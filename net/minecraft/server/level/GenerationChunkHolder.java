@@ -33,9 +33,13 @@ public abstract class GenerationChunkHolder {
 	private final AtomicReferenceArray<CompletableFuture<ChunkResult<ChunkAccess>>> futures = new AtomicReferenceArray(CHUNK_STATUSES.size());
 	private final AtomicReference<ChunkGenerationTask> task = new AtomicReference();
 	private final AtomicInteger generationRefCount = new AtomicInteger();
+	private volatile CompletableFuture<Void> generationSaveSyncFuture = CompletableFuture.completedFuture(null);
 
 	public GenerationChunkHolder(ChunkPos pos) {
 		this.pos = pos;
+		if (pos.getChessboardDistance(ChunkPos.ZERO) > ChunkPos.MAX_COORDINATE_VALUE) {
+			throw new IllegalStateException("Trying to create chunk out of reasonable bounds: " + pos);
+		}
 	}
 
 	public CompletableFuture<ChunkResult<ChunkAccess>> scheduleChunkGenerationTask(ChunkStatus targetStatus, ChunkMap chunkMap) {
@@ -228,19 +232,25 @@ public abstract class GenerationChunkHolder {
 		return chunkStatus == null || status.isAfter(chunkStatus);
 	}
 
-	public void increaseGenerationRefCount() {
-		this.generationRefCount.incrementAndGet();
-	}
+	protected abstract void addSaveDependency(CompletableFuture<?> completableFuture);
 
-	public void decreaseGenerationRefCount() {
-		int i = this.generationRefCount.decrementAndGet();
-		if (i < 0) {
-			throw new IllegalStateException("More releases than claims. Count: " + i);
+	public void increaseGenerationRefCount() {
+		if (this.generationRefCount.getAndIncrement() == 0) {
+			this.generationSaveSyncFuture = new CompletableFuture();
+			this.addSaveDependency(this.generationSaveSyncFuture);
 		}
 	}
 
-	public int getGenerationRefCount() {
-		return this.generationRefCount.get();
+	public void decreaseGenerationRefCount() {
+		CompletableFuture<Void> completableFuture = this.generationSaveSyncFuture;
+		int i = this.generationRefCount.decrementAndGet();
+		if (i == 0) {
+			completableFuture.complete(null);
+		}
+
+		if (i < 0) {
+			throw new IllegalStateException("More releases than claims. Count: " + i);
+		}
 	}
 
 	@Nullable

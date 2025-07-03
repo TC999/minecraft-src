@@ -28,6 +28,7 @@ import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.ServerLinks;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ConfigurationTask.Type;
 import net.minecraft.server.network.config.JoinWorldTask;
 import net.minecraft.server.network.config.ServerResourcePackConfigurationTask;
 import net.minecraft.server.network.config.SynchronizeRegistriesTask;
@@ -167,8 +168,8 @@ public class ServerConfigurationPacketListenerImpl extends ServerCommonPacketLis
 		}
 	}
 
-	private void finishCurrentTask(ConfigurationTask.Type taskType) {
-		ConfigurationTask.Type type = this.currentTask != null ? this.currentTask.type() : null;
+	private void finishCurrentTask(Type taskType) {
+		Type type = this.currentTask != null ? this.currentTask.type() : null;
 		if (!taskType.equals(type)) {
 			throw new IllegalStateException("Unexpected request for task finish, current task: " + type + ", requested: " + taskType);
 		} else {

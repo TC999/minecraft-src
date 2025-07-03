@@ -12,6 +12,8 @@ import com.mojang.realmsclient.dto.RealmsNotification;
 import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.RealmsServerPlayerLists;
 import com.mojang.realmsclient.dto.RegionPingResult;
+import com.mojang.realmsclient.dto.RealmsNotification.InfoPopup;
+import com.mojang.realmsclient.dto.RealmsNotification.VisitUrl;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.gui.RealmsDataFetcher;
 import com.mojang.realmsclient.gui.RealmsServerList;
@@ -22,14 +24,17 @@ import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen;
 import com.mojang.realmsclient.gui.screens.RealmsLongRunningMcoTaskScreen;
 import com.mojang.realmsclient.gui.screens.RealmsPendingInvitesScreen;
 import com.mojang.realmsclient.gui.screens.RealmsPopups;
-import com.mojang.realmsclient.gui.task.DataFetcher;
+import com.mojang.realmsclient.gui.task.DataFetcher.Subscription;
+import com.mojang.realmsclient.gui.task.DataFetcher.Task;
 import com.mojang.realmsclient.util.RealmsPersistence;
 import com.mojang.realmsclient.util.RealmsUtil;
+import com.mojang.realmsclient.util.RealmsPersistence.RealmsPersistenceData;
 import com.mojang.realmsclient.util.task.GetServerDetailsTask;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -65,20 +70,22 @@ import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
+import net.minecraft.client.gui.layouts.GridLayout.RowHelper;
 import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientActivePlayersTooltip;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.realms.RealmsObjectSelectionList;
 import net.minecraft.realms.RealmsScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.CommonLinks;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.GameType;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -93,6 +100,7 @@ public class RealmsMainScreen extends RealmsScreen {
 	static final ResourceLocation CLOSED_SPRITE = ResourceLocation.withDefaultNamespace("realm_status/closed");
 	private static final ResourceLocation INVITE_SPRITE = ResourceLocation.withDefaultNamespace("icon/invite");
 	private static final ResourceLocation NEWS_SPRITE = ResourceLocation.withDefaultNamespace("icon/news");
+	public static final ResourceLocation HARDCORE_MODE_SPRITE = ResourceLocation.withDefaultNamespace("hud/heart/hardcore_full");
 	static final Logger LOGGER = LogUtils.getLogger();
 	private static final ResourceLocation LOGO_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/title/realms.png");
 	private static final ResourceLocation NO_REALMS_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/realms/no_realms.png");
@@ -135,7 +143,7 @@ public class RealmsMainScreen extends RealmsScreen {
 	private static boolean snapshotToggle = SNAPSHOT;
 	private final CompletableFuture<RealmsAvailability.Result> availability = RealmsAvailability.get();
 	@Nullable
-	private DataFetcher.Subscription dataSubscription;
+	private Subscription dataSubscription;
 	private final Set<UUID> handledSeenNotifications = new HashSet();
 	private static boolean regionsPinged;
 	private final RateLimiter inviteNarrationLimiter;
@@ -146,14 +154,14 @@ public class RealmsMainScreen extends RealmsScreen {
 	private Button configureButton;
 	private Button leaveButton;
 	RealmsMainScreen.RealmSelectionList realmSelectionList;
-	private RealmsServerList serverList;
-	private List<RealmsServer> availableSnapshotServers = List.of();
+	RealmsServerList serverList;
+	List<RealmsServer> availableSnapshotServers = List.of();
 	RealmsServerPlayerLists onlinePlayersPerRealm = new RealmsServerPlayerLists();
 	private volatile boolean trialsAvailable;
 	@Nullable
 	private volatile String newsLink;
 	long lastClickTime;
-	private final List<RealmsNotification> notifications = new ArrayList();
+	final List<RealmsNotification> notifications = new ArrayList();
 	private Button addRealmButton;
 	private RealmsMainScreen.NotificationButton pendingInvitesButton;
 	private RealmsMainScreen.NotificationButton newsButton;
@@ -181,7 +189,7 @@ public class RealmsMainScreen extends RealmsScreen {
 			if (string != null) {
 				ConfirmLinkScreen.confirmLinkNow(this, string);
 				if (this.newsButton.notificationCount() != 0) {
-					RealmsPersistence.RealmsPersistenceData realmsPersistenceData = RealmsPersistence.readFile();
+					RealmsPersistenceData realmsPersistenceData = RealmsPersistence.readFile();
 					realmsPersistenceData.hasUnreadNews = false;
 					RealmsPersistence.writeFile(realmsPersistenceData);
 					this.newsButton.setNotificationCount(0);
@@ -296,7 +304,7 @@ public class RealmsMainScreen extends RealmsScreen {
 
 	private Layout createFooter(RealmsMainScreen.LayoutState layoutState) {
 		GridLayout gridLayout = new GridLayout().spacing(4);
-		GridLayout.RowHelper rowHelper = gridLayout.createRowHelper(3);
+		RowHelper rowHelper = gridLayout.createRowHelper(3);
 		if (layoutState == RealmsMainScreen.LayoutState.LIST) {
 			rowHelper.addChild(this.playButton);
 			rowHelper.addChild(this.configureButton);
@@ -361,13 +369,13 @@ public class RealmsMainScreen extends RealmsScreen {
 	}
 
 	private void debugRefreshDataFetchers() {
-		for (DataFetcher.Task<?> task : this.minecraft.realmsDataFetcher().getTasks()) {
+		for (Task<?> task : this.minecraft.realmsDataFetcher().getTasks()) {
 			task.reset();
 		}
 	}
 
-	private DataFetcher.Subscription initDataFetcher(RealmsDataFetcher dataFetcher) {
-		DataFetcher.Subscription subscription = dataFetcher.dataFetcher.createSubscription();
+	private Subscription initDataFetcher(RealmsDataFetcher dataFetcher) {
+		Subscription subscription = dataFetcher.dataFetcher.createSubscription();
 		subscription.subscribe(dataFetcher.serverListUpdateTask, serverListData -> {
 			this.serverList.updateServersList(serverListData.serverList());
 			this.availableSnapshotServers = serverListData.availableSnapshotServers();
@@ -390,7 +398,7 @@ public class RealmsMainScreen extends RealmsScreen {
 			this.notifications.addAll(list);
 
 			for (RealmsNotification realmsNotification : list) {
-				if (realmsNotification instanceof RealmsNotification.InfoPopup infoPopup) {
+				if (realmsNotification instanceof InfoPopup infoPopup) {
 					PopupScreen popupScreen = infoPopup.buildScreen(this, this::dismissNotification);
 					if (popupScreen != null) {
 						this.minecraft.setScreen(popupScreen);
@@ -421,7 +429,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		return subscription;
 	}
 
-	private void markNotificationsAsSeen(Collection<RealmsNotification> notifications) {
+	void markNotificationsAsSeen(Collection<RealmsNotification> notifications) {
 		List<UUID> list = new ArrayList(notifications.size());
 
 		for (RealmsNotification realmsNotification : notifications) {
@@ -453,58 +461,9 @@ public class RealmsMainScreen extends RealmsScreen {
 	}
 
 	private void refreshListAndLayout() {
-		RealmsServer realmsServer = this.getSelectedServer();
-		this.realmSelectionList.clear();
-
-		for (RealmsNotification realmsNotification : this.notifications) {
-			if (this.addListEntriesForNotification(realmsNotification)) {
-				this.markNotificationsAsSeen(List.of(realmsNotification));
-				break;
-			}
-		}
-
-		for (RealmsServer realmsServer2 : this.availableSnapshotServers) {
-			this.realmSelectionList.addEntry(new RealmsMainScreen.AvailableSnapshotEntry(realmsServer2));
-		}
-
-		for (RealmsServer realmsServer2 : this.serverList) {
-			RealmsMainScreen.Entry entry;
-			if (isSnapshot() && !realmsServer2.isSnapshotRealm()) {
-				if (realmsServer2.state == RealmsServer.State.UNINITIALIZED) {
-					continue;
-				}
-
-				entry = new RealmsMainScreen.ParentEntry(realmsServer2);
-			} else {
-				entry = new RealmsMainScreen.ServerEntry(realmsServer2);
-			}
-
-			this.realmSelectionList.addEntry(entry);
-			if (realmsServer != null && realmsServer.id == realmsServer2.id) {
-				this.realmSelectionList.setSelected(entry);
-			}
-		}
-
+		this.realmSelectionList.refreshEntries(this, this.getSelectedServer());
 		this.updateLayout();
 		this.updateButtonStates();
-	}
-
-	private boolean addListEntriesForNotification(RealmsNotification notification) {
-		if (!(notification instanceof RealmsNotification.VisitUrl visitUrl)) {
-			return false;
-		} else {
-			Component component = visitUrl.getMessage();
-			int i = this.font.wordWrapHeight(component, 216);
-			int j = Mth.positiveCeilDiv(i + 7, 36) - 1;
-			this.realmSelectionList.addEntry(new RealmsMainScreen.NotificationMessageEntry(component, j + 2, visitUrl));
-
-			for (int k = 0; k < j; k++) {
-				this.realmSelectionList.addEntry(new RealmsMainScreen.EmptyEntry());
-			}
-
-			this.realmSelectionList.addEntry(new RealmsMainScreen.ButtonEntry(visitUrl.buildOpenLinkButton(this)));
-			return true;
-		}
 	}
 
 	private void pingRegions() {
@@ -715,7 +674,11 @@ public class RealmsMainScreen extends RealmsScreen {
 	}
 
 	public static Component getVersionComponent(String version, int color) {
-		return (Component)(StringUtils.isBlank(version) ? CommonComponents.EMPTY : Component.translatable("mco.version", Component.literal(version).withColor(color)));
+		return (Component)(StringUtils.isBlank(version) ? CommonComponents.EMPTY : Component.literal(version).withColor(color));
+	}
+
+	public static Component getGameModeComponent(int i, boolean bl) {
+		return (Component)(bl ? Component.translatable("gameMode.hardcore").withColor(-65536) : GameType.byId(i).getLongDisplayName());
 	}
 
 	static boolean isSelfOwnedServer(RealmsServer server) {
@@ -749,10 +712,16 @@ public class RealmsMainScreen extends RealmsScreen {
 
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-			guiGraphics.blitSprite(RealmsMainScreen.NEW_REALM_SPRITE, left - 5, top + height / 2 - 10, 40, 20);
+			guiGraphics.blitSprite(RenderType::guiTextured, RealmsMainScreen.NEW_REALM_SPRITE, left - 5, top + height / 2 - 10, 40, 20);
 			int i = top + height / 2 - 9 / 2;
 			guiGraphics.drawString(RealmsMainScreen.this.font, START_SNAPSHOT_REALM, left + 40 - 2, i - 5, 8388479);
-			guiGraphics.drawString(RealmsMainScreen.this.font, Component.translatable("mco.snapshot.description", this.parent.name), left + 40 - 2, i + 5, -8355712);
+			guiGraphics.drawString(
+				RealmsMainScreen.this.font,
+				Component.translatable("mco.snapshot.description", Objects.requireNonNullElse(this.parent.name, "unknown server")),
+				left + 40 - 2,
+				i + 5,
+				-8355712
+			);
 			this.tooltip.refreshTooltipForNextRenderPass(hovering, this.isFocused(), new ScreenRectangle(left, top, width, height));
 		}
 
@@ -780,7 +749,7 @@ public class RealmsMainScreen extends RealmsScreen {
 						.setMessage(Component.translatable("mco.snapshot.createSnapshotPopup.text"))
 						.addButton(
 							Component.translatable("mco.selectServer.create"),
-							popupScreen -> RealmsMainScreen.this.minecraft.setScreen(new RealmsCreateRealmScreen(RealmsMainScreen.this, this.parent.id))
+							popupScreen -> RealmsMainScreen.this.minecraft.setScreen(new RealmsCreateRealmScreen(RealmsMainScreen.this, this.parent, true))
 						)
 						.addButton(CommonComponents.GUI_CANCEL, PopupScreen::onClose)
 						.build()
@@ -790,7 +759,10 @@ public class RealmsMainScreen extends RealmsScreen {
 		@Override
 		public Component getNarration() {
 			return Component.translatable(
-				"gui.narrate.button", CommonComponents.joinForNarration(START_SNAPSHOT_REALM, Component.translatable("mco.snapshot.description", this.parent.name))
+				"gui.narrate.button",
+				CommonComponents.joinForNarration(
+					START_SNAPSHOT_REALM, Component.translatable("mco.snapshot.description", Objects.requireNonNullElse(this.parent.name, "unknown server"))
+				)
 			);
 		}
 	}
@@ -896,7 +868,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		private void drawRealmStatus(
 			GuiGraphics guiGraphics, int x, int y, int mouseX, int mouseY, ResourceLocation spriteLocation, Supplier<Component> tooltipSupplier
 		) {
-			guiGraphics.blitSprite(spriteLocation, x, y, 10, 28);
+			guiGraphics.blitSprite(RenderType::guiTextured, spriteLocation, x, y, 10, 28);
 			if (RealmsMainScreen.this.realmSelectionList.isMouseOver(mouseX, mouseY) && mouseX >= x && mouseX <= x + 10 && mouseY >= y && mouseY <= y + 28) {
 				RealmsMainScreen.this.setTooltipForNextRenderPass((Component)tooltipSupplier.get());
 			}
@@ -914,18 +886,42 @@ public class RealmsMainScreen extends RealmsScreen {
 			}
 		}
 
-		protected void renderClampedString(GuiGraphics guiGraphics, String text, int minX, int y, int maxX, int color) {
-			int i = maxX - minX;
-			if (RealmsMainScreen.this.font.width(text) > i) {
-				String string = RealmsMainScreen.this.font.plainSubstrByWidth(text, i - RealmsMainScreen.this.font.width("... "));
-				guiGraphics.drawString(RealmsMainScreen.this.font, string + "...", minX, y, color, false);
-			} else {
-				guiGraphics.drawString(RealmsMainScreen.this.font, text, minX, y, color, false);
+		protected void renderClampedString(GuiGraphics guiGraphics, @Nullable String text, int minX, int y, int maxX, int color) {
+			if (text != null) {
+				int i = maxX - minX;
+				if (RealmsMainScreen.this.font.width(text) > i) {
+					String string = RealmsMainScreen.this.font.plainSubstrByWidth(text, i - RealmsMainScreen.this.font.width("... "));
+					guiGraphics.drawString(RealmsMainScreen.this.font, string + "...", minX, y, color, false);
+				} else {
+					guiGraphics.drawString(RealmsMainScreen.this.font, text, minX, y, color, false);
+				}
 			}
 		}
 
 		protected int versionTextX(int left, int width, Component versionComponent) {
 			return left + width - RealmsMainScreen.this.font.width(versionComponent) - 20;
+		}
+
+		protected int gameModeTextX(int i, int j, Component component) {
+			return i + j - RealmsMainScreen.this.font.width(component) - 20;
+		}
+
+		protected int renderGameMode(RealmsServer realmsServer, GuiGraphics guiGraphics, int i, int j, int k) {
+			boolean bl = realmsServer.isHardcore;
+			int l = realmsServer.gameMode;
+			int m = i;
+			if (GameType.isValidId(l)) {
+				Component component = RealmsMainScreen.getGameModeComponent(l, bl);
+				m = this.gameModeTextX(i, j, component);
+				guiGraphics.drawString(RealmsMainScreen.this.font, component, m, this.secondLineY(k), -8355712, false);
+			}
+
+			if (bl) {
+				m -= 10;
+				guiGraphics.blitSprite(RenderType::guiTextured, RealmsMainScreen.HARDCORE_MODE_SPRITE, m, this.secondLineY(k), 8, 8);
+			}
+
+			return m;
 		}
 
 		protected int firstLineY(int top) {
@@ -992,7 +988,9 @@ public class RealmsMainScreen extends RealmsScreen {
 		}
 
 		private void drawNotificationCounter(GuiGraphics guiGraphics) {
-			guiGraphics.blitSprite(NOTIFICATION_ICONS[Math.min(this.notificationCount, 6) - 1], this.getX() + this.getWidth() - 5, this.getY() - 3, 8, 8);
+			guiGraphics.blitSprite(
+				RenderType::guiTextured, NOTIFICATION_ICONS[Math.min(this.notificationCount, 6) - 1], this.getX() + this.getWidth() - 5, this.getY() - 3, 8, 8
+			);
 		}
 	}
 
@@ -1114,7 +1112,12 @@ public class RealmsMainScreen extends RealmsScreen {
 				guiGraphics.drawString(RealmsMainScreen.this.font, component, k, j, -8355712, false);
 			}
 
-			guiGraphics.drawString(RealmsMainScreen.this.font, this.server.getDescription(), i, this.secondLineY(j), -8355712, false);
+			int l = left;
+			if (!this.server.isMinigameActive()) {
+				l = this.renderGameMode(this.server, guiGraphics, left, width, j);
+			}
+
+			this.renderClampedString(guiGraphics, this.server.getDescription(), i, this.secondLineY(j), l, -8355712);
 			this.renderThirdLine(guiGraphics, top, left, this.server);
 			this.renderStatusLights(this.server, guiGraphics, left + width, top, mouseX, mouseY);
 			this.tooltip.refreshTooltipForNextRenderPass(hovering, this.isFocused(), new ScreenRectangle(left, top, width, height));
@@ -1122,14 +1125,14 @@ public class RealmsMainScreen extends RealmsScreen {
 
 		@Override
 		public Component getNarration() {
-			return Component.literal(this.server.name);
+			return Component.literal((String)Objects.requireNonNullElse(this.server.name, "unknown server"));
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
-	class RealmSelectionList extends RealmsObjectSelectionList<RealmsMainScreen.Entry> {
+	class RealmSelectionList extends ObjectSelectionList<RealmsMainScreen.Entry> {
 		public RealmSelectionList() {
-			super(RealmsMainScreen.this.width, RealmsMainScreen.this.height, 0, 36);
+			super(Minecraft.getInstance(), RealmsMainScreen.this.width, RealmsMainScreen.this.height, 0, 36);
 		}
 
 		public void setSelected(@Nullable RealmsMainScreen.Entry entry) {
@@ -1138,13 +1141,59 @@ public class RealmsMainScreen extends RealmsScreen {
 		}
 
 		@Override
-		public int getMaxPosition() {
-			return this.getItemCount() * 36;
-		}
-
-		@Override
 		public int getRowWidth() {
 			return 300;
+		}
+
+		void refreshEntries(RealmsMainScreen realmsMainScreen, @Nullable RealmsServer realmsServer) {
+			this.clearEntries();
+
+			for (RealmsNotification realmsNotification : RealmsMainScreen.this.notifications) {
+				if (realmsNotification instanceof VisitUrl visitUrl) {
+					this.addEntriesForNotification(visitUrl, realmsMainScreen);
+					RealmsMainScreen.this.markNotificationsAsSeen(List.of(realmsNotification));
+					break;
+				}
+			}
+
+			this.refreshServerEntries(realmsServer);
+		}
+
+		private void refreshServerEntries(@Nullable RealmsServer realmsServer) {
+			for (RealmsServer realmsServer2 : RealmsMainScreen.this.availableSnapshotServers) {
+				this.addEntry(RealmsMainScreen.this.new AvailableSnapshotEntry(realmsServer2));
+			}
+
+			for (RealmsServer realmsServer2 : RealmsMainScreen.this.serverList) {
+				RealmsMainScreen.Entry entry;
+				if (RealmsMainScreen.isSnapshot() && !realmsServer2.isSnapshotRealm()) {
+					if (realmsServer2.state == RealmsServer.State.UNINITIALIZED) {
+						continue;
+					}
+
+					entry = RealmsMainScreen.this.new ParentEntry(realmsServer2);
+				} else {
+					entry = RealmsMainScreen.this.new ServerEntry(realmsServer2);
+				}
+
+				this.addEntry(entry);
+				if (realmsServer != null && realmsServer.id == realmsServer2.id) {
+					this.setSelected(entry);
+				}
+			}
+		}
+
+		private void addEntriesForNotification(VisitUrl visitUrl, RealmsMainScreen realmsMainScreen) {
+			Component component = visitUrl.getMessage();
+			int i = RealmsMainScreen.this.font.wordWrapHeight(component, 216);
+			int j = Mth.positiveCeilDiv(i + 7, 36) - 1;
+			this.addEntry(RealmsMainScreen.this.new NotificationMessageEntry(component, j + 2, visitUrl));
+
+			for (int k = 0; k < j; k++) {
+				this.addEntry(RealmsMainScreen.this.new EmptyEntry());
+			}
+
+			this.addEntry(RealmsMainScreen.this.new ButtonEntry(visitUrl.buildOpenLinkButton(realmsMainScreen)));
 		}
 	}
 
@@ -1174,14 +1223,14 @@ public class RealmsMainScreen extends RealmsScreen {
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
 			if (this.serverData.state == RealmsServer.State.UNINITIALIZED) {
-				guiGraphics.blitSprite(RealmsMainScreen.NEW_REALM_SPRITE, left - 5, top + height / 2 - 10, 40, 20);
+				guiGraphics.blitSprite(RenderType::guiTextured, RealmsMainScreen.NEW_REALM_SPRITE, left - 5, top + height / 2 - 10, 40, 20);
 				int i = top + height / 2 - 9 / 2;
 				guiGraphics.drawString(RealmsMainScreen.this.font, RealmsMainScreen.SERVER_UNITIALIZED_TEXT, left + 40 - 2, i, 8388479);
 			} else {
 				this.renderStatusLights(this.serverData, guiGraphics, left + 36, top, mouseX, mouseY);
 				RealmsUtil.renderPlayerFace(guiGraphics, left, top, 32, this.serverData.ownerUUID);
 				this.renderFirstLine(guiGraphics, top, left, width);
-				this.renderSecondLine(guiGraphics, top, left);
+				this.renderSecondLine(guiGraphics, top, left, width);
 				this.renderThirdLine(guiGraphics, top, left, this.serverData);
 				boolean bl = this.renderOnlinePlayers(guiGraphics, top, left, width, height, mouseX, mouseY);
 				this.renderStatusLights(this.serverData, guiGraphics, left + width, top, mouseX, mouseY);
@@ -1202,16 +1251,18 @@ public class RealmsMainScreen extends RealmsScreen {
 			}
 		}
 
-		private void renderSecondLine(GuiGraphics guiGraphics, int top, int left) {
-			int i = this.textX(left);
-			int j = this.firstLineY(top);
-			int k = this.secondLineY(j);
+		private void renderSecondLine(GuiGraphics guiGraphics, int i, int j, int k) {
+			int l = this.textX(j);
+			int m = this.firstLineY(i);
+			int n = this.secondLineY(m);
 			String string = this.serverData.getMinigameName();
-			if (this.serverData.isMinigameActive() && string != null) {
+			boolean bl = this.serverData.isMinigameActive();
+			if (bl && string != null) {
 				Component component = Component.literal(string).withStyle(ChatFormatting.GRAY);
-				guiGraphics.drawString(RealmsMainScreen.this.font, Component.translatable("mco.selectServer.minigameName", component).withColor(-171), i, k, -1, false);
+				guiGraphics.drawString(RealmsMainScreen.this.font, Component.translatable("mco.selectServer.minigameName", component).withColor(-171), l, n, -1, false);
 			} else {
-				guiGraphics.drawString(RealmsMainScreen.this.font, this.serverData.getDescription(), i, this.secondLineY(j), -8355712, false);
+				int o = this.renderGameMode(this.serverData, guiGraphics, j, k, m);
+				this.renderClampedString(guiGraphics, this.serverData.getDescription(), l, this.secondLineY(m), o, -8355712);
 			}
 		}
 
@@ -1249,7 +1300,7 @@ public class RealmsMainScreen extends RealmsScreen {
 
 		private void createUnitializedRealm() {
 			RealmsMainScreen.this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-			RealmsCreateRealmScreen realmsCreateRealmScreen = new RealmsCreateRealmScreen(RealmsMainScreen.this, this.serverData);
+			RealmsCreateRealmScreen realmsCreateRealmScreen = new RealmsCreateRealmScreen(RealmsMainScreen.this, this.serverData, this.serverData.isSnapshotRealm());
 			RealmsMainScreen.this.minecraft.setScreen(realmsCreateRealmScreen);
 		}
 
@@ -1289,7 +1340,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		public Component getNarration() {
 			return (Component)(this.serverData.state == RealmsServer.State.UNINITIALIZED
 				? RealmsMainScreen.UNITIALIZED_WORLD_NARRATION
-				: Component.translatable("narrator.select", this.serverData.name));
+				: Component.translatable("narrator.select", Objects.requireNonNullElse(this.serverData.name, "unknown server")));
 		}
 
 		public RealmsServer getServer() {

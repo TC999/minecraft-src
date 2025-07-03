@@ -18,6 +18,7 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.SkinManager;
@@ -57,7 +58,7 @@ public class SkullBlockRenderer implements BlockEntityRenderer<SkullBlockEntity>
 		return builder.build();
 	}
 
-	public SkullBlockRenderer(BlockEntityRendererProvider.Context context) {
+	public SkullBlockRenderer(Context context) {
 		this.modelByType = createSkullRenderers(context.getModelSet());
 	}
 

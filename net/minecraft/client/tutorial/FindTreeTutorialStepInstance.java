@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class FindTreeTutorialStepInstance implements TutorialStepInstance {
@@ -23,6 +25,7 @@ public class FindTreeTutorialStepInstance implements TutorialStepInstance {
 	private static final Component TITLE = Component.translatable("tutorial.find_tree.title");
 	private static final Component DESCRIPTION = Component.translatable("tutorial.find_tree.description");
 	private final Tutorial tutorial;
+	@Nullable
 	private TutorialToast toast;
 	private int timeWaiting;
 
@@ -46,7 +49,7 @@ public class FindTreeTutorialStepInstance implements TutorialStepInstance {
 
 			if (this.timeWaiting >= 6000 && this.toast == null) {
 				this.toast = new TutorialToast(TutorialToast.Icons.TREE, TITLE, DESCRIPTION, false);
-				this.tutorial.getMinecraft().getToasts().addToast(this.toast);
+				this.tutorial.getMinecraft().getToastManager().addToast(this.toast);
 			}
 		}
 	}
@@ -61,7 +64,7 @@ public class FindTreeTutorialStepInstance implements TutorialStepInstance {
 
 	@Override
 	public void onLookAt(ClientLevel level, HitResult result) {
-		if (result.getType() == HitResult.Type.BLOCK) {
+		if (result.getType() == Type.BLOCK) {
 			BlockState blockState = level.getBlockState(((BlockHitResult)result).getBlockPos());
 			if (blockState.is(BlockTags.COMPLETES_FIND_TREE_TUTORIAL)) {
 				this.tutorial.setStep(TutorialSteps.PUNCH_TREE);

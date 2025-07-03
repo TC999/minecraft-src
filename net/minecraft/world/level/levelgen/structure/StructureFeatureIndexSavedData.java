@@ -40,6 +40,7 @@ public class StructureFeatureIndexSavedData extends SavedData {
 	public void addIndex(long index) {
 		this.all.add(index);
 		this.remaining.add(index);
+		this.setDirty();
 	}
 
 	public boolean hasStartIndex(long index) {
@@ -51,7 +52,9 @@ public class StructureFeatureIndexSavedData extends SavedData {
 	}
 
 	public void removeIndex(long index) {
-		this.remaining.remove(index);
+		if (this.remaining.remove(index)) {
+			this.setDirty();
+		}
 	}
 
 	public LongSet getAll() {

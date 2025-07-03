@@ -2,6 +2,8 @@ package net.minecraft.util.thread;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Queues;
+import com.mojang.jtracy.TracyClient;
+import com.mojang.jtracy.Zone;
 import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.Queue;
@@ -11,13 +13,16 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.annotation.CheckReturnValue;
+import net.minecraft.ReportedException;
+import net.minecraft.SharedConstants;
 import net.minecraft.util.profiling.metrics.MetricCategory;
 import net.minecraft.util.profiling.metrics.MetricSampler;
 import net.minecraft.util.profiling.metrics.MetricsRegistry;
 import net.minecraft.util.profiling.metrics.ProfilerMeasured;
 import org.slf4j.Logger;
 
-public abstract class BlockableEventLoop<R extends Runnable> implements ProfilerMeasured, ProcessorHandle<R>, Executor {
+public abstract class BlockableEventLoop<R extends Runnable> implements ProfilerMeasured, TaskScheduler<R>, Executor {
+	public static final long BLOCK_TIME_NANOS = 100000L;
 	private final String name;
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Queue<R> pendingRunnables = Queues.<R>newConcurrentLinkedQueue();
@@ -27,8 +32,6 @@ public abstract class BlockableEventLoop<R extends Runnable> implements Profiler
 		this.name = name;
 		MetricsRegistry.INSTANCE.add(this);
 	}
-
-	protected abstract R wrapRunnable(Runnable runnable);
 
 	protected abstract boolean shouldRun(R runnable);
 
@@ -80,14 +83,15 @@ public abstract class BlockableEventLoop<R extends Runnable> implements Profiler
 		}
 	}
 
-	public void tell(R task) {
-		this.pendingRunnables.add(task);
+	@Override
+	public void schedule(R runnable) {
+		this.pendingRunnables.add(runnable);
 		LockSupport.unpark(this.getRunningThread());
 	}
 
 	public void execute(Runnable runnable) {
 		if (this.scheduleExecutables()) {
-			this.tell(this.wrapRunnable(runnable));
+			this.schedule(this.wrapRunnable(runnable));
 		} else {
 			runnable.run();
 		}
@@ -135,21 +139,30 @@ public abstract class BlockableEventLoop<R extends Runnable> implements Profiler
 		}
 	}
 
-	public void waitForTasks() {
+	protected void waitForTasks() {
 		Thread.yield();
 		LockSupport.parkNanos("waiting for tasks", 100000L);
 	}
 
 	protected void doRunTask(R task) {
-		try {
+		try (Zone zone = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {
 			task.run();
-		} catch (Exception var3) {
-			LOGGER.error(LogUtils.FATAL_MARKER, "Error executing task on {}", this.name(), var3);
+		} catch (Exception var7) {
+			LOGGER.error(LogUtils.FATAL_MARKER, "Error executing task on {}", this.name(), var7);
+			if (isNonRecoverable(var7)) {
+				throw var7;
+			}
 		}
 	}
 
 	@Override
 	public List<MetricSampler> profiledMetrics() {
 		return ImmutableList.of(MetricSampler.create(this.name + "-pending-tasks", MetricCategory.EVENT_LOOPS, this::getPendingTasksCount));
+	}
+
+	public static boolean isNonRecoverable(Throwable throwable) {
+		return throwable instanceof ReportedException reportedException
+			? isNonRecoverable(reportedException.getCause())
+			: throwable instanceof OutOfMemoryError || throwable instanceof StackOverflowError;
 	}
 }

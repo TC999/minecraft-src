@@ -122,7 +122,7 @@ public class ShipwreckPieces {
 			if (this.isTooBigToFitInWorldGenRegion()) {
 				super.postProcess(level, structureManager, generator, random, box, chunkPos, pos);
 			} else {
-				int i = level.getMaxBuildHeight();
+				int i = level.getMaxY() + 1;
 				int j = 0;
 				Vec3i vec3i = this.template.getSize();
 				Heightmap.Types types = this.isBeached ? Heightmap.Types.WORLD_SURFACE_WG : Heightmap.Types.OCEAN_FLOOR_WG;

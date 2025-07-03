@@ -12,6 +12,7 @@ import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 import com.google.gson.stream.JsonReader;
 import com.mojang.brigadier.Message;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.JsonOps;
 import java.io.StringReader;
 import java.lang.reflect.Type;
@@ -22,7 +23,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.commands.arguments.selector.SelectorPattern;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.FormattedText.ContentConsumer;
+import net.minecraft.network.chat.FormattedText.StyledContentConsumer;
 import net.minecraft.network.chat.contents.DataSource;
 import net.minecraft.network.chat.contents.KeybindContents;
 import net.minecraft.network.chat.contents.NbtContents;
@@ -94,7 +98,7 @@ public interface Component extends Message, FormattedText {
 	FormattedCharSequence getVisualOrderText();
 
 	@Override
-	default <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> acceptor, Style style) {
+	default <T> Optional<T> visit(StyledContentConsumer<T> acceptor, Style style) {
 		Style style2 = this.getStyle().applyTo(style);
 		Optional<T> optional = this.getContents().visit(acceptor, style2);
 		if (optional.isPresent()) {
@@ -112,7 +116,7 @@ public interface Component extends Message, FormattedText {
 	}
 
 	@Override
-	default <T> Optional<T> visit(FormattedText.ContentConsumer<T> acceptor) {
+	default <T> Optional<T> visit(ContentConsumer<T> acceptor) {
 		Optional<T> optional = this.getContents().visit(acceptor);
 		if (optional.isPresent()) {
 			return optional;
@@ -201,12 +205,16 @@ public interface Component extends Message, FormattedText {
 		return MutableComponent.create(new NbtContents(nbtPathPattern, interpreting, separator, dataSource));
 	}
 
-	static MutableComponent score(String name, String objective) {
-		return MutableComponent.create(new ScoreContents(name, objective));
+	static MutableComponent score(SelectorPattern selectorPattern, String string) {
+		return MutableComponent.create(new ScoreContents(Either.left(selectorPattern), string));
 	}
 
-	static MutableComponent selector(String pattern, Optional<Component> separator) {
-		return MutableComponent.create(new SelectorContents(pattern, separator));
+	static MutableComponent score(String name, String objective) {
+		return MutableComponent.create(new ScoreContents(Either.right(name), objective));
+	}
+
+	static MutableComponent selector(SelectorPattern selectorPattern, Optional<Component> optional) {
+		return MutableComponent.create(new SelectorContents(selectorPattern, optional));
 	}
 
 	static Component translationArg(Date date) {

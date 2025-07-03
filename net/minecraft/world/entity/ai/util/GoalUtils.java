@@ -24,7 +24,7 @@ public class GoalUtils {
 	 * @return if a mob is above or below the map
 	 */
 	public static boolean isOutsideLimits(BlockPos pos, PathfinderMob mob) {
-		return pos.getY() < mob.level().getMinBuildHeight() || pos.getY() > mob.level().getMaxBuildHeight();
+		return mob.level().isOutsideBuildHeight(pos.getY());
 	}
 
 	/**

@@ -77,7 +77,7 @@ public class MushroomBlock extends BushBlock implements BonemealableBlock {
 
 	@Override
 	protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-		return state.isSolidRender(level, pos);
+		return state.isSolidRender();
 	}
 
 	@Override
@@ -88,7 +88,7 @@ public class MushroomBlock extends BushBlock implements BonemealableBlock {
 	}
 
 	public boolean growMushroom(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
-		Optional<? extends Holder<ConfiguredFeature<?, ?>>> optional = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(this.feature);
+		Optional<? extends Holder<ConfiguredFeature<?, ?>>> optional = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE).get(this.feature);
 		if (optional.isEmpty()) {
 			return false;
 		} else {

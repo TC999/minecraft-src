@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BonemealableBlock.Type;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
@@ -43,24 +44,25 @@ public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableB
 	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
 		BlockPos blockPos = pos.above();
 		BlockState blockState = Blocks.SHORT_GRASS.defaultBlockState();
-		Optional<Holder.Reference<PlacedFeature>> optional = level.registryAccess()
-			.registryOrThrow(Registries.PLACED_FEATURE)
-			.getHolder(VegetationPlacements.GRASS_BONEMEAL);
+		Optional<Holder.Reference<PlacedFeature>> optional = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).get(VegetationPlacements.GRASS_BONEMEAL);
 
-		label49:
+		label51:
 		for (int i = 0; i < 128; i++) {
 			BlockPos blockPos2 = blockPos;
 
 			for (int j = 0; j < i / 16; j++) {
 				blockPos2 = blockPos2.offset(random.nextInt(3) - 1, (random.nextInt(3) - 1) * random.nextInt(3) / 2, random.nextInt(3) - 1);
 				if (!level.getBlockState(blockPos2.below()).is(this) || level.getBlockState(blockPos2).isCollisionShapeFullBlock(level, blockPos2)) {
-					continue label49;
+					continue label51;
 				}
 			}
 
 			BlockState blockState2 = level.getBlockState(blockPos2);
 			if (blockState2.is(blockState.getBlock()) && random.nextInt(10) == 0) {
-				((BonemealableBlock)blockState.getBlock()).performBonemeal(level, random, blockPos2, blockState2);
+				BonemealableBlock bonemealableBlock = (BonemealableBlock)blockState.getBlock();
+				if (bonemealableBlock.isValidBonemealTarget(level, blockPos2, blockState2)) {
+					bonemealableBlock.performBonemeal(level, random, blockPos2, blockState2);
+				}
 			}
 
 			if (blockState2.isAir()) {
@@ -86,7 +88,7 @@ public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableB
 	}
 
 	@Override
-	public BonemealableBlock.Type getType() {
-		return BonemealableBlock.Type.NEIGHBOR_SPREADER;
+	public Type getType() {
+		return Type.NEIGHBOR_SPREADER;
 	}
 }

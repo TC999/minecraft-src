@@ -9,7 +9,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.Util;
 import net.minecraft.util.Unit;
-import net.minecraft.util.profiling.InactiveProfiler;
 
 public class SimpleReloadInstance<S> implements ReloadInstance {
 	private static final int PREPARATION_PROGRESS_WEIGHT = 2;
@@ -37,7 +36,7 @@ public class SimpleReloadInstance<S> implements ReloadInstance {
 			resourceManager,
 			listeners,
 			(preparationBarrier, resourceManagerx, preparableReloadListener, executor2, executor3) -> preparableReloadListener.reload(
-				preparationBarrier, resourceManagerx, InactiveProfiler.INSTANCE, InactiveProfiler.INSTANCE, backgroundExecutor, executor3
+				preparationBarrier, resourceManagerx, backgroundExecutor, executor3
 			),
 			alsoWaitedFor
 		);

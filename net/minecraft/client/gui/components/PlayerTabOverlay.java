@@ -1,7 +1,6 @@
 package net.minecraft.client.gui.components;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -54,7 +54,8 @@ public class PlayerTabOverlay {
 	private static final ResourceLocation HEART_FULL_SPRITE = ResourceLocation.withDefaultNamespace("hud/heart/full");
 	private static final ResourceLocation HEART_ABSORBING_HALF_BLINKING_SPRITE = ResourceLocation.withDefaultNamespace("hud/heart/absorbing_half_blinking");
 	private static final ResourceLocation HEART_HALF_SPRITE = ResourceLocation.withDefaultNamespace("hud/heart/half");
-	private static final Comparator<PlayerInfo> PLAYER_COMPARATOR = Comparator.comparingInt(playerInfo -> playerInfo.getGameMode() == GameType.SPECTATOR ? 1 : 0)
+	private static final Comparator<PlayerInfo> PLAYER_COMPARATOR = Comparator.comparingInt(playerInfo -> -playerInfo.getTabListOrder())
+		.thenComparingInt(playerInfo -> playerInfo.getGameMode() == GameType.SPECTATOR ? 1 : 0)
 		.thenComparing(playerInfo -> Optionull.mapOrDefault(playerInfo.getTeam(), PlayerTeam::getName, ""))
 		.thenComparing(playerInfo -> playerInfo.getProfile().getName(), String::compareToIgnoreCase);
 	public static final int MAX_ROWS_PER_COL = 20;
@@ -202,7 +203,6 @@ public class PlayerTabOverlay {
 			int y = r + u * m + u * 5;
 			int z = s + x * 9;
 			guiGraphics.fill(y, z, y + m, z + 8, v);
-			RenderSystem.enableBlend();
 			if (w < list.size()) {
 				PlayerInfo playerInfo2 = (PlayerInfo)list.get(w);
 				PlayerTabOverlay.ScoreDisplayEntry scoreDisplayEntry = (PlayerTabOverlay.ScoreDisplayEntry)list2.get(w);
@@ -211,7 +211,7 @@ public class PlayerTabOverlay {
 					Player player = this.minecraft.level.getPlayerByUUID(gameProfile.getId());
 					boolean bl2 = player != null && LivingEntityRenderer.isEntityUpsideDown(player);
 					boolean bl3 = player != null && player.isModelPartShown(PlayerModelPart.HAT);
-					PlayerFaceRenderer.draw(guiGraphics, playerInfo2.getSkin().texture(), y, z, 8, bl3, bl2);
+					PlayerFaceRenderer.draw(guiGraphics, playerInfo2.getSkin().texture(), y, z, 8, bl3, bl2, -1);
 					y += 9;
 				}
 
@@ -258,7 +258,7 @@ public class PlayerTabOverlay {
 
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
-		guiGraphics.blitSprite(resourceLocation, x + width - 11, y, 10, 8);
+		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, x + width - 11, y, 10, 8);
 		guiGraphics.pose().popPose();
 	}
 
@@ -298,27 +298,27 @@ public class PlayerTabOverlay {
 				ResourceLocation resourceLocation = bl ? HEART_CONTAINER_BLINKING_SPRITE : HEART_CONTAINER_SPRITE;
 
 				for (int l = i; l < j; l++) {
-					guiGraphics.blitSprite(resourceLocation, minX + l * k, y, 9, 9);
+					guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, minX + l * k, y, 9, 9);
 				}
 
 				for (int l = 0; l < i; l++) {
-					guiGraphics.blitSprite(resourceLocation, minX + l * k, y, 9, 9);
+					guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, minX + l * k, y, 9, 9);
 					if (bl) {
 						if (l * 2 + 1 < healthState.displayedValue()) {
-							guiGraphics.blitSprite(HEART_FULL_BLINKING_SPRITE, minX + l * k, y, 9, 9);
+							guiGraphics.blitSprite(RenderType::guiTextured, HEART_FULL_BLINKING_SPRITE, minX + l * k, y, 9, 9);
 						}
 
 						if (l * 2 + 1 == healthState.displayedValue()) {
-							guiGraphics.blitSprite(HEART_HALF_BLINKING_SPRITE, minX + l * k, y, 9, 9);
+							guiGraphics.blitSprite(RenderType::guiTextured, HEART_HALF_BLINKING_SPRITE, minX + l * k, y, 9, 9);
 						}
 					}
 
 					if (l * 2 + 1 < health) {
-						guiGraphics.blitSprite(l >= 10 ? HEART_ABSORBING_FULL_BLINKING_SPRITE : HEART_FULL_SPRITE, minX + l * k, y, 9, 9);
+						guiGraphics.blitSprite(RenderType::guiTextured, l >= 10 ? HEART_ABSORBING_FULL_BLINKING_SPRITE : HEART_FULL_SPRITE, minX + l * k, y, 9, 9);
 					}
 
 					if (l * 2 + 1 == health) {
-						guiGraphics.blitSprite(l >= 10 ? HEART_ABSORBING_HALF_BLINKING_SPRITE : HEART_HALF_SPRITE, minX + l * k, y, 9, 9);
+						guiGraphics.blitSprite(RenderType::guiTextured, l >= 10 ? HEART_ABSORBING_HALF_BLINKING_SPRITE : HEART_HALF_SPRITE, minX + l * k, y, 9, 9);
 					}
 				}
 			}

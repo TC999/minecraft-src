@@ -1,13 +1,16 @@
 package net.minecraft.world.entity.monster;
 
+import com.google.common.annotations.VisibleForTesting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -24,7 +27,7 @@ public class Skeleton extends AbstractSkeleton {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_STRAY_CONVERSION_ID, false);
 	}
@@ -80,16 +83,18 @@ public class Skeleton extends AbstractSkeleton {
 		}
 	}
 
-	private void startFreezeConversion(int conversionTime) {
+	@VisibleForTesting
+	public void startFreezeConversion(int conversionTime) {
 		this.conversionTime = conversionTime;
 		this.setFreezeConverting(true);
 	}
 
 	protected void doFreezeConversion() {
-		this.convertTo(EntityType.STRAY, true);
-		if (!this.isSilent()) {
-			this.level().levelEvent(null, 1048, this.blockPosition(), 0);
-		}
+		this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), stray -> {
+			if (!this.isSilent()) {
+				this.level().levelEvent(null, 1048, this.blockPosition(), 0);
+			}
+		});
 	}
 
 	@Override
@@ -122,7 +127,7 @@ public class Skeleton extends AbstractSkeleton {
 		super.dropCustomDeathLoot(level, damageSource, recentlyHit);
 		if (damageSource.getEntity() instanceof Creeper creeper && creeper.canDropMobsSkull()) {
 			creeper.increaseDroppedSkulls();
-			this.spawnAtLocation(Items.SKELETON_SKULL);
+			this.spawnAtLocation(level, Items.SKELETON_SKULL);
 		}
 	}
 }

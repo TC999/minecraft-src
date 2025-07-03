@@ -12,6 +12,7 @@ import net.minecraft.Optionull;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.GuiMessageTag;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.GuiMessage.Line;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.multiplayer.chat.ChatListener;
@@ -21,6 +22,8 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.ArrayListDeque;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -47,7 +50,7 @@ public class ChatComponent {
 	/**
 	 * List of the ChatLines currently drawn
 	 */
-	private final List<GuiMessage.Line> trimmedMessages = Lists.<GuiMessage.Line>newArrayList();
+	private final List<Line> trimmedMessages = Lists.<Line>newArrayList();
 	private int chatScrollbarPos;
 	private boolean newMessageSinceScroll;
 	private final List<ChatComponent.DelayedMessageDeletion> messageDeletionQueue = new ArrayList();
@@ -68,7 +71,8 @@ public class ChatComponent {
 			int i = this.getLinesPerPage();
 			int j = this.trimmedMessages.size();
 			if (j > 0) {
-				this.minecraft.getProfiler().push("chat");
+				ProfilerFiller profilerFiller = Profiler.get();
+				profilerFiller.push("chat");
 				float f = (float)this.getScale();
 				int k = Mth.ceil(this.getWidth() / f);
 				int l = guiGraphics.guiHeight();
@@ -86,7 +90,7 @@ public class ChatComponent {
 
 				for (int r = 0; r + this.chatScrollbarPos < this.trimmedMessages.size() && r < i; r++) {
 					int s = r + this.chatScrollbarPos;
-					GuiMessage.Line line = (GuiMessage.Line)this.trimmedMessages.get(s);
+					Line line = (Line)this.trimmedMessages.get(s);
 					if (line != null) {
 						int t = tickCount - line.addedTime();
 						if (t < 200 || focused) {
@@ -147,7 +151,7 @@ public class ChatComponent {
 				}
 
 				guiGraphics.pose().popPose();
-				this.minecraft.getProfiler().pop();
+				profilerFiller.pop();
 			}
 		}
 	}
@@ -157,7 +161,7 @@ public class ChatComponent {
 		tagIcon.draw(guiGraphics, left, i);
 	}
 
-	private int getTagIconLeft(GuiMessage.Line line) {
+	private int getTagIconLeft(Line line) {
 		return this.minecraft.font.width(line.content()) + 4;
 	}
 
@@ -228,7 +232,7 @@ public class ChatComponent {
 			}
 
 			boolean bl2 = j == list.size() - 1;
-			this.trimmedMessages.add(0, new GuiMessage.Line(message.addedTime(), formattedCharSequence, message.tag(), bl2));
+			this.trimmedMessages.add(0, new Line(message.addedTime(), formattedCharSequence, message.tag(), bl2));
 		}
 
 		while (this.trimmedMessages.size() > 100) {
@@ -366,7 +370,7 @@ public class ChatComponent {
 		double e = this.screenToChatY(mouseY);
 		int i = this.getMessageLineIndexAt(d, e);
 		if (i >= 0 && i < this.trimmedMessages.size()) {
-			GuiMessage.Line line = (GuiMessage.Line)this.trimmedMessages.get(i);
+			Line line = (Line)this.trimmedMessages.get(i);
 			return this.minecraft.font.getSplitter().componentStyleAtWidth(line.content(), Mth.floor(d));
 		} else {
 			return null;
@@ -379,7 +383,7 @@ public class ChatComponent {
 		double e = this.screenToChatY(mouseY);
 		int i = this.getMessageEndIndexAt(d, e);
 		if (i >= 0 && i < this.trimmedMessages.size()) {
-			GuiMessage.Line line = (GuiMessage.Line)this.trimmedMessages.get(i);
+			Line line = (Line)this.trimmedMessages.get(i);
 			GuiMessageTag guiMessageTag = line.tag();
 			if (guiMessageTag != null && this.hasSelectedMessageTag(d, line, guiMessageTag)) {
 				return guiMessageTag;
@@ -389,7 +393,7 @@ public class ChatComponent {
 		return null;
 	}
 
-	private boolean hasSelectedMessageTag(double x, GuiMessage.Line line, GuiMessageTag tag) {
+	private boolean hasSelectedMessageTag(double x, Line line, GuiMessageTag tag) {
 		if (x < 0.0) {
 			return true;
 		} else {
@@ -419,7 +423,7 @@ public class ChatComponent {
 			return -1;
 		} else {
 			while (i >= 0) {
-				if (((GuiMessage.Line)this.trimmedMessages.get(i)).endOfEntry()) {
+				if (((Line)this.trimmedMessages.get(i)).endOfEntry()) {
 					return i;
 				}
 

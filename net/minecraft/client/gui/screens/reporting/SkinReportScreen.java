@@ -11,29 +11,31 @@ import net.minecraft.client.gui.layouts.CommonLayouts;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.chat.report.ReportReason;
+import net.minecraft.client.multiplayer.chat.report.ReportType;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
 import net.minecraft.client.multiplayer.chat.report.SkinReport;
+import net.minecraft.client.multiplayer.chat.report.SkinReport.Builder;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 
 @Environment(EnvType.CLIENT)
-public class SkinReportScreen extends AbstractReportScreen<SkinReport.Builder> {
+public class SkinReportScreen extends AbstractReportScreen<Builder> {
 	private static final int SKIN_WIDTH = 85;
 	private static final int FORM_WIDTH = 178;
 	private static final Component TITLE = Component.translatable("gui.abuseReport.skin.title");
 	private MultiLineEditBox commentBox;
 	private Button selectReasonButton;
 
-	private SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, SkinReport.Builder reportBuilder) {
+	private SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, Builder reportBuilder) {
 		super(TITLE, lastScreen, reportingContext, reportBuilder);
 	}
 
 	public SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, UUID reportId, Supplier<PlayerSkin> skinGetter) {
-		this(lastScreen, reportingContext, new SkinReport.Builder(reportId, skinGetter, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new Builder(reportId, skinGetter, reportingContext.sender().reportLimits()));
 	}
 
 	public SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, SkinReport report) {
-		this(lastScreen, reportingContext, new SkinReport.Builder(report, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new Builder(report, reportingContext.sender().reportLimits()));
 	}
 
 	@Override
@@ -43,7 +45,7 @@ public class SkinReportScreen extends AbstractReportScreen<SkinReport.Builder> {
 		linearLayout.addChild(new PlayerSkinWidget(85, 120, this.minecraft.getEntityModels(), this.reportBuilder.report().getSkinGetter()));
 		LinearLayout linearLayout2 = linearLayout.addChild(LinearLayout.vertical().spacing(8));
 		this.selectReasonButton = Button.builder(
-				SELECT_REASON, button -> this.minecraft.setScreen(new ReportReasonSelectionScreen(this, this.reportBuilder.reason(), reportReason -> {
+				SELECT_REASON, button -> this.minecraft.setScreen(new ReportReasonSelectionScreen(this, this.reportBuilder.reason(), ReportType.SKIN, reportReason -> {
 					this.reportBuilder.setReason(reportReason);
 					this.onReportChanged();
 				}))

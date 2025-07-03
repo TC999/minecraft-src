@@ -7,12 +7,12 @@ import com.mojang.datafixers.util.Pair;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.AnimalMakeLove;
 import net.minecraft.world.entity.ai.behavior.BabyFollowAdult;
@@ -33,6 +33,8 @@ import net.minecraft.world.entity.ai.behavior.SetWalkTargetFromLookTarget;
 import net.minecraft.world.entity.ai.behavior.StartAttacking;
 import net.minecraft.world.entity.ai.behavior.StopAttackingIfTargetInvalid;
 import net.minecraft.world.entity.ai.behavior.TryFindWater;
+import net.minecraft.world.entity.ai.behavior.GateBehavior.OrderPolicy;
+import net.minecraft.world.entity.ai.behavior.GateBehavior.RunningPolicy;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -73,10 +75,10 @@ public class AxolotlAi {
 			Activity.FIGHT,
 			0,
 			ImmutableList.of(
-				StopAttackingIfTargetInvalid.<Mob>create(Axolotl::onStopAttacking),
+				StopAttackingIfTargetInvalid.create(Axolotl::onStopAttacking),
 				SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(AxolotlAi::getSpeedModifierChasing),
 				MeleeAttack.create(20),
-				EraseMemoryIf.<Mob>create(BehaviorUtils::isBreeding, MemoryModuleType.ATTACK_TARGET)
+				EraseMemoryIf.create(BehaviorUtils::isBreeding, MemoryModuleType.ATTACK_TARGET)
 			),
 			MemoryModuleType.ATTACK_TARGET
 		);
@@ -114,8 +116,8 @@ public class AxolotlAi {
 					new GateBehavior<>(
 						ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT),
 						ImmutableSet.of(),
-						GateBehavior.OrderPolicy.ORDERED,
-						GateBehavior.RunningPolicy.TRY_ALL,
+						OrderPolicy.ORDERED,
+						RunningPolicy.TRY_ALL,
 						ImmutableList.of(
 							Pair.of(RandomStroll.swim(0.5F), 2),
 							Pair.of(RandomStroll.stroll(0.15F, false), 2),
@@ -163,7 +165,7 @@ public class AxolotlAi {
 		return entity.isInWaterOrBubble() ? 0.5F : 0.15F;
 	}
 
-	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(Axolotl axolotl) {
+	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel serverLevel, Axolotl axolotl) {
 		return BehaviorUtils.isBreeding(axolotl) ? Optional.empty() : axolotl.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE);
 	}
 

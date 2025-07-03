@@ -2,7 +2,10 @@ package net.minecraft.world.phys.shapes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 public interface CollisionContext {
@@ -11,7 +14,16 @@ public interface CollisionContext {
 	}
 
 	static CollisionContext of(Entity entity) {
-		return new EntityCollisionContext(entity);
+		return (CollisionContext)(switch (entity) {
+			case AbstractMinecart abstractMinecart -> AbstractMinecart.useExperimentalMovement(abstractMinecart.level())
+				? new MinecartCollisionContext(abstractMinecart, false)
+				: new EntityCollisionContext(entity, false);
+			default -> new EntityCollisionContext(entity, false);
+		});
+	}
+
+	static CollisionContext of(Entity entity, boolean bl) {
+		return new EntityCollisionContext(entity, bl);
 	}
 
 	boolean isDescending();
@@ -21,4 +33,6 @@ public interface CollisionContext {
 	boolean isHoldingItem(Item item);
 
 	boolean canStandOnFluid(FluidState fluid1, FluidState fluid2);
+
+	VoxelShape getCollisionShape(BlockState blockState, CollisionGetter collisionGetter, BlockPos blockPos);
 }

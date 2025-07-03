@@ -1,8 +1,9 @@
 package net.minecraft.world.ticks;
 
 import it.unimi.dsi.fastutil.Hash.Strategy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -31,17 +32,20 @@ public record SavedTick<T>(T type, BlockPos pos, int delay, TickPriority priorit
 		}
 	};
 
-	public static <T> void loadTickList(ListTag tag, Function<String, Optional<T>> idParser, ChunkPos chunkPos, Consumer<SavedTick<T>> output) {
+	public static <T> List<SavedTick<T>> loadTickList(ListTag listTag, Function<String, Optional<T>> function, ChunkPos chunkPos) {
+		List<SavedTick<T>> list = new ArrayList(listTag.size());
 		long l = chunkPos.toLong();
 
-		for (int i = 0; i < tag.size(); i++) {
-			CompoundTag compoundTag = tag.getCompound(i);
-			loadTick(compoundTag, idParser).ifPresent(savedTick -> {
+		for (int i = 0; i < listTag.size(); i++) {
+			CompoundTag compoundTag = listTag.getCompound(i);
+			loadTick(compoundTag, function).ifPresent(savedTick -> {
 				if (ChunkPos.asLong(savedTick.pos()) == l) {
-					output.accept(savedTick);
+					list.add(savedTick);
 				}
 			});
 		}
+
+		return list;
 	}
 
 	public static <T> Optional<SavedTick<T>> loadTick(CompoundTag tag, Function<String, Optional<T>> idParser) {
@@ -60,10 +64,6 @@ public record SavedTick<T>(T type, BlockPos pos, int delay, TickPriority priorit
 		compoundTag.putInt("t", delay);
 		compoundTag.putInt("p", priority.getValue());
 		return compoundTag;
-	}
-
-	public static <T> CompoundTag saveTick(ScheduledTick<T> tick, Function<T, String> idGetter, long gameTime) {
-		return saveTick((String)idGetter.apply(tick.type()), tick.pos(), (int)(tick.triggerTick() - gameTime), tick.priority());
 	}
 
 	public CompoundTag save(Function<T, String> idGetter) {

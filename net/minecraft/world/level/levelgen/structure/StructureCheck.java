@@ -30,6 +30,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.storage.ChunkScanAccess;
 import net.minecraft.world.level.chunk.storage.ChunkStorage;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.jetbrains.annotations.Nullable;
@@ -96,7 +97,7 @@ public class StructureCheck {
 
 	private boolean canCreateStructure(ChunkPos chunkPos, Structure structure) {
 		return structure.findValidGenerationPoint(
-				new Structure.GenerationContext(
+				new GenerationContext(
 					this.registryAccess,
 					this.chunkGenerator,
 					this.biomeSource,
@@ -168,12 +169,12 @@ public class StructureCheck {
 					return Object2IntMaps.emptyMap();
 				} else {
 					Object2IntMap<Structure> object2IntMap = new Object2IntOpenHashMap<>();
-					Registry<Structure> registry = this.registryAccess.registryOrThrow(Registries.STRUCTURE);
+					Registry<Structure> registry = this.registryAccess.lookupOrThrow(Registries.STRUCTURE);
 
 					for (String string : compoundTag2.getAllKeys()) {
 						ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
 						if (resourceLocation != null) {
-							Structure structure = registry.get(resourceLocation);
+							Structure structure = registry.getValue(resourceLocation);
 							if (structure != null) {
 								CompoundTag compoundTag3 = compoundTag2.getCompound(string);
 								if (!compoundTag3.isEmpty()) {

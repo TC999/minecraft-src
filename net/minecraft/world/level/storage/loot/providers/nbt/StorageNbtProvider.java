@@ -1,14 +1,12 @@
 package net.minecraft.world.level.storage.loot.providers.nbt;
 
-import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Set;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * An NbtProvider that provides NBT data from a named {@link CommandStorage}.
@@ -23,14 +21,13 @@ public record StorageNbtProvider(ResourceLocation id) implements NbtProvider {
 		return NbtProviders.STORAGE;
 	}
 
-	@Nullable
 	@Override
 	public Tag get(LootContext lootContext) {
 		return lootContext.getLevel().getServer().getCommandStorage().get(this.id);
 	}
 
 	@Override
-	public Set<LootContextParam<?>> getReferencedContextParams() {
-		return ImmutableSet.of();
+	public Set<ContextKey<?>> getReferencedContextParams() {
+		return Set.of();
 	}
 }

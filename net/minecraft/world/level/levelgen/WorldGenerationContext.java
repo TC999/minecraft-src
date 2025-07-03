@@ -8,7 +8,7 @@ public class WorldGenerationContext {
 	private final int height;
 
 	public WorldGenerationContext(ChunkGenerator generator, LevelHeightAccessor level) {
-		this.minY = Math.max(level.getMinBuildHeight(), generator.getMinY());
+		this.minY = Math.max(level.getMinY(), generator.getMinY());
 		this.height = Math.min(level.getHeight(), generator.getGenDepth());
 	}
 

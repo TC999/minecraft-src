@@ -21,6 +21,8 @@ import java.util.stream.IntStream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
+import net.minecraft.client.OptionInstance.CycleableValueSet.ValueSetter;
+import net.minecraft.client.OptionInstance.IntRangeBase.1;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractOptionSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -163,9 +165,8 @@ public final class OptionInstance<T> {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record AltEnum<T>(
-		List<T> values, List<T> altValues, BooleanSupplier altCondition, OptionInstance.CycleableValueSet.ValueSetter<T> valueSetter, Codec<T> codec
-	) implements OptionInstance.CycleableValueSet<T> {
+	public record AltEnum<T>(List<T> values, List<T> altValues, BooleanSupplier altCondition, ValueSetter<T> valueSetter, Codec<T> codec)
+		implements OptionInstance.CycleableValueSet<T> {
 		@Override
 		public CycleButton.ValueListSupplier<T> valueListSupplier() {
 			return CycleButton.ValueListSupplier.create(this.altCondition, this.values, this.altValues);
@@ -223,7 +224,7 @@ public final class OptionInstance<T> {
 	interface CycleableValueSet<T> extends OptionInstance.ValueSet<T> {
 		CycleButton.ValueListSupplier<T> valueListSupplier();
 
-		default OptionInstance.CycleableValueSet.ValueSetter<T> valueSetter() {
+		default ValueSetter<T> valueSetter() {
 			return OptionInstance::set;
 		}
 
@@ -240,11 +241,6 @@ public final class OptionInstance<T> {
 					options.save();
 					onValueChanged.accept(object);
 				});
-		}
-
-		@Environment(EnvType.CLIENT)
-		public interface ValueSetter<T> {
-			void set(OptionInstance<T> optionInstance, T object);
 		}
 	}
 
@@ -300,27 +296,7 @@ public final class OptionInstance<T> {
 		}
 
 		default <R> OptionInstance.SliderableValueSet<R> xmap(IntFunction<? extends R> to, ToIntFunction<? super R> from) {
-			return new OptionInstance.SliderableValueSet<R>() {
-				@Override
-				public Optional<R> validateValue(R value) {
-					return IntRangeBase.this.validateValue(from.applyAsInt(value)).map(to::apply);
-				}
-
-				@Override
-				public double toSliderValue(R value) {
-					return IntRangeBase.this.toSliderValue(from.applyAsInt(value));
-				}
-
-				@Override
-				public R fromSliderValue(double value) {
-					return (R)to.apply(IntRangeBase.this.fromSliderValue(value));
-				}
-
-				@Override
-				public Codec<R> codec() {
-					return IntRangeBase.this.codec().xmap(to::apply, from::applyAsInt);
-				}
-			};
+			return new 1(this, from, to);
 		}
 	}
 
@@ -387,7 +363,6 @@ public final class OptionInstance<T> {
 			N object = this.values.fromSliderValue(this.value);
 			if (!Objects.equals(object, this.instance.get())) {
 				this.instance.set(object);
-				this.options.save();
 				this.onValueChanged.accept(this.instance.get());
 			}
 		}
@@ -460,27 +435,7 @@ public final class OptionInstance<T> {
 		}
 
 		public <R> OptionInstance.SliderableValueSet<R> xmap(DoubleFunction<? extends R> encoder, ToDoubleFunction<? super R> decoder) {
-			return new OptionInstance.SliderableValueSet<R>() {
-				@Override
-				public Optional<R> validateValue(R value) {
-					return UnitDouble.this.validateValue(decoder.applyAsDouble(value)).map(encoder::apply);
-				}
-
-				@Override
-				public double toSliderValue(R value) {
-					return UnitDouble.this.toSliderValue(decoder.applyAsDouble(value));
-				}
-
-				@Override
-				public R fromSliderValue(double value) {
-					return (R)encoder.apply(UnitDouble.this.fromSliderValue(value));
-				}
-
-				@Override
-				public Codec<R> codec() {
-					return UnitDouble.this.codec().xmap(encoder::apply, decoder::applyAsDouble);
-				}
-			};
+			return new net.minecraft.client.OptionInstance.UnitDouble.1(this, decoder, encoder);
 		}
 
 		@Override

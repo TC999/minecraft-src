@@ -3,10 +3,10 @@ package net.minecraft.world.entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
@@ -27,24 +27,22 @@ public interface EquipmentUser {
 	}
 
 	default void equip(ResourceKey<LootTable> equipmentLootTable, LootParams params, long seed, Map<EquipmentSlot, Float> slotDropChances) {
-		if (!equipmentLootTable.equals(BuiltInLootTables.EMPTY)) {
-			LootTable lootTable = params.getLevel().getServer().reloadableRegistries().getLootTable(equipmentLootTable);
-			if (lootTable != LootTable.EMPTY) {
-				List<ItemStack> list = lootTable.getRandomItems(params, seed);
-				List<EquipmentSlot> list2 = new ArrayList();
+		LootTable lootTable = params.getLevel().getServer().reloadableRegistries().getLootTable(equipmentLootTable);
+		if (lootTable != LootTable.EMPTY) {
+			List<ItemStack> list = lootTable.getRandomItems(params, seed);
+			List<EquipmentSlot> list2 = new ArrayList();
 
-				for (ItemStack itemStack : list) {
-					EquipmentSlot equipmentSlot = this.resolveSlot(itemStack, list2);
-					if (equipmentSlot != null) {
-						ItemStack itemStack2 = equipmentSlot.limit(itemStack);
-						this.setItemSlot(equipmentSlot, itemStack2);
-						Float float_ = (Float)slotDropChances.get(equipmentSlot);
-						if (float_ != null) {
-							this.setDropChance(equipmentSlot, float_);
-						}
-
-						list2.add(equipmentSlot);
+			for (ItemStack itemStack : list) {
+				EquipmentSlot equipmentSlot = this.resolveSlot(itemStack, list2);
+				if (equipmentSlot != null) {
+					ItemStack itemStack2 = equipmentSlot.limit(itemStack);
+					this.setItemSlot(equipmentSlot, itemStack2);
+					Float float_ = (Float)slotDropChances.get(equipmentSlot);
+					if (float_ != null) {
+						this.setDropChance(equipmentSlot, float_);
 					}
+
+					list2.add(equipmentSlot);
 				}
 			}
 		}
@@ -55,9 +53,9 @@ public interface EquipmentUser {
 		if (stack.isEmpty()) {
 			return null;
 		} else {
-			Equipable equipable = Equipable.get(stack);
-			if (equipable != null) {
-				EquipmentSlot equipmentSlot = equipable.getEquipmentSlot();
+			Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+			if (equippable != null) {
+				EquipmentSlot equipmentSlot = equippable.slot();
 				if (!excludedSlots.contains(equipmentSlot)) {
 					return equipmentSlot;
 				}

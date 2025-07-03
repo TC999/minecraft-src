@@ -1,5 +1,6 @@
 package net.minecraft.core.component;
 
+import java.util.stream.Stream;
 import org.jetbrains.annotations.Nullable;
 
 public interface DataComponentHolder {
@@ -8,6 +9,10 @@ public interface DataComponentHolder {
 	@Nullable
 	default <T> T get(DataComponentType<? extends T> component) {
 		return this.getComponents().get(component);
+	}
+
+	default <T> Stream<T> getAllOfType(Class<? extends T> class_) {
+		return this.getComponents().stream().map(TypedDataComponent::value).filter(object -> class_.isAssignableFrom(object.getClass())).map(object -> object);
 	}
 
 	default <T> T getOrDefault(DataComponentType<? extends T> component, T defaultValue) {

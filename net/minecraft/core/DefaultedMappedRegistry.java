@@ -42,14 +42,14 @@ public class DefaultedMappedRegistry<T> extends MappedRegistry<T> implements Def
 
 	@NotNull
 	@Override
-	public T get(@Nullable ResourceLocation name) {
-		T object = super.get(name);
+	public T getValue(@Nullable ResourceLocation resourceLocation) {
+		T object = super.getValue(resourceLocation);
 		return object == null ? this.defaultValue.value() : object;
 	}
 
 	@Override
 	public Optional<T> getOptional(@Nullable ResourceLocation name) {
-		return Optional.ofNullable(super.get(name));
+		return Optional.ofNullable(super.getValue(name));
 	}
 
 	@Override

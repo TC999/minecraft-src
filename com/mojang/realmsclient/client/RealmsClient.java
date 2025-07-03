@@ -3,6 +3,8 @@ package com.mojang.realmsclient.client;
 import com.google.gson.JsonArray;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.RealmsMainScreen;
+import com.mojang.realmsclient.client.RealmsError.AuthenticationError;
+import com.mojang.realmsclient.client.RealmsError.CustomError;
 import com.mojang.realmsclient.dto.BackupList;
 import com.mojang.realmsclient.dto.GuardedSerializer;
 import com.mojang.realmsclient.dto.Ops;
@@ -27,7 +29,7 @@ import com.mojang.realmsclient.dto.WorldTemplatePaginatedList;
 import com.mojang.realmsclient.exception.RealmsHttpException;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.exception.RetryCallException;
-import com.mojang.realmsclient.util.WorldGenerationInfo;
+import com.mojang.realmsclient.util.UploadTokenCache;
 import com.mojang.util.UndashedUuid;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -209,7 +211,7 @@ public class RealmsClient {
 		try {
 			return RealmsClient.CompatibleVersionResponse.valueOf(string2);
 		} catch (IllegalArgumentException var5) {
-			throw new RealmsServiceException(RealmsError.CustomError.unknownCompatibilityResponse(string2));
+			throw new RealmsServiceException(CustomError.unknownCompatibilityResponse(string2));
 		}
 	}
 
@@ -300,15 +302,6 @@ public class RealmsClient {
 		return Boolean.valueOf(string2);
 	}
 
-	public Boolean resetWorldWithSeed(long worldId, WorldGenerationInfo generationInfo) throws RealmsServiceException {
-		RealmsWorldResetDto realmsWorldResetDto = new RealmsWorldResetDto(
-			generationInfo.seed(), -1L, generationInfo.levelType().getDtoIndex(), generationInfo.generateStructures(), generationInfo.experiments()
-		);
-		String string = this.url("worlds" + "/$WORLD_ID/reset".replace("$WORLD_ID", String.valueOf(worldId)));
-		String string2 = this.execute(Request.post(string, GSON.toJson(realmsWorldResetDto), 30000, 80000));
-		return Boolean.valueOf(string2);
-	}
-
 	public Boolean resetWorldWithTemplate(long worldId, String worldTemplateId) throws RealmsServiceException {
 		RealmsWorldResetDto realmsWorldResetDto = new RealmsWorldResetDto(null, Long.valueOf(worldTemplateId), -1, false, Set.of());
 		String string = this.url("worlds" + "/$WORLD_ID/reset".replace("$WORLD_ID", String.valueOf(worldId)));
@@ -352,9 +345,15 @@ public class RealmsClient {
 	}
 
 	@Nullable
-	public UploadInfo requestUploadInfo(long worldId, @Nullable String token) throws RealmsServiceException {
-		String string = this.url("worlds" + "/$WORLD_ID/backups/upload".replace("$WORLD_ID", String.valueOf(worldId)));
-		return UploadInfo.parse(this.execute(Request.put(string, UploadInfo.createRequest(token))));
+	public UploadInfo requestUploadInfo(long l) throws RealmsServiceException {
+		String string = this.url("worlds" + "/$WORLD_ID/backups/upload".replace("$WORLD_ID", String.valueOf(l)));
+		String string2 = UploadTokenCache.get(l);
+		UploadInfo uploadInfo = UploadInfo.parse(this.execute(Request.put(string, UploadInfo.createRequest(string2))));
+		if (uploadInfo != null) {
+			UploadTokenCache.put(l, uploadInfo.getToken());
+		}
+
+		return uploadInfo;
 	}
 
 	public void rejectInvitation(String inviteId) throws RealmsServiceException {
@@ -416,7 +415,7 @@ public class RealmsClient {
 				} else if (i == 401) {
 					String string2 = request.getHeader("WWW-Authenticate");
 					LOGGER.info("Could not authorize you against Realms server: {}", string2);
-					throw new RealmsServiceException(new RealmsError.AuthenticationError(string2));
+					throw new RealmsServiceException(new AuthenticationError(string2));
 				} else {
 					RealmsError realmsError = RealmsError.parse(i, string);
 					throw new RealmsServiceException(realmsError);
@@ -426,7 +425,7 @@ public class RealmsClient {
 				throw new RetryCallException(j, i);
 			}
 		} catch (RealmsHttpException var5) {
-			throw new RealmsServiceException(RealmsError.CustomError.connectivityError(var5));
+			throw new RealmsServiceException(CustomError.connectivityError(var5));
 		}
 	}
 

@@ -6,14 +6,14 @@ import net.minecraft.core.Position;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -30,34 +30,36 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
-		if (!level.isClientSide) {
+		if (level instanceof ServerLevel serverLevel) {
 			ItemStack itemStack = context.getItemInHand();
 			Vec3 vec3 = context.getClickLocation();
 			Direction direction = context.getClickedFace();
-			FireworkRocketEntity fireworkRocketEntity = new FireworkRocketEntity(
-				level, context.getPlayer(), vec3.x + direction.getStepX() * 0.15, vec3.y + direction.getStepY() * 0.15, vec3.z + direction.getStepZ() * 0.15, itemStack
+			Projectile.spawnProjectile(
+				new FireworkRocketEntity(
+					level, context.getPlayer(), vec3.x + direction.getStepX() * 0.15, vec3.y + direction.getStepY() * 0.15, vec3.z + direction.getStepZ() * 0.15, itemStack
+				),
+				serverLevel,
+				itemStack
 			);
-			level.addFreshEntity(fireworkRocketEntity);
 			itemStack.shrink(1);
 		}
 
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
 		if (player.isFallFlying()) {
-			ItemStack itemStack = player.getItemInHand(usedHand);
-			if (!level.isClientSide) {
-				FireworkRocketEntity fireworkRocketEntity = new FireworkRocketEntity(level, itemStack, player);
-				level.addFreshEntity(fireworkRocketEntity);
+			ItemStack itemStack = player.getItemInHand(interactionHand);
+			if (level instanceof ServerLevel serverLevel) {
+				Projectile.spawnProjectile(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack);
 				itemStack.consume(1, player);
 				player.awardStat(Stats.ITEM_USED.get(this));
 			}
 
-			return InteractionResultHolder.sidedSuccess(player.getItemInHand(usedHand), level.isClientSide());
+			return InteractionResult.SUCCESS;
 		} else {
-			return InteractionResultHolder.pass(player.getItemInHand(usedHand));
+			return InteractionResult.PASS;
 		}
 	}
 
@@ -75,21 +77,17 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public ProjectileItem.DispenseConfig createDispenseConfig() {
-		return ProjectileItem.DispenseConfig.builder()
-			.positionFunction(FireworkRocketItem::getEntityPokingOutOfBlockPos)
+	public DispenseConfig createDispenseConfig() {
+		return DispenseConfig.builder()
+			.positionFunction(FireworkRocketItem::getEntityJustOutsideOfBlockPos)
 			.uncertainty(1.0F)
 			.power(0.5F)
 			.overrideDispenseEvent(1004)
 			.build();
 	}
 
-	private static Vec3 getEntityPokingOutOfBlockPos(BlockSource source, Direction direction) {
-		return source.center()
-			.add(
-				direction.getStepX() * (0.5000099999997474 - EntityType.FIREWORK_ROCKET.getWidth() / 2.0),
-				direction.getStepY() * (0.5000099999997474 - EntityType.FIREWORK_ROCKET.getHeight() / 2.0) - EntityType.FIREWORK_ROCKET.getHeight() / 2.0,
-				direction.getStepZ() * (0.5000099999997474 - EntityType.FIREWORK_ROCKET.getWidth() / 2.0)
-			);
+	private static Vec3 getEntityJustOutsideOfBlockPos(BlockSource blockSource, Direction direction) {
+		return blockSource.center()
+			.add(direction.getStepX() * 0.5000099999997474, direction.getStepY() * 0.5000099999997474, direction.getStepZ() * 0.5000099999997474);
 	}
 }

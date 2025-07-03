@@ -8,12 +8,15 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
 
 public class ObserverBlock extends DirectionalBlock {
 	public static final MapCodec<ObserverBlock> CODEC = simpleCodec(ObserverBlock::new);
@@ -57,25 +60,35 @@ public class ObserverBlock extends DirectionalBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if (state.getValue(FACING) == direction && !(Boolean)state.getValue(POWERED)) {
-			this.startSignal(level, pos);
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if (blockState.getValue(FACING) == direction && !(Boolean)blockState.getValue(POWERED)) {
+			this.startSignal(levelReader, scheduledTickAccess, blockPos);
 		}
 
-		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
-	private void startSignal(LevelAccessor level, BlockPos pos) {
-		if (!level.isClientSide() && !level.getBlockTicks().hasScheduledTick(pos, this)) {
-			level.scheduleTick(pos, this, 2);
+	private void startSignal(LevelReader levelReader, ScheduledTickAccess scheduledTickAccess, BlockPos blockPos) {
+		if (!levelReader.isClientSide() && !scheduledTickAccess.getBlockTicks().hasScheduledTick(blockPos, this)) {
+			scheduledTickAccess.scheduleTick(blockPos, this, 2);
 		}
 	}
 
 	protected void updateNeighborsInFront(Level level, BlockPos pos, BlockState state) {
 		Direction direction = state.getValue(FACING);
 		BlockPos blockPos = pos.relative(direction.getOpposite());
-		level.neighborChanged(blockPos, this, pos);
-		level.updateNeighborsAtExceptFromFacing(blockPos, this, direction);
+		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, direction.getOpposite(), null);
+		level.neighborChanged(blockPos, this, orientation);
+		level.updateNeighborsAtExceptFromFacing(blockPos, this, direction, orientation);
 	}
 
 	@Override

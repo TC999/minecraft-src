@@ -19,25 +19,33 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.FastColor;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.ConsumableListener;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.Level;
 
-public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> customColor, List<MobEffectInstance> customEffects) {
-	public static final PotionContents EMPTY = new PotionContents(Optional.empty(), Optional.empty(), List.of());
+public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> customColor, List<MobEffectInstance> customEffects, Optional<String> customName)
+	implements ConsumableListener {
+	public static final PotionContents EMPTY = new PotionContents(Optional.empty(), Optional.empty(), List.of(), Optional.empty());
 	private static final Component NO_EFFECT = Component.translatable("effect.none").withStyle(ChatFormatting.GRAY);
 	private static final int BASE_POTION_COLOR = -13083194;
 	private static final Codec<PotionContents> FULL_CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				Potion.CODEC.optionalFieldOf("potion").forGetter(PotionContents::potion),
 				Codec.INT.optionalFieldOf("custom_color").forGetter(PotionContents::customColor),
-				MobEffectInstance.CODEC.listOf().optionalFieldOf("custom_effects", List.of()).forGetter(PotionContents::customEffects)
+				MobEffectInstance.CODEC.listOf().optionalFieldOf("custom_effects", List.of()).forGetter(PotionContents::customEffects),
+				Codec.STRING.optionalFieldOf("custom_name").forGetter(PotionContents::customName)
 			)
 			.apply(instance, PotionContents::new)
 	);
@@ -49,11 +57,13 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 		PotionContents::customColor,
 		MobEffectInstance.STREAM_CODEC.apply(ByteBufCodecs.list()),
 		PotionContents::customEffects,
+		ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs::optional),
+		PotionContents::customName,
 		PotionContents::new
 	);
 
 	public PotionContents(Holder<Potion> potion) {
-		this(Optional.of(potion), Optional.empty(), List.of());
+		this(Optional.of(potion), Optional.empty(), List.of(), Optional.empty());
 	}
 
 	public static ItemStack createItemStack(Item item, Holder<Potion> potion) {
@@ -89,11 +99,11 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 	}
 
 	public PotionContents withPotion(Holder<Potion> potion) {
-		return new PotionContents(Optional.of(potion), this.customColor, this.customEffects);
+		return new PotionContents(Optional.of(potion), this.customColor, this.customEffects, this.customName);
 	}
 
 	public PotionContents withEffectAdded(MobEffectInstance effect) {
-		return new PotionContents(this.potion, this.customColor, Util.copyAndAdd(this.customEffects, effect));
+		return new PotionContents(this.potion, this.customColor, Util.copyAndAdd(this.customEffects, effect), this.customName);
 	}
 
 	public int getColor() {
@@ -108,6 +118,11 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 		return getColorOptional(effects).orElse(-13083194);
 	}
 
+	public Component getName(String string) {
+		String string2 = (String)this.customName.or(() -> this.potion.map(holder -> ((Potion)holder.value()).name())).orElse("empty");
+		return Component.translatable(string + string2);
+	}
+
 	public static OptionalInt getColorOptional(Iterable<MobEffectInstance> effects) {
 		int i = 0;
 		int j = 0;
@@ -118,14 +133,14 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 			if (mobEffectInstance.isVisible()) {
 				int m = mobEffectInstance.getEffect().value().getColor();
 				int n = mobEffectInstance.getAmplifier() + 1;
-				i += n * FastColor.ARGB32.red(m);
-				j += n * FastColor.ARGB32.green(m);
-				k += n * FastColor.ARGB32.blue(m);
+				i += n * ARGB.red(m);
+				j += n * ARGB.green(m);
+				k += n * ARGB.blue(m);
 				l += n;
 			}
 		}
 
-		return l == 0 ? OptionalInt.empty() : OptionalInt.of(FastColor.ARGB32.color(i / l, j / l, k / l));
+		return l == 0 ? OptionalInt.empty() : OptionalInt.of(ARGB.color(i / l, j / l, k / l));
 	}
 
 	public boolean hasEffects() {
@@ -138,6 +153,19 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 
 	public void addPotionTooltip(Consumer<Component> tooltipAdder, float durationFactor, float ticksPerSecond) {
 		addPotionTooltip(this.getAllEffects(), tooltipAdder, durationFactor, ticksPerSecond);
+	}
+
+	public void applyToLivingEntity(LivingEntity livingEntity) {
+		if (livingEntity.level() instanceof ServerLevel serverLevel) {
+			Player player2 = livingEntity instanceof Player player ? player : null;
+			this.forEachEffect(mobEffectInstance -> {
+				if (mobEffectInstance.getEffect().value().isInstantenous()) {
+					mobEffectInstance.getEffect().value().applyInstantenousEffect(serverLevel, player2, player2, livingEntity, mobEffectInstance.getAmplifier(), 1.0);
+				} else {
+					livingEntity.addEffect(mobEffectInstance);
+				}
+			});
+		}
 	}
 
 	public static void addPotionTooltip(Iterable<MobEffectInstance> effects, Consumer<Component> tooltipAdder, float durationFactor, float ticksPerSecond) {
@@ -205,5 +233,10 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 				}
 			}
 		}
+	}
+
+	@Override
+	public void onConsume(Level level, LivingEntity livingEntity, ItemStack itemStack, Consumable consumable) {
+		this.applyToLivingEntity(livingEntity);
 	}
 }

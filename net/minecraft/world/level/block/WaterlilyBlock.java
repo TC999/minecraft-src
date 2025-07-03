@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.AbstractBoat;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -30,7 +30,7 @@ public class WaterlilyBlock extends BushBlock {
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
 		super.entityInside(state, level, pos, entity);
-		if (level instanceof ServerLevel && entity instanceof Boat) {
+		if (level instanceof ServerLevel && entity instanceof AbstractBoat) {
 			level.destroyBlock(new BlockPos(pos), true, entity);
 		}
 	}

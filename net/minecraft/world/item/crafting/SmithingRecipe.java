@@ -1,27 +1,31 @@
 package net.minecraft.world.item.crafting;
 
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import java.util.Optional;
+import net.minecraft.world.level.Level;
 
 public interface SmithingRecipe extends Recipe<SmithingRecipeInput> {
 	@Override
-	default RecipeType<?> getType() {
+	default RecipeType<SmithingRecipe> getType() {
 		return RecipeType.SMITHING;
 	}
 
 	@Override
-	default boolean canCraftInDimensions(int width, int height) {
-		return width >= 3 && height >= 1;
+	RecipeSerializer<? extends SmithingRecipe> getSerializer();
+
+	default boolean matches(SmithingRecipeInput smithingRecipeInput, Level level) {
+		return Ingredient.testOptionalIngredient(this.templateIngredient(), smithingRecipeInput.template())
+			&& Ingredient.testOptionalIngredient(this.baseIngredient(), smithingRecipeInput.base())
+			&& Ingredient.testOptionalIngredient(this.additionIngredient(), smithingRecipeInput.addition());
 	}
+
+	Optional<Ingredient> templateIngredient();
+
+	Optional<Ingredient> baseIngredient();
+
+	Optional<Ingredient> additionIngredient();
 
 	@Override
-	default ItemStack getToastSymbol() {
-		return new ItemStack(Blocks.SMITHING_TABLE);
+	default RecipeBookCategory recipeBookCategory() {
+		return RecipeBookCategories.SMITHING;
 	}
-
-	boolean isTemplateIngredient(ItemStack stack);
-
-	boolean isBaseIngredient(ItemStack stack);
-
-	boolean isAdditionIngredient(ItemStack stack);
 }

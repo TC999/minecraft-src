@@ -8,7 +8,6 @@ import java.util.function.BiPredicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stat;
@@ -21,14 +20,15 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.ChestBlock.2.1;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -40,7 +40,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.ChestType;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -52,8 +51,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements SimpleWaterloggedBlock {
-	public static final MapCodec<ChestBlock> CODEC = simpleCodec(properties -> new ChestBlock(properties, () -> BlockEntityType.CHEST));
-	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+	public static final MapCodec<ChestBlock> CODEC = simpleCodec(properties -> new ChestBlock(() -> BlockEntityType.CHEST, properties));
+	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final EnumProperty<ChestType> TYPE = BlockStateProperties.CHEST_TYPE;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final int EVENT_SET_OPEN_COUNT = 1;
@@ -79,29 +78,8 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 	};
 	private static final DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>> MENU_PROVIDER_COMBINER = new DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>>() {
 		public Optional<MenuProvider> acceptDouble(ChestBlockEntity chestBlockEntity, ChestBlockEntity chestBlockEntity2) {
-			final Container container = new CompoundContainer(chestBlockEntity, chestBlockEntity2);
-			return Optional.of(new MenuProvider() {
-				@Nullable
-				@Override
-				public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-					if (chestBlockEntity.canOpen(player) && chestBlockEntity2.canOpen(player)) {
-						chestBlockEntity.unpackLootTable(inventory.player);
-						chestBlockEntity2.unpackLootTable(inventory.player);
-						return ChestMenu.sixRows(i, inventory, container);
-					} else {
-						return null;
-					}
-				}
-
-				@Override
-				public Component getDisplayName() {
-					if (chestBlockEntity.hasCustomName()) {
-						return chestBlockEntity.getDisplayName();
-					} else {
-						return (Component)(chestBlockEntity2.hasCustomName() ? chestBlockEntity2.getDisplayName() : Component.translatable("container.chestDouble"));
-					}
-				}
-			});
+			Container container = new CompoundContainer(chestBlockEntity, chestBlockEntity2);
+			return Optional.of(new 1(this, chestBlockEntity, chestBlockEntity2, container));
 		}
 
 		public Optional<MenuProvider> acceptSingle(ChestBlockEntity chestBlockEntity) {
@@ -118,8 +96,8 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 		return CODEC;
 	}
 
-	protected ChestBlock(BlockBehaviour.Properties properties, Supplier<BlockEntityType<? extends ChestBlockEntity>> blockEntityType) {
-		super(properties, blockEntityType);
+	protected ChestBlock(Supplier<BlockEntityType<? extends ChestBlockEntity>> supplier, BlockBehaviour.Properties properties) {
+		super(properties, supplier);
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TYPE, ChestType.SINGLE).setValue(WATERLOGGED, false));
 	}
 
@@ -138,24 +116,33 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if ((Boolean)state.getValue(WATERLOGGED)) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if ((Boolean)blockState.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 		}
 
-		if (neighborState.is(this) && direction.getAxis().isHorizontal()) {
-			ChestType chestType = neighborState.getValue(TYPE);
-			if (state.getValue(TYPE) == ChestType.SINGLE
+		if (blockState2.is(this) && direction.getAxis().isHorizontal()) {
+			ChestType chestType = blockState2.getValue(TYPE);
+			if (blockState.getValue(TYPE) == ChestType.SINGLE
 				&& chestType != ChestType.SINGLE
-				&& state.getValue(FACING) == neighborState.getValue(FACING)
-				&& getConnectedDirection(neighborState) == direction.getOpposite()) {
-				return state.setValue(TYPE, chestType.getOpposite());
+				&& blockState.getValue(FACING) == blockState2.getValue(FACING)
+				&& getConnectedDirection(blockState2) == direction.getOpposite()) {
+				return blockState.setValue(TYPE, chestType.getOpposite());
 			}
-		} else if (getConnectedDirection(state) == direction) {
-			return state.setValue(TYPE, ChestType.SINGLE);
+		} else if (getConnectedDirection(blockState) == direction) {
+			return blockState.setValue(TYPE, ChestType.SINGLE);
 		}
 
-		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Override
@@ -230,18 +217,16 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
+		if (level instanceof ServerLevel serverLevel) {
 			MenuProvider menuProvider = this.getMenuProvider(state, level, pos);
 			if (menuProvider != null) {
 				player.openMenu(menuProvider);
 				player.awardStat(this.getOpenChestStat());
-				PiglinAi.angerNearbyPiglins(player, true);
+				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 			}
-
-			return InteractionResult.CONSUME;
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	protected Stat<ResourceLocation> getOpenChestStat() {

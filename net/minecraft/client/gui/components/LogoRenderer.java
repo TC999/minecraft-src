@@ -1,10 +1,11 @@
 package net.minecraft.client.gui.components;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 
 @Environment(EnvType.CLIENT)
@@ -34,14 +35,12 @@ public class LogoRenderer {
 	}
 
 	public void renderLogo(GuiGraphics guiGraphics, int screenWidth, float transparency, int height) {
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, this.keepLogoThroughFade ? 1.0F : transparency);
-		RenderSystem.enableBlend();
 		int i = screenWidth / 2 - 128;
-		guiGraphics.blit(this.showEasterEgg ? EASTER_EGG_LOGO : MINECRAFT_LOGO, i, height, 0.0F, 0.0F, 256, 44, 256, 64);
-		int j = screenWidth / 2 - 64;
-		int k = height + 44 - 7;
-		guiGraphics.blit(MINECRAFT_EDITION, j, k, 0.0F, 0.0F, 128, 14, 128, 16);
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-		RenderSystem.disableBlend();
+		float f = this.keepLogoThroughFade ? 1.0F : transparency;
+		int j = ARGB.white(f);
+		guiGraphics.blit(RenderType::guiTextured, this.showEasterEgg ? EASTER_EGG_LOGO : MINECRAFT_LOGO, i, height, 0.0F, 0.0F, 256, 44, 256, 64, j);
+		int k = screenWidth / 2 - 64;
+		int l = height + 44 - 7;
+		guiGraphics.blit(RenderType::guiTextured, MINECRAFT_EDITION, k, l, 0.0F, 0.0F, 128, 14, 128, 16, j);
 	}
 }

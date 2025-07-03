@@ -1,19 +1,22 @@
 package net.minecraft.client.gui.screens.inventory;
 
-import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.StonecutterMenu;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SelectableRecipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 @Environment(EnvType.CLIENT)
 public class StonecutterScreen extends AbstractContainerScreen<StonecutterMenu> {
@@ -60,10 +63,10 @@ public class StonecutterScreen extends AbstractContainerScreen<StonecutterMenu> 
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		int i = this.leftPos;
 		int j = this.topPos;
-		guiGraphics.blit(BG_LOCATION, i, j, 0, 0, this.imageWidth, this.imageHeight);
+		guiGraphics.blit(RenderType::guiTextured, BG_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 		int k = (int)(41.0F * this.scrollOffs);
 		ResourceLocation resourceLocation = this.isScrollBarActive() ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
-		guiGraphics.blitSprite(resourceLocation, i + 119, j + 15 + k, 12, 15);
+		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, i + 119, j + 15 + k, 12, 15);
 		int l = this.leftPos + 52;
 		int m = this.topPos + 14;
 		int n = this.startIndex + 12;
@@ -78,21 +81,23 @@ public class StonecutterScreen extends AbstractContainerScreen<StonecutterMenu> 
 			int i = this.leftPos + 52;
 			int j = this.topPos + 14;
 			int k = this.startIndex + 12;
-			List<RecipeHolder<StonecutterRecipe>> list = this.menu.getRecipes();
+			SelectableRecipe.SingleInputSet<StonecutterRecipe> singleInputSet = this.menu.getVisibleRecipes();
 
-			for (int l = this.startIndex; l < k && l < this.menu.getNumRecipes(); l++) {
+			for (int l = this.startIndex; l < k && l < singleInputSet.size(); l++) {
 				int m = l - this.startIndex;
 				int n = i + m % 4 * 16;
 				int o = j + m / 4 * 18 + 2;
 				if (x >= n && x < n + 16 && y >= o && y < o + 18) {
-					guiGraphics.renderTooltip(this.font, ((StonecutterRecipe)((RecipeHolder)list.get(l)).value()).getResultItem(this.minecraft.level.registryAccess()), x, y);
+					ContextMap contextMap = SlotDisplayContext.fromLevel(this.minecraft.level);
+					SlotDisplay slotDisplay = ((SelectableRecipe.SingleInputEntry)singleInputSet.entries().get(l)).recipe().optionDisplay();
+					guiGraphics.renderTooltip(this.font, slotDisplay.resolveForFirstStack(contextMap), x, y);
 				}
 			}
 		}
 	}
 
 	private void renderButtons(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y, int lastVisibleElementIndex) {
-		for (int i = this.startIndex; i < lastVisibleElementIndex && i < this.menu.getNumRecipes(); i++) {
+		for (int i = this.startIndex; i < lastVisibleElementIndex && i < this.menu.getNumberOfVisibleRecipes(); i++) {
 			int j = i - this.startIndex;
 			int k = x + j % 4 * 16;
 			int l = j / 4;
@@ -106,19 +111,21 @@ public class StonecutterScreen extends AbstractContainerScreen<StonecutterMenu> 
 				resourceLocation = RECIPE_SPRITE;
 			}
 
-			guiGraphics.blitSprite(resourceLocation, k, m - 1, 16, 18);
+			guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, k, m - 1, 16, 18);
 		}
 	}
 
 	private void renderRecipes(GuiGraphics guiGraphics, int x, int y, int startIndex) {
-		List<RecipeHolder<StonecutterRecipe>> list = this.menu.getRecipes();
+		SelectableRecipe.SingleInputSet<StonecutterRecipe> singleInputSet = this.menu.getVisibleRecipes();
+		ContextMap contextMap = SlotDisplayContext.fromLevel(this.minecraft.level);
 
-		for (int i = this.startIndex; i < startIndex && i < this.menu.getNumRecipes(); i++) {
+		for (int i = this.startIndex; i < startIndex && i < singleInputSet.size(); i++) {
 			int j = i - this.startIndex;
 			int k = x + j % 4 * 16;
 			int l = j / 4;
 			int m = y + l * 18 + 2;
-			guiGraphics.renderItem(((StonecutterRecipe)((RecipeHolder)list.get(i)).value()).getResultItem(this.minecraft.level.registryAccess()), k, m);
+			SlotDisplay slotDisplay = ((SelectableRecipe.SingleInputEntry)singleInputSet.entries().get(i)).recipe().optionDisplay();
+			guiGraphics.renderItem(slotDisplay.resolveForFirstStack(contextMap), k, m);
 		}
 	}
 
@@ -167,22 +174,26 @@ public class StonecutterScreen extends AbstractContainerScreen<StonecutterMenu> 
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		if (this.isScrollBarActive()) {
-			int i = this.getOffscreenRows();
-			float f = (float)scrollY / i;
-			this.scrollOffs = Mth.clamp(this.scrollOffs - f, 0.0F, 1.0F);
-			this.startIndex = (int)(this.scrollOffs * i + 0.5) * 4;
-		}
+		if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+			return true;
+		} else {
+			if (this.isScrollBarActive()) {
+				int i = this.getOffscreenRows();
+				float f = (float)scrollY / i;
+				this.scrollOffs = Mth.clamp(this.scrollOffs - f, 0.0F, 1.0F);
+				this.startIndex = (int)(this.scrollOffs * i + 0.5) * 4;
+			}
 
-		return true;
+			return true;
+		}
 	}
 
 	private boolean isScrollBarActive() {
-		return this.displayRecipes && this.menu.getNumRecipes() > 12;
+		return this.displayRecipes && this.menu.getNumberOfVisibleRecipes() > 12;
 	}
 
 	protected int getOffscreenRows() {
-		return (this.menu.getNumRecipes() + 4 - 1) / 4 - 3;
+		return (this.menu.getNumberOfVisibleRecipes() + 4 - 1) / 4 - 3;
 	}
 
 	/**

@@ -2,6 +2,7 @@ package net.minecraft.world.item.component;
 
 import com.google.common.collect.Lists;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -19,22 +20,36 @@ import org.jetbrains.annotations.Nullable;
 
 public final class BundleContents implements TooltipComponent {
 	public static final BundleContents EMPTY = new BundleContents(List.of());
-	public static final Codec<BundleContents> CODEC = ItemStack.CODEC.listOf().xmap(BundleContents::new, bundleContents -> bundleContents.items);
+	public static final Codec<BundleContents> CODEC = ItemStack.CODEC
+		.listOf()
+		.flatXmap(BundleContents::checkAndCreate, bundleContents -> DataResult.success(bundleContents.items));
 	public static final StreamCodec<RegistryFriendlyByteBuf, BundleContents> STREAM_CODEC = ItemStack.STREAM_CODEC
 		.apply(ByteBufCodecs.list())
 		.map(BundleContents::new, bundleContents -> bundleContents.items);
 	private static final Fraction BUNDLE_IN_BUNDLE_WEIGHT = Fraction.getFraction(1, 16);
 	private static final int NO_STACK_INDEX = -1;
+	public static final int NO_SELECTED_ITEM_INDEX = -1;
 	final List<ItemStack> items;
 	final Fraction weight;
+	final int selectedItem;
 
-	BundleContents(List<ItemStack> items, Fraction weight) {
-		this.items = items;
-		this.weight = weight;
+	BundleContents(List<ItemStack> list, Fraction fraction, int i) {
+		this.items = list;
+		this.weight = fraction;
+		this.selectedItem = i;
+	}
+
+	private static DataResult<BundleContents> checkAndCreate(List<ItemStack> list) {
+		try {
+			Fraction fraction = computeContentWeight(list);
+			return DataResult.success(new BundleContents(list, fraction, -1));
+		} catch (ArithmeticException var2) {
+			return DataResult.error(() -> "Excessive total bundle weight");
+		}
 	}
 
 	public BundleContents(List<ItemStack> items) {
-		this(items, computeContentWeight(items));
+		this(items, computeContentWeight(items), -1);
 	}
 
 	private static Fraction computeContentWeight(List<ItemStack> content) {
@@ -55,6 +70,18 @@ public final class BundleContents implements TooltipComponent {
 			List<BeehiveBlockEntity.Occupant> list = stack.getOrDefault(DataComponents.BEES, List.of());
 			return !list.isEmpty() ? Fraction.ONE : Fraction.getFraction(1, stack.getMaxStackSize());
 		}
+	}
+
+	public static boolean canItemBeInBundle(ItemStack itemStack) {
+		return !itemStack.isEmpty() && itemStack.getItem().canFitInsideContainerItems();
+	}
+
+	public int getNumberOfItemsToShow() {
+		int i = this.size();
+		int j = i > 12 ? 11 : 12;
+		int k = i % 4;
+		int l = k == 0 ? 0 : 4 - k;
+		return Math.min(i, j - l);
 	}
 
 	public ItemStack getItemUnsafe(int index) {
@@ -85,6 +112,14 @@ public final class BundleContents implements TooltipComponent {
 		return this.items.isEmpty();
 	}
 
+	public int getSelectedItem() {
+		return this.selectedItem;
+	}
+
+	public boolean hasSelectedItem() {
+		return this.selectedItem != -1;
+	}
+
 	public boolean equals(Object object) {
 		if (this == object) {
 			return true;
@@ -106,15 +141,18 @@ public final class BundleContents implements TooltipComponent {
 	public static class Mutable {
 		private final List<ItemStack> items;
 		private Fraction weight;
+		private int selectedItem;
 
 		public Mutable(BundleContents contents) {
 			this.items = new ArrayList(contents.items);
 			this.weight = contents.weight;
+			this.selectedItem = contents.selectedItem;
 		}
 
 		public BundleContents.Mutable clearItems() {
 			this.items.clear();
 			this.weight = Fraction.ZERO;
+			this.selectedItem = -1;
 			return this;
 		}
 
@@ -138,7 +176,9 @@ public final class BundleContents implements TooltipComponent {
 		}
 
 		public int tryInsert(ItemStack stack) {
-			if (!stack.isEmpty() && stack.getItem().canFitInsideContainerItems()) {
+			if (!BundleContents.canItemBeInBundle(stack)) {
+				return 0;
+			} else {
 				int i = Math.min(stack.getCount(), this.getMaxAmountToAdd(stack));
 				if (i == 0) {
 					return 0;
@@ -156,15 +196,17 @@ public final class BundleContents implements TooltipComponent {
 
 					return i;
 				}
-			} else {
-				return 0;
 			}
 		}
 
 		public int tryTransfer(Slot slot, Player player) {
 			ItemStack itemStack = slot.getItem();
 			int i = this.getMaxAmountToAdd(itemStack);
-			return this.tryInsert(slot.safeTake(itemStack.getCount(), i, player));
+			return BundleContents.canItemBeInBundle(itemStack) ? this.tryInsert(slot.safeTake(itemStack.getCount(), i, player)) : 0;
+		}
+
+		public void toggleSelectedItem(int i) {
+			this.selectedItem = this.selectedItem != i && i < this.items.size() ? i : -1;
 		}
 
 		@Nullable
@@ -172,8 +214,10 @@ public final class BundleContents implements TooltipComponent {
 			if (this.items.isEmpty()) {
 				return null;
 			} else {
-				ItemStack itemStack = ((ItemStack)this.items.remove(0)).copy();
+				int i = this.selectedItem != -1 && this.selectedItem < this.items.size() ? this.selectedItem : 0;
+				ItemStack itemStack = ((ItemStack)this.items.remove(i)).copy();
 				this.weight = this.weight.subtract(BundleContents.getWeight(itemStack).multiplyBy(Fraction.getFraction(itemStack.getCount(), 1)));
+				this.toggleSelectedItem(-1);
 				return itemStack;
 			}
 		}
@@ -183,7 +227,7 @@ public final class BundleContents implements TooltipComponent {
 		}
 
 		public BundleContents toImmutable() {
-			return new BundleContents(List.copyOf(this.items), this.weight);
+			return new BundleContents(List.copyOf(this.items), this.weight, this.selectedItem);
 		}
 	}
 }

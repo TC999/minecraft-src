@@ -52,8 +52,8 @@ public record NoiseSettings(int minY, int height, int noiseSizeHorizontal, int n
 	}
 
 	public NoiseSettings clampToHeightAccessor(LevelHeightAccessor heightAccessor) {
-		int i = Math.max(this.minY, heightAccessor.getMinBuildHeight());
-		int j = Math.min(this.minY + this.height, heightAccessor.getMaxBuildHeight()) - i;
+		int i = Math.max(this.minY, heightAccessor.getMinY());
+		int j = Math.min(this.minY + this.height, heightAccessor.getMaxY() + 1) - i;
 		return new NoiseSettings(i, j, this.noiseSizeHorizontal, this.noiseSizeVertical);
 	}
 }

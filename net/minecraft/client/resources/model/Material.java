@@ -51,8 +51,8 @@ public class Material {
 		return this.sprite().wrap(buffer.getBuffer(this.renderType(renderTypeGetter)));
 	}
 
-	public VertexConsumer buffer(MultiBufferSource buffer, Function<ResourceLocation, RenderType> renderTypeGetter, boolean withGlint) {
-		return this.sprite().wrap(ItemRenderer.getFoilBufferDirect(buffer, this.renderType(renderTypeGetter), true, withGlint));
+	public VertexConsumer buffer(MultiBufferSource multiBufferSource, Function<ResourceLocation, RenderType> function, boolean bl, boolean bl2) {
+		return this.sprite().wrap(ItemRenderer.getFoilBuffer(multiBufferSource, this.renderType(function), bl, bl2));
 	}
 
 	public boolean equals(Object object) {

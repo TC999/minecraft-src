@@ -3,15 +3,9 @@ package net.minecraft.client.renderer.entity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 @Environment(EnvType.CLIENT)
-public interface RenderLayerParent<T extends Entity, M extends EntityModel<T>> {
+public interface RenderLayerParent<S extends EntityRenderState, M extends EntityModel<? super S>> {
 	M getModel();
-
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	ResourceLocation getTextureLocation(T entity);
 }

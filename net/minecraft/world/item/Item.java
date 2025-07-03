@@ -1,31 +1,38 @@
 package net.minecraft.world.item;
 
-import com.google.common.collect.Interner;
-import com.google.common.collect.Interners;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Maps;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.DependantName;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -41,12 +48,24 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.Item.TooltipContext.1;
+import net.minecraft.world.item.Item.TooltipContext.2;
+import net.minecraft.world.item.Item.TooltipContext.3;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.Consumables;
+import net.minecraft.world.item.component.DamageResistant;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.component.UseCooldown;
+import net.minecraft.world.item.component.UseRemainder;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantable;
+import net.minecraft.world.item.enchantment.Repairable;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -57,6 +76,9 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class Item implements FeatureElement, ItemLike {
+	public static final Codec<Holder<Item>> CODEC = BuiltInRegistries.ITEM
+		.holderByNameCodec()
+		.validate(holder -> holder.is(Items.AIR.builtInRegistryHolder()) ? DataResult.error(() -> "Item must not be minecraft:air") : DataResult.success(holder));
 	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final Map<Block, Item> BY_BLOCK = Maps.<Block, Item>newHashMap();
 	public static final ResourceLocation BASE_ATTACK_DAMAGE_ID = ResourceLocation.withDefaultNamespace("base_attack_damage");
@@ -68,8 +90,7 @@ public class Item implements FeatureElement, ItemLike {
 	private final DataComponentMap components;
 	@Nullable
 	private final Item craftingRemainingItem;
-	@Nullable
-	private String descriptionId;
+	protected final String descriptionId;
 	private final FeatureFlagSet requiredFeatures;
 
 	public static int getId(Item item) {
@@ -86,7 +107,8 @@ public class Item implements FeatureElement, ItemLike {
 	}
 
 	public Item(Item.Properties properties) {
-		this.components = properties.buildAndValidateComponents();
+		this.descriptionId = properties.effectiveDescriptionId();
+		this.components = properties.buildAndValidateComponents(Component.translatable(this.descriptionId), properties.effectiveModel());
 		this.craftingRemainingItem = properties.craftingRemainingItem;
 		this.requiredFeatures = properties.requiredFeatures;
 		if (SharedConstants.IS_RUNNING_IN_IDE) {
@@ -143,21 +165,14 @@ public class Item implements FeatureElement, ItemLike {
 		return tool != null ? tool.getMiningSpeed(state) : 1.0F;
 	}
 
-	/**
-	 * Called to trigger the item's "innate" right click behavior. To handle when this item is used on a Block, see {@link net.minecraft.world.item.Item#useOn(net.minecraft.world.item.context.UseOnContext)}.
-	 */
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		ItemStack itemStack = player.getItemInHand(usedHand);
-		FoodProperties foodProperties = itemStack.get(DataComponents.FOOD);
-		if (foodProperties != null) {
-			if (player.canEat(foodProperties.canAlwaysEat())) {
-				player.startUsingItem(usedHand);
-				return InteractionResultHolder.consume(itemStack);
-			} else {
-				return InteractionResultHolder.fail(itemStack);
-			}
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		ItemStack itemStack = player.getItemInHand(interactionHand);
+		Consumable consumable = itemStack.get(DataComponents.CONSUMABLE);
+		if (consumable != null) {
+			return consumable.startConsuming(player, itemStack, interactionHand);
 		} else {
-			return InteractionResultHolder.pass(player.getItemInHand(usedHand));
+			Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
+			return (InteractionResult)(equippable != null && equippable.swappable() ? equippable.swapWithEquipmentSlot(itemStack, player) : InteractionResult.PASS);
 		}
 	}
 
@@ -165,8 +180,8 @@ public class Item implements FeatureElement, ItemLike {
 	 * Called when the player finishes using this Item (E.g. finishes eating.). Not called when the player stops using the Item before the action is complete.
 	 */
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity livingEntity) {
-		FoodProperties foodProperties = stack.get(DataComponents.FOOD);
-		return foodProperties != null ? livingEntity.eat(level, stack, foodProperties) : stack;
+		Consumable consumable = stack.get(DataComponents.CONSUMABLE);
+		return consumable != null ? consumable.onConsume(level, livingEntity, stack) : stack;
 	}
 
 	public boolean isBarVisible(ItemStack stack) {
@@ -193,6 +208,11 @@ public class Item implements FeatureElement, ItemLike {
 
 	public float getAttackDamageBonus(Entity target, float damage, DamageSource damageSource) {
 		return 0.0F;
+	}
+
+	@Nullable
+	public DamageSource getDamageSource(LivingEntity livingEntity) {
+		return null;
 	}
 
 	/**
@@ -233,46 +253,12 @@ public class Item implements FeatureElement, ItemLike {
 		return InteractionResult.PASS;
 	}
 
-	public Component getDescription() {
-		return Component.translatable(this.getDescriptionId());
-	}
-
 	public String toString() {
 		return BuiltInRegistries.ITEM.wrapAsHolder(this).getRegisteredName();
 	}
 
-	protected String getOrCreateDescriptionId() {
-		if (this.descriptionId == null) {
-			this.descriptionId = Util.makeDescriptionId("item", BuiltInRegistries.ITEM.getKey(this));
-		}
-
-		return this.descriptionId;
-	}
-
-	/**
-	 * Returns the unlocalized name of this item.
-	 */
-	public String getDescriptionId() {
-		return this.getOrCreateDescriptionId();
-	}
-
-	/**
-	 * Returns the unlocalized name of this item. This version accepts an ItemStack so different stacks can have different names based on their damage or NBT.
-	 */
-	public String getDescriptionId(ItemStack stack) {
-		return this.getDescriptionId();
-	}
-
-	@Nullable
-	public final Item getCraftingRemainingItem() {
-		return this.craftingRemainingItem;
-	}
-
-	/**
-	 * True if this Item has a container item (a.k.a. crafting result)
-	 */
-	public boolean hasCraftingRemainingItem() {
-		return this.craftingRemainingItem != null;
+	public final ItemStack getCraftingRemainder() {
+		return this.craftingRemainingItem == null ? ItemStack.EMPTY : new ItemStack(this.craftingRemainingItem);
 	}
 
 	/**
@@ -291,29 +277,18 @@ public class Item implements FeatureElement, ItemLike {
 	public void onCraftedPostProcess(ItemStack stack, Level level) {
 	}
 
-	/**
-	 * Returns {@code true} if this is a complex item.
-	 */
-	public boolean isComplex() {
-		return false;
-	}
-
-	/**
-	 * Returns the action that specifies what animation to play when the item is being used.
-	 */
-	public UseAnim getUseAnimation(ItemStack stack) {
-		return stack.has(DataComponents.FOOD) ? UseAnim.EAT : UseAnim.NONE;
+	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+		Consumable consumable = itemStack.get(DataComponents.CONSUMABLE);
+		return consumable != null ? consumable.animation() : ItemUseAnimation.NONE;
 	}
 
 	public int getUseDuration(ItemStack stack, LivingEntity entity) {
-		FoodProperties foodProperties = stack.get(DataComponents.FOOD);
-		return foodProperties != null ? foodProperties.eatDurationTicks() : 0;
+		Consumable consumable = stack.get(DataComponents.CONSUMABLE);
+		return consumable != null ? consumable.consumeTicks() : 0;
 	}
 
-	/**
-	 * Called when the player stops using an Item (stops holding the right mouse button).
-	 */
-	public void releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int timeCharged) {
+	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
+		return false;
 	}
 
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
@@ -323,8 +298,20 @@ public class Item implements FeatureElement, ItemLike {
 		return Optional.empty();
 	}
 
+	/**
+	 * Returns the unlocalized name of this item.
+	 */
+	@VisibleForTesting
+	public final String getDescriptionId() {
+		return this.descriptionId;
+	}
+
+	public final Component getName() {
+		return this.components.getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
+	}
+
 	public Component getName(ItemStack stack) {
-		return Component.translatable(this.getDescriptionId(stack));
+		return stack.getComponents().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
 	}
 
 	/**
@@ -336,36 +323,10 @@ public class Item implements FeatureElement, ItemLike {
 		return stack.isEnchanted();
 	}
 
-	/**
-	 * Checks isDamagable and if it cannot be stacked
-	 */
-	public boolean isEnchantable(ItemStack stack) {
-		return stack.getMaxStackSize() == 1 && stack.has(DataComponents.MAX_DAMAGE);
-	}
-
-	protected static BlockHitResult getPlayerPOVHitResult(Level level, Player player, ClipContext.Fluid fluidMode) {
+	protected static BlockHitResult getPlayerPOVHitResult(Level level, Player player, Fluid fluidMode) {
 		Vec3 vec3 = player.getEyePosition();
 		Vec3 vec32 = vec3.add(player.calculateViewVector(player.getXRot(), player.getYRot()).scale(player.blockInteractionRange()));
-		return level.clip(new ClipContext(vec3, vec32, ClipContext.Block.OUTLINE, fluidMode, player));
-	}
-
-	/**
-	 * Return the enchantability factor of the item, most of the time is based on material.
-	 */
-	public int getEnchantmentValue() {
-		return 0;
-	}
-
-	/**
-	 * Return whether this item is repairable in an anvil.
-	 */
-	public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
-		return false;
-	}
-
-	@Deprecated
-	public ItemAttributeModifiers getDefaultAttributeModifiers() {
-		return ItemAttributeModifiers.EMPTY;
+		return level.clip(new ClipContext(vec3, vec32, net.minecraft.world.level.ClipContext.Block.OUTLINE, fluidMode, player));
 	}
 
 	/**
@@ -377,14 +338,6 @@ public class Item implements FeatureElement, ItemLike {
 
 	public ItemStack getDefaultInstance() {
 		return new ItemStack(this);
-	}
-
-	public SoundEvent getDrinkingSound() {
-		return SoundEvents.GENERIC_DRINK;
-	}
-
-	public SoundEvent getEatingSound() {
-		return SoundEvents.GENERIC_EAT;
 	}
 
 	public SoundEvent getBreakingSound() {
@@ -401,15 +354,31 @@ public class Item implements FeatureElement, ItemLike {
 	}
 
 	public static class Properties {
-		private static final Interner<DataComponentMap> COMPONENT_INTERNER = Interners.newStrongInterner();
-		@Nullable
-		private DataComponentMap.Builder components;
+		private static final DependantName<Item, String> BLOCK_DESCRIPTION_ID = resourceKey -> Util.makeDescriptionId("block", resourceKey.location());
+		private static final DependantName<Item, String> ITEM_DESCRIPTION_ID = resourceKey -> Util.makeDescriptionId("item", resourceKey.location());
+		private final Builder components = DataComponentMap.builder().addAll(DataComponents.COMMON_ITEM_COMPONENTS);
 		@Nullable
 		Item craftingRemainingItem;
 		FeatureFlagSet requiredFeatures = FeatureFlags.VANILLA_SET;
+		@Nullable
+		private ResourceKey<Item> id;
+		private DependantName<Item, String> descriptionId = ITEM_DESCRIPTION_ID;
+		private DependantName<Item, ResourceLocation> model = ResourceKey::location;
 
 		public Item.Properties food(FoodProperties food) {
-			return this.component(DataComponents.FOOD, food);
+			return this.food(food, Consumables.DEFAULT_FOOD);
+		}
+
+		public Item.Properties food(FoodProperties foodProperties, Consumable consumable) {
+			return this.component(DataComponents.FOOD, foodProperties).component(DataComponents.CONSUMABLE, consumable);
+		}
+
+		public Item.Properties usingConvertsTo(Item item) {
+			return this.component(DataComponents.USE_REMAINDER, new UseRemainder(new ItemStack(item)));
+		}
+
+		public Item.Properties useCooldown(float f) {
+			return this.component(DataComponents.USE_COOLDOWN, new UseCooldown(f));
 		}
 
 		public Item.Properties stacksTo(int maxStackSize) {
@@ -433,11 +402,32 @@ public class Item implements FeatureElement, ItemLike {
 		}
 
 		public Item.Properties fireResistant() {
-			return this.component(DataComponents.FIRE_RESISTANT, Unit.INSTANCE);
+			return this.component(DataComponents.DAMAGE_RESISTANT, new DamageResistant(DamageTypeTags.IS_FIRE));
 		}
 
 		public Item.Properties jukeboxPlayable(ResourceKey<JukeboxSong> song) {
 			return this.component(DataComponents.JUKEBOX_PLAYABLE, new JukeboxPlayable(new EitherHolder<>(song), true));
+		}
+
+		public Item.Properties enchantable(int i) {
+			return this.component(DataComponents.ENCHANTABLE, new Enchantable(i));
+		}
+
+		public Item.Properties repairable(Item item) {
+			return this.component(DataComponents.REPAIRABLE, new Repairable(HolderSet.direct(item.builtInRegistryHolder())));
+		}
+
+		public Item.Properties repairable(TagKey<Item> tagKey) {
+			HolderGetter<Item> holderGetter = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.ITEM);
+			return this.component(DataComponents.REPAIRABLE, new Repairable(holderGetter.getOrThrow(tagKey)));
+		}
+
+		public Item.Properties equippable(EquipmentSlot equipmentSlot) {
+			return this.component(DataComponents.EQUIPPABLE, Equippable.builder(equipmentSlot).build());
+		}
+
+		public Item.Properties equippableUnswappable(EquipmentSlot equipmentSlot) {
+			return this.component(DataComponents.EQUIPPABLE, Equippable.builder(equipmentSlot).setSwappable(false).build());
 		}
 
 		public Item.Properties requiredFeatures(FeatureFlag... requiredFeatures) {
@@ -445,11 +435,40 @@ public class Item implements FeatureElement, ItemLike {
 			return this;
 		}
 
-		public <T> Item.Properties component(DataComponentType<T> component, T value) {
-			if (this.components == null) {
-				this.components = DataComponentMap.builder().addAll(DataComponents.COMMON_ITEM_COMPONENTS);
-			}
+		public Item.Properties setId(ResourceKey<Item> resourceKey) {
+			this.id = resourceKey;
+			return this;
+		}
 
+		public Item.Properties overrideDescription(String string) {
+			this.descriptionId = DependantName.fixed(string);
+			return this;
+		}
+
+		public Item.Properties useBlockDescriptionPrefix() {
+			this.descriptionId = BLOCK_DESCRIPTION_ID;
+			return this;
+		}
+
+		public Item.Properties useItemDescriptionPrefix() {
+			this.descriptionId = ITEM_DESCRIPTION_ID;
+			return this;
+		}
+
+		protected String effectiveDescriptionId() {
+			return this.descriptionId.get((ResourceKey<Item>)Objects.requireNonNull(this.id, "Item id not set"));
+		}
+
+		public Item.Properties overrideModel(ResourceLocation resourceLocation) {
+			this.model = DependantName.fixed(resourceLocation);
+			return this;
+		}
+
+		public ResourceLocation effectiveModel() {
+			return this.model.get((ResourceKey<Item>)Objects.requireNonNull(this.id, "Item id not set"));
+		}
+
+		public <T> Item.Properties component(DataComponentType<T> component, T value) {
 			this.components.set(component, value);
 			return this;
 		}
@@ -458,39 +477,18 @@ public class Item implements FeatureElement, ItemLike {
 			return this.component(DataComponents.ATTRIBUTE_MODIFIERS, attributes);
 		}
 
-		DataComponentMap buildAndValidateComponents() {
-			DataComponentMap dataComponentMap = this.buildComponents();
+		DataComponentMap buildAndValidateComponents(Component component, ResourceLocation resourceLocation) {
+			DataComponentMap dataComponentMap = this.components.set(DataComponents.ITEM_NAME, component).set(DataComponents.ITEM_MODEL, resourceLocation).build();
 			if (dataComponentMap.has(DataComponents.DAMAGE) && dataComponentMap.getOrDefault(DataComponents.MAX_STACK_SIZE, 1) > 1) {
 				throw new IllegalStateException("Item cannot have both durability and be stackable");
 			} else {
 				return dataComponentMap;
 			}
 		}
-
-		private DataComponentMap buildComponents() {
-			return this.components == null ? DataComponents.COMMON_ITEM_COMPONENTS : COMPONENT_INTERNER.intern(this.components.build());
-		}
 	}
 
 	public interface TooltipContext {
-		Item.TooltipContext EMPTY = new Item.TooltipContext() {
-			@Nullable
-			@Override
-			public HolderLookup.Provider registries() {
-				return null;
-			}
-
-			@Override
-			public float tickRate() {
-				return 20.0F;
-			}
-
-			@Nullable
-			@Override
-			public MapItemSavedData mapData(MapId mapId) {
-				return null;
-			}
-		};
+		Item.TooltipContext EMPTY = new 1();
 
 		@Nullable
 		HolderLookup.Provider registries();
@@ -501,42 +499,11 @@ public class Item implements FeatureElement, ItemLike {
 		MapItemSavedData mapData(MapId mapId);
 
 		static Item.TooltipContext of(@Nullable Level level) {
-			return level == null ? EMPTY : new Item.TooltipContext() {
-				@Override
-				public HolderLookup.Provider registries() {
-					return level.registryAccess();
-				}
-
-				@Override
-				public float tickRate() {
-					return level.tickRateManager().tickrate();
-				}
-
-				@Override
-				public MapItemSavedData mapData(MapId mapId) {
-					return level.getMapData(mapId);
-				}
-			};
+			return (Item.TooltipContext)(level == null ? EMPTY : new 2(level));
 		}
 
 		static Item.TooltipContext of(HolderLookup.Provider registries) {
-			return new Item.TooltipContext() {
-				@Override
-				public HolderLookup.Provider registries() {
-					return registries;
-				}
-
-				@Override
-				public float tickRate() {
-					return 20.0F;
-				}
-
-				@Nullable
-				@Override
-				public MapItemSavedData mapData(MapId mapId) {
-					return null;
-				}
-			};
+			return new 3(registries);
 		}
 	}
 }

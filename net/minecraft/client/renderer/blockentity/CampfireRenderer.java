@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -18,7 +19,7 @@ public class CampfireRenderer implements BlockEntityRenderer<CampfireBlockEntity
 	private static final float SIZE = 0.375F;
 	private final ItemRenderer itemRenderer;
 
-	public CampfireRenderer(BlockEntityRendererProvider.Context context) {
+	public CampfireRenderer(Context context) {
 		this.itemRenderer = context.getItemRenderer();
 	}
 

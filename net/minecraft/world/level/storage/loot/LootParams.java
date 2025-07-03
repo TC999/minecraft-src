@@ -1,56 +1,35 @@
 package net.minecraft.world.level.storage.loot;
 
 import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSet;
 import org.jetbrains.annotations.Nullable;
 
 public class LootParams {
 	private final ServerLevel level;
-	private final Map<LootContextParam<?>, Object> params;
+	private final ContextMap params;
 	private final Map<ResourceLocation, LootParams.DynamicDrop> dynamicDrops;
 	private final float luck;
 
-	public LootParams(ServerLevel level, Map<LootContextParam<?>, Object> params, Map<ResourceLocation, LootParams.DynamicDrop> dynamicDrops, float luck) {
-		this.level = level;
-		this.params = params;
-		this.dynamicDrops = dynamicDrops;
-		this.luck = luck;
+	public LootParams(ServerLevel serverLevel, ContextMap contextMap, Map<ResourceLocation, LootParams.DynamicDrop> map, float f) {
+		this.level = serverLevel;
+		this.params = contextMap;
+		this.dynamicDrops = map;
+		this.luck = f;
 	}
 
 	public ServerLevel getLevel() {
 		return this.level;
 	}
 
-	public boolean hasParam(LootContextParam<?> param) {
-		return this.params.containsKey(param);
-	}
-
-	public <T> T getParameter(LootContextParam<T> param) {
-		T object = (T)this.params.get(param);
-		if (object == null) {
-			throw new NoSuchElementException(param.getName().toString());
-		} else {
-			return object;
-		}
-	}
-
-	@Nullable
-	public <T> T getOptionalParameter(LootContextParam<T> param) {
-		return (T)this.params.get(param);
-	}
-
-	@Nullable
-	public <T> T getParamOrNull(LootContextParam<T> param) {
-		return (T)this.params.get(param);
+	public ContextMap contextMap() {
+		return this.params;
 	}
 
 	public void addDynamicDrops(ResourceLocation location, Consumer<ItemStack> consumer) {
@@ -66,7 +45,7 @@ public class LootParams {
 
 	public static class Builder {
 		private final ServerLevel level;
-		private final Map<LootContextParam<?>, Object> params = Maps.<LootContextParam<?>, Object>newIdentityHashMap();
+		private final ContextMap.Builder params = new ContextMap.Builder();
 		private final Map<ResourceLocation, LootParams.DynamicDrop> dynamicDrops = Maps.<ResourceLocation, LootParams.DynamicDrop>newHashMap();
 		private float luck;
 
@@ -78,33 +57,23 @@ public class LootParams {
 			return this.level;
 		}
 
-		public <T> LootParams.Builder withParameter(LootContextParam<T> parameter, T value) {
-			this.params.put(parameter, value);
+		public <T> LootParams.Builder withParameter(ContextKey<T> contextKey, T object) {
+			this.params.withParameter(contextKey, object);
 			return this;
 		}
 
-		public <T> LootParams.Builder withOptionalParameter(LootContextParam<T> parameter, @Nullable T value) {
-			if (value == null) {
-				this.params.remove(parameter);
-			} else {
-				this.params.put(parameter, value);
-			}
-
+		public <T> LootParams.Builder withOptionalParameter(ContextKey<T> contextKey, @Nullable T object) {
+			this.params.withOptionalParameter(contextKey, object);
 			return this;
 		}
 
-		public <T> T getParameter(LootContextParam<T> parameter) {
-			T object = (T)this.params.get(parameter);
-			if (object == null) {
-				throw new NoSuchElementException(parameter.getName().toString());
-			} else {
-				return object;
-			}
+		public <T> T getParameter(ContextKey<T> contextKey) {
+			return this.params.getParameter(contextKey);
 		}
 
 		@Nullable
-		public <T> T getOptionalParameter(LootContextParam<T> parameter) {
-			return (T)this.params.get(parameter);
+		public <T> T getOptionalParameter(ContextKey<T> contextKey) {
+			return this.params.getOptionalParameter(contextKey);
 		}
 
 		public LootParams.Builder withDynamicDrop(ResourceLocation name, LootParams.DynamicDrop dynamicDrop) {
@@ -121,18 +90,9 @@ public class LootParams {
 			return this;
 		}
 
-		public LootParams create(LootContextParamSet params) {
-			Set<LootContextParam<?>> set = Sets.<LootContextParam<?>>difference(this.params.keySet(), params.getAllowed());
-			if (!set.isEmpty()) {
-				throw new IllegalArgumentException("Parameters not allowed in this parameter set: " + set);
-			} else {
-				Set<LootContextParam<?>> set2 = Sets.<LootContextParam<?>>difference(params.getRequired(), this.params.keySet());
-				if (!set2.isEmpty()) {
-					throw new IllegalArgumentException("Missing required parameters: " + set2);
-				} else {
-					return new LootParams(this.level, this.params, this.dynamicDrops, this.luck);
-				}
-			}
+		public LootParams create(ContextKeySet contextKeySet) {
+			ContextMap contextMap = this.params.create(contextKeySet);
+			return new LootParams(this.level, contextMap, this.dynamicDrops, this.luck);
 		}
 	}
 

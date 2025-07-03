@@ -1,12 +1,15 @@
 package net.minecraft.world.phys;
 
 import com.mojang.serialization.Codec;
+import io.netty.buffer.ByteBuf;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.core.Vec3i;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import org.joml.Vector3f;
@@ -18,6 +21,15 @@ public class Vec3 implements Position {
 			list -> Util.fixedSize(list, 3).map(listx -> new Vec3((Double)listx.get(0), (Double)listx.get(1), (Double)listx.get(2))),
 			vec3 -> List.of(vec3.x(), vec3.y(), vec3.z())
 		);
+	public static final StreamCodec<ByteBuf, Vec3> STREAM_CODEC = new StreamCodec<ByteBuf, Vec3>() {
+		public Vec3 decode(ByteBuf byteBuf) {
+			return FriendlyByteBuf.readVec3(byteBuf);
+		}
+
+		public void encode(ByteBuf byteBuf, Vec3 vec3) {
+			FriendlyByteBuf.writeVec3(byteBuf, vec3);
+		}
+	};
 	public static final Vec3 ZERO = new Vec3(0.0, 0.0, 0.0);
 	public final double x;
 	public final double y;
@@ -72,6 +84,10 @@ public class Vec3 implements Position {
 		this(vector.x(), vector.y(), vector.z());
 	}
 
+	public Vec3(Vec3i vec3i) {
+		this(vec3i.getX(), vec3i.getY(), vec3i.getZ());
+	}
+
 	/**
 	 * Returns a new vector with the result of the specified vector minus this.
 	 */
@@ -84,7 +100,7 @@ public class Vec3 implements Position {
 	 */
 	public Vec3 normalize() {
 		double d = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
-		return d < 1.0E-4 ? ZERO : new Vec3(this.x / d, this.y / d, this.z / d);
+		return d < 1.0E-5F ? ZERO : new Vec3(this.x / d, this.y / d, this.z / d);
 	}
 
 	public double dot(Vec3 vec) {
@@ -102,8 +118,16 @@ public class Vec3 implements Position {
 		return this.subtract(vec.x, vec.y, vec.z);
 	}
 
+	public Vec3 subtract(double d) {
+		return this.subtract(d, d, d);
+	}
+
 	public Vec3 subtract(double x, double y, double z) {
 		return this.add(-x, -y, -z);
+	}
+
+	public Vec3 add(double d) {
+		return this.add(d, d, d);
 	}
 
 	public Vec3 add(Vec3 vec) {
@@ -172,6 +196,10 @@ public class Vec3 implements Position {
 
 	public Vec3 multiply(double factorX, double factorY, double factorZ) {
 		return new Vec3(this.x * factorX, this.y * factorY, this.z * factorZ);
+	}
+
+	public Vec3 horizontal() {
+		return new Vec3(this.x, 0.0, this.z);
 	}
 
 	public Vec3 offsetRandom(RandomSource random, float factor) {
@@ -294,7 +322,7 @@ public class Vec3 implements Position {
 	}
 
 	public Vec3 relative(Direction direction, double length) {
-		Vec3i vec3i = direction.getNormal();
+		Vec3i vec3i = direction.getUnitVec3i();
 		return new Vec3(this.x + length * vec3i.getX(), this.y + length * vec3i.getY(), this.z + length * vec3i.getZ());
 	}
 
@@ -315,5 +343,9 @@ public class Vec3 implements Position {
 
 	public Vector3f toVector3f() {
 		return new Vector3f((float)this.x, (float)this.y, (float)this.z);
+	}
+
+	public Vec3 projectedOn(Vec3 vec3) {
+		return vec3.lengthSqr() == 0.0 ? vec3 : vec3.scale(this.dot(vec3)).scale(1.0 / vec3.lengthSqr());
 	}
 }

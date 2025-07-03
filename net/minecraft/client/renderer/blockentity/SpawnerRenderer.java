@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 public class SpawnerRenderer implements BlockEntityRenderer<SpawnerBlockEntity> {
 	private final EntityRenderDispatcher entityRenderer;
 
-	public SpawnerRenderer(BlockEntityRendererProvider.Context context) {
+	public SpawnerRenderer(Context context) {
 		this.entityRenderer = context.getEntityRenderer();
 	}
 
@@ -54,7 +55,7 @@ public class SpawnerRenderer implements BlockEntityRenderer<SpawnerBlockEntity> 
 		poseStack.translate(0.0F, -0.2F, 0.0F);
 		poseStack.mulPose(Axis.XP.rotationDegrees(-30.0F));
 		poseStack.scale(f, f, f);
-		entityRenderer.render(entity, 0.0, 0.0, 0.0, 0.0F, partialTick, poseStack, buffer, packedLight);
+		entityRenderer.render(entity, 0.0, 0.0, 0.0, partialTick, poseStack, buffer, packedLight);
 		poseStack.popPose();
 	}
 }

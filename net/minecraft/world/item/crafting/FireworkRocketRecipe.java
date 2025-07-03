@@ -20,29 +20,33 @@ public class FireworkRocketRecipe extends CustomRecipe {
 	}
 
 	public boolean matches(CraftingInput input, Level level) {
-		boolean bl = false;
-		int i = 0;
+		if (input.ingredientCount() < 2) {
+			return false;
+		} else {
+			boolean bl = false;
+			int i = 0;
 
-		for (int j = 0; j < input.size(); j++) {
-			ItemStack itemStack = input.getItem(j);
-			if (!itemStack.isEmpty()) {
-				if (PAPER_INGREDIENT.test(itemStack)) {
-					if (bl) {
+			for (int j = 0; j < input.size(); j++) {
+				ItemStack itemStack = input.getItem(j);
+				if (!itemStack.isEmpty()) {
+					if (PAPER_INGREDIENT.test(itemStack)) {
+						if (bl) {
+							return false;
+						}
+
+						bl = true;
+					} else if (GUNPOWDER_INGREDIENT.test(itemStack)) {
+						if (++i > 3) {
+							return false;
+						}
+					} else if (!STAR_INGREDIENT.test(itemStack)) {
 						return false;
 					}
-
-					bl = true;
-				} else if (GUNPOWDER_INGREDIENT.test(itemStack)) {
-					if (++i > 3) {
-						return false;
-					}
-				} else if (!STAR_INGREDIENT.test(itemStack)) {
-					return false;
 				}
 			}
-		}
 
-		return bl && i >= 1;
+			return bl && i >= 1;
+		}
 	}
 
 	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
@@ -69,17 +73,7 @@ public class FireworkRocketRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= 2;
-	}
-
-	@Override
-	public ItemStack getResultItem(HolderLookup.Provider registries) {
-		return new ItemStack(Items.FIREWORK_ROCKET);
-	}
-
-	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<FireworkRocketRecipe> getSerializer() {
 		return RecipeSerializer.FIREWORK_ROCKET;
 	}
 }

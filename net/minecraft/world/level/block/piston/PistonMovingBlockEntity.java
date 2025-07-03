@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -193,6 +194,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	private static void moveEntityByPiston(Direction noClipDirection, Entity entity, double progress, Direction direction) {
 		NOCLIP.set(noClipDirection);
 		entity.move(MoverType.PISTON, new Vec3(progress * direction.getStepX(), progress * direction.getStepY(), progress * direction.getStepZ()));
+		entity.applyEffectsFromBlocks();
 		NOCLIP.set(null);
 	}
 
@@ -288,9 +290,14 @@ public class PistonMovingBlockEntity extends BlockEntity {
 				}
 
 				this.level.setBlock(this.worldPosition, blockState, 3);
-				this.level.neighborChanged(this.worldPosition, blockState.getBlock(), this.worldPosition);
+				this.level
+					.neighborChanged(this.worldPosition, blockState.getBlock(), ExperimentalRedstoneUtils.initialOrientation(this.level, this.getPushDirection(), null));
 			}
 		}
+	}
+
+	public Direction getPushDirection() {
+		return this.extending ? this.direction : this.direction.getOpposite();
 	}
 
 	public static void tick(Level level, BlockPos pos, BlockState state, PistonMovingBlockEntity blockEntity) {
@@ -313,7 +320,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 						}
 
 						level.setBlock(pos, blockState, 67);
-						level.neighborChanged(pos, blockState.getBlock(), pos);
+						level.neighborChanged(pos, blockState.getBlock(), ExperimentalRedstoneUtils.initialOrientation(level, blockEntity.getPushDirection(), null));
 					}
 				}
 			}
@@ -331,7 +338,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		HolderGetter<Block> holderGetter = (HolderGetter<Block>)(this.level != null ? this.level.holderLookup(Registries.BLOCK) : BuiltInRegistries.BLOCK.asLookup());
+		HolderGetter<Block> holderGetter = (HolderGetter<Block>)(this.level != null ? this.level.holderLookup(Registries.BLOCK) : BuiltInRegistries.BLOCK);
 		this.movedState = NbtUtils.readBlockState(holderGetter, tag.getCompound("blockState"));
 		this.direction = Direction.from3DDataValue(tag.getInt("facing"));
 		this.progress = tag.getFloat("progress");

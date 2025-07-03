@@ -1,7 +1,7 @@
 package net.minecraft.world.entity.ai.goal.target;
 
 import java.util.EnumSet;
-import java.util.function.Predicate;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -26,22 +26,20 @@ public class NearestAttackableTargetGoal<T extends LivingEntity> extends TargetG
 		this(mob, targetType, 10, mustSee, false, null);
 	}
 
-	public NearestAttackableTargetGoal(Mob mob, Class<T> targetType, boolean mustSee, Predicate<LivingEntity> targetPredicate) {
-		this(mob, targetType, 10, mustSee, false, targetPredicate);
+	public NearestAttackableTargetGoal(Mob mob, Class<T> class_, boolean bl, TargetingConditions.Selector selector) {
+		this(mob, class_, 10, bl, false, selector);
 	}
 
 	public NearestAttackableTargetGoal(Mob mob, Class<T> targetType, boolean mustSee, boolean mustReach) {
 		this(mob, targetType, 10, mustSee, mustReach, null);
 	}
 
-	public NearestAttackableTargetGoal(
-		Mob mob, Class<T> targetType, int randomInterval, boolean mustSee, boolean mustReach, @Nullable Predicate<LivingEntity> targetPredicate
-	) {
-		super(mob, mustSee, mustReach);
-		this.targetType = targetType;
-		this.randomInterval = reducedTickDelay(randomInterval);
+	public NearestAttackableTargetGoal(Mob mob, Class<T> class_, int i, boolean bl, boolean bl2, @Nullable TargetingConditions.Selector selector) {
+		super(mob, bl, bl2);
+		this.targetType = class_;
+		this.randomInterval = reducedTickDelay(i);
 		this.setFlags(EnumSet.of(Goal.Flag.TARGET));
-		this.targetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector(targetPredicate);
+		this.targetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector(selector);
 	}
 
 	@Override
@@ -55,23 +53,22 @@ public class NearestAttackableTargetGoal<T extends LivingEntity> extends TargetG
 	}
 
 	protected AABB getTargetSearchArea(double targetDistance) {
-		return this.mob.getBoundingBox().inflate(targetDistance, 4.0, targetDistance);
+		return this.mob.getBoundingBox().inflate(targetDistance, targetDistance, targetDistance);
 	}
 
 	protected void findTarget() {
+		ServerLevel serverLevel = getServerLevel(this.mob);
 		if (this.targetType != Player.class && this.targetType != ServerPlayer.class) {
-			this.target = this.mob
-				.level()
-				.getNearestEntity(
-					this.mob.level().getEntitiesOfClass(this.targetType, this.getTargetSearchArea(this.getFollowDistance()), livingEntity -> true),
-					this.targetConditions,
-					this.mob,
-					this.mob.getX(),
-					this.mob.getEyeY(),
-					this.mob.getZ()
-				);
+			this.target = serverLevel.getNearestEntity(
+				this.mob.level().getEntitiesOfClass(this.targetType, this.getTargetSearchArea(this.getFollowDistance()), livingEntity -> true),
+				this.getTargetConditions(),
+				this.mob,
+				this.mob.getX(),
+				this.mob.getEyeY(),
+				this.mob.getZ()
+			);
 		} else {
-			this.target = this.mob.level().getNearestPlayer(this.targetConditions, this.mob, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ());
+			this.target = serverLevel.getNearestPlayer(this.getTargetConditions(), this.mob, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ());
 		}
 	}
 
@@ -83,5 +80,9 @@ public class NearestAttackableTargetGoal<T extends LivingEntity> extends TargetG
 
 	public void setTarget(@Nullable LivingEntity target) {
 		this.target = target;
+	}
+
+	private TargetingConditions getTargetConditions() {
+		return this.targetConditions.range(this.getFollowDistance());
 	}
 }

@@ -4,9 +4,10 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Vec3i;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryStack;
@@ -39,11 +40,11 @@ public interface VertexConsumer {
 	}
 
 	default VertexConsumer setColor(int color) {
-		return this.setColor(FastColor.ARGB32.red(color), FastColor.ARGB32.green(color), FastColor.ARGB32.blue(color), FastColor.ARGB32.alpha(color));
+		return this.setColor(ARGB.red(color), ARGB.green(color), ARGB.blue(color), ARGB.alpha(color));
 	}
 
 	default VertexConsumer setWhiteAlpha(int alpha) {
-		return this.setColor(FastColor.ARGB32.color(alpha, -1));
+		return this.setColor(ARGB.color(alpha, -1));
 	}
 
 	default VertexConsumer setLight(int packedLight) {
@@ -82,45 +83,46 @@ public interface VertexConsumer {
 		boolean readAlpha
 	) {
 		int[] is = quad.getVertices();
-		Vec3i vec3i = quad.getDirection().getNormal();
+		Vec3i vec3i = quad.getDirection().getUnitVec3i();
 		Matrix4f matrix4f = pose.pose();
 		Vector3f vector3f = pose.transformNormal(vec3i.getX(), vec3i.getY(), vec3i.getZ(), new Vector3f());
 		int i = 8;
 		int j = is.length / 8;
 		int k = (int)(alpha * 255.0F);
+		int l = quad.getLightEmission();
 
 		try (MemoryStack memoryStack = MemoryStack.stackPush()) {
 			ByteBuffer byteBuffer = memoryStack.malloc(DefaultVertexFormat.BLOCK.getVertexSize());
 			IntBuffer intBuffer = byteBuffer.asIntBuffer();
 
-			for (int l = 0; l < j; l++) {
+			for (int m = 0; m < j; m++) {
 				intBuffer.clear();
-				intBuffer.put(is, l * 8, 8);
+				intBuffer.put(is, m * 8, 8);
 				float f = byteBuffer.getFloat(0);
 				float g = byteBuffer.getFloat(4);
 				float h = byteBuffer.getFloat(8);
-				float p;
 				float q;
 				float r;
+				float s;
 				if (readAlpha) {
-					float m = byteBuffer.get(12) & 255;
-					float n = byteBuffer.get(13) & 255;
-					float o = byteBuffer.get(14) & 255;
-					p = m * brightness[l] * red;
-					q = n * brightness[l] * green;
-					r = o * brightness[l] * blue;
+					float n = byteBuffer.get(12) & 255;
+					float o = byteBuffer.get(13) & 255;
+					float p = byteBuffer.get(14) & 255;
+					q = n * brightness[m] * red;
+					r = o * brightness[m] * green;
+					s = p * brightness[m] * blue;
 				} else {
-					p = brightness[l] * red * 255.0F;
-					q = brightness[l] * green * 255.0F;
-					r = brightness[l] * blue * 255.0F;
+					q = brightness[m] * red * 255.0F;
+					r = brightness[m] * green * 255.0F;
+					s = brightness[m] * blue * 255.0F;
 				}
 
-				int s = FastColor.ARGB32.color(k, (int)p, (int)q, (int)r);
-				int t = lightmap[l];
-				float o = byteBuffer.getFloat(16);
-				float u = byteBuffer.getFloat(20);
+				int t = ARGB.color(k, (int)q, (int)r, (int)s);
+				int u = LightTexture.lightCoordsWithEmission(lightmap[m], l);
+				float p = byteBuffer.getFloat(16);
+				float v = byteBuffer.getFloat(20);
 				Vector3f vector3f2 = matrix4f.transformPosition(f, g, h, new Vector3f());
-				this.addVertex(vector3f2.x(), vector3f2.y(), vector3f2.z(), s, o, u, packedOverlay, t, vector3f.x(), vector3f.y(), vector3f.z());
+				this.addVertex(vector3f2.x(), vector3f2.y(), vector3f2.z(), t, p, v, packedOverlay, u, vector3f.x(), vector3f.y(), vector3f.z());
 			}
 		}
 	}
@@ -145,5 +147,9 @@ public interface VertexConsumer {
 	default VertexConsumer setNormal(PoseStack.Pose pose, float normalX, float normalY, float normalZ) {
 		Vector3f vector3f = pose.transformNormal(normalX, normalY, normalZ, new Vector3f());
 		return this.setNormal(vector3f.x(), vector3f.y(), vector3f.z());
+	}
+
+	default VertexConsumer setNormal(PoseStack.Pose pose, Vector3f vector3f) {
+		return this.setNormal(pose, vector3f.x(), vector3f.y(), vector3f.z());
 	}
 }

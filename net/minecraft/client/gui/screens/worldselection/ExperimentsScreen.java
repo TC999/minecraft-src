@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.SwitchGrid.Builder;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -51,7 +52,7 @@ public class ExperimentsScreen extends Screen {
 		this.layout.addTitleHeader(TITLE, this.font);
 		LinearLayout linearLayout = this.layout.addToContents(LinearLayout.vertical());
 		linearLayout.addChild(new MultiLineTextWidget(INFO, this.font).setMaxWidth(310), layoutSettings -> layoutSettings.paddingBottom(15));
-		SwitchGrid.Builder builder = SwitchGrid.builder(310).withInfoUnderneath(2, true).withRowSpacing(4);
+		Builder builder = SwitchGrid.builder(310).withInfoUnderneath(2, true).withRowSpacing(4);
 		this.packs
 			.forEach(
 				(pack, boolean_) -> builder.addSwitch(

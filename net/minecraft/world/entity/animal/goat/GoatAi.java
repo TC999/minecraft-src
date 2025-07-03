@@ -32,6 +32,7 @@ import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 
 public class GoatAi {
 	public static final int RAM_PREPARE_TIME = 20;
@@ -50,7 +51,9 @@ public class GoatAi {
 	private static final UniformInt TIME_BETWEEN_RAMS_SCREAMER = UniformInt.of(100, 300);
 	private static final TargetingConditions RAM_TARGET_CONDITIONS = TargetingConditions.forCombat()
 		.selector(
-			livingEntity -> !livingEntity.getType().equals(EntityType.GOAT) && livingEntity.level().getWorldBorder().isWithinBounds(livingEntity.getBoundingBox())
+			(livingEntity, serverLevel) -> !livingEntity.getType().equals(EntityType.GOAT)
+				&& (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || !livingEntity.getType().equals(EntityType.ARMOR_STAND))
+				&& serverLevel.getWorldBorder().isWithinBounds(livingEntity.getBoundingBox())
 		);
 	private static final float SPEED_MULTIPLIER_WHEN_RAMMING = 3.0F;
 	public static final int RAM_MIN_DISTANCE = 4;
@@ -78,8 +81,8 @@ public class GoatAi {
 			Activity.CORE,
 			0,
 			ImmutableList.of(
-				new Swim(0.8F),
-				new AnimalPanic<>(2.0F),
+				new Swim<>(0.8F),
+				new AnimalPanic(2.0F),
 				new LookAtTargetSink(45, 90),
 				new MoveToTargetSink(),
 				new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -141,7 +144,7 @@ public class GoatAi {
 						3.0F,
 						goat -> goat.isBaby() ? 1.0 : 2.5,
 						goat -> goat.isScreamingGoat() ? SoundEvents.GOAT_SCREAMING_RAM_IMPACT : SoundEvents.GOAT_RAM_IMPACT,
-						goat -> goat.isScreamingGoat() ? SoundEvents.GOAT_SCREAMING_HORN_BREAK : SoundEvents.GOAT_HORN_BREAK
+						goat -> SoundEvents.GOAT_HORN_BREAK
 					)
 				),
 				Pair.of(

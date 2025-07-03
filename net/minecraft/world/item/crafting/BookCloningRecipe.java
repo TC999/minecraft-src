@@ -15,29 +15,33 @@ public class BookCloningRecipe extends CustomRecipe {
 	}
 
 	public boolean matches(CraftingInput input, Level level) {
-		int i = 0;
-		ItemStack itemStack = ItemStack.EMPTY;
+		if (input.ingredientCount() < 2) {
+			return false;
+		} else {
+			boolean bl = false;
+			boolean bl2 = false;
 
-		for (int j = 0; j < input.size(); j++) {
-			ItemStack itemStack2 = input.getItem(j);
-			if (!itemStack2.isEmpty()) {
-				if (itemStack2.is(Items.WRITTEN_BOOK)) {
-					if (!itemStack.isEmpty()) {
-						return false;
+			for (int i = 0; i < input.size(); i++) {
+				ItemStack itemStack = input.getItem(i);
+				if (!itemStack.isEmpty()) {
+					if (itemStack.is(Items.WRITTEN_BOOK)) {
+						if (bl2) {
+							return false;
+						}
+
+						bl2 = true;
+					} else {
+						if (!itemStack.is(Items.WRITABLE_BOOK)) {
+							return false;
+						}
+
+						bl = true;
 					}
-
-					itemStack = itemStack2;
-				} else {
-					if (!itemStack2.is(Items.WRITABLE_BOOK)) {
-						return false;
-					}
-
-					i++;
 				}
 			}
-		}
 
-		return !itemStack.isEmpty() && i > 0;
+			return bl2 && bl;
+		}
 	}
 
 	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
@@ -78,13 +82,15 @@ public class BookCloningRecipe extends CustomRecipe {
 		}
 	}
 
-	public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-		NonNullList<ItemStack> nonNullList = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+	@Override
+	public NonNullList<ItemStack> getRemainingItems(CraftingInput craftingInput) {
+		NonNullList<ItemStack> nonNullList = NonNullList.withSize(craftingInput.size(), ItemStack.EMPTY);
 
 		for (int i = 0; i < nonNullList.size(); i++) {
-			ItemStack itemStack = input.getItem(i);
-			if (itemStack.getItem().hasCraftingRemainingItem()) {
-				nonNullList.set(i, new ItemStack(itemStack.getItem().getCraftingRemainingItem()));
+			ItemStack itemStack = craftingInput.getItem(i);
+			ItemStack itemStack2 = itemStack.getItem().getCraftingRemainder();
+			if (!itemStack2.isEmpty()) {
+				nonNullList.set(i, itemStack2);
 			} else if (itemStack.getItem() instanceof WrittenBookItem) {
 				nonNullList.set(i, itemStack.copyWithCount(1));
 				break;
@@ -95,12 +101,7 @@ public class BookCloningRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<BookCloningRecipe> getSerializer() {
 		return RecipeSerializer.BOOK_CLONING;
-	}
-
-	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width >= 3 && height >= 3;
 	}
 }

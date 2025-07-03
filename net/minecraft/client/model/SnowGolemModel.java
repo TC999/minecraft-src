@@ -9,20 +9,19 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class SnowGolemModel<T extends Entity> extends HierarchicalModel<T> {
+public class SnowGolemModel extends EntityModel<LivingEntityRenderState> {
 	private static final String UPPER_BODY = "upper_body";
-	private final ModelPart root;
 	private final ModelPart upperBody;
 	private final ModelPart head;
 	private final ModelPart leftArm;
 	private final ModelPart rightArm;
 
 	public SnowGolemModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.head = root.getChild("head");
 		this.leftArm = root.getChild("left_arm");
 		this.rightArm = root.getChild("right_arm");
@@ -49,11 +48,11 @@ public class SnowGolemModel<T extends Entity> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.upperBody.yRot = netHeadYaw * (float) (Math.PI / 180.0) * 0.25F;
+	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
+		super.setupAnim(livingEntityRenderState);
+		this.head.yRot = livingEntityRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = livingEntityRenderState.xRot * (float) (Math.PI / 180.0);
+		this.upperBody.yRot = livingEntityRenderState.yRot * (float) (Math.PI / 180.0) * 0.25F;
 		float f = Mth.sin(this.upperBody.yRot);
 		float g = Mth.cos(this.upperBody.yRot);
 		this.leftArm.yRot = this.upperBody.yRot;
@@ -62,11 +61,6 @@ public class SnowGolemModel<T extends Entity> extends HierarchicalModel<T> {
 		this.leftArm.z = -f * 5.0F;
 		this.rightArm.x = -g * 5.0F;
 		this.rightArm.z = f * 5.0F;
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 
 	public ModelPart getHead() {

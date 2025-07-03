@@ -21,7 +21,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -71,19 +71,19 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		ItemStack itemStack = player.getItemInHand(usedHand);
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		ItemStack itemStack = player.getItemInHand(interactionHand);
 		ChargedProjectiles chargedProjectiles = itemStack.get(DataComponents.CHARGED_PROJECTILES);
 		if (chargedProjectiles != null && !chargedProjectiles.isEmpty()) {
-			this.performShooting(level, player, usedHand, itemStack, getShootingPower(chargedProjectiles), 1.0F, null);
-			return InteractionResultHolder.consume(itemStack);
+			this.performShooting(level, player, interactionHand, itemStack, getShootingPower(chargedProjectiles), 1.0F, null);
+			return InteractionResult.CONSUME;
 		} else if (!player.getProjectile(itemStack).isEmpty()) {
 			this.startSoundPlayed = false;
 			this.midLoadSoundPlayed = false;
-			player.startUsingItem(usedHand);
-			return InteractionResultHolder.consume(itemStack);
+			player.startUsingItem(interactionHand);
+			return InteractionResult.CONSUME;
 		} else {
-			return InteractionResultHolder.fail(itemStack);
+			return InteractionResult.FAIL;
 		}
 	}
 
@@ -92,11 +92,11 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public void releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int timeCharged) {
-		int i = this.getUseDuration(stack, livingEntity) - timeCharged;
-		float f = getPowerForTime(i, stack, livingEntity);
-		if (f >= 1.0F && !isCharged(stack) && tryLoadProjectiles(livingEntity, stack)) {
-			CrossbowItem.ChargingSounds chargingSounds = this.getChargingSounds(stack);
+	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
+		int j = this.getUseDuration(itemStack, livingEntity) - i;
+		float f = getPowerForTime(j, itemStack, livingEntity);
+		if (f >= 1.0F && !isCharged(itemStack) && tryLoadProjectiles(livingEntity, itemStack)) {
+			CrossbowItem.ChargingSounds chargingSounds = this.getChargingSounds(itemStack);
 			chargingSounds.end()
 				.ifPresent(
 					holder -> level.playSound(
@@ -110,6 +110,9 @@ public class CrossbowItem extends ProjectileWeaponItem {
 						1.0F / (level.getRandom().nextFloat() * 0.5F + 1.0F) + 0.2F
 					)
 				);
+			return true;
+		} else {
+			return false;
 		}
 	}
 
@@ -249,8 +252,8 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public UseAnim getUseAnimation(ItemStack stack) {
-		return UseAnim.CROSSBOW;
+	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+		return ItemUseAnimation.CROSSBOW;
 	}
 
 	CrossbowItem.ChargingSounds getChargingSounds(ItemStack stack) {

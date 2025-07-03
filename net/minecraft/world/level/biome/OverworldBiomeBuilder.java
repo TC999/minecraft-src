@@ -9,13 +9,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.data.worldgen.TerrainProvider;
+import net.minecraft.data.worldgen.WinterDropBiomes;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.CubicSpline;
 import net.minecraft.util.ToFloatFunction;
 import net.minecraft.util.VisibleForDebug;
+import net.minecraft.util.CubicSpline.Multipoint;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
+import net.minecraft.world.level.levelgen.DensityFunction.FunctionContext;
+import net.minecraft.world.level.levelgen.DensityFunctions.Spline.Coordinate;
 
 public final class OverworldBiomeBuilder {
 	private static final float VALLEY_SIZE = 0.05F;
@@ -32,6 +34,7 @@ public final class OverworldBiomeBuilder {
 	public static final float EROSION_INDEX_2_START = -0.375F;
 	private static final float EROSION_DEEP_DARK_DRYNESS_THRESHOLD = -0.225F;
 	private static final float DEPTH_DEEP_DARK_DRYNESS_THRESHOLD = 0.9F;
+	private final OverworldBiomeBuilder.Modifier modifier;
 	private final Climate.Parameter FULL_RANGE = Climate.Parameter.span(-1.0F, 1.0F);
 	private final Climate.Parameter[] temperatures = new Climate.Parameter[]{
 		Climate.Parameter.span(-1.0F, -0.45F),
@@ -98,6 +101,13 @@ public final class OverworldBiomeBuilder {
 		{null, null, null, null, null},
 		{Biomes.ERODED_BADLANDS, Biomes.ERODED_BADLANDS, null, null, null}
 	};
+	private final ResourceKey<Biome>[][] PLATEAU_BIOMES_VARIANT_WINTER_DROP = new ResourceKey[][]{
+		{Biomes.ICE_SPIKES, null, null, null, null},
+		{Biomes.CHERRY_GROVE, null, Biomes.MEADOW, Biomes.MEADOW, Biomes.OLD_GROWTH_PINE_TAIGA},
+		{Biomes.CHERRY_GROVE, Biomes.CHERRY_GROVE, Biomes.FOREST, Biomes.BIRCH_FOREST, WinterDropBiomes.PALE_GARDEN},
+		{null, null, null, null, null},
+		{Biomes.ERODED_BADLANDS, Biomes.ERODED_BADLANDS, null, null, null}
+	};
 	private final ResourceKey<Biome>[][] SHATTERED_BIOMES = new ResourceKey[][]{
 		{Biomes.WINDSWEPT_GRAVELLY_HILLS, Biomes.WINDSWEPT_GRAVELLY_HILLS, Biomes.WINDSWEPT_HILLS, Biomes.WINDSWEPT_FOREST, Biomes.WINDSWEPT_FOREST},
 		{Biomes.WINDSWEPT_GRAVELLY_HILLS, Biomes.WINDSWEPT_GRAVELLY_HILLS, Biomes.WINDSWEPT_HILLS, Biomes.WINDSWEPT_FOREST, Biomes.WINDSWEPT_FOREST},
@@ -105,6 +115,14 @@ public final class OverworldBiomeBuilder {
 		{null, null, null, null, null},
 		{null, null, null, null, null}
 	};
+
+	public OverworldBiomeBuilder() {
+		this(OverworldBiomeBuilder.Modifier.NONE);
+	}
+
+	public OverworldBiomeBuilder(OverworldBiomeBuilder.Modifier modifier) {
+		this.modifier = modifier;
+	}
 
 	public List<Climate.ParameterPoint> spawnTarget() {
 		Climate.Parameter parameter = Climate.Parameter.point(0.0F);
@@ -144,16 +162,16 @@ public final class OverworldBiomeBuilder {
 	private void addDebugBiomes(Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> key) {
 		HolderLookup.Provider provider = VanillaRegistries.createLookup();
 		HolderGetter<DensityFunction> holderGetter = provider.lookupOrThrow(Registries.DENSITY_FUNCTION);
-		DensityFunctions.Spline.Coordinate coordinate = new DensityFunctions.Spline.Coordinate(holderGetter.getOrThrow(NoiseRouterData.CONTINENTS));
-		DensityFunctions.Spline.Coordinate coordinate2 = new DensityFunctions.Spline.Coordinate(holderGetter.getOrThrow(NoiseRouterData.EROSION));
-		DensityFunctions.Spline.Coordinate coordinate3 = new DensityFunctions.Spline.Coordinate(holderGetter.getOrThrow(NoiseRouterData.RIDGES_FOLDED));
+		Coordinate coordinate = new Coordinate(holderGetter.getOrThrow(NoiseRouterData.CONTINENTS));
+		Coordinate coordinate2 = new Coordinate(holderGetter.getOrThrow(NoiseRouterData.EROSION));
+		Coordinate coordinate3 = new Coordinate(holderGetter.getOrThrow(NoiseRouterData.RIDGES_FOLDED));
 		key.accept(
 			Pair.of(
 				Climate.parameters(this.FULL_RANGE, this.FULL_RANGE, this.FULL_RANGE, this.FULL_RANGE, Climate.Parameter.point(0.0F), this.FULL_RANGE, 0.01F),
 				Biomes.PLAINS
 			)
 		);
-		if (TerrainProvider.buildErosionOffsetSpline(coordinate2, coordinate3, -0.15F, 0.0F, 0.0F, 0.1F, 0.0F, -0.03F, false, false, ToFloatFunction.IDENTITY) instanceof CubicSpline.Multipoint<?, ?> multipoint
+		if (TerrainProvider.buildErosionOffsetSpline(coordinate2, coordinate3, -0.15F, 0.0F, 0.0F, 0.1F, 0.0F, -0.03F, false, false, ToFloatFunction.IDENTITY) instanceof Multipoint<?, ?> multipoint
 			)
 		 {
 			ResourceKey<Biome> resourceKey = Biomes.DESERT;
@@ -169,7 +187,7 @@ public final class OverworldBiomeBuilder {
 			}
 		}
 
-		if (TerrainProvider.overworldOffset(coordinate, coordinate2, coordinate3, false) instanceof CubicSpline.Multipoint<?, ?> multipoint2) {
+		if (TerrainProvider.overworldOffset(coordinate, coordinate2, coordinate3, false) instanceof Multipoint<?, ?> multipoint2) {
 			for (float f : multipoint2.locations()) {
 				key.accept(
 					Pair.of(
@@ -860,7 +878,9 @@ public final class OverworldBiomeBuilder {
 
 	private ResourceKey<Biome> pickPlateauBiome(int temperature, int humidity, Climate.Parameter param) {
 		if (param.max() >= 0L) {
-			ResourceKey<Biome> resourceKey = this.PLATEAU_BIOMES_VARIANT[temperature][humidity];
+			ResourceKey<Biome> resourceKey = (this.modifier == OverworldBiomeBuilder.Modifier.WINTER_DROP
+				? this.PLATEAU_BIOMES_VARIANT_WINTER_DROP
+				: this.PLATEAU_BIOMES_VARIANT)[temperature][humidity];
 			if (resourceKey != null) {
 				return resourceKey;
 			}
@@ -930,7 +950,7 @@ public final class OverworldBiomeBuilder {
 		consumer.accept(Pair.of(Climate.parameters(temerature, humidity, continentalness, erosion, Climate.Parameter.point(1.1F), depth, weirdness), key));
 	}
 
-	public static boolean isDeepDarkRegion(DensityFunction erosionFunction, DensityFunction depthFunction, DensityFunction.FunctionContext functionContext) {
+	public static boolean isDeepDarkRegion(DensityFunction erosionFunction, DensityFunction depthFunction, FunctionContext functionContext) {
 		return erosionFunction.compute(functionContext) < -0.225F && depthFunction.compute(functionContext) > 0.9F;
 	}
 
@@ -1029,5 +1049,10 @@ public final class OverworldBiomeBuilder {
 	@VisibleForDebug
 	public Climate.Parameter[] getWeirdnessThresholds() {
 		return new Climate.Parameter[]{Climate.Parameter.span(-2.0F, 0.0F), Climate.Parameter.span(0.0F, 2.0F)};
+	}
+
+	public static enum Modifier {
+		NONE,
+		WINTER_DROP;
 	}
 }

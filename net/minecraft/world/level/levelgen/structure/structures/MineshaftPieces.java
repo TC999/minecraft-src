@@ -10,6 +10,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.level.BlockGetter;
@@ -245,9 +246,13 @@ public class MineshaftPieces {
 			if (box.isInside(blockPos) && level.getBlockState(blockPos).isAir() && !level.getBlockState(blockPos.below()).isAir()) {
 				BlockState blockState = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, random.nextBoolean() ? RailShape.NORTH_SOUTH : RailShape.EAST_WEST);
 				this.placeBlock(level, blockState, x, y, z, box);
-				MinecartChest minecartChest = new MinecartChest(level.getLevel(), blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5);
-				minecartChest.setLootTable(lootTable, random.nextLong());
-				level.addFreshEntity(minecartChest);
+				MinecartChest minecartChest = EntityType.CHEST_MINECART.create(level.getLevel(), EntitySpawnReason.CHUNK_GENERATION);
+				if (minecartChest != null) {
+					minecartChest.setInitialPos(blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5);
+					minecartChest.setLootTable(lootTable, random.nextLong());
+					level.addFreshEntity(minecartChest);
+				}
+
 				return true;
 			} else {
 				return false;
@@ -322,7 +327,7 @@ public class MineshaftPieces {
 
 					for (int p = 0; p <= m; p++) {
 						BlockState blockState3 = this.getBlock(level, 1, -1, p, box);
-						if (!blockState3.isAir() && blockState3.isSolidRender(level, this.getWorldPos(1, -1, p))) {
+						if (!blockState3.isAir() && blockState3.isSolidRender()) {
 							float f = this.isInterior(level, 1, 0, p, box) ? 0.7F : 0.9F;
 							this.maybeGenerateBlock(level, box, random, f, 1, 0, p, blockState2);
 						}
@@ -349,7 +354,7 @@ public class MineshaftPieces {
 			if (box.isInside(mutableBlockPos)) {
 				int i = mutableBlockPos.getY();
 
-				while (this.isReplaceableByStructures(level.getBlockState(mutableBlockPos)) && mutableBlockPos.getY() > level.getMinBuildHeight() + 1) {
+				while (this.isReplaceableByStructures(level.getBlockState(mutableBlockPos)) && mutableBlockPos.getY() > level.getMinY() + 1) {
 					mutableBlockPos.move(Direction.DOWN);
 				}
 
@@ -379,7 +384,7 @@ public class MineshaftPieces {
 							return;
 						}
 
-						bl = j <= 20 && bl3 && mutableBlockPos.getY() > level.getMinBuildHeight() + 1;
+						bl = j <= 20 && bl3 && mutableBlockPos.getY() > level.getMinY() + 1;
 					}
 
 					if (bl2) {
@@ -392,7 +397,7 @@ public class MineshaftPieces {
 							return;
 						}
 
-						bl2 = j <= 50 && bl3 && mutableBlockPos.getY() < level.getMaxBuildHeight() - 1;
+						bl2 = j <= 50 && bl3 && mutableBlockPos.getY() < level.getMaxY();
 					}
 				}
 			}

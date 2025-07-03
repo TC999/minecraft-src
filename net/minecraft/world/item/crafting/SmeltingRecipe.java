@@ -1,20 +1,35 @@
 package net.minecraft.world.item.crafting;
 
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
 
 public class SmeltingRecipe extends AbstractCookingRecipe {
 	public SmeltingRecipe(String group, CookingBookCategory category, Ingredient ingredient, ItemStack result, float experience, int cookingTime) {
-		super(RecipeType.SMELTING, group, category, ingredient, result, experience, cookingTime);
+		super(group, category, ingredient, result, experience, cookingTime);
 	}
 
 	@Override
-	public ItemStack getToastSymbol() {
-		return new ItemStack(Blocks.FURNACE);
+	protected Item furnaceIcon() {
+		return Items.FURNACE;
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<SmeltingRecipe> getSerializer() {
 		return RecipeSerializer.SMELTING_RECIPE;
+	}
+
+	@Override
+	public RecipeType<SmeltingRecipe> getType() {
+		return RecipeType.SMELTING;
+	}
+
+	@Override
+	public RecipeBookCategory recipeBookCategory() {
+		return switch (this.category()) {
+			case BLOCKS -> RecipeBookCategories.FURNACE_BLOCKS;
+			case FOOD -> RecipeBookCategories.FURNACE_FOOD;
+			case MISC -> RecipeBookCategories.FURNACE_MISC;
+		};
 	}
 }

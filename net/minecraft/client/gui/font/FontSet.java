@@ -5,6 +5,8 @@ import com.google.common.collect.Sets;
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
+import com.mojang.blaze3d.font.GlyphProvider.Conditional;
+import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectFunction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -15,6 +17,7 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntFunction;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
@@ -23,28 +26,32 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class FontSet implements AutoCloseable {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final RandomSource RANDOM = RandomSource.create();
 	private static final float LARGE_FORWARD_ADVANCE = 32.0F;
 	private final TextureManager textureManager;
 	private final ResourceLocation name;
 	private BakedGlyph missingGlyph;
 	private BakedGlyph whiteGlyph;
-	private List<GlyphProvider.Conditional> allProviders = List.of();
+	private List<Conditional> allProviders = List.of();
 	private List<GlyphProvider> activeProviders = List.of();
 	private final CodepointMap<BakedGlyph> glyphs = new CodepointMap<>(BakedGlyph[]::new, BakedGlyph[][]::new);
 	private final CodepointMap<FontSet.GlyphInfoFilter> glyphInfos = new CodepointMap<>(FontSet.GlyphInfoFilter[]::new, FontSet.GlyphInfoFilter[][]::new);
 	private final Int2ObjectMap<IntList> glyphsByWidth = new Int2ObjectOpenHashMap<>();
 	private final List<FontTexture> textures = Lists.<FontTexture>newArrayList();
+	private final IntFunction<FontSet.GlyphInfoFilter> glyphInfoGetter = this::computeGlyphInfo;
+	private final IntFunction<BakedGlyph> glyphGetter = this::computeBakedGlyph;
 
 	public FontSet(TextureManager textureManager, ResourceLocation name) {
 		this.textureManager = textureManager;
 		this.name = name;
 	}
 
-	public void reload(List<GlyphProvider.Conditional> allProviders, Set<FontOption> options) {
+	public void reload(List<Conditional> allProviders, Set<FontOption> options) {
 		this.allProviders = allProviders;
 		this.reload(options);
 	}
@@ -64,11 +71,11 @@ public class FontSet implements AutoCloseable {
 		this.whiteGlyph = SpecialGlyphs.WHITE.bake(this::stitch);
 	}
 
-	private List<GlyphProvider> selectProviders(List<GlyphProvider.Conditional> providers, Set<FontOption> options) {
+	private List<GlyphProvider> selectProviders(List<Conditional> providers, Set<FontOption> options) {
 		IntSet intSet = new IntOpenHashSet();
 		List<GlyphProvider> list = new ArrayList();
 
-		for (GlyphProvider.Conditional conditional : providers) {
+		for (Conditional conditional : providers) {
 			if (conditional.filter().apply(options)) {
 				list.add(conditional.provider());
 				intSet.addAll(conditional.provider().getSupportedGlyphs());
@@ -133,7 +140,7 @@ public class FontSet implements AutoCloseable {
 	}
 
 	public GlyphInfo getGlyphInfo(int character, boolean filterFishyGlyphs) {
-		return this.glyphInfos.computeIfAbsent(character, this::computeGlyphInfo).select(filterFishyGlyphs);
+		return this.glyphInfos.computeIfAbsent(character, this.glyphInfoGetter).select(filterFishyGlyphs);
 	}
 
 	private BakedGlyph computeBakedGlyph(int character) {
@@ -144,11 +151,12 @@ public class FontSet implements AutoCloseable {
 			}
 		}
 
+		LOGGER.warn("Couldn't find glyph for character {} (\\u{})", Character.toString(character), String.format("%04x", character));
 		return this.missingGlyph;
 	}
 
 	public BakedGlyph getGlyph(int character) {
-		return this.glyphs.computeIfAbsent(character, this::computeBakedGlyph);
+		return this.glyphs.computeIfAbsent(character, this.glyphGetter);
 	}
 
 	private BakedGlyph stitch(SheetGlyphInfo glyphInfo) {

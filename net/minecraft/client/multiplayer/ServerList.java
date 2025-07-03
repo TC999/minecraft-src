@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
@@ -12,14 +13,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.util.thread.ProcessorMailbox;
+import net.minecraft.util.thread.ConsecutiveExecutor;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class ServerList {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static final ProcessorMailbox<Runnable> IO_MAILBOX = ProcessorMailbox.create(Util.backgroundExecutor(), "server-list-io");
+	private static final ConsecutiveExecutor IO_EXECUTOR = new ConsecutiveExecutor(Util.backgroundExecutor(), "server-list-io");
 	private static final int MAX_HIDDEN_SERVERS = 16;
 	private final Minecraft minecraft;
 	private final List<ServerData> serverList = Lists.<ServerData>newArrayList();
@@ -169,7 +170,7 @@ public class ServerList {
 	private static boolean set(ServerData server, List<ServerData> serverList) {
 		for (int i = 0; i < serverList.size(); i++) {
 			ServerData serverData = (ServerData)serverList.get(i);
-			if (serverData.name.equals(server.name) && serverData.ip.equals(server.ip)) {
+			if (Objects.equals(serverData.name, server.name) && serverData.ip.equals(server.ip)) {
 				serverList.set(i, server);
 				return true;
 			}
@@ -179,7 +180,7 @@ public class ServerList {
 	}
 
 	public static void saveSingleServer(ServerData server) {
-		IO_MAILBOX.tell(() -> {
+		IO_EXECUTOR.schedule(() -> {
 			ServerList serverList = new ServerList(Minecraft.getInstance());
 			serverList.load();
 			if (!set(server, serverList.serverList)) {

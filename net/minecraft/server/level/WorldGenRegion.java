@@ -49,6 +49,7 @@ import net.minecraft.world.level.chunk.status.ChunkType;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.Fluid;
@@ -252,7 +253,7 @@ public class WorldGenRegion implements WorldGenLevel {
 		if (k <= this.generatingStep.blockStateWriteRadius() && l <= this.generatingStep.blockStateWriteRadius()) {
 			if (this.center.isUpgrading()) {
 				LevelHeightAccessor levelHeightAccessor = this.center.getHeightAccessorForGeneration();
-				if (pos.getY() < levelHeightAccessor.getMinBuildHeight() || pos.getY() >= levelHeightAccessor.getMaxBuildHeight()) {
+				if (levelHeightAccessor.isOutsideBuildHeight(pos.getY())) {
 					return false;
 				}
 			}
@@ -424,7 +425,7 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, GameEvent.Context context) {
+	public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, Context context) {
 	}
 
 	@Override
@@ -458,8 +459,8 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public int getMinBuildHeight() {
-		return this.level.getMinBuildHeight();
+	public int getMinY() {
+		return this.level.getMinY();
 	}
 
 	@Override

@@ -25,8 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
@@ -35,7 +37,7 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 			.apply(instance, CommandBlock::new)
 	);
 	private static final Logger LOGGER = LogUtils.getLogger();
-	public static final DirectionProperty FACING = DirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
 	public static final BooleanProperty CONDITIONAL = BlockStateProperties.CONDITIONAL;
 	private final boolean automatic;
 
@@ -58,18 +60,25 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 		if (!level.isClientSide) {
-			if (level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
-				boolean bl = level.hasNeighborSignal(pos);
-				boolean bl2 = commandBlockEntity.isPowered();
-				commandBlockEntity.setPowered(bl);
-				if (!bl2 && !commandBlockEntity.isAutomatic() && commandBlockEntity.getMode() != CommandBlockEntity.Mode.SEQUENCE) {
-					if (bl) {
-						commandBlockEntity.markConditionMet();
-						level.scheduleTick(pos, this, 1);
-					}
+			if (level.getBlockEntity(blockPos) instanceof CommandBlockEntity commandBlockEntity) {
+				this.setPoweredAndUpdate(level, blockPos, commandBlockEntity, level.hasNeighborSignal(blockPos));
+			}
+		}
+	}
+
+	private void setPoweredAndUpdate(Level level, BlockPos blockPos, CommandBlockEntity commandBlockEntity, boolean bl) {
+		boolean bl2 = commandBlockEntity.isPowered();
+		if (bl != bl2) {
+			commandBlockEntity.setPowered(bl);
+			if (bl) {
+				if (commandBlockEntity.isAutomatic() || commandBlockEntity.getMode() == CommandBlockEntity.Mode.SEQUENCE) {
+					return;
 				}
+
+				commandBlockEntity.markConditionMet();
+				level.scheduleTick(blockPos, this, 1);
 			}
 		}
 	}
@@ -104,14 +113,14 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 		}
 	}
 
-	private void execute(BlockState state, Level level, BlockPos pos, BaseCommandBlock logic, boolean canTrigger) {
-		if (canTrigger) {
-			logic.performCommand(level);
+	private void execute(BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, BaseCommandBlock baseCommandBlock, boolean bl) {
+		if (bl) {
+			baseCommandBlock.performCommand(serverLevel);
 		} else {
-			logic.setSuccessCount(0);
+			baseCommandBlock.setSuccessCount(0);
 		}
 
-		executeChain(level, pos, state.getValue(FACING));
+		executeChain(serverLevel, blockPos, blockState.getValue(FACING));
 	}
 
 	@Override
@@ -119,7 +128,7 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 		BlockEntity blockEntity = level.getBlockEntity(pos);
 		if (blockEntity instanceof CommandBlockEntity && player.canUseGameMasterBlocks()) {
 			player.openCommandBlock((CommandBlockEntity)blockEntity);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.PASS;
 		}
@@ -140,14 +149,14 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
 		if (level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
 			BaseCommandBlock baseCommandBlock = commandBlockEntity.getCommandBlock();
-			if (!level.isClientSide) {
+			if (level instanceof ServerLevel serverLevel) {
 				if (!stack.has(DataComponents.BLOCK_ENTITY_DATA)) {
-					baseCommandBlock.setTrackOutput(level.getGameRules().getBoolean(GameRules.RULE_SENDCOMMANDFEEDBACK));
+					baseCommandBlock.setTrackOutput(serverLevel.getGameRules().getBoolean(GameRules.RULE_SENDCOMMANDFEEDBACK));
 					commandBlockEntity.setAutomatic(this.automatic);
 				}
 
 				boolean bl = level.hasNeighborSignal(pos);
-				commandBlockEntity.setPowered(bl);
+				this.setPoweredAndUpdate(level, pos, commandBlockEntity, bl);
 			}
 		}
 	}
@@ -177,17 +186,17 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 		return this.defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
 	}
 
-	private static void executeChain(Level level, BlockPos pos, Direction direction) {
-		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
-		GameRules gameRules = level.getGameRules();
+	private static void executeChain(ServerLevel serverLevel, BlockPos blockPos, Direction direction) {
+		BlockPos.MutableBlockPos mutableBlockPos = blockPos.mutable();
+		GameRules gameRules = serverLevel.getGameRules();
 		int i = gameRules.getInt(GameRules.RULE_MAX_COMMAND_CHAIN_LENGTH);
 
 		while (i-- > 0) {
 			mutableBlockPos.move(direction);
-			BlockState blockState = level.getBlockState(mutableBlockPos);
+			BlockState blockState = serverLevel.getBlockState(mutableBlockPos);
 			Block block = blockState.getBlock();
 			if (!blockState.is(Blocks.CHAIN_COMMAND_BLOCK)
-				|| !(level.getBlockEntity(mutableBlockPos) instanceof CommandBlockEntity commandBlockEntity)
+				|| !(serverLevel.getBlockEntity(mutableBlockPos) instanceof CommandBlockEntity commandBlockEntity)
 				|| commandBlockEntity.getMode() != CommandBlockEntity.Mode.SEQUENCE) {
 				break;
 			}
@@ -195,11 +204,11 @@ public class CommandBlock extends BaseEntityBlock implements GameMasterBlock {
 			if (commandBlockEntity.isPowered() || commandBlockEntity.isAutomatic()) {
 				BaseCommandBlock baseCommandBlock = commandBlockEntity.getCommandBlock();
 				if (commandBlockEntity.markConditionMet()) {
-					if (!baseCommandBlock.performCommand(level)) {
+					if (!baseCommandBlock.performCommand(serverLevel)) {
 						break;
 					}
 
-					level.updateNeighbourForOutputSignal(mutableBlockPos, block);
+					serverLevel.updateNeighbourForOutputSignal(mutableBlockPos, block);
 				} else if (commandBlockEntity.isConditional()) {
 					baseCommandBlock.setSuccessCount(0);
 				}

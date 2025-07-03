@@ -1,5 +1,6 @@
 package net.minecraft.world.entity.monster;
 
+import com.google.common.annotations.VisibleForTesting;
 import java.time.LocalDate;
 import java.time.temporal.ChronoField;
 import java.util.List;
@@ -21,21 +22,22 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal;
@@ -117,7 +119,7 @@ public class Zombie extends Monster {
 		this.targetSelector.addGoal(5, new NearestAttackableTargetGoal(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.FOLLOW_RANGE, 35.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.23F)
@@ -127,7 +129,7 @@ public class Zombie extends Monster {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BABY_ID, false);
 		builder.define(DATA_SPECIAL_TYPE_ID, 0);
@@ -146,7 +148,7 @@ public class Zombie extends Monster {
 	 * Sets or removes EntityAIBreakDoor task
 	 */
 	public void setCanBreakDoors(boolean canBreakDoors) {
-		if (this.supportsBreakDoorGoal() && GoalUtils.hasGroundPathNavigation(this)) {
+		if (GoalUtils.hasGroundPathNavigation(this)) {
 			if (this.canBreakDoors != canBreakDoors) {
 				this.canBreakDoors = canBreakDoors;
 				((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(canBreakDoors);
@@ -162,22 +164,18 @@ public class Zombie extends Monster {
 		}
 	}
 
-	protected boolean supportsBreakDoorGoal() {
-		return true;
-	}
-
 	@Override
 	public boolean isBaby() {
 		return this.getEntityData().get(DATA_BABY_ID);
 	}
 
 	@Override
-	protected int getBaseExperienceReward() {
+	protected int getBaseExperienceReward(ServerLevel serverLevel) {
 		if (this.isBaby()) {
 			this.xpReward = (int)(this.xpReward * 2.5);
 		}
 
-		return super.getBaseExperienceReward();
+		return super.getBaseExperienceReward(serverLevel);
 	}
 
 	@Override
@@ -269,11 +267,32 @@ public class Zombie extends Monster {
 	}
 
 	protected void convertToZombieType(EntityType<? extends Zombie> entityType) {
-		Zombie zombie = this.convertTo(entityType, true);
-		if (zombie != null) {
-			zombie.handleAttributes(zombie.level().getCurrentDifficultyAt(zombie.blockPosition()).getSpecialMultiplier());
-			zombie.setCanBreakDoors(zombie.supportsBreakDoorGoal() && this.canBreakDoors());
-		}
+		this.convertTo(
+			entityType,
+			ConversionParams.single(this, true, true),
+			zombie -> zombie.handleAttributes(zombie.level().getCurrentDifficultyAt(zombie.blockPosition()).getSpecialMultiplier())
+		);
+	}
+
+	@VisibleForTesting
+	public boolean convertVillagerToZombieVillager(ServerLevel serverLevel, Villager villager) {
+		ZombieVillager zombieVillager = villager.convertTo(
+			EntityType.ZOMBIE_VILLAGER,
+			ConversionParams.single(villager, true, true),
+			zombieVillagerx -> {
+				zombieVillagerx.finalizeSpawn(
+					serverLevel, serverLevel.getCurrentDifficultyAt(zombieVillagerx.blockPosition()), EntitySpawnReason.CONVERSION, new Zombie.ZombieGroupData(false, true)
+				);
+				zombieVillagerx.setVillagerData(villager.getVillagerData());
+				zombieVillagerx.setGossips(villager.getGossips().store(NbtOps.INSTANCE));
+				zombieVillagerx.setTradeOffers(villager.getOffers().copy());
+				zombieVillagerx.setVillagerXp(villager.getVillagerXp());
+				if (!this.isSilent()) {
+					serverLevel.levelEvent(null, 1026, this.blockPosition(), 0);
+				}
+			}
+		);
+		return zombieVillager != null;
 	}
 
 	protected boolean isSunSensitive() {
@@ -281,42 +300,42 @@ public class Zombie extends Monster {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (!super.hurt(source, amount)) {
-			return false;
-		} else if (!(this.level() instanceof ServerLevel)) {
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (!super.hurtServer(serverLevel, damageSource, f)) {
 			return false;
 		} else {
-			ServerLevel serverLevel = (ServerLevel)this.level();
 			LivingEntity livingEntity = this.getTarget();
-			if (livingEntity == null && source.getEntity() instanceof LivingEntity) {
-				livingEntity = (LivingEntity)source.getEntity();
+			if (livingEntity == null && damageSource.getEntity() instanceof LivingEntity) {
+				livingEntity = (LivingEntity)damageSource.getEntity();
 			}
 
 			if (livingEntity != null
-				&& this.level().getDifficulty() == Difficulty.HARD
+				&& serverLevel.getDifficulty() == Difficulty.HARD
 				&& this.random.nextFloat() < this.getAttributeValue(Attributes.SPAWN_REINFORCEMENTS_CHANCE)
-				&& this.level().getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+				&& serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
 				int i = Mth.floor(this.getX());
 				int j = Mth.floor(this.getY());
 				int k = Mth.floor(this.getZ());
-				Zombie zombie = new Zombie(this.level());
+				EntityType<? extends Zombie> entityType = this.getType();
+				Zombie zombie = entityType.create(serverLevel, EntitySpawnReason.REINFORCEMENT);
+				if (zombie == null) {
+					return true;
+				}
 
 				for (int l = 0; l < 50; l++) {
 					int m = i + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
 					int n = j + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
 					int o = k + Mth.nextInt(this.random, 7, 40) * Mth.nextInt(this.random, -1, 1);
 					BlockPos blockPos = new BlockPos(m, n, o);
-					EntityType<?> entityType = zombie.getType();
-					if (SpawnPlacements.isSpawnPositionOk(entityType, this.level(), blockPos)
-						&& SpawnPlacements.checkSpawnRules(entityType, serverLevel, MobSpawnType.REINFORCEMENT, blockPos, this.level().random)) {
+					if (SpawnPlacements.isSpawnPositionOk(entityType, serverLevel, blockPos)
+						&& SpawnPlacements.checkSpawnRules(entityType, serverLevel, EntitySpawnReason.REINFORCEMENT, blockPos, serverLevel.random)) {
 						zombie.setPos(m, n, o);
-						if (!this.level().hasNearbyAlivePlayer(m, n, o, 7.0)
-							&& this.level().isUnobstructed(zombie)
-							&& this.level().noCollision(zombie)
-							&& !this.level().containsAnyLiquid(zombie.getBoundingBox())) {
+						if (!serverLevel.hasNearbyAlivePlayer(m, n, o, 7.0)
+							&& serverLevel.isUnobstructed(zombie)
+							&& serverLevel.noCollision(zombie)
+							&& (zombie.canSpawnInLiquids() || !serverLevel.containsAnyLiquid(zombie.getBoundingBox()))) {
 							zombie.setTarget(livingEntity);
-							zombie.finalizeSpawn(serverLevel, this.level().getCurrentDifficultyAt(zombie.blockPosition()), MobSpawnType.REINFORCEMENT, null);
+							zombie.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(zombie.blockPosition()), EntitySpawnReason.REINFORCEMENT, null);
 							serverLevel.addFreshEntityWithPassengers(zombie);
 							AttributeInstance attributeInstance = this.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
 							AttributeModifier attributeModifier = attributeInstance.getModifier(REINFORCEMENT_CALLER_CHARGE_ID);
@@ -335,12 +354,12 @@ public class Zombie extends Monster {
 	}
 
 	@Override
-	public boolean doHurtTarget(Entity target) {
-		boolean bl = super.doHurtTarget(target);
+	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+		boolean bl = super.doHurtTarget(serverLevel, entity);
 		if (bl) {
 			float f = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
 			if (this.getMainHandItem().isEmpty() && this.isOnFire() && this.random.nextFloat() < f * 0.3F) {
-				target.igniteForSeconds(2 * (int)f);
+				entity.igniteForSeconds(2 * (int)f);
 			}
 		}
 
@@ -369,6 +388,15 @@ public class Zombie extends Monster {
 	@Override
 	protected void playStepSound(BlockPos pos, BlockState state) {
 		this.playSound(this.getStepSound(), 0.15F, 1.0F);
+	}
+
+	@Override
+	public EntityType<? extends Zombie> getType() {
+		return (EntityType<? extends Zombie>)super.getType();
+	}
+
+	protected boolean canSpawnInLiquids() {
+		return false;
 	}
 
 	@Override
@@ -412,19 +440,7 @@ public class Zombie extends Monster {
 				return bl;
 			}
 
-			ZombieVillager zombieVillager = villager.convertTo(EntityType.ZOMBIE_VILLAGER, false);
-			if (zombieVillager != null) {
-				zombieVillager.finalizeSpawn(
-					level, level.getCurrentDifficultyAt(zombieVillager.blockPosition()), MobSpawnType.CONVERSION, new Zombie.ZombieGroupData(false, true)
-				);
-				zombieVillager.setVillagerData(villager.getVillagerData());
-				zombieVillager.setGossips(villager.getGossips().store(NbtOps.INSTANCE));
-				zombieVillager.setTradeOffers(villager.getOffers().copy());
-				zombieVillager.setVillagerXp(villager.getVillagerXp());
-				if (!this.isSilent()) {
-					level.levelEvent(null, 1026, this.blockPosition(), 0);
-				}
-
+			if (this.convertVillagerToZombieVillager(level, villager)) {
 				bl = false;
 			}
 		}
@@ -443,17 +459,22 @@ public class Zombie extends Monster {
 	}
 
 	@Override
-	public boolean wantsToPickUp(ItemStack stack) {
-		return stack.is(Items.GLOW_INK_SAC) ? false : super.wantsToPickUp(stack);
+	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
+		return itemStack.is(Items.GLOW_INK_SAC) ? false : super.wantsToPickUp(serverLevel, itemStack);
 	}
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		RandomSource randomSource = level.getRandom();
-		spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-		float f = difficulty.getSpecialMultiplier();
-		this.setCanPickUpLoot(randomSource.nextFloat() < 0.55F * f);
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		RandomSource randomSource = serverLevelAccessor.getRandom();
+		spawnGroupData = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		float f = difficultyInstance.getSpecialMultiplier();
+		if (entitySpawnReason != EntitySpawnReason.CONVERSION) {
+			this.setCanPickUpLoot(randomSource.nextFloat() < 0.55F * f);
+		}
+
 		if (spawnGroupData == null) {
 			spawnGroupData = new Zombie.ZombieGroupData(getSpawnAsBabyOdds(randomSource), true);
 		}
@@ -463,28 +484,32 @@ public class Zombie extends Monster {
 				this.setBaby(true);
 				if (zombieGroupData.canSpawnJockey) {
 					if (randomSource.nextFloat() < 0.05) {
-						List<Chicken> list = level.getEntitiesOfClass(Chicken.class, this.getBoundingBox().inflate(5.0, 3.0, 5.0), EntitySelector.ENTITY_NOT_BEING_RIDDEN);
+						List<Chicken> list = serverLevelAccessor.getEntitiesOfClass(
+							Chicken.class, this.getBoundingBox().inflate(5.0, 3.0, 5.0), EntitySelector.ENTITY_NOT_BEING_RIDDEN
+						);
 						if (!list.isEmpty()) {
 							Chicken chicken = (Chicken)list.get(0);
 							chicken.setChickenJockey(true);
 							this.startRiding(chicken);
 						}
 					} else if (randomSource.nextFloat() < 0.05) {
-						Chicken chicken2 = EntityType.CHICKEN.create(this.level());
+						Chicken chicken2 = EntityType.CHICKEN.create(this.level(), EntitySpawnReason.JOCKEY);
 						if (chicken2 != null) {
 							chicken2.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
-							chicken2.finalizeSpawn(level, difficulty, MobSpawnType.JOCKEY, null);
+							chicken2.finalizeSpawn(serverLevelAccessor, difficultyInstance, EntitySpawnReason.JOCKEY, null);
 							chicken2.setChickenJockey(true);
 							this.startRiding(chicken2);
-							level.addFreshEntity(chicken2);
+							serverLevelAccessor.addFreshEntity(chicken2);
 						}
 					}
 				}
 			}
 
-			this.setCanBreakDoors(this.supportsBreakDoorGoal() && randomSource.nextFloat() < f * 0.1F);
-			this.populateDefaultEquipmentSlots(randomSource, difficulty);
-			this.populateDefaultEquipmentEnchantments(level, randomSource, difficulty);
+			this.setCanBreakDoors(randomSource.nextFloat() < f * 0.1F);
+			if (entitySpawnReason != EntitySpawnReason.CONVERSION) {
+				this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
+				this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
+			}
 		}
 
 		if (this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
@@ -499,6 +524,16 @@ public class Zombie extends Monster {
 
 		this.handleAttributes(f);
 		return spawnGroupData;
+	}
+
+	@VisibleForTesting
+	public void setInWaterTime(int i) {
+		this.inWaterTime = i;
+	}
+
+	@VisibleForTesting
+	public void setConversionTime(int i) {
+		this.conversionTime = i;
 	}
 
 	public static boolean getSpawnAsBabyOdds(RandomSource random) {
@@ -522,7 +557,7 @@ public class Zombie extends Monster {
 				.addOrReplacePermanentModifier(
 					new AttributeModifier(LEADER_ZOMBIE_BONUS_ID, this.random.nextDouble() * 3.0 + 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
 				);
-			this.setCanBreakDoors(this.supportsBreakDoorGoal());
+			this.setCanBreakDoors(true);
 		}
 	}
 
@@ -537,7 +572,7 @@ public class Zombie extends Monster {
 			ItemStack itemStack = this.getSkull();
 			if (!itemStack.isEmpty()) {
 				creeper.increaseDroppedSkulls();
-				this.spawnAtLocation(itemStack);
+				this.spawnAtLocation(level, itemStack);
 			}
 		}
 	}

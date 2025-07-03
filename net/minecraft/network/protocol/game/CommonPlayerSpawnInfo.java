@@ -21,7 +21,8 @@ public record CommonPlayerSpawnInfo(
 	boolean isDebug,
 	boolean isFlat,
 	Optional<GlobalPos> lastDeathLocation,
-	int portalCooldown
+	int portalCooldown,
+	int seaLevel
 ) {
 	public CommonPlayerSpawnInfo(RegistryFriendlyByteBuf buffer) {
 		this(
@@ -33,6 +34,7 @@ public record CommonPlayerSpawnInfo(
 			buffer.readBoolean(),
 			buffer.readBoolean(),
 			buffer.readOptional(FriendlyByteBuf::readGlobalPos),
+			buffer.readVarInt(),
 			buffer.readVarInt()
 		);
 	}
@@ -47,5 +49,6 @@ public record CommonPlayerSpawnInfo(
 		buffer.writeBoolean(this.isFlat);
 		buffer.writeOptional(this.lastDeathLocation, FriendlyByteBuf::writeGlobalPos);
 		buffer.writeVarInt(this.portalCooldown);
+		buffer.writeVarInt(this.seaLevel);
 	}
 }

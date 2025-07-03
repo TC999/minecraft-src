@@ -3,6 +3,7 @@ package net.minecraft.world.entity.vehicle;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -16,6 +17,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractMinecartContainer extends AbstractMinecart implements ContainerEntity {
@@ -28,14 +30,10 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 		super(entityType, level);
 	}
 
-	protected AbstractMinecartContainer(EntityType<?> entityType, double x, double y, double z, Level level) {
-		super(entityType, level, x, y, z);
-	}
-
 	@Override
-	public void destroy(DamageSource source) {
-		super.destroy(source);
-		this.chestVehicleDestroyed(source, this.level(), this);
+	public void destroy(ServerLevel serverLevel, DamageSource damageSource) {
+		super.destroy(serverLevel, damageSource);
+		this.chestVehicleDestroyed(damageSource, serverLevel, this);
 	}
 
 	@Override
@@ -99,7 +97,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 	}
 
 	@Override
-	protected void applyNaturalSlowdown() {
+	protected Vec3 applyNaturalSlowdown(Vec3 vec3) {
 		float f = 0.98F;
 		if (this.lootTable == null) {
 			int i = 15 - AbstractContainerMenu.getRedstoneSignalFromContainer(this);
@@ -110,7 +108,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 			f *= 0.95F;
 		}
 
-		this.setDeltaMovement(this.getDeltaMovement().multiply(f, 0.0, f));
+		return vec3.multiply(f, 0.0, f);
 	}
 
 	@Override
@@ -138,23 +136,23 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 
 	@Nullable
 	@Override
-	public ResourceKey<LootTable> getLootTable() {
+	public ResourceKey<LootTable> getContainerLootTable() {
 		return this.lootTable;
 	}
 
 	@Override
-	public void setLootTable(@Nullable ResourceKey<LootTable> lootTable) {
-		this.lootTable = lootTable;
+	public void setContainerLootTable(@Nullable ResourceKey<LootTable> resourceKey) {
+		this.lootTable = resourceKey;
 	}
 
 	@Override
-	public long getLootTableSeed() {
+	public long getContainerLootTableSeed() {
 		return this.lootTableSeed;
 	}
 
 	@Override
-	public void setLootTableSeed(long lootTableSeed) {
-		this.lootTableSeed = lootTableSeed;
+	public void setContainerLootTableSeed(long l) {
+		this.lootTableSeed = l;
 	}
 
 	@Override

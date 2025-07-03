@@ -31,7 +31,7 @@ public class DyeItem extends Item implements SignApplicator {
 				stack.shrink(1);
 			}
 
-			return InteractionResult.sidedSuccess(player.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.PASS;
 		}

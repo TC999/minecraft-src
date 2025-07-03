@@ -49,10 +49,10 @@ import net.minecraft.network.protocol.game.ClientboundSetBorderLerpSizePacket;
 import net.minecraft.network.protocol.game.ClientboundSetBorderSizePacket;
 import net.minecraft.network.protocol.game.ClientboundSetBorderWarningDelayPacket;
 import net.minecraft.network.protocol.game.ClientboundSetBorderWarningDistancePacket;
-import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ClientboundSetChunkCacheRadiusPacket;
 import net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSimulationDistancePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
@@ -78,9 +78,10 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagNetworkSerialization;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -88,7 +89,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.PlayerDataStorage;
@@ -153,7 +154,7 @@ public abstract class PlayerList {
 
 		Optional<CompoundTag> optional = this.load(player);
 		ResourceKey<Level> resourceKey = (ResourceKey<Level>)optional.flatMap(
-				compoundTagx -> DimensionType.parseLegacy(new Dynamic<>(NbtOps.INSTANCE, compoundTagx.get("Dimension"))).resultOrPartial(LOGGER::error)
+				compoundTag -> DimensionType.parseLegacy(new Dynamic<>(NbtOps.INSTANCE, compoundTag.get("Dimension"))).resultOrPartial(LOGGER::error)
 			)
 			.orElse(Level.OVERWORLD);
 		ServerLevel serverLevel = this.server.getLevel(resourceKey);
@@ -197,8 +198,11 @@ public abstract class PlayerList {
 		);
 		serverGamePacketListenerImpl.send(new ClientboundChangeDifficultyPacket(levelData.getDifficulty(), levelData.isDifficultyLocked()));
 		serverGamePacketListenerImpl.send(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
-		serverGamePacketListenerImpl.send(new ClientboundSetCarriedItemPacket(player.getInventory().selected));
-		serverGamePacketListenerImpl.send(new ClientboundUpdateRecipesPacket(this.server.getRecipeManager().getOrderedRecipes()));
+		serverGamePacketListenerImpl.send(new ClientboundSetHeldSlotPacket(player.getInventory().selected));
+		RecipeManager recipeManager = this.server.getRecipeManager();
+		serverGamePacketListenerImpl.send(
+			new ClientboundUpdateRecipesPacket(recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes())
+		);
 		this.sendPlayerPermissionLevel(player);
 		player.getStats().markAllDirty();
 		player.getRecipeBook().sendInitialRecipeBook(player);
@@ -226,41 +230,8 @@ public abstract class PlayerList {
 		serverLevel2.addNewPlayer(player);
 		this.server.getCustomBossEvents().onPlayerConnect(player);
 		this.sendActivePlayerEffects(player);
-		if (optional.isPresent() && ((CompoundTag)optional.get()).contains("RootVehicle", 10)) {
-			CompoundTag compoundTag = ((CompoundTag)optional.get()).getCompound("RootVehicle");
-			Entity entity = EntityType.loadEntityRecursive(
-				compoundTag.getCompound("Entity"), serverLevel2, entityx -> !serverLevel2.addWithUUID(entityx) ? null : entityx
-			);
-			if (entity != null) {
-				UUID uUID;
-				if (compoundTag.hasUUID("Attach")) {
-					uUID = compoundTag.getUUID("Attach");
-				} else {
-					uUID = null;
-				}
-
-				if (entity.getUUID().equals(uUID)) {
-					player.startRiding(entity, true);
-				} else {
-					for (Entity entity2 : entity.getIndirectPassengers()) {
-						if (entity2.getUUID().equals(uUID)) {
-							player.startRiding(entity2, true);
-							break;
-						}
-					}
-				}
-
-				if (!player.isPassenger()) {
-					LOGGER.warn("Couldn't reattach entity to player");
-					entity.discard();
-
-					for (Entity entity2x : entity.getIndirectPassengers()) {
-						entity2x.discard();
-					}
-				}
-			}
-		}
-
+		player.loadAndSpawnEnderpearls(optional);
+		player.loadAndSpawnParentVehicle(optional);
 		player.initInventoryMenu();
 	}
 
@@ -367,6 +338,11 @@ public abstract class PlayerList {
 		}
 
 		player.unRide();
+
+		for (ThrownEnderpearl thrownEnderpearl : player.getEnderPearls()) {
+			thrownEnderpearl.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+		}
+
 		serverLevel.removePlayerImmediately(player, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
 		player.getAdvancements().stopListening();
 		this.players.remove(player);
@@ -438,14 +414,14 @@ public abstract class PlayerList {
 	public ServerPlayer respawn(ServerPlayer player, boolean keepInventory, Entity.RemovalReason reason) {
 		this.players.remove(player);
 		player.serverLevel().removePlayerImmediately(player, reason);
-		DimensionTransition dimensionTransition = player.findRespawnPositionAndUseSpawnBlock(keepInventory, DimensionTransition.DO_NOTHING);
-		ServerLevel serverLevel = dimensionTransition.newLevel();
+		TeleportTransition teleportTransition = player.findRespawnPositionAndUseSpawnBlock(!keepInventory, TeleportTransition.DO_NOTHING);
+		ServerLevel serverLevel = teleportTransition.newLevel();
 		ServerPlayer serverPlayer = new ServerPlayer(this.server, serverLevel, player.getGameProfile(), player.clientInformation());
 		serverPlayer.connection = player.connection;
 		serverPlayer.restoreFrom(player, keepInventory);
 		serverPlayer.setId(player.getId());
 		serverPlayer.setMainArm(player.getMainArm());
-		if (!dimensionTransition.missingRespawnBlock()) {
+		if (!teleportTransition.missingRespawnBlock()) {
 			serverPlayer.copyRespawnPosition(player);
 		}
 
@@ -453,9 +429,9 @@ public abstract class PlayerList {
 			serverPlayer.addTag(string);
 		}
 
-		Vec3 vec3 = dimensionTransition.pos();
-		serverPlayer.moveTo(vec3.x, vec3.y, vec3.z, dimensionTransition.yRot(), dimensionTransition.xRot());
-		if (dimensionTransition.missingRespawnBlock()) {
+		Vec3 vec3 = teleportTransition.position();
+		serverPlayer.moveTo(vec3.x, vec3.y, vec3.z, teleportTransition.yRot(), teleportTransition.xRot());
+		if (teleportTransition.missingRespawnBlock()) {
 			serverPlayer.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
 		}
 
@@ -475,9 +451,10 @@ public abstract class PlayerList {
 		this.playersByUUID.put(serverPlayer.getUUID(), serverPlayer);
 		serverPlayer.initInventoryMenu();
 		serverPlayer.setHealth(serverPlayer.getHealth());
-		if (!keepInventory) {
-			BlockPos blockPos = BlockPos.containing(dimensionTransition.pos());
-			BlockState blockState = serverLevel.getBlockState(blockPos);
+		BlockPos blockPos = serverPlayer.getRespawnPosition();
+		ServerLevel serverLevel3 = this.server.getLevel(serverPlayer.getRespawnDimension());
+		if (!keepInventory && blockPos != null && serverLevel3 != null) {
+			BlockState blockState = serverLevel3.getBlockState(blockPos);
 			if (blockState.is(Blocks.RESPAWN_ANCHOR)) {
 				serverPlayer.connection
 					.send(
@@ -705,7 +682,7 @@ public abstract class PlayerList {
 	public void sendAllPlayerInfo(ServerPlayer player) {
 		player.inventoryMenu.sendAllDataToRemote();
 		player.resetSentInfo();
-		player.connection.send(new ClientboundSetCarriedItemPacket(player.getInventory().selected));
+		player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().selected));
 	}
 
 	/**
@@ -902,7 +879,10 @@ public abstract class PlayerList {
 		}
 
 		this.broadcastAll(new ClientboundUpdateTagsPacket(TagNetworkSerialization.serializeTagsToNetwork(this.registries)));
-		ClientboundUpdateRecipesPacket clientboundUpdateRecipesPacket = new ClientboundUpdateRecipesPacket(this.server.getRecipeManager().getOrderedRecipes());
+		RecipeManager recipeManager = this.server.getRecipeManager();
+		ClientboundUpdateRecipesPacket clientboundUpdateRecipesPacket = new ClientboundUpdateRecipesPacket(
+			recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes()
+		);
 
 		for (ServerPlayer serverPlayer : this.players) {
 			serverPlayer.connection.send(clientboundUpdateRecipesPacket);

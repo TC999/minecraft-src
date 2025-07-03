@@ -58,7 +58,7 @@ public class SectionPos extends Vec3i {
 	}
 
 	public static SectionPos bottomOf(ChunkAccess chunk) {
-		return of(chunk.getPos(), chunk.getMinSection());
+		return of(chunk.getPos(), chunk.getMinSectionY());
 	}
 
 	public static long offset(long packed, Direction direction) {
@@ -234,7 +234,7 @@ public class SectionPos extends Vec3i {
 	public static Stream<SectionPos> aroundChunk(ChunkPos chunkPos, int x, int y, int z) {
 		int i = chunkPos.x;
 		int j = chunkPos.z;
-		return betweenClosedStream(i - x, y, j - x, i + x, z - 1, j + x);
+		return betweenClosedStream(i - x, y, j - x, i + x, z, j + x);
 	}
 
 	public static Stream<SectionPos> betweenClosedStream(int x1, int y1, int z1, int x2, int y2, int z2) {

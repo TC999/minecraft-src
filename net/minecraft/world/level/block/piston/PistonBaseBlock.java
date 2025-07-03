@@ -33,11 +33,15 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 public class PistonBaseBlock extends DirectionalBlock {
 	public static final MapCodec<PistonBaseBlock> CODEC = RecordCodecBuilder.mapCodec(
@@ -102,9 +106,9 @@ public class PistonBaseBlock extends DirectionalBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 		if (!level.isClientSide) {
-			this.checkIfExtend(level, pos, state);
+			this.checkIfExtend(level, blockPos, blockState);
 		}
 	}
 
@@ -194,7 +198,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 
 			level.setBlock(pos, blockState, 67);
 			level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.25F + 0.6F);
-			level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, GameEvent.Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, Context.of(blockState));
 		} else if (id == 1 || id == 2) {
 			BlockEntity blockEntity = level.getBlockEntity(pos.relative(direction));
 			if (blockEntity instanceof PistonMovingBlockEntity) {
@@ -240,7 +244,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 			}
 
 			level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.15F + 0.6F);
-			level.gameEvent(GameEvent.BLOCK_DEACTIVATE, pos, GameEvent.Context.of(blockState2));
+			level.gameEvent(GameEvent.BLOCK_DEACTIVATE, pos, Context.of(blockState2));
 		}
 
 		return true;
@@ -250,15 +254,15 @@ public class PistonBaseBlock extends DirectionalBlock {
 	 * Checks if the piston can push the given BlockState.
 	 */
 	public static boolean isPushable(BlockState state, Level level, BlockPos pos, Direction movementDirection, boolean allowDestroy, Direction pistonFacing) {
-		if (pos.getY() < level.getMinBuildHeight() || pos.getY() > level.getMaxBuildHeight() - 1 || !level.getWorldBorder().isWithinBounds(pos)) {
+		if (pos.getY() < level.getMinY() || pos.getY() > level.getMaxY() || !level.getWorldBorder().isWithinBounds(pos)) {
 			return false;
 		} else if (state.isAir()) {
 			return true;
 		} else if (state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) || state.is(Blocks.RESPAWN_ANCHOR) || state.is(Blocks.REINFORCED_DEEPSLATE)) {
 			return false;
-		} else if (movementDirection == Direction.DOWN && pos.getY() == level.getMinBuildHeight()) {
+		} else if (movementDirection == Direction.DOWN && pos.getY() == level.getMinY()) {
 			return false;
-		} else if (movementDirection == Direction.UP && pos.getY() == level.getMaxBuildHeight() - 1) {
+		} else if (movementDirection == Direction.UP && pos.getY() == level.getMaxY()) {
 			return false;
 		} else {
 			if (!state.is(Blocks.PISTON) && !state.is(Blocks.STICKY_PISTON)) {
@@ -313,7 +317,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 				BlockEntity blockEntity = blockState2.hasBlockEntity() ? level.getBlockEntity(blockPos3) : null;
 				dropResources(blockState2, level, blockPos3, blockEntity);
 				level.setBlock(blockPos3, Blocks.AIR.defaultBlockState(), 18);
-				level.gameEvent(GameEvent.BLOCK_DESTROY, blockPos3, GameEvent.Context.of(blockState2));
+				level.gameEvent(GameEvent.BLOCK_DESTROY, blockPos3, Context.of(blockState2));
 				if (!blockState2.is(BlockTags.FIRE)) {
 					level.addDestroyBlockEffect(blockPos3, blockState2);
 				}
@@ -358,21 +362,22 @@ public class PistonBaseBlock extends DirectionalBlock {
 				blockState5.updateIndirectNeighbourShapes(level, blockPos5, 2);
 			}
 
+			Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, pistonStructureResolver.getPushDirection(), null);
 			i = 0;
 
 			for (int k = list3.size() - 1; k >= 0; k--) {
-				BlockState blockState2 = blockStates[i++];
-				BlockPos blockPos5 = (BlockPos)list3.get(k);
-				blockState2.updateIndirectNeighbourShapes(level, blockPos5, 2);
-				level.updateNeighborsAt(blockPos5, blockState2.getBlock());
+				BlockState blockState3 = blockStates[i++];
+				BlockPos blockPos6 = (BlockPos)list3.get(k);
+				blockState3.updateIndirectNeighbourShapes(level, blockPos6, 2);
+				level.updateNeighborsAt(blockPos6, blockState3.getBlock(), orientation);
 			}
 
 			for (int k = list.size() - 1; k >= 0; k--) {
-				level.updateNeighborsAt((BlockPos)list.get(k), blockStates[i++].getBlock());
+				level.updateNeighborsAt((BlockPos)list.get(k), blockStates[i++].getBlock(), orientation);
 			}
 
 			if (extending) {
-				level.updateNeighborsAt(blockPos, Blocks.PISTON_HEAD);
+				level.updateNeighborsAt(blockPos, Blocks.PISTON_HEAD, orientation);
 			}
 
 			return true;

@@ -8,12 +8,11 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.RavagerRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.monster.Ravager;
 
 @Environment(EnvType.CLIENT)
-public class RavagerModel extends HierarchicalModel<Ravager> {
-	private final ModelPart root;
+public class RavagerModel extends EntityModel<RavagerRenderState> {
 	private final ModelPart head;
 	private final ModelPart mouth;
 	private final ModelPart rightHindLeg;
@@ -23,7 +22,7 @@ public class RavagerModel extends HierarchicalModel<Ravager> {
 	private final ModelPart neck;
 
 	public RavagerModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.neck = root.getChild("neck");
 		this.head = this.neck.getChild("head");
 		this.mouth = this.head.getChild("mouth");
@@ -78,61 +77,48 @@ public class RavagerModel extends HierarchicalModel<Ravager> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(Ravager entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		float f = 0.4F * limbSwingAmount;
-		this.rightHindLeg.xRot = Mth.cos(limbSwing * 0.6662F) * f;
-		this.leftHindLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * f;
-		this.rightFrontLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * f;
-		this.leftFrontLeg.xRot = Mth.cos(limbSwing * 0.6662F) * f;
-	}
-
-	public void prepareMobModel(Ravager entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
-		int i = entity.getStunnedTick();
-		int j = entity.getRoarTick();
-		int k = 20;
-		int l = entity.getAttackTick();
-		int m = 10;
-		if (l > 0) {
-			float f = Mth.triangleWave(l - partialTick, 10.0F);
-			float g = (1.0F + f) * 0.5F;
-			float h = g * g * g * 12.0F;
-			float n = h * Mth.sin(this.neck.xRot);
-			this.neck.z = -6.5F + h;
-			this.neck.y = -7.0F - n;
-			float o = Mth.sin((l - partialTick) / 10.0F * (float) Math.PI * 0.25F);
-			this.mouth.xRot = (float) (Math.PI / 2) * o;
-			if (l > 5) {
-				this.mouth.xRot = Mth.sin((-4 + l - partialTick) / 4.0F) * (float) Math.PI * 0.4F;
+	public void setupAnim(RavagerRenderState ravagerRenderState) {
+		super.setupAnim(ravagerRenderState);
+		float f = ravagerRenderState.stunnedTicksRemaining;
+		float g = ravagerRenderState.attackTicksRemaining;
+		int i = 10;
+		if (g > 0.0F) {
+			float h = Mth.triangleWave(g, 10.0F);
+			float j = (1.0F + h) * 0.5F;
+			float k = j * j * j * 12.0F;
+			float l = k * Mth.sin(this.neck.xRot);
+			this.neck.z = -6.5F + k;
+			this.neck.y = -7.0F - l;
+			if (g > 5.0F) {
+				this.mouth.xRot = Mth.sin((-4.0F + g) / 4.0F) * (float) Math.PI * 0.4F;
 			} else {
-				this.mouth.xRot = (float) (Math.PI / 20) * Mth.sin((float) Math.PI * (l - partialTick) / 10.0F);
+				this.mouth.xRot = (float) (Math.PI / 20) * Mth.sin((float) Math.PI * g / 10.0F);
 			}
 		} else {
-			float f = -1.0F;
-			float g = -1.0F * Mth.sin(this.neck.xRot);
+			float h = -1.0F;
+			float j = -1.0F * Mth.sin(this.neck.xRot);
 			this.neck.x = 0.0F;
-			this.neck.y = -7.0F - g;
+			this.neck.y = -7.0F - j;
 			this.neck.z = 5.5F;
-			boolean bl = i > 0;
+			boolean bl = f > 0.0F;
 			this.neck.xRot = bl ? 0.21991149F : 0.0F;
 			this.mouth.xRot = (float) Math.PI * (bl ? 0.05F : 0.01F);
 			if (bl) {
-				double d = i / 40.0;
+				double d = f / 40.0;
 				this.neck.x = (float)Math.sin(d * 10.0) * 3.0F;
-			} else if (j > 0) {
-				float n = Mth.sin((20 - j - partialTick) / 20.0F * (float) Math.PI * 0.25F);
-				this.mouth.xRot = (float) (Math.PI / 2) * n;
+			} else if (ravagerRenderState.roarAnimation > 0.0) {
+				float l = Mth.sin(ravagerRenderState.roarAnimation * (float) Math.PI * 0.25F);
+				this.mouth.xRot = (float) (Math.PI / 2) * l;
 			}
 		}
+
+		this.head.xRot = ravagerRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = ravagerRenderState.yRot * (float) (Math.PI / 180.0);
+		float hx = ravagerRenderState.walkAnimationPos;
+		float jx = 0.4F * ravagerRenderState.walkAnimationSpeed;
+		this.rightHindLeg.xRot = Mth.cos(hx * 0.6662F) * jx;
+		this.leftHindLeg.xRot = Mth.cos(hx * 0.6662F + (float) Math.PI) * jx;
+		this.rightFrontLeg.xRot = Mth.cos(hx * 0.6662F + (float) Math.PI) * jx;
+		this.leftFrontLeg.xRot = Mth.cos(hx * 0.6662F) * jx;
 	}
 }

@@ -20,15 +20,16 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.GenericWaitingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.WarningScreen;
-import net.minecraft.client.multiplayer.chat.report.Report;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
+import net.minecraft.client.multiplayer.chat.report.Report.Builder;
+import net.minecraft.client.multiplayer.chat.report.Report.CannotBuildReason;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ThrowingComponent;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public abstract class AbstractReportScreen<B extends Report.Builder<?>> extends Screen {
+public abstract class AbstractReportScreen<B extends Builder<?>> extends Screen {
 	private static final Component REPORT_SENT_MESSAGE = Component.translatable("gui.abuseReport.report_sent_msg");
 	private static final Component REPORT_SENDING_TITLE = Component.translatable("gui.abuseReport.sending.title").withStyle(ChatFormatting.BOLD);
 	private static final Component REPORT_SENT_TITLE = Component.translatable("gui.abuseReport.sent.title").withStyle(ChatFormatting.BOLD);
@@ -100,9 +101,9 @@ public abstract class AbstractReportScreen<B extends Report.Builder<?>> extends 
 	}
 
 	protected void onReportChanged() {
-		Report.CannotBuildReason cannotBuildReason = this.reportBuilder.checkBuildable();
+		CannotBuildReason cannotBuildReason = this.reportBuilder.checkBuildable();
 		this.sendButton.active = cannotBuildReason == null && this.attestation.selected();
-		this.sendButton.setTooltip(Optionull.map(cannotBuildReason, Report.CannotBuildReason::tooltip));
+		this.sendButton.setTooltip(Optionull.map(cannotBuildReason, CannotBuildReason::tooltip));
 	}
 
 	@Override

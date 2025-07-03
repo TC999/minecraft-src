@@ -10,15 +10,16 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,14 +51,14 @@ public class NoteBlock extends Block {
 		this.registerDefaultState(this.stateDefinition.any().setValue(INSTRUMENT, NoteBlockInstrument.HARP).setValue(NOTE, 0).setValue(POWERED, false));
 	}
 
-	private BlockState setInstrument(LevelAccessor level, BlockPos pos, BlockState state) {
-		NoteBlockInstrument noteBlockInstrument = level.getBlockState(pos.above()).instrument();
+	private BlockState setInstrument(LevelReader levelReader, BlockPos blockPos, BlockState blockState) {
+		NoteBlockInstrument noteBlockInstrument = levelReader.getBlockState(blockPos.above()).instrument();
 		if (noteBlockInstrument.worksAboveNoteBlock()) {
-			return state.setValue(INSTRUMENT, noteBlockInstrument);
+			return blockState.setValue(INSTRUMENT, noteBlockInstrument);
 		} else {
-			NoteBlockInstrument noteBlockInstrument2 = level.getBlockState(pos.below()).instrument();
+			NoteBlockInstrument noteBlockInstrument2 = levelReader.getBlockState(blockPos.below()).instrument();
 			NoteBlockInstrument noteBlockInstrument3 = noteBlockInstrument2.worksAboveNoteBlock() ? NoteBlockInstrument.HARP : noteBlockInstrument2;
-			return state.setValue(INSTRUMENT, noteBlockInstrument3);
+			return blockState.setValue(INSTRUMENT, noteBlockInstrument3);
 		}
 	}
 
@@ -66,20 +68,31 @@ public class NoteBlock extends Block {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
 		boolean bl = direction.getAxis() == Direction.Axis.Y;
-		return bl ? this.setInstrument(level, pos, state) : super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return bl
+			? this.setInstrument(levelReader, blockPos, blockState)
+			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		boolean bl = level.hasNeighborSignal(pos);
-		if (bl != (Boolean)state.getValue(POWERED)) {
-			if (bl) {
-				this.playNote(null, state, level, pos);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		boolean bl2 = level.hasNeighborSignal(blockPos);
+		if (bl2 != (Boolean)blockState.getValue(POWERED)) {
+			if (bl2) {
+				this.playNote(null, blockState, level, blockPos);
 			}
 
-			level.setBlock(pos, state.setValue(POWERED, bl), 3);
+			level.setBlock(blockPos, blockState.setValue(POWERED, bl2), 3);
 		}
 	}
 
@@ -91,25 +104,24 @@ public class NoteBlock extends Block {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		return stack.is(ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS) && hitResult.getDirection() == Direction.UP
-			? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-			: super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		return (InteractionResult)(itemStack.is(ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS) && blockHitResult.getDirection() == Direction.UP
+			? InteractionResult.PASS
+			: super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult));
 	}
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
+		if (!level.isClientSide) {
 			state = state.cycle(NOTE);
 			level.setBlock(pos, state, 3);
 			this.playNote(player, state, level, pos);
 			player.awardStat(Stats.TUNE_NOTEBLOCK);
-			return InteractionResult.CONSUME;
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

@@ -64,6 +64,10 @@ public class AttributeInstance {
 		return ImmutableSet.copyOf(this.modifierById.values());
 	}
 
+	public Set<AttributeModifier> getPermanentModifiers() {
+		return ImmutableSet.copyOf(this.permanentModifiers.values());
+	}
+
 	@Nullable
 	public AttributeModifier getModifier(ResourceLocation id) {
 		return (AttributeModifier)this.modifierById.get(id);
@@ -104,6 +108,12 @@ public class AttributeInstance {
 	public void addPermanentModifier(AttributeModifier modifier) {
 		this.addModifier(modifier);
 		this.permanentModifiers.put(modifier.id(), modifier);
+	}
+
+	public void addPermanentModifiers(Collection<AttributeModifier> collection) {
+		for (AttributeModifier attributeModifier : collection) {
+			this.addPermanentModifier(attributeModifier);
+		}
 	}
 
 	protected void setDirty() {

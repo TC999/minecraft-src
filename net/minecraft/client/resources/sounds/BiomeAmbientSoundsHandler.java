@@ -82,7 +82,7 @@ public class BiomeAmbientSoundsHandler implements AmbientSoundHandler {
 					);
 					int j = level.getBrightness(LightLayer.SKY, blockPos);
 					if (j > 0) {
-						this.moodiness = this.moodiness - (float)j / level.getMaxLightLevel() * 0.001F;
+						this.moodiness -= j / 15.0F * 0.001F;
 					} else {
 						this.moodiness = this.moodiness - (float)(level.getBrightness(LightLayer.BLOCK, blockPos) - 1) / ambientMoodSettings.getTickDelay();
 					}

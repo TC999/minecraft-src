@@ -8,7 +8,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 
@@ -28,16 +27,16 @@ public class PlacementContext extends WorldGenerationContext {
 		return this.level.getHeight(heightmapType, x, z);
 	}
 
-	public CarvingMask getCarvingMask(ChunkPos chunkPos, GenerationStep.Carving step) {
-		return ((ProtoChunk)this.level.getChunk(chunkPos.x, chunkPos.z)).getOrCreateCarvingMask(step);
+	public CarvingMask getCarvingMask(ChunkPos chunkPos) {
+		return ((ProtoChunk)this.level.getChunk(chunkPos.x, chunkPos.z)).getOrCreateCarvingMask();
 	}
 
 	public BlockState getBlockState(BlockPos pos) {
 		return this.level.getBlockState(pos);
 	}
 
-	public int getMinBuildHeight() {
-		return this.level.getMinBuildHeight();
+	public int getMinY() {
+		return this.level.getMinY();
 	}
 
 	public WorldGenLevel getLevel() {

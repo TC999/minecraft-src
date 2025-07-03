@@ -42,22 +42,16 @@ public class AdventureModePredicate {
 	private static final Component UNKNOWN_USE = Component.translatable("item.canUse.unknown").withStyle(ChatFormatting.GRAY);
 	private final List<BlockPredicate> predicates;
 	private final boolean showInTooltip;
-	private final List<Component> tooltip;
+	@Nullable
+	private List<Component> cachedTooltip;
 	@Nullable
 	private BlockInWorld lastCheckedBlock;
 	private boolean lastResult;
 	private boolean checksBlockEntity;
 
-	private AdventureModePredicate(List<BlockPredicate> predicates, boolean showInTooltip, List<Component> tooltip) {
-		this.predicates = predicates;
-		this.showInTooltip = showInTooltip;
-		this.tooltip = tooltip;
-	}
-
 	public AdventureModePredicate(List<BlockPredicate> predicates, boolean showInTooltip) {
 		this.predicates = predicates;
 		this.showInTooltip = showInTooltip;
-		this.tooltip = computeTooltip(predicates);
 	}
 
 	private static boolean areSameBlocks(BlockInWorld first, @Nullable BlockInWorld second, boolean checkNbt) {
@@ -95,12 +89,20 @@ public class AdventureModePredicate {
 		}
 	}
 
+	private List<Component> tooltip() {
+		if (this.cachedTooltip == null) {
+			this.cachedTooltip = computeTooltip(this.predicates);
+		}
+
+		return this.cachedTooltip;
+	}
+
 	public void addToTooltip(Consumer<Component> tooltipAdder) {
-		this.tooltip.forEach(tooltipAdder);
+		this.tooltip().forEach(tooltipAdder);
 	}
 
 	public AdventureModePredicate withTooltip(boolean showInTooltip) {
-		return new AdventureModePredicate(this.predicates, showInTooltip, this.tooltip);
+		return new AdventureModePredicate(this.predicates, showInTooltip);
 	}
 
 	private static List<Component> computeTooltip(List<BlockPredicate> predicates) {

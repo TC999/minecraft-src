@@ -7,11 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -134,14 +132,14 @@ public class ServerPlayerGameMode {
 	private void debugLogging(BlockPos pos, boolean terminate, int sequence, String message) {
 	}
 
-	public void handleBlockBreakAction(BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face, int maxBuildHeight, int sequence) {
+	public void handleBlockBreakAction(BlockPos pos, Action action, Direction face, int maxBuildHeight, int sequence) {
 		if (!this.player.canInteractWithBlock(pos, 1.0)) {
 			this.debugLogging(pos, false, sequence, "too far");
-		} else if (pos.getY() >= maxBuildHeight) {
+		} else if (pos.getY() > maxBuildHeight) {
 			this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
 			this.debugLogging(pos, false, sequence, "too high");
 		} else {
-			if (action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK) {
+			if (action == Action.START_DESTROY_BLOCK) {
 				if (!this.level.mayInteract(this.player, pos)) {
 					this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
 					this.debugLogging(pos, false, sequence, "may not interact");
@@ -192,7 +190,7 @@ public class ServerPlayerGameMode {
 					this.debugLogging(pos, true, sequence, "actual start of destroying");
 					this.lastSentState = i;
 				}
-			} else if (action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
+			} else if (action == Action.STOP_DESTROY_BLOCK) {
 				if (pos.equals(this.destroyPos)) {
 					int j = this.gameTicks - this.destroyProgressStart;
 					BlockState blockStatex = this.level.getBlockState(pos);
@@ -215,7 +213,7 @@ public class ServerPlayerGameMode {
 				}
 
 				this.debugLogging(pos, true, sequence, "stopped destroying");
-			} else if (action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK) {
+			} else if (action == Action.ABORT_DESTROY_BLOCK) {
 				this.isDestroyingBlock = false;
 				if (!Objects.equals(this.destroyPos, pos)) {
 					LOGGER.warn("Mismatch in destroy block pos: {} {}", this.destroyPos, pos);
@@ -280,17 +278,23 @@ public class ServerPlayerGameMode {
 	public InteractionResult useItem(ServerPlayer player, Level level, ItemStack stack, InteractionHand hand) {
 		if (this.gameModeForPlayer == GameType.SPECTATOR) {
 			return InteractionResult.PASS;
-		} else if (player.getCooldowns().isOnCooldown(stack.getItem())) {
+		} else if (player.getCooldowns().isOnCooldown(stack)) {
 			return InteractionResult.PASS;
 		} else {
 			int i = stack.getCount();
 			int j = stack.getDamageValue();
-			InteractionResultHolder<ItemStack> interactionResultHolder = stack.use(level, player, hand);
-			ItemStack itemStack = interactionResultHolder.getObject();
+			InteractionResult interactionResult = stack.use(level, player, hand);
+			ItemStack itemStack;
+			if (interactionResult instanceof InteractionResult.Success success) {
+				itemStack = (ItemStack)Objects.requireNonNullElse(success.heldItemTransformedTo(), player.getItemInHand(hand));
+			} else {
+				itemStack = player.getItemInHand(hand);
+			}
+
 			if (itemStack == stack && itemStack.getCount() == i && itemStack.getUseDuration(player) <= 0 && itemStack.getDamageValue() == j) {
-				return interactionResultHolder.getResult();
-			} else if (interactionResultHolder.getResult() == InteractionResult.FAIL && itemStack.getUseDuration(player) > 0 && !player.isUsingItem()) {
-				return interactionResultHolder.getResult();
+				return interactionResult;
+			} else if (interactionResult instanceof InteractionResult.Fail && itemStack.getUseDuration(player) > 0 && !player.isUsingItem()) {
+				return interactionResult;
 			} else {
 				if (stack != itemStack) {
 					player.setItemInHand(hand, itemStack);
@@ -304,7 +308,7 @@ public class ServerPlayerGameMode {
 					player.inventoryMenu.sendAllDataToRemote();
 				}
 
-				return interactionResultHolder.getResult();
+				return interactionResult;
 			}
 		}
 	}
@@ -318,7 +322,7 @@ public class ServerPlayerGameMode {
 			MenuProvider menuProvider = blockState.getMenuProvider(level, blockPos);
 			if (menuProvider != null) {
 				player.openMenu(menuProvider);
-				return InteractionResult.SUCCESS;
+				return InteractionResult.CONSUME;
 			} else {
 				return InteractionResult.PASS;
 			}
@@ -327,37 +331,37 @@ public class ServerPlayerGameMode {
 			boolean bl2 = player.isSecondaryUseActive() && bl;
 			ItemStack itemStack = stack.copy();
 			if (!bl2) {
-				ItemInteractionResult itemInteractionResult = blockState.useItemOn(player.getItemInHand(hand), level, player, hand, hitResult);
-				if (itemInteractionResult.consumesAction()) {
+				InteractionResult interactionResult = blockState.useItemOn(player.getItemInHand(hand), level, player, hand, hitResult);
+				if (interactionResult.consumesAction()) {
 					CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(player, blockPos, itemStack);
-					return itemInteractionResult.result();
+					return interactionResult;
 				}
 
-				if (itemInteractionResult == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
-					InteractionResult interactionResult = blockState.useWithoutItem(level, player, hitResult);
-					if (interactionResult.consumesAction()) {
+				if (interactionResult instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+					InteractionResult interactionResult2 = blockState.useWithoutItem(level, player, hitResult);
+					if (interactionResult2.consumesAction()) {
 						CriteriaTriggers.DEFAULT_BLOCK_USE.trigger(player, blockPos);
-						return interactionResult;
+						return interactionResult2;
 					}
 				}
 			}
 
-			if (!stack.isEmpty() && !player.getCooldowns().isOnCooldown(stack.getItem())) {
+			if (!stack.isEmpty() && !player.getCooldowns().isOnCooldown(stack)) {
 				UseOnContext useOnContext = new UseOnContext(player, hand, hitResult);
-				InteractionResult interactionResult;
+				InteractionResult interactionResult2;
 				if (this.isCreative()) {
 					int i = stack.getCount();
-					interactionResult = stack.useOn(useOnContext);
+					interactionResult2 = stack.useOn(useOnContext);
 					stack.setCount(i);
 				} else {
-					interactionResult = stack.useOn(useOnContext);
+					interactionResult2 = stack.useOn(useOnContext);
 				}
 
-				if (interactionResult.consumesAction()) {
+				if (interactionResult2.consumesAction()) {
 					CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(player, blockPos, itemStack);
 				}
 
-				return interactionResult;
+				return interactionResult2;
 			} else {
 				return InteractionResult.PASS;
 			}

@@ -9,6 +9,7 @@ import net.minecraft.client.model.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,7 @@ public class EnchantTableRenderer implements BlockEntityRenderer<EnchantingTable
 	public static final Material BOOK_LOCATION = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/enchanting_table_book"));
 	private final BookModel bookModel;
 
-	public EnchantTableRenderer(BlockEntityRendererProvider.Context context) {
+	public EnchantTableRenderer(Context context) {
 		this.bookModel = new BookModel(context.bakeLayer(ModelLayers.BOOK));
 	}
 
@@ -53,7 +54,7 @@ public class EnchantTableRenderer implements BlockEntityRenderer<EnchantingTable
 		float l = Mth.lerp(partialTick, blockEntity.oOpen, blockEntity.open);
 		this.bookModel.setupAnim(f, Mth.clamp(j, 0.0F, 1.0F), Mth.clamp(k, 0.0F, 1.0F), l);
 		VertexConsumer vertexConsumer = BOOK_LOCATION.buffer(bufferSource, RenderType::entitySolid);
-		this.bookModel.render(poseStack, vertexConsumer, packedLight, packedOverlay, -1);
+		this.bookModel.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 		poseStack.popPose();
 	}
 }

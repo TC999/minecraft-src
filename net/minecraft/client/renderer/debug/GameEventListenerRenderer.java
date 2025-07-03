@@ -10,9 +10,9 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -59,7 +60,7 @@ public class GameEventListenerRenderer implements DebugRenderer.SimpleDebugRende
 							double jx = vec3x.x() + trackedListener.getListenerRadius();
 							double k = vec3x.y() + trackedListener.getListenerRadius();
 							double l = vec3x.z() + trackedListener.getListenerRadius();
-							LevelRenderer.renderVoxelShape(
+							DebugRenderer.renderVoxelShape(
 								poseStack, vertexConsumer, Shapes.create(new AABB(gx, hx, ix, jx, k, l)), -camX, -camY, -camZ, 1.0F, 1.0F, 0.0F, 0.35F, true
 							);
 						}
@@ -71,7 +72,7 @@ public class GameEventListenerRenderer implements DebugRenderer.SimpleDebugRende
 			for (GameEventListenerRenderer.TrackedListener trackedListener2 : this.trackedListeners) {
 				trackedListener2.getPosition(level)
 					.ifPresent(
-						vec3x -> LevelRenderer.addChainedFilledBoxVertices(
+						vec3x -> ShapeRenderer.addChainedFilledBoxVertices(
 							poseStack,
 							vertexConsumer2,
 							vec3x.x() - 0.25 - camX,
@@ -165,7 +166,7 @@ public class GameEventListenerRenderer implements DebugRenderer.SimpleDebugRende
 		}
 
 		@Override
-		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos) {
+		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, Context context, Vec3 pos) {
 			return false;
 		}
 	}

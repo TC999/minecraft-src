@@ -7,7 +7,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public interface RecipeCraftingHolder {
@@ -27,11 +26,13 @@ public interface RecipeCraftingHolder {
 		}
 	}
 
-	default boolean setRecipeUsed(Level level, ServerPlayer players, RecipeHolder<?> recipe) {
-		if (!recipe.value().isSpecial() && level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) && !players.getRecipeBook().contains(recipe)) {
+	default boolean setRecipeUsed(ServerPlayer serverPlayer, RecipeHolder<?> recipeHolder) {
+		if (!recipeHolder.value().isSpecial()
+			&& serverPlayer.serverLevel().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
+			&& !serverPlayer.getRecipeBook().contains(recipeHolder.id())) {
 			return false;
 		} else {
-			this.setRecipeUsed(recipe);
+			this.setRecipeUsed(recipeHolder);
 			return true;
 		}
 	}

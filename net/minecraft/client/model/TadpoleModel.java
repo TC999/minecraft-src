@@ -1,6 +1,5 @@
 package net.minecraft.client.model;
 
-import com.google.common.collect.ImmutableList;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -9,17 +8,16 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.frog.Tadpole;
 
 @Environment(EnvType.CLIENT)
-public class TadpoleModel<T extends Tadpole> extends AgeableListModel<T> {
-	private final ModelPart root;
+public class TadpoleModel extends EntityModel<LivingEntityRenderState> {
 	private final ModelPart tail;
 
 	public TadpoleModel(ModelPart root) {
-		super(true, 8.0F, 3.35F);
-		this.root = root;
+		super(root, RenderType::entityCutoutNoCull);
 		this.tail = root.getChild("tail");
 	}
 
@@ -38,21 +36,9 @@ public class TadpoleModel<T extends Tadpole> extends AgeableListModel<T> {
 		return LayerDefinition.create(meshDefinition, 16, 16);
 	}
 
-	@Override
-	protected Iterable<ModelPart> headParts() {
-		return ImmutableList.<ModelPart>of(this.root);
-	}
-
-	@Override
-	protected Iterable<ModelPart> bodyParts() {
-		return ImmutableList.<ModelPart>of(this.tail);
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		float f = entity.isInWater() ? 1.0F : 1.5F;
-		this.tail.yRot = -f * 0.25F * Mth.sin(0.3F * ageInTicks);
+	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
+		super.setupAnim(livingEntityRenderState);
+		float f = livingEntityRenderState.isInWater ? 1.0F : 1.5F;
+		this.tail.yRot = -f * 0.25F * Mth.sin(0.3F * livingEntityRenderState.ageInTicks);
 	}
 }

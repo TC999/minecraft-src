@@ -3,21 +3,17 @@ package net.minecraft.client.model;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 
 @Environment(EnvType.CLIENT)
-public abstract class AbstractZombieModel<T extends Monster> extends HumanoidModel<T> {
+public abstract class AbstractZombieModel<S extends ZombieRenderState> extends HumanoidModel<S> {
 	protected AbstractZombieModel(ModelPart root) {
 		super(root);
 	}
 
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-		AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, this.isAggressive(entity), this.attackTime, ageInTicks);
+	public void setupAnim(S zombieRenderState) {
+		super.setupAnim(zombieRenderState);
+		float f = zombieRenderState.attackTime;
+		AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, zombieRenderState.isAggressive, f, zombieRenderState.ageInTicks);
 	}
-
-	public abstract boolean isAggressive(T entity);
 }

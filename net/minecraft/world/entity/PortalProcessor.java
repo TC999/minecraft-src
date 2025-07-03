@@ -3,11 +3,11 @@ package net.minecraft.world.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Portal;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import org.jetbrains.annotations.Nullable;
 
 public class PortalProcessor {
-	private Portal portal;
+	private final Portal portal;
 	private BlockPos entryPosition;
 	private int portalTime;
 	private boolean insidePortalThisTick;
@@ -29,8 +29,8 @@ public class PortalProcessor {
 	}
 
 	@Nullable
-	public DimensionTransition getPortalDestination(ServerLevel level, Entity entity) {
-		return this.portal.getPortalDestination(level, entity, this.entryPosition);
+	public TeleportTransition getPortalDestination(ServerLevel serverLevel, Entity entity) {
+		return this.portal.getPortalDestination(serverLevel, entity, this.entryPosition);
 	}
 
 	public Portal.Transition getPortalLocalTransition() {

@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
@@ -60,9 +62,9 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
 
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-		if (!level.isClientSide && entity.isOnFire() && this.isEntityInsideContent(state, pos, entity)) {
+		if (level instanceof ServerLevel serverLevel && entity.isOnFire() && this.isEntityInsideContent(state, pos, entity)) {
 			entity.clearFire();
-			if (entity.mayInteract(level, pos)) {
+			if (entity.mayInteract(serverLevel, pos)) {
 				this.handleEntityOnFireInside(state, level, pos);
 			}
 		}
@@ -80,7 +82,7 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
 		int i = (Integer)state.getValue(LEVEL) - 1;
 		BlockState blockState = i == 0 ? Blocks.CAULDRON.defaultBlockState() : state.setValue(LEVEL, i);
 		level.setBlockAndUpdate(pos, blockState);
-		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
 	}
 
 	@Override
@@ -88,7 +90,7 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
 		if (CauldronBlock.shouldHandlePrecipitation(level, precipitation) && (Integer)state.getValue(LEVEL) != 3 && precipitation == this.precipitationType) {
 			BlockState blockState = state.cycle(LEVEL);
 			level.setBlockAndUpdate(pos, blockState);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
 		}
 	}
 
@@ -107,7 +109,7 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
 		if (!this.isFull(state)) {
 			BlockState blockState = state.setValue(LEVEL, (Integer)state.getValue(LEVEL) + 1);
 			level.setBlockAndUpdate(pos, blockState);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
 			level.levelEvent(1047, pos, 0);
 		}
 	}

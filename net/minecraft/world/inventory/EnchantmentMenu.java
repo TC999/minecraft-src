@@ -70,17 +70,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 				return Pair.of(InventoryMenu.BLOCK_ATLAS, EnchantmentMenu.EMPTY_SLOT_LAPIS_LAZULI);
 			}
 		});
-
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 9; j++) {
-				this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-
-		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
-		}
-
+		this.addStandardInventorySlots(playerInventory, 8, 84);
 		this.addDataSlot(DataSlot.shared(this.costs, 0));
 		this.addDataSlot(DataSlot.shared(this.costs, 1));
 		this.addDataSlot(DataSlot.shared(this.costs, 2));
@@ -99,7 +89,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 			ItemStack itemStack = container.getItem(0);
 			if (!itemStack.isEmpty() && itemStack.isEnchantable()) {
 				this.access.execute((level, blockPos) -> {
-					IdMap<Holder<Enchantment>> idMap = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+					IdMap<Holder<Enchantment>> idMap = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
 					int ix = 0;
 
 					for (BlockPos blockPos2 : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
@@ -195,7 +185,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 
 	private List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
 		this.random.setSeed(this.enchantmentSeed.get() + slot);
-		Optional<HolderSet.Named<Enchantment>> optional = registryAccess.registryOrThrow(Registries.ENCHANTMENT).getTag(EnchantmentTags.IN_ENCHANTING_TABLE);
+		Optional<HolderSet.Named<Enchantment>> optional = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE);
 		if (optional.isEmpty()) {
 			return List.of();
 		} else {

@@ -1,72 +1,58 @@
 package net.minecraft.server.level;
 
-import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
-import com.mojang.datafixers.util.Either;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 
-public class ChunkTaskPriorityQueue<T> {
+public class ChunkTaskPriorityQueue {
 	public static final int PRIORITY_LEVEL_COUNT = ChunkLevel.MAX_LEVEL + 2;
-	private final List<Long2ObjectLinkedOpenHashMap<List<Optional<T>>>> taskQueue = (List<Long2ObjectLinkedOpenHashMap<List<Optional<T>>>>)IntStream.range(
-			0, PRIORITY_LEVEL_COUNT
-		)
+	private final List<Long2ObjectLinkedOpenHashMap<List<Runnable>>> queuesPerPriority = IntStream.range(0, PRIORITY_LEVEL_COUNT)
 		.mapToObj(i -> new Long2ObjectLinkedOpenHashMap())
-		.collect(Collectors.toList());
-	private volatile int firstQueue = PRIORITY_LEVEL_COUNT;
+		.toList();
+	private volatile int topPriorityQueueIndex = PRIORITY_LEVEL_COUNT;
 	private final String name;
-	private final LongSet acquired = new LongOpenHashSet();
-	private final int maxTasks;
 
-	public ChunkTaskPriorityQueue(String name, int maxTasks) {
-		this.name = name;
-		this.maxTasks = maxTasks;
+	public ChunkTaskPriorityQueue(String string) {
+		this.name = string;
 	}
 
 	protected void resortChunkTasks(int queueLevel, ChunkPos chunkPos, int ticketLevel) {
 		if (queueLevel < PRIORITY_LEVEL_COUNT) {
-			Long2ObjectLinkedOpenHashMap<List<Optional<T>>> long2ObjectLinkedOpenHashMap = (Long2ObjectLinkedOpenHashMap<List<Optional<T>>>)this.taskQueue
+			Long2ObjectLinkedOpenHashMap<List<Runnable>> long2ObjectLinkedOpenHashMap = (Long2ObjectLinkedOpenHashMap<List<Runnable>>)this.queuesPerPriority
 				.get(queueLevel);
-			List<Optional<T>> list = long2ObjectLinkedOpenHashMap.remove(chunkPos.toLong());
-			if (queueLevel == this.firstQueue) {
-				while (this.hasWork() && ((Long2ObjectLinkedOpenHashMap)this.taskQueue.get(this.firstQueue)).isEmpty()) {
-					this.firstQueue++;
+			List<Runnable> list = long2ObjectLinkedOpenHashMap.remove(chunkPos.toLong());
+			if (queueLevel == this.topPriorityQueueIndex) {
+				while (this.hasWork() && ((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(this.topPriorityQueueIndex)).isEmpty()) {
+					this.topPriorityQueueIndex++;
 				}
 			}
 
 			if (list != null && !list.isEmpty()) {
-				((Long2ObjectLinkedOpenHashMap)this.taskQueue.get(ticketLevel))
+				((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(ticketLevel))
 					.computeIfAbsent(chunkPos.toLong(), (Long2ObjectFunction<? extends List>)(l -> Lists.newArrayList()))
 					.addAll(list);
-				this.firstQueue = Math.min(this.firstQueue, ticketLevel);
+				this.topPriorityQueueIndex = Math.min(this.topPriorityQueueIndex, ticketLevel);
 			}
 		}
 	}
 
-	protected void submit(Optional<T> task, long chunkPos, int chunkLevel) {
-		((Long2ObjectLinkedOpenHashMap)this.taskQueue.get(chunkLevel))
-			.computeIfAbsent(chunkPos, (Long2ObjectFunction<? extends List>)(l -> Lists.newArrayList()))
-			.add(task);
-		this.firstQueue = Math.min(this.firstQueue, chunkLevel);
+	protected void submit(Runnable runnable, long l, int i) {
+		((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(i))
+			.computeIfAbsent(l, (Long2ObjectFunction<? extends List>)(lx -> Lists.newArrayList()))
+			.add(runnable);
+		this.topPriorityQueueIndex = Math.min(this.topPriorityQueueIndex, i);
 	}
 
 	protected void release(long chunkPos, boolean fullClear) {
-		for (Long2ObjectLinkedOpenHashMap<List<Optional<T>>> long2ObjectLinkedOpenHashMap : this.taskQueue) {
-			List<Optional<T>> list = long2ObjectLinkedOpenHashMap.get(chunkPos);
+		for (Long2ObjectLinkedOpenHashMap<List<Runnable>> long2ObjectLinkedOpenHashMap : this.queuesPerPriority) {
+			List<Runnable> list = long2ObjectLinkedOpenHashMap.get(chunkPos);
 			if (list != null) {
 				if (fullClear) {
 					list.clear();
-				} else {
-					list.removeIf(optional -> optional.isEmpty());
 				}
 
 				if (list.isEmpty()) {
@@ -75,47 +61,37 @@ public class ChunkTaskPriorityQueue<T> {
 			}
 		}
 
-		while (this.hasWork() && ((Long2ObjectLinkedOpenHashMap)this.taskQueue.get(this.firstQueue)).isEmpty()) {
-			this.firstQueue++;
+		while (this.hasWork() && ((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(this.topPriorityQueueIndex)).isEmpty()) {
+			this.topPriorityQueueIndex++;
 		}
-
-		this.acquired.remove(chunkPos);
-	}
-
-	private Runnable acquire(long chunkPos) {
-		return () -> this.acquired.add(chunkPos);
 	}
 
 	@Nullable
-	public Stream<Either<T, Runnable>> pop() {
-		if (this.acquired.size() >= this.maxTasks) {
-			return null;
-		} else if (!this.hasWork()) {
+	public ChunkTaskPriorityQueue.TasksForChunk pop() {
+		if (!this.hasWork()) {
 			return null;
 		} else {
-			int i = this.firstQueue;
-			Long2ObjectLinkedOpenHashMap<List<Optional<T>>> long2ObjectLinkedOpenHashMap = (Long2ObjectLinkedOpenHashMap<List<Optional<T>>>)this.taskQueue.get(i);
+			int i = this.topPriorityQueueIndex;
+			Long2ObjectLinkedOpenHashMap<List<Runnable>> long2ObjectLinkedOpenHashMap = (Long2ObjectLinkedOpenHashMap<List<Runnable>>)this.queuesPerPriority.get(i);
 			long l = long2ObjectLinkedOpenHashMap.firstLongKey();
-			List<Optional<T>> list = long2ObjectLinkedOpenHashMap.removeFirst();
+			List<Runnable> list = long2ObjectLinkedOpenHashMap.removeFirst();
 
-			while (this.hasWork() && ((Long2ObjectLinkedOpenHashMap)this.taskQueue.get(this.firstQueue)).isEmpty()) {
-				this.firstQueue++;
+			while (this.hasWork() && ((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(this.topPriorityQueueIndex)).isEmpty()) {
+				this.topPriorityQueueIndex++;
 			}
 
-			return list.stream().map(optional -> (Either)optional.map(Either::left).orElseGet(() -> Either.right(this.acquire(l))));
+			return new ChunkTaskPriorityQueue.TasksForChunk(l, list);
 		}
 	}
 
 	public boolean hasWork() {
-		return this.firstQueue < PRIORITY_LEVEL_COUNT;
+		return this.topPriorityQueueIndex < PRIORITY_LEVEL_COUNT;
 	}
 
 	public String toString() {
-		return this.name + " " + this.firstQueue + "...";
+		return this.name + " " + this.topPriorityQueueIndex + "...";
 	}
 
-	@VisibleForTesting
-	LongSet getAcquired() {
-		return new LongOpenHashSet(this.acquired);
+	public record TasksForChunk(long chunkPos, List<Runnable> tasks) {
 	}
 }

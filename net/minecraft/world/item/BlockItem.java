@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,12 +44,9 @@ public class BlockItem extends Item {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		InteractionResult interactionResult = this.place(new BlockPlaceContext(context));
-		if (!interactionResult.consumesAction() && context.getItemInHand().has(DataComponents.FOOD)) {
-			InteractionResult interactionResult2 = super.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
-			return interactionResult2 == InteractionResult.CONSUME ? InteractionResult.CONSUME_PARTIAL : interactionResult2;
-		} else {
-			return interactionResult;
-		}
+		return !interactionResult.consumesAction() && context.getItemInHand().has(DataComponents.CONSUMABLE)
+			? super.use(context.getLevel(), context.getPlayer(), context.getHand())
+			: interactionResult;
 	}
 
 	public InteractionResult place(BlockPlaceContext context) {
@@ -84,9 +82,9 @@ public class BlockItem extends Item {
 
 					SoundType soundType = blockState2.getSoundType();
 					level.playSound(player, blockPos, this.getPlaceSound(blockState2), SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
-					level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, GameEvent.Context.of(player, blockState2));
+					level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, Context.of(player, blockState2));
 					itemStack.consume(1, player);
-					return InteractionResult.sidedSuccess(level.isClientSide);
+					return InteractionResult.SUCCESS;
 				}
 			}
 		}
@@ -167,11 +165,6 @@ public class BlockItem extends Item {
 
 			return false;
 		}
-	}
-
-	@Override
-	public String getDescriptionId() {
-		return this.getBlock().getDescriptionId();
 	}
 
 	@Override

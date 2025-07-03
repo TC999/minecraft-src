@@ -49,7 +49,7 @@ public class CartographyTableMenu extends AbstractContainerMenu {
 		this.addSlot(new Slot(this.container, 0, 15, 15) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return stack.is(Items.FILLED_MAP);
+				return stack.has(DataComponents.MAP_ID);
 			}
 		});
 		this.addSlot(new Slot(this.container, 1, 15, 52) {
@@ -79,16 +79,7 @@ public class CartographyTableMenu extends AbstractContainerMenu {
 				super.onTake(player, stack);
 			}
 		});
-
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 9; j++) {
-				this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-
-		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
-		}
+		this.addStandardInventorySlots(playerInventory, 8, 84);
 	}
 
 	@Override
@@ -162,7 +153,7 @@ public class CartographyTableMenu extends AbstractContainerMenu {
 
 				slot.onQuickCraft(itemStack2, itemStack);
 			} else if (index != 1 && index != 0) {
-				if (itemStack2.is(Items.FILLED_MAP)) {
+				if (itemStack2.has(DataComponents.MAP_ID)) {
 					if (!this.moveItemStackTo(itemStack2, 0, 1, false)) {
 						return ItemStack.EMPTY;
 					}

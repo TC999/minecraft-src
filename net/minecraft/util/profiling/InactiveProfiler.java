@@ -3,6 +3,7 @@ package net.minecraft.util.profiling;
 import com.google.common.collect.ImmutableSet;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.util.profiling.ActiveProfiler.PathEntry;
 import net.minecraft.util.profiling.metrics.MetricCategory;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +47,16 @@ public class InactiveProfiler implements ProfileCollector {
 	}
 
 	@Override
+	public Zone zone(String string) {
+		return Zone.INACTIVE;
+	}
+
+	@Override
+	public Zone zone(Supplier<String> supplier) {
+		return Zone.INACTIVE;
+	}
+
+	@Override
 	public void incrementCounter(String counterName, int increment) {
 	}
 
@@ -60,7 +71,7 @@ public class InactiveProfiler implements ProfileCollector {
 
 	@Nullable
 	@Override
-	public ActiveProfiler.PathEntry getEntry(String entryId) {
+	public PathEntry getEntry(String entryId) {
 		return null;
 	}
 

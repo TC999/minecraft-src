@@ -24,6 +24,7 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -33,15 +34,15 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.VariantHolder;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowMobGoal;
@@ -107,6 +108,8 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		hashMap.put(EntityType.WITHER, SoundEvents.PARROT_IMITATE_WITHER);
 		hashMap.put(EntityType.WITHER_SKELETON, SoundEvents.PARROT_IMITATE_WITHER_SKELETON);
 		hashMap.put(EntityType.ZOGLIN, SoundEvents.PARROT_IMITATE_ZOGLIN);
+		hashMap.put(EntityType.CREAKING, SoundEvents.PARROT_IMITATE_CREAKING);
+		hashMap.put(EntityType.CREAKING_TRANSIENT, SoundEvents.PARROT_IMITATE_CREAKING);
 		hashMap.put(EntityType.ZOMBIE, SoundEvents.PARROT_IMITATE_ZOMBIE);
 		hashMap.put(EntityType.ZOMBIE_VILLAGER, SoundEvents.PARROT_IMITATE_ZOMBIE_VILLAGER);
 	});
@@ -130,13 +133,15 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		this.setVariant(Util.getRandom(Parrot.Variant.values(), level.getRandom()));
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		this.setVariant(Util.getRandom(Parrot.Variant.values(), serverLevelAccessor.getRandom()));
 		if (spawnGroupData == null) {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
 		}
 
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -156,8 +161,8 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		this.goalSelector.addGoal(3, new FollowMobGoal(this, 1.0, 3.0F, 7.0F));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes()
+	public static Builder createAttributes() {
+		return Animal.createAnimalAttributes()
 			.add(Attributes.MAX_HEALTH, 6.0)
 			.add(Attributes.FLYING_SPEED, 0.4F)
 			.add(Attributes.MOVEMENT_SPEED, 0.2F)
@@ -238,7 +243,7 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
 		if (!this.isTame() && itemStack.is(ItemTags.PARROT_FOOD)) {
-			itemStack.consume(1, player);
+			this.usePlayerItem(player, hand, itemStack);
 			if (!this.isSilent()) {
 				this.level()
 					.playSound(
@@ -262,25 +267,25 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 				}
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else if (!itemStack.is(ItemTags.PARROT_POISONOUS_FOOD)) {
 			if (!this.isFlying() && this.isTame() && this.isOwnedBy(player)) {
 				if (!this.level().isClientSide) {
 					this.setOrderedToSit(!this.isOrderedToSit());
 				}
 
-				return InteractionResult.sidedSuccess(this.level().isClientSide);
+				return InteractionResult.SUCCESS;
 			} else {
 				return super.mobInteract(player, hand);
 			}
 		} else {
-			itemStack.consume(1, player);
+			this.usePlayerItem(player, hand, itemStack);
 			this.addEffect(new MobEffectInstance(MobEffects.POISON, 900));
 			if (player.isCreative() || !this.isInvulnerable()) {
 				this.hurt(this.damageSources().playerAttack(player), Float.MAX_VALUE);
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 	}
 
@@ -289,8 +294,10 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		return false;
 	}
 
-	public static boolean checkParrotSpawnRules(EntityType<Parrot> parrot, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getBlockState(pos.below()).is(BlockTags.PARROTS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
+	public static boolean checkParrotSpawnRules(
+		EntityType<Parrot> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.PARROTS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
 	}
 
 	@Override
@@ -380,15 +387,12 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source)) {
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (this.isInvulnerableTo(serverLevel, damageSource)) {
 			return false;
 		} else {
-			if (!this.level().isClientSide) {
-				this.setOrderedToSit(false);
-			}
-
-			return super.hurt(source, amount);
+			this.setOrderedToSit(false);
+			return super.hurtServer(serverLevel, damageSource, f);
 		}
 	}
 
@@ -401,7 +405,7 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VARIANT_ID, 0);
 	}
@@ -488,7 +492,7 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		GRAY(4, "gray");
 
 		public static final Codec<Parrot.Variant> CODEC = StringRepresentable.fromEnum(Parrot.Variant::values);
-		private static final IntFunction<Parrot.Variant> BY_ID = ByIdMap.continuous(Parrot.Variant::getId, values(), ByIdMap.OutOfBoundsStrategy.CLAMP);
+		private static final IntFunction<Parrot.Variant> BY_ID = ByIdMap.continuous(Parrot.Variant::getId, values(), OutOfBoundsStrategy.CLAMP);
 		final int id;
 		private final String name;
 

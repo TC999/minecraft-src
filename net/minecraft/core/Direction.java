@@ -19,8 +19,10 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -37,7 +39,7 @@ public enum Direction implements StringRepresentable {
 
 	public static final StringRepresentable.EnumCodec<Direction> CODEC = StringRepresentable.fromEnum(Direction::values);
 	public static final Codec<Direction> VERTICAL_CODEC = CODEC.validate(Direction::verifyVertical);
-	public static final IntFunction<Direction> BY_ID = ByIdMap.continuous(Direction::get3DDataValue, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
+	public static final IntFunction<Direction> BY_ID = ByIdMap.continuous(Direction::get3DDataValue, values(), OutOfBoundsStrategy.WRAP);
 	public static final StreamCodec<ByteBuf, Direction> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Direction::get3DDataValue);
 	/**
 	 * Ordering index for D-U-N-S-W-E
@@ -58,6 +60,7 @@ public enum Direction implements StringRepresentable {
 	 * Normalized vector that points in the direction of this Direction
 	 */
 	private final Vec3i normal;
+	private final Vec3 normalVec3;
 	private static final Direction[] VALUES = values();
 	private static final Direction[] BY_3D_DATA = (Direction[])Arrays.stream(VALUES)
 		.sorted(Comparator.comparingInt(direction -> direction.data3d))
@@ -86,6 +89,7 @@ public enum Direction implements StringRepresentable {
 		this.axis = axis;
 		this.axisDirection = axisDirection;
 		this.normal = normal;
+		this.normalVec3 = Vec3.atLowerCornerOf(normal);
 	}
 
 	/**
@@ -128,9 +132,9 @@ public enum Direction implements StringRepresentable {
 	}
 
 	public static Direction rotate(Matrix4f matrix, Direction direction) {
-		Vec3i vec3i = direction.getNormal();
+		Vec3i vec3i = direction.getUnitVec3i();
 		Vector4f vector4f = matrix.transform(new Vector4f(vec3i.getX(), vec3i.getY(), vec3i.getZ(), 0.0F));
-		return getNearest(vector4f.x(), vector4f.y(), vector4f.z());
+		return getApproximateNearest(vector4f.x(), vector4f.y(), vector4f.z());
 	}
 
 	public static Collection<Direction> allShuffled(RandomSource random) {
@@ -139,6 +143,16 @@ public enum Direction implements StringRepresentable {
 
 	public static Stream<Direction> stream() {
 		return Stream.of(VALUES);
+	}
+
+	public static float getYRot(Direction direction) {
+		return switch (direction) {
+			case NORTH -> 180.0F;
+			case SOUTH -> 0.0F;
+			case WEST -> 90.0F;
+			case EAST -> -90.0F;
+			default -> throw new IllegalStateException("No y-Rot for vertical axis: " + direction);
+		};
 	}
 
 	public Quaternionf getRotation() {
@@ -324,35 +338,6 @@ public enum Direction implements StringRepresentable {
 		return BY_2D_DATA[Mth.abs(horizontalIndex % BY_2D_DATA.length)];
 	}
 
-	@Nullable
-	public static Direction fromDelta(int x, int y, int z) {
-		if (x == 0) {
-			if (y == 0) {
-				if (z > 0) {
-					return SOUTH;
-				}
-
-				if (z < 0) {
-					return NORTH;
-				}
-			} else if (z == 0) {
-				if (y > 0) {
-					return UP;
-				}
-
-				return DOWN;
-			}
-		} else if (y == 0 && z == 0) {
-			if (x > 0) {
-				return EAST;
-			}
-
-			return WEST;
-		}
-
-		return null;
-	}
-
 	/**
 	 * @return the Direction corresponding to the given angle in degrees (0-360). Out of bounds values are wrapped around. An angle of 0 is SOUTH, an angle of 90 would be WEST.
 	 */
@@ -380,18 +365,18 @@ public enum Direction implements StringRepresentable {
 		return Util.getRandom(VALUES, random);
 	}
 
-	public static Direction getNearest(double x, double y, double z) {
-		return getNearest((float)x, (float)y, (float)z);
+	public static Direction getApproximateNearest(double d, double e, double f) {
+		return getApproximateNearest((float)d, (float)e, (float)f);
 	}
 
-	public static Direction getNearest(float x, float y, float z) {
+	public static Direction getApproximateNearest(float f, float g, float h) {
 		Direction direction = NORTH;
-		float f = Float.MIN_VALUE;
+		float i = Float.MIN_VALUE;
 
 		for (Direction direction2 : VALUES) {
-			float g = x * direction2.normal.getX() + y * direction2.normal.getY() + z * direction2.normal.getZ();
-			if (g > f) {
-				f = g;
+			float j = f * direction2.normal.getX() + g * direction2.normal.getY() + h * direction2.normal.getZ();
+			if (j > i) {
+				i = j;
 				direction = direction2;
 			}
 		}
@@ -399,8 +384,31 @@ public enum Direction implements StringRepresentable {
 		return direction;
 	}
 
-	public static Direction getNearest(Vec3 ois) {
-		return getNearest(ois.x, ois.y, ois.z);
+	public static Direction getApproximateNearest(Vec3 vec3) {
+		return getApproximateNearest(vec3.x, vec3.y, vec3.z);
+	}
+
+	@Nullable
+	@Contract("_,_,_,!null->!null;_,_,_,_->_")
+	public static Direction getNearest(int i, int j, int k, @Nullable Direction direction) {
+		int l = Math.abs(i);
+		int m = Math.abs(j);
+		int n = Math.abs(k);
+		if (l > n && l > m) {
+			return i < 0 ? WEST : EAST;
+		} else if (n > l && n > m) {
+			return k < 0 ? NORTH : SOUTH;
+		} else if (m > l && m > n) {
+			return j < 0 ? DOWN : UP;
+		} else {
+			return direction;
+		}
+	}
+
+	@Nullable
+	@Contract("_,!null->!null;_,_->_")
+	public static Direction getNearest(Vec3i vec3i, @Nullable Direction direction) {
+		return getNearest(vec3i.getX(), vec3i.getY(), vec3i.getZ(), direction);
 	}
 
 	public String toString() {
@@ -426,11 +434,12 @@ public enum Direction implements StringRepresentable {
 		throw new IllegalArgumentException("No such direction: " + axisDirection + " " + axis);
 	}
 
-	/**
-	 * @return the normalized Vector that points in the direction of this Direction.
-	 */
-	public Vec3i getNormal() {
+	public Vec3i getUnitVec3i() {
 		return this.normal;
+	}
+
+	public Vec3 getUnitVec3() {
+		return this.normalVec3;
 	}
 
 	public boolean isFacingAngle(float degrees) {
@@ -441,39 +450,9 @@ public enum Direction implements StringRepresentable {
 	}
 
 	public static enum Axis implements StringRepresentable, Predicate<Direction> {
-		X("x") {
-			@Override
-			public int choose(int x, int y, int z) {
-				return x;
-			}
-
-			@Override
-			public double choose(double x, double y, double z) {
-				return x;
-			}
-		},
-		Y("y") {
-			@Override
-			public int choose(int x, int y, int z) {
-				return y;
-			}
-
-			@Override
-			public double choose(double x, double y, double z) {
-				return y;
-			}
-		},
-		Z("z") {
-			@Override
-			public int choose(int x, int y, int z) {
-				return z;
-			}
-
-			@Override
-			public double choose(double x, double y, double z) {
-				return z;
-			}
-		};
+		X("X", 0, "x"),
+		Y("Y", 1, "y"),
+		Z("Z", 2, "z");
 
 		public static final Direction.Axis[] VALUES = values();
 		public static final StringRepresentable.EnumCodec<Direction.Axis> CODEC = StringRepresentable.fromEnum(Direction.Axis::values);
@@ -504,6 +483,14 @@ public enum Direction implements StringRepresentable {
 		 */
 		public boolean isHorizontal() {
 			return this == X || this == Z;
+		}
+
+		public abstract Direction getPositive();
+
+		public abstract Direction getNegative();
+
+		public Direction[] getDirections() {
+			return new Direction[]{this.getPositive(), this.getNegative()};
 		}
 
 		public String toString() {

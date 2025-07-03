@@ -15,6 +15,7 @@ import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.commands.functions.InstantiatedFunction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.slf4j.Logger;
 
@@ -50,17 +51,17 @@ public class ServerFunctionManager {
 	}
 
 	private void executeTagFunctions(Collection<CommandFunction<CommandSourceStack>> functionObjects, ResourceLocation identifier) {
-		this.server.getProfiler().push(identifier::toString);
+		Profiler.get().push(identifier::toString);
 
 		for (CommandFunction<CommandSourceStack> commandFunction : functionObjects) {
 			this.execute(commandFunction, this.getGameLoopSender());
 		}
 
-		this.server.getProfiler().pop();
+		Profiler.get().pop();
 	}
 
 	public void execute(CommandFunction<CommandSourceStack> function, CommandSourceStack source) {
-		ProfilerFiller profilerFiller = this.server.getProfiler();
+		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push((Supplier<String>)(() -> "function " + function.id()));
 
 		try {
@@ -82,7 +83,7 @@ public class ServerFunctionManager {
 	}
 
 	private void postReload(ServerFunctionLibrary reloader) {
-		this.ticking = ImmutableList.copyOf(reloader.getTag(TICK_FUNCTION_TAG));
+		this.ticking = List.copyOf(reloader.getTag(TICK_FUNCTION_TAG));
 		this.postReload = true;
 	}
 
@@ -94,8 +95,8 @@ public class ServerFunctionManager {
 		return this.library.getFunction(functionIdentifier);
 	}
 
-	public Collection<CommandFunction<CommandSourceStack>> getTag(ResourceLocation functionTagIdentifier) {
-		return this.library.getTag(functionTagIdentifier);
+	public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation resourceLocation) {
+		return this.library.getTag(resourceLocation);
 	}
 
 	public Iterable<ResourceLocation> getFunctionNames() {

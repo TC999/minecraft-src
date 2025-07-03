@@ -3,7 +3,7 @@ package net.minecraft.world.item;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -22,15 +22,15 @@ public class SpyglassItem extends Item {
 	}
 
 	@Override
-	public UseAnim getUseAnimation(ItemStack stack) {
-		return UseAnim.SPYGLASS;
+	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+		return ItemUseAnimation.SPYGLASS;
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
 		player.playSound(SoundEvents.SPYGLASS_USE, 1.0F, 1.0F);
 		player.awardStat(Stats.ITEM_USED.get(this));
-		return ItemUtils.startUsingInstantly(level, player, usedHand);
+		return ItemUtils.startUsingInstantly(level, player, interactionHand);
 	}
 
 	@Override
@@ -40,8 +40,9 @@ public class SpyglassItem extends Item {
 	}
 
 	@Override
-	public void releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int timeCharged) {
+	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
 		this.stopUsing(livingEntity);
+		return true;
 	}
 
 	private void stopUsing(LivingEntity user) {

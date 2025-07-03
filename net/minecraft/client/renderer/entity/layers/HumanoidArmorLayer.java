@@ -1,89 +1,81 @@
 package net.minecraft.client.renderer.entity.layers;
 
-import com.google.common.collect.Maps;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.core.Holder;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.armortrim.ArmorTrim;
-import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.equipment.EquipmentModel;
+import net.minecraft.world.item.equipment.Equippable;
 
 @Environment(EnvType.CLIENT)
-public class HumanoidArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>, A extends HumanoidModel<T>> extends RenderLayer<T, M> {
-	private static final Map<String, ResourceLocation> ARMOR_LOCATION_CACHE = Maps.<String, ResourceLocation>newHashMap();
+public class HumanoidArmorLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>, A extends HumanoidModel<S>> extends RenderLayer<S, M> {
 	private final A innerModel;
 	private final A outerModel;
-	private final TextureAtlas armorTrimAtlas;
+	private final A innerModelBaby;
+	private final A outerModelBaby;
+	private final EquipmentLayerRenderer equipmentRenderer;
 
-	public HumanoidArmorLayer(RenderLayerParent<T, M> renderer, A innerModel, A outerModel, ModelManager modelManager) {
-		super(renderer);
-		this.innerModel = innerModel;
-		this.outerModel = outerModel;
-		this.armorTrimAtlas = modelManager.getAtlas(Sheets.ARMOR_TRIMS_SHEET);
+	public HumanoidArmorLayer(RenderLayerParent<S, M> renderLayerParent, A humanoidModel, A humanoidModel2, EquipmentLayerRenderer equipmentLayerRenderer) {
+		this(renderLayerParent, humanoidModel, humanoidModel2, humanoidModel, humanoidModel2, equipmentLayerRenderer);
 	}
 
-	public void render(
-		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight,
-		T livingEntity,
-		float limbSwing,
-		float limbSwingAmount,
-		float partialTicks,
-		float ageInTicks,
-		float netHeadYaw,
-		float headPitch
+	public HumanoidArmorLayer(
+		RenderLayerParent<S, M> renderLayerParent,
+		A humanoidModel,
+		A humanoidModel2,
+		A humanoidModel3,
+		A humanoidModel4,
+		EquipmentLayerRenderer equipmentLayerRenderer
 	) {
-		this.renderArmorPiece(poseStack, buffer, livingEntity, EquipmentSlot.CHEST, packedLight, this.getArmorModel(EquipmentSlot.CHEST));
-		this.renderArmorPiece(poseStack, buffer, livingEntity, EquipmentSlot.LEGS, packedLight, this.getArmorModel(EquipmentSlot.LEGS));
-		this.renderArmorPiece(poseStack, buffer, livingEntity, EquipmentSlot.FEET, packedLight, this.getArmorModel(EquipmentSlot.FEET));
-		this.renderArmorPiece(poseStack, buffer, livingEntity, EquipmentSlot.HEAD, packedLight, this.getArmorModel(EquipmentSlot.HEAD));
+		super(renderLayerParent);
+		this.innerModel = humanoidModel;
+		this.outerModel = humanoidModel2;
+		this.innerModelBaby = humanoidModel3;
+		this.outerModelBaby = humanoidModel4;
+		this.equipmentRenderer = equipmentLayerRenderer;
 	}
 
-	private void renderArmorPiece(PoseStack poseStack, MultiBufferSource bufferSource, T livingEntity, EquipmentSlot slot, int packedLight, A model) {
-		ItemStack itemStack = livingEntity.getItemBySlot(slot);
-		if (itemStack.getItem() instanceof ArmorItem armorItem) {
-			if (armorItem.getEquipmentSlot() == slot) {
-				this.getParentModel().copyPropertiesTo(model);
-				this.setPartVisibility(model, slot);
-				boolean bl = this.usesInnerModel(slot);
-				ArmorMaterial armorMaterial = armorItem.getMaterial().value();
-				int i = itemStack.is(ItemTags.DYEABLE) ? FastColor.ARGB32.opaque(DyedItemColor.getOrDefault(itemStack, -6265536)) : -1;
+	public static boolean shouldRender(ItemStack itemStack, EquipmentSlot equipmentSlot) {
+		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
+		return equippable != null && shouldRender(equippable, equipmentSlot);
+	}
 
-				for (ArmorMaterial.Layer layer : armorMaterial.layers()) {
-					int j = layer.dyeable() ? i : -1;
-					this.renderModel(poseStack, bufferSource, packedLight, model, j, layer.texture(bl));
-				}
+	private static boolean shouldRender(Equippable equippable, EquipmentSlot equipmentSlot) {
+		return equippable.model().isPresent() && equippable.slot() == equipmentSlot;
+	}
 
-				ArmorTrim armorTrim = itemStack.get(DataComponents.TRIM);
-				if (armorTrim != null) {
-					this.renderTrim(armorItem.getMaterial(), poseStack, bufferSource, packedLight, armorTrim, model, bl);
-				}
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S humanoidRenderState, float f, float g) {
+		this.renderArmorPiece(
+			poseStack, multiBufferSource, humanoidRenderState.chestItem, EquipmentSlot.CHEST, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.CHEST)
+		);
+		this.renderArmorPiece(
+			poseStack, multiBufferSource, humanoidRenderState.legsItem, EquipmentSlot.LEGS, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.LEGS)
+		);
+		this.renderArmorPiece(
+			poseStack, multiBufferSource, humanoidRenderState.feetItem, EquipmentSlot.FEET, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.FEET)
+		);
+		this.renderArmorPiece(
+			poseStack, multiBufferSource, humanoidRenderState.headItem, EquipmentSlot.HEAD, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.HEAD)
+		);
+	}
 
-				if (itemStack.hasFoil()) {
-					this.renderGlint(poseStack, bufferSource, packedLight, model);
-				}
-			}
+	private void renderArmorPiece(
+		PoseStack poseStack, MultiBufferSource multiBufferSource, ItemStack itemStack, EquipmentSlot equipmentSlot, int i, A humanoidModel
+	) {
+		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
+		if (equippable != null && shouldRender(equippable, equipmentSlot)) {
+			this.getParentModel().copyPropertiesTo(humanoidModel);
+			this.setPartVisibility(humanoidModel, equipmentSlot);
+			ResourceLocation resourceLocation = (ResourceLocation)equippable.model().orElseThrow();
+			EquipmentModel.LayerType layerType = this.usesInnerModel(equipmentSlot) ? EquipmentModel.LayerType.HUMANOID_LEGGINGS : EquipmentModel.LayerType.HUMANOID;
+			this.equipmentRenderer.renderLayers(layerType, resourceLocation, humanoidModel, itemStack, poseStack, multiBufferSource, i);
 		}
 	}
 
@@ -110,25 +102,12 @@ public class HumanoidArmorLayer<T extends LivingEntity, M extends HumanoidModel<
 		}
 	}
 
-	private void renderModel(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, A model, int dyeColor, ResourceLocation textureLocation) {
-		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.armorCutoutNoCull(textureLocation));
-		model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, dyeColor);
-	}
-
-	private void renderTrim(
-		Holder<ArmorMaterial> armorMaterial, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, ArmorTrim trim, A model, boolean innerTexture
-	) {
-		TextureAtlasSprite textureAtlasSprite = this.armorTrimAtlas.getSprite(innerTexture ? trim.innerTexture(armorMaterial) : trim.outerTexture(armorMaterial));
-		VertexConsumer vertexConsumer = textureAtlasSprite.wrap(bufferSource.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));
-		model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
-	}
-
-	private void renderGlint(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, A model) {
-		model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.armorEntityGlint()), packedLight, OverlayTexture.NO_OVERLAY);
-	}
-
-	private A getArmorModel(EquipmentSlot slot) {
-		return this.usesInnerModel(slot) ? this.innerModel : this.outerModel;
+	private A getArmorModel(S humanoidRenderState, EquipmentSlot equipmentSlot) {
+		if (this.usesInnerModel(equipmentSlot)) {
+			return humanoidRenderState.isBaby ? this.innerModelBaby : this.innerModel;
+		} else {
+			return humanoidRenderState.isBaby ? this.outerModelBaby : this.outerModel;
+		}
 	}
 
 	private boolean usesInnerModel(EquipmentSlot slot) {

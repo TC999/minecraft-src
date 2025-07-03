@@ -3,9 +3,7 @@ package net.minecraft.world.entity.animal.goat;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -21,20 +19,22 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -103,12 +103,16 @@ public class Goat extends Animal {
 	public ItemStack createHorn() {
 		RandomSource randomSource = RandomSource.create(this.getUUID().hashCode());
 		TagKey<Instrument> tagKey = this.isScreamingGoat() ? InstrumentTags.SCREAMING_GOAT_HORNS : InstrumentTags.REGULAR_GOAT_HORNS;
-		HolderSet<Instrument> holderSet = BuiltInRegistries.INSTRUMENT.getOrCreateTag(tagKey);
-		return InstrumentItem.create(Items.GOAT_HORN, (Holder<Instrument>)holderSet.getRandomElement(randomSource).get());
+		return (ItemStack)this.level()
+			.registryAccess()
+			.lookupOrThrow(Registries.INSTRUMENT)
+			.getRandomElementOf(tagKey, randomSource)
+			.map(holder -> InstrumentItem.create(Items.GOAT_HORN, holder))
+			.orElseGet(() -> new ItemStack(Items.GOAT_HORN));
 	}
 
 	@Override
-	protected Brain.Provider<Goat> brainProvider() {
+	protected Provider<Goat> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -117,8 +121,8 @@ public class Goat extends Animal {
 		return GoatAi.makeBrain(this.brainProvider().makeBrain(dynamic));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.2F).add(Attributes.ATTACK_DAMAGE, 2.0);
+	public static Builder createAttributes() {
+		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.2F).add(Attributes.ATTACK_DAMAGE, 2.0);
 	}
 
 	@Override
@@ -163,7 +167,7 @@ public class Goat extends Animal {
 
 	@Nullable
 	public Goat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Goat goat = EntityType.GOAT.create(level);
+		Goat goat = EntityType.GOAT.create(level, EntitySpawnReason.BREEDING);
 		if (goat != null) {
 			GoatAi.initMemories(goat, level.getRandom());
 			AgeableMob ageableMob = (AgeableMob)(level.getRandom().nextBoolean() ? this : otherParent);
@@ -180,14 +184,15 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("goatBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().pop();
-		this.level().getProfiler().push("goatActivityUpdate");
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("goatBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.pop();
+		profilerFiller.push("goatActivityUpdate");
 		GoatAi.updateActivity(this);
-		this.level().getProfiler().pop();
-		super.customServerAiStep();
+		profilerFiller.pop();
+		super.customServerAiStep(serverLevel);
 	}
 
 	@Override
@@ -204,8 +209,16 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	public SoundEvent getEatingSound(ItemStack stack) {
-		return this.isScreamingGoat() ? SoundEvents.GOAT_SCREAMING_EAT : SoundEvents.GOAT_EAT;
+	protected void playEatingSound() {
+		this.level()
+			.playSound(
+				null,
+				this,
+				this.isScreamingGoat() ? SoundEvents.GOAT_SCREAMING_EAT : SoundEvents.GOAT_EAT,
+				SoundSource.NEUTRAL,
+				1.0F,
+				Mth.randomBetween(this.level().random, 0.8F, 1.2F)
+			);
 	}
 
 	@Override
@@ -220,11 +233,11 @@ public class Goat extends Animal {
 			player.playSound(this.getMilkingSound(), 1.0F, 1.0F);
 			ItemStack itemStack2 = ItemUtils.createFilledResult(itemStack, player, Items.MILK_BUCKET.getDefaultInstance());
 			player.setItemInHand(hand, itemStack2);
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			InteractionResult interactionResult = super.mobInteract(player, hand);
 			if (interactionResult.consumesAction() && this.isFood(itemStack)) {
-				this.level().playSound(null, this, this.getEatingSound(itemStack), SoundSource.NEUTRAL, 1.0F, Mth.randomBetween(this.level().random, 0.8F, 1.2F));
+				this.playEatingSound();
 			}
 
 			return interactionResult;
@@ -232,8 +245,10 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		RandomSource randomSource = level.getRandom();
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		RandomSource randomSource = serverLevelAccessor.getRandom();
 		GoatAi.initMemories(this, randomSource);
 		this.setScreamingGoat(randomSource.nextDouble() < 0.02);
 		this.ageBoundaryReached();
@@ -242,7 +257,7 @@ public class Goat extends Animal {
 			this.entityData.set(entityDataAccessor, false);
 		}
 
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -296,7 +311,7 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IS_SCREAMING_GOAT, false);
 		builder.define(DATA_HAS_LEFT_HORN, true);
@@ -360,7 +375,9 @@ public class Goat extends Animal {
 		return this.lowerHeadTick / 20.0F * 30.0F * (float) (Math.PI / 180.0);
 	}
 
-	public static boolean checkGoatSpawnRules(EntityType<? extends Animal> goat, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getBlockState(pos.below()).is(BlockTags.GOATS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
+	public static boolean checkGoatSpawnRules(
+		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.GOATS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
 	}
 }

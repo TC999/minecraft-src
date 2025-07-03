@@ -20,9 +20,13 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.TooltipFlag.Default;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.Level;
 
 @Environment(EnvType.CLIENT)
 public class SessionSearchTrees {
@@ -51,21 +55,26 @@ public class SessionSearchTrees {
 			.filter(string -> !string.isEmpty());
 	}
 
-	public void updateRecipes(ClientRecipeBook recipeBook, RegistryAccess.Frozen registries) {
+	public void updateRecipes(ClientRecipeBook clientRecipeBook, Level level) {
 		this.register(
 			RECIPE_COLLECTIONS,
 			() -> {
-				List<RecipeCollection> list = recipeBook.getCollections();
-				Registry<Item> registry = registries.registryOrThrow(Registries.ITEM);
-				Item.TooltipContext tooltipContext = Item.TooltipContext.of(registries);
-				TooltipFlag tooltipFlag = TooltipFlag.Default.NORMAL;
+				List<RecipeCollection> list = clientRecipeBook.getCollections();
+				RegistryAccess registryAccess = level.registryAccess();
+				Registry<Item> registry = registryAccess.lookupOrThrow(Registries.ITEM);
+				Item.TooltipContext tooltipContext = Item.TooltipContext.of(registryAccess);
+				ContextMap contextMap = SlotDisplayContext.fromLevel(level);
+				TooltipFlag tooltipFlag = Default.NORMAL;
 				CompletableFuture<?> completableFuture = this.recipeSearch;
 				this.recipeSearch = CompletableFuture.supplyAsync(
 					() -> new FullTextSearchTree(
 						recipeCollection -> getTooltipLines(
-							recipeCollection.getRecipes().stream().map(recipeHolder -> recipeHolder.value().getResultItem(registries)), tooltipContext, tooltipFlag
+							recipeCollection.getRecipes().stream().flatMap(recipeDisplayEntry -> recipeDisplayEntry.resultItems(contextMap).stream()), tooltipContext, tooltipFlag
 						),
-						recipeCollection -> recipeCollection.getRecipes().stream().map(recipeHolder -> registry.getKey(recipeHolder.value().getResultItem(registries).getItem())),
+						recipeCollection -> recipeCollection.getRecipes()
+							.stream()
+							.flatMap(recipeDisplayEntry -> recipeDisplayEntry.resultItems(contextMap).stream())
+							.map(itemStack -> registry.getKey(itemStack.getItem())),
 						list
 					),
 					Util.backgroundExecutor()
@@ -101,7 +110,7 @@ public class SessionSearchTrees {
 			CREATIVE_NAMES,
 			() -> {
 				Item.TooltipContext tooltipContext = Item.TooltipContext.of(registries);
-				TooltipFlag tooltipFlag = TooltipFlag.Default.NORMAL.asCreative();
+				TooltipFlag tooltipFlag = Default.NORMAL.asCreative();
 				CompletableFuture<?> completableFuture = this.creativeByNameSearch;
 				this.creativeByNameSearch = CompletableFuture.supplyAsync(
 					() -> new FullTextSearchTree(

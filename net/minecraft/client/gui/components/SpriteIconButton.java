@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -101,7 +102,7 @@ public abstract class SpriteIconButton extends Button {
 			super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
 			int i = this.getX() + this.getWidth() / 2 - this.spriteWidth / 2;
 			int j = this.getY() + this.getHeight() / 2 - this.spriteHeight / 2;
-			guiGraphics.blitSprite(this.sprite, i, j, this.spriteWidth, this.spriteHeight);
+			guiGraphics.blitSprite(RenderType::guiTextured, this.sprite, i, j, this.spriteWidth, this.spriteHeight);
 		}
 
 		@Override
@@ -122,7 +123,7 @@ public abstract class SpriteIconButton extends Button {
 			super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
 			int i = this.getX() + this.getWidth() - this.spriteWidth - 2;
 			int j = this.getY() + this.getHeight() / 2 - this.spriteHeight / 2;
-			guiGraphics.blitSprite(this.sprite, i, j, this.spriteWidth, this.spriteHeight);
+			guiGraphics.blitSprite(RenderType::guiTextured, this.sprite, i, j, this.spriteWidth, this.spriteHeight);
 		}
 
 		@Override

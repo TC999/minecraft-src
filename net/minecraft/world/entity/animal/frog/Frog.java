@@ -14,11 +14,13 @@ import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EntityTypeTags;
@@ -26,21 +28,23 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
@@ -113,7 +117,7 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 	}
 
 	@Override
-	protected Brain.Provider<Frog> brainProvider() {
+	protected Provider<Frog> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -128,9 +132,9 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_VARIANT_ID, BuiltInRegistries.FROG_VARIANT.getHolderOrThrow(DEFAULT_VARIANT));
+		builder.define(DATA_VARIANT_ID, BuiltInRegistries.FROG_VARIANT.getOrThrow(DEFAULT_VARIANT));
 		builder.define(DATA_TONGUE_TARGET_ID, OptionalInt.empty());
 	}
 
@@ -175,19 +179,20 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 		super.readAdditionalSaveData(compound);
 		Optional.ofNullable(ResourceLocation.tryParse(compound.getString("variant")))
 			.map(resourceLocation -> ResourceKey.create(Registries.FROG_VARIANT, resourceLocation))
-			.flatMap(BuiltInRegistries.FROG_VARIANT::getHolder)
+			.flatMap(BuiltInRegistries.FROG_VARIANT::get)
 			.ifPresent(this::setVariant);
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("frogBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().pop();
-		this.level().getProfiler().push("frogActivityUpdate");
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("frogBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.pop();
+		profilerFiller.push("frogActivityUpdate");
 		FrogAi.updateActivity(this);
-		this.level().getProfiler().pop();
-		super.customServerAiStep();
+		profilerFiller.pop();
+		super.customServerAiStep(serverLevel);
 	}
 
 	@Override
@@ -234,13 +239,18 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 			f = Math.min(partialTick * 25.0F, 1.0F);
 		}
 
-		this.walkAnimation.update(f, 0.4F);
+		this.walkAnimation.update(f, 0.4F, this.isBaby() ? 3.0F : 1.0F);
+	}
+
+	@Override
+	public void playEatingSound() {
+		this.level().playSound(null, this, SoundEvents.FROG_EAT, SoundSource.NEUTRAL, 2.0F, 1.0F);
 	}
 
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Frog frog = EntityType.FROG.create(level);
+		Frog frog = EntityType.FROG.create(level, EntitySpawnReason.BREEDING);
 		if (frog != null) {
 			FrogAi.initMemories(frog, level.getRandom());
 		}
@@ -264,22 +274,24 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 	}
 
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		Holder<Biome> holder = level.getBiome(this.blockPosition());
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		Holder<Biome> holder = serverLevelAccessor.getBiome(this.blockPosition());
 		if (holder.is(BiomeTags.SPAWNS_COLD_VARIANT_FROGS)) {
-			this.setVariant(BuiltInRegistries.FROG_VARIANT.getHolderOrThrow(FrogVariant.COLD));
+			this.setVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(FrogVariant.COLD));
 		} else if (holder.is(BiomeTags.SPAWNS_WARM_VARIANT_FROGS)) {
-			this.setVariant(BuiltInRegistries.FROG_VARIANT.getHolderOrThrow(FrogVariant.WARM));
+			this.setVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(FrogVariant.WARM));
 		} else {
-			this.setVariant(BuiltInRegistries.FROG_VARIANT.getHolderOrThrow(DEFAULT_VARIANT));
+			this.setVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(DEFAULT_VARIANT));
 		}
 
-		FrogAi.initMemories(this, level.getRandom());
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		FrogAi.initMemories(this, serverLevelAccessor.getRandom());
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes()
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+		return Animal.createAnimalAttributes()
 			.add(Attributes.MOVEMENT_SPEED, 1.0)
 			.add(Attributes.MAX_HEALTH, 10.0)
 			.add(Attributes.ATTACK_DAMAGE, 10.0)
@@ -356,8 +368,10 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 		return stack.is(ItemTags.FROG_FOOD);
 	}
 
-	public static boolean checkFrogSpawnRules(EntityType<? extends Animal> animal, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getBlockState(pos.below()).is(BlockTags.FROGS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
+	public static boolean checkFrogSpawnRules(
+		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.FROGS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
 	}
 
 	class FrogLookControl extends LookControl {

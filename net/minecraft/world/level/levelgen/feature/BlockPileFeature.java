@@ -21,7 +21,7 @@ public class BlockPileFeature extends Feature<BlockPileConfiguration> {
 		WorldGenLevel worldGenLevel = context.level();
 		RandomSource randomSource = context.random();
 		BlockPileConfiguration blockPileConfiguration = context.config();
-		if (blockPos.getY() < worldGenLevel.getMinBuildHeight() + 5) {
+		if (blockPos.getY() < worldGenLevel.getMinY() + 5) {
 			return false;
 		} else {
 			int i = 2 + randomSource.nextInt(2);

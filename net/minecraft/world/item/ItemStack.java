@@ -49,15 +49,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.util.NullOps;
+import net.minecraft.util.StringUtil;
 import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -74,13 +73,19 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.DamageResistant;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.TooltipProvider;
+import net.minecraft.world.item.component.UseCooldown;
+import net.minecraft.world.item.component.UseRemainder;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.Repairable;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -91,13 +96,10 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public final class ItemStack implements DataComponentHolder {
-	public static final Codec<Holder<Item>> ITEM_NON_AIR_CODEC = BuiltInRegistries.ITEM
-		.holderByNameCodec()
-		.validate(holder -> holder.is(Items.AIR.builtInRegistryHolder()) ? DataResult.error(() -> "Item must not be minecraft:air") : DataResult.success(holder));
 	public static final Codec<ItemStack> CODEC = Codec.lazyInitialized(
 		() -> RecordCodecBuilder.create(
 			instance -> instance.group(
-					ITEM_NON_AIR_CODEC.fieldOf("id").forGetter(ItemStack::getItemHolder),
+					Item.CODEC.fieldOf("id").forGetter(ItemStack::getItemHolder),
 					ExtraCodecs.intRange(1, 99).fieldOf("count").orElse(1).forGetter(ItemStack::getCount),
 					DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(itemStack -> itemStack.components.asPatch())
 				)
@@ -107,7 +109,7 @@ public final class ItemStack implements DataComponentHolder {
 	public static final Codec<ItemStack> SINGLE_ITEM_CODEC = Codec.lazyInitialized(
 		() -> RecordCodecBuilder.create(
 			instance -> instance.group(
-					ITEM_NON_AIR_CODEC.fieldOf("id").forGetter(ItemStack::getItemHolder),
+					Item.CODEC.fieldOf("id").forGetter(ItemStack::getItemHolder),
 					DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(itemStack -> itemStack.components.asPatch())
 				)
 				.apply(instance, (holder, dataComponentPatch) -> new ItemStack(holder, 1, dataComponentPatch))
@@ -117,7 +119,7 @@ public final class ItemStack implements DataComponentHolder {
 	public static final Codec<ItemStack> STRICT_SINGLE_ITEM_CODEC = SINGLE_ITEM_CODEC.validate(ItemStack::validateStrict);
 	public static final Codec<ItemStack> OPTIONAL_CODEC = ExtraCodecs.optionalEmptyMap(CODEC)
 		.xmap(optional -> (ItemStack)optional.orElse(ItemStack.EMPTY), itemStack -> itemStack.isEmpty() ? Optional.empty() : Optional.of(itemStack));
-	public static final Codec<ItemStack> SIMPLE_ITEM_CODEC = ITEM_NON_AIR_CODEC.xmap(ItemStack::new, ItemStack::getItemHolder);
+	public static final Codec<ItemStack> SIMPLE_ITEM_CODEC = Item.CODEC.xmap(ItemStack::new, ItemStack::getItemHolder);
 	public static final StreamCodec<RegistryFriendlyByteBuf, ItemStack> OPTIONAL_STREAM_CODEC = new StreamCodec<RegistryFriendlyByteBuf, ItemStack>() {
 		private static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> ITEM_STREAM_CODEC = ByteBufCodecs.holderRegistry(Registries.ITEM);
 
@@ -161,9 +163,6 @@ public final class ItemStack implements DataComponentHolder {
 		}
 	};
 	public static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> OPTIONAL_LIST_STREAM_CODEC = OPTIONAL_STREAM_CODEC.apply(
-		ByteBufCodecs.collection(NonNullList::createWithCapacity)
-	);
-	public static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> LIST_STREAM_CODEC = STREAM_CODEC.apply(
 		ByteBufCodecs.collection(NonNullList::createWithCapacity)
 	);
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -217,6 +216,10 @@ public final class ItemStack implements DataComponentHolder {
 	@Override
 	public DataComponentMap getComponents() {
 		return (DataComponentMap)(!this.isEmpty() ? this.components : DataComponentMap.EMPTY);
+	}
+
+	public void clearComponents() {
+		this.components.clearPatch();
 	}
 
 	public DataComponentMap getPrototype() {
@@ -357,7 +360,7 @@ public final class ItemStack implements DataComponentHolder {
 		} else {
 			Item item = this.getItem();
 			InteractionResult interactionResult = item.useOn(context);
-			if (player != null && interactionResult.indicateItemUse()) {
+			if (player != null && interactionResult instanceof InteractionResult.Success success && success.wasItemInteraction()) {
 				player.awardStat(Stats.ITEM_USED.get(item));
 			}
 
@@ -369,18 +372,42 @@ public final class ItemStack implements DataComponentHolder {
 		return this.getItem().getDestroySpeed(this, state);
 	}
 
-	/**
-	 * Called when the {@code ItemStack} is equipped and right-clicked. Replaces the {@code ItemStack} with the return value.
-	 */
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		return this.getItem().use(level, player, usedHand);
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		ItemStack itemStack = this.copy();
+		boolean bl = this.getUseDuration(player) <= 0;
+		InteractionResult interactionResult = this.getItem().use(level, player, interactionHand);
+		return (InteractionResult)(bl && interactionResult instanceof InteractionResult.Success success
+			? success.heldItemTransformedTo(
+				success.heldItemTransformedTo() == null
+					? this.applyAfterUseComponentSideEffects(player, itemStack)
+					: success.heldItemTransformedTo().applyAfterUseComponentSideEffects(player, itemStack)
+			)
+			: interactionResult);
 	}
 
 	/**
 	 * Called when the item in use count reach 0, e.g. item food eaten. Return the new ItemStack. Args : world, entity
 	 */
 	public ItemStack finishUsingItem(Level level, LivingEntity livingEntity) {
-		return this.getItem().finishUsingItem(this, level, livingEntity);
+		ItemStack itemStack = this.copy();
+		ItemStack itemStack2 = this.getItem().finishUsingItem(this, level, livingEntity);
+		return itemStack2.applyAfterUseComponentSideEffects(livingEntity, itemStack);
+	}
+
+	private ItemStack applyAfterUseComponentSideEffects(LivingEntity livingEntity, ItemStack itemStack) {
+		UseRemainder useRemainder = itemStack.get(DataComponents.USE_REMAINDER);
+		UseCooldown useCooldown = itemStack.get(DataComponents.USE_COOLDOWN);
+		int i = itemStack.getCount();
+		ItemStack itemStack2 = this;
+		if (useRemainder != null) {
+			itemStack2 = useRemainder.convertIntoRemainder(this, i, livingEntity.hasInfiniteMaterials(), livingEntity::handleExtraItemsCreatedOnUse);
+		}
+
+		if (useCooldown != null) {
+			useCooldown.apply(itemStack, livingEntity);
+		}
+
+		return itemStack2;
 	}
 
 	public Tag save(HolderLookup.Provider levelRegistryAccess, Tag outputTag) {
@@ -446,28 +473,53 @@ public final class ItemStack implements DataComponentHolder {
 		return this.getOrDefault(DataComponents.MAX_DAMAGE, 0);
 	}
 
+	public boolean isBroken() {
+		return this.isDamageableItem() && this.getDamageValue() >= this.getMaxDamage();
+	}
+
+	public boolean nextDamageWillBreak() {
+		return this.isDamageableItem() && this.getDamageValue() >= this.getMaxDamage() - 1;
+	}
+
 	public void hurtAndBreak(int damage, ServerLevel level, @Nullable ServerPlayer player, Consumer<Item> onBreak) {
-		if (this.isDamageableItem()) {
-			if (player == null || !player.hasInfiniteMaterials()) {
-				if (damage > 0) {
-					damage = EnchantmentHelper.processDurabilityChange(level, this, damage);
-					if (damage <= 0) {
-						return;
-					}
-				}
+		int i = this.processDurabilityChange(damage, level, player);
+		if (i != 0) {
+			this.applyDamage(this.getDamageValue() + i, player, onBreak);
+		}
+	}
 
-				if (player != null && damage != 0) {
-					CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(player, this, this.getDamageValue() + damage);
-				}
+	private int processDurabilityChange(int i, ServerLevel serverLevel, @Nullable ServerPlayer serverPlayer) {
+		if (!this.isDamageableItem()) {
+			return 0;
+		} else if (serverPlayer != null && serverPlayer.hasInfiniteMaterials()) {
+			return 0;
+		} else {
+			return i > 0 ? EnchantmentHelper.processDurabilityChange(serverLevel, this, i) : i;
+		}
+	}
 
-				int i = this.getDamageValue() + damage;
-				this.setDamageValue(i);
-				if (i >= this.getMaxDamage()) {
-					Item item = this.getItem();
-					this.shrink(1);
-					onBreak.accept(item);
-				}
+	private void applyDamage(int i, @Nullable ServerPlayer serverPlayer, Consumer<Item> consumer) {
+		if (serverPlayer != null) {
+			CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(serverPlayer, this, i);
+		}
+
+		this.setDamageValue(i);
+		if (this.isBroken()) {
+			Item item = this.getItem();
+			this.shrink(1);
+			consumer.accept(item);
+		}
+	}
+
+	public void hurtWithoutBreaking(int i, Player player) {
+		if (player instanceof ServerPlayer serverPlayer) {
+			int j = this.processDurabilityChange(i, serverPlayer.serverLevel(), serverPlayer);
+			if (j == 0) {
+				return;
 			}
+
+			int k = Math.min(this.getDamageValue() + j, this.getMaxDamage() - 1);
+			this.applyDamage(k, serverPlayer, item -> {});
 		}
 	}
 
@@ -511,18 +563,21 @@ public final class ItemStack implements DataComponentHolder {
 		return this.getItem().overrideOtherStackedOnMe(this, stack, slot, action, player, access);
 	}
 
-	public boolean hurtEnemy(LivingEntity target, Player attacker) {
+	public boolean hurtEnemy(LivingEntity livingEntity, LivingEntity livingEntity2) {
 		Item item = this.getItem();
-		if (item.hurtEnemy(this, target, attacker)) {
-			attacker.awardStat(Stats.ITEM_USED.get(item));
+		if (item.hurtEnemy(this, livingEntity, livingEntity2)) {
+			if (livingEntity2 instanceof Player player) {
+				player.awardStat(Stats.ITEM_USED.get(item));
+			}
+
 			return true;
 		} else {
 			return false;
 		}
 	}
 
-	public void postHurtEnemy(LivingEntity target, Player attacker) {
-		this.getItem().postHurtEnemy(this, target, attacker);
+	public void postHurtEnemy(LivingEntity livingEntity, LivingEntity livingEntity2) {
+		this.getItem().postHurtEnemy(this, livingEntity, livingEntity2);
 	}
 
 	/**
@@ -644,10 +699,6 @@ public final class ItemStack implements DataComponentHolder {
 		return i;
 	}
 
-	public String getDescriptionId() {
-		return this.getItem().getDescriptionId(this);
-	}
-
 	public String toString() {
 		return this.getCount() + " " + this.getItem();
 	}
@@ -678,7 +729,7 @@ public final class ItemStack implements DataComponentHolder {
 		return this.getItem().getUseDuration(this, entity);
 	}
 
-	public UseAnim getUseAnimation() {
+	public ItemUseAnimation getUseAnimation() {
 		return this.getItem().getUseAnimation(this);
 	}
 
@@ -686,7 +737,13 @@ public final class ItemStack implements DataComponentHolder {
 	 * Called when the player releases the use item button.
 	 */
 	public void releaseUsing(Level level, LivingEntity livingEntity, int timeLeft) {
-		this.getItem().releaseUsing(this, level, livingEntity, timeLeft);
+		ItemStack itemStack = this.copy();
+		if (this.getItem().releaseUsing(this, level, livingEntity, timeLeft)) {
+			ItemStack itemStack2 = this.applyAfterUseComponentSideEffects(livingEntity, itemStack);
+			if (itemStack2 != this) {
+				livingEntity.setItemInHand(livingEntity.getUsedItemHand(), itemStack2);
+			}
+		}
 	}
 
 	public boolean useOnRelease() {
@@ -741,9 +798,29 @@ public final class ItemStack implements DataComponentHolder {
 		if (component != null) {
 			return component;
 		} else {
-			Component component2 = this.get(DataComponents.ITEM_NAME);
-			return component2 != null ? component2 : this.getItem().getName(this);
+			WrittenBookContent writtenBookContent = this.get(DataComponents.WRITTEN_BOOK_CONTENT);
+			if (writtenBookContent != null) {
+				String string = writtenBookContent.title().raw();
+				if (!StringUtil.isBlank(string)) {
+					return Component.literal(string);
+				}
+			}
+
+			return this.getItemName();
 		}
+	}
+
+	public Component getItemName() {
+		return this.getItem().getName(this);
+	}
+
+	public Component getStyledHoverName() {
+		MutableComponent mutableComponent = Component.empty().append(this.getHoverName()).withStyle(this.getRarity().color());
+		if (this.has(DataComponents.CUSTOM_NAME)) {
+			mutableComponent.withStyle(ChatFormatting.ITALIC);
+		}
+
+		return mutableComponent;
 	}
 
 	private <T extends TooltipProvider> void addToTooltip(
@@ -760,13 +837,8 @@ public final class ItemStack implements DataComponentHolder {
 			return List.of();
 		} else {
 			List<Component> list = Lists.<Component>newArrayList();
-			MutableComponent mutableComponent = Component.empty().append(this.getHoverName()).withStyle(this.getRarity().color());
-			if (this.has(DataComponents.CUSTOM_NAME)) {
-				mutableComponent.withStyle(ChatFormatting.ITALIC);
-			}
-
-			list.add(mutableComponent);
-			if (!tooltipFlag.isAdvanced() && !this.has(DataComponents.CUSTOM_NAME) && this.is(Items.FILLED_MAP)) {
+			list.add(this.getStyledHoverName());
+			if (!tooltipFlag.isAdvanced() && !this.has(DataComponents.CUSTOM_NAME)) {
 				MapId mapId = this.get(DataComponents.MAP_ID);
 				if (mapId != null) {
 					list.add(MapItem.getTooltipForId(mapId));
@@ -786,6 +858,8 @@ public final class ItemStack implements DataComponentHolder {
 			this.addToTooltip(DataComponents.LORE, tooltipContext, consumer, tooltipFlag);
 			this.addAttributeTooltips(consumer, player);
 			this.addToTooltip(DataComponents.UNBREAKABLE, tooltipContext, consumer, tooltipFlag);
+			this.addToTooltip(DataComponents.OMINOUS_BOTTLE_AMPLIFIER, tooltipContext, consumer, tooltipFlag);
+			this.addToTooltip(DataComponents.SUSPICIOUS_STEW_EFFECTS, tooltipContext, consumer, tooltipFlag);
 			AdventureModePredicate adventureModePredicate = this.get(DataComponents.CAN_BREAK);
 			if (adventureModePredicate != null && adventureModePredicate.showInTooltip()) {
 				consumer.accept(CommonComponents.EMPTY);
@@ -915,7 +989,7 @@ public final class ItemStack implements DataComponentHolder {
 	 * True if it is a tool and has no enchantments to begin with
 	 */
 	public boolean isEnchantable() {
-		if (!this.getItem().isEnchantable(this)) {
+		if (!this.has(DataComponents.ENCHANTABLE)) {
 			return false;
 		} else {
 			ItemEnchantments itemEnchantments = this.get(DataComponents.ENCHANTMENTS);
@@ -969,23 +1043,13 @@ public final class ItemStack implements DataComponentHolder {
 
 	public void forEachModifier(EquipmentSlotGroup slotGroup, BiConsumer<Holder<Attribute>, AttributeModifier> action) {
 		ItemAttributeModifiers itemAttributeModifiers = this.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
-		if (!itemAttributeModifiers.modifiers().isEmpty()) {
-			itemAttributeModifiers.forEach(slotGroup, action);
-		} else {
-			this.getItem().getDefaultAttributeModifiers().forEach(slotGroup, action);
-		}
-
+		itemAttributeModifiers.forEach(slotGroup, action);
 		EnchantmentHelper.forEachModifier(this, slotGroup, action);
 	}
 
 	public void forEachModifier(EquipmentSlot equipmentSLot, BiConsumer<Holder<Attribute>, AttributeModifier> action) {
 		ItemAttributeModifiers itemAttributeModifiers = this.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
-		if (!itemAttributeModifiers.modifiers().isEmpty()) {
-			itemAttributeModifiers.forEach(equipmentSLot, action);
-		} else {
-			this.getItem().getDefaultAttributeModifiers().forEach(equipmentSLot, action);
-		}
-
+		itemAttributeModifiers.forEach(equipmentSLot, action);
 		EnchantmentHelper.forEachModifier(this, equipmentSLot, action);
 	}
 
@@ -1063,6 +1127,11 @@ public final class ItemStack implements DataComponentHolder {
 	 * Called as the stack is being used by an entity.
 	 */
 	public void onUseTick(Level level, LivingEntity livingEntity, int count) {
+		Consumable consumable = this.get(DataComponents.CONSUMABLE);
+		if (consumable != null && consumable.shouldEmitParticlesAndSounds(count)) {
+			consumable.emitParticlesAndSounds(livingEntity.getRandom(), livingEntity, this, 5);
+		}
+
 		this.getItem().onUseTick(level, livingEntity, this, count);
 	}
 
@@ -1070,19 +1139,17 @@ public final class ItemStack implements DataComponentHolder {
 		this.getItem().onDestroyed(itemEntity);
 	}
 
-	public SoundEvent getDrinkingSound() {
-		return this.getItem().getDrinkingSound();
-	}
-
-	public SoundEvent getEatingSound() {
-		return this.getItem().getEatingSound();
-	}
-
 	public SoundEvent getBreakingSound() {
 		return this.getItem().getBreakingSound();
 	}
 
 	public boolean canBeHurtBy(DamageSource damageSource) {
-		return !this.has(DataComponents.FIRE_RESISTANT) || !damageSource.is(DamageTypeTags.IS_FIRE);
+		DamageResistant damageResistant = this.get(DataComponents.DAMAGE_RESISTANT);
+		return damageResistant == null || !damageResistant.isResistantTo(damageSource);
+	}
+
+	public boolean isValidRepairItem(ItemStack itemStack) {
+		Repairable repairable = this.get(DataComponents.REPAIRABLE);
+		return repairable != null && repairable.isValidRepairItem(itemStack);
 	}
 }

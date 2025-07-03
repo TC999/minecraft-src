@@ -81,7 +81,7 @@ public class PoiTypes {
 	private static PoiType register(Registry<PoiType> key, ResourceKey<PoiType> value, Set<BlockState> matchingStates, int maxTickets, int validRange) {
 		PoiType poiType = new PoiType(matchingStates, maxTickets, validRange);
 		Registry.register(key, value, poiType);
-		registerBlockStates(key.getHolderOrThrow(value), matchingStates);
+		registerBlockStates(key.getOrThrow(value), matchingStates);
 		return poiType;
 	}
 

@@ -5,9 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Slime;
@@ -30,21 +32,20 @@ class OozingMobEffect extends MobEffect {
 	}
 
 	@Override
-	public void onMobRemoved(LivingEntity livingEntity, int amplifier, Entity.RemovalReason reason) {
-		if (reason == Entity.RemovalReason.KILLED) {
-			int i = this.spawnedCount.applyAsInt(livingEntity.getRandom());
-			Level level = livingEntity.level();
-			int j = level.getGameRules().getInt(GameRules.RULE_MAX_ENTITY_CRAMMING);
-			int k = numberOfSlimesToSpawn(j, OozingMobEffect.NearbySlimes.closeTo(livingEntity), i);
+	public void onMobRemoved(ServerLevel serverLevel, LivingEntity livingEntity, int i, Entity.RemovalReason removalReason) {
+		if (removalReason == Entity.RemovalReason.KILLED) {
+			int j = this.spawnedCount.applyAsInt(livingEntity.getRandom());
+			int k = serverLevel.getGameRules().getInt(GameRules.RULE_MAX_ENTITY_CRAMMING);
+			int l = numberOfSlimesToSpawn(k, OozingMobEffect.NearbySlimes.closeTo(livingEntity), j);
 
-			for (int l = 0; l < k; l++) {
+			for (int m = 0; m < l; m++) {
 				this.spawnSlimeOffspring(livingEntity.level(), livingEntity.getX(), livingEntity.getY() + 0.5, livingEntity.getZ());
 			}
 		}
 	}
 
 	private void spawnSlimeOffspring(Level level, double x, double y, double z) {
-		Slime slime = EntityType.SLIME.create(level);
+		Slime slime = EntityType.SLIME.create(level, EntitySpawnReason.TRIGGERED);
 		if (slime != null) {
 			slime.setSize(2, true);
 			slime.moveTo(x, y, z, level.getRandom().nextFloat() * 360.0F, 0.0F);

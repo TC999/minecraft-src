@@ -10,27 +10,29 @@ import net.minecraft.client.gui.layouts.CommonLayouts;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.chat.report.ChatReport;
 import net.minecraft.client.multiplayer.chat.report.ReportReason;
+import net.minecraft.client.multiplayer.chat.report.ReportType;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
+import net.minecraft.client.multiplayer.chat.report.ChatReport.Builder;
 import net.minecraft.network.chat.Component;
 
 @Environment(EnvType.CLIENT)
-public class ChatReportScreen extends AbstractReportScreen<ChatReport.Builder> {
+public class ChatReportScreen extends AbstractReportScreen<Builder> {
 	private static final Component TITLE = Component.translatable("gui.chatReport.title");
 	private static final Component SELECT_CHAT_MESSAGE = Component.translatable("gui.chatReport.select_chat");
 	private MultiLineEditBox commentBox;
 	private Button selectMessagesButton;
 	private Button selectReasonButton;
 
-	private ChatReportScreen(Screen lastScreen, ReportingContext reportingContext, ChatReport.Builder reportBuilder) {
+	private ChatReportScreen(Screen lastScreen, ReportingContext reportingContext, Builder reportBuilder) {
 		super(TITLE, lastScreen, reportingContext, reportBuilder);
 	}
 
 	public ChatReportScreen(Screen lastScreen, ReportingContext reportingContext, UUID reportId) {
-		this(lastScreen, reportingContext, new ChatReport.Builder(reportId, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new Builder(reportId, reportingContext.sender().reportLimits()));
 	}
 
 	public ChatReportScreen(Screen lastScreen, ReportingContext reportContext, ChatReport report) {
-		this(lastScreen, reportContext, new ChatReport.Builder(report, reportContext.sender().reportLimits()));
+		this(lastScreen, reportContext, new Builder(report, reportContext.sender().reportLimits()));
 	}
 
 	@Override
@@ -47,7 +49,7 @@ public class ChatReportScreen extends AbstractReportScreen<ChatReport.Builder> {
 					.build()
 			);
 		this.selectReasonButton = Button.builder(
-				SELECT_REASON, button -> this.minecraft.setScreen(new ReportReasonSelectionScreen(this, this.reportBuilder.reason(), reportReason -> {
+				SELECT_REASON, button -> this.minecraft.setScreen(new ReportReasonSelectionScreen(this, this.reportBuilder.reason(), ReportType.CHAT, reportReason -> {
 					this.reportBuilder.setReason(reportReason);
 					this.onReportChanged();
 				}))

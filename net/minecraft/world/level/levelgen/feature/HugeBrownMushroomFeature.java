@@ -29,7 +29,7 @@ public class HugeBrownMushroomFeature extends AbstractHugeMushroomFeature {
 				boolean bl6 = bl3 || bl4;
 				if (!bl5 || !bl6) {
 					mutablePos.setWithOffset(pos, j, treeHeight, k);
-					if (!level.getBlockState(mutablePos).isSolidRender(level, mutablePos)) {
+					if (!level.getBlockState(mutablePos).isSolidRender()) {
 						boolean bl7 = bl || bl6 && j == 1 - i;
 						boolean bl8 = bl2 || bl6 && j == i - 1;
 						boolean bl9 = bl3 || bl5 && k == 1 - i;

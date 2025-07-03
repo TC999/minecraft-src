@@ -2,6 +2,7 @@ package net.minecraft.client.resources.sounds;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.resources.sounds.SoundInstance.Attenuation;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.ResourceLocation;
@@ -24,12 +25,12 @@ public abstract class AbstractSoundInstance implements SoundInstance {
 	 * The number of ticks between repeating the sound
 	 */
 	protected int delay;
-	protected SoundInstance.Attenuation attenuation = SoundInstance.Attenuation.LINEAR;
+	protected Attenuation attenuation = Attenuation.LINEAR;
 	protected boolean relative;
 	protected RandomSource random;
 
 	protected AbstractSoundInstance(SoundEvent soundEvent, SoundSource source, RandomSource random) {
-		this(soundEvent.getLocation(), source, random);
+		this(soundEvent.location(), source, random);
 	}
 
 	protected AbstractSoundInstance(ResourceLocation location, SoundSource source, RandomSource random) {
@@ -106,7 +107,7 @@ public abstract class AbstractSoundInstance implements SoundInstance {
 	}
 
 	@Override
-	public SoundInstance.Attenuation getAttenuation() {
+	public Attenuation getAttenuation() {
 		return this.attenuation;
 	}
 

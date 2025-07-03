@@ -62,7 +62,7 @@ public class SheetedDecalTextureGenerator implements VertexConsumer {
 	public VertexConsumer setNormal(float normalX, float normalY, float normalZ) {
 		this.delegate.setNormal(normalX, normalY, normalZ);
 		Vector3f vector3f = this.normalInversePose.transform(normalX, normalY, normalZ, this.normal);
-		Direction direction = Direction.getNearest(vector3f.x(), vector3f.y(), vector3f.z());
+		Direction direction = Direction.getApproximateNearest(vector3f.x(), vector3f.y(), vector3f.z());
 		Vector3f vector3f2 = this.cameraInversePose.transformPosition(this.x, this.y, this.z, this.worldPos);
 		vector3f2.rotateY((float) Math.PI);
 		vector3f2.rotateX((float) (-Math.PI / 2));

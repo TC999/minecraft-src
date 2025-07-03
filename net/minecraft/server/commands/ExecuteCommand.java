@@ -29,7 +29,6 @@ import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandResultCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -50,6 +49,9 @@ import net.minecraft.commands.arguments.ResourceOrIdArgument;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.SlotsArgument;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
+import net.minecraft.commands.arguments.NbtPathArgument.NbtPath;
+import net.minecraft.commands.arguments.RangeArgument.Ints;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.RotationArgument;
@@ -58,12 +60,12 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.item.FunctionArgument;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
 import net.minecraft.commands.execution.ChainModifiers;
-import net.minecraft.commands.execution.CustomModifierExecutor;
 import net.minecraft.commands.execution.ExecutionControl;
-import net.minecraft.commands.execution.tasks.BuildContexts;
+import net.minecraft.commands.execution.CustomModifierExecutor.ModifierAdapter;
 import net.minecraft.commands.execution.tasks.CallFunction;
 import net.minecraft.commands.execution.tasks.FallthroughTask;
 import net.minecraft.commands.execution.tasks.IsolatedCall;
+import net.minecraft.commands.execution.tasks.BuildContexts.Continuation;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.commands.functions.InstantiatedFunction;
 import net.minecraft.commands.synchronization.SuggestionProviders;
@@ -85,6 +87,7 @@ import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.server.bossevents.CustomBossEvent;
 import net.minecraft.server.commands.data.DataAccessor;
 import net.minecraft.server.commands.data.DataCommands;
+import net.minecraft.server.commands.data.DataCommands.DataProvider;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -177,8 +180,7 @@ public class ExecuteCommand {
 						.then(
 							Commands.argument("pos", Vec3Argument.vec3())
 								.redirect(
-									literalCommandNode,
-									commandContext -> commandContext.getSource().withPosition(Vec3Argument.getVec3(commandContext, "pos")).withAnchor(EntityAnchorArgument.Anchor.FEET)
+									literalCommandNode, commandContext -> commandContext.getSource().withPosition(Vec3Argument.getVec3(commandContext, "pos")).withAnchor(Anchor.FEET)
 								)
 						)
 						.then(Commands.literal("as").then(Commands.argument("targets", EntityArgument.entities()).fork(literalCommandNode, commandContext -> {
@@ -230,7 +232,7 @@ public class ExecuteCommand {
 									Commands.argument("targets", EntityArgument.entities())
 										.then(Commands.argument("anchor", EntityAnchorArgument.anchor()).fork(literalCommandNode, commandContext -> {
 											List<CommandSourceStack> list = Lists.<CommandSourceStack>newArrayList();
-											EntityAnchorArgument.Anchor anchor = EntityAnchorArgument.getAnchor(commandContext, "anchor");
+											Anchor anchor = EntityAnchorArgument.getAnchor(commandContext, "anchor");
 
 											for (Entity entity : EntityArgument.getOptionalEntities(commandContext, "targets")) {
 												list.add(commandContext.getSource().facing(entity, anchor));
@@ -323,7 +325,7 @@ public class ExecuteCommand {
 				)
 		);
 
-		for (DataCommands.DataProvider dataProvider : DataCommands.TARGET_PROVIDERS) {
+		for (DataProvider dataProvider : DataCommands.TARGET_PROVIDERS) {
 			dataProvider.wrap(
 				literal,
 				argumentBuilder -> argumentBuilder.then(
@@ -454,7 +456,7 @@ public class ExecuteCommand {
 	}
 
 	private static CommandSourceStack storeData(
-		CommandSourceStack source, DataAccessor accessor, NbtPathArgument.NbtPath path, IntFunction<Tag> tagConverter, boolean storingResult
+		CommandSourceStack source, DataAccessor accessor, NbtPath path, IntFunction<Tag> tagConverter, boolean storingResult
 	) {
 		return source.withCallback((bl2, i) -> {
 			try {
@@ -611,7 +613,7 @@ public class ExecuteCommand {
 													parent,
 													Commands.argument("range", RangeArgument.intRange()),
 													isIf,
-													commandContext -> checkScore(commandContext, RangeArgument.Ints.getRange(commandContext, "range"))
+													commandContext -> checkScore(commandContext, Ints.getRange(commandContext, "range"))
 												)
 											)
 									)
@@ -735,7 +737,7 @@ public class ExecuteCommand {
 					)
 			);
 
-		for (DataCommands.DataProvider dataProvider : DataCommands.SOURCE_PROVIDERS) {
+		for (DataProvider dataProvider : DataCommands.SOURCE_PROVIDERS) {
 			literal.then(
 				dataProvider.wrap(
 					Commands.literal("data"),
@@ -818,7 +820,7 @@ public class ExecuteCommand {
 		};
 	}
 
-	private static int checkMatchingData(DataAccessor accessor, NbtPathArgument.NbtPath path) throws CommandSyntaxException {
+	private static int checkMatchingData(DataAccessor accessor, NbtPath path) throws CommandSyntaxException {
 		return path.countMatching(accessor.getData());
 	}
 
@@ -833,7 +835,7 @@ public class ExecuteCommand {
 		return readOnlyScoreInfo != null && readOnlyScoreInfo2 != null ? predicate.test(readOnlyScoreInfo.value(), readOnlyScoreInfo2.value()) : false;
 	}
 
-	private static boolean checkScore(CommandContext<CommandSourceStack> context, MinMaxBounds.Ints bounds) throws CommandSyntaxException {
+	private static boolean checkScore(CommandContext<CommandSourceStack> context, net.minecraft.advancements.critereon.MinMaxBounds.Ints bounds) throws CommandSyntaxException {
 		ScoreHolder scoreHolder = ScoreHolderArgument.getName(context, "target");
 		Objective objective = ObjectiveArgument.getObjective(context, "targetObjective");
 		Scoreboard scoreboard = context.getSource().getServer().getScoreboard();
@@ -1092,7 +1094,7 @@ public class ExecuteCommand {
 
 			ContextChain<T> contextChain2 = contextChain.nextStage();
 			String string = contextChain.getTopContext().getInput();
-			executionControl.queueNext(new BuildContexts.Continuation<>(string, contextChain2, chainModifiers, originalSource, list));
+			executionControl.queueNext(new Continuation<>(string, contextChain2, chainModifiers, originalSource, list));
 		}
 	}
 
@@ -1111,7 +1113,7 @@ public class ExecuteCommand {
 		boolean test(CommandContext<CommandSourceStack> commandContext) throws CommandSyntaxException;
 	}
 
-	static class ExecuteIfFunctionCustomModifier implements CustomModifierExecutor.ModifierAdapter<CommandSourceStack> {
+	static class ExecuteIfFunctionCustomModifier implements ModifierAdapter<CommandSourceStack> {
 		private final IntPredicate check;
 
 		ExecuteIfFunctionCustomModifier(boolean invert) {

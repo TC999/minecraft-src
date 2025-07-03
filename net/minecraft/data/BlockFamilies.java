@@ -4,6 +4,7 @@ import com.google.common.collect.Maps;
 import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.BlockFamily.Builder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -99,6 +100,19 @@ public class BlockFamilies {
 		.stairs(Blocks.DARK_OAK_STAIRS)
 		.door(Blocks.DARK_OAK_DOOR)
 		.trapdoor(Blocks.DARK_OAK_TRAPDOOR)
+		.recipeGroupPrefix("wooden")
+		.recipeUnlockedBy("has_planks")
+		.getFamily();
+	public static final BlockFamily PALE_OAK_PLANKS = familyBuilder(Blocks.PALE_OAK_PLANKS)
+		.button(Blocks.PALE_OAK_BUTTON)
+		.fence(Blocks.PALE_OAK_FENCE)
+		.fenceGate(Blocks.PALE_OAK_FENCE_GATE)
+		.pressurePlate(Blocks.PALE_OAK_PRESSURE_PLATE)
+		.sign(Blocks.PALE_OAK_SIGN, Blocks.PALE_OAK_WALL_SIGN)
+		.slab(Blocks.PALE_OAK_SLAB)
+		.stairs(Blocks.PALE_OAK_STAIRS)
+		.door(Blocks.PALE_OAK_DOOR)
+		.trapdoor(Blocks.PALE_OAK_TRAPDOOR)
 		.recipeGroupPrefix("wooden")
 		.recipeUnlockedBy("has_planks")
 		.getFamily();
@@ -438,8 +452,8 @@ public class BlockFamilies {
 		.cracked(Blocks.CRACKED_DEEPSLATE_TILES)
 		.getFamily();
 
-	private static BlockFamily.Builder familyBuilder(Block baseBlock) {
-		BlockFamily.Builder builder = new BlockFamily.Builder(baseBlock);
+	private static Builder familyBuilder(Block baseBlock) {
+		Builder builder = new Builder(baseBlock);
 		BlockFamily blockFamily = (BlockFamily)MAP.put(baseBlock, builder.getFamily());
 		if (blockFamily != null) {
 			throw new IllegalStateException("Duplicate family definition for " + BuiltInRegistries.BLOCK.getKey(baseBlock));

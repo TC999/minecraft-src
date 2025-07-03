@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddExperienceOrbPacket;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,7 +54,7 @@ public class ExperienceOrb extends Entity {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 	}
 
 	@Override
@@ -104,6 +104,7 @@ public class ExperienceOrb extends Entity {
 		}
 
 		this.move(MoverType.SELF, this.getDeltaMovement());
+		this.applyEffectsFromBlocks();
 		float f = 0.98F;
 		if (this.onGround()) {
 			f = this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction() * 0.98F;
@@ -186,14 +187,17 @@ public class ExperienceOrb extends Entity {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source)) {
+	public final boolean hurtClient(DamageSource damageSource) {
+		return !this.isInvulnerableToBase(damageSource);
+	}
+
+	@Override
+	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
-		} else if (this.level().isClientSide) {
-			return true;
 		} else {
 			this.markHurt();
-			this.health = (int)(this.health - amount);
+			this.health = (int)(this.health - f);
 			if (this.health <= 0) {
 				this.discard();
 			}

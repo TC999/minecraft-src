@@ -2,7 +2,7 @@ package net.minecraft.world.entity.projectile;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -66,7 +66,7 @@ public class LlamaSpit extends Projectile {
 		if (this.getOwner() instanceof LivingEntity livingEntity) {
 			Entity entity = result.getEntity();
 			DamageSource damageSource = this.damageSources().spit(this, livingEntity);
-			if (entity.hurt(damageSource, 1.0F) && this.level() instanceof ServerLevel serverLevel) {
+			if (this.level() instanceof ServerLevel serverLevel && entity.hurtServer(serverLevel, damageSource, 1.0F)) {
 				EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
 			}
 		}
@@ -81,7 +81,7 @@ public class LlamaSpit extends Projectile {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 	}
 
 	@Override

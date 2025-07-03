@@ -11,12 +11,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class SignItem extends StandingAndWallBlockItem {
-	public SignItem(Item.Properties properties, Block standingBlock, Block wallBlock) {
-		super(standingBlock, wallBlock, properties, Direction.DOWN);
+	public SignItem(Block block, Block block2, Item.Properties properties) {
+		super(block, block2, Direction.DOWN, properties);
 	}
 
 	public SignItem(Item.Properties properties, Block standingBlock, Block wallBlock, Direction attachmentDirection) {
-		super(standingBlock, wallBlock, properties, attachmentDirection);
+		super(standingBlock, wallBlock, attachmentDirection, properties);
 	}
 
 	@Override

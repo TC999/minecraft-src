@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.Path.DebugData;
 import net.minecraft.world.phys.AABB;
 
 @Environment(EnvType.CLIENT)
@@ -91,7 +92,7 @@ public class PathfindingRenderer implements DebugRenderer.SimpleDebugRenderer {
 			}
 		}
 
-		Path.DebugData debugData = path.debugData();
+		DebugData debugData = path.debugData();
 		if (bl && debugData != null) {
 			for (Node node2 : debugData.closedSet()) {
 				if (distanceToCamera(node2.asBlockPos(), x, y, z) <= 80.0F) {

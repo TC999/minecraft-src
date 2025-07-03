@@ -6,6 +6,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.MultilineTextField.StringView;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -110,7 +111,7 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 			int k = 0;
 			int l = this.getY() + this.innerPadding();
 
-			for (MultilineTextField.StringView stringView : this.textField.iterateLines()) {
+			for (StringView stringView : this.textField.iterateLines()) {
 				boolean bl3 = this.withinContentAreaTopBottom(l, l + 9);
 				if (bl && bl2 && i >= stringView.beginIndex() && i <= stringView.endIndex()) {
 					if (bl3) {
@@ -135,11 +136,11 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 			}
 
 			if (this.textField.hasSelection()) {
-				MultilineTextField.StringView stringView2 = this.textField.getSelected();
+				StringView stringView2 = this.textField.getSelected();
 				int m = this.getX() + this.innerPadding();
 				l = this.getY() + this.innerPadding();
 
-				for (MultilineTextField.StringView stringView3 : this.textField.iterateLines()) {
+				for (StringView stringView3 : this.textField.iterateLines()) {
 					if (stringView2.beginIndex() > stringView3.endIndex()) {
 						l += 9;
 					} else {
@@ -197,11 +198,11 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 
 	private void scrollToCursor() {
 		double d = this.scrollAmount();
-		MultilineTextField.StringView stringView = this.textField.getLineView((int)(d / 9.0));
+		StringView stringView = this.textField.getLineView((int)(d / 9.0));
 		if (this.textField.cursor() <= stringView.beginIndex()) {
 			d = this.textField.getLineAtCursor() * 9;
 		} else {
-			MultilineTextField.StringView stringView2 = this.textField.getLineView((int)((d + this.height) / 9.0) - 1);
+			StringView stringView2 = this.textField.getLineView((int)((d + this.height) / 9.0) - 1);
 			if (this.textField.cursor() > stringView2.endIndex()) {
 				d = this.textField.getLineAtCursor() * 9 - this.height + 9 + this.totalInnerPadding();
 			}

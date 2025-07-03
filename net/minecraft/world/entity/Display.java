@@ -19,12 +19,21 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Brightness;
 import net.minecraft.util.ByIdMap;
-import net.minecraft.util.FastColor;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Display.BlockDisplay.BlockRenderState;
+import net.minecraft.world.entity.Display.ItemDisplay.ItemRenderState;
+import net.minecraft.world.entity.Display.TextDisplay.Align;
+import net.minecraft.world.entity.Display.TextDisplay.CachedInfo;
+import net.minecraft.world.entity.Display.TextDisplay.LineSplitter;
+import net.minecraft.world.entity.Display.TextDisplay.TextRenderState;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -88,6 +97,7 @@ public abstract class Display extends Entity {
 	private int interpolationDuration;
 	private float lastProgress;
 	private AABB cullingBoundingBox;
+	private boolean noCulling = true;
 	protected boolean updateRenderState;
 	private boolean updateStartTick;
 	private boolean updateInterpolationDuration;
@@ -99,7 +109,6 @@ public abstract class Display extends Entity {
 	public Display(EntityType<?> entityType, Level level) {
 		super(entityType, level);
 		this.noPhysics = true;
-		this.noCulling = true;
 		this.cullingBoundingBox = this.getBoundingBox();
 	}
 
@@ -121,6 +130,11 @@ public abstract class Display extends Entity {
 		if (RENDER_STATE_IDS.contains(dataAccessor.id())) {
 			this.updateRenderState = true;
 		}
+	}
+
+	@Override
+	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		return false;
 	}
 
 	private static Transformation createTransformation(SynchedEntityData synchedEntityData) {
@@ -181,7 +195,7 @@ public abstract class Display extends Entity {
 	protected abstract void updateRenderSubState(boolean interpolate, float partialTick);
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_POS_ROT_INTERPOLATION_DURATION_ID, 0);
 		builder.define(DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, 0);
 		builder.define(DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, 0);
@@ -290,6 +304,11 @@ public abstract class Display extends Entity {
 	}
 
 	@Override
+	public void cancelLerp() {
+		this.posRotInterpolationTarget = null;
+	}
+
+	@Override
 	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
 		int i = this.getPosRotInterpolationDuration();
 		this.posRotInterpolationTarget = new Display.PosRotInterpolationTarget(i, x, y, z, yRot, xRot);
@@ -320,9 +339,15 @@ public abstract class Display extends Entity {
 		return this.posRotInterpolationTarget != null ? (float)this.posRotInterpolationTarget.targetYRot : this.getYRot();
 	}
 
-	@Override
+	/**
+	 * Gets the bounding box of this Entity, adjusted to take auxiliary entities into account (e.g. the tile contained by a minecart, such as a command block).
+	 */
 	public AABB getBoundingBoxForCulling() {
 		return this.cullingBoundingBox;
+	}
+
+	public boolean affectedByCulling() {
+		return !this.noCulling;
 	}
 
 	@Override
@@ -456,16 +481,12 @@ public abstract class Display extends Entity {
 	private void updateCulling() {
 		float f = this.getWidth();
 		float g = this.getHeight();
-		if (f != 0.0F && g != 0.0F) {
-			this.noCulling = false;
-			float h = f / 2.0F;
-			double d = this.getX();
-			double e = this.getY();
-			double i = this.getZ();
-			this.cullingBoundingBox = new AABB(d - h, e, i - h, d + h, e + g, i + h);
-		} else {
-			this.noCulling = true;
-		}
+		this.noCulling = f == 0.0F || g == 0.0F;
+		float h = f / 2.0F;
+		double d = this.getX();
+		double e = this.getY();
+		double i = this.getZ();
+		this.cullingBoundingBox = new AABB(d - h, e, i - h, d + h, e + g, i + h);
 	}
 
 	@Override
@@ -512,7 +533,7 @@ public abstract class Display extends Entity {
 
 		public static final Codec<Display.BillboardConstraints> CODEC = StringRepresentable.fromEnum(Display.BillboardConstraints::values);
 		public static final IntFunction<Display.BillboardConstraints> BY_ID = ByIdMap.continuous(
-			Display.BillboardConstraints::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO
+			Display.BillboardConstraints::getId, values(), OutOfBoundsStrategy.ZERO
 		);
 		private final byte id;
 		private final String name;
@@ -538,14 +559,14 @@ public abstract class Display extends Entity {
 			Display.BlockDisplay.class, EntityDataSerializers.BLOCK_STATE
 		);
 		@Nullable
-		private Display.BlockDisplay.BlockRenderState blockRenderState;
+		private BlockRenderState blockRenderState;
 
 		public BlockDisplay(EntityType<?> entityType, Level level) {
 			super(entityType, level);
 		}
 
 		@Override
-		protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		protected void defineSynchedData(Builder builder) {
 			super.defineSynchedData(builder);
 			builder.define(DATA_BLOCK_STATE_ID, Blocks.AIR.defaultBlockState());
 		}
@@ -579,23 +600,20 @@ public abstract class Display extends Entity {
 		}
 
 		@Nullable
-		public Display.BlockDisplay.BlockRenderState blockRenderState() {
+		public BlockRenderState blockRenderState() {
 			return this.blockRenderState;
 		}
 
 		@Override
 		protected void updateRenderSubState(boolean interpolate, float partialTick) {
-			this.blockRenderState = new Display.BlockDisplay.BlockRenderState(this.getBlockState());
-		}
-
-		public record BlockRenderState(BlockState blockState) {
+			this.blockRenderState = new BlockRenderState(this.getBlockState());
 		}
 	}
 
 	record ColorInterpolator(int previous, int current) implements Display.IntInterpolator {
 		@Override
 		public int get(float f) {
-			return FastColor.ARGB32.lerp(f, this.previous, this.current);
+			return ARGB.lerp(f, this.previous, this.current);
 		}
 	}
 
@@ -635,14 +653,14 @@ public abstract class Display extends Entity {
 		private static final EntityDataAccessor<Byte> DATA_ITEM_DISPLAY_ID = SynchedEntityData.defineId(Display.ItemDisplay.class, EntityDataSerializers.BYTE);
 		private final SlotAccess slot = SlotAccess.of(this::getItemStack, this::setItemStack);
 		@Nullable
-		private Display.ItemDisplay.ItemRenderState itemRenderState;
+		private ItemRenderState itemRenderState;
 
 		public ItemDisplay(EntityType<?> entityType, Level level) {
 			super(entityType, level);
 		}
 
 		@Override
-		protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		protected void defineSynchedData(Builder builder) {
 			super.defineSynchedData(builder);
 			builder.define(DATA_ITEM_STACK_ID, ItemStack.EMPTY);
 			builder.define(DATA_ITEM_DISPLAY_ID, ItemDisplayContext.NONE.getId());
@@ -705,7 +723,7 @@ public abstract class Display extends Entity {
 		}
 
 		@Nullable
-		public Display.ItemDisplay.ItemRenderState itemRenderState() {
+		public ItemRenderState itemRenderState() {
 			return this.itemRenderState;
 		}
 
@@ -713,10 +731,7 @@ public abstract class Display extends Entity {
 		protected void updateRenderSubState(boolean interpolate, float partialTick) {
 			ItemStack itemStack = this.getItemStack();
 			itemStack.setEntityRepresentation(this);
-			this.itemRenderState = new Display.ItemDisplay.ItemRenderState(itemStack, this.getItemTransform());
-		}
-
-		public record ItemRenderState(ItemStack itemStack, ItemDisplayContext itemTransform) {
+			this.itemRenderState = new ItemRenderState(itemStack, this.getItemTransform());
 		}
 	}
 
@@ -796,16 +811,16 @@ public abstract class Display extends Entity {
 			DATA_TEXT_ID.id(), DATA_LINE_WIDTH_ID.id(), DATA_BACKGROUND_COLOR_ID.id(), DATA_TEXT_OPACITY_ID.id(), DATA_STYLE_FLAGS_ID.id()
 		);
 		@Nullable
-		private Display.TextDisplay.CachedInfo clientDisplayCache;
+		private CachedInfo clientDisplayCache;
 		@Nullable
-		private Display.TextDisplay.TextRenderState textRenderState;
+		private TextRenderState textRenderState;
 
 		public TextDisplay(EntityType<?> entityType, Level level) {
 			super(entityType, level);
 		}
 
 		@Override
-		protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		protected void defineSynchedData(Builder builder) {
 			super.defineSynchedData(builder);
 			builder.define(DATA_TEXT_ID, Component.empty());
 			builder.define(DATA_LINE_WIDTH_ID, 200);
@@ -866,6 +881,8 @@ public abstract class Display extends Entity {
 			return tag.getBoolean(flag) ? (byte)(currentValue | mask) : currentValue;
 		}
 
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		@Override
 		protected void readAdditionalSaveData(CompoundTag compound) {
 			super.readAdditionalSaveData(compound);
@@ -884,15 +901,16 @@ public abstract class Display extends Entity {
 			byte b = loadFlag((byte)0, compound, "shadow", (byte)1);
 			b = loadFlag(b, compound, "see_through", (byte)2);
 			b = loadFlag(b, compound, "default_background", (byte)4);
-			Optional<Display.TextDisplay.Align> optional = Display.TextDisplay.Align.CODEC
+			Optional<Align> optional = Align.CODEC
 				.decode(NbtOps.INSTANCE, compound.get("alignment"))
 				.resultOrPartial(Util.prefix("Display entity", Display.LOGGER::error))
 				.map(Pair::getFirst);
 			if (optional.isPresent()) {
-				b = switch ((Display.TextDisplay.Align)optional.get()) {
-					case CENTER -> b;
-					case LEFT -> (byte)(b | 8);
-					case RIGHT -> (byte)(b | 16);
+				b = switch (((Align)optional.get()).ordinal()) {
+					case 0 -> b;
+					case 1 -> (byte)(b | 8);
+					case 2 -> (byte)(b | 16);
+					default -> throw new MatchException(null, null);
 				};
 			}
 
@@ -902,15 +920,15 @@ public abstract class Display extends Entity {
 
 				try {
 					Component component = Component.Serializer.fromJson(string, this.registryAccess());
-					if (component != null) {
-						CommandSourceStack commandSourceStack = this.createCommandSourceStack().withPermission(2);
+					if (component != null && this.level() instanceof ServerLevel serverLevel) {
+						CommandSourceStack commandSourceStack = this.createCommandSourceStackForNameResolution(serverLevel).withPermission(2);
 						Component component2 = ComponentUtils.updateForEntity(commandSourceStack, component, this, 0);
 						this.setText(component2);
 					} else {
 						this.setText(Component.empty());
 					}
-				} catch (Exception var8) {
-					Display.LOGGER.warn("Failed to parse display entity text {}", string, var8);
+				} catch (Exception var9) {
+					Display.LOGGER.warn("Failed to parse display entity text {}", string, var9);
 				}
 			}
 		}
@@ -930,7 +948,7 @@ public abstract class Display extends Entity {
 			storeFlag(b, compound, "shadow", (byte)1);
 			storeFlag(b, compound, "see_through", (byte)2);
 			storeFlag(b, compound, "default_background", (byte)4);
-			Display.TextDisplay.Align.CODEC.encodeStart(NbtOps.INSTANCE, getAlign(b)).ifSuccess(tag -> compound.put("alignment", tag));
+			Align.CODEC.encodeStart(NbtOps.INSTANCE, getAlign(b)).ifSuccess(tag -> compound.put("alignment", tag));
 		}
 
 		@Override
@@ -945,12 +963,12 @@ public abstract class Display extends Entity {
 		}
 
 		@Nullable
-		public Display.TextDisplay.TextRenderState textRenderState() {
+		public TextRenderState textRenderState() {
 			return this.textRenderState;
 		}
 
-		private Display.TextDisplay.TextRenderState createFreshTextRenderState() {
-			return new Display.TextDisplay.TextRenderState(
+		private TextRenderState createFreshTextRenderState() {
+			return new TextRenderState(
 				this.getText(),
 				this.getLineWidth(),
 				Display.IntInterpolator.constant(this.getTextOpacity()),
@@ -959,10 +977,10 @@ public abstract class Display extends Entity {
 			);
 		}
 
-		private Display.TextDisplay.TextRenderState createInterpolatedTextRenderState(Display.TextDisplay.TextRenderState renderState, float partialTick) {
+		private TextRenderState createInterpolatedTextRenderState(TextRenderState renderState, float partialTick) {
 			int i = renderState.backgroundColor.get(partialTick);
 			int j = renderState.textOpacity.get(partialTick);
-			return new Display.TextDisplay.TextRenderState(
+			return new TextRenderState(
 				this.getText(),
 				this.getLineWidth(),
 				new Display.LinearIntInterpolator(j, this.getTextOpacity()),
@@ -971,56 +989,24 @@ public abstract class Display extends Entity {
 			);
 		}
 
-		public Display.TextDisplay.CachedInfo cacheDisplay(Display.TextDisplay.LineSplitter splitter) {
+		public CachedInfo cacheDisplay(LineSplitter splitter) {
 			if (this.clientDisplayCache == null) {
 				if (this.textRenderState != null) {
 					this.clientDisplayCache = splitter.split(this.textRenderState.text(), this.textRenderState.lineWidth());
 				} else {
-					this.clientDisplayCache = new Display.TextDisplay.CachedInfo(List.of(), 0);
+					this.clientDisplayCache = new CachedInfo(List.of(), 0);
 				}
 			}
 
 			return this.clientDisplayCache;
 		}
 
-		public static Display.TextDisplay.Align getAlign(byte flags) {
+		public static Align getAlign(byte flags) {
 			if ((flags & 8) != 0) {
-				return Display.TextDisplay.Align.LEFT;
+				return Align.LEFT;
 			} else {
-				return (flags & 16) != 0 ? Display.TextDisplay.Align.RIGHT : Display.TextDisplay.Align.CENTER;
+				return (flags & 16) != 0 ? Align.RIGHT : Align.CENTER;
 			}
-		}
-
-		public static enum Align implements StringRepresentable {
-			CENTER("center"),
-			LEFT("left"),
-			RIGHT("right");
-
-			public static final Codec<Display.TextDisplay.Align> CODEC = StringRepresentable.fromEnum(Display.TextDisplay.Align::values);
-			private final String name;
-
-			private Align(final String name) {
-				this.name = name;
-			}
-
-			@Override
-			public String getSerializedName() {
-				return this.name;
-			}
-		}
-
-		public record CachedInfo(List<Display.TextDisplay.CachedLine> lines, int width) {
-		}
-
-		public record CachedLine(FormattedCharSequence contents, int width) {
-		}
-
-		@FunctionalInterface
-		public interface LineSplitter {
-			Display.TextDisplay.CachedInfo split(Component component, int i);
-		}
-
-		public record TextRenderState(Component text, int lineWidth, Display.IntInterpolator textOpacity, Display.IntInterpolator backgroundColor, byte flags) {
 		}
 	}
 

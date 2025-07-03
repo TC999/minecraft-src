@@ -3,15 +3,13 @@ package net.minecraft.world.item.enchantment;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
-import net.minecraft.advancements.critereon.DamageSourcePredicate;
-import net.minecraft.advancements.critereon.EntityFlagsPredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.EntityTypePredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.MovementPredicate;
 import net.minecraft.advancements.critereon.TagPredicate;
+import net.minecraft.advancements.critereon.DamageSourcePredicate.Builder;
+import net.minecraft.advancements.critereon.MinMaxBounds.Doubles;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Vec3i;
@@ -38,12 +36,15 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.LevelBasedValue.Clamped;
+import net.minecraft.world.item.enchantment.LevelBasedValue.Fraction;
+import net.minecraft.world.item.enchantment.LevelBasedValue.LevelsSquared;
 import net.minecraft.world.item.enchantment.effects.AddValue;
 import net.minecraft.world.item.enchantment.effects.AllOf;
 import net.minecraft.world.item.enchantment.effects.ApplyMobEffect;
+import net.minecraft.world.item.enchantment.effects.ChangeItemDamage;
 import net.minecraft.world.item.enchantment.effects.DamageEntity;
 import net.minecraft.world.item.enchantment.effects.DamageImmunity;
-import net.minecraft.world.item.enchantment.effects.DamageItem;
 import net.minecraft.world.item.enchantment.effects.EnchantmentAttributeEffect;
 import net.minecraft.world.item.enchantment.effects.ExplodeEffect;
 import net.minecraft.world.item.enchantment.effects.Ignite;
@@ -125,6 +126,7 @@ public class Enchantments {
 		HolderGetter<Enchantment> holderGetter2 = context.lookup(Registries.ENCHANTMENT);
 		HolderGetter<Item> holderGetter3 = context.lookup(Registries.ITEM);
 		HolderGetter<Block> holderGetter4 = context.lookup(Registries.BLOCK);
+		HolderGetter<EntityType<?>> holderGetter5 = context.lookup(Registries.ENTITY_TYPE);
 		register(
 			context,
 			PROTECTION,
@@ -137,7 +139,7 @@ public class Enchantments {
 				.withEffect(
 					EnchantmentEffectComponents.DAMAGE_PROTECTION,
 					new AddValue(LevelBasedValue.perLevel(1.0F)),
-					DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType().tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY)))
+					DamageSourceCondition.hasDamageSource(Builder.damageType().tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY)))
 				)
 		);
 		register(
@@ -154,7 +156,7 @@ public class Enchantments {
 					new AddValue(LevelBasedValue.perLevel(2.0F)),
 					AllOfCondition.allOf(
 						DamageSourceCondition.hasDamageSource(
-							DamageSourcePredicate.Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_FIRE)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
+							Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_FIRE)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
 						)
 					)
 				)
@@ -186,7 +188,7 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE_PROTECTION,
 					new AddValue(LevelBasedValue.perLevel(3.0F)),
 					DamageSourceCondition.hasDamageSource(
-						DamageSourcePredicate.Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_FALL)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
+						Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_FALL)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
 					)
 				)
 		);
@@ -203,9 +205,7 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE_PROTECTION,
 					new AddValue(LevelBasedValue.perLevel(2.0F)),
 					DamageSourceCondition.hasDamageSource(
-						DamageSourcePredicate.Builder.damageType()
-							.tag(TagPredicate.is(DamageTypeTags.IS_EXPLOSION))
-							.tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
+						Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_EXPLOSION)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
 					)
 				)
 				.withEffect(
@@ -231,9 +231,7 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE_PROTECTION,
 					new AddValue(LevelBasedValue.perLevel(2.0F)),
 					DamageSourceCondition.hasDamageSource(
-						DamageSourcePredicate.Builder.damageType()
-							.tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE))
-							.tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
+						Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
 					)
 				)
 		);
@@ -300,7 +298,7 @@ public class Enchantments {
 					EnchantmentTarget.ATTACKER,
 					AllOf.entityEffects(
 						new DamageEntity(LevelBasedValue.constant(1.0F), LevelBasedValue.constant(5.0F), holderGetter.getOrThrow(DamageTypes.THORNS)),
-						new DamageItem(LevelBasedValue.constant(2.0F))
+						new ChangeItemDamage(LevelBasedValue.constant(2.0F))
 					),
 					LootItemRandomChanceCondition.randomChance(EnchantmentLevelProvider.forEnchantmentLevel(LevelBasedValue.perLevel(0.15F)))
 				)
@@ -349,15 +347,13 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE_IMMUNITY,
 					DamageImmunity.INSTANCE,
 					DamageSourceCondition.hasDamageSource(
-						DamageSourcePredicate.Builder.damageType()
-							.tag(TagPredicate.is(DamageTypeTags.BURN_FROM_STEPPING))
-							.tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
+						Builder.damageType().tag(TagPredicate.is(DamageTypeTags.BURN_FROM_STEPPING)).tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))
 					)
 				)
 				.withEffect(
 					EnchantmentEffectComponents.LOCATION_CHANGED,
 					new ReplaceDisk(
-						new LevelBasedValue.Clamped(LevelBasedValue.perLevel(3.0F, 1.0F), 0.0F, 16.0F),
+						new Clamped(LevelBasedValue.perLevel(3.0F, 1.0F), 0.0F, 16.0F),
 						LevelBasedValue.constant(1.0F),
 						new Vec3i(0, -1, 0),
 						Optional.of(
@@ -372,7 +368,8 @@ public class Enchantments {
 						Optional.of(GameEvent.BLOCK_PLACE)
 					),
 					LootItemEntityPropertyCondition.hasProperties(
-						LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().flags(EntityFlagsPredicate.Builder.flags().setOnGround(true))
+						LootContext.EntityTarget.THIS,
+						EntityPredicate.Builder.entity().flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setOnGround(true))
 					)
 				)
 		);
@@ -388,11 +385,52 @@ public class Enchantments {
 		);
 		EntityPredicate.Builder builder = EntityPredicate.Builder.entity()
 			.periodicTick(5)
-			.flags(EntityFlagsPredicate.Builder.flags().setIsFlying(false).setOnGround(true))
-			.moving(MovementPredicate.horizontalSpeed(MinMaxBounds.Doubles.atLeast(1.0E-5F)))
+			.flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setIsFlying(false).setOnGround(true))
+			.moving(MovementPredicate.horizontalSpeed(Doubles.atLeast(1.0E-5F)))
 			.movementAffectedBy(
-				LocationPredicate.Builder.location().setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(BlockTags.SOUL_SPEED_BLOCKS))
+				net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
+					.setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(holderGetter4, BlockTags.SOUL_SPEED_BLOCKS))
 			);
+		net.minecraft.world.level.storage.loot.predicates.AllOfCondition.Builder builder2 = AllOfCondition.allOf(
+			InvertedLootItemCondition.invert(
+				LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().vehicle(EntityPredicate.Builder.entity()))
+			),
+			AnyOfCondition.anyOf(
+				AllOfCondition.allOf(
+					EnchantmentActiveCheck.enchantmentActiveCheck(),
+					LootItemEntityPropertyCondition.hasProperties(
+						LootContext.EntityTarget.THIS,
+						EntityPredicate.Builder.entity().flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setIsFlying(false))
+					),
+					AnyOfCondition.anyOf(
+						LootItemEntityPropertyCondition.hasProperties(
+							LootContext.EntityTarget.THIS,
+							EntityPredicate.Builder.entity()
+								.movementAffectedBy(
+									net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
+										.setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(holderGetter4, BlockTags.SOUL_SPEED_BLOCKS))
+								)
+						),
+						LootItemEntityPropertyCondition.hasProperties(
+							LootContext.EntityTarget.THIS,
+							EntityPredicate.Builder.entity().flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setOnGround(false)).build()
+						)
+					)
+				),
+				AllOfCondition.allOf(
+					EnchantmentActiveCheck.enchantmentInactiveCheck(),
+					LootItemEntityPropertyCondition.hasProperties(
+						LootContext.EntityTarget.THIS,
+						EntityPredicate.Builder.entity()
+							.movementAffectedBy(
+								net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
+									.setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(holderGetter4, BlockTags.SOUL_SPEED_BLOCKS))
+							)
+							.flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setIsFlying(false))
+					)
+				)
+			)
+		);
 		register(
 			context,
 			SOUL_SPEED,
@@ -409,76 +447,34 @@ public class Enchantments {
 				)
 				.withEffect(
 					EnchantmentEffectComponents.LOCATION_CHANGED,
-					new EnchantmentAttributeEffect(
-						ResourceLocation.withDefaultNamespace("enchantment.soul_speed"),
-						Attributes.MOVEMENT_SPEED,
-						LevelBasedValue.perLevel(0.0405F, 0.0105F),
-						AttributeModifier.Operation.ADD_VALUE
-					),
-					AllOfCondition.allOf(
-						InvertedLootItemCondition.invert(
-							LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().vehicle(EntityPredicate.Builder.entity()))
+					AllOf.locationBasedEffects(
+						new EnchantmentAttributeEffect(
+							ResourceLocation.withDefaultNamespace("enchantment.soul_speed"),
+							Attributes.MOVEMENT_SPEED,
+							LevelBasedValue.perLevel(0.0405F, 0.0105F),
+							AttributeModifier.Operation.ADD_VALUE
 						),
-						AnyOfCondition.anyOf(
-							AllOfCondition.allOf(
-								EnchantmentActiveCheck.enchantmentActiveCheck(),
-								LootItemEntityPropertyCondition.hasProperties(
-									LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().flags(EntityFlagsPredicate.Builder.flags().setIsFlying(false))
-								),
-								AnyOfCondition.anyOf(
-									LootItemEntityPropertyCondition.hasProperties(
-										LootContext.EntityTarget.THIS,
-										EntityPredicate.Builder.entity()
-											.movementAffectedBy(
-												LocationPredicate.Builder.location().setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(BlockTags.SOUL_SPEED_BLOCKS))
-											)
-									),
-									LootItemEntityPropertyCondition.hasProperties(
-										LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().flags(EntityFlagsPredicate.Builder.flags().setOnGround(false)).build()
-									)
-								)
-							),
-							AllOfCondition.allOf(
-								EnchantmentActiveCheck.enchantmentInactiveCheck(),
-								LootItemEntityPropertyCondition.hasProperties(
-									LootContext.EntityTarget.THIS,
-									EntityPredicate.Builder.entity()
-										.movementAffectedBy(
-											LocationPredicate.Builder.location().setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(BlockTags.SOUL_SPEED_BLOCKS))
-										)
-										.flags(EntityFlagsPredicate.Builder.flags().setIsFlying(false))
-								)
-							)
+						new EnchantmentAttributeEffect(
+							ResourceLocation.withDefaultNamespace("enchantment.soul_speed"),
+							Attributes.MOVEMENT_EFFICIENCY,
+							LevelBasedValue.constant(1.0F),
+							AttributeModifier.Operation.ADD_VALUE
 						)
-					)
-				)
-				.withEffect(
-					EnchantmentEffectComponents.LOCATION_CHANGED,
-					new EnchantmentAttributeEffect(
-						ResourceLocation.withDefaultNamespace("enchantment.soul_speed"),
-						Attributes.MOVEMENT_EFFICIENCY,
-						LevelBasedValue.constant(1.0F),
-						AttributeModifier.Operation.ADD_VALUE
 					),
-					LootItemEntityPropertyCondition.hasProperties(
-						LootContext.EntityTarget.THIS,
-						EntityPredicate.Builder.entity()
-							.movementAffectedBy(
-								LocationPredicate.Builder.location().setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(BlockTags.SOUL_SPEED_BLOCKS))
-							)
-					)
+					builder2
 				)
 				.withEffect(
 					EnchantmentEffectComponents.LOCATION_CHANGED,
-					new DamageItem(LevelBasedValue.constant(1.0F)),
+					new ChangeItemDamage(LevelBasedValue.constant(1.0F)),
 					AllOfCondition.allOf(
 						LootItemRandomChanceCondition.randomChance(EnchantmentLevelProvider.forEnchantmentLevel(LevelBasedValue.constant(0.04F))),
 						LootItemEntityPropertyCondition.hasProperties(
 							LootContext.EntityTarget.THIS,
 							EntityPredicate.Builder.entity()
-								.flags(EntityFlagsPredicate.Builder.flags().setOnGround(true))
+								.flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setOnGround(true))
 								.movementAffectedBy(
-									LocationPredicate.Builder.location().setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(BlockTags.SOUL_SPEED_BLOCKS))
+									net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
+										.setBlock(net.minecraft.advancements.critereon.BlockPredicate.Builder.block().of(holderGetter4, BlockTags.SOUL_SPEED_BLOCKS))
 								)
 						)
 					)
@@ -565,7 +561,7 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE,
 					new AddValue(LevelBasedValue.perLevel(2.5F)),
 					LootItemEntityPropertyCondition.hasProperties(
-						LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(EntityTypeTags.SENSITIVE_TO_SMITE))
+						LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(holderGetter5, EntityTypeTags.SENSITIVE_TO_SMITE))
 					)
 				)
 		);
@@ -589,7 +585,8 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE,
 					new AddValue(LevelBasedValue.perLevel(2.5F)),
 					LootItemEntityPropertyCondition.hasProperties(
-						LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS))
+						LootContext.EntityTarget.THIS,
+						EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(holderGetter5, EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS))
 					)
 				)
 				.withEffect(
@@ -604,9 +601,10 @@ public class Enchantments {
 						LevelBasedValue.constant(3.0F)
 					),
 					LootItemEntityPropertyCondition.hasProperties(
-							LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS))
+							LootContext.EntityTarget.THIS,
+							EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(holderGetter5, EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS))
 						)
-						.and(DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType().isDirect(true)))
+						.and(DamageSourceCondition.hasDamageSource(Builder.damageType().isDirect(true)))
 				)
 		);
 		register(
@@ -645,7 +643,7 @@ public class Enchantments {
 					EnchantmentTarget.ATTACKER,
 					EnchantmentTarget.VICTIM,
 					new Ignite(LevelBasedValue.perLevel(4.0F)),
-					DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType().isDirect(true))
+					DamageSourceCondition.hasDamageSource(Builder.damageType().isDirect(true))
 				)
 		);
 		register(
@@ -668,7 +666,7 @@ public class Enchantments {
 					EnchantmentTarget.VICTIM,
 					new AddValue(LevelBasedValue.perLevel(0.01F)),
 					LootItemEntityPropertyCondition.hasProperties(
-						LootContext.EntityTarget.ATTACKER, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(EntityType.PLAYER))
+						LootContext.EntityTarget.ATTACKER, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(holderGetter5, EntityType.PLAYER))
 					)
 				)
 		);
@@ -685,7 +683,7 @@ public class Enchantments {
 					new EnchantmentAttributeEffect(
 						ResourceLocation.withDefaultNamespace("enchantment.sweeping_edge"),
 						Attributes.SWEEPING_DAMAGE_RATIO,
-						new LevelBasedValue.Fraction(LevelBasedValue.perLevel(1.0F), LevelBasedValue.perLevel(2.0F, 1.0F)),
+						new Fraction(LevelBasedValue.perLevel(1.0F), LevelBasedValue.perLevel(2.0F, 1.0F)),
 						AttributeModifier.Operation.ADD_VALUE
 					)
 				)
@@ -709,7 +707,7 @@ public class Enchantments {
 					new EnchantmentAttributeEffect(
 						ResourceLocation.withDefaultNamespace("enchantment.efficiency"),
 						Attributes.MINING_EFFICIENCY,
-						new LevelBasedValue.LevelsSquared(1.0F),
+						new LevelsSquared(1.0F),
 						AttributeModifier.Operation.ADD_VALUE
 					)
 				)
@@ -741,13 +739,13 @@ public class Enchantments {
 				)
 				.withEffect(
 					EnchantmentEffectComponents.ITEM_DAMAGE,
-					new RemoveBinomial(new LevelBasedValue.Fraction(LevelBasedValue.perLevel(2.0F), LevelBasedValue.perLevel(10.0F, 5.0F))),
-					MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.ARMOR_ENCHANTABLE))
+					new RemoveBinomial(new Fraction(LevelBasedValue.perLevel(2.0F), LevelBasedValue.perLevel(10.0F, 5.0F))),
+					MatchTool.toolMatches(ItemPredicate.Builder.item().of(holderGetter3, ItemTags.ARMOR_ENCHANTABLE))
 				)
 				.withEffect(
 					EnchantmentEffectComponents.ITEM_DAMAGE,
-					new RemoveBinomial(new LevelBasedValue.Fraction(LevelBasedValue.perLevel(1.0F), LevelBasedValue.perLevel(2.0F, 1.0F))),
-					InvertedLootItemCondition.invert(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.ARMOR_ENCHANTABLE)))
+					new RemoveBinomial(new Fraction(LevelBasedValue.perLevel(1.0F), LevelBasedValue.perLevel(2.0F, 1.0F))),
+					InvertedLootItemCondition.invert(MatchTool.toolMatches(ItemPredicate.Builder.item().of(holderGetter3, ItemTags.ARMOR_ENCHANTABLE)))
 				)
 		);
 		register(
@@ -783,7 +781,9 @@ public class Enchantments {
 				.withEffect(
 					EnchantmentEffectComponents.DAMAGE,
 					new AddValue(LevelBasedValue.perLevel(0.5F)),
-					LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.DIRECT_ATTACKER, EntityPredicate.Builder.entity().of(EntityTypeTags.ARROWS).build())
+					LootItemEntityPropertyCondition.hasProperties(
+						LootContext.EntityTarget.DIRECT_ATTACKER, EntityPredicate.Builder.entity().of(holderGetter5, EntityTypeTags.ARROWS).build()
+					)
 				)
 		);
 		register(
@@ -803,7 +803,9 @@ public class Enchantments {
 				.withEffect(
 					EnchantmentEffectComponents.KNOCKBACK,
 					new AddValue(LevelBasedValue.perLevel(1.0F)),
-					LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.DIRECT_ATTACKER, EntityPredicate.Builder.entity().of(EntityTypeTags.ARROWS).build())
+					LootItemEntityPropertyCondition.hasProperties(
+						LootContext.EntityTarget.DIRECT_ATTACKER, EntityPredicate.Builder.entity().of(holderGetter5, EntityTypeTags.ARROWS).build()
+					)
 				)
 		);
 		register(
@@ -826,7 +828,9 @@ public class Enchantments {
 				)
 				.exclusiveWith(holderGetter2.getOrThrow(EnchantmentTags.BOW_EXCLUSIVE))
 				.withEffect(
-					EnchantmentEffectComponents.AMMO_USE, new SetValue(LevelBasedValue.constant(0.0F)), MatchTool.toolMatches(ItemPredicate.Builder.item().of(Items.ARROW))
+					EnchantmentEffectComponents.AMMO_USE,
+					new SetValue(LevelBasedValue.constant(0.0F)),
+					MatchTool.toolMatches(ItemPredicate.Builder.item().of(holderGetter3, Items.ARROW))
 				)
 		);
 		register(
@@ -896,7 +900,8 @@ public class Enchantments {
 					EnchantmentEffectComponents.DAMAGE,
 					new AddValue(LevelBasedValue.perLevel(2.5F)),
 					LootItemEntityPropertyCondition.hasProperties(
-						LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(EntityTypeTags.SENSITIVE_TO_IMPALING)).build()
+						LootContext.EntityTarget.THIS,
+						EntityPredicate.Builder.entity().entityType(EntityTypePredicate.of(holderGetter5, EntityTypeTags.SENSITIVE_TO_IMPALING)).build()
 					)
 				)
 		);
@@ -933,9 +938,12 @@ public class Enchantments {
 					AllOfCondition.allOf(
 						WeatherCheck.weather().setThundering(true),
 						LootItemEntityPropertyCondition.hasProperties(
-							LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().located(LocationPredicate.Builder.location().setCanSeeSky(true))
+							LootContext.EntityTarget.THIS,
+							EntityPredicate.Builder.entity().located(net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setCanSeeSky(true))
 						),
-						LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.DIRECT_ATTACKER, EntityPredicate.Builder.entity().of(EntityType.TRIDENT))
+						LootItemEntityPropertyCondition.hasProperties(
+							LootContext.EntityTarget.DIRECT_ATTACKER, EntityPredicate.Builder.entity().of(holderGetter5, EntityType.TRIDENT)
+						)
 					)
 				)
 				.withEffect(
@@ -946,8 +954,8 @@ public class Enchantments {
 					),
 					AllOfCondition.allOf(
 						WeatherCheck.weather().setThundering(true),
-						LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().of(EntityType.TRIDENT)),
-						LocationCheck.checkLocation(LocationPredicate.Builder.location().setCanSeeSky(true)),
+						LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().of(holderGetter5, EntityType.TRIDENT)),
+						LocationCheck.checkLocation(net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setCanSeeSky(true)),
 						LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.LIGHTNING_ROD)
 					)
 				)
@@ -1056,8 +1064,8 @@ public class Enchantments {
 					LootItemEntityPropertyCondition.hasProperties(
 						LootContext.EntityTarget.DIRECT_ATTACKER,
 						EntityPredicate.Builder.entity()
-							.flags(EntityFlagsPredicate.Builder.flags().setIsFlying(false))
-							.moving(MovementPredicate.fallDistance(MinMaxBounds.Doubles.atLeast(1.5)))
+							.flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setIsFlying(false))
+							.moving(MovementPredicate.fallDistance(Doubles.atLeast(1.5)))
 					)
 				)
 		);

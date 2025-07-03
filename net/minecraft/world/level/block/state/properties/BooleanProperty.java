@@ -1,19 +1,20 @@
 package net.minecraft.world.level.block.state.properties;
 
-import com.google.common.collect.ImmutableSet;
-import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
-public class BooleanProperty extends Property<Boolean> {
-	private final ImmutableSet<Boolean> values = ImmutableSet.of(true, false);
+public final class BooleanProperty extends Property<Boolean> {
+	private static final List<Boolean> VALUES = List.of(true, false);
+	private static final int TRUE_INDEX = 0;
+	private static final int FALSE_INDEX = 1;
 
-	protected BooleanProperty(String name) {
+	private BooleanProperty(String name) {
 		super(name, Boolean.class);
 	}
 
 	@Override
-	public Collection<Boolean> getPossibleValues() {
-		return this.values;
+	public List<Boolean> getPossibleValues() {
+		return VALUES;
 	}
 
 	public static BooleanProperty create(String name) {
@@ -22,7 +23,11 @@ public class BooleanProperty extends Property<Boolean> {
 
 	@Override
 	public Optional<Boolean> getValue(String value) {
-		return !"true".equals(value) && !"false".equals(value) ? Optional.empty() : Optional.of(Boolean.valueOf(value));
+		return switch (value) {
+			case "true" -> Optional.of(true);
+			case "false" -> Optional.of(false);
+			default -> Optional.empty();
+		};
 	}
 
 	/**
@@ -32,17 +37,7 @@ public class BooleanProperty extends Property<Boolean> {
 		return value.toString();
 	}
 
-	@Override
-	public boolean equals(Object object) {
-		if (this == object) {
-			return true;
-		} else {
-			return object instanceof BooleanProperty booleanProperty && super.equals(object) ? this.values.equals(booleanProperty.values) : false;
-		}
-	}
-
-	@Override
-	public int generateHashCode() {
-		return 31 * super.generateHashCode() + this.values.hashCode();
+	public int getInternalIndex(Boolean boolean_) {
+		return boolean_ ? 0 : 1;
 	}
 }

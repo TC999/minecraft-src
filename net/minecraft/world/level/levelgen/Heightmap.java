@@ -36,35 +36,37 @@ public class Heightmap {
 	}
 
 	public static void primeHeightmaps(ChunkAccess chunk, Set<Heightmap.Types> types) {
-		int i = types.size();
-		ObjectList<Heightmap> objectList = new ObjectArrayList<>(i);
-		ObjectListIterator<Heightmap> objectListIterator = objectList.iterator();
-		int j = chunk.getHighestSectionPosition() + 16;
-		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
+		if (!types.isEmpty()) {
+			int i = types.size();
+			ObjectList<Heightmap> objectList = new ObjectArrayList<>(i);
+			ObjectListIterator<Heightmap> objectListIterator = objectList.iterator();
+			int j = chunk.getHighestSectionPosition() + 16;
+			BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
-		for (int k = 0; k < 16; k++) {
-			for (int l = 0; l < 16; l++) {
-				for (Heightmap.Types types2 : types) {
-					objectList.add(chunk.getOrCreateHeightmapUnprimed(types2));
-				}
+			for (int k = 0; k < 16; k++) {
+				for (int l = 0; l < 16; l++) {
+					for (Heightmap.Types types2 : types) {
+						objectList.add(chunk.getOrCreateHeightmapUnprimed(types2));
+					}
 
-				for (int m = j - 1; m >= chunk.getMinBuildHeight(); m--) {
-					mutableBlockPos.set(k, m, l);
-					BlockState blockState = chunk.getBlockState(mutableBlockPos);
-					if (!blockState.is(Blocks.AIR)) {
-						while (objectListIterator.hasNext()) {
-							Heightmap heightmap = (Heightmap)objectListIterator.next();
-							if (heightmap.isOpaque.test(blockState)) {
-								heightmap.setHeight(k, l, m + 1);
-								objectListIterator.remove();
+					for (int m = j - 1; m >= chunk.getMinY(); m--) {
+						mutableBlockPos.set(k, m, l);
+						BlockState blockState = chunk.getBlockState(mutableBlockPos);
+						if (!blockState.is(Blocks.AIR)) {
+							while (objectListIterator.hasNext()) {
+								Heightmap heightmap = (Heightmap)objectListIterator.next();
+								if (heightmap.isOpaque.test(blockState)) {
+									heightmap.setHeight(k, l, m + 1);
+									objectListIterator.remove();
+								}
 							}
-						}
 
-						if (objectList.isEmpty()) {
-							break;
-						}
+							if (objectList.isEmpty()) {
+								break;
+							}
 
-						objectListIterator.back(i);
+							objectListIterator.back(i);
+						}
 					}
 				}
 			}
@@ -84,7 +86,7 @@ public class Heightmap {
 			} else if (i - 1 == y) {
 				BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
-				for (int j = y - 1; j >= this.chunk.getMinBuildHeight(); j--) {
+				for (int j = y - 1; j >= this.chunk.getMinY(); j--) {
 					mutableBlockPos.set(x, j, z);
 					if (this.isOpaque.test(this.chunk.getBlockState(mutableBlockPos))) {
 						this.setHeight(x, z, j + 1);
@@ -92,7 +94,7 @@ public class Heightmap {
 					}
 				}
 
-				this.setHeight(x, z, this.chunk.getMinBuildHeight());
+				this.setHeight(x, z, this.chunk.getMinY());
 				return true;
 			}
 
@@ -109,11 +111,11 @@ public class Heightmap {
 	}
 
 	private int getFirstAvailable(int index) {
-		return this.data.get(index) + this.chunk.getMinBuildHeight();
+		return this.data.get(index) + this.chunk.getMinY();
 	}
 
 	private void setHeight(int x, int z, int value) {
-		this.data.set(getIndex(x, z), value - this.chunk.getMinBuildHeight());
+		this.data.set(getIndex(x, z), value - this.chunk.getMinY());
 	}
 
 	public void setRawData(ChunkAccess chunk, Heightmap.Types type, long[] data) {

@@ -1,21 +1,17 @@
 package net.minecraft.client.gui;
 
-import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -32,19 +28,21 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositione
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling.NineSlice.Border;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,7 +64,6 @@ public class GuiGraphics {
 	private final MultiBufferSource.BufferSource bufferSource;
 	private final GuiGraphics.ScissorStack scissorStack = new GuiGraphics.ScissorStack();
 	private final GuiSpriteManager sprites;
-	private boolean managed;
 
 	private GuiGraphics(Minecraft minecraft, PoseStack pose, MultiBufferSource.BufferSource bufferSource) {
 		this.minecraft = minecraft;
@@ -77,42 +74,6 @@ public class GuiGraphics {
 
 	public GuiGraphics(Minecraft minecraft, MultiBufferSource.BufferSource bufferSource) {
 		this(minecraft, new PoseStack(), bufferSource);
-	}
-
-	/**
-	 * Executes a runnable while managing the render state. The render state is flushed before and after executing the runnable.
-	 * 
-	 * @param runnable the runnable to execute.
-	 */
-	@Deprecated
-	public void drawManaged(Runnable runnable) {
-		this.flush();
-		this.managed = true;
-		runnable.run();
-		this.managed = false;
-		this.flush();
-	}
-
-	/**
-	 * Flushes the render state if it is not managed.
-	 * @deprecated This method is deprecated.
-	 */
-	@Deprecated
-	private void flushIfUnmanaged() {
-		if (!this.managed) {
-			this.flush();
-		}
-	}
-
-	/**
-	 * Flushes the render state if it is managed.
-	 * @deprecated This method is deprecated.
-	 */
-	@Deprecated
-	private void flushIfManaged() {
-		if (this.managed) {
-			this.flush();
-		}
 	}
 
 	/**
@@ -137,19 +98,10 @@ public class GuiGraphics {
 	}
 
 	/**
-	 * {@return returns the buffer source for rendering.}
-	 */
-	public MultiBufferSource.BufferSource bufferSource() {
-		return this.bufferSource;
-	}
-
-	/**
 	 * Flushes the render state, ending the current batch and enabling depth testing.
 	 */
 	public void flush() {
-		RenderSystem.disableDepthTest();
 		this.bufferSource.endBatch();
-		RenderSystem.enableDepthTest();
 	}
 
 	/**
@@ -243,7 +195,7 @@ public class GuiGraphics {
 	 * @param rectangle the screen rectangle to apply scissoring with. Can be null to disable scissoring.
 	 */
 	private void applyScissor(@Nullable ScreenRectangle rectangle) {
-		this.flushIfManaged();
+		this.flush();
 		if (rectangle != null) {
 			Window window = Minecraft.getInstance().getWindow();
 			int i = window.getHeight();
@@ -256,19 +208,6 @@ public class GuiGraphics {
 		} else {
 			RenderSystem.disableScissor();
 		}
-	}
-
-	/**
-	 * Sets the current rendering color.
-	 * 
-	 * @param red the red component of the color.
-	 * @param green the green component of the color.
-	 * @param blue the blue component of the color.
-	 * @param alpha the alpha component of the color.
-	 */
-	public void setColor(float red, float green, float blue, float alpha) {
-		this.flushIfManaged();
-		RenderSystem.setShaderColor(red, green, blue, alpha);
 	}
 
 	/**
@@ -342,7 +281,6 @@ public class GuiGraphics {
 		vertexConsumer.addVertex(matrix4f, (float)minX, (float)maxY, (float)z).setColor(color);
 		vertexConsumer.addVertex(matrix4f, (float)maxX, (float)maxY, (float)z).setColor(color);
 		vertexConsumer.addVertex(matrix4f, (float)maxX, (float)minY, (float)z).setColor(color);
-		this.flushIfUnmanaged();
 	}
 
 	/**
@@ -389,7 +327,6 @@ public class GuiGraphics {
 	public void fillGradient(RenderType renderType, int x1, int y1, int x2, int y2, int colorFrom, int colorTo, int z) {
 		VertexConsumer vertexConsumer = this.bufferSource.getBuffer(renderType);
 		this.fillGradient(vertexConsumer, x1, y1, x2, y2, z, colorFrom, colorTo);
-		this.flushIfUnmanaged();
 	}
 
 	/**
@@ -421,7 +358,6 @@ public class GuiGraphics {
 		vertexConsumer.addVertex(matrix4f, (float)x1, (float)y2, (float)z);
 		vertexConsumer.addVertex(matrix4f, (float)x2, (float)y2, (float)z);
 		vertexConsumer.addVertex(matrix4f, (float)x2, (float)y1, (float)z);
-		this.flushIfUnmanaged();
 	}
 
 	/**
@@ -492,15 +428,9 @@ public class GuiGraphics {
 	 * @param dropShadow whether to apply a drop shadow to the string.
 	 */
 	public int drawString(Font font, @Nullable String text, int x, int y, int color, boolean dropShadow) {
-		if (text == null) {
-			return 0;
-		} else {
-			int i = font.drawInBatch(
-				text, x, y, color, dropShadow, this.pose.last().pose(), this.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880, font.isBidirectional()
-			);
-			this.flushIfUnmanaged();
-			return i;
-		}
+		return text == null
+			? 0
+			: font.drawInBatch(text, (float)x, (float)y, color, dropShadow, this.pose.last().pose(), this.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
 	}
 
 	/**
@@ -531,9 +461,7 @@ public class GuiGraphics {
 	 * @param dropShadow whether to apply a drop shadow to the string.
 	 */
 	public int drawString(Font font, FormattedCharSequence text, int x, int y, int color, boolean dropShadow) {
-		int i = font.drawInBatch(text, (float)x, (float)y, color, dropShadow, this.pose.last().pose(), this.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
-		this.flushIfUnmanaged();
-		return i;
+		return font.drawInBatch(text, (float)x, (float)y, color, dropShadow, this.pose.last().pose(), this.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
 	}
 
 	/**
@@ -588,44 +516,10 @@ public class GuiGraphics {
 		int i = this.minecraft.options.getBackgroundColor(0.0F);
 		if (i != 0) {
 			int j = 2;
-			this.fill(x - 2, y - 2, x + xOffset + 2, y + 9 + 2, FastColor.ARGB32.multiply(i, color));
+			this.fill(x - 2, y - 2, x + xOffset + 2, y + 9 + 2, ARGB.multiply(i, color));
 		}
 
 		return this.drawString(font, text, x, y, color, true);
-	}
-
-	/**
-	 * Blits a portion of the specified texture atlas sprite onto the screen at the given coordinates.
-	 * 
-	 * @param x the x-coordinate of the blit position.
-	 * @param y the y-coordinate of the blit position.
-	 * @param blitOffset the z-level offset for rendering order.
-	 * @param width the width of the blitted portion.
-	 * @param height the height of the blitted portion.
-	 * @param sprite the texture atlas sprite to blit.
-	 */
-	public void blit(int x, int y, int blitOffset, int width, int height, TextureAtlasSprite sprite) {
-		this.blitSprite(sprite, x, y, blitOffset, width, height);
-	}
-
-	/**
-	 * Blits a portion of the specified texture atlas sprite onto the screen at the given coordinates with a color tint.
-	 * 
-	 * @param x the x-coordinate of the blit position.
-	 * @param y the y-coordinate of the blit position.
-	 * @param blitOffset the z-level offset for rendering order.
-	 * @param width the width of the blitted portion.
-	 * @param height the height of the blitted portion.
-	 * @param sprite the texture atlas sprite to blit.
-	 * @param red the red component of the color tint.
-	 * @param green the green component of the color tint.
-	 * @param blue the blue component of the color tint.
-	 * @param alpha the alpha component of the color tint.
-	 */
-	public void blit(int x, int y, int blitOffset, int width, int height, TextureAtlasSprite sprite, float red, float green, float blue, float alpha) {
-		this.innerBlit(
-			sprite.atlasLocation(), x, x + width, y, y + height, blitOffset, sprite.getU0(), sprite.getU1(), sprite.getV0(), sprite.getV1(), red, green, blue, alpha
-		);
 	}
 
 	/**
@@ -644,343 +538,309 @@ public class GuiGraphics {
 		this.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
 	}
 
-	public void blitSprite(ResourceLocation sprite, int x, int y, int width, int height) {
-		this.blitSprite(sprite, x, y, 0, width, height);
+	public void blitSprite(Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, int k, int l) {
+		this.blitSprite(function, resourceLocation, i, j, k, l, -1);
 	}
 
-	public void blitSprite(ResourceLocation sprite, int x, int y, int blitOffset, int width, int height) {
-		TextureAtlasSprite textureAtlasSprite = this.sprites.getSprite(sprite);
+	public void blitSprite(Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, int k, int l, int m) {
+		TextureAtlasSprite textureAtlasSprite = this.sprites.getSprite(resourceLocation);
 		GuiSpriteScaling guiSpriteScaling = this.sprites.getSpriteScaling(textureAtlasSprite);
 		if (guiSpriteScaling instanceof GuiSpriteScaling.Stretch) {
-			this.blitSprite(textureAtlasSprite, x, y, blitOffset, width, height);
+			this.blitSprite(function, textureAtlasSprite, i, j, k, l, m);
 		} else if (guiSpriteScaling instanceof GuiSpriteScaling.Tile tile) {
-			this.blitTiledSprite(textureAtlasSprite, x, y, blitOffset, width, height, 0, 0, tile.width(), tile.height(), tile.width(), tile.height());
+			this.blitTiledSprite(function, textureAtlasSprite, i, j, k, l, 0, 0, tile.width(), tile.height(), tile.width(), tile.height(), m);
 		} else if (guiSpriteScaling instanceof GuiSpriteScaling.NineSlice nineSlice) {
-			this.blitNineSlicedSprite(textureAtlasSprite, nineSlice, x, y, blitOffset, width, height);
+			this.blitNineSlicedSprite(function, textureAtlasSprite, nineSlice, i, j, k, l, m);
 		}
 	}
 
-	public void blitSprite(ResourceLocation sprite, int textureWidth, int textureHeight, int uPosition, int vPosition, int x, int y, int uWidth, int vHeight) {
-		this.blitSprite(sprite, textureWidth, textureHeight, uPosition, vPosition, x, y, 0, uWidth, vHeight);
-	}
-
 	public void blitSprite(
-		ResourceLocation sprite, int textureWidth, int textureHeight, int uPosition, int vPosition, int x, int y, int blitOffset, int uWidth, int vHeight
+		Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, int k, int l, int m, int n, int o, int p
 	) {
-		TextureAtlasSprite textureAtlasSprite = this.sprites.getSprite(sprite);
+		TextureAtlasSprite textureAtlasSprite = this.sprites.getSprite(resourceLocation);
 		GuiSpriteScaling guiSpriteScaling = this.sprites.getSpriteScaling(textureAtlasSprite);
 		if (guiSpriteScaling instanceof GuiSpriteScaling.Stretch) {
-			this.blitSprite(textureAtlasSprite, textureWidth, textureHeight, uPosition, vPosition, x, y, blitOffset, uWidth, vHeight);
+			this.blitSprite(function, textureAtlasSprite, i, j, k, l, m, n, o, p, -1);
 		} else {
-			this.blitSprite(textureAtlasSprite, x, y, blitOffset, uWidth, vHeight);
+			this.blitSprite(function, textureAtlasSprite, m, n, o, p);
+		}
+	}
+
+	public void blitSprite(Function<ResourceLocation, RenderType> function, TextureAtlasSprite textureAtlasSprite, int i, int j, int k, int l) {
+		this.blitSprite(function, textureAtlasSprite, i, j, k, l, -1);
+	}
+
+	public void blitSprite(Function<ResourceLocation, RenderType> function, TextureAtlasSprite textureAtlasSprite, int i, int j, int k, int l, int m) {
+		if (k != 0 && l != 0) {
+			this.innerBlit(
+				function,
+				textureAtlasSprite.atlasLocation(),
+				i,
+				i + k,
+				j,
+				j + l,
+				textureAtlasSprite.getU0(),
+				textureAtlasSprite.getU1(),
+				textureAtlasSprite.getV0(),
+				textureAtlasSprite.getV1(),
+				m
+			);
 		}
 	}
 
 	private void blitSprite(
-		TextureAtlasSprite sprite, int textureWidth, int textureHeight, int uPosition, int vPosition, int x, int y, int blitOffset, int uWidth, int vHeight
+		Function<ResourceLocation, RenderType> function, TextureAtlasSprite textureAtlasSprite, int i, int j, int k, int l, int m, int n, int o, int p, int q
 	) {
-		if (uWidth != 0 && vHeight != 0) {
+		if (o != 0 && p != 0) {
 			this.innerBlit(
-				sprite.atlasLocation(),
-				x,
-				x + uWidth,
-				y,
-				y + vHeight,
-				blitOffset,
-				sprite.getU((float)uPosition / textureWidth),
-				sprite.getU((float)(uPosition + uWidth) / textureWidth),
-				sprite.getV((float)vPosition / textureHeight),
-				sprite.getV((float)(vPosition + vHeight) / textureHeight)
+				function,
+				textureAtlasSprite.atlasLocation(),
+				m,
+				m + o,
+				n,
+				n + p,
+				textureAtlasSprite.getU((float)k / i),
+				textureAtlasSprite.getU((float)(k + o) / i),
+				textureAtlasSprite.getV((float)l / j),
+				textureAtlasSprite.getV((float)(l + p) / j),
+				q
 			);
 		}
 	}
 
-	private void blitSprite(TextureAtlasSprite sprite, int x, int y, int blitOffset, int width, int height) {
-		if (width != 0 && height != 0) {
-			this.innerBlit(sprite.atlasLocation(), x, x + width, y, y + height, blitOffset, sprite.getU0(), sprite.getU1(), sprite.getV0(), sprite.getV1());
-		}
-	}
-
-	/**
-	 * Blits a portion of the texture specified by the atlas location onto the screen at the given coordinates.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x the x-coordinate of the blit position.
-	 * @param y the y-coordinate of the blit position.
-	 * @param uOffset the horizontal texture coordinate offset.
-	 * @param vOffset the vertical texture coordinate offset.
-	 * @param uWidth the width of the blitted portion in texture coordinates.
-	 * @param vHeight the height of the blitted portion in texture coordinates.
-	 */
-	public void blit(ResourceLocation atlasLocation, int x, int y, int uOffset, int vOffset, int uWidth, int vHeight) {
-		this.blit(atlasLocation, x, y, 0, uOffset, vOffset, uWidth, vHeight, 256, 256);
-	}
-
-	/**
-	 * Blits a portion of the texture specified by the atlas location onto the screen at the given coordinates with a blit offset and texture coordinates.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x the x-coordinate of the blit position.
-	 * @param y the y-coordinate of the blit position.
-	 * @param blitOffset the z-level offset for rendering order.
-	 * @param uOffset the horizontal texture coordinate offset.
-	 * @param vOffset the vertical texture coordinate offset.
-	 * @param uWidth the width of the blitted portion in texture coordinates.
-	 * @param vHeight the height of the blitted portion in texture coordinates.
-	 * @param textureWidth the width of the texture.
-	 * @param textureHeight the height of the texture.
-	 */
-	public void blit(
-		ResourceLocation atlasLocation, int x, int y, int blitOffset, float uOffset, float vOffset, int uWidth, int vHeight, int textureWidth, int textureHeight
+	private void blitNineSlicedSprite(
+		Function<ResourceLocation, RenderType> function,
+		TextureAtlasSprite textureAtlasSprite,
+		GuiSpriteScaling.NineSlice nineSlice,
+		int i,
+		int j,
+		int k,
+		int l,
+		int m
 	) {
-		this.blit(atlasLocation, x, x + uWidth, y, y + vHeight, blitOffset, uWidth, vHeight, uOffset, vOffset, textureWidth, textureHeight);
-	}
-
-	/**
-	 * Blits a portion of the texture specified by the atlas location onto the screen at the given position and dimensions with texture coordinates.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x the x-coordinate of the top-left corner of the blit position.
-	 * @param y the y-coordinate of the top-left corner of the blit position.
-	 * @param width the width of the blitted portion.
-	 * @param height the height of the blitted portion.
-	 * @param uOffset the horizontal texture coordinate offset.
-	 * @param vOffset the vertical texture coordinate offset.
-	 * @param uWidth the width of the blitted portion in texture coordinates.
-	 * @param vHeight the height of the blitted portion in texture coordinates.
-	 * @param textureWidth the width of the texture.
-	 * @param textureHeight the height of the texture.
-	 */
-	public void blit(
-		ResourceLocation atlasLocation,
-		int x,
-		int y,
-		int width,
-		int height,
-		float uOffset,
-		float vOffset,
-		int uWidth,
-		int vHeight,
-		int textureWidth,
-		int textureHeight
-	) {
-		this.blit(atlasLocation, x, x + width, y, y + height, 0, uWidth, vHeight, uOffset, vOffset, textureWidth, textureHeight);
-	}
-
-	/**
-	 * Blits a portion of the texture specified by the atlas location onto the screen at the given position and dimensions with texture coordinates.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x the x-coordinate of the top-left corner of the blit position.
-	 * @param y the y-coordinate of the top-left corner of the blit position.
-	 * @param uOffset the horizontal texture coordinate offset.
-	 * @param vOffset the vertical texture coordinate offset.
-	 * @param width the width of the blitted portion.
-	 * @param height the height of the blitted portion.
-	 * @param textureWidth the width of the texture.
-	 * @param textureHeight the height of the texture.
-	 */
-	public void blit(ResourceLocation atlasLocation, int x, int y, float uOffset, float vOffset, int width, int height, int textureWidth, int textureHeight) {
-		this.blit(atlasLocation, x, y, width, height, uOffset, vOffset, width, height, textureWidth, textureHeight);
-	}
-
-	/**
-	 * Performs the inner blit operation for rendering a texture with the specified coordinates and texture coordinates.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x1 the x-coordinate of the first corner of the blit position.
-	 * @param x2 the x-coordinate of the second corner of the blit position.
-	 * @param y1 the y-coordinate of the first corner of the blit position.
-	 * @param y2 the y-coordinate of the second corner of the blit position.
-	 * @param blitOffset the z-level offset for rendering order.
-	 * @param uWidth the width of the blitted portion in texture coordinates.
-	 * @param vHeight the height of the blitted portion in texture coordinates.
-	 * @param uOffset the horizontal texture coordinate offset.
-	 * @param vOffset the vertical texture coordinate offset.
-	 * @param textureWidth the width of the texture.
-	 * @param textureHeight the height of the texture.
-	 */
-	void blit(
-		ResourceLocation atlasLocation,
-		int x1,
-		int x2,
-		int y1,
-		int y2,
-		int blitOffset,
-		int uWidth,
-		int vHeight,
-		float uOffset,
-		float vOffset,
-		int textureWidth,
-		int textureHeight
-	) {
-		this.innerBlit(
-			atlasLocation,
-			x1,
-			x2,
-			y1,
-			y2,
-			blitOffset,
-			(uOffset + 0.0F) / textureWidth,
-			(uOffset + uWidth) / textureWidth,
-			(vOffset + 0.0F) / textureHeight,
-			(vOffset + vHeight) / textureHeight
-		);
-	}
-
-	/**
-	 * Performs the inner blit operation for rendering a texture with the specified coordinates and texture coordinates without color tinting.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x1 the x-coordinate of the first corner of the blit position.
-	 * @param x2 the x-coordinate of the second corner of the blit position.
-	 * @param y1 the y-coordinate of the first corner of the blit position.
-	 * @param y2 the y-coordinate of the second corner of the blit position.
-	 * @param blitOffset the z-level offset for rendering order.
-	 * @param minU the minimum horizontal texture coordinate.
-	 * @param maxU the maximum horizontal texture coordinate.
-	 * @param minV the minimum vertical texture coordinate.
-	 * @param maxV the maximum vertical texture coordinate.
-	 */
-	void innerBlit(ResourceLocation atlasLocation, int x1, int x2, int y1, int y2, int blitOffset, float minU, float maxU, float minV, float maxV) {
-		RenderSystem.setShaderTexture(0, atlasLocation);
-		RenderSystem.setShader(GameRenderer::getPositionTexShader);
-		Matrix4f matrix4f = this.pose.last().pose();
-		BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		bufferBuilder.addVertex(matrix4f, x1, y1, blitOffset).setUv(minU, minV);
-		bufferBuilder.addVertex(matrix4f, x1, y2, blitOffset).setUv(minU, maxV);
-		bufferBuilder.addVertex(matrix4f, x2, y2, blitOffset).setUv(maxU, maxV);
-		bufferBuilder.addVertex(matrix4f, x2, y1, blitOffset).setUv(maxU, minV);
-		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-	}
-
-	/**
-	 * Performs the inner blit operation for rendering a texture with the specified coordinates, texture coordinates, and color tint.
-	 * 
-	 * @param atlasLocation the location of the texture atlas.
-	 * @param x1 the x-coordinate of the first corner of the blit position.
-	 * @param x2 the x-coordinate of the second corner of the blit position.
-	 * @param y1 the y-coordinate of the first corner of the blit position.
-	 * @param y2 the y-coordinate of the second corner of the blit position.
-	 * @param blitOffset the z-level offset for rendering order.
-	 * @param minU the minimum horizontal texture coordinate.
-	 * @param maxU the maximum horizontal texture coordinate.
-	 * @param minV the minimum vertical texture coordinate.
-	 * @param maxV the maximum vertical texture coordinate.
-	 * @param red the red component of the color tint.
-	 * @param green the green component of the color tint.
-	 * @param blue the blue component of the color tint.
-	 * @param alpha the alpha component of the color tint.
-	 */
-	void innerBlit(
-		ResourceLocation atlasLocation,
-		int x1,
-		int x2,
-		int y1,
-		int y2,
-		int blitOffset,
-		float minU,
-		float maxU,
-		float minV,
-		float maxV,
-		float red,
-		float green,
-		float blue,
-		float alpha
-	) {
-		RenderSystem.setShaderTexture(0, atlasLocation);
-		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-		RenderSystem.enableBlend();
-		Matrix4f matrix4f = this.pose.last().pose();
-		BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-		bufferBuilder.addVertex(matrix4f, x1, y1, blitOffset).setUv(minU, minV).setColor(red, green, blue, alpha);
-		bufferBuilder.addVertex(matrix4f, x1, y2, blitOffset).setUv(minU, maxV).setColor(red, green, blue, alpha);
-		bufferBuilder.addVertex(matrix4f, x2, y2, blitOffset).setUv(maxU, maxV).setColor(red, green, blue, alpha);
-		bufferBuilder.addVertex(matrix4f, x2, y1, blitOffset).setUv(maxU, minV).setColor(red, green, blue, alpha);
-		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-		RenderSystem.disableBlend();
-	}
-
-	private void blitNineSlicedSprite(TextureAtlasSprite sprite, GuiSpriteScaling.NineSlice nineSlice, int x, int y, int blitOffset, int width, int height) {
-		GuiSpriteScaling.NineSlice.Border border = nineSlice.border();
-		int i = Math.min(border.left(), width / 2);
-		int j = Math.min(border.right(), width / 2);
-		int k = Math.min(border.top(), height / 2);
-		int l = Math.min(border.bottom(), height / 2);
-		if (width == nineSlice.width() && height == nineSlice.height()) {
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), 0, 0, x, y, blitOffset, width, height);
-		} else if (height == nineSlice.height()) {
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), 0, 0, x, y, blitOffset, i, height);
-			this.blitTiledSprite(
-				sprite, x + i, y, blitOffset, width - j - i, height, i, 0, nineSlice.width() - j - i, nineSlice.height(), nineSlice.width(), nineSlice.height()
+		Border border = nineSlice.border();
+		int n = Math.min(border.left(), k / 2);
+		int o = Math.min(border.right(), k / 2);
+		int p = Math.min(border.top(), l / 2);
+		int q = Math.min(border.bottom(), l / 2);
+		if (k == nineSlice.width() && l == nineSlice.height()) {
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), 0, 0, i, j, k, l, m);
+		} else if (l == nineSlice.height()) {
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), 0, 0, i, j, n, l, m);
+			this.blitNineSliceInnerSegment(
+				function,
+				nineSlice,
+				textureAtlasSprite,
+				i + n,
+				j,
+				k - o - n,
+				l,
+				n,
+				0,
+				nineSlice.width() - o - n,
+				nineSlice.height(),
+				nineSlice.width(),
+				nineSlice.height(),
+				m
 			);
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), nineSlice.width() - j, 0, x + width - j, y, blitOffset, j, height);
-		} else if (width == nineSlice.width()) {
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), 0, 0, x, y, blitOffset, width, k);
-			this.blitTiledSprite(
-				sprite, x, y + k, blitOffset, width, height - l - k, 0, k, nineSlice.width(), nineSlice.height() - l - k, nineSlice.width(), nineSlice.height()
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), nineSlice.width() - o, 0, i + k - o, j, o, l, m);
+		} else if (k == nineSlice.width()) {
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), 0, 0, i, j, k, p, m);
+			this.blitNineSliceInnerSegment(
+				function,
+				nineSlice,
+				textureAtlasSprite,
+				i,
+				j + p,
+				k,
+				l - q - p,
+				0,
+				p,
+				nineSlice.width(),
+				nineSlice.height() - q - p,
+				nineSlice.width(),
+				nineSlice.height(),
+				m
 			);
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), 0, nineSlice.height() - l, x, y + height - l, blitOffset, width, l);
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), 0, nineSlice.height() - q, i, j + l - q, k, q, m);
 		} else {
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), 0, 0, x, y, blitOffset, i, k);
-			this.blitTiledSprite(sprite, x + i, y, blitOffset, width - j - i, k, i, 0, nineSlice.width() - j - i, k, nineSlice.width(), nineSlice.height());
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), nineSlice.width() - j, 0, x + width - j, y, blitOffset, j, k);
-			this.blitSprite(sprite, nineSlice.width(), nineSlice.height(), 0, nineSlice.height() - l, x, y + height - l, blitOffset, i, l);
-			this.blitTiledSprite(
-				sprite, x + i, y + height - l, blitOffset, width - j - i, l, i, nineSlice.height() - l, nineSlice.width() - j - i, l, nineSlice.width(), nineSlice.height()
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), 0, 0, i, j, n, p, m);
+			this.blitNineSliceInnerSegment(
+				function, nineSlice, textureAtlasSprite, i + n, j, k - o - n, p, n, 0, nineSlice.width() - o - n, p, nineSlice.width(), nineSlice.height(), m
+			);
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), nineSlice.width() - o, 0, i + k - o, j, o, p, m);
+			this.blitSprite(function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), 0, nineSlice.height() - q, i, j + l - q, n, q, m);
+			this.blitNineSliceInnerSegment(
+				function,
+				nineSlice,
+				textureAtlasSprite,
+				i + n,
+				j + l - q,
+				k - o - n,
+				q,
+				n,
+				nineSlice.height() - q,
+				nineSlice.width() - o - n,
+				q,
+				nineSlice.width(),
+				nineSlice.height(),
+				m
 			);
 			this.blitSprite(
-				sprite, nineSlice.width(), nineSlice.height(), nineSlice.width() - j, nineSlice.height() - l, x + width - j, y + height - l, blitOffset, j, l
+				function, textureAtlasSprite, nineSlice.width(), nineSlice.height(), nineSlice.width() - o, nineSlice.height() - q, i + k - o, j + l - q, o, q, m
 			);
-			this.blitTiledSprite(sprite, x, y + k, blitOffset, i, height - l - k, 0, k, i, nineSlice.height() - l - k, nineSlice.width(), nineSlice.height());
-			this.blitTiledSprite(
-				sprite,
-				x + i,
-				y + k,
-				blitOffset,
-				width - j - i,
-				height - l - k,
-				i,
-				k,
-				nineSlice.width() - j - i,
-				nineSlice.height() - l - k,
+			this.blitNineSliceInnerSegment(
+				function, nineSlice, textureAtlasSprite, i, j + p, n, l - q - p, 0, p, n, nineSlice.height() - q - p, nineSlice.width(), nineSlice.height(), m
+			);
+			this.blitNineSliceInnerSegment(
+				function,
+				nineSlice,
+				textureAtlasSprite,
+				i + n,
+				j + p,
+				k - o - n,
+				l - q - p,
+				n,
+				p,
+				nineSlice.width() - o - n,
+				nineSlice.height() - q - p,
 				nineSlice.width(),
-				nineSlice.height()
+				nineSlice.height(),
+				m
 			);
-			this.blitTiledSprite(
-				sprite, x + width - j, y + k, blitOffset, i, height - l - k, nineSlice.width() - j, k, j, nineSlice.height() - l - k, nineSlice.width(), nineSlice.height()
+			this.blitNineSliceInnerSegment(
+				function,
+				nineSlice,
+				textureAtlasSprite,
+				i + k - o,
+				j + p,
+				n,
+				l - q - p,
+				nineSlice.width() - o,
+				p,
+				o,
+				nineSlice.height() - q - p,
+				nineSlice.width(),
+				nineSlice.height(),
+				m
 			);
+		}
+	}
+
+	private void blitNineSliceInnerSegment(
+		Function<ResourceLocation, RenderType> function,
+		GuiSpriteScaling.NineSlice nineSlice,
+		TextureAtlasSprite textureAtlasSprite,
+		int i,
+		int j,
+		int k,
+		int l,
+		int m,
+		int n,
+		int o,
+		int p,
+		int q,
+		int r,
+		int s
+	) {
+		if (k > 0 && l > 0) {
+			if (nineSlice.stretchInner()) {
+				this.innerBlit(
+					function,
+					textureAtlasSprite.atlasLocation(),
+					i,
+					i + k,
+					j,
+					j + l,
+					textureAtlasSprite.getU((float)m / q),
+					textureAtlasSprite.getU((float)(m + o) / q),
+					textureAtlasSprite.getV((float)n / r),
+					textureAtlasSprite.getV((float)(n + p) / r),
+					s
+				);
+			} else {
+				this.blitTiledSprite(function, textureAtlasSprite, i, j, k, l, m, n, o, p, q, r, s);
+			}
 		}
 	}
 
 	private void blitTiledSprite(
-		TextureAtlasSprite sprite,
-		int x,
-		int y,
-		int blitOffset,
-		int width,
-		int height,
-		int uPosition,
-		int vPosition,
-		int spriteWidth,
-		int spriteHeight,
-		int nineSliceWidth,
-		int nineSliceHeight
+		Function<ResourceLocation, RenderType> function,
+		TextureAtlasSprite textureAtlasSprite,
+		int i,
+		int j,
+		int k,
+		int l,
+		int m,
+		int n,
+		int o,
+		int p,
+		int q,
+		int r,
+		int s
 	) {
-		if (width > 0 && height > 0) {
-			if (spriteWidth > 0 && spriteHeight > 0) {
-				for (int i = 0; i < width; i += spriteWidth) {
-					int j = Math.min(spriteWidth, width - i);
+		if (k > 0 && l > 0) {
+			if (o > 0 && p > 0) {
+				for (int t = 0; t < k; t += o) {
+					int u = Math.min(o, k - t);
 
-					for (int k = 0; k < height; k += spriteHeight) {
-						int l = Math.min(spriteHeight, height - k);
-						this.blitSprite(sprite, nineSliceWidth, nineSliceHeight, uPosition, vPosition, x + i, y + k, blitOffset, j, l);
+					for (int v = 0; v < l; v += p) {
+						int w = Math.min(p, l - v);
+						this.blitSprite(function, textureAtlasSprite, q, r, m, n, i + t, j + v, u, w, s);
 					}
 				}
 			} else {
-				throw new IllegalArgumentException("Tiled sprite texture size must be positive, got " + spriteWidth + "x" + spriteHeight);
+				throw new IllegalArgumentException("Tiled sprite texture size must be positive, got " + o + "x" + p);
 			}
 		}
+	}
+
+	public void blit(
+		Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, float f, float g, int k, int l, int m, int n, int o
+	) {
+		this.blit(function, resourceLocation, i, j, f, g, k, l, k, l, m, n, o);
+	}
+
+	public void blit(
+		Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, float f, float g, int k, int l, int m, int n
+	) {
+		this.blit(function, resourceLocation, i, j, f, g, k, l, k, l, m, n);
+	}
+
+	public void blit(
+		Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, float f, float g, int k, int l, int m, int n, int o, int p
+	) {
+		this.blit(function, resourceLocation, i, j, f, g, k, l, m, n, o, p, -1);
+	}
+
+	public void blit(
+		Function<ResourceLocation, RenderType> function,
+		ResourceLocation resourceLocation,
+		int i,
+		int j,
+		float f,
+		float g,
+		int k,
+		int l,
+		int m,
+		int n,
+		int o,
+		int p,
+		int q
+	) {
+		this.innerBlit(function, resourceLocation, i, i + k, j, j + l, (f + 0.0F) / o, (f + m) / o, (g + 0.0F) / p, (g + n) / p, q);
+	}
+
+	private void innerBlit(
+		Function<ResourceLocation, RenderType> function, ResourceLocation resourceLocation, int i, int j, int k, int l, float f, float g, float h, float m, int n
+	) {
+		RenderType renderType = (RenderType)function.apply(resourceLocation);
+		Matrix4f matrix4f = this.pose.last().pose();
+		VertexConsumer vertexConsumer = this.bufferSource.getBuffer(renderType);
+		vertexConsumer.addVertex(matrix4f, (float)i, (float)k, 0.0F).setUv(f, h).setColor(n);
+		vertexConsumer.addVertex(matrix4f, (float)i, (float)l, 0.0F).setUv(f, m).setColor(n);
+		vertexConsumer.addVertex(matrix4f, (float)j, (float)l, 0.0F).setUv(g, m).setColor(n);
+		vertexConsumer.addVertex(matrix4f, (float)j, (float)k, 0.0F).setUv(g, h).setColor(n);
 	}
 
 	/**
@@ -1082,12 +942,22 @@ public class GuiGraphics {
 				this.pose.scale(16.0F, -16.0F, 16.0F);
 				boolean bl = !bakedModel.usesBlockLight();
 				if (bl) {
+					this.flush();
 					Lighting.setupForFlatItems();
 				}
 
-				this.minecraft
-					.getItemRenderer()
-					.render(stack, ItemDisplayContext.GUI, false, this.pose, this.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY, bakedModel);
+				if (stack.is(ItemTags.BUNDLES)) {
+					this.minecraft
+						.getItemRenderer()
+						.renderBundleItem(
+							stack, ItemDisplayContext.GUI, false, this.pose, this.bufferSource, 15728880, OverlayTexture.NO_OVERLAY, bakedModel, level, entity, seed
+						);
+				} else {
+					this.minecraft
+						.getItemRenderer()
+						.render(stack, ItemDisplayContext.GUI, false, this.pose, this.bufferSource, 15728880, OverlayTexture.NO_OVERLAY, bakedModel);
+				}
+
 				this.flush();
 				if (bl) {
 					Lighting.setupFor3DItems();
@@ -1129,31 +999,9 @@ public class GuiGraphics {
 	public void renderItemDecorations(Font font, ItemStack stack, int x, int y, @Nullable String text) {
 		if (!stack.isEmpty()) {
 			this.pose.pushPose();
-			if (stack.getCount() != 1 || text != null) {
-				String string = text == null ? String.valueOf(stack.getCount()) : text;
-				this.pose.translate(0.0F, 0.0F, 200.0F);
-				this.drawString(font, string, x + 19 - 2 - font.width(string), y + 6 + 3, 16777215, true);
-			}
-
-			if (stack.isBarVisible()) {
-				int i = stack.getBarWidth();
-				int j = stack.getBarColor();
-				int k = x + 2;
-				int l = y + 13;
-				this.fill(RenderType.guiOverlay(), k, l, k + 13, l + 2, -16777216);
-				this.fill(RenderType.guiOverlay(), k, l, k + i, l + 1, j | 0xFF000000);
-			}
-
-			LocalPlayer localPlayer = this.minecraft.player;
-			float f = localPlayer == null
-				? 0.0F
-				: localPlayer.getCooldowns().getCooldownPercent(stack.getItem(), this.minecraft.getTimer().getGameTimeDeltaPartialTick(true));
-			if (f > 0.0F) {
-				int k = y + Mth.floor(16.0F * (1.0F - f));
-				int l = k + Mth.ceil(16.0F * f);
-				this.fill(RenderType.guiOverlay(), x, k, x + 16, l, Integer.MAX_VALUE);
-			}
-
+			this.renderItemBar(stack, x, y);
+			this.renderItemCount(font, stack, x, y, text);
+			this.renderItemCooldown(stack, x, y);
 			this.pose.popPose();
 		}
 	}
@@ -1167,7 +1015,7 @@ public class GuiGraphics {
 	 * @param mouseY the y-coordinate of the mouse position.
 	 */
 	public void renderTooltip(Font font, ItemStack stack, int mouseX, int mouseY) {
-		this.renderTooltip(font, Screen.getTooltipFromItem(this.minecraft, stack), stack.getTooltipImage(), mouseX, mouseY);
+		this.renderTooltip(font, Screen.getTooltipFromItem(this.minecraft, stack), stack.getTooltipImage(), mouseX, mouseY, stack.get(DataComponents.TOOLTIP_STYLE));
 	}
 
 	/**
@@ -1180,12 +1028,16 @@ public class GuiGraphics {
 	 * @param mouseY the y-coordinate of the mouse position.
 	 */
 	public void renderTooltip(Font font, List<Component> tooltipLines, Optional<TooltipComponent> visualTooltipComponent, int mouseX, int mouseY) {
-		List<ClientTooltipComponent> list = (List<ClientTooltipComponent>)tooltipLines.stream()
+		this.renderTooltip(font, tooltipLines, visualTooltipComponent, mouseX, mouseY, null);
+	}
+
+	public void renderTooltip(Font font, List<Component> list, Optional<TooltipComponent> optional, int i, int j, @Nullable ResourceLocation resourceLocation) {
+		List<ClientTooltipComponent> list2 = (List<ClientTooltipComponent>)list.stream()
 			.map(Component::getVisualOrderText)
 			.map(ClientTooltipComponent::create)
 			.collect(Util.toMutableList());
-		visualTooltipComponent.ifPresent(tooltipComponent -> list.add(list.isEmpty() ? 0 : 1, ClientTooltipComponent.create(tooltipComponent)));
-		this.renderTooltipInternal(font, list, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE);
+		optional.ifPresent(tooltipComponent -> list2.add(list2.isEmpty() ? 0 : 1, ClientTooltipComponent.create(tooltipComponent)));
+		this.renderTooltipInternal(font, list2, i, j, DefaultTooltipPositioner.INSTANCE, resourceLocation);
 	}
 
 	/**
@@ -1197,7 +1049,11 @@ public class GuiGraphics {
 	 * @param mouseY the y-coordinate of the mouse position.
 	 */
 	public void renderTooltip(Font font, Component text, int mouseX, int mouseY) {
-		this.renderTooltip(font, List.of(text.getVisualOrderText()), mouseX, mouseY);
+		this.renderTooltip(font, text, mouseX, mouseY, null);
+	}
+
+	public void renderTooltip(Font font, Component component, int i, int j, @Nullable ResourceLocation resourceLocation) {
+		this.renderTooltip(font, List.of(component.getVisualOrderText()), i, j, resourceLocation);
 	}
 
 	/**
@@ -1209,7 +1065,18 @@ public class GuiGraphics {
 	 * @param mouseY the y-coordinate of the mouse position.
 	 */
 	public void renderComponentTooltip(Font font, List<Component> tooltipLines, int mouseX, int mouseY) {
-		this.renderTooltip(font, Lists.transform(tooltipLines, Component::getVisualOrderText), mouseX, mouseY);
+		this.renderComponentTooltip(font, tooltipLines, mouseX, mouseY, null);
+	}
+
+	public void renderComponentTooltip(Font font, List<Component> list, int i, int j, @Nullable ResourceLocation resourceLocation) {
+		this.renderTooltipInternal(
+			font,
+			list.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).toList(),
+			i,
+			j,
+			DefaultTooltipPositioner.INSTANCE,
+			resourceLocation
+		);
 	}
 
 	/**
@@ -1221,12 +1088,17 @@ public class GuiGraphics {
 	 * @param mouseY the y-coordinate of the mouse position.
 	 */
 	public void renderTooltip(Font font, List<? extends FormattedCharSequence> tooltipLines, int mouseX, int mouseY) {
+		this.renderTooltip(font, tooltipLines, mouseX, mouseY, null);
+	}
+
+	public void renderTooltip(Font font, List<? extends FormattedCharSequence> list, int i, int j, @Nullable ResourceLocation resourceLocation) {
 		this.renderTooltipInternal(
 			font,
-			(List<ClientTooltipComponent>)tooltipLines.stream().map(ClientTooltipComponent::create).collect(Collectors.toList()),
-			mouseX,
-			mouseY,
-			DefaultTooltipPositioner.INSTANCE
+			(List<ClientTooltipComponent>)list.stream().map(ClientTooltipComponent::create).collect(Collectors.toList()),
+			i,
+			j,
+			DefaultTooltipPositioner.INSTANCE,
+			resourceLocation
 		);
 	}
 
@@ -1245,59 +1117,84 @@ public class GuiGraphics {
 			(List<ClientTooltipComponent>)tooltipLines.stream().map(ClientTooltipComponent::create).collect(Collectors.toList()),
 			mouseX,
 			mouseY,
-			tooltipPositioner
+			tooltipPositioner,
+			null
 		);
 	}
 
-	/**
-	 * Renders an internal tooltip with customizable tooltip components at the specified mouse coordinates using a tooltip positioner.
-	 * 
-	 * @param font the font used for rendering text.
-	 * @param components the tooltip components to render.
-	 * @param mouseX the x-coordinate of the mouse position.
-	 * @param mouseY the y-coordinate of the mouse position.
-	 * @param tooltipPositioner the positioner to determine the tooltip's position.
-	 */
-	private void renderTooltipInternal(Font font, List<ClientTooltipComponent> components, int mouseX, int mouseY, ClientTooltipPositioner tooltipPositioner) {
-		if (!components.isEmpty()) {
-			int i = 0;
-			int j = components.size() == 1 ? -2 : 0;
+	private void renderTooltipInternal(
+		Font font, List<ClientTooltipComponent> list, int i, int j, ClientTooltipPositioner clientTooltipPositioner, @Nullable ResourceLocation resourceLocation
+	) {
+		if (!list.isEmpty()) {
+			int k = 0;
+			int l = list.size() == 1 ? -2 : 0;
 
-			for (ClientTooltipComponent clientTooltipComponent : components) {
-				int k = clientTooltipComponent.getWidth(font);
-				if (k > i) {
-					i = k;
+			for (ClientTooltipComponent clientTooltipComponent : list) {
+				int m = clientTooltipComponent.getWidth(font);
+				if (m > k) {
+					k = m;
 				}
 
-				j += clientTooltipComponent.getHeight();
+				l += clientTooltipComponent.getHeight(font);
 			}
 
-			int l = i;
-			int m = j;
-			Vector2ic vector2ic = tooltipPositioner.positionTooltip(this.guiWidth(), this.guiHeight(), mouseX, mouseY, l, m);
-			int n = vector2ic.x();
-			int o = vector2ic.y();
+			int n = k;
+			int o = l;
+			Vector2ic vector2ic = clientTooltipPositioner.positionTooltip(this.guiWidth(), this.guiHeight(), i, j, k, l);
+			int p = vector2ic.x();
+			int q = vector2ic.y();
 			this.pose.pushPose();
-			int p = 400;
-			this.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(this, n, o, l, m, 400));
+			int r = 400;
+			TooltipRenderUtil.renderTooltipBackground(this, p, q, k, l, 400, resourceLocation);
 			this.pose.translate(0.0F, 0.0F, 400.0F);
-			int q = o;
+			int s = q;
 
-			for (int r = 0; r < components.size(); r++) {
-				ClientTooltipComponent clientTooltipComponent2 = (ClientTooltipComponent)components.get(r);
-				clientTooltipComponent2.renderText(font, n, q, this.pose.last().pose(), this.bufferSource);
-				q += clientTooltipComponent2.getHeight() + (r == 0 ? 2 : 0);
+			for (int t = 0; t < list.size(); t++) {
+				ClientTooltipComponent clientTooltipComponent2 = (ClientTooltipComponent)list.get(t);
+				clientTooltipComponent2.renderText(font, p, s, this.pose.last().pose(), this.bufferSource);
+				s += clientTooltipComponent2.getHeight(font) + (t == 0 ? 2 : 0);
 			}
 
-			q = o;
+			s = q;
 
-			for (int r = 0; r < components.size(); r++) {
-				ClientTooltipComponent clientTooltipComponent2 = (ClientTooltipComponent)components.get(r);
-				clientTooltipComponent2.renderImage(font, n, q, this);
-				q += clientTooltipComponent2.getHeight() + (r == 0 ? 2 : 0);
+			for (int t = 0; t < list.size(); t++) {
+				ClientTooltipComponent clientTooltipComponent2 = (ClientTooltipComponent)list.get(t);
+				clientTooltipComponent2.renderImage(font, p, s, n, o, this);
+				s += clientTooltipComponent2.getHeight(font) + (t == 0 ? 2 : 0);
 			}
 
 			this.pose.popPose();
+		}
+	}
+
+	private void renderItemBar(ItemStack itemStack, int i, int j) {
+		if (itemStack.isBarVisible()) {
+			int k = i + 2;
+			int l = j + 13;
+			this.fill(RenderType.gui(), k, l, k + 13, l + 2, 200, -16777216);
+			this.fill(RenderType.gui(), k, l, k + itemStack.getBarWidth(), l + 1, 200, ARGB.opaque(itemStack.getBarColor()));
+		}
+	}
+
+	private void renderItemCount(Font font, ItemStack itemStack, int i, int j, @Nullable String string) {
+		if (itemStack.getCount() != 1 || string != null) {
+			String string2 = string == null ? String.valueOf(itemStack.getCount()) : string;
+			this.pose.pushPose();
+			this.pose.translate(0.0F, 0.0F, 200.0F);
+			this.drawString(font, string2, i + 19 - 2 - font.width(string2), j + 6 + 3, -1, true);
+			this.pose.popPose();
+		}
+	}
+
+	private void renderItemCooldown(ItemStack itemStack, int i, int j) {
+		LocalPlayer localPlayer = this.minecraft.player;
+		float f = localPlayer == null
+			? 0.0F
+			: localPlayer.getCooldowns().getCooldownPercent(itemStack, this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		if (f > 0.0F) {
+			int k = j + Mth.floor(16.0F * (1.0F - f));
+			int l = k + Mth.ceil(16.0F * f);
+			this.fill(RenderType.gui(), i, k, i + 16, l, 200, Integer.MAX_VALUE);
 		}
 	}
 
@@ -1329,6 +1226,11 @@ public class GuiGraphics {
 				}
 			}
 		}
+	}
+
+	public void drawSpecial(Consumer<MultiBufferSource> consumer) {
+		consumer.accept(this.bufferSource);
+		this.bufferSource.endBatch();
 	}
 
 	/**

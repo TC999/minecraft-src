@@ -5,11 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Clearable;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import org.jetbrains.annotations.Nullable;
 
 public class CampfireBlockEntity extends BlockEntity implements Clearable {
@@ -35,38 +37,42 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
 	private final NonNullList<ItemStack> items = NonNullList.withSize(4, ItemStack.EMPTY);
 	private final int[] cookingProgress = new int[4];
 	private final int[] cookingTime = new int[4];
-	private final RecipeManager.CachedCheck<SingleRecipeInput, CampfireCookingRecipe> quickCheck = RecipeManager.createCheck(RecipeType.CAMPFIRE_COOKING);
 
 	public CampfireBlockEntity(BlockPos pos, BlockState blockState) {
 		super(BlockEntityType.CAMPFIRE, pos, blockState);
 	}
 
-	public static void cookTick(Level level, BlockPos pos, BlockState state, CampfireBlockEntity blockEntity) {
+	public static void cookTick(
+		ServerLevel serverLevel,
+		BlockPos blockPos,
+		BlockState blockState,
+		CampfireBlockEntity campfireBlockEntity,
+		RecipeManager.CachedCheck<SingleRecipeInput, CampfireCookingRecipe> cachedCheck
+	) {
 		boolean bl = false;
 
-		for (int i = 0; i < blockEntity.items.size(); i++) {
-			ItemStack itemStack = blockEntity.items.get(i);
+		for (int i = 0; i < campfireBlockEntity.items.size(); i++) {
+			ItemStack itemStack = campfireBlockEntity.items.get(i);
 			if (!itemStack.isEmpty()) {
 				bl = true;
-				blockEntity.cookingProgress[i]++;
-				if (blockEntity.cookingProgress[i] >= blockEntity.cookingTime[i]) {
+				campfireBlockEntity.cookingProgress[i]++;
+				if (campfireBlockEntity.cookingProgress[i] >= campfireBlockEntity.cookingTime[i]) {
 					SingleRecipeInput singleRecipeInput = new SingleRecipeInput(itemStack);
-					ItemStack itemStack2 = (ItemStack)blockEntity.quickCheck
-						.getRecipeFor(singleRecipeInput, level)
-						.map(recipeHolder -> ((CampfireCookingRecipe)recipeHolder.value()).assemble(singleRecipeInput, level.registryAccess()))
+					ItemStack itemStack2 = (ItemStack)cachedCheck.getRecipeFor(singleRecipeInput, serverLevel)
+						.map(recipeHolder -> ((CampfireCookingRecipe)recipeHolder.value()).assemble(singleRecipeInput, serverLevel.registryAccess()))
 						.orElse(itemStack);
-					if (itemStack2.isItemEnabled(level.enabledFeatures())) {
-						Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack2);
-						blockEntity.items.set(i, ItemStack.EMPTY);
-						level.sendBlockUpdated(pos, state, state, 3);
-						level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(state));
+					if (itemStack2.isItemEnabled(serverLevel.enabledFeatures())) {
+						Containers.dropItemStack(serverLevel, blockPos.getX(), blockPos.getY(), blockPos.getZ(), itemStack2);
+						campfireBlockEntity.items.set(i, ItemStack.EMPTY);
+						serverLevel.sendBlockUpdated(blockPos, blockState, blockState, 3);
+						serverLevel.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(blockState));
 					}
 				}
 			}
 		}
 
 		if (bl) {
-			setChanged(level, pos, state);
+			setChanged(serverLevel, blockPos, blockState);
 		}
 	}
 
@@ -152,18 +158,20 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
 		return compoundTag;
 	}
 
-	public Optional<RecipeHolder<CampfireCookingRecipe>> getCookableRecipe(ItemStack stack) {
-		return this.items.stream().noneMatch(ItemStack::isEmpty) ? Optional.empty() : this.quickCheck.getRecipeFor(new SingleRecipeInput(stack), this.level);
-	}
-
-	public boolean placeFood(@Nullable LivingEntity entity, ItemStack food, int cookTime) {
+	public boolean placeFood(ServerLevel serverLevel, @Nullable LivingEntity livingEntity, ItemStack itemStack) {
 		for (int i = 0; i < this.items.size(); i++) {
-			ItemStack itemStack = this.items.get(i);
-			if (itemStack.isEmpty()) {
-				this.cookingTime[i] = cookTime;
+			ItemStack itemStack2 = this.items.get(i);
+			if (itemStack2.isEmpty()) {
+				Optional<RecipeHolder<CampfireCookingRecipe>> optional = serverLevel.recipeAccess()
+					.getRecipeFor(RecipeType.CAMPFIRE_COOKING, new SingleRecipeInput(itemStack), serverLevel);
+				if (optional.isEmpty()) {
+					return false;
+				}
+
+				this.cookingTime[i] = ((CampfireCookingRecipe)((RecipeHolder)optional.get()).value()).cookingTime();
 				this.cookingProgress[i] = 0;
-				this.items.set(i, food.consumeAndReturn(1, entity));
-				this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(), GameEvent.Context.of(entity, this.getBlockState()));
+				this.items.set(i, itemStack.consumeAndReturn(1, livingEntity));
+				serverLevel.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(), Context.of(livingEntity, this.getBlockState()));
 				this.markUpdated();
 				return true;
 			}
@@ -195,7 +203,7 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
 	}
 
 	@Override
-	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+	protected void collectImplicitComponents(Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(this.getItems()));
 	}

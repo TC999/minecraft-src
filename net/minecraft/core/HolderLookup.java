@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.core.HolderLookup.Provider.1;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -26,10 +27,15 @@ public interface HolderLookup<T> extends HolderGetter<T> {
 		return this.listTags().map(HolderSet.Named::key);
 	}
 
-	public interface Provider {
-		Stream<ResourceKey<? extends Registry<?>>> listRegistries();
+	public interface Provider extends HolderGetter.Provider {
+		Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys();
 
-		<T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey);
+		default Stream<HolderLookup.RegistryLookup<?>> listRegistries() {
+			return this.listRegistryKeys().map(this::lookupOrThrow);
+		}
+
+		@Override
+		<T> Optional<? extends HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey);
 
 		default <T> HolderLookup.RegistryLookup<T> lookupOrThrow(ResourceKey<? extends Registry<? extends T>> registryKey) {
 			return (HolderLookup.RegistryLookup<T>)this.lookup(registryKey)
@@ -40,30 +46,15 @@ public interface HolderLookup<T> extends HolderGetter<T> {
 			return RegistryOps.create(ops, this);
 		}
 
-		default HolderGetter.Provider asGetterLookup() {
-			return new HolderGetter.Provider() {
-				@Override
-				public <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
-					return Provider.this.lookup(registryKey).map(registryLookup -> registryLookup);
-				}
-			};
-		}
-
 		static HolderLookup.Provider create(Stream<HolderLookup.RegistryLookup<?>> lookupStream) {
-			final Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>> map = (Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>>)lookupStream.collect(
+			Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>> map = (Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>>)lookupStream.collect(
 				Collectors.toUnmodifiableMap(HolderLookup.RegistryLookup::key, registryLookup -> registryLookup)
 			);
-			return new HolderLookup.Provider() {
-				@Override
-				public Stream<ResourceKey<? extends Registry<?>>> listRegistries() {
-					return map.keySet().stream();
-				}
+			return new 1(map);
+		}
 
-				@Override
-				public <T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
-					return Optional.ofNullable((HolderLookup.RegistryLookup)map.get(registryKey));
-				}
-			};
+		default Lifecycle allRegistriesLifecycle() {
+			return (Lifecycle)this.listRegistries().map(HolderLookup.RegistryLookup::registryLifecycle).reduce(Lifecycle.stable(), Lifecycle::add);
 		}
 	}
 
@@ -77,56 +68,7 @@ public interface HolderLookup<T> extends HolderGetter<T> {
 		}
 
 		default HolderLookup.RegistryLookup<T> filterElements(Predicate<T> predicate) {
-			return new HolderLookup.RegistryLookup.Delegate<T>() {
-				@Override
-				public HolderLookup.RegistryLookup<T> parent() {
-					return RegistryLookup.this;
-				}
-
-				@Override
-				public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey) {
-					return this.parent().get(resourceKey).filter(reference -> predicate.test(reference.value()));
-				}
-
-				@Override
-				public Stream<Holder.Reference<T>> listElements() {
-					return this.parent().listElements().filter(reference -> predicate.test(reference.value()));
-				}
-			};
-		}
-
-		public interface Delegate<T> extends HolderLookup.RegistryLookup<T> {
-			HolderLookup.RegistryLookup<T> parent();
-
-			@Override
-			default ResourceKey<? extends Registry<? extends T>> key() {
-				return this.parent().key();
-			}
-
-			@Override
-			default Lifecycle registryLifecycle() {
-				return this.parent().registryLifecycle();
-			}
-
-			@Override
-			default Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey) {
-				return this.parent().get(resourceKey);
-			}
-
-			@Override
-			default Stream<Holder.Reference<T>> listElements() {
-				return this.parent().listElements();
-			}
-
-			@Override
-			default Optional<HolderSet.Named<T>> get(TagKey<T> tagKey) {
-				return this.parent().get(tagKey);
-			}
-
-			@Override
-			default Stream<HolderSet.Named<T>> listTags() {
-				return this.parent().listTags();
-			}
+			return new net.minecraft.core.HolderLookup.RegistryLookup.1(this, predicate);
 		}
 	}
 }

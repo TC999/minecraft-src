@@ -8,7 +8,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
 
 public class TheEndBiomeSource extends BiomeSource {
 	public static final MapCodec<TheEndBiomeSource> CODEC = RecordCodecBuilder.mapCodec(
@@ -67,7 +67,7 @@ public class TheEndBiomeSource extends BiomeSource {
 		} else {
 			int q = (SectionPos.blockToSectionCoord(l) * 2 + 1) * 8;
 			int r = (SectionPos.blockToSectionCoord(n) * 2 + 1) * 8;
-			double d = sampler.erosion().compute(new DensityFunction.SinglePointContext(q, m, r));
+			double d = sampler.erosion().compute(new SinglePointContext(q, m, r));
 			if (d > 0.25) {
 				return this.highlands;
 			} else if (d >= -0.0625) {

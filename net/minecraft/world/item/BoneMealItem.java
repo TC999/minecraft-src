@@ -43,7 +43,7 @@ public class BoneMealItem extends Item {
 				level.levelEvent(1505, blockPos, 15);
 			}
 
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			BlockState blockState = level.getBlockState(blockPos);
 			boolean bl = blockState.isFaceSturdy(level, blockPos, context.getClickedFace());
@@ -53,7 +53,7 @@ public class BoneMealItem extends Item {
 					level.levelEvent(1505, blockPos2, 15);
 				}
 
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return InteractionResult.SUCCESS;
 			} else {
 				return InteractionResult.PASS;
 			}
@@ -84,7 +84,7 @@ public class BoneMealItem extends Item {
 			} else {
 				RandomSource randomSource = level.getRandom();
 
-				label78:
+				label80:
 				for (int i = 0; i < 128; i++) {
 					BlockPos blockPos = pos;
 					BlockState blockState = Blocks.SEAGRASS.defaultBlockState();
@@ -92,7 +92,7 @@ public class BoneMealItem extends Item {
 					for (int j = 0; j < i / 16; j++) {
 						blockPos = blockPos.offset(randomSource.nextInt(3) - 1, (randomSource.nextInt(3) - 1) * randomSource.nextInt(3) / 2, randomSource.nextInt(3) - 1);
 						if (level.getBlockState(blockPos).isCollisionShapeFullBlock(level, blockPos)) {
-							continue label78;
+							continue label80;
 						}
 					}
 
@@ -124,7 +124,9 @@ public class BoneMealItem extends Item {
 						BlockState blockState2 = level.getBlockState(blockPos);
 						if (blockState2.is(Blocks.WATER) && level.getFluidState(blockPos).getAmount() == 8) {
 							level.setBlock(blockPos, blockState, 3);
-						} else if (blockState2.is(Blocks.SEAGRASS) && randomSource.nextInt(10) == 0) {
+						} else if (blockState2.is(Blocks.SEAGRASS)
+							&& ((BonemealableBlock)Blocks.SEAGRASS).isValidBonemealTarget(level, blockPos, blockState2)
+							&& randomSource.nextInt(10) == 0) {
 							((BonemealableBlock)Blocks.SEAGRASS).performBonemeal((ServerLevel)level, randomSource, blockPos, blockState2);
 						}
 					}

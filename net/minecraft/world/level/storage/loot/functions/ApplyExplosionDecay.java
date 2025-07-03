@@ -28,7 +28,7 @@ public class ApplyExplosionDecay extends LootItemConditionalFunction {
 
 	@Override
 	public ItemStack run(ItemStack stack, LootContext context) {
-		Float float_ = context.getParamOrNull(LootContextParams.EXPLOSION_RADIUS);
+		Float float_ = context.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS);
 		if (float_ != null) {
 			RandomSource randomSource = context.getRandom();
 			float f = 1.0F / float_;

@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class UploadTokenCache {
@@ -17,7 +18,7 @@ public class UploadTokenCache {
 		TOKEN_CACHE.remove(worldId);
 	}
 
-	public static void put(long worldId, String token) {
+	public static void put(long worldId, @Nullable String token) {
 		TOKEN_CACHE.put(worldId, token);
 	}
 }

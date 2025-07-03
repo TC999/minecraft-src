@@ -7,7 +7,7 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 public class GoalSelector {
@@ -27,12 +27,7 @@ public class GoalSelector {
 	 */
 	private final Map<Goal.Flag, WrappedGoal> lockedFlags = new EnumMap(Goal.Flag.class);
 	private final Set<WrappedGoal> availableGoals = new ObjectLinkedOpenHashSet<>();
-	private final Supplier<ProfilerFiller> profiler;
 	private final EnumSet<Goal.Flag> disabledFlags = EnumSet.noneOf(Goal.Flag.class);
-
-	public GoalSelector(Supplier<ProfilerFiller> profiler) {
-		this.profiler = profiler;
-	}
 
 	/**
 	 * Add a goal to the GoalSelector with a certain priority. Lower numbers are higher priority.
@@ -84,7 +79,7 @@ public class GoalSelector {
 	 * Attempts to start each goal based on if it can be used, or stop it if it can't.
 	 */
 	public void tick() {
-		ProfilerFiller profilerFiller = (ProfilerFiller)this.profiler.get();
+		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("goalCleanup");
 
 		for (WrappedGoal wrappedGoal : this.availableGoals) {
@@ -117,7 +112,7 @@ public class GoalSelector {
 	}
 
 	public void tickRunningGoals(boolean tickAllRunning) {
-		ProfilerFiller profilerFiller = (ProfilerFiller)this.profiler.get();
+		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("goalTick");
 
 		for (WrappedGoal wrappedGoal : this.availableGoals) {

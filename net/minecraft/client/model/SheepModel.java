@@ -1,5 +1,6 @@
 package net.minecraft.client.model;
 
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -8,15 +9,16 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
 
 @Environment(EnvType.CLIENT)
-public class SheepModel<T extends Sheep> extends QuadrupedModel<T> {
-	private float headXRot;
+public class SheepModel extends QuadrupedModel<SheepRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(false, 8.0F, 4.0F, 2.0F, 2.0F, 24.0F, Set.of("head"));
 
 	public SheepModel(ModelPart root) {
-		super(root, false, 8.0F, 4.0F, 2.0F, 2.0F, 24);
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -33,17 +35,9 @@ public class SheepModel<T extends Sheep> extends QuadrupedModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
-		this.head.y = 6.0F + entity.getHeadEatPositionScale(partialTick) * 9.0F;
-		this.headXRot = entity.getHeadEatAngleScale(partialTick);
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-		this.head.xRot = this.headXRot;
+	public void setupAnim(SheepRenderState sheepRenderState) {
+		super.setupAnim(sheepRenderState);
+		this.head.y = this.head.y + sheepRenderState.headEatPositionScale * 9.0F * sheepRenderState.ageScale;
+		this.head.xRot = sheepRenderState.headEatAngleScale;
 	}
 }

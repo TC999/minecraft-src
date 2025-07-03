@@ -2,7 +2,6 @@ package net.minecraft.client.gui.screens;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,14 +22,14 @@ import net.minecraft.server.packs.VanillaPackResources;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.ReloadInstance;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class LoadingOverlay extends Overlay {
-	static final ResourceLocation MOJANG_STUDIOS_LOGO_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/title/mojangstudios.png");
-	private static final int LOGO_BACKGROUND_COLOR = FastColor.ARGB32.color(255, 239, 50, 61);
-	private static final int LOGO_BACKGROUND_COLOR_DARK = FastColor.ARGB32.color(255, 0, 0, 0);
+	public static final ResourceLocation MOJANG_STUDIOS_LOGO_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/title/mojangstudios.png");
+	private static final int LOGO_BACKGROUND_COLOR = ARGB.color(255, 239, 50, 61);
+	private static final int LOGO_BACKGROUND_COLOR_DARK = ARGB.color(255, 0, 0, 0);
 	private static final IntSupplier BRAND_BACKGROUND = () -> Minecraft.getInstance().options.darkMojangStudiosBackground().get()
 		? LOGO_BACKGROUND_COLOR_DARK
 		: LOGO_BACKGROUND_COLOR;
@@ -99,7 +98,7 @@ public class LoadingOverlay extends Overlay {
 			float n = (k >> 8 & 0xFF) / 255.0F;
 			float o = (k & 0xFF) / 255.0F;
 			GlStateManager._clearColor(m, n, o, 1.0F);
-			GlStateManager._clear(16384, Minecraft.ON_OSX);
+			GlStateManager._clear(16384);
 			h = 1.0F;
 		}
 
@@ -109,23 +108,14 @@ public class LoadingOverlay extends Overlay {
 		int q = (int)(d * 0.5);
 		double e = d * 4.0;
 		int r = (int)(e * 0.5);
-		RenderSystem.disableDepthTest();
-		RenderSystem.depthMask(false);
-		RenderSystem.enableBlend();
-		RenderSystem.blendFunc(770, 1);
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, h);
-		guiGraphics.blit(MOJANG_STUDIOS_LOGO_LOCATION, k - r, p - q, r, (int)d, -0.0625F, 0.0F, 120, 60, 120, 120);
-		guiGraphics.blit(MOJANG_STUDIOS_LOGO_LOCATION, k, p - q, r, (int)d, 0.0625F, 60.0F, 120, 60, 120, 120);
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.disableBlend();
-		RenderSystem.depthMask(true);
-		RenderSystem.enableDepthTest();
-		int s = (int)(guiGraphics.guiHeight() * 0.8325);
-		float t = this.reload.getActualProgress();
-		this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + t * 0.050000012F, 0.0F, 1.0F);
+		int s = ARGB.white(h);
+		guiGraphics.blit(resourceLocation -> RenderType.mojangLogo(), MOJANG_STUDIOS_LOGO_LOCATION, k - r, p - q, -0.0625F, 0.0F, r, (int)d, 120, 60, 120, 120, s);
+		guiGraphics.blit(resourceLocation -> RenderType.mojangLogo(), MOJANG_STUDIOS_LOGO_LOCATION, k, p - q, 0.0625F, 60.0F, r, (int)d, 120, 60, 120, 120, s);
+		int t = (int)(guiGraphics.guiHeight() * 0.8325);
+		float u = this.reload.getActualProgress();
+		this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + u * 0.050000012F, 0.0F, 1.0F);
 		if (f < 1.0F) {
-			this.drawProgressBar(guiGraphics, i / 2 - r, s - 5, i / 2 + r, s + 5, 1.0F - Mth.clamp(f, 0.0F, 1.0F));
+			this.drawProgressBar(guiGraphics, i / 2 - r, t - 5, i / 2 + r, t + 5, 1.0F - Mth.clamp(f, 0.0F, 1.0F));
 		}
 
 		if (f >= 2.0F) {
@@ -136,8 +126,8 @@ public class LoadingOverlay extends Overlay {
 			try {
 				this.reload.checkExceptions();
 				this.onFinish.accept(Optional.empty());
-			} catch (Throwable var23) {
-				this.onFinish.accept(Optional.of(var23));
+			} catch (Throwable var24) {
+				this.onFinish.accept(Optional.of(var24));
 			}
 
 			this.fadeOutStart = Util.getMillis();
@@ -150,7 +140,7 @@ public class LoadingOverlay extends Overlay {
 	private void drawProgressBar(GuiGraphics guiGraphics, int minX, int minY, int maxX, int maxY, float partialTick) {
 		int i = Mth.ceil((maxX - minX - 2) * this.currentProgress);
 		int j = Math.round(partialTick * 255.0F);
-		int k = FastColor.ARGB32.color(j, 255, 255, 255);
+		int k = ARGB.color(j, 255, 255, 255);
 		guiGraphics.fill(minX + 2, minY + 2, minX + i, maxY - 2, k);
 		guiGraphics.fill(minX + 1, minY, maxX - 1, minY + 1, k);
 		guiGraphics.fill(minX + 1, maxY, maxX - 1, maxY - 1, k);

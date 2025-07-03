@@ -22,7 +22,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerNameResolver;
 import net.minecraft.client.quickplay.QuickPlay;
 import net.minecraft.client.quickplay.QuickPlayLog;
-import net.minecraft.client.resources.server.ServerPackManager;
+import net.minecraft.client.resources.server.ServerPackManager.PackPromptStatus;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -168,11 +168,11 @@ public class ConnectScreen extends Screen {
 				}
 			}
 
-			private static ServerPackManager.PackPromptStatus convertPackStatus(ServerData.ServerPackStatus packStatus) {
+			private static PackPromptStatus convertPackStatus(ServerData.ServerPackStatus packStatus) {
 				return switch (packStatus) {
-					case ENABLED -> ServerPackManager.PackPromptStatus.ALLOWED;
-					case DISABLED -> ServerPackManager.PackPromptStatus.DECLINED;
-					case PROMPT -> ServerPackManager.PackPromptStatus.PENDING;
+					case ENABLED -> PackPromptStatus.ALLOWED;
+					case DISABLED -> PackPromptStatus.DECLINED;
+					case PROMPT -> PackPromptStatus.PENDING;
 				};
 			}
 		};

@@ -10,6 +10,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
 public class OceanRuinStructure extends Structure {
@@ -26,7 +29,7 @@ public class OceanRuinStructure extends Structure {
 	public final float largeProbability;
 	public final float clusterProbability;
 
-	public OceanRuinStructure(Structure.StructureSettings settings, OceanRuinStructure.Type biomeTemp, float largeProbability, float clusterProbability) {
+	public OceanRuinStructure(StructureSettings settings, OceanRuinStructure.Type biomeTemp, float largeProbability, float clusterProbability) {
 		super(settings);
 		this.biomeTemp = biomeTemp;
 		this.largeProbability = largeProbability;
@@ -34,11 +37,11 @@ public class OceanRuinStructure extends Structure {
 	}
 
 	@Override
-	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
+	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
 		return onTopOfChunkCenter(context, Heightmap.Types.OCEAN_FLOOR_WG, structurePiecesBuilder -> this.generatePieces(structurePiecesBuilder, context));
 	}
 
-	private void generatePieces(StructurePiecesBuilder builder, Structure.GenerationContext context) {
+	private void generatePieces(StructurePiecesBuilder builder, GenerationContext context) {
 		BlockPos blockPos = new BlockPos(context.chunkPos().getMinBlockX(), 90, context.chunkPos().getMinBlockZ());
 		Rotation rotation = Rotation.getRandom(context.random());
 		OceanRuinPieces.addPieces(context.structureTemplateManager(), blockPos, rotation, builder, context.random(), this);

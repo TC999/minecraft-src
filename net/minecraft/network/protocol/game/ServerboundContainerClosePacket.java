@@ -16,14 +16,14 @@ public class ServerboundContainerClosePacket implements Packet<ServerGamePacketL
 	}
 
 	private ServerboundContainerClosePacket(FriendlyByteBuf buffer) {
-		this.containerId = buffer.readByte();
+		this.containerId = buffer.readContainerId();
 	}
 
 	/**
 	 * Writes the raw packet data to the data stream.
 	 */
 	private void write(FriendlyByteBuf buffer) {
-		buffer.writeByte(this.containerId);
+		buffer.writeContainerId(this.containerId);
 	}
 
 	@Override

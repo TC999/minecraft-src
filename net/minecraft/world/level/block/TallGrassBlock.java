@@ -33,7 +33,7 @@ public class TallGrassBlock extends BushBlock implements BonemealableBlock {
 
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-		return true;
+		return getGrownBlock(state).defaultBlockState().canSurvive(level, pos) && level.isEmptyBlock(pos.above());
 	}
 
 	@Override
@@ -43,9 +43,10 @@ public class TallGrassBlock extends BushBlock implements BonemealableBlock {
 
 	@Override
 	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-		DoublePlantBlock doublePlantBlock = (DoublePlantBlock)(state.is(Blocks.FERN) ? Blocks.LARGE_FERN : Blocks.TALL_GRASS);
-		if (doublePlantBlock.defaultBlockState().canSurvive(level, pos) && level.isEmptyBlock(pos.above())) {
-			DoublePlantBlock.placeAt(level, doublePlantBlock.defaultBlockState(), pos, 2);
-		}
+		DoublePlantBlock.placeAt(level, getGrownBlock(state).defaultBlockState(), pos, 2);
+	}
+
+	private static DoublePlantBlock getGrownBlock(BlockState blockState) {
+		return (DoublePlantBlock)(blockState.is(Blocks.FERN) ? Blocks.LARGE_FERN : Blocks.TALL_GRASS);
 	}
 }

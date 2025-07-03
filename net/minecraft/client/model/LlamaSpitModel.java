@@ -8,15 +8,14 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 @Environment(EnvType.CLIENT)
-public class LlamaSpitModel<T extends Entity> extends HierarchicalModel<T> {
+public class LlamaSpitModel extends EntityModel<EntityRenderState> {
 	private static final String MAIN = "main";
-	private final ModelPart root;
 
 	public LlamaSpitModel(ModelPart root) {
-		this.root = root;
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -37,14 +36,5 @@ public class LlamaSpitModel<T extends Entity> extends HierarchicalModel<T> {
 			PartPose.ZERO
 		);
 		return LayerDefinition.create(meshDefinition, 64, 32);
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }

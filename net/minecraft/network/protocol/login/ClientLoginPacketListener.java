@@ -1,13 +1,12 @@
 package net.minecraft.network.protocol.login;
 
-import net.minecraft.network.ClientboundPacketListener;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.cookie.ClientCookiePacketListener;
 
 /**
  * PacketListener for the client side of the LOGIN protocol.
  */
-public interface ClientLoginPacketListener extends ClientCookiePacketListener, ClientboundPacketListener {
+public interface ClientLoginPacketListener extends ClientCookiePacketListener {
 	@Override
 	default ConnectionProtocol protocol() {
 		return ConnectionProtocol.LOGIN;
@@ -15,7 +14,7 @@ public interface ClientLoginPacketListener extends ClientCookiePacketListener, C
 
 	void handleHello(ClientboundHelloPacket packet);
 
-	void handleGameProfile(ClientboundGameProfilePacket packet);
+	void handleLoginFinished(ClientboundLoginFinishedPacket clientboundLoginFinishedPacket);
 
 	void handleDisconnect(ClientboundLoginDisconnectPacket packet);
 

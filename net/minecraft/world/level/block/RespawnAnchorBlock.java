@@ -16,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -34,6 +33,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -73,17 +73,19 @@ public class RespawnAnchorBlock extends Block {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		if (isRespawnFuel(stack) && canBeCharged(state)) {
-			charge(player, level, pos, state);
-			stack.consume(1, player);
-			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		if (isRespawnFuel(itemStack) && canBeCharged(blockState)) {
+			charge(player, level, blockPos, blockState);
+			itemStack.consume(1, player);
+			return InteractionResult.SUCCESS;
 		} else {
-			return hand == InteractionHand.MAIN_HAND && isRespawnFuel(player.getItemInHand(InteractionHand.OFF_HAND)) && canBeCharged(state)
-				? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-				: ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return (InteractionResult)(interactionHand == InteractionHand.MAIN_HAND
+					&& isRespawnFuel(player.getItemInHand(InteractionHand.OFF_HAND))
+					&& canBeCharged(blockState)
+				? InteractionResult.PASS
+				: InteractionResult.TRY_WITH_EMPTY_HAND);
 		}
 	}
 
@@ -96,14 +98,14 @@ public class RespawnAnchorBlock extends Block {
 				this.explode(state, level, pos);
 			}
 
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			if (!level.isClientSide) {
 				ServerPlayer serverPlayer = (ServerPlayer)player;
 				if (serverPlayer.getRespawnDimension() != level.dimension() || !pos.equals(serverPlayer.getRespawnPosition())) {
 					serverPlayer.setRespawnPosition(level.dimension(), pos, 0.0F, false, true);
 					level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
-					return InteractionResult.SUCCESS;
+					return InteractionResult.SUCCESS_SERVER;
 				}
 			}
 
@@ -159,7 +161,7 @@ public class RespawnAnchorBlock extends Block {
 	public static void charge(@Nullable Entity entity, Level level, BlockPos pos, BlockState state) {
 		BlockState blockState = state.setValue(CHARGE, (Integer)state.getValue(CHARGE) + 1);
 		level.setBlock(pos, blockState, 3);
-		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
 		level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 1.0F);
 	}
 

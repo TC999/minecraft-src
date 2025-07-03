@@ -7,10 +7,12 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
@@ -99,7 +101,7 @@ public class WardenAi {
 	}
 
 	protected static Brain<?> makeBrain(Warden warden, Dynamic<?> ops) {
-		Brain.Provider<Warden> provider = Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
+		Provider<Warden> provider = Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 		Brain<Warden> brain = provider.makeBrain(ops);
 		initCoreActivity(brain);
 		initEmergeActivity(brain);
@@ -116,7 +118,7 @@ public class WardenAi {
 	}
 
 	private static void initCoreActivity(Brain<Warden> brain) {
-		brain.addActivity(Activity.CORE, 0, ImmutableList.of(new Swim(0.8F), SetWardenLookTarget.create(), new LookAtTargetSink(45, 90), new MoveToTargetSink()));
+		brain.addActivity(Activity.CORE, 0, ImmutableList.of(new Swim<>(0.8F), SetWardenLookTarget.create(), new LookAtTargetSink(45, 90), new MoveToTargetSink()));
 	}
 
 	private static void initEmergeActivity(Brain<Warden> brain) {
@@ -171,8 +173,8 @@ public class WardenAi {
 			10,
 			ImmutableList.of(
 				DIG_COOLDOWN_SETTER,
-				StopAttackingIfTargetInvalid.create(
-					livingEntity -> !warden.getAngerLevel().isAngry() || !warden.canTargetEntity(livingEntity), WardenAi::onTargetInvalid, false
+				StopAttackingIfTargetInvalid.<Warden>create(
+					(serverLevel, livingEntity) -> !warden.getAngerLevel().isAngry() || !warden.canTargetEntity(livingEntity), WardenAi::onTargetInvalid, false
 				),
 				SetEntityLookTarget.create(livingEntity -> isTarget(warden, livingEntity), (float)warden.getAttributeValue(Attributes.FOLLOW_RANGE)),
 				SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.2F),
@@ -187,9 +189,9 @@ public class WardenAi {
 		return warden.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).filter(livingEntity2 -> livingEntity2 == entity).isPresent();
 	}
 
-	private static void onTargetInvalid(Warden warden, LivingEntity target) {
-		if (!warden.canTargetEntity(target)) {
-			warden.clearAnger(target);
+	private static void onTargetInvalid(ServerLevel serverLevel, Warden warden, LivingEntity livingEntity) {
+		if (!warden.canTargetEntity(livingEntity)) {
+			warden.clearAnger(livingEntity);
 		}
 
 		setDigCooldown(warden);

@@ -8,6 +8,8 @@ import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.gui.components.CycleButton.ValueListSupplier.1;
+import net.minecraft.client.gui.components.CycleButton.ValueListSupplier.2;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -275,34 +277,14 @@ public class CycleButton<T> extends AbstractButton {
 		List<T> getDefaultList();
 
 		static <T> CycleButton.ValueListSupplier<T> create(Collection<T> values) {
-			final List<T> list = ImmutableList.copyOf(values);
-			return new CycleButton.ValueListSupplier<T>() {
-				@Override
-				public List<T> getSelectedList() {
-					return list;
-				}
-
-				@Override
-				public List<T> getDefaultList() {
-					return list;
-				}
-			};
+			List<T> list = ImmutableList.copyOf(values);
+			return new 1(list);
 		}
 
 		static <T> CycleButton.ValueListSupplier<T> create(BooleanSupplier altListSelector, List<T> defaultList, List<T> selectedList) {
-			final List<T> list = ImmutableList.copyOf(defaultList);
-			final List<T> list2 = ImmutableList.copyOf(selectedList);
-			return new CycleButton.ValueListSupplier<T>() {
-				@Override
-				public List<T> getSelectedList() {
-					return altListSelector.getAsBoolean() ? list2 : list;
-				}
-
-				@Override
-				public List<T> getDefaultList() {
-					return list;
-				}
-			};
+			List<T> list = ImmutableList.copyOf(defaultList);
+			List<T> list2 = ImmutableList.copyOf(selectedList);
+			return new 2(altListSelector, list2, list);
 		}
 	}
 }

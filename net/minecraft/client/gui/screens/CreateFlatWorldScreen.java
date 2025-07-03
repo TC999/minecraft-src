@@ -7,15 +7,11 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import org.jetbrains.annotations.Nullable;
@@ -72,7 +68,7 @@ public class CreateFlatWorldScreen extends Screen {
 				int i = this.list.children().indexOf(this.list.getSelected());
 				int j = list.size() - i - 1;
 				list.remove(j);
-				this.list.setSelected(list.isEmpty() ? null : (CreateFlatWorldScreen.DetailsList.Entry)this.list.children().get(Math.min(i, list.size() - 1)));
+				this.list.setSelected(list.isEmpty() ? null : (Entry)this.list.children().get(Math.min(i, list.size() - 1)));
 				this.generator.updateLayers();
 				this.list.resetRows();
 				this.updateButtonValidity();
@@ -125,16 +121,16 @@ public class CreateFlatWorldScreen extends Screen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class DetailsList extends ObjectSelectionList<CreateFlatWorldScreen.DetailsList.Entry> {
+	class DetailsList extends ObjectSelectionList<net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry> {
 		public DetailsList() {
 			super(CreateFlatWorldScreen.this.minecraft, CreateFlatWorldScreen.this.width, CreateFlatWorldScreen.this.height - 103, 43, 24);
 
 			for (int i = 0; i < CreateFlatWorldScreen.this.generator.getLayersInfo().size(); i++) {
-				this.addEntry(new CreateFlatWorldScreen.DetailsList.Entry());
+				this.addEntry(new net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry(this));
 			}
 		}
 
-		public void setSelected(@Nullable CreateFlatWorldScreen.DetailsList.Entry entry) {
+		public void setSelected(@Nullable net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry entry) {
 			super.setSelected(entry);
 			CreateFlatWorldScreen.this.updateButtonValidity();
 		}
@@ -144,77 +140,12 @@ public class CreateFlatWorldScreen extends Screen {
 			this.clearEntries();
 
 			for (int j = 0; j < CreateFlatWorldScreen.this.generator.getLayersInfo().size(); j++) {
-				this.addEntry(new CreateFlatWorldScreen.DetailsList.Entry());
+				this.addEntry(new net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry(this));
 			}
 
-			List<CreateFlatWorldScreen.DetailsList.Entry> list = this.children();
+			List<net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry> list = this.children();
 			if (i >= 0 && i < list.size()) {
-				this.setSelected((CreateFlatWorldScreen.DetailsList.Entry)list.get(i));
-			}
-		}
-
-		@Environment(EnvType.CLIENT)
-		class Entry extends ObjectSelectionList.Entry<CreateFlatWorldScreen.DetailsList.Entry> {
-			@Override
-			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-				FlatLayerInfo flatLayerInfo = (FlatLayerInfo)CreateFlatWorldScreen.this.generator
-					.getLayersInfo()
-					.get(CreateFlatWorldScreen.this.generator.getLayersInfo().size() - index - 1);
-				BlockState blockState = flatLayerInfo.getBlockState();
-				ItemStack itemStack = this.getDisplayItem(blockState);
-				this.blitSlot(guiGraphics, left, top, itemStack);
-				guiGraphics.drawString(CreateFlatWorldScreen.this.font, itemStack.getHoverName(), left + 18 + 5, top + 3, 16777215, false);
-				Component component;
-				if (index == 0) {
-					component = Component.translatable("createWorld.customize.flat.layer.top", flatLayerInfo.getHeight());
-				} else if (index == CreateFlatWorldScreen.this.generator.getLayersInfo().size() - 1) {
-					component = Component.translatable("createWorld.customize.flat.layer.bottom", flatLayerInfo.getHeight());
-				} else {
-					component = Component.translatable("createWorld.customize.flat.layer", flatLayerInfo.getHeight());
-				}
-
-				guiGraphics.drawString(
-					CreateFlatWorldScreen.this.font, component, left + 2 + 213 - CreateFlatWorldScreen.this.font.width(component), top + 3, 16777215, false
-				);
-			}
-
-			private ItemStack getDisplayItem(BlockState state) {
-				Item item = state.getBlock().asItem();
-				if (item == Items.AIR) {
-					if (state.is(Blocks.WATER)) {
-						item = Items.WATER_BUCKET;
-					} else if (state.is(Blocks.LAVA)) {
-						item = Items.LAVA_BUCKET;
-					}
-				}
-
-				return new ItemStack(item);
-			}
-
-			@Override
-			public Component getNarration() {
-				FlatLayerInfo flatLayerInfo = (FlatLayerInfo)CreateFlatWorldScreen.this.generator
-					.getLayersInfo()
-					.get(CreateFlatWorldScreen.this.generator.getLayersInfo().size() - DetailsList.this.children().indexOf(this) - 1);
-				ItemStack itemStack = this.getDisplayItem(flatLayerInfo.getBlockState());
-				return (Component)(!itemStack.isEmpty() ? Component.translatable("narrator.select", itemStack.getHoverName()) : CommonComponents.EMPTY);
-			}
-
-			@Override
-			public boolean mouseClicked(double mouseX, double mouseY, int button) {
-				DetailsList.this.setSelected(this);
-				return super.mouseClicked(mouseX, mouseY, button);
-			}
-
-			private void blitSlot(GuiGraphics guiGraphics, int x, int y, ItemStack stack) {
-				this.blitSlotBg(guiGraphics, x + 1, y + 1);
-				if (!stack.isEmpty()) {
-					guiGraphics.renderFakeItem(stack, x + 2, y + 2);
-				}
-			}
-
-			private void blitSlotBg(GuiGraphics guiGraphics, int x, int y) {
-				guiGraphics.blitSprite(CreateFlatWorldScreen.SLOT_SPRITE, x, y, 0, 18, 18);
+				this.setSelected((net.minecraft.client.gui.screens.CreateFlatWorldScreen.DetailsList.Entry)list.get(i));
 			}
 		}
 	}

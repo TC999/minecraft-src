@@ -15,26 +15,29 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
 public class WoodlandMansionStructure extends Structure {
 	public static final MapCodec<WoodlandMansionStructure> CODEC = simpleCodec(WoodlandMansionStructure::new);
 
-	public WoodlandMansionStructure(Structure.StructureSettings settings) {
+	public WoodlandMansionStructure(StructureSettings settings) {
 		super(settings);
 	}
 
 	@Override
-	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
+	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
 		Rotation rotation = Rotation.getRandom(context.random());
 		BlockPos blockPos = this.getLowestYIn5by5BoxOffset7Blocks(context, rotation);
 		return blockPos.getY() < 60
 			? Optional.empty()
-			: Optional.of(new Structure.GenerationStub(blockPos, structurePiecesBuilder -> this.generatePieces(structurePiecesBuilder, context, blockPos, rotation)));
+			: Optional.of(new GenerationStub(blockPos, structurePiecesBuilder -> this.generatePieces(structurePiecesBuilder, context, blockPos, rotation)));
 	}
 
-	private void generatePieces(StructurePiecesBuilder builder, Structure.GenerationContext context, BlockPos pos, Rotation rotation) {
+	private void generatePieces(StructurePiecesBuilder builder, GenerationContext context, BlockPos pos, Rotation rotation) {
 		List<WoodlandMansionPieces.WoodlandMansionPiece> list = Lists.<WoodlandMansionPieces.WoodlandMansionPiece>newLinkedList();
 		WoodlandMansionPieces.generateMansion(context.structureTemplateManager(), pos, rotation, list, context.random());
 		list.forEach(builder::addPiece);
@@ -51,7 +54,7 @@ public class WoodlandMansionStructure extends Structure {
 		PiecesContainer pieces
 	) {
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-		int i = level.getMinBuildHeight();
+		int i = level.getMinY();
 		BoundingBox boundingBox2 = pieces.calculateBoundingBox();
 		int j = boundingBox2.minY();
 

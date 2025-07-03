@@ -2,8 +2,6 @@ package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -16,9 +14,10 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.redstone.Orientation;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class AbstractSkullBlock extends BaseEntityBlock implements Equipable {
+public abstract class AbstractSkullBlock extends BaseEntityBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private final SkullBlock.Type type;
 
@@ -59,11 +58,6 @@ public abstract class AbstractSkullBlock extends BaseEntityBlock implements Equi
 	}
 
 	@Override
-	public EquipmentSlot getEquipmentSlot() {
-		return EquipmentSlot.HEAD;
-	}
-
-	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(POWERED);
 	}
@@ -74,11 +68,11 @@ public abstract class AbstractSkullBlock extends BaseEntityBlock implements Equi
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 		if (!level.isClientSide) {
-			boolean bl = level.hasNeighborSignal(pos);
-			if (bl != (Boolean)state.getValue(POWERED)) {
-				level.setBlock(pos, state.setValue(POWERED, bl), 2);
+			boolean bl2 = level.hasNeighborSignal(blockPos);
+			if (bl2 != (Boolean)blockState.getValue(POWERED)) {
+				level.setBlock(blockPos, blockState.setValue(POWERED, bl2), 2);
 			}
 		}
 	}

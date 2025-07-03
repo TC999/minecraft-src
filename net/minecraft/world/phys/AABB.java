@@ -1,5 +1,6 @@
 package net.minecraft.world.phys;
 
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -379,16 +380,20 @@ public class AABB {
 	}
 
 	public Optional<Vec3> clip(Vec3 from, Vec3 to) {
+		return clip(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ, from, to);
+	}
+
+	public static Optional<Vec3> clip(double d, double e, double f, double g, double h, double i, Vec3 vec3, Vec3 vec32) {
 		double[] ds = new double[]{1.0};
-		double d = to.x - from.x;
-		double e = to.y - from.y;
-		double f = to.z - from.z;
-		Direction direction = getDirection(this, from, ds, null, d, e, f);
+		double j = vec32.x - vec3.x;
+		double k = vec32.y - vec3.y;
+		double l = vec32.z - vec3.z;
+		Direction direction = getDirection(d, e, f, g, h, i, vec3, ds, null, j, k, l);
 		if (direction == null) {
 			return Optional.empty();
 		} else {
-			double g = ds[0];
-			return Optional.of(from.add(g * d, g * e, g * f));
+			double m = ds[0];
+			return Optional.of(vec3.add(m * j, m * k, m * l));
 		}
 	}
 
@@ -414,37 +419,32 @@ public class AABB {
 
 	@Nullable
 	private static Direction getDirection(AABB aabb, Vec3 start, double[] minDistance, @Nullable Direction facing, double deltaX, double deltaY, double deltaZ) {
-		if (deltaX > 1.0E-7) {
-			facing = clipPoint(
-				minDistance, facing, deltaX, deltaY, deltaZ, aabb.minX, aabb.minY, aabb.maxY, aabb.minZ, aabb.maxZ, Direction.WEST, start.x, start.y, start.z
-			);
-		} else if (deltaX < -1.0E-7) {
-			facing = clipPoint(
-				minDistance, facing, deltaX, deltaY, deltaZ, aabb.maxX, aabb.minY, aabb.maxY, aabb.minZ, aabb.maxZ, Direction.EAST, start.x, start.y, start.z
-			);
+		return getDirection(aabb.minX, aabb.minY, aabb.minZ, aabb.maxX, aabb.maxY, aabb.maxZ, start, minDistance, facing, deltaX, deltaY, deltaZ);
+	}
+
+	@Nullable
+	private static Direction getDirection(
+		double d, double e, double f, double g, double h, double i, Vec3 vec3, double[] ds, @Nullable Direction direction, double j, double k, double l
+	) {
+		if (j > 1.0E-7) {
+			direction = clipPoint(ds, direction, j, k, l, d, e, h, f, i, Direction.WEST, vec3.x, vec3.y, vec3.z);
+		} else if (j < -1.0E-7) {
+			direction = clipPoint(ds, direction, j, k, l, g, e, h, f, i, Direction.EAST, vec3.x, vec3.y, vec3.z);
 		}
 
-		if (deltaY > 1.0E-7) {
-			facing = clipPoint(
-				minDistance, facing, deltaY, deltaZ, deltaX, aabb.minY, aabb.minZ, aabb.maxZ, aabb.minX, aabb.maxX, Direction.DOWN, start.y, start.z, start.x
-			);
-		} else if (deltaY < -1.0E-7) {
-			facing = clipPoint(
-				minDistance, facing, deltaY, deltaZ, deltaX, aabb.maxY, aabb.minZ, aabb.maxZ, aabb.minX, aabb.maxX, Direction.UP, start.y, start.z, start.x
-			);
+		if (k > 1.0E-7) {
+			direction = clipPoint(ds, direction, k, l, j, e, f, i, d, g, Direction.DOWN, vec3.y, vec3.z, vec3.x);
+		} else if (k < -1.0E-7) {
+			direction = clipPoint(ds, direction, k, l, j, h, f, i, d, g, Direction.UP, vec3.y, vec3.z, vec3.x);
 		}
 
-		if (deltaZ > 1.0E-7) {
-			facing = clipPoint(
-				minDistance, facing, deltaZ, deltaX, deltaY, aabb.minZ, aabb.minX, aabb.maxX, aabb.minY, aabb.maxY, Direction.NORTH, start.z, start.x, start.y
-			);
-		} else if (deltaZ < -1.0E-7) {
-			facing = clipPoint(
-				minDistance, facing, deltaZ, deltaX, deltaY, aabb.maxZ, aabb.minX, aabb.maxX, aabb.minY, aabb.maxY, Direction.SOUTH, start.z, start.x, start.y
-			);
+		if (l > 1.0E-7) {
+			direction = clipPoint(ds, direction, l, j, k, f, d, g, e, h, Direction.NORTH, vec3.z, vec3.x, vec3.y);
+		} else if (l < -1.0E-7) {
+			direction = clipPoint(ds, direction, l, j, k, i, d, g, e, h, Direction.SOUTH, vec3.z, vec3.x, vec3.y);
 		}
 
-		return facing;
+		return direction;
 	}
 
 	@Nullable
@@ -473,6 +473,24 @@ public class AABB {
 		} else {
 			return prevDirection;
 		}
+	}
+
+	public boolean collidedAlongVector(Vec3 vec3, List<AABB> list) {
+		Vec3 vec32 = this.getCenter();
+		Vec3 vec33 = vec32.add(vec3);
+
+		for (AABB aABB : list) {
+			AABB aABB2 = aABB.inflate(this.getXsize() * 0.5, this.getYsize() * 0.5, this.getZsize() * 0.5);
+			if (aABB2.contains(vec33) || aABB2.contains(vec32)) {
+				return true;
+			}
+
+			if (aABB2.clip(vec32, vec33).isPresent()) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public double distanceToSqr(Vec3 vec) {

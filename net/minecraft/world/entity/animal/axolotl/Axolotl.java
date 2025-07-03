@@ -1,12 +1,10 @@
 package net.minecraft.world.entity.animal.axolotl;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Maps;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntFunction;
 import net.minecraft.Util;
@@ -17,14 +15,20 @@ import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.BinaryAnimator;
 import net.minecraft.util.ByIdMap;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -33,16 +37,14 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LerpingModel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
@@ -64,10 +66,10 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
-public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolotl.Variant>, Bucketable {
+public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, Bucketable {
 	public static final int TOTAL_PLAYDEAD_TIME = 200;
+	private static final int POSE_ANIMATION_TICKS = 10;
 	protected static final ImmutableList<? extends SensorType<? extends Sensor<? super Axolotl>>> SENSOR_TYPES = ImmutableList.of(
 		SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_ADULT, SensorType.HURT_BY, SensorType.AXOLOTL_ATTACKABLES, SensorType.AXOLOTL_TEMPTATIONS
 	);
@@ -102,7 +104,10 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	public static final String VARIANT_TAG = "Variant";
 	private static final int REHYDRATE_AIR_SUPPLY = 1800;
 	private static final int REGEN_BUFF_MAX_DURATION = 2400;
-	private final Map<String, Vector3f> modelRotationValues = Maps.<String, Vector3f>newHashMap();
+	public final BinaryAnimator playingDeadAnimator = new BinaryAnimator(10, Mth::easeInOutSine);
+	public final BinaryAnimator inWaterAnimator = new BinaryAnimator(10, Mth::easeInOutSine);
+	public final BinaryAnimator onGroundAnimator = new BinaryAnimator(10, Mth::easeInOutSine);
+	public final BinaryAnimator movingAnimator = new BinaryAnimator(10, Mth::easeInOutSine);
 	private static final int REGEN_BUFF_BASE_DURATION = 100;
 
 	public Axolotl(EntityType<? extends Axolotl> entityType, Level level) {
@@ -113,17 +118,12 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	}
 
 	@Override
-	public Map<String, Vector3f> getModelRotationValues() {
-		return this.modelRotationValues;
-	}
-
-	@Override
 	public float getWalkTargetValue(BlockPos pos, LevelReader level) {
 		return 0.0F;
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VARIANT, 0);
 		builder.define(DATA_PLAYING_DEAD, false);
@@ -152,12 +152,14 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	}
 
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
 		boolean bl = false;
-		if (spawnType == MobSpawnType.BUCKET) {
+		if (entitySpawnReason == EntitySpawnReason.BUCKET) {
 			return spawnGroupData;
 		} else {
-			RandomSource randomSource = level.getRandom();
+			RandomSource randomSource = serverLevelAccessor.getRandom();
 			if (spawnGroupData instanceof Axolotl.AxolotlGroupData) {
 				if (((Axolotl.AxolotlGroupData)spawnGroupData).getGroupSize() >= 2) {
 					bl = true;
@@ -171,7 +173,7 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 				this.setAge(-24000);
 			}
 
-			return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+			return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 		}
 	}
 
@@ -182,6 +184,29 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 		if (!this.isNoAi()) {
 			this.handleAirSupply(i);
 		}
+
+		if (this.level().isClientSide()) {
+			this.tickAnimations();
+		}
+	}
+
+	private void tickAnimations() {
+		Axolotl.AnimationState animationState;
+		if (this.isPlayingDead()) {
+			animationState = Axolotl.AnimationState.PLAYING_DEAD;
+		} else if (this.isInWaterOrBubble()) {
+			animationState = Axolotl.AnimationState.IN_WATER;
+		} else if (this.onGround()) {
+			animationState = Axolotl.AnimationState.ON_GROUND;
+		} else {
+			animationState = Axolotl.AnimationState.IN_AIR;
+		}
+
+		this.playingDeadAnimator.tick(animationState == Axolotl.AnimationState.PLAYING_DEAD);
+		this.inWaterAnimator.tick(animationState == Axolotl.AnimationState.IN_WATER);
+		this.onGroundAnimator.tick(animationState == Axolotl.AnimationState.ON_GROUND);
+		boolean bl = this.walkAnimation.isMoving() || this.getXRot() != this.xRotO || this.getYRot() != this.yRotO;
+		this.movingAnimator.tick(bl);
 	}
 
 	protected void handleAirSupply(int airSupply) {
@@ -249,7 +274,7 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Axolotl axolotl = EntityType.AXOLOTL.create(level);
+		Axolotl axolotl = EntityType.AXOLOTL.create(level, EntitySpawnReason.BREEDING);
 		if (axolotl != null) {
 			Axolotl.Variant variant;
 			if (useRareVariant(this.random)) {
@@ -276,21 +301,22 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("axolotlBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().pop();
-		this.level().getProfiler().push("axolotlActivityUpdate");
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("axolotlBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.pop();
+		profilerFiller.push("axolotlActivityUpdate");
 		AxolotlAi.updateActivity(this);
-		this.level().getProfiler().pop();
+		profilerFiller.pop();
 		if (!this.isNoAi()) {
 			Optional<Integer> optional = this.getBrain().getMemory(MemoryModuleType.PLAY_DEAD_TICKS);
 			this.setPlayingDead(optional.isPresent() && (Integer)optional.get() > 0);
 		}
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes()
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+		return Animal.createAnimalAttributes()
 			.add(Attributes.MAX_HEALTH, 14.0)
 			.add(Attributes.MOVEMENT_SPEED, 1.0)
 			.add(Attributes.ATTACK_DAMAGE, 2.0)
@@ -308,20 +334,19 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		float f = this.getHealth();
-		if (!this.level().isClientSide
-			&& !this.isNoAi()
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		float g = this.getHealth();
+		if (!this.isNoAi()
 			&& this.level().random.nextInt(3) == 0
-			&& (this.level().random.nextInt(3) < amount || f / this.getMaxHealth() < 0.5F)
-			&& amount < f
+			&& (this.level().random.nextInt(3) < f || g / this.getMaxHealth() < 0.5F)
+			&& f < g
 			&& this.isInWater()
-			&& (source.getEntity() != null || source.getDirectEntity() != null)
+			&& (damageSource.getEntity() != null || damageSource.getDirectEntity() != null)
 			&& !this.isPlayingDead()) {
 			this.brain.setMemory(MemoryModuleType.PLAY_DEAD_TICKS, 200);
 		}
 
-		return super.hurt(source, amount);
+		return super.hurtServer(serverLevel, damageSource, f);
 	}
 
 	@Override
@@ -380,15 +405,14 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 		return !this.isPlayingDead() && super.canBeSeenAsEnemy();
 	}
 
-	public static void onStopAttacking(Axolotl axolotl, LivingEntity target) {
-		Level level = axolotl.level();
-		if (target.isDeadOrDying()) {
-			DamageSource damageSource = target.getLastDamageSource();
+	public static void onStopAttacking(ServerLevel serverLevel, Axolotl axolotl, LivingEntity livingEntity) {
+		if (livingEntity.isDeadOrDying()) {
+			DamageSource damageSource = livingEntity.getLastDamageSource();
 			if (damageSource != null) {
 				Entity entity = damageSource.getEntity();
 				if (entity != null && entity.getType() == EntityType.PLAYER) {
 					Player player = (Player)entity;
-					List<Player> list = level.getEntitiesOfClass(Player.class, axolotl.getBoundingBox().inflate(20.0));
+					List<Player> list = serverLevel.getEntitiesOfClass(Player.class, axolotl.getBoundingBox().inflate(20.0));
 					if (list.contains(player)) {
 						axolotl.applySupportingEffects(player);
 					}
@@ -441,7 +465,7 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	}
 
 	@Override
-	protected Brain.Provider<Axolotl> brainProvider() {
+	protected Provider<Axolotl> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -493,9 +517,20 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 	}
 
 	public static boolean checkAxolotlSpawnRules(
-		EntityType<? extends LivingEntity> axolotl, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random
+		EntityType<? extends LivingEntity> entityType,
+		ServerLevelAccessor serverLevelAccessor,
+		EntitySpawnReason entitySpawnReason,
+		BlockPos blockPos,
+		RandomSource randomSource
 	) {
-		return level.getBlockState(pos.below()).is(BlockTags.AXOLOTLS_SPAWNABLE_ON);
+		return serverLevelAccessor.getBlockState(blockPos.below()).is(BlockTags.AXOLOTLS_SPAWNABLE_ON);
+	}
+
+	public static enum AnimationState {
+		PLAYING_DEAD,
+		IN_WATER,
+		ON_GROUND,
+		IN_AIR;
 	}
 
 	public static class AxolotlGroupData extends AgeableMob.AgeableMobGroupData {
@@ -547,7 +582,7 @@ public class Axolotl extends Animal implements LerpingModel, VariantHolder<Axolo
 		CYAN(3, "cyan", true),
 		BLUE(4, "blue", false);
 
-		private static final IntFunction<Axolotl.Variant> BY_ID = ByIdMap.continuous(Axolotl.Variant::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+		private static final IntFunction<Axolotl.Variant> BY_ID = ByIdMap.continuous(Axolotl.Variant::getId, values(), OutOfBoundsStrategy.ZERO);
 		public static final Codec<Axolotl.Variant> CODEC = StringRepresentable.fromEnum(Axolotl.Variant::values);
 		private final int id;
 		private final String name;

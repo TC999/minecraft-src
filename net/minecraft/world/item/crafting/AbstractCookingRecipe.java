@@ -1,85 +1,110 @@
 package net.minecraft.world.item.crafting;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 
-public abstract class AbstractCookingRecipe implements Recipe<SingleRecipeInput> {
-	protected final RecipeType<?> type;
-	protected final CookingBookCategory category;
-	protected final String group;
-	protected final Ingredient ingredient;
-	protected final ItemStack result;
-	protected final float experience;
-	protected final int cookingTime;
+public abstract class AbstractCookingRecipe extends SingleItemRecipe {
+	private final CookingBookCategory category;
+	private final float experience;
+	private final int cookingTime;
 
-	public AbstractCookingRecipe(
-		RecipeType<?> type, String group, CookingBookCategory category, Ingredient ingredient, ItemStack result, float experience, int cookingTime
-	) {
-		this.type = type;
-		this.category = category;
-		this.group = group;
-		this.ingredient = ingredient;
-		this.result = result;
-		this.experience = experience;
-		this.cookingTime = cookingTime;
-	}
-
-	public boolean matches(SingleRecipeInput input, Level level) {
-		return this.ingredient.test(input.item());
-	}
-
-	public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider registries) {
-		return this.result.copy();
+	public AbstractCookingRecipe(String string, CookingBookCategory cookingBookCategory, Ingredient ingredient, ItemStack itemStack, float f, int i) {
+		super(string, ingredient, itemStack);
+		this.category = cookingBookCategory;
+		this.experience = f;
+		this.cookingTime = i;
 	}
 
 	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return true;
-	}
+	public abstract RecipeSerializer<? extends AbstractCookingRecipe> getSerializer();
 
 	@Override
-	public NonNullList<Ingredient> getIngredients() {
-		NonNullList<Ingredient> nonNullList = NonNullList.create();
-		nonNullList.add(this.ingredient);
-		return nonNullList;
-	}
+	public abstract RecipeType<? extends AbstractCookingRecipe> getType();
 
-	/**
-	 * Gets the experience of this recipe
-	 */
-	public float getExperience() {
+	public float experience() {
 		return this.experience;
 	}
 
-	@Override
-	public ItemStack getResultItem(HolderLookup.Provider registries) {
-		return this.result;
-	}
-
-	@Override
-	public String getGroup() {
-		return this.group;
-	}
-
-	/**
-	 * Gets the cook time in ticks
-	 */
-	public int getCookingTime() {
+	public int cookingTime() {
 		return this.cookingTime;
-	}
-
-	@Override
-	public RecipeType<?> getType() {
-		return this.type;
 	}
 
 	public CookingBookCategory category() {
 		return this.category;
 	}
 
+	protected abstract Item furnaceIcon();
+
+	@Override
+	public List<RecipeDisplay> display() {
+		return List.of(
+			new FurnaceRecipeDisplay(
+				this.input().display(),
+				SlotDisplay.AnyFuel.INSTANCE,
+				new SlotDisplay.ItemStackSlotDisplay(this.result()),
+				new SlotDisplay.ItemSlotDisplay(this.furnaceIcon()),
+				this.cookingTime,
+				this.experience
+			)
+		);
+	}
+
+	@FunctionalInterface
 	public interface Factory<T extends AbstractCookingRecipe> {
 		T create(String string, CookingBookCategory cookingBookCategory, Ingredient ingredient, ItemStack itemStack, float f, int i);
+	}
+
+	public static class Serializer<T extends AbstractCookingRecipe> implements RecipeSerializer<T> {
+		private final MapCodec<T> codec;
+		private final StreamCodec<RegistryFriendlyByteBuf, T> streamCodec;
+
+		public Serializer(AbstractCookingRecipe.Factory<T> factory, int i) {
+			this.codec = RecordCodecBuilder.mapCodec(
+				instance -> instance.group(
+						Codec.STRING.optionalFieldOf("group", "").forGetter(SingleItemRecipe::group),
+						CookingBookCategory.CODEC.fieldOf("category").orElse(CookingBookCategory.MISC).forGetter(AbstractCookingRecipe::category),
+						Ingredient.CODEC.fieldOf("ingredient").forGetter(SingleItemRecipe::input),
+						ItemStack.STRICT_SINGLE_ITEM_CODEC.fieldOf("result").forGetter(SingleItemRecipe::result),
+						Codec.FLOAT.fieldOf("experience").orElse(0.0F).forGetter(AbstractCookingRecipe::experience),
+						Codec.INT.fieldOf("cookingtime").orElse(i).forGetter(AbstractCookingRecipe::cookingTime)
+					)
+					.apply(instance, factory::create)
+			);
+			this.streamCodec = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8,
+				SingleItemRecipe::group,
+				CookingBookCategory.STREAM_CODEC,
+				AbstractCookingRecipe::category,
+				Ingredient.CONTENTS_STREAM_CODEC,
+				SingleItemRecipe::input,
+				ItemStack.STREAM_CODEC,
+				SingleItemRecipe::result,
+				ByteBufCodecs.FLOAT,
+				AbstractCookingRecipe::experience,
+				ByteBufCodecs.INT,
+				AbstractCookingRecipe::cookingTime,
+				factory::create
+			);
+		}
+
+		@Override
+		public MapCodec<T> codec() {
+			return this.codec;
+		}
+
+		@Override
+		public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
+			return this.streamCodec;
+		}
 	}
 }

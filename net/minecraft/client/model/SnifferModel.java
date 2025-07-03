@@ -9,26 +9,26 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.animal.sniffer.Sniffer;
+import net.minecraft.client.renderer.entity.state.SnifferRenderState;
 
 @Environment(EnvType.CLIENT)
-public class SnifferModel<T extends Sniffer> extends AgeableHierarchicalModel<T> {
+public class SnifferModel extends EntityModel<SnifferRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
 	private static final float WALK_ANIMATION_SPEED_MAX = 9.0F;
 	private static final float WALK_ANIMATION_SCALE_FACTOR = 100.0F;
-	private final ModelPart root;
 	private final ModelPart head;
 
 	public SnifferModel(ModelPart root) {
-		super(0.5F, 24.0F);
-		this.root = root.getChild("root");
-		this.head = this.root.getChild("bone").getChild("body").getChild("head");
+		super(root);
+		this.head = root.getChild("bone").getChild("body").getChild("head");
 	}
 
 	public static LayerDefinition createBodyLayer() {
 		MeshDefinition meshDefinition = new MeshDefinition();
-		PartDefinition partDefinition = meshDefinition.getRoot().addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 5.0F, 0.0F));
-		PartDefinition partDefinition2 = partDefinition.addOrReplaceChild("bone", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
+		PartDefinition partDefinition = meshDefinition.getRoot();
+		PartDefinition partDefinition2 = partDefinition.addOrReplaceChild("bone", CubeListBuilder.create(), PartPose.offset(0.0F, 5.0F, 0.0F));
 		PartDefinition partDefinition3 = partDefinition2.addOrReplaceChild(
 			"body",
 			CubeListBuilder.create()
@@ -102,31 +102,23 @@ public class SnifferModel<T extends Sniffer> extends AgeableHierarchicalModel<T>
 		return LayerDefinition.create(meshDefinition, 192, 192);
 	}
 
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		if (entity.isSearching()) {
-			this.animateWalk(SnifferAnimation.SNIFFER_SNIFF_SEARCH, limbSwing, limbSwingAmount, 9.0F, 100.0F);
+	public void setupAnim(SnifferRenderState snifferRenderState) {
+		super.setupAnim(snifferRenderState);
+		this.head.xRot = snifferRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = snifferRenderState.yRot * (float) (Math.PI / 180.0);
+		if (snifferRenderState.isSearching) {
+			this.animateWalk(SnifferAnimation.SNIFFER_SNIFF_SEARCH, snifferRenderState.walkAnimationPos, snifferRenderState.walkAnimationSpeed, 9.0F, 100.0F);
 		} else {
-			this.animateWalk(SnifferAnimation.SNIFFER_WALK, limbSwing, limbSwingAmount, 9.0F, 100.0F);
+			this.animateWalk(SnifferAnimation.SNIFFER_WALK, snifferRenderState.walkAnimationPos, snifferRenderState.walkAnimationSpeed, 9.0F, 100.0F);
 		}
 
-		this.animate(entity.diggingAnimationState, SnifferAnimation.SNIFFER_DIG, ageInTicks);
-		this.animate(entity.sniffingAnimationState, SnifferAnimation.SNIFFER_LONGSNIFF, ageInTicks);
-		this.animate(entity.risingAnimationState, SnifferAnimation.SNIFFER_STAND_UP, ageInTicks);
-		this.animate(entity.feelingHappyAnimationState, SnifferAnimation.SNIFFER_HAPPY, ageInTicks);
-		this.animate(entity.scentingAnimationState, SnifferAnimation.SNIFFER_SNIFFSNIFF, ageInTicks);
-		if (this.young) {
+		this.animate(snifferRenderState.diggingAnimationState, SnifferAnimation.SNIFFER_DIG, snifferRenderState.ageInTicks);
+		this.animate(snifferRenderState.sniffingAnimationState, SnifferAnimation.SNIFFER_LONGSNIFF, snifferRenderState.ageInTicks);
+		this.animate(snifferRenderState.risingAnimationState, SnifferAnimation.SNIFFER_STAND_UP, snifferRenderState.ageInTicks);
+		this.animate(snifferRenderState.feelingHappyAnimationState, SnifferAnimation.SNIFFER_HAPPY, snifferRenderState.ageInTicks);
+		this.animate(snifferRenderState.scentingAnimationState, SnifferAnimation.SNIFFER_SNIFFSNIFF, snifferRenderState.ageInTicks);
+		if (snifferRenderState.isBaby) {
 			this.applyStatic(SnifferAnimation.BABY_TRANSFORM);
 		}
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }

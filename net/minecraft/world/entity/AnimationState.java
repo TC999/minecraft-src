@@ -1,16 +1,13 @@
 package net.minecraft.world.entity;
 
 import java.util.function.Consumer;
-import net.minecraft.util.Mth;
 
 public class AnimationState {
-	private static final long STOPPED = Long.MAX_VALUE;
-	private long lastTime = Long.MAX_VALUE;
-	private long accumulatedTime;
+	private static final int STOPPED = Integer.MIN_VALUE;
+	private int startTick = Integer.MIN_VALUE;
 
 	public void start(int tickCount) {
-		this.lastTime = tickCount * 1000L / 20L;
-		this.accumulatedTime = 0L;
+		this.startTick = tickCount;
 	}
 
 	public void startIfStopped(int tickCount) {
@@ -28,7 +25,7 @@ public class AnimationState {
 	}
 
 	public void stop() {
-		this.lastTime = Long.MAX_VALUE;
+		this.startTick = Integer.MIN_VALUE;
 	}
 
 	public void ifStarted(Consumer<AnimationState> action) {
@@ -37,25 +34,22 @@ public class AnimationState {
 		}
 	}
 
-	public void updateTime(float ageInTicks, float speed) {
-		if (this.isStarted()) {
-			long l = Mth.lfloor(ageInTicks * 1000.0F / 20.0F);
-			this.accumulatedTime = this.accumulatedTime + (long)((float)(l - this.lastTime) * speed);
-			this.lastTime = l;
-		}
-	}
-
 	public void fastForward(int duration, float speed) {
 		if (this.isStarted()) {
-			this.accumulatedTime += (long)(duration * 1000 * speed) / 20L;
+			this.startTick -= (int)(duration * speed);
 		}
 	}
 
-	public long getAccumulatedTime() {
-		return this.accumulatedTime;
+	public long getTimeInMillis(float f) {
+		float g = f - this.startTick;
+		return (long)(g * 50.0F);
 	}
 
 	public boolean isStarted() {
-		return this.lastTime != Long.MAX_VALUE;
+		return this.startTick != Integer.MIN_VALUE;
+	}
+
+	public void copyFrom(AnimationState animationState) {
+		this.startTick = animationState.startTick;
 	}
 }

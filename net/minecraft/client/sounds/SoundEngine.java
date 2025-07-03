@@ -9,6 +9,7 @@ import com.mojang.blaze3d.audio.Channel;
 import com.mojang.blaze3d.audio.Library;
 import com.mojang.blaze3d.audio.Listener;
 import com.mojang.blaze3d.audio.ListenerTransform;
+import com.mojang.blaze3d.audio.Library.Pool;
 import com.mojang.logging.LogUtils;
 import java.util.Iterator;
 import java.util.List;
@@ -26,6 +27,8 @@ import net.minecraft.client.Options;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance.Attenuation;
+import net.minecraft.client.sounds.ChannelAccess.ChannelHandle;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -94,7 +97,7 @@ public class SoundEngine {
 	 * The current state of the audio device check
 	 */
 	private final AtomicReference<SoundEngine.DeviceCheckState> devicePoolState = new AtomicReference(SoundEngine.DeviceCheckState.NO_CHANGE);
-	private final Map<SoundInstance, ChannelAccess.ChannelHandle> instanceToChannel = Maps.<SoundInstance, ChannelAccess.ChannelHandle>newHashMap();
+	private final Map<SoundInstance, ChannelHandle> instanceToChannel = Maps.<SoundInstance, ChannelHandle>newHashMap();
 	private final Multimap<SoundSource, SoundInstance> instanceBySource = HashMultimap.create();
 	/**
 	 * A subset of playingSounds, this contains only {@linkplain TickableSoundInstance}
@@ -128,7 +131,7 @@ public class SoundEngine {
 
 		for (SoundEvent soundEvent : BuiltInRegistries.SOUND_EVENT) {
 			if (soundEvent != SoundEvents.EMPTY) {
-				ResourceLocation resourceLocation = soundEvent.getLocation();
+				ResourceLocation resourceLocation = soundEvent.location();
 				if (this.soundManager.getSoundEvent(resourceLocation) == null) {
 					LOGGER.warn("Missing sound for event: {}", BuiltInRegistries.SOUND_EVENT.getKey(soundEvent));
 					ONLY_WARN_ONCE.add(resourceLocation);
@@ -221,7 +224,7 @@ public class SoundEngine {
 	 */
 	public void stop(SoundInstance sound) {
 		if (this.loaded) {
-			ChannelAccess.ChannelHandle channelHandle = (ChannelAccess.ChannelHandle)this.instanceToChannel.get(sound);
+			ChannelHandle channelHandle = (ChannelHandle)this.instanceToChannel.get(sound);
 			if (channelHandle != null) {
 				channelHandle.execute(Channel::stop);
 			}
@@ -352,7 +355,7 @@ public class SoundEngine {
 				float f = this.calculateVolume(tickableSoundInstance);
 				float g = this.calculatePitch(tickableSoundInstance);
 				Vec3 vec3 = new Vec3(tickableSoundInstance.getX(), tickableSoundInstance.getY(), tickableSoundInstance.getZ());
-				ChannelAccess.ChannelHandle channelHandle = (ChannelAccess.ChannelHandle)this.instanceToChannel.get(tickableSoundInstance);
+				ChannelHandle channelHandle = (ChannelHandle)this.instanceToChannel.get(tickableSoundInstance);
 				if (channelHandle != null) {
 					channelHandle.execute(channel -> {
 						channel.setVolume(f);
@@ -363,11 +366,11 @@ public class SoundEngine {
 			}
 		}
 
-		Iterator<Entry<SoundInstance, ChannelAccess.ChannelHandle>> iterator = this.instanceToChannel.entrySet().iterator();
+		Iterator<Entry<SoundInstance, ChannelHandle>> iterator = this.instanceToChannel.entrySet().iterator();
 
 		while (iterator.hasNext()) {
-			Entry<SoundInstance, ChannelAccess.ChannelHandle> entry = (Entry<SoundInstance, ChannelAccess.ChannelHandle>)iterator.next();
-			ChannelAccess.ChannelHandle channelHandle2 = (ChannelAccess.ChannelHandle)entry.getValue();
+			Entry<SoundInstance, ChannelHandle> entry = (Entry<SoundInstance, ChannelHandle>)iterator.next();
+			ChannelHandle channelHandle2 = (ChannelHandle)entry.getValue();
 			SoundInstance soundInstance = (SoundInstance)entry.getKey();
 			float h = this.options.getSoundSourceVolume(soundInstance.getSource());
 			if (h <= 0.0F) {
@@ -493,14 +496,14 @@ public class SoundEngine {
 							SoundSource soundSource = sound.getSource();
 							float h = this.calculateVolume(f, soundSource);
 							float i = this.calculatePitch(sound);
-							SoundInstance.Attenuation attenuation = sound.getAttenuation();
+							Attenuation attenuation = sound.getAttenuation();
 							boolean bl = sound.isRelative();
 							if (h == 0.0F && !sound.canStartSilent()) {
 								LOGGER.debug(MARKER, "Skipped playing sound {}, volume was zero.", sound2.getLocation());
 							} else {
 								Vec3 vec3 = new Vec3(sound.getX(), sound.getY(), sound.getZ());
 								if (!this.listeners.isEmpty()) {
-									float j = !bl && attenuation != SoundInstance.Attenuation.NONE ? g : Float.POSITIVE_INFINITY;
+									float j = !bl && attenuation != Attenuation.NONE ? g : Float.POSITIVE_INFINITY;
 
 									for (SoundEventListener soundEventListener : this.listeners) {
 										soundEventListener.onPlaySound(sound, weighedSoundEvents, j);
@@ -512,9 +515,8 @@ public class SoundEngine {
 								} else {
 									boolean bl2 = shouldLoopAutomatically(sound);
 									boolean bl3 = sound2.shouldStream();
-									CompletableFuture<ChannelAccess.ChannelHandle> completableFuture = this.channelAccess
-										.createHandle(sound2.shouldStream() ? Library.Pool.STREAMING : Library.Pool.STATIC);
-									ChannelAccess.ChannelHandle channelHandle = (ChannelAccess.ChannelHandle)completableFuture.join();
+									CompletableFuture<ChannelHandle> completableFuture = this.channelAccess.createHandle(sound2.shouldStream() ? Pool.STREAMING : Pool.STATIC);
+									ChannelHandle channelHandle = (ChannelHandle)completableFuture.join();
 									if (channelHandle == null) {
 										if (SharedConstants.IS_RUNNING_IN_IDE) {
 											LOGGER.warn("Failed to create new sound handle");
@@ -527,7 +529,7 @@ public class SoundEngine {
 										channelHandle.execute(channel -> {
 											channel.setPitch(i);
 											channel.setVolume(h);
-											if (attenuation == SoundInstance.Attenuation.LINEAR) {
+											if (attenuation == Attenuation.LINEAR) {
 												channel.linearAttenuation(g);
 											} else {
 												channel.disableAttenuation();

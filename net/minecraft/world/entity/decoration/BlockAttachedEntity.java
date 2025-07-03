@@ -8,8 +8,11 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -33,13 +36,13 @@ public abstract class BlockAttachedEntity extends Entity {
 
 	@Override
 	public void tick() {
-		if (!this.level().isClientSide) {
+		if (this.level() instanceof ServerLevel serverLevel) {
 			this.checkBelowWorld();
 			if (this.checkInterval++ == 100) {
 				this.checkInterval = 0;
 				if (!this.isRemoved() && !this.survives()) {
 					this.discard();
-					this.dropItem(null);
+					this.dropItem(serverLevel, null);
 				}
 			}
 		}
@@ -55,21 +58,28 @@ public abstract class BlockAttachedEntity extends Entity {
 	@Override
 	public boolean skipAttackInteraction(Entity entity) {
 		if (entity instanceof Player player) {
-			return !this.level().mayInteract(player, this.pos) ? true : this.hurt(this.damageSources().playerAttack(player), 0.0F);
+			return !this.level().mayInteract(player, this.pos) ? true : this.hurtOrSimulate(this.damageSources().playerAttack(player), 0.0F);
 		} else {
 			return false;
 		}
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source)) {
+	public boolean hurtClient(DamageSource damageSource) {
+		return !this.isInvulnerableToBase(damageSource);
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (this.isInvulnerableToBase(damageSource)) {
+			return false;
+		} else if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
 			return false;
 		} else {
-			if (!this.isRemoved() && !this.level().isClientSide) {
-				this.kill();
+			if (!this.isRemoved()) {
+				this.kill(serverLevel);
 				this.markHurt();
-				this.dropItem(source.getEntity());
+				this.dropItem(serverLevel, damageSource.getEntity());
 			}
 
 			return true;
@@ -77,18 +87,23 @@ public abstract class BlockAttachedEntity extends Entity {
 	}
 
 	@Override
+	public boolean ignoreExplosion(Explosion explosion) {
+		return explosion.shouldAffectBlocklikeEntities() ? super.ignoreExplosion(explosion) : true;
+	}
+
+	@Override
 	public void move(MoverType type, Vec3 pos) {
-		if (!this.level().isClientSide && !this.isRemoved() && pos.lengthSqr() > 0.0) {
-			this.kill();
-			this.dropItem(null);
+		if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved() && pos.lengthSqr() > 0.0) {
+			this.kill(serverLevel);
+			this.dropItem(serverLevel, null);
 		}
 	}
 
 	@Override
 	public void push(double x, double y, double z) {
-		if (!this.level().isClientSide && !this.isRemoved() && x * x + y * y + z * z > 0.0) {
-			this.kill();
-			this.dropItem(null);
+		if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved() && x * x + y * y + z * z > 0.0) {
+			this.kill(serverLevel);
+			this.dropItem(serverLevel, null);
 		}
 	}
 
@@ -110,7 +125,7 @@ public abstract class BlockAttachedEntity extends Entity {
 		}
 	}
 
-	public abstract void dropItem(@Nullable Entity entity);
+	public abstract void dropItem(ServerLevel serverLevel, @Nullable Entity entity);
 
 	@Override
 	protected boolean repositionEntityAfterLoad() {

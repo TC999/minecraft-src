@@ -1,9 +1,6 @@
 package net.minecraft.client.model;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Iterables;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -11,17 +8,19 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.TurtleRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.Turtle;
 
 @Environment(EnvType.CLIENT)
-public class TurtleModel<T extends Turtle> extends QuadrupedModel<T> {
+public class TurtleModel extends QuadrupedModel<TurtleRenderState> {
 	private static final String EGG_BELLY = "egg_belly";
+	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(true, 120.0F, 0.0F, 9.0F, 6.0F, 120.0F, Set.of("head"));
 	private final ModelPart eggBelly;
 
 	public TurtleModel(ModelPart root) {
-		super(root, true, 120.0F, 0.0F, 9.0F, 6.0F, 120);
+		super(root);
 		this.eggBelly = root.getChild("egg_belly");
 	}
 
@@ -61,54 +60,32 @@ public class TurtleModel<T extends Turtle> extends QuadrupedModel<T> {
 		return LayerDefinition.create(meshDefinition, 128, 64);
 	}
 
-	@Override
-	protected Iterable<ModelPart> bodyParts() {
-		return Iterables.concat(super.bodyParts(), ImmutableList.of(this.eggBelly));
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-		this.rightHindLeg.xRot = Mth.cos(limbSwing * 0.6662F * 0.6F) * 0.5F * limbSwingAmount;
-		this.leftHindLeg.xRot = Mth.cos(limbSwing * 0.6662F * 0.6F + (float) Math.PI) * 0.5F * limbSwingAmount;
-		this.rightFrontLeg.zRot = Mth.cos(limbSwing * 0.6662F * 0.6F + (float) Math.PI) * 0.5F * limbSwingAmount;
-		this.leftFrontLeg.zRot = Mth.cos(limbSwing * 0.6662F * 0.6F) * 0.5F * limbSwingAmount;
-		this.rightFrontLeg.xRot = 0.0F;
-		this.leftFrontLeg.xRot = 0.0F;
-		this.rightFrontLeg.yRot = 0.0F;
-		this.leftFrontLeg.yRot = 0.0F;
-		this.rightHindLeg.yRot = 0.0F;
-		this.leftHindLeg.yRot = 0.0F;
-		if (!entity.isInWater() && entity.onGround()) {
-			float f = entity.isLayingEgg() ? 4.0F : 1.0F;
-			float g = entity.isLayingEgg() ? 2.0F : 1.0F;
-			float h = 5.0F;
-			this.rightFrontLeg.yRot = Mth.cos(f * limbSwing * 5.0F + (float) Math.PI) * 8.0F * limbSwingAmount * g;
-			this.rightFrontLeg.zRot = 0.0F;
-			this.leftFrontLeg.yRot = Mth.cos(f * limbSwing * 5.0F) * 8.0F * limbSwingAmount * g;
-			this.leftFrontLeg.zRot = 0.0F;
-			this.rightHindLeg.yRot = Mth.cos(limbSwing * 5.0F + (float) Math.PI) * 3.0F * limbSwingAmount;
-			this.rightHindLeg.xRot = 0.0F;
-			this.leftHindLeg.yRot = Mth.cos(limbSwing * 5.0F) * 3.0F * limbSwingAmount;
-			this.leftHindLeg.xRot = 0.0F;
+	public void setupAnim(TurtleRenderState turtleRenderState) {
+		super.setupAnim(turtleRenderState);
+		float f = turtleRenderState.walkAnimationPos;
+		float g = turtleRenderState.walkAnimationSpeed;
+		if (turtleRenderState.isOnLand) {
+			float h = turtleRenderState.isLayingEgg ? 4.0F : 1.0F;
+			float i = turtleRenderState.isLayingEgg ? 2.0F : 1.0F;
+			float j = f * 5.0F;
+			float k = Mth.cos(h * j);
+			float l = Mth.cos(j);
+			this.rightFrontLeg.yRot = -k * 8.0F * g * i;
+			this.leftFrontLeg.yRot = k * 8.0F * g * i;
+			this.rightHindLeg.yRot = -l * 3.0F * g;
+			this.leftHindLeg.yRot = l * 3.0F * g;
+		} else {
+			float h = 0.5F * g;
+			float i = Mth.cos(f * 0.6662F * 0.6F) * h;
+			this.rightHindLeg.xRot = i;
+			this.leftHindLeg.xRot = -i;
+			this.rightFrontLeg.zRot = -i;
+			this.leftFrontLeg.zRot = i;
 		}
 
-		this.eggBelly.visible = !this.young && entity.hasEgg();
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		boolean bl = this.eggBelly.visible;
-		if (bl) {
-			poseStack.pushPose();
-			poseStack.translate(0.0F, -0.08F, 0.0F);
-		}
-
-		super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, color);
-		if (bl) {
-			poseStack.popPose();
+		this.eggBelly.visible = turtleRenderState.hasEgg;
+		if (this.eggBelly.visible) {
+			this.root.y--;
 		}
 	}
 }

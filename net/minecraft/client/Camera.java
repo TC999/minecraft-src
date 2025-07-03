@@ -9,14 +9,19 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.vehicle.Minecart;
+import net.minecraft.world.entity.vehicle.NewMinecartBehavior;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -49,12 +54,25 @@ public class Camera {
 		this.entity = entity;
 		this.detached = detached;
 		this.partialTickTime = partialTick;
-		this.setRotation(entity.getViewYRot(partialTick), entity.getViewXRot(partialTick));
-		this.setPosition(
-			Mth.lerp((double)partialTick, entity.xo, entity.getX()),
-			Mth.lerp((double)partialTick, entity.yo, entity.getY()) + Mth.lerp(partialTick, this.eyeHeightOld, this.eyeHeight),
-			Mth.lerp((double)partialTick, entity.zo, entity.getZ())
-		);
+		if (entity.isPassenger()
+			&& entity.getVehicle() instanceof Minecart minecart
+			&& minecart.getBehavior() instanceof NewMinecartBehavior newMinecartBehavior
+			&& newMinecartBehavior.cartHasPosRotLerp()) {
+			Vec3 vec3 = minecart.getPassengerRidingPosition(entity)
+				.subtract(minecart.position())
+				.subtract(entity.getVehicleAttachmentPoint(minecart))
+				.add(new Vec3(0.0, Mth.lerp(partialTick, this.eyeHeightOld, this.eyeHeight), 0.0));
+			this.setRotation(entity.getViewYRot(partialTick), entity.getViewXRot(partialTick));
+			this.setPosition(newMinecartBehavior.getCartLerpPosition(partialTick).add(vec3));
+		} else {
+			this.setRotation(entity.getViewYRot(partialTick), entity.getViewXRot(partialTick));
+			this.setPosition(
+				Mth.lerp((double)partialTick, entity.xo, entity.getX()),
+				Mth.lerp((double)partialTick, entity.yo, entity.getY()) + Mth.lerp(partialTick, this.eyeHeightOld, this.eyeHeight),
+				Mth.lerp((double)partialTick, entity.zo, entity.getZ())
+			);
+		}
+
 		if (detached) {
 			if (thirdPersonReverse) {
 				this.setRotation(this.yRot + 180.0F, -this.xRot);
@@ -85,8 +103,8 @@ public class Camera {
 			float j = (i >> 2 & 1) * 2 - 1;
 			Vec3 vec3 = this.position.add(g * 0.1F, h * 0.1F, j * 0.1F);
 			Vec3 vec32 = vec3.add(new Vec3(this.forwards).scale(-maxZoom));
-			HitResult hitResult = this.level.clip(new ClipContext(vec3, vec32, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, this.entity));
-			if (hitResult.getType() != HitResult.Type.MISS) {
+			HitResult hitResult = this.level.clip(new ClipContext(vec3, vec32, Block.VISUAL, Fluid.NONE, this.entity));
+			if (hitResult.getType() != Type.MISS) {
 				float k = (float)hitResult.getLocation().distanceToSqr(this.position);
 				if (k < Mth.square(maxZoom)) {
 					maxZoom = Mth.sqrt(k);

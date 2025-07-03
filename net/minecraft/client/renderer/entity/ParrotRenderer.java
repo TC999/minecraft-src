@@ -4,12 +4,13 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ParrotModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.state.ParrotRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Parrot;
 
 @Environment(EnvType.CLIENT)
-public class ParrotRenderer extends MobRenderer<Parrot, ParrotModel> {
+public class ParrotRenderer extends MobRenderer<Parrot, ParrotRenderState, ParrotModel> {
 	private static final ResourceLocation RED_BLUE = ResourceLocation.withDefaultNamespace("textures/entity/parrot/parrot_red_blue.png");
 	private static final ResourceLocation BLUE = ResourceLocation.withDefaultNamespace("textures/entity/parrot/parrot_blue.png");
 	private static final ResourceLocation GREEN = ResourceLocation.withDefaultNamespace("textures/entity/parrot/parrot_green.png");
@@ -20,11 +21,21 @@ public class ParrotRenderer extends MobRenderer<Parrot, ParrotModel> {
 		super(context, new ParrotModel(context.bakeLayer(ModelLayers.PARROT)), 0.3F);
 	}
 
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	public ResourceLocation getTextureLocation(Parrot entity) {
-		return getVariantTexture(entity.getVariant());
+	public ResourceLocation getTextureLocation(ParrotRenderState parrotRenderState) {
+		return getVariantTexture(parrotRenderState.variant);
+	}
+
+	public ParrotRenderState createRenderState() {
+		return new ParrotRenderState();
+	}
+
+	public void extractRenderState(Parrot parrot, ParrotRenderState parrotRenderState, float f) {
+		super.extractRenderState(parrot, parrotRenderState, f);
+		parrotRenderState.variant = parrot.getVariant();
+		float g = Mth.lerp(f, parrot.oFlap, parrot.flap);
+		float h = Mth.lerp(f, parrot.oFlapSpeed, parrot.flapSpeed);
+		parrotRenderState.flapAngle = (Mth.sin(g) + 1.0F) * h;
+		parrotRenderState.pose = ParrotModel.getPose(parrot);
 	}
 
 	public static ResourceLocation getVariantTexture(Parrot.Variant variant) {
@@ -35,14 +46,5 @@ public class ParrotRenderer extends MobRenderer<Parrot, ParrotModel> {
 			case YELLOW_BLUE -> YELLOW_BLUE;
 			case GRAY -> GREY;
 		};
-	}
-
-	/**
-	 * Defines what float the third param in setRotationAngles of ModelBase is
-	 */
-	public float getBob(Parrot livingBase, float partialTicks) {
-		float f = Mth.lerp(partialTicks, livingBase.oFlap, livingBase.flap);
-		float g = Mth.lerp(partialTicks, livingBase.oFlapSpeed, livingBase.flapSpeed);
-		return (Mth.sin(f) + 1.0F) * g;
 	}
 }

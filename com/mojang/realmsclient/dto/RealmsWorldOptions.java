@@ -7,19 +7,21 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.util.StringUtil;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class RealmsWorldOptions extends ValueObject {
 	public final boolean pvp;
-	public final boolean spawnAnimals;
 	public final boolean spawnMonsters;
-	public final boolean spawnNPCs;
 	public final int spawnProtection;
 	public final boolean commandBlocks;
 	public final boolean forceGameMode;
 	public final int difficulty;
 	public final int gameMode;
+	public final boolean hardcore;
 	private final String slotName;
 	public final String version;
 	public final RealmsServer.Compatibility compatibility;
@@ -29,13 +31,12 @@ public class RealmsWorldOptions extends ValueObject {
 	public boolean empty;
 	private static final boolean DEFAULT_FORCE_GAME_MODE = false;
 	private static final boolean DEFAULT_PVP = true;
-	private static final boolean DEFAULT_SPAWN_ANIMALS = true;
 	private static final boolean DEFAULT_SPAWN_MONSTERS = true;
-	private static final boolean DEFAULT_SPAWN_NPCS = true;
 	private static final int DEFAULT_SPAWN_PROTECTION = 0;
 	private static final boolean DEFAULT_COMMAND_BLOCKS = false;
 	private static final int DEFAULT_DIFFICULTY = 2;
 	private static final int DEFAULT_GAME_MODE = 0;
+	private static final boolean DEFAULT_HARDCORE_MODE = false;
 	private static final String DEFAULT_SLOT_NAME = "";
 	private static final String DEFAULT_VERSION = "";
 	private static final RealmsServer.Compatibility DEFAULT_COMPATIBILITY = RealmsServer.Compatibility.UNVERIFIABLE;
@@ -43,35 +44,31 @@ public class RealmsWorldOptions extends ValueObject {
 	private static final String DEFAULT_TEMPLATE_IMAGE = null;
 
 	public RealmsWorldOptions(
-		boolean pvp,
-		boolean spawnAnimals,
-		boolean spawnMonsters,
-		boolean spawnNPCs,
-		int spawnProtection,
-		boolean commandBlocks,
-		int difficulty,
-		int gameMode,
-		boolean forceGameMode,
-		String slotName,
-		String version,
-		RealmsServer.Compatibility compatibility
+		boolean bl, boolean bl2, int i, boolean bl3, int j, int k, boolean bl4, boolean bl5, String string, String string2, RealmsServer.Compatibility compatibility
 	) {
-		this.pvp = pvp;
-		this.spawnAnimals = spawnAnimals;
-		this.spawnMonsters = spawnMonsters;
-		this.spawnNPCs = spawnNPCs;
-		this.spawnProtection = spawnProtection;
-		this.commandBlocks = commandBlocks;
-		this.difficulty = difficulty;
-		this.gameMode = gameMode;
-		this.forceGameMode = forceGameMode;
-		this.slotName = slotName;
-		this.version = version;
+		this.pvp = bl;
+		this.spawnMonsters = bl2;
+		this.spawnProtection = i;
+		this.commandBlocks = bl3;
+		this.difficulty = j;
+		this.gameMode = k;
+		this.hardcore = bl4;
+		this.forceGameMode = bl5;
+		this.slotName = string;
+		this.version = string2;
 		this.compatibility = compatibility;
 	}
 
 	public static RealmsWorldOptions createDefaults() {
-		return new RealmsWorldOptions(true, true, true, true, 0, false, 2, 0, false, "", "", DEFAULT_COMPATIBILITY);
+		return new RealmsWorldOptions(true, true, 0, false, 2, 0, false, false, "", "", DEFAULT_COMPATIBILITY);
+	}
+
+	public static RealmsWorldOptions createDefaultsWith(GameType gameType, Difficulty difficulty, boolean bl, String string, String string2) {
+		return new RealmsWorldOptions(true, true, 0, false, difficulty.getId(), gameType.getId(), bl, false, string2, string, DEFAULT_COMPATIBILITY);
+	}
+
+	public static RealmsWorldOptions createFromSettings(LevelSettings levelSettings, String string) {
+		return createDefaultsWith(levelSettings.gameType(), levelSettings.difficulty(), levelSettings.hardcore(), string, levelSettings.levelName());
 	}
 
 	public static RealmsWorldOptions createEmptyDefaults() {
@@ -84,23 +81,22 @@ public class RealmsWorldOptions extends ValueObject {
 		this.empty = empty;
 	}
 
-	public static RealmsWorldOptions parse(JsonObject json) {
+	public static RealmsWorldOptions parse(JsonObject jsonObject, RealmsSettings realmsSettings) {
 		RealmsWorldOptions realmsWorldOptions = new RealmsWorldOptions(
-			JsonUtils.getBooleanOr("pvp", json, true),
-			JsonUtils.getBooleanOr("spawnAnimals", json, true),
-			JsonUtils.getBooleanOr("spawnMonsters", json, true),
-			JsonUtils.getBooleanOr("spawnNPCs", json, true),
-			JsonUtils.getIntOr("spawnProtection", json, 0),
-			JsonUtils.getBooleanOr("commandBlocks", json, false),
-			JsonUtils.getIntOr("difficulty", json, 2),
-			JsonUtils.getIntOr("gameMode", json, 0),
-			JsonUtils.getBooleanOr("forceGameMode", json, false),
-			JsonUtils.getRequiredStringOr("slotName", json, ""),
-			JsonUtils.getRequiredStringOr("version", json, ""),
-			RealmsServer.getCompatibility(JsonUtils.getRequiredStringOr("compatibility", json, RealmsServer.Compatibility.UNVERIFIABLE.name()))
+			JsonUtils.getBooleanOr("pvp", jsonObject, true),
+			JsonUtils.getBooleanOr("spawnMonsters", jsonObject, true),
+			JsonUtils.getIntOr("spawnProtection", jsonObject, 0),
+			JsonUtils.getBooleanOr("commandBlocks", jsonObject, false),
+			JsonUtils.getIntOr("difficulty", jsonObject, 2),
+			JsonUtils.getIntOr("gameMode", jsonObject, 0),
+			realmsSettings.hardcore(),
+			JsonUtils.getBooleanOr("forceGameMode", jsonObject, false),
+			JsonUtils.getRequiredStringOr("slotName", jsonObject, ""),
+			JsonUtils.getRequiredStringOr("version", jsonObject, ""),
+			RealmsServer.getCompatibility(JsonUtils.getRequiredStringOr("compatibility", jsonObject, RealmsServer.Compatibility.UNVERIFIABLE.name()))
 		);
-		realmsWorldOptions.templateId = JsonUtils.getLongOr("worldTemplateId", json, -1L);
-		realmsWorldOptions.templateImage = JsonUtils.getStringOr("worldTemplateImage", json, DEFAULT_TEMPLATE_IMAGE);
+		realmsWorldOptions.templateId = JsonUtils.getLongOr("worldTemplateId", jsonObject, -1L);
+		realmsWorldOptions.templateImage = JsonUtils.getStringOr("worldTemplateImage", jsonObject, DEFAULT_TEMPLATE_IMAGE);
 		return realmsWorldOptions;
 	}
 
@@ -122,16 +118,8 @@ public class RealmsWorldOptions extends ValueObject {
 			jsonObject.addProperty("pvp", this.pvp);
 		}
 
-		if (!this.spawnAnimals) {
-			jsonObject.addProperty("spawnAnimals", this.spawnAnimals);
-		}
-
 		if (!this.spawnMonsters) {
 			jsonObject.addProperty("spawnMonsters", this.spawnMonsters);
-		}
-
-		if (!this.spawnNPCs) {
-			jsonObject.addProperty("spawnNPCs", this.spawnNPCs);
 		}
 
 		if (this.spawnProtection != 0) {
@@ -148,6 +136,10 @@ public class RealmsWorldOptions extends ValueObject {
 
 		if (this.gameMode != 0) {
 			jsonObject.addProperty("gameMode", this.gameMode);
+		}
+
+		if (this.hardcore) {
+			jsonObject.addProperty("hardcore", this.hardcore);
 		}
 
 		if (this.forceGameMode) {
@@ -172,13 +164,12 @@ public class RealmsWorldOptions extends ValueObject {
 	public RealmsWorldOptions clone() {
 		return new RealmsWorldOptions(
 			this.pvp,
-			this.spawnAnimals,
 			this.spawnMonsters,
-			this.spawnNPCs,
 			this.spawnProtection,
 			this.commandBlocks,
 			this.difficulty,
 			this.gameMode,
+			this.hardcore,
 			this.forceGameMode,
 			this.slotName,
 			this.version,

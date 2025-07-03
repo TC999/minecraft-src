@@ -2,19 +2,22 @@ package net.minecraft.world.item;
 
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.ChatFormatting;
+import java.util.stream.Stream;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.BundleTooltip;
@@ -24,11 +27,22 @@ import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.math.Fraction;
 
 public class BundleItem extends Item {
-	private static final int BAR_COLOR = Mth.color(0.4F, 0.4F, 1.0F);
-	private static final int TOOLTIP_MAX_WEIGHT = 64;
+	public static final int MAX_SHOWN_GRID_ITEMS_X = 4;
+	public static final int MAX_SHOWN_GRID_ITEMS_Y = 3;
+	public static final int MAX_SHOWN_GRID_ITEMS = 12;
+	public static final int OVERFLOWING_MAX_SHOWN_GRID_ITEMS = 11;
+	private static final int FULL_BAR_COLOR = ARGB.colorFromFloat(1.0F, 1.0F, 0.33F, 0.33F);
+	private static final int BAR_COLOR = ARGB.colorFromFloat(1.0F, 0.44F, 0.53F, 1.0F);
+	private static final int TICKS_AFTER_FIRST_THROW = 10;
+	private static final int TICKS_BETWEEN_THROWS = 2;
+	private static final int TICKS_MAX_THROW_DURATION = 200;
+	private final ResourceLocation openFrontModel;
+	private final ResourceLocation openBackModel;
 
-	public BundleItem(Item.Properties properties) {
+	public BundleItem(ResourceLocation resourceLocation, ResourceLocation resourceLocation2, Item.Properties properties) {
 		super(properties);
+		this.openFrontModel = resourceLocation;
+		this.openBackModel = resourceLocation2;
 	}
 
 	public static float getFullnessDisplay(ItemStack stack) {
@@ -36,75 +50,107 @@ public class BundleItem extends Item {
 		return bundleContents.weight().floatValue();
 	}
 
+	public ResourceLocation openFrontModel() {
+		return this.openFrontModel;
+	}
+
+	public ResourceLocation openBackModel() {
+		return this.openBackModel;
+	}
+
 	@Override
 	public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction action, Player player) {
-		if (action != ClickAction.SECONDARY) {
+		BundleContents bundleContents = stack.get(DataComponents.BUNDLE_CONTENTS);
+		if (bundleContents == null) {
 			return false;
 		} else {
-			BundleContents bundleContents = stack.get(DataComponents.BUNDLE_CONTENTS);
-			if (bundleContents == null) {
-				return false;
-			} else {
-				ItemStack itemStack = slot.getItem();
-				BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
-				if (itemStack.isEmpty()) {
-					this.playRemoveOneSound(player);
-					ItemStack itemStack2 = mutable.removeOne();
-					if (itemStack2 != null) {
-						ItemStack itemStack3 = slot.safeInsert(itemStack2);
+			ItemStack itemStack = slot.getItem();
+			BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
+			if (action == ClickAction.PRIMARY && !itemStack.isEmpty()) {
+				if (mutable.tryTransfer(slot, player) > 0) {
+					playInsertSound(player);
+				} else {
+					playInsertFailSound(player);
+				}
+
+				stack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
+				this.broadcastChangesOnContainerMenu(player);
+				return true;
+			} else if (action == ClickAction.SECONDARY && itemStack.isEmpty()) {
+				ItemStack itemStack2 = mutable.removeOne();
+				if (itemStack2 != null) {
+					ItemStack itemStack3 = slot.safeInsert(itemStack2);
+					if (itemStack3.getCount() > 0) {
 						mutable.tryInsert(itemStack3);
-					}
-				} else if (itemStack.getItem().canFitInsideContainerItems()) {
-					int i = mutable.tryTransfer(slot, player);
-					if (i > 0) {
-						this.playInsertSound(player);
+					} else {
+						playRemoveOneSound(player);
 					}
 				}
 
 				stack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
+				this.broadcastChangesOnContainerMenu(player);
 				return true;
+			} else {
+				return false;
 			}
 		}
 	}
 
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess access) {
-		if (action == ClickAction.SECONDARY && slot.allowModification(player)) {
+		if (action == ClickAction.PRIMARY && other.isEmpty()) {
+			toggleSelectedItem(stack, -1);
+			return false;
+		} else {
 			BundleContents bundleContents = stack.get(DataComponents.BUNDLE_CONTENTS);
 			if (bundleContents == null) {
 				return false;
 			} else {
 				BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
-				if (other.isEmpty()) {
-					ItemStack itemStack = mutable.removeOne();
-					if (itemStack != null) {
-						this.playRemoveOneSound(player);
-						access.set(itemStack);
+				if (action == ClickAction.PRIMARY && !other.isEmpty()) {
+					if (slot.allowModification(player) && mutable.tryInsert(other) > 0) {
+						playInsertSound(player);
+					} else {
+						playInsertFailSound(player);
 					}
-				} else {
-					int i = mutable.tryInsert(other);
-					if (i > 0) {
-						this.playInsertSound(player);
-					}
-				}
 
-				stack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
-				return true;
+					stack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
+					this.broadcastChangesOnContainerMenu(player);
+					return true;
+				} else if (action == ClickAction.SECONDARY && other.isEmpty()) {
+					if (slot.allowModification(player)) {
+						ItemStack itemStack = mutable.removeOne();
+						if (itemStack != null) {
+							playRemoveOneSound(player);
+							access.set(itemStack);
+						}
+					}
+
+					stack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
+					this.broadcastChangesOnContainerMenu(player);
+					return true;
+				} else {
+					toggleSelectedItem(stack, -1);
+					return false;
+				}
 			}
-		} else {
-			return false;
 		}
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		ItemStack itemStack = player.getItemInHand(usedHand);
-		if (dropContents(itemStack, player)) {
-			this.playDropContentsSound(player);
-			player.awardStat(Stats.ITEM_USED.get(this));
-			return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide());
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		if (level.isClientSide) {
+			return InteractionResult.CONSUME;
 		} else {
-			return InteractionResultHolder.fail(itemStack);
+			player.startUsingItem(interactionHand);
+			return InteractionResult.SUCCESS_SERVER;
+		}
+	}
+
+	private void dropContent(Level level, Player player, ItemStack itemStack) {
+		if (this.dropContent(itemStack, player)) {
+			playDropContentsSound(level, player);
+			player.awardStat(Stats.ITEM_USED.get(this));
 		}
 	}
 
@@ -122,21 +168,80 @@ public class BundleItem extends Item {
 
 	@Override
 	public int getBarColor(ItemStack stack) {
-		return BAR_COLOR;
+		BundleContents bundleContents = stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+		return bundleContents.weight().compareTo(Fraction.ONE) >= 0 ? FULL_BAR_COLOR : BAR_COLOR;
 	}
 
-	private static boolean dropContents(ItemStack stack, Player player) {
-		BundleContents bundleContents = stack.get(DataComponents.BUNDLE_CONTENTS);
-		if (bundleContents != null && !bundleContents.isEmpty()) {
-			stack.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-			if (player instanceof ServerPlayer) {
-				bundleContents.itemsCopy().forEach(itemStack -> player.drop(itemStack, true));
-			}
+	public static void toggleSelectedItem(ItemStack itemStack, int i) {
+		BundleContents bundleContents = itemStack.get(DataComponents.BUNDLE_CONTENTS);
+		if (bundleContents != null) {
+			BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
+			mutable.toggleSelectedItem(i);
+			itemStack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
+		}
+	}
 
-			return true;
+	public static boolean hasSelectedItem(ItemStack itemStack) {
+		BundleContents bundleContents = itemStack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+		return bundleContents.getSelectedItem() != -1;
+	}
+
+	public static int getSelectedItem(ItemStack itemStack) {
+		BundleContents bundleContents = itemStack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+		return bundleContents.getSelectedItem();
+	}
+
+	public static ItemStack getSelectedItemStack(ItemStack itemStack) {
+		BundleContents bundleContents = itemStack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+		return bundleContents.getItemUnsafe(bundleContents.getSelectedItem());
+	}
+
+	public static int getNumberOfItemsToShow(ItemStack itemStack) {
+		BundleContents bundleContents = itemStack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+		return bundleContents.getNumberOfItemsToShow();
+	}
+
+	private boolean dropContent(ItemStack itemStack, Player player) {
+		BundleContents bundleContents = itemStack.get(DataComponents.BUNDLE_CONTENTS);
+		if (bundleContents != null && !bundleContents.isEmpty()) {
+			Optional<ItemStack> optional = removeOneItemFromBundle(itemStack, player, bundleContents);
+			if (optional.isPresent()) {
+				player.drop((ItemStack)optional.get(), true);
+				return true;
+			} else {
+				return false;
+			}
 		} else {
 			return false;
 		}
+	}
+
+	private static Optional<ItemStack> removeOneItemFromBundle(ItemStack itemStack, Player player, BundleContents bundleContents) {
+		BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
+		ItemStack itemStack2 = mutable.removeOne();
+		if (itemStack2 != null) {
+			playRemoveOneSound(player);
+			itemStack.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
+			return Optional.of(itemStack2);
+		} else {
+			return Optional.empty();
+		}
+	}
+
+	@Override
+	public void onUseTick(Level level, LivingEntity livingEntity, ItemStack stack, int remainingUseDuration) {
+		if (!level.isClientSide && livingEntity instanceof Player player) {
+			int i = this.getUseDuration(stack, livingEntity);
+			boolean bl = remainingUseDuration == i;
+			if (bl || remainingUseDuration < i - 10 && remainingUseDuration % 2 == 0) {
+				this.dropContent(level, player, stack);
+			}
+		}
+	}
+
+	@Override
+	public int getUseDuration(ItemStack stack, LivingEntity entity) {
+		return 200;
 	}
 
 	@Override
@@ -144,15 +249,6 @@ public class BundleItem extends Item {
 		return !stack.has(DataComponents.HIDE_TOOLTIP) && !stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)
 			? Optional.ofNullable(stack.get(DataComponents.BUNDLE_CONTENTS)).map(BundleTooltip::new)
 			: Optional.empty();
-	}
-
-	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		BundleContents bundleContents = stack.get(DataComponents.BUNDLE_CONTENTS);
-		if (bundleContents != null) {
-			int i = Mth.mulAndTruncate(bundleContents.weight(), 64);
-			tooltipComponents.add(Component.translatable("item.minecraft.bundle.fullness", i, 64).withStyle(ChatFormatting.GRAY));
-		}
 	}
 
 	@Override
@@ -164,15 +260,73 @@ public class BundleItem extends Item {
 		}
 	}
 
-	private void playRemoveOneSound(Entity entity) {
+	public static List<BundleItem> getAllBundleItemColors() {
+		return Stream.of(
+				Items.BUNDLE,
+				Items.WHITE_BUNDLE,
+				Items.ORANGE_BUNDLE,
+				Items.MAGENTA_BUNDLE,
+				Items.LIGHT_BLUE_BUNDLE,
+				Items.YELLOW_BUNDLE,
+				Items.LIME_BUNDLE,
+				Items.PINK_BUNDLE,
+				Items.GRAY_BUNDLE,
+				Items.LIGHT_GRAY_BUNDLE,
+				Items.CYAN_BUNDLE,
+				Items.BLACK_BUNDLE,
+				Items.BROWN_BUNDLE,
+				Items.GREEN_BUNDLE,
+				Items.RED_BUNDLE,
+				Items.BLUE_BUNDLE,
+				Items.PURPLE_BUNDLE
+			)
+			.map(item -> (BundleItem)item)
+			.toList();
+	}
+
+	public static Item getByColor(DyeColor dyeColor) {
+		return switch (dyeColor) {
+			case WHITE -> Items.WHITE_BUNDLE;
+			case ORANGE -> Items.ORANGE_BUNDLE;
+			case MAGENTA -> Items.MAGENTA_BUNDLE;
+			case LIGHT_BLUE -> Items.LIGHT_BLUE_BUNDLE;
+			case YELLOW -> Items.YELLOW_BUNDLE;
+			case LIME -> Items.LIME_BUNDLE;
+			case PINK -> Items.PINK_BUNDLE;
+			case GRAY -> Items.GRAY_BUNDLE;
+			case LIGHT_GRAY -> Items.LIGHT_GRAY_BUNDLE;
+			case CYAN -> Items.CYAN_BUNDLE;
+			case BLUE -> Items.BLUE_BUNDLE;
+			case BROWN -> Items.BROWN_BUNDLE;
+			case GREEN -> Items.GREEN_BUNDLE;
+			case RED -> Items.RED_BUNDLE;
+			case BLACK -> Items.BLACK_BUNDLE;
+			case PURPLE -> Items.PURPLE_BUNDLE;
+		};
+	}
+
+	private static void playRemoveOneSound(Entity entity) {
 		entity.playSound(SoundEvents.BUNDLE_REMOVE_ONE, 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F);
 	}
 
-	private void playInsertSound(Entity entity) {
+	private static void playInsertSound(Entity entity) {
 		entity.playSound(SoundEvents.BUNDLE_INSERT, 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F);
 	}
 
-	private void playDropContentsSound(Entity entity) {
-		entity.playSound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F);
+	private static void playInsertFailSound(Entity entity) {
+		entity.playSound(SoundEvents.BUNDLE_INSERT_FAIL, 1.0F, 1.0F);
+	}
+
+	private static void playDropContentsSound(Level level, Entity entity) {
+		level.playSound(
+			null, entity.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F
+		);
+	}
+
+	private void broadcastChangesOnContainerMenu(Player player) {
+		AbstractContainerMenu abstractContainerMenu = player.containerMenu;
+		if (abstractContainerMenu != null) {
+			abstractContainerMenu.slotsChanged(player.getInventory());
+		}
 	}
 }

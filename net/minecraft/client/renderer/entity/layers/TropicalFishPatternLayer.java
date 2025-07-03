@@ -3,7 +3,6 @@ package net.minecraft.client.renderer.entity.layers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.ColorableHierarchicalModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.TropicalFishModelA;
 import net.minecraft.client.model.TropicalFishModelB;
@@ -11,11 +10,12 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.TropicalFishRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.TropicalFish;
 
 @Environment(EnvType.CLIENT)
-public class TropicalFishPatternLayer extends RenderLayer<TropicalFish, ColorableHierarchicalModel<TropicalFish>> {
+public class TropicalFishPatternLayer extends RenderLayer<TropicalFishRenderState, EntityModel<TropicalFishRenderState>> {
 	private static final ResourceLocation KOB_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_a_pattern_1.png");
 	private static final ResourceLocation SUNSTREAK_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_a_pattern_2.png");
 	private static final ResourceLocation SNOOPER_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_a_pattern_3.png");
@@ -28,30 +28,19 @@ public class TropicalFishPatternLayer extends RenderLayer<TropicalFish, Colorabl
 	private static final ResourceLocation BLOCKFISH_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_b_pattern_4.png");
 	private static final ResourceLocation BETTY_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_b_pattern_5.png");
 	private static final ResourceLocation CLAYFISH_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_b_pattern_6.png");
-	private final TropicalFishModelA<TropicalFish> modelA;
-	private final TropicalFishModelB<TropicalFish> modelB;
+	private final TropicalFishModelA modelA;
+	private final TropicalFishModelB modelB;
 
-	public TropicalFishPatternLayer(RenderLayerParent<TropicalFish, ColorableHierarchicalModel<TropicalFish>> renderer, EntityModelSet modelSet) {
+	public TropicalFishPatternLayer(RenderLayerParent<TropicalFishRenderState, EntityModel<TropicalFishRenderState>> renderer, EntityModelSet modelSet) {
 		super(renderer);
-		this.modelA = new TropicalFishModelA<>(modelSet.bakeLayer(ModelLayers.TROPICAL_FISH_SMALL_PATTERN));
-		this.modelB = new TropicalFishModelB<>(modelSet.bakeLayer(ModelLayers.TROPICAL_FISH_LARGE_PATTERN));
+		this.modelA = new TropicalFishModelA(modelSet.bakeLayer(ModelLayers.TROPICAL_FISH_SMALL_PATTERN));
+		this.modelB = new TropicalFishModelB(modelSet.bakeLayer(ModelLayers.TROPICAL_FISH_LARGE_PATTERN));
 	}
 
-	public void render(
-		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight,
-		TropicalFish livingEntity,
-		float limbSwing,
-		float limbSwingAmount,
-		float partialTicks,
-		float ageInTicks,
-		float netHeadYaw,
-		float headPitch
-	) {
-		TropicalFish.Pattern pattern = livingEntity.getVariant();
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, TropicalFishRenderState tropicalFishRenderState, float f, float g) {
+		TropicalFish.Pattern pattern = tropicalFishRenderState.variant;
 
-		EntityModel<TropicalFish> entityModel = (EntityModel<TropicalFish>)(switch (pattern.base()) {
+		EntityModel<TropicalFishRenderState> entityModel = (EntityModel<TropicalFishRenderState>)(switch (pattern.base()) {
 			case SMALL -> this.modelA;
 			case LARGE -> this.modelB;
 		});
@@ -70,22 +59,8 @@ public class TropicalFishPatternLayer extends RenderLayer<TropicalFish, Colorabl
 			case BETTY -> BETTY_TEXTURE;
 			case CLAYFISH -> CLAYFISH_TEXTURE;
 		};
-		int i = livingEntity.getPatternColor().getTextureDiffuseColor();
 		coloredCutoutModelCopyLayerRender(
-			this.getParentModel(),
-			entityModel,
-			resourceLocation,
-			poseStack,
-			buffer,
-			packedLight,
-			livingEntity,
-			limbSwing,
-			limbSwingAmount,
-			ageInTicks,
-			netHeadYaw,
-			headPitch,
-			partialTicks,
-			i
+			entityModel, resourceLocation, poseStack, multiBufferSource, i, tropicalFishRenderState, tropicalFishRenderState.patternColor
 		);
 	}
 }

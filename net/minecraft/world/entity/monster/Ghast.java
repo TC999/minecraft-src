@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -14,12 +16,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -47,7 +48,9 @@ public class Ghast extends FlyingMob implements Enemy {
 		this.goalSelector.addGoal(7, new Ghast.GhastLookGoal(this));
 		this.goalSelector.addGoal(7, new Ghast.GhastShootFireballGoal(this));
 		this.targetSelector
-			.addGoal(1, new NearestAttackableTargetGoal(this, Player.class, 10, true, false, livingEntity -> Math.abs(livingEntity.getY() - this.getY()) <= 4.0));
+			.addGoal(
+				1, new NearestAttackableTargetGoal(this, Player.class, 10, true, false, (livingEntity, serverLevel) -> Math.abs(livingEntity.getY() - this.getY()) <= 4.0)
+			);
 	}
 
 	public boolean isCharging() {
@@ -72,27 +75,28 @@ public class Ghast extends FlyingMob implements Enemy {
 	}
 
 	@Override
-	public boolean isInvulnerableTo(DamageSource source) {
-		return this.isInvulnerable() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !isReflectedFireball(source) && super.isInvulnerableTo(source);
+	public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource damageSource) {
+		return this.isInvulnerable() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+			|| !isReflectedFireball(damageSource) && super.isInvulnerableTo(serverLevel, damageSource);
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (isReflectedFireball(source)) {
-			super.hurt(source, 1000.0F);
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (isReflectedFireball(damageSource)) {
+			super.hurtServer(serverLevel, damageSource, 1000.0F);
 			return true;
 		} else {
-			return this.isInvulnerableTo(source) ? false : super.hurt(source, amount);
+			return this.isInvulnerableTo(serverLevel, damageSource) ? false : super.hurtServer(serverLevel, damageSource, f);
 		}
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IS_CHARGING, false);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.FOLLOW_RANGE, 100.0);
 	}
 
@@ -121,8 +125,12 @@ public class Ghast extends FlyingMob implements Enemy {
 		return 5.0F;
 	}
 
-	public static boolean checkGhastSpawnRules(EntityType<Ghast> ghast, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getDifficulty() != Difficulty.PEACEFUL && random.nextInt(20) == 0 && checkMobSpawnRules(ghast, level, spawnType, pos, random);
+	public static boolean checkGhastSpawnRules(
+		EntityType<Ghast> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getDifficulty() != Difficulty.PEACEFUL
+			&& randomSource.nextInt(20) == 0
+			&& checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
 	}
 
 	@Override

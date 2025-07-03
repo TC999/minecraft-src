@@ -1,5 +1,6 @@
 package net.minecraft.client.model;
 
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -7,13 +8,17 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.client.renderer.entity.state.PolarBearRenderState;
 
 @Environment(EnvType.CLIENT)
-public class PolarBearModel<T extends PolarBear> extends QuadrupedModel<T> {
+public class PolarBearModel extends QuadrupedModel<PolarBearRenderState> {
+	private static final float BABY_HEAD_SCALE = 2.25F;
+	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(true, 16.0F, 4.0F, 2.25F, 2.0F, 24.0F, Set.of("head"));
+
 	public PolarBearModel(ModelPart root) {
-		super(root, true, 16.0F, 4.0F, 2.25F, 2.0F, 24);
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -45,34 +50,24 @@ public class PolarBearModel<T extends PolarBear> extends QuadrupedModel<T> {
 		CubeListBuilder cubeListBuilder2 = CubeListBuilder.create().texOffs(50, 40).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 10.0F, 6.0F);
 		partDefinition.addOrReplaceChild("right_front_leg", cubeListBuilder2, PartPose.offset(-3.5F, 14.0F, -8.0F));
 		partDefinition.addOrReplaceChild("left_front_leg", cubeListBuilder2, PartPose.offset(3.5F, 14.0F, -8.0F));
-		return LayerDefinition.create(meshDefinition, 128, 64);
+		return LayerDefinition.create(meshDefinition, 128, 64).apply(MeshTransformer.scaling(1.2F));
 	}
 
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-		float f = ageInTicks - entity.tickCount;
-		float g = entity.getStandingAnimationScale(f);
-		g *= g;
-		float h = 1.0F - g;
-		this.body.xRot = (float) (Math.PI / 2) - g * (float) Math.PI * 0.35F;
-		this.body.y = 9.0F * h + 11.0F * g;
-		this.rightFrontLeg.y = 14.0F * h - 6.0F * g;
-		this.rightFrontLeg.z = -8.0F * h - 4.0F * g;
-		this.rightFrontLeg.xRot -= g * (float) Math.PI * 0.45F;
+	public void setupAnim(PolarBearRenderState polarBearRenderState) {
+		super.setupAnim(polarBearRenderState);
+		float f = polarBearRenderState.standScale * polarBearRenderState.standScale;
+		float g = polarBearRenderState.ageScale;
+		float h = polarBearRenderState.isBaby ? 0.44444445F : 1.0F;
+		this.body.xRot -= f * (float) Math.PI * 0.35F;
+		this.body.y += f * g * 2.0F;
+		this.rightFrontLeg.y -= f * g * 20.0F;
+		this.rightFrontLeg.z += f * g * 4.0F;
+		this.rightFrontLeg.xRot -= f * (float) Math.PI * 0.45F;
 		this.leftFrontLeg.y = this.rightFrontLeg.y;
 		this.leftFrontLeg.z = this.rightFrontLeg.z;
-		this.leftFrontLeg.xRot -= g * (float) Math.PI * 0.45F;
-		if (this.young) {
-			this.head.y = 10.0F * h - 9.0F * g;
-			this.head.z = -16.0F * h - 7.0F * g;
-		} else {
-			this.head.y = 10.0F * h - 14.0F * g;
-			this.head.z = -16.0F * h - 3.0F * g;
-		}
-
-		this.head.xRot += g * (float) Math.PI * 0.15F;
+		this.leftFrontLeg.xRot -= f * (float) Math.PI * 0.45F;
+		this.head.y -= f * h * 24.0F;
+		this.head.z += f * h * 13.0F;
+		this.head.xRot += f * (float) Math.PI * 0.15F;
 	}
 }

@@ -77,7 +77,7 @@ public class RamTarget extends Behavior<Goat> {
 		if (!list.isEmpty()) {
 			LivingEntity livingEntity = (LivingEntity)list.get(0);
 			DamageSource damageSource = level.damageSources().noAggroMobAttack(owner);
-			if (livingEntity.hurt(damageSource, (float)owner.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+			if (livingEntity.hurtServer(level, damageSource, (float)owner.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
 				EnchantmentHelper.doPostAttackEffects(level, livingEntity, damageSource);
 			}
 

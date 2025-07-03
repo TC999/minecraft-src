@@ -3,6 +3,7 @@ package net.minecraft.util;
 import com.mojang.util.UndashedUuid;
 import java.net.URI;
 import java.util.UUID;
+import org.jetbrains.annotations.Nullable;
 
 public class CommonLinks {
 	public static final URI GDPR = URI.create("https://aka.ms/MinecraftGDPR");
@@ -25,12 +26,17 @@ public class CommonLinks {
 	public static final URI BUY_REALMS = URI.create("https://aka.ms/BuyJavaRealms");
 	public static final URI REALMS_TERMS = URI.create("https://aka.ms/MinecraftRealmsTerms");
 	public static final URI REALMS_CONTENT_CREATION = URI.create("https://aka.ms/MinecraftRealmsContentCreator");
+	public static final String EXTEND_REALMS_LINK = "https://aka.ms/ExtendJavaRealms";
 
-	public static String extendRealms(String subscriptionId, UUID profileId, boolean isTrial) {
-		return extendRealms(subscriptionId, profileId) + "&ref=" + (isTrial ? "expiredTrial" : "expiredRealm");
+	public static String extendRealms(@Nullable String subscriptionId, UUID profileId, boolean isTrial) {
+		return subscriptionId == null
+			? "https://aka.ms/ExtendJavaRealms"
+			: extendRealms(subscriptionId, profileId) + "&ref=" + (isTrial ? "expiredTrial" : "expiredRealm");
 	}
 
-	public static String extendRealms(String subscriptionId, UUID profileId) {
-		return "https://aka.ms/ExtendJavaRealms?subscriptionId=" + subscriptionId + "&profileId=" + UndashedUuid.toString(profileId);
+	public static String extendRealms(@Nullable String subscriptionId, UUID profileId) {
+		return subscriptionId == null
+			? "https://aka.ms/ExtendJavaRealms"
+			: "https://aka.ms/ExtendJavaRealms?subscriptionId=" + subscriptionId + "&profileId=" + UndashedUuid.toString(profileId);
 	}
 }

@@ -116,15 +116,6 @@ public class LookControl implements Control {
 		return !(Math.abs(e) > 1.0E-5F) && !(Math.abs(d) > 1.0E-5F) ? Optional.empty() : Optional.of((float)(Mth.atan2(e, d) * 180.0F / (float)Math.PI) - 90.0F);
 	}
 
-	/**
-	 * Rotate as much as possible from {@code from} to {@code to} within the bounds of {@code maxDelta}
-	 */
-	protected float rotateTowards(float from, float to, float maxDelta) {
-		float f = Mth.degreesDifference(from, to);
-		float g = Mth.clamp(f, -maxDelta, maxDelta);
-		return from + g;
-	}
-
 	private static double getWantedY(Entity entity) {
 		return entity instanceof LivingEntity ? entity.getEyeY() : (entity.getBoundingBox().minY + entity.getBoundingBox().maxY) / 2.0;
 	}

@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.blaze3d.vertex.MeshData.SortState;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +55,7 @@ public class SectionCompiler {
 
 		for (BlockPos blockPos3 : BlockPos.betweenClosed(blockPos, blockPos2)) {
 			BlockState blockState = region.getBlockState(blockPos3);
-			if (blockState.isSolidRender(region, blockPos3)) {
+			if (blockState.isSolidRender()) {
 				visGraph.setOpaque(blockPos3);
 			}
 
@@ -131,7 +132,7 @@ public class SectionCompiler {
 		public final Map<RenderType, MeshData> renderedLayers = new Reference2ObjectArrayMap<>();
 		public VisibilitySet visibilitySet = new VisibilitySet();
 		@Nullable
-		public MeshData.SortState transparencyState;
+		public SortState transparencyState;
 
 		public void release() {
 			this.renderedLayers.values().forEach(MeshData::close);

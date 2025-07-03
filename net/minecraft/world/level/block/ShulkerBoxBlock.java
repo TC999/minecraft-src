@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -103,25 +105,19 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else if (player.isSpectator()) {
-			return InteractionResult.CONSUME;
-		} else if (level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity shulkerBoxBlockEntity) {
-			if (canOpen(state, level, pos, shulkerBoxBlockEntity)) {
-				player.openMenu(shulkerBoxBlockEntity);
-				player.awardStat(Stats.OPEN_SHULKER_BOX);
-				PiglinAi.angerNearbyPiglins(player, true);
-			}
-
-			return InteractionResult.CONSUME;
-		} else {
-			return InteractionResult.PASS;
+		if (level instanceof ServerLevel serverLevel
+			&& level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity shulkerBoxBlockEntity
+			&& canOpen(state, level, pos, shulkerBoxBlockEntity)) {
+			player.openMenu(shulkerBoxBlockEntity);
+			player.awardStat(Stats.OPEN_SHULKER_BOX);
+			PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	private static boolean canOpen(BlockState state, Level level, BlockPos pos, ShulkerBoxBlockEntity blockEntity) {
-		if (blockEntity.getAnimationStatus() != ShulkerBoxBlockEntity.AnimationStatus.CLOSED) {
+		if (blockEntity.getAnimationStatus() != AnimationStatus.CLOSED) {
 			return true;
 		} else {
 			AABB aABB = Shulker.getProgressDeltaAabb(1.0F, state.getValue(FACING), 0.0F, 0.5F).move(pos).deflate(1.0E-6);
@@ -219,7 +215,7 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	protected boolean propagatesSkylightDown(BlockState blockState) {
 		return false;
 	}
 

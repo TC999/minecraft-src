@@ -32,7 +32,7 @@ public class TransparentBlock extends HalfTransparentBlock {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	protected boolean propagatesSkylightDown(BlockState blockState) {
 		return true;
 	}
 }

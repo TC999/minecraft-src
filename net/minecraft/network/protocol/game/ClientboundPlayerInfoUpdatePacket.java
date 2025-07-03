@@ -13,10 +13,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.RemoteChatSession;
+import net.minecraft.network.chat.RemoteChatSession.Data;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.Reader;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.Writer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import org.jetbrains.annotations.Nullable;
@@ -45,7 +48,8 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 			ClientboundPlayerInfoUpdatePacket.Action.UPDATE_GAME_MODE,
 			ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED,
 			ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY,
-			ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME
+			ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME,
+			ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER
 		);
 		return new ClientboundPlayerInfoUpdatePacket(enumSet, players);
 	}
@@ -113,8 +117,8 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 			ByteBufCodecs.GAME_PROFILE_PROPERTIES.encode(registryFriendlyByteBuf, gameProfile.getProperties());
 		}),
 		INITIALIZE_CHAT(
-			(entryBuilder, registryFriendlyByteBuf) -> entryBuilder.chatSession = registryFriendlyByteBuf.readNullable(RemoteChatSession.Data::read),
-			(registryFriendlyByteBuf, entry) -> registryFriendlyByteBuf.writeNullable(entry.chatSession, RemoteChatSession.Data::write)
+			(entryBuilder, registryFriendlyByteBuf) -> entryBuilder.chatSession = registryFriendlyByteBuf.readNullable(Data::read),
+			(registryFriendlyByteBuf, entry) -> registryFriendlyByteBuf.writeNullable(entry.chatSession, Data::write)
 		),
 		UPDATE_GAME_MODE(
 			(entryBuilder, registryFriendlyByteBuf) -> entryBuilder.gameMode = GameType.byId(registryFriendlyByteBuf.readVarInt()),
@@ -133,22 +137,18 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 				registryFriendlyByteBuf, ComponentSerialization.TRUSTED_STREAM_CODEC
 			),
 			(registryFriendlyByteBuf, entry) -> FriendlyByteBuf.writeNullable(registryFriendlyByteBuf, entry.displayName(), ComponentSerialization.TRUSTED_STREAM_CODEC)
+		),
+		UPDATE_LIST_ORDER(
+			(entryBuilder, registryFriendlyByteBuf) -> entryBuilder.listOrder = registryFriendlyByteBuf.readVarInt(),
+			(registryFriendlyByteBuf, entry) -> registryFriendlyByteBuf.writeVarInt(entry.listOrder)
 		);
 
-		final ClientboundPlayerInfoUpdatePacket.Action.Reader reader;
-		final ClientboundPlayerInfoUpdatePacket.Action.Writer writer;
+		final Reader reader;
+		final Writer writer;
 
-		private Action(final ClientboundPlayerInfoUpdatePacket.Action.Reader reader, final ClientboundPlayerInfoUpdatePacket.Action.Writer writer) {
+		private Action(final Reader reader, final Writer writer) {
 			this.reader = reader;
 			this.writer = writer;
-		}
-
-		public interface Reader {
-			void read(ClientboundPlayerInfoUpdatePacket.EntryBuilder entryBuilder, RegistryFriendlyByteBuf registryFriendlyByteBuf);
-		}
-
-		public interface Writer {
-			void write(RegistryFriendlyByteBuf registryFriendlyByteBuf, ClientboundPlayerInfoUpdatePacket.Entry entry);
 		}
 	}
 
@@ -159,7 +159,8 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 		int latency,
 		GameType gameMode,
 		@Nullable Component displayName,
-		@Nullable RemoteChatSession.Data chatSession
+		int listOrder,
+		@Nullable Data chatSession
 	) {
 
 		Entry(ServerPlayer player) {
@@ -170,6 +171,7 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 				player.connection.latency(),
 				player.gameMode.getGameModeForPlayer(),
 				player.getTabListDisplayName(),
+				player.getTabListOrder(),
 				Optionull.map(player.getChatSession(), RemoteChatSession::asData)
 			);
 		}
@@ -184,8 +186,9 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 		GameType gameMode = GameType.DEFAULT_MODE;
 		@Nullable
 		Component displayName;
+		int listOrder;
 		@Nullable
-		RemoteChatSession.Data chatSession;
+		Data chatSession;
 
 		EntryBuilder(UUID profileId) {
 			this.profileId = profileId;
@@ -193,7 +196,7 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 
 		ClientboundPlayerInfoUpdatePacket.Entry build() {
 			return new ClientboundPlayerInfoUpdatePacket.Entry(
-				this.profileId, this.profile, this.listed, this.latency, this.gameMode, this.displayName, this.chatSession
+				this.profileId, this.profile, this.listed, this.latency, this.gameMode, this.displayName, this.listOrder, this.chatSession
 			);
 		}
 	}

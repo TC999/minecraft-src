@@ -97,9 +97,7 @@ public class BlockRenderDispatcher implements ResourceManagerReloadListener {
 					float g = (i >> 8 & 0xFF) / 255.0F;
 					float h = (i & 0xFF) / 255.0F;
 					this.modelRenderer
-						.renderModel(
-							poseStack.last(), bufferSource.getBuffer(ItemBlockRenderTypes.getRenderType(state, false)), state, bakedModel, f, g, h, packedLight, packedOverlay
-						);
+						.renderModel(poseStack.last(), bufferSource.getBuffer(ItemBlockRenderTypes.getRenderType(state)), state, bakedModel, f, g, h, packedLight, packedOverlay);
 					break;
 				case ENTITYBLOCK_ANIMATED:
 					this.blockEntityRenderer.renderByItem(new ItemStack(state.getBlock()), ItemDisplayContext.NONE, poseStack, bufferSource, packedLight, packedOverlay);

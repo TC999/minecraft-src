@@ -2,6 +2,7 @@ package com.mojang.blaze3d.vertex;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -40,22 +41,17 @@ public class VertexFormat {
 		return new VertexFormat.Builder();
 	}
 
-	public String toString() {
-		StringBuilder stringBuilder = new StringBuilder("Vertex format (").append(this.vertexSize).append(" bytes):\n");
+	public void bindAttributes(int i) {
+		int j = 0;
 
-		for (int i = 0; i < this.elements.size(); i++) {
-			VertexFormatElement vertexFormatElement = (VertexFormatElement)this.elements.get(i);
-			stringBuilder.append(i)
-				.append(". ")
-				.append((String)this.names.get(i))
-				.append(": ")
-				.append(vertexFormatElement)
-				.append(" @ ")
-				.append(this.getOffset(vertexFormatElement))
-				.append('\n');
+		for (String string : this.getElementAttributeNames()) {
+			GlStateManager._glBindAttribLocation(i, j, string);
+			j++;
 		}
+	}
 
-		return stringBuilder.toString();
+	public String toString() {
+		return "VertexFormat" + this.names;
 	}
 
 	public int getVertexSize() {
@@ -110,14 +106,7 @@ public class VertexFormat {
 	}
 
 	public void setupBufferState() {
-		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(this::_setupBufferState);
-		} else {
-			this._setupBufferState();
-		}
-	}
-
-	private void _setupBufferState() {
+		RenderSystem.assertOnRenderThread();
 		int i = this.getVertexSize();
 
 		for (int j = 0; j < this.elements.size(); j++) {
@@ -128,14 +117,8 @@ public class VertexFormat {
 	}
 
 	public void clearBufferState() {
-		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(this::_clearBufferState);
-		} else {
-			this._clearBufferState();
-		}
-	}
+		RenderSystem.assertOnRenderThread();
 
-	private void _clearBufferState() {
 		for (int i = 0; i < this.elements.size(); i++) {
 			GlStateManager._disableVertexAttribArray(i);
 		}
@@ -144,7 +127,7 @@ public class VertexFormat {
 	public VertexBuffer getImmediateDrawVertexBuffer() {
 		VertexBuffer vertexBuffer = this.immediateDrawVertexBuffer;
 		if (vertexBuffer == null) {
-			this.immediateDrawVertexBuffer = vertexBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+			this.immediateDrawVertexBuffer = vertexBuffer = new VertexBuffer(BufferUsage.DYNAMIC_WRITE);
 		}
 
 		return vertexBuffer;

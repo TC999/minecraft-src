@@ -101,7 +101,7 @@ public class DamageCommand {
 	}
 
 	private static int damage(CommandSourceStack source, Entity target, float amount, DamageSource damageType) throws CommandSyntaxException {
-		if (target.hurt(damageType, amount)) {
+		if (target.hurtServer(source.getLevel(), damageType, amount)) {
 			source.sendSuccess(() -> Component.translatable("commands.damage.success", amount, target.getDisplayName()), true);
 			return 1;
 		} else {

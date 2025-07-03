@@ -21,13 +21,23 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.SurfaceRules.BiomeConditionSource.1BiomeCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.Context.AbovePreliminarySurfaceCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.Context.HoleCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.Context.SteepMaterialCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.Context.TemperatureHelperCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.NoiseThresholdConditionSource.1NoiseThresholdCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.StoneDepthCheck.1StoneDepthCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.VerticalGradientConditionSource.1VerticalGradientCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.WaterConditionSource.1WaterCondition;
+import net.minecraft.world.level.levelgen.SurfaceRules.YConditionSource.1YCondition;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
 import org.jetbrains.annotations.Nullable;
 
 public class SurfaceRules {
@@ -75,11 +85,11 @@ public class SurfaceRules {
 		return new SurfaceRules.BiomeConditionSource(biomes);
 	}
 
-	public static SurfaceRules.ConditionSource noiseCondition(ResourceKey<NormalNoise.NoiseParameters> noise, double minThreshold) {
+	public static SurfaceRules.ConditionSource noiseCondition(ResourceKey<NoiseParameters> noise, double minThreshold) {
 		return noiseCondition(noise, minThreshold, Double.MAX_VALUE);
 	}
 
-	public static SurfaceRules.ConditionSource noiseCondition(ResourceKey<NormalNoise.NoiseParameters> noise, double minThreshold, double maxThreshold) {
+	public static SurfaceRules.ConditionSource noiseCondition(ResourceKey<NoiseParameters> noise, double minThreshold, double maxThreshold) {
 		return new SurfaceRules.NoiseThresholdConditionSource(noise, minThreshold, maxThreshold);
 	}
 
@@ -175,18 +185,7 @@ public class SurfaceRules {
 		}
 
 		public SurfaceRules.Condition apply(SurfaceRules.Context context) {
-			class BiomeCondition extends SurfaceRules.LazyYCondition {
-				BiomeCondition() {
-					super(context);
-				}
-
-				@Override
-				protected boolean compute() {
-					return ((Holder)this.context.biome.get()).is(BiomeConditionSource.this.biomeNameTest);
-				}
-			}
-
-			return new BiomeCondition();
+			return new 1BiomeCondition(this, context);
 		}
 
 		public boolean equals(Object object) {
@@ -257,10 +256,10 @@ public class SurfaceRules {
 		private static final int SURFACE_CELL_SIZE = 16;
 		private static final int SURFACE_CELL_MASK = 15;
 		final SurfaceSystem system;
-		final SurfaceRules.Condition temperature = new SurfaceRules.Context.TemperatureHelperCondition(this);
-		final SurfaceRules.Condition steep = new SurfaceRules.Context.SteepMaterialCondition(this);
-		final SurfaceRules.Condition hole = new SurfaceRules.Context.HoleCondition(this);
-		final SurfaceRules.Condition abovePreliminarySurface = new SurfaceRules.Context.AbovePreliminarySurfaceCondition();
+		final SurfaceRules.Condition temperature = new TemperatureHelperCondition(this);
+		final SurfaceRules.Condition steep = new SteepMaterialCondition(this);
+		final SurfaceRules.Condition hole = new HoleCondition(this);
+		final SurfaceRules.Condition abovePreliminarySurface = new AbovePreliminarySurfaceCondition(this);
 		final RandomState randomState;
 		final ChunkAccess chunk;
 		private final NoiseChunk noiseChunk;
@@ -327,6 +326,10 @@ public class SurfaceRules {
 			return this.surfaceSecondary;
 		}
 
+		public int getSeaLevel() {
+			return this.system.getSeaLevel();
+		}
+
 		private static int blockCoordToSurfaceCell(int blockCoord) {
 			return blockCoord >> 4;
 		}
@@ -363,62 +366,6 @@ public class SurfaceRules {
 			}
 
 			return this.minSurfaceLevel;
-		}
-
-		final class AbovePreliminarySurfaceCondition implements SurfaceRules.Condition {
-			@Override
-			public boolean test() {
-				return Context.this.blockY >= Context.this.getMinSurfaceLevel();
-			}
-		}
-
-		static final class HoleCondition extends SurfaceRules.LazyXZCondition {
-			HoleCondition(SurfaceRules.Context context) {
-				super(context);
-			}
-
-			@Override
-			protected boolean compute() {
-				return this.context.surfaceDepth <= 0;
-			}
-		}
-
-		static class SteepMaterialCondition extends SurfaceRules.LazyXZCondition {
-			SteepMaterialCondition(SurfaceRules.Context context) {
-				super(context);
-			}
-
-			@Override
-			protected boolean compute() {
-				int i = this.context.blockX & 15;
-				int j = this.context.blockZ & 15;
-				int k = Math.max(j - 1, 0);
-				int l = Math.min(j + 1, 15);
-				ChunkAccess chunkAccess = this.context.chunk;
-				int m = chunkAccess.getHeight(Heightmap.Types.WORLD_SURFACE_WG, i, k);
-				int n = chunkAccess.getHeight(Heightmap.Types.WORLD_SURFACE_WG, i, l);
-				if (n >= m + 4) {
-					return true;
-				} else {
-					int o = Math.max(i - 1, 0);
-					int p = Math.min(i + 1, 15);
-					int q = chunkAccess.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o, j);
-					int r = chunkAccess.getHeight(Heightmap.Types.WORLD_SURFACE_WG, p, j);
-					return q >= r + 4;
-				}
-			}
-		}
-
-		static class TemperatureHelperCondition extends SurfaceRules.LazyYCondition {
-			TemperatureHelperCondition(SurfaceRules.Context context) {
-				super(context);
-			}
-
-			@Override
-			protected boolean compute() {
-				return ((Biome)((Holder)this.context.biome.get()).value())
-					.coldEnoughToSnow(this.context.pos.set(this.context.blockX, this.context.blockY, this.context.blockZ));
-			}
 		}
 	}
 
@@ -491,8 +438,7 @@ public class SurfaceRules {
 		}
 	}
 
-	record NoiseThresholdConditionSource(ResourceKey<NormalNoise.NoiseParameters> noise, double minThreshold, double maxThreshold)
-		implements SurfaceRules.ConditionSource {
+	record NoiseThresholdConditionSource(ResourceKey<NoiseParameters> noise, double minThreshold, double maxThreshold) implements SurfaceRules.ConditionSource {
 		static final KeyDispatchDataCodec<SurfaceRules.NoiseThresholdConditionSource> CODEC = KeyDispatchDataCodec.of(
 			RecordCodecBuilder.mapCodec(
 				instance -> instance.group(
@@ -510,21 +456,8 @@ public class SurfaceRules {
 		}
 
 		public SurfaceRules.Condition apply(SurfaceRules.Context context) {
-			final NormalNoise normalNoise = context.randomState.getOrCreateNoise(this.noise);
-
-			class NoiseThresholdCondition extends SurfaceRules.LazyXZCondition {
-				NoiseThresholdCondition() {
-					super(context);
-				}
-
-				@Override
-				protected boolean compute() {
-					double d = normalNoise.getValue(this.context.blockX, 0.0, this.context.blockZ);
-					return d >= NoiseThresholdConditionSource.this.minThreshold && d <= NoiseThresholdConditionSource.this.maxThreshold;
-				}
-			}
-
-			return new NoiseThresholdCondition();
+			NormalNoise normalNoise = context.randomState.getOrCreateNoise(this.noise);
+			return new 1NoiseThresholdCondition(this, context, normalNoise);
 		}
 	}
 
@@ -649,25 +582,8 @@ public class SurfaceRules {
 		}
 
 		public SurfaceRules.Condition apply(SurfaceRules.Context context) {
-			final boolean bl = this.surfaceType == CaveSurface.CEILING;
-
-			class StoneDepthCondition extends SurfaceRules.LazyYCondition {
-				StoneDepthCondition() {
-					super(context);
-				}
-
-				@Override
-				protected boolean compute() {
-					int i = bl ? this.context.stoneDepthBelow : this.context.stoneDepthAbove;
-					int j = StoneDepthCheck.this.addSurfaceDepth ? this.context.surfaceDepth : 0;
-					int k = StoneDepthCheck.this.secondaryDepthRange == 0
-						? 0
-						: (int)Mth.map(this.context.getSurfaceSecondary(), -1.0, 1.0, 0.0, (double)StoneDepthCheck.this.secondaryDepthRange);
-					return i <= 1 + StoneDepthCheck.this.offset + j + k;
-				}
-			}
-
-			return new StoneDepthCondition();
+			boolean bl = this.surfaceType == CaveSurface.CEILING;
+			return new 1StoneDepthCondition(this, context, bl);
 		}
 	}
 
@@ -739,31 +655,10 @@ public class SurfaceRules {
 		}
 
 		public SurfaceRules.Condition apply(SurfaceRules.Context context) {
-			final int i = this.trueAtAndBelow().resolveY(context.context);
-			final int j = this.falseAtAndAbove().resolveY(context.context);
-			final PositionalRandomFactory positionalRandomFactory = context.randomState.getOrCreateRandomFactory(this.randomName());
-
-			class VerticalGradientCondition extends SurfaceRules.LazyYCondition {
-				VerticalGradientCondition() {
-					super(context);
-				}
-
-				@Override
-				protected boolean compute() {
-					int i = this.context.blockY;
-					if (i <= i) {
-						return true;
-					} else if (i >= j) {
-						return false;
-					} else {
-						double d = Mth.map((double)i, (double)i, (double)j, 1.0, 0.0);
-						RandomSource randomSource = positionalRandomFactory.at(this.context.blockX, i, this.context.blockZ);
-						return randomSource.nextFloat() < d;
-					}
-				}
-			}
-
-			return new VerticalGradientCondition();
+			int i = this.trueAtAndBelow().resolveY(context.context);
+			int j = this.falseAtAndAbove().resolveY(context.context);
+			PositionalRandomFactory positionalRandomFactory = context.randomState.getOrCreateRandomFactory(this.randomName());
+			return new 1VerticalGradientCondition(this, context, i, j, positionalRandomFactory);
 		}
 	}
 
@@ -785,20 +680,7 @@ public class SurfaceRules {
 		}
 
 		public SurfaceRules.Condition apply(SurfaceRules.Context context) {
-			class WaterCondition extends SurfaceRules.LazyYCondition {
-				WaterCondition() {
-					super(context);
-				}
-
-				@Override
-				protected boolean compute() {
-					return this.context.waterHeight == Integer.MIN_VALUE
-						|| this.context.blockY + (WaterConditionSource.this.addStoneDepth ? this.context.stoneDepthAbove : 0)
-							>= this.context.waterHeight + WaterConditionSource.this.offset + this.context.surfaceDepth * WaterConditionSource.this.surfaceDepthMultiplier;
-				}
-			}
-
-			return new WaterCondition();
+			return new 1WaterCondition(this, context);
 		}
 	}
 
@@ -820,19 +702,7 @@ public class SurfaceRules {
 		}
 
 		public SurfaceRules.Condition apply(SurfaceRules.Context context) {
-			class YCondition extends SurfaceRules.LazyYCondition {
-				YCondition() {
-					super(context);
-				}
-
-				@Override
-				protected boolean compute() {
-					return this.context.blockY + (YConditionSource.this.addStoneDepth ? this.context.stoneDepthAbove : 0)
-						>= YConditionSource.this.anchor.resolveY(this.context.context) + this.context.surfaceDepth * YConditionSource.this.surfaceDepthMultiplier;
-				}
-			}
-
-			return new YCondition();
+			return new 1YCondition(this, context);
 		}
 	}
 }

@@ -10,10 +10,10 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.material.Fluid;
@@ -24,12 +24,14 @@ public class MagmaCube extends Slime {
 		super(entityType, level);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.2F);
 	}
 
-	public static boolean checkMagmaCubeSpawnRules(EntityType<MagmaCube> magmaCube, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getDifficulty() != Difficulty.PEACEFUL;
+	public static boolean checkMagmaCubeSpawnRules(
+		EntityType<MagmaCube> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getDifficulty() != Difficulty.PEACEFUL;
 	}
 
 	@Override

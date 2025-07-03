@@ -1,20 +1,24 @@
 package net.minecraft.world.inventory;
 
+import java.util.List;
+import net.minecraft.recipebook.ServerPlaceRecipe;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.StackedContents;
+import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipePropertySet;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
-public abstract class AbstractFurnaceMenu extends RecipeBookMenu<SingleRecipeInput, AbstractCookingRecipe> {
+public abstract class AbstractFurnaceMenu extends RecipeBookMenu {
 	public static final int INGREDIENT_SLOT = 0;
 	public static final int FUEL_SLOT = 1;
 	public static final int RESULT_SLOT = 2;
@@ -24,88 +28,59 @@ public abstract class AbstractFurnaceMenu extends RecipeBookMenu<SingleRecipeInp
 	private static final int INV_SLOT_END = 30;
 	private static final int USE_ROW_SLOT_START = 30;
 	private static final int USE_ROW_SLOT_END = 39;
-	private final Container container;
+	final Container container;
 	private final ContainerData data;
 	protected final Level level;
 	private final RecipeType<? extends AbstractCookingRecipe> recipeType;
+	private final RecipePropertySet acceptedInputs;
 	private final RecipeBookType recipeBookType;
 
 	protected AbstractFurnaceMenu(
-		MenuType<?> menuType, RecipeType<? extends AbstractCookingRecipe> recipeType, RecipeBookType recipeBookType, int containerId, Inventory playerInventory
+		MenuType<?> menuType,
+		RecipeType<? extends AbstractCookingRecipe> recipeType,
+		ResourceKey<RecipePropertySet> resourceKey,
+		RecipeBookType recipeBookType,
+		int i,
+		Inventory inventory
 	) {
-		this(menuType, recipeType, recipeBookType, containerId, playerInventory, new SimpleContainer(3), new SimpleContainerData(4));
+		this(menuType, recipeType, resourceKey, recipeBookType, i, inventory, new SimpleContainer(3), new SimpleContainerData(4));
 	}
 
 	protected AbstractFurnaceMenu(
 		MenuType<?> menuType,
 		RecipeType<? extends AbstractCookingRecipe> recipeType,
+		ResourceKey<RecipePropertySet> resourceKey,
 		RecipeBookType recipeBookType,
-		int containerId,
-		Inventory playerInventory,
+		int i,
+		Inventory inventory,
 		Container container,
-		ContainerData data
+		ContainerData containerData
 	) {
-		super(menuType, containerId);
+		super(menuType, i);
 		this.recipeType = recipeType;
 		this.recipeBookType = recipeBookType;
 		checkContainerSize(container, 3);
-		checkContainerDataCount(data, 4);
+		checkContainerDataCount(containerData, 4);
 		this.container = container;
-		this.data = data;
-		this.level = playerInventory.player.level();
+		this.data = containerData;
+		this.level = inventory.player.level();
+		this.acceptedInputs = this.level.recipeAccess().propertySet(resourceKey);
 		this.addSlot(new Slot(container, 0, 56, 17));
 		this.addSlot(new FurnaceFuelSlot(this, container, 1, 56, 53));
-		this.addSlot(new FurnaceResultSlot(playerInventory.player, container, 2, 116, 35));
-
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 9; j++) {
-				this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-
-		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
-		}
-
-		this.addDataSlots(data);
+		this.addSlot(new FurnaceResultSlot(inventory.player, container, 2, 116, 35));
+		this.addStandardInventorySlots(inventory, 8, 84);
+		this.addDataSlots(containerData);
 	}
 
 	@Override
-	public void fillCraftSlotsStackedContents(StackedContents itemHelper) {
+	public void fillCraftSlotsStackedContents(StackedItemContents stackedItemContents) {
 		if (this.container instanceof StackedContentsCompatible) {
-			((StackedContentsCompatible)this.container).fillStackedContents(itemHelper);
+			((StackedContentsCompatible)this.container).fillStackedContents(stackedItemContents);
 		}
 	}
 
-	@Override
-	public void clearCraftingContent() {
-		this.getSlot(0).set(ItemStack.EMPTY);
-		this.getSlot(2).set(ItemStack.EMPTY);
-	}
-
-	@Override
-	public boolean recipeMatches(RecipeHolder<AbstractCookingRecipe> recipe) {
-		return recipe.value().matches(new SingleRecipeInput(this.container.getItem(0)), this.level);
-	}
-
-	@Override
-	public int getResultSlotIndex() {
-		return 2;
-	}
-
-	@Override
-	public int getGridWidth() {
-		return 1;
-	}
-
-	@Override
-	public int getGridHeight() {
-		return 1;
-	}
-
-	@Override
-	public int getSize() {
-		return 3;
+	public Slot getResultSlot() {
+		return this.slots.get(2);
 	}
 
 	@Override
@@ -163,11 +138,11 @@ public abstract class AbstractFurnaceMenu extends RecipeBookMenu<SingleRecipeInp
 	}
 
 	protected boolean canSmelt(ItemStack stack) {
-		return this.level.getRecipeManager().getRecipeFor(this.recipeType, new SingleRecipeInput(stack), this.level).isPresent();
+		return this.acceptedInputs.test(stack);
 	}
 
 	protected boolean isFuel(ItemStack stack) {
-		return AbstractFurnaceBlockEntity.isFuel(stack);
+		return this.level.fuelValues().isFuel(stack);
 	}
 
 	public float getBurnProgress() {
@@ -195,7 +170,23 @@ public abstract class AbstractFurnaceMenu extends RecipeBookMenu<SingleRecipeInp
 	}
 
 	@Override
-	public boolean shouldMoveToInventory(int slotIndex) {
-		return slotIndex != 1;
+	public RecipeBookMenu.PostPlaceAction handlePlacement(boolean bl, boolean bl2, RecipeHolder<?> recipeHolder, ServerLevel serverLevel, Inventory inventory) {
+		final List<Slot> list = List.of(this.getSlot(0), this.getSlot(2));
+		return ServerPlaceRecipe.placeRecipe(new ServerPlaceRecipe.CraftingMenuAccess<AbstractCookingRecipe>() {
+			@Override
+			public void fillCraftSlotsStackedContents(StackedItemContents stackedItemContents) {
+				AbstractFurnaceMenu.this.fillCraftSlotsStackedContents(stackedItemContents);
+			}
+
+			@Override
+			public void clearCraftingContent() {
+				list.forEach(slot -> slot.set(ItemStack.EMPTY));
+			}
+
+			@Override
+			public boolean recipeMatches(RecipeHolder<AbstractCookingRecipe> recipeHolder) {
+				return recipeHolder.value().matches(new SingleRecipeInput(AbstractFurnaceMenu.this.container.getItem(0)), serverLevel);
+			}
+		}, 1, 1, List.of(this.getSlot(0)), list, inventory, (RecipeHolder<AbstractCookingRecipe>)recipeHolder, bl, bl2);
 	}
 }

@@ -78,7 +78,7 @@ public class SonicBoom extends Behavior<Warden> {
 					}
 
 					owner.playSound(SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 1.0F);
-					if (livingEntity.hurt(level.damageSources().sonicBoom(owner), 10.0F)) {
+					if (livingEntity.hurtServer(level, level.damageSources().sonicBoom(owner), 10.0F)) {
 						double d = 0.5 * (1.0 - livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 						double e = 2.5 * (1.0 - livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 						livingEntity.push(vec33.x() * e, vec33.y() * d, vec33.z() * e);

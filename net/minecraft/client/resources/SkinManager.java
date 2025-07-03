@@ -26,6 +26,7 @@ import net.minecraft.Optionull;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.HttpTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.resources.PlayerSkin.Model;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -61,7 +62,7 @@ public class SkinManager {
 
 									return minecraftProfileTextures;
 								}
-							}, Util.backgroundExecutor())
+							}, Util.backgroundExecutor().forName("unpackSkinTextures"))
 							.thenComposeAsync(minecraftProfileTextures -> SkinManager.this.registerTextures(cacheKey.profileId(), minecraftProfileTextures), executor);
 					}
 				}
@@ -87,10 +88,10 @@ public class SkinManager {
 	CompletableFuture<PlayerSkin> registerTextures(UUID uuid, MinecraftProfileTextures textures) {
 		MinecraftProfileTexture minecraftProfileTexture = textures.skin();
 		CompletableFuture<ResourceLocation> completableFuture;
-		PlayerSkin.Model model;
+		Model model;
 		if (minecraftProfileTexture != null) {
 			completableFuture = this.skinTextures.getOrLoad(minecraftProfileTexture);
-			model = PlayerSkin.Model.byName(minecraftProfileTexture.getMetadata("model"));
+			model = Model.byName(minecraftProfileTexture.getMetadata("model"));
 		} else {
 			PlayerSkin playerSkin = DefaultPlayerSkin.get(uuid);
 			completableFuture = CompletableFuture.completedFuture(playerSkin.texture());

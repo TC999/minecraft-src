@@ -26,8 +26,8 @@ public abstract class PathfinderMob extends Mob {
 	}
 
 	@Override
-	public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
-		return this.getWalkTargetValue(this.blockPosition(), level) >= 0.0F;
+	public boolean checkSpawnRules(LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason) {
+		return this.getWalkTargetValue(this.blockPosition(), levelAccessor) >= 0.0F;
 	}
 
 	/**

@@ -9,16 +9,17 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -71,13 +72,13 @@ public class CeilingHangingSignBlock extends SignBlock {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		return level.getBlockEntity(pos) instanceof SignBlockEntity signBlockEntity
-				&& this.shouldTryToChainAnotherHangingSign(player, hitResult, signBlockEntity, stack)
-			? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-			: super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		return (InteractionResult)(level.getBlockEntity(blockPos) instanceof SignBlockEntity signBlockEntity
+				&& this.shouldTryToChainAnotherHangingSign(player, blockHitResult, signBlockEntity, itemStack)
+			? InteractionResult.PASS
+			: super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult));
 	}
 
 	private boolean shouldTryToChainAnotherHangingSign(Player player, BlockHitResult hitResult, SignBlockEntity sign, ItemStack stack) {
@@ -130,10 +131,19 @@ public class CeilingHangingSignBlock extends SignBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		return direction == Direction.UP && !this.canSurvive(state, level, pos)
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		return direction == Direction.UP && !this.canSurvive(blockState, levelReader, blockPos)
 			? Blocks.AIR.defaultBlockState()
-			: super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Override

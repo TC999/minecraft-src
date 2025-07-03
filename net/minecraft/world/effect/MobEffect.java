@@ -19,8 +19,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -57,7 +58,7 @@ public class MobEffect implements FeatureElement {
 		this.color = color;
 		this.particleFactory = mobEffectInstance -> {
 			int j = mobEffectInstance.isAmbient() ? AMBIENT_ALPHA : 255;
-			return ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, FastColor.ARGB32.color(j, color));
+			return ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, ARGB.color(j, color));
 		};
 	}
 
@@ -71,12 +72,12 @@ public class MobEffect implements FeatureElement {
 		return this.blendDurationTicks;
 	}
 
-	public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
+	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
 		return true;
 	}
 
-	public void applyInstantenousEffect(@Nullable Entity source, @Nullable Entity indirectSource, LivingEntity livingEntity, int amplifier, double health) {
-		this.applyEffectTick(livingEntity, amplifier);
+	public void applyInstantenousEffect(ServerLevel serverLevel, @Nullable Entity entity, @Nullable Entity entity2, LivingEntity livingEntity, int i, double d) {
+		this.applyEffectTick(serverLevel, livingEntity, i);
 	}
 
 	public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
@@ -94,10 +95,10 @@ public class MobEffect implements FeatureElement {
 			);
 	}
 
-	public void onMobRemoved(LivingEntity livingEntity, int amplifier, Entity.RemovalReason reason) {
+	public void onMobRemoved(ServerLevel serverLevel, LivingEntity livingEntity, int i, Entity.RemovalReason removalReason) {
 	}
 
-	public void onMobHurt(LivingEntity livingEntity, int amplifier, DamageSource damageSource, float amount) {
+	public void onMobHurt(ServerLevel serverLevel, LivingEntity livingEntity, int i, DamageSource damageSource, float f) {
 	}
 
 	/**

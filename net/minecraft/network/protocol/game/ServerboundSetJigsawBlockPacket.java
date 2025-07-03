@@ -47,7 +47,7 @@ public class ServerboundSetJigsawBlockPacket implements Packet<ServerGamePacketL
 		this.target = buffer.readResourceLocation();
 		this.pool = buffer.readResourceLocation();
 		this.finalState = buffer.readUtf();
-		this.joint = (JigsawBlockEntity.JointType)JigsawBlockEntity.JointType.byName(buffer.readUtf()).orElse(JigsawBlockEntity.JointType.ALIGNED);
+		this.joint = (JigsawBlockEntity.JointType)JigsawBlockEntity.JointType.CODEC.byName(buffer.readUtf(), JigsawBlockEntity.JointType.ALIGNED);
 		this.selectionPriority = buffer.readVarInt();
 		this.placementPriority = buffer.readVarInt();
 	}

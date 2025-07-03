@@ -1,39 +1,49 @@
 package net.minecraft.world.level.block.state.properties;
 
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.ImmutableMap.Builder;
 import java.util.Arrays;
-import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.util.StringRepresentable;
 
-public class EnumProperty<T extends Enum<T> & StringRepresentable> extends Property<T> {
-	private final ImmutableSet<T> values;
+public final class EnumProperty<T extends Enum<T> & StringRepresentable> extends Property<T> {
+	private final List<T> values;
 	/**
 	 * Map of names to Enum values
 	 */
-	private final Map<String, T> names = Maps.<String, T>newHashMap();
+	private final Map<String, T> names;
+	private final int[] ordinalToIndex;
 
-	protected EnumProperty(String name, Class<T> clazz, Collection<T> values) {
-		super(name, clazz);
-		this.values = ImmutableSet.copyOf(values);
+	private EnumProperty(String string, Class<T> class_, List<T> list) {
+		super(string, class_);
+		if (list.isEmpty()) {
+			throw new IllegalArgumentException("Trying to make empty EnumProperty '" + string + "'");
+		} else {
+			this.values = List.copyOf(list);
+			T[] enums = (T[])class_.getEnumConstants();
+			this.ordinalToIndex = new int[enums.length];
 
-		for (T enum_ : values) {
-			String string = enum_.getSerializedName();
-			if (this.names.containsKey(string)) {
-				throw new IllegalArgumentException("Multiple values have the same name '" + string + "'");
+			for (T enum_ : enums) {
+				this.ordinalToIndex[enum_.ordinal()] = list.indexOf(enum_);
 			}
 
-			this.names.put(string, enum_);
+			Builder<String, T> builder = ImmutableMap.builder();
+
+			for (T enum2 : list) {
+				String string2 = enum2.getSerializedName();
+				builder.put(string2, enum2);
+			}
+
+			this.names = builder.buildOrThrow();
 		}
 	}
 
 	@Override
-	public Collection<T> getPossibleValues() {
+	public List<T> getPossibleValues() {
 		return this.values;
 	}
 
@@ -49,22 +59,23 @@ public class EnumProperty<T extends Enum<T> & StringRepresentable> extends Prope
 		return value.getSerializedName();
 	}
 
+	public int getInternalIndex(T enum_) {
+		return this.ordinalToIndex[enum_.ordinal()];
+	}
+
 	@Override
 	public boolean equals(Object object) {
 		if (this == object) {
 			return true;
 		} else {
-			return object instanceof EnumProperty<?> enumProperty && super.equals(object)
-				? this.values.equals(enumProperty.values) && this.names.equals(enumProperty.names)
-				: false;
+			return object instanceof EnumProperty<?> enumProperty && super.equals(object) ? this.values.equals(enumProperty.values) : false;
 		}
 	}
 
 	@Override
 	public int generateHashCode() {
 		int i = super.generateHashCode();
-		i = 31 * i + this.values.hashCode();
-		return 31 * i + this.names.hashCode();
+		return 31 * i + this.values.hashCode();
 	}
 
 	/**
@@ -78,20 +89,18 @@ public class EnumProperty<T extends Enum<T> & StringRepresentable> extends Prope
 	 * Create a new EnumProperty with all Enum constants of the given class that match the given Predicate.
 	 */
 	public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String name, Class<T> clazz, Predicate<T> filter) {
-		return create(name, clazz, (Collection<T>)Arrays.stream((Enum[])clazz.getEnumConstants()).filter(filter).collect(Collectors.toList()));
+		return create(name, clazz, (List<T>)Arrays.stream((Enum[])clazz.getEnumConstants()).filter(filter).collect(Collectors.toList()));
 	}
 
 	/**
 	 * Create a new EnumProperty with the specified values
 	 */
+	@SafeVarargs
 	public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String name, Class<T> clazz, T... values) {
-		return create(name, clazz, Lists.<T>newArrayList(values));
+		return create(name, clazz, List.of(values));
 	}
 
-	/**
-	 * Create a new EnumProperty with the specified values
-	 */
-	public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String name, Class<T> clazz, Collection<T> values) {
-		return new EnumProperty<>(name, clazz, values);
+	public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String string, Class<T> class_, List<T> list) {
+		return new EnumProperty<>(string, class_, list);
 	}
 }

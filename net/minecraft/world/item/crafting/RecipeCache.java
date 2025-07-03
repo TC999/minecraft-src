@@ -4,8 +4,8 @@ import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class RecipeCache {
@@ -16,35 +16,35 @@ public class RecipeCache {
 		this.entries = new RecipeCache.Entry[size];
 	}
 
-	public Optional<RecipeHolder<CraftingRecipe>> get(Level level, CraftingInput input) {
-		if (input.isEmpty()) {
+	public Optional<RecipeHolder<CraftingRecipe>> get(ServerLevel serverLevel, CraftingInput craftingInput) {
+		if (craftingInput.isEmpty()) {
 			return Optional.empty();
 		} else {
-			this.validateRecipeManager(level);
+			this.validateRecipeManager(serverLevel);
 
 			for (int i = 0; i < this.entries.length; i++) {
 				RecipeCache.Entry entry = this.entries[i];
-				if (entry != null && entry.matches(input)) {
+				if (entry != null && entry.matches(craftingInput)) {
 					this.moveEntryToFront(i);
 					return Optional.ofNullable(entry.value());
 				}
 			}
 
-			return this.compute(input, level);
+			return this.compute(craftingInput, serverLevel);
 		}
 	}
 
-	private void validateRecipeManager(Level level) {
-		RecipeManager recipeManager = level.getRecipeManager();
+	private void validateRecipeManager(ServerLevel serverLevel) {
+		RecipeManager recipeManager = serverLevel.recipeAccess();
 		if (recipeManager != this.cachedRecipeManager.get()) {
 			this.cachedRecipeManager = new WeakReference(recipeManager);
 			Arrays.fill(this.entries, null);
 		}
 	}
 
-	private Optional<RecipeHolder<CraftingRecipe>> compute(CraftingInput input, Level level) {
-		Optional<RecipeHolder<CraftingRecipe>> optional = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
-		this.insert(input, (RecipeHolder<CraftingRecipe>)optional.orElse(null));
+	private Optional<RecipeHolder<CraftingRecipe>> compute(CraftingInput craftingInput, ServerLevel serverLevel) {
+		Optional<RecipeHolder<CraftingRecipe>> optional = serverLevel.recipeAccess().getRecipeFor(RecipeType.CRAFTING, craftingInput, serverLevel);
+		this.insert(craftingInput, (RecipeHolder<CraftingRecipe>)optional.orElse(null));
 		return optional;
 	}
 

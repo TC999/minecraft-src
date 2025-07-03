@@ -7,19 +7,20 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.DolphinRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class DolphinModel<T extends Entity> extends HierarchicalModel<T> {
-	private final ModelPart root;
+public class DolphinModel extends EntityModel<DolphinRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
 	private final ModelPart body;
 	private final ModelPart tail;
 	private final ModelPart tailFin;
 
 	public DolphinModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.body = root.getChild("body");
 		this.tail = this.body.getChild("tail");
 		this.tailFin = this.tail.getChild("tail_fin");
@@ -61,19 +62,14 @@ public class DolphinModel<T extends Entity> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.body.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.body.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		if (entity.getDeltaMovement().horizontalDistanceSqr() > 1.0E-7) {
-			this.body.xRot = this.body.xRot + (-0.05F - 0.05F * Mth.cos(ageInTicks * 0.3F));
-			this.tail.xRot = -0.1F * Mth.cos(ageInTicks * 0.3F);
-			this.tailFin.xRot = -0.2F * Mth.cos(ageInTicks * 0.3F);
+	public void setupAnim(DolphinRenderState dolphinRenderState) {
+		super.setupAnim(dolphinRenderState);
+		this.body.xRot = dolphinRenderState.xRot * (float) (Math.PI / 180.0);
+		this.body.yRot = dolphinRenderState.yRot * (float) (Math.PI / 180.0);
+		if (dolphinRenderState.isMoving) {
+			this.body.xRot = this.body.xRot + (-0.05F - 0.05F * Mth.cos(dolphinRenderState.ageInTicks * 0.3F));
+			this.tail.xRot = -0.1F * Mth.cos(dolphinRenderState.ageInTicks * 0.3F);
+			this.tailFin.xRot = -0.2F * Mth.cos(dolphinRenderState.ageInTicks * 0.3F);
 		}
 	}
 }

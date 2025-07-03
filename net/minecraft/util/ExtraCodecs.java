@@ -92,7 +92,7 @@ public class ExtraCodecs {
 			.apply(instance, AxisAngle4f::new)
 	);
 	public static final Codec<Quaternionf> QUATERNIONF = Codec.withAlternative(QUATERNIONF_COMPONENTS, AXISANGLE4F.xmap(Quaternionf::new, AxisAngle4f::new));
-	public static Codec<Matrix4f> MATRIX4F = Codec.FLOAT.listOf().comapFlatMap(list -> Util.fixedSize(list, 16).map(listx -> {
+	public static final Codec<Matrix4f> MATRIX4F = Codec.FLOAT.listOf().comapFlatMap(list -> Util.fixedSize(list, 16).map(listx -> {
 		Matrix4f matrix4f = new Matrix4f();
 
 		for (int i = 0; i < listx.size(); i++) {
@@ -109,8 +109,11 @@ public class ExtraCodecs {
 
 		return floatList;
 	});
+	public static final Codec<Integer> RGB_COLOR_CODEC = Codec.withAlternative(
+		Codec.INT, VECTOR3F, vector3f -> ARGB.colorFromFloat(1.0F, vector3f.x(), vector3f.y(), vector3f.z())
+	);
 	public static final Codec<Integer> ARGB_COLOR_CODEC = Codec.withAlternative(
-		Codec.INT, VECTOR4F, vector4f -> FastColor.ARGB32.colorFromFloat(vector4f.w(), vector4f.x(), vector4f.y(), vector4f.z())
+		Codec.INT, VECTOR4F, vector4f -> ARGB.colorFromFloat(vector4f.w(), vector4f.x(), vector4f.y(), vector4f.z())
 	);
 	public static final Codec<Integer> UNSIGNED_BYTE = Codec.BYTE
 		.flatComapMap(
@@ -119,6 +122,9 @@ public class ExtraCodecs {
 		);
 	public static final Codec<Integer> NON_NEGATIVE_INT = intRangeWithMessage(0, Integer.MAX_VALUE, integer -> "Value must be non-negative: " + integer);
 	public static final Codec<Integer> POSITIVE_INT = intRangeWithMessage(1, Integer.MAX_VALUE, integer -> "Value must be positive: " + integer);
+	public static final Codec<Float> NON_NEGATIVE_FLOAT = floatRangeMinInclusiveWithMessage(
+		0.0F, Float.MAX_VALUE, float_ -> "Value must be non-negative: " + float_
+	);
 	public static final Codec<Float> POSITIVE_FLOAT = floatRangeMinExclusiveWithMessage(0.0F, Float.MAX_VALUE, float_ -> "Value must be positive: " + float_);
 	public static final Codec<Pattern> PATTERN = Codec.STRING.comapFlatMap(string -> {
 		try {
@@ -199,7 +205,7 @@ public class ExtraCodecs {
 		int[] is = string.codePoints().toArray();
 		return is.length != 1 ? DataResult.error(() -> "Expected one codepoint, got: " + string) : DataResult.success(is[0]);
 	}, Character::toString);
-	public static Codec<String> RESOURCE_PATH_CODEC = Codec.STRING
+	public static final Codec<String> RESOURCE_PATH_CODEC = Codec.STRING
 		.validate(
 			string -> !ResourceLocation.isValidPath(string)
 				? DataResult.error(() -> "Invalid string to use as a resource path element: " + string)
@@ -344,6 +350,13 @@ public class ExtraCodecs {
 		return intRangeWithMessage(min, max, integer -> "Value must be within range [" + min + ";" + max + "]: " + integer);
 	}
 
+	private static Codec<Float> floatRangeMinInclusiveWithMessage(float f, float g, Function<Float, String> function) {
+		return Codec.FLOAT
+			.validate(
+				float_ -> float_.compareTo(f) >= 0 && float_.compareTo(g) <= 0 ? DataResult.success(float_) : DataResult.error(() -> (String)function.apply(float_))
+			);
+	}
+
 	private static Codec<Float> floatRangeMinExclusiveWithMessage(float min, float max, Function<Float, String> errorMessage) {
 		return Codec.FLOAT
 			.validate(
@@ -361,6 +374,10 @@ public class ExtraCodecs {
 				? DataResult.error(() -> "List must have contents")
 				: DataResult.success(holderSet)
 		);
+	}
+
+	public static <M extends Map<?, ?>> Codec<M> nonEmptyMap(Codec<M> codec) {
+		return codec.validate(map -> map.isEmpty() ? DataResult.error(() -> "Map must have contents") : DataResult.success(map));
 	}
 
 	public static <E> MapCodec<E> retrieveContext(Function<DynamicOps<?>, DataResult<E>> retriever) {

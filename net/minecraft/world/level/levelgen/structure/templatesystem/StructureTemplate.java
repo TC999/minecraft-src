@@ -11,7 +11,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,13 +25,14 @@ import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -38,10 +41,12 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FluidState;
@@ -171,6 +176,31 @@ public class StructureTemplate {
 
 	public List<StructureTemplate.StructureBlockInfo> filterBlocks(BlockPos pos, StructurePlaceSettings settings, Block block) {
 		return this.filterBlocks(pos, settings, block, true);
+	}
+
+	public List<StructureTemplate.JigsawBlockInfo> getJigsaws(BlockPos blockPos, Rotation rotation) {
+		if (this.palettes.isEmpty()) {
+			return new ArrayList();
+		} else {
+			StructurePlaceSettings structurePlaceSettings = new StructurePlaceSettings().setRotation(rotation);
+			List<StructureTemplate.JigsawBlockInfo> list = structurePlaceSettings.getRandomPalette(this.palettes, blockPos).jigsaws();
+			List<StructureTemplate.JigsawBlockInfo> list2 = new ArrayList(list.size());
+
+			for (StructureTemplate.JigsawBlockInfo jigsawBlockInfo : list) {
+				StructureTemplate.StructureBlockInfo structureBlockInfo = jigsawBlockInfo.info;
+				list2.add(
+					jigsawBlockInfo.withInfo(
+						new StructureTemplate.StructureBlockInfo(
+							calculateRelativePosition(structurePlaceSettings, structureBlockInfo.pos()).offset(blockPos),
+							structureBlockInfo.state.rotate(structurePlaceSettings.getRotation()),
+							structureBlockInfo.nbt
+						)
+					)
+				);
+			}
+
+			return list2;
+		}
 	}
 
 	public ObjectArrayList<StructureTemplate.StructureBlockInfo> filterBlocks(BlockPos pos, StructurePlaceSettings settings, Block block, boolean relativePosition) {
@@ -356,12 +386,12 @@ public class StructureTemplate {
 			mutableBlockPos2.setWithOffset(mutableBlockPos, direction);
 			BlockState blockState = level.getBlockState(mutableBlockPos);
 			BlockState blockState2 = level.getBlockState(mutableBlockPos2);
-			BlockState blockState3 = blockState.updateShape(direction, blockState2, level, mutableBlockPos, mutableBlockPos2);
+			BlockState blockState3 = blockState.updateShape(level, level, mutableBlockPos, direction, mutableBlockPos2, blockState2, level.getRandom());
 			if (blockState != blockState3) {
 				level.setBlock(mutableBlockPos, blockState3, flags & -2);
 			}
 
-			BlockState blockState4 = blockState2.updateShape(direction.getOpposite(), blockState3, level, mutableBlockPos2, mutableBlockPos);
+			BlockState blockState4 = blockState2.updateShape(level, level, mutableBlockPos2, direction.getOpposite(), mutableBlockPos, blockState3, level.getRandom());
 			if (blockState2 != blockState4) {
 				level.setBlock(mutableBlockPos2, blockState4, flags & -2);
 			}
@@ -418,7 +448,7 @@ public class StructureTemplate {
 					f += entity.mirror(mirror) - entity.getYRot();
 					entity.moveTo(vec32.x, vec32.y, vec32.z, f, entity.getXRot());
 					if (withEntities && entity instanceof Mob) {
-						((Mob)entity).finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec32)), MobSpawnType.STRUCTURE, null);
+						((Mob)entity).finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec32)), EntitySpawnReason.STRUCTURE, null);
 					}
 
 					serverLevel.addFreshEntityWithPassengers(entity);
@@ -429,7 +459,7 @@ public class StructureTemplate {
 
 	private static Optional<Entity> createEntityIgnoreException(ServerLevelAccessor level, CompoundTag tag) {
 		try {
-			return EntityType.create(tag, level.getLevel());
+			return EntityType.create(tag, level.getLevel(), EntitySpawnReason.STRUCTURE);
 		} catch (Exception var3) {
 			return Optional.empty();
 		}
@@ -710,12 +740,77 @@ public class StructureTemplate {
 		return listTag;
 	}
 
+	public static JigsawBlockEntity.JointType getJointType(CompoundTag compoundTag, BlockState blockState) {
+		return (JigsawBlockEntity.JointType)JigsawBlockEntity.JointType.CODEC
+			.byName(
+				compoundTag.getString("joint"),
+				(Supplier)(() -> JigsawBlock.getFrontFacing(blockState).getAxis().isHorizontal()
+					? JigsawBlockEntity.JointType.ALIGNED
+					: JigsawBlockEntity.JointType.ROLLABLE)
+			);
+	}
+
+	public record JigsawBlockInfo(
+		StructureTemplate.StructureBlockInfo info,
+		JigsawBlockEntity.JointType jointType,
+		ResourceLocation name,
+		ResourceLocation pool,
+		ResourceLocation target,
+		int placementPriority,
+		int selectionPriority
+	) {
+
+		public static StructureTemplate.JigsawBlockInfo of(StructureTemplate.StructureBlockInfo structureBlockInfo) {
+			CompoundTag compoundTag = (CompoundTag)Objects.requireNonNull(structureBlockInfo.nbt(), () -> structureBlockInfo + " nbt was null");
+			return new StructureTemplate.JigsawBlockInfo(
+				structureBlockInfo,
+				StructureTemplate.getJointType(compoundTag, structureBlockInfo.state()),
+				ResourceLocation.parse(compoundTag.getString("name")),
+				ResourceLocation.parse(compoundTag.getString("pool")),
+				ResourceLocation.parse(compoundTag.getString("target")),
+				compoundTag.getInt("placement_priority"),
+				compoundTag.getInt("selection_priority")
+			);
+		}
+
+		public String toString() {
+			return String.format(
+				Locale.ROOT,
+				"<JigsawBlockInfo | %s | %s | name: %s | pool: %s | target: %s | placement: %d | selection: %d | %s>",
+				this.info.pos,
+				this.info.state,
+				this.name,
+				this.pool,
+				this.target,
+				this.placementPriority,
+				this.selectionPriority,
+				this.info.nbt
+			);
+		}
+
+		public StructureTemplate.JigsawBlockInfo withInfo(StructureTemplate.StructureBlockInfo structureBlockInfo) {
+			return new StructureTemplate.JigsawBlockInfo(
+				structureBlockInfo, this.jointType, this.name, this.pool, this.target, this.placementPriority, this.selectionPriority
+			);
+		}
+	}
+
 	public static final class Palette {
 		private final List<StructureTemplate.StructureBlockInfo> blocks;
 		private final Map<Block, List<StructureTemplate.StructureBlockInfo>> cache = Maps.<Block, List<StructureTemplate.StructureBlockInfo>>newHashMap();
+		@Nullable
+		private List<StructureTemplate.JigsawBlockInfo> cachedJigsaws;
 
 		Palette(List<StructureTemplate.StructureBlockInfo> blocks) {
 			this.blocks = blocks;
+		}
+
+		public List<StructureTemplate.JigsawBlockInfo> jigsaws() {
+			if (this.cachedJigsaws == null) {
+				this.cachedJigsaws = this.blocks(Blocks.JIGSAW).stream().map(StructureTemplate.JigsawBlockInfo::of).toList();
+			}
+
+			return this.cachedJigsaws;
 		}
 
 		public List<StructureTemplate.StructureBlockInfo> blocks() {

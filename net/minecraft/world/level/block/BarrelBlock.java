@@ -20,13 +20,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class BarrelBlock extends BaseEntityBlock {
 	public static final MapCodec<BarrelBlock> CODEC = simpleCodec(BarrelBlock::new);
-	public static final DirectionProperty FACING = BlockStateProperties.FACING;
+	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
 	@Override
@@ -41,18 +41,13 @@ public class BarrelBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
-			BlockEntity blockEntity = level.getBlockEntity(pos);
-			if (blockEntity instanceof BarrelBlockEntity) {
-				player.openMenu((BarrelBlockEntity)blockEntity);
-				player.awardStat(Stats.OPEN_BARREL);
-				PiglinAi.angerNearbyPiglins(player, true);
-			}
-
-			return InteractionResult.CONSUME;
+		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof BarrelBlockEntity barrelBlockEntity) {
+			player.openMenu(barrelBlockEntity);
+			player.awardStat(Stats.OPEN_BARREL);
+			PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

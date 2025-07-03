@@ -46,7 +46,7 @@ public class JUnitLikeTestReporter implements TestReporter {
 		String string = testInfo.getTestName();
 		String string2 = testInfo.getError().getMessage();
 		Element element = this.document.createElement(testInfo.isRequired() ? "failure" : "skipped");
-		element.setAttribute("message", "(" + testInfo.getStructureBlockPos().toShortString() + ") " + string2);
+		element.setAttribute("message", "(" + testInfo.getTestOrigin().toShortString() + ") " + string2);
 		Element element2 = this.createTestCase(testInfo, string);
 		element2.appendChild(element);
 	}

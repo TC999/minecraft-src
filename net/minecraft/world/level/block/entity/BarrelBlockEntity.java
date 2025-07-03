@@ -122,7 +122,7 @@ public class BarrelBlockEntity extends RandomizableContainerBlockEntity {
 	}
 
 	void playSound(BlockState state, SoundEvent sound) {
-		Vec3i vec3i = ((Direction)state.getValue(BarrelBlock.FACING)).getNormal();
+		Vec3i vec3i = ((Direction)state.getValue(BarrelBlock.FACING)).getUnitVec3i();
 		double d = this.worldPosition.getX() + 0.5 + vec3i.getX() / 2.0;
 		double e = this.worldPosition.getY() + 0.5 + vec3i.getY() / 2.0;
 		double f = this.worldPosition.getZ() + 0.5 + vec3i.getZ() / 2.0;

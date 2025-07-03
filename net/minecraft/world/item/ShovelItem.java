@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class ShovelItem extends DiggerItem {
 	/**
@@ -34,8 +35,8 @@ public class ShovelItem extends DiggerItem {
 			.build()
 	);
 
-	public ShovelItem(Tier tier, Item.Properties properties) {
-		super(tier, BlockTags.MINEABLE_WITH_SHOVEL, properties);
+	public ShovelItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
+		super(toolMaterial, BlockTags.MINEABLE_WITH_SHOVEL, f, g, properties);
 	}
 
 	@Override
@@ -64,13 +65,13 @@ public class ShovelItem extends DiggerItem {
 			if (blockState3 != null) {
 				if (!level.isClientSide) {
 					level.setBlock(blockPos, blockState3, 11);
-					level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(player, blockState3));
+					level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(player, blockState3));
 					if (player != null) {
 						context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 					}
 				}
 
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return InteractionResult.SUCCESS;
 			} else {
 				return InteractionResult.PASS;
 			}

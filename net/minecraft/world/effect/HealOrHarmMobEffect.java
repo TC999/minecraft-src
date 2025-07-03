@@ -1,5 +1,6 @@
 package net.minecraft.world.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
@@ -13,27 +14,27 @@ class HealOrHarmMobEffect extends InstantenousMobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
+	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
 		if (this.isHarm == livingEntity.isInvertedHealAndHarm()) {
-			livingEntity.heal(Math.max(4 << amplifier, 0));
+			livingEntity.heal(Math.max(4 << i, 0));
 		} else {
-			livingEntity.hurt(livingEntity.damageSources().magic(), 6 << amplifier);
+			livingEntity.hurtServer(serverLevel, livingEntity.damageSources().magic(), 6 << i);
 		}
 
 		return true;
 	}
 
 	@Override
-	public void applyInstantenousEffect(@Nullable Entity source, @Nullable Entity indirectSource, LivingEntity livingEntity, int amplifier, double health) {
+	public void applyInstantenousEffect(ServerLevel serverLevel, @Nullable Entity entity, @Nullable Entity entity2, LivingEntity livingEntity, int i, double d) {
 		if (this.isHarm == livingEntity.isInvertedHealAndHarm()) {
-			int i = (int)(health * (4 << amplifier) + 0.5);
-			livingEntity.heal(i);
+			int j = (int)(d * (4 << i) + 0.5);
+			livingEntity.heal(j);
 		} else {
-			int i = (int)(health * (6 << amplifier) + 0.5);
-			if (source == null) {
-				livingEntity.hurt(livingEntity.damageSources().magic(), i);
+			int j = (int)(d * (6 << i) + 0.5);
+			if (entity == null) {
+				livingEntity.hurtServer(serverLevel, livingEntity.damageSources().magic(), j);
 			} else {
-				livingEntity.hurt(livingEntity.damageSources().indirectMagic(source, indirectSource), i);
+				livingEntity.hurtServer(serverLevel, livingEntity.damageSources().indirectMagic(entity, entity2), j);
 			}
 		}
 	}

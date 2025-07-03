@@ -8,6 +8,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
@@ -61,12 +62,12 @@ public class CauldronBlock extends AbstractCauldronBlock {
 		if (fluid == Fluids.WATER) {
 			BlockState blockState = Blocks.WATER_CAULDRON.defaultBlockState();
 			level.setBlockAndUpdate(pos, blockState);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
 			level.levelEvent(1047, pos, 0);
 		} else if (fluid == Fluids.LAVA) {
 			BlockState blockState = Blocks.LAVA_CAULDRON.defaultBlockState();
 			level.setBlockAndUpdate(pos, blockState);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
 			level.levelEvent(1046, pos, 0);
 		}
 	}

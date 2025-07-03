@@ -1,33 +1,19 @@
 package net.minecraft.client.renderer;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.gson.JsonSyntaxException;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.shaders.Program;
+import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import com.mojang.math.Axis;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
@@ -38,9 +24,9 @@ import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.MapRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.server.IntegratedServer;
@@ -49,17 +35,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.PreparableReloadListener;
-import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.util.profiling.Zone;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -78,6 +64,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -87,23 +74,21 @@ import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class GameRenderer implements AutoCloseable {
-	private static final ResourceLocation NAUSEA_LOCATION = ResourceLocation.withDefaultNamespace("textures/misc/nausea.png");
-	private static final ResourceLocation BLUR_LOCATION = ResourceLocation.withDefaultNamespace("shaders/post/blur.json");
+	private static final ResourceLocation BLUR_POST_CHAIN_ID = ResourceLocation.withDefaultNamespace("blur");
 	public static final int MAX_BLUR_RADIUS = 10;
-	static final Logger LOGGER = LogUtils.getLogger();
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final boolean DEPTH_BUFFER_DEBUG = false;
 	public static final float PROJECTION_Z_NEAR = 0.05F;
 	private static final float GUI_Z_NEAR = 1000.0F;
-	final Minecraft minecraft;
+	private final Minecraft minecraft;
 	private final ResourceManager resourceManager;
 	private final RandomSource random = RandomSource.create();
 	private float renderDistance;
 	public final ItemInHandRenderer itemInHandRenderer;
-	private final MapRenderer mapRenderer;
 	private final RenderBuffers renderBuffers;
 	private int confusionAnimationTick;
-	private float fov;
-	private float oldFov;
+	private float fovModifier;
+	private float oldFovModifier;
 	private float darkenWorldAmount;
 	private float darkenWorldAmountO;
 	private boolean renderHand = true;
@@ -123,153 +108,24 @@ public class GameRenderer implements AutoCloseable {
 	private int itemActivationTicks;
 	private float itemActivationOffX;
 	private float itemActivationOffY;
+	private final CrossFrameResourcePool resourcePool = new CrossFrameResourcePool(3);
 	@Nullable
-	PostChain postEffect;
-	@Nullable
-	private PostChain blurEffect;
+	private ResourceLocation postEffectId;
 	private boolean effectActive;
 	private final Camera mainCamera = new Camera();
-	@Nullable
-	public ShaderInstance blitShader;
-	private final Map<String, ShaderInstance> shaders = Maps.<String, ShaderInstance>newHashMap();
-	@Nullable
-	private static ShaderInstance positionShader;
-	@Nullable
-	private static ShaderInstance positionColorShader;
-	@Nullable
-	private static ShaderInstance positionTexShader;
-	@Nullable
-	private static ShaderInstance positionTexColorShader;
-	@Nullable
-	private static ShaderInstance particleShader;
-	@Nullable
-	private static ShaderInstance positionColorLightmapShader;
-	@Nullable
-	private static ShaderInstance positionColorTexLightmapShader;
-	@Nullable
-	private static ShaderInstance rendertypeSolidShader;
-	@Nullable
-	private static ShaderInstance rendertypeCutoutMippedShader;
-	@Nullable
-	private static ShaderInstance rendertypeCutoutShader;
-	@Nullable
-	private static ShaderInstance rendertypeTranslucentShader;
-	@Nullable
-	private static ShaderInstance rendertypeTranslucentMovingBlockShader;
-	@Nullable
-	private static ShaderInstance rendertypeArmorCutoutNoCullShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntitySolidShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityCutoutShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityCutoutNoCullShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityCutoutNoCullZOffsetShader;
-	@Nullable
-	private static ShaderInstance rendertypeItemEntityTranslucentCullShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityTranslucentCullShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityTranslucentShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityTranslucentEmissiveShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntitySmoothCutoutShader;
-	@Nullable
-	private static ShaderInstance rendertypeBeaconBeamShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityDecalShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityNoOutlineShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityShadowShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityAlphaShader;
-	@Nullable
-	private static ShaderInstance rendertypeEyesShader;
-	@Nullable
-	private static ShaderInstance rendertypeEnergySwirlShader;
-	@Nullable
-	private static ShaderInstance rendertypeBreezeWindShader;
-	@Nullable
-	private static ShaderInstance rendertypeLeashShader;
-	@Nullable
-	private static ShaderInstance rendertypeWaterMaskShader;
-	@Nullable
-	private static ShaderInstance rendertypeOutlineShader;
-	@Nullable
-	private static ShaderInstance rendertypeArmorGlintShader;
-	@Nullable
-	private static ShaderInstance rendertypeArmorEntityGlintShader;
-	@Nullable
-	private static ShaderInstance rendertypeGlintTranslucentShader;
-	@Nullable
-	private static ShaderInstance rendertypeGlintShader;
-	@Nullable
-	private static ShaderInstance rendertypeGlintDirectShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityGlintShader;
-	@Nullable
-	private static ShaderInstance rendertypeEntityGlintDirectShader;
-	@Nullable
-	private static ShaderInstance rendertypeTextShader;
-	@Nullable
-	private static ShaderInstance rendertypeTextBackgroundShader;
-	@Nullable
-	private static ShaderInstance rendertypeTextIntensityShader;
-	@Nullable
-	private static ShaderInstance rendertypeTextSeeThroughShader;
-	@Nullable
-	private static ShaderInstance rendertypeTextBackgroundSeeThroughShader;
-	@Nullable
-	private static ShaderInstance rendertypeTextIntensitySeeThroughShader;
-	@Nullable
-	private static ShaderInstance rendertypeLightningShader;
-	@Nullable
-	private static ShaderInstance rendertypeTripwireShader;
-	@Nullable
-	private static ShaderInstance rendertypeEndPortalShader;
-	@Nullable
-	private static ShaderInstance rendertypeEndGatewayShader;
-	@Nullable
-	private static ShaderInstance rendertypeCloudsShader;
-	@Nullable
-	private static ShaderInstance rendertypeLinesShader;
-	@Nullable
-	private static ShaderInstance rendertypeCrumblingShader;
-	@Nullable
-	private static ShaderInstance rendertypeGuiShader;
-	@Nullable
-	private static ShaderInstance rendertypeGuiOverlayShader;
-	@Nullable
-	private static ShaderInstance rendertypeGuiTextHighlightShader;
-	@Nullable
-	private static ShaderInstance rendertypeGuiGhostRecipeOverlayShader;
 
 	public GameRenderer(Minecraft minecraft, ItemInHandRenderer itemInHandRenderer, ResourceManager resourceManager, RenderBuffers renderBuffers) {
 		this.minecraft = minecraft;
 		this.resourceManager = resourceManager;
 		this.itemInHandRenderer = itemInHandRenderer;
-		this.mapRenderer = new MapRenderer(minecraft.getTextureManager(), minecraft.getMapDecorationTextures());
 		this.lightTexture = new LightTexture(this, minecraft);
 		this.renderBuffers = renderBuffers;
-		this.postEffect = null;
 	}
 
 	public void close() {
 		this.lightTexture.close();
-		this.mapRenderer.close();
 		this.overlayTexture.close();
-		this.shutdownEffect();
-		this.shutdownShaders();
-		if (this.blurEffect != null) {
-			this.blurEffect.close();
-		}
-
-		if (this.blitShader != null) {
-			this.blitShader.close();
-		}
+		this.resourcePool.close();
 	}
 
 	public void setRenderHand(boolean renderHand) {
@@ -288,12 +144,8 @@ public class GameRenderer implements AutoCloseable {
 		return this.panoramicMode;
 	}
 
-	public void shutdownEffect() {
-		if (this.postEffect != null) {
-			this.postEffect.close();
-		}
-
-		this.postEffect = null;
+	public void clearPostEffect() {
+		this.postEffectId = null;
 	}
 
 	public void togglePostEffect() {
@@ -304,478 +156,40 @@ public class GameRenderer implements AutoCloseable {
 	 * What shader to use when spectating this entity
 	 */
 	public void checkEntityPostEffect(@Nullable Entity entity) {
-		if (this.postEffect != null) {
-			this.postEffect.close();
-		}
-
-		this.postEffect = null;
+		this.postEffectId = null;
 		if (entity instanceof Creeper) {
-			this.loadEffect(ResourceLocation.withDefaultNamespace("shaders/post/creeper.json"));
+			this.setPostEffect(ResourceLocation.withDefaultNamespace("creeper"));
 		} else if (entity instanceof Spider) {
-			this.loadEffect(ResourceLocation.withDefaultNamespace("shaders/post/spider.json"));
+			this.setPostEffect(ResourceLocation.withDefaultNamespace("spider"));
 		} else if (entity instanceof EnderMan) {
-			this.loadEffect(ResourceLocation.withDefaultNamespace("shaders/post/invert.json"));
+			this.setPostEffect(ResourceLocation.withDefaultNamespace("invert"));
 		}
 	}
 
-	private void loadEffect(ResourceLocation resourceLocation) {
-		if (this.postEffect != null) {
-			this.postEffect.close();
-		}
-
-		try {
-			this.postEffect = new PostChain(this.minecraft.getTextureManager(), this.resourceManager, this.minecraft.getMainRenderTarget(), resourceLocation);
-			this.postEffect.resize(this.minecraft.getWindow().getWidth(), this.minecraft.getWindow().getHeight());
-			this.effectActive = true;
-		} catch (IOException var3) {
-			LOGGER.warn("Failed to load shader: {}", resourceLocation, var3);
-			this.effectActive = false;
-		} catch (JsonSyntaxException var4) {
-			LOGGER.warn("Failed to parse shader: {}", resourceLocation, var4);
-			this.effectActive = false;
-		}
+	private void setPostEffect(ResourceLocation resourceLocation) {
+		this.postEffectId = resourceLocation;
+		this.effectActive = true;
 	}
 
-	private void loadBlurEffect(ResourceProvider resourceProvider) {
-		if (this.blurEffect != null) {
-			this.blurEffect.close();
-		}
-
-		try {
-			this.blurEffect = new PostChain(this.minecraft.getTextureManager(), resourceProvider, this.minecraft.getMainRenderTarget(), BLUR_LOCATION);
-			this.blurEffect.resize(this.minecraft.getWindow().getWidth(), this.minecraft.getWindow().getHeight());
-		} catch (IOException var3) {
-			LOGGER.warn("Failed to load shader: {}", BLUR_LOCATION, var3);
-		} catch (JsonSyntaxException var4) {
-			LOGGER.warn("Failed to parse shader: {}", BLUR_LOCATION, var4);
-		}
-	}
-
-	public void processBlurEffect(float partialTick) {
+	public void processBlurEffect() {
 		float f = this.minecraft.options.getMenuBackgroundBlurriness();
-		if (this.blurEffect != null && f >= 1.0F) {
-			this.blurEffect.setUniform("Radius", f);
-			this.blurEffect.process(partialTick);
+		if (!(f < 1.0F)) {
+			PostChain postChain = this.minecraft.getShaderManager().getPostChain(BLUR_POST_CHAIN_ID, LevelTargetBundle.MAIN_TARGETS);
+			if (postChain != null) {
+				postChain.setUniform("Radius", f);
+				postChain.process(this.minecraft.getMainRenderTarget(), this.resourcePool);
+			}
 		}
-	}
-
-	public PreparableReloadListener createReloadListener() {
-		return new SimplePreparableReloadListener<GameRenderer.ResourceCache>() {
-			protected GameRenderer.ResourceCache prepare(ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-				Map<ResourceLocation, Resource> map = resourceManager.listResources(
-					"shaders",
-					resourceLocation -> {
-						String string = resourceLocation.getPath();
-						return string.endsWith(".json")
-							|| string.endsWith(Program.Type.FRAGMENT.getExtension())
-							|| string.endsWith(Program.Type.VERTEX.getExtension())
-							|| string.endsWith(".glsl");
-					}
-				);
-				Map<ResourceLocation, Resource> map2 = new HashMap();
-				map.forEach((resourceLocation, resource) -> {
-					try {
-						InputStream inputStream = resource.open();
-
-						try {
-							byte[] bs = inputStream.readAllBytes();
-							map2.put(resourceLocation, new Resource(resource.source(), () -> new ByteArrayInputStream(bs)));
-						} catch (Throwable var7) {
-							if (inputStream != null) {
-								try {
-									inputStream.close();
-								} catch (Throwable var6) {
-									var7.addSuppressed(var6);
-								}
-							}
-
-							throw var7;
-						}
-
-						if (inputStream != null) {
-							inputStream.close();
-						}
-					} catch (Exception var8) {
-						GameRenderer.LOGGER.warn("Failed to read resource {}", resourceLocation, var8);
-					}
-				});
-				return new GameRenderer.ResourceCache(resourceManager, map2);
-			}
-
-			protected void apply(GameRenderer.ResourceCache resourceCache, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-				GameRenderer.this.reloadShaders(resourceCache);
-				if (GameRenderer.this.postEffect != null) {
-					GameRenderer.this.postEffect.close();
-				}
-
-				GameRenderer.this.postEffect = null;
-				GameRenderer.this.checkEntityPostEffect(GameRenderer.this.minecraft.getCameraEntity());
-			}
-
-			@Override
-			public String getName() {
-				return "Shader Loader";
-			}
-		};
 	}
 
 	public void preloadUiShader(ResourceProvider resourceProvider) {
-		if (this.blitShader != null) {
-			throw new RuntimeException("Blit shader already preloaded");
-		} else {
-			try {
-				this.blitShader = new ShaderInstance(resourceProvider, "blit_screen", DefaultVertexFormat.BLIT_SCREEN);
-			} catch (IOException var3) {
-				throw new RuntimeException("could not preload blit shader", var3);
-			}
-
-			rendertypeGuiShader = this.preloadShader(resourceProvider, "rendertype_gui", DefaultVertexFormat.POSITION_COLOR);
-			rendertypeGuiOverlayShader = this.preloadShader(resourceProvider, "rendertype_gui_overlay", DefaultVertexFormat.POSITION_COLOR);
-			positionShader = this.preloadShader(resourceProvider, "position", DefaultVertexFormat.POSITION);
-			positionColorShader = this.preloadShader(resourceProvider, "position_color", DefaultVertexFormat.POSITION_COLOR);
-			positionTexShader = this.preloadShader(resourceProvider, "position_tex", DefaultVertexFormat.POSITION_TEX);
-			positionTexColorShader = this.preloadShader(resourceProvider, "position_tex_color", DefaultVertexFormat.POSITION_TEX_COLOR);
-			rendertypeTextShader = this.preloadShader(resourceProvider, "rendertype_text", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
-		}
-	}
-
-	private ShaderInstance preloadShader(ResourceProvider resourceProvider, String name, VertexFormat format) {
 		try {
-			ShaderInstance shaderInstance = new ShaderInstance(resourceProvider, name, format);
-			this.shaders.put(name, shaderInstance);
-			return shaderInstance;
-		} catch (Exception var5) {
-			throw new IllegalStateException("could not preload shader " + name, var5);
+			this.minecraft
+				.getShaderManager()
+				.preloadForStartup(resourceProvider, CoreShaders.RENDERTYPE_GUI, CoreShaders.RENDERTYPE_GUI_OVERLAY, CoreShaders.POSITION_TEX_COLOR);
+		} catch (ShaderManager.CompilationException | IOException var3) {
+			throw new RuntimeException("Could not preload shaders for loading UI", var3);
 		}
-	}
-
-	void reloadShaders(ResourceProvider resourceProvider) {
-		RenderSystem.assertOnRenderThread();
-		List<Program> list = Lists.<Program>newArrayList();
-		list.addAll(Program.Type.FRAGMENT.getPrograms().values());
-		list.addAll(Program.Type.VERTEX.getPrograms().values());
-		list.forEach(Program::close);
-		List<Pair<ShaderInstance, Consumer<ShaderInstance>>> list2 = Lists.<Pair<ShaderInstance, Consumer<ShaderInstance>>>newArrayListWithCapacity(
-			this.shaders.size()
-		);
-
-		try {
-			list2.add(Pair.of(new ShaderInstance(resourceProvider, "particle", DefaultVertexFormat.PARTICLE), shaderInstance -> particleShader = shaderInstance));
-			list2.add(Pair.of(new ShaderInstance(resourceProvider, "position", DefaultVertexFormat.POSITION), shaderInstance -> positionShader = shaderInstance));
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "position_color", DefaultVertexFormat.POSITION_COLOR), shaderInstance -> positionColorShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "position_color_lightmap", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP),
-					shaderInstance -> positionColorLightmapShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "position_color_tex_lightmap", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
-					shaderInstance -> positionColorTexLightmapShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "position_tex", DefaultVertexFormat.POSITION_TEX), shaderInstance -> positionTexShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "position_tex_color", DefaultVertexFormat.POSITION_TEX_COLOR),
-					shaderInstance -> positionTexColorShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "rendertype_solid", DefaultVertexFormat.BLOCK), shaderInstance -> rendertypeSolidShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_cutout_mipped", DefaultVertexFormat.BLOCK),
-					shaderInstance -> rendertypeCutoutMippedShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "rendertype_cutout", DefaultVertexFormat.BLOCK), shaderInstance -> rendertypeCutoutShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_translucent", DefaultVertexFormat.BLOCK), shaderInstance -> rendertypeTranslucentShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_translucent_moving_block", DefaultVertexFormat.BLOCK),
-					shaderInstance -> rendertypeTranslucentMovingBlockShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_armor_cutout_no_cull", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeArmorCutoutNoCullShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_solid", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntitySolidShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_cutout", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityCutoutShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_cutout_no_cull", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityCutoutNoCullShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_cutout_no_cull_z_offset", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityCutoutNoCullZOffsetShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_item_entity_translucent_cull", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeItemEntityTranslucentCullShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_translucent_cull", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityTranslucentCullShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_translucent", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityTranslucentShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_translucent_emissive", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityTranslucentEmissiveShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_smooth_cutout", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntitySmoothCutoutShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_beacon_beam", DefaultVertexFormat.BLOCK), shaderInstance -> rendertypeBeaconBeamShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_decal", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityDecalShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_no_outline", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityNoOutlineShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_shadow", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityShadowShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_alpha", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEntityAlphaShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "rendertype_eyes", DefaultVertexFormat.NEW_ENTITY), shaderInstance -> rendertypeEyesShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_energy_swirl", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeEnergySwirlShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_leash", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP),
-					shaderInstance -> rendertypeLeashShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_water_mask", DefaultVertexFormat.POSITION), shaderInstance -> rendertypeWaterMaskShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_outline", DefaultVertexFormat.POSITION_TEX_COLOR),
-					shaderInstance -> rendertypeOutlineShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_armor_entity_glint", DefaultVertexFormat.POSITION_TEX),
-					shaderInstance -> rendertypeArmorEntityGlintShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_glint_translucent", DefaultVertexFormat.POSITION_TEX),
-					shaderInstance -> rendertypeGlintTranslucentShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_glint", DefaultVertexFormat.POSITION_TEX), shaderInstance -> rendertypeGlintShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_glint", DefaultVertexFormat.POSITION_TEX),
-					shaderInstance -> rendertypeEntityGlintShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_entity_glint_direct", DefaultVertexFormat.POSITION_TEX),
-					shaderInstance -> rendertypeEntityGlintDirectShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_text", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
-					shaderInstance -> rendertypeTextShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_text_background", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP),
-					shaderInstance -> rendertypeTextBackgroundShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_text_intensity", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
-					shaderInstance -> rendertypeTextIntensityShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_text_see_through", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
-					shaderInstance -> rendertypeTextSeeThroughShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_text_background_see_through", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP),
-					shaderInstance -> rendertypeTextBackgroundSeeThroughShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_text_intensity_see_through", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
-					shaderInstance -> rendertypeTextIntensitySeeThroughShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_lightning", DefaultVertexFormat.POSITION_COLOR),
-					shaderInstance -> rendertypeLightningShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "rendertype_tripwire", DefaultVertexFormat.BLOCK), shaderInstance -> rendertypeTripwireShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_end_portal", DefaultVertexFormat.POSITION), shaderInstance -> rendertypeEndPortalShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_end_gateway", DefaultVertexFormat.POSITION),
-					shaderInstance -> rendertypeEndGatewayShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_clouds", DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL),
-					shaderInstance -> rendertypeCloudsShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_lines", DefaultVertexFormat.POSITION_COLOR_NORMAL),
-					shaderInstance -> rendertypeLinesShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_crumbling", DefaultVertexFormat.BLOCK), shaderInstance -> rendertypeCrumblingShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(new ShaderInstance(resourceProvider, "rendertype_gui", DefaultVertexFormat.POSITION_COLOR), shaderInstance -> rendertypeGuiShader = shaderInstance)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_gui_overlay", DefaultVertexFormat.POSITION_COLOR),
-					shaderInstance -> rendertypeGuiOverlayShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_gui_text_highlight", DefaultVertexFormat.POSITION_COLOR),
-					shaderInstance -> rendertypeGuiTextHighlightShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_gui_ghost_recipe_overlay", DefaultVertexFormat.POSITION_COLOR),
-					shaderInstance -> rendertypeGuiGhostRecipeOverlayShader = shaderInstance
-				)
-			);
-			list2.add(
-				Pair.of(
-					new ShaderInstance(resourceProvider, "rendertype_breeze_wind", DefaultVertexFormat.NEW_ENTITY),
-					shaderInstance -> rendertypeBreezeWindShader = shaderInstance
-				)
-			);
-			this.loadBlurEffect(resourceProvider);
-		} catch (IOException var5) {
-			list2.forEach(pair -> ((ShaderInstance)pair.getFirst()).close());
-			throw new RuntimeException("could not reload shaders", var5);
-		}
-
-		this.shutdownShaders();
-		list2.forEach(pair -> {
-			ShaderInstance shaderInstance = (ShaderInstance)pair.getFirst();
-			this.shaders.put(shaderInstance.getName(), shaderInstance);
-			((Consumer)pair.getSecond()).accept(shaderInstance);
-		});
-	}
-
-	private void shutdownShaders() {
-		RenderSystem.assertOnRenderThread();
-		this.shaders.values().forEach(ShaderInstance::close);
-		this.shaders.clear();
-	}
-
-	@Nullable
-	public ShaderInstance getShader(@Nullable String name) {
-		return name == null ? null : (ShaderInstance)this.shaders.get(name);
 	}
 
 	/**
@@ -792,7 +206,7 @@ public class GameRenderer implements AutoCloseable {
 		this.itemInHandRenderer.tick();
 		this.confusionAnimationTick++;
 		if (this.minecraft.level.tickRateManager().runsNormally()) {
-			this.minecraft.levelRenderer.tickRain(this.mainCamera);
+			this.minecraft.levelRenderer.tickParticles(this.mainCamera);
 			this.darkenWorldAmountO = this.darkenWorldAmount;
 			if (this.minecraft.gui.getBossOverlay().shouldDarkenScreen()) {
 				this.darkenWorldAmount += 0.05F;
@@ -813,19 +227,12 @@ public class GameRenderer implements AutoCloseable {
 	}
 
 	@Nullable
-	public PostChain currentEffect() {
-		return this.postEffect;
+	public ResourceLocation currentPostEffect() {
+		return this.postEffectId;
 	}
 
 	public void resize(int width, int height) {
-		if (this.postEffect != null) {
-			this.postEffect.resize(width, height);
-		}
-
-		if (this.blurEffect != null) {
-			this.blurEffect.resize(width, height);
-		}
-
+		this.resourcePool.clear();
 		this.minecraft.levelRenderer.resize(width, height);
 	}
 
@@ -836,13 +243,13 @@ public class GameRenderer implements AutoCloseable {
 		Entity entity = this.minecraft.getCameraEntity();
 		if (entity != null) {
 			if (this.minecraft.level != null && this.minecraft.player != null) {
-				this.minecraft.getProfiler().push("pick");
+				Profiler.get().push("pick");
 				double d = this.minecraft.player.blockInteractionRange();
 				double e = this.minecraft.player.entityInteractionRange();
 				HitResult hitResult = this.pick(entity, d, e, partialTicks);
 				this.minecraft.hitResult = hitResult;
 				this.minecraft.crosshairPickEntity = hitResult instanceof EntityHitResult entityHitResult ? entityHitResult.getEntity() : null;
-				this.minecraft.getProfiler().pop();
+				Profiler.get().pop();
 			}
 		}
 	}
@@ -853,7 +260,7 @@ public class GameRenderer implements AutoCloseable {
 		Vec3 vec3 = entity.getEyePosition(partialTick);
 		HitResult hitResult = entity.pick(d, partialTick, false);
 		double f = hitResult.getLocation().distanceToSqr(vec3);
-		if (hitResult.getType() != HitResult.Type.MISS) {
+		if (hitResult.getType() != Type.MISS) {
 			e = f;
 			d = Math.sqrt(f);
 		}
@@ -862,7 +269,7 @@ public class GameRenderer implements AutoCloseable {
 		Vec3 vec33 = vec3.add(vec32.x * d, vec32.y * d, vec32.z * d);
 		float g = 1.0F;
 		AABB aABB = entity.getBoundingBox().expandTowards(vec32.scale(d)).inflate(1.0, 1.0, 1.0);
-		EntityHitResult entityHitResult = ProjectileUtil.getEntityHitResult(entity, vec3, vec33, aABB, entityx -> !entityx.isSpectator() && entityx.isPickable(), e);
+		EntityHitResult entityHitResult = ProjectileUtil.getEntityHitResult(entity, vec3, vec33, aABB, EntitySelector.CAN_BE_PICKED, e);
 		return entityHitResult != null && entityHitResult.getLocation().distanceToSqr(vec3) < f
 			? filterHitResult(entityHitResult, vec3, entityInteractionRange)
 			: filterHitResult(hitResult, vec3, blockInteractionRange);
@@ -872,7 +279,7 @@ public class GameRenderer implements AutoCloseable {
 		Vec3 vec3 = hitResult.getLocation();
 		if (!vec3.closerThan(pos, blockInteractionRange)) {
 			Vec3 vec32 = hitResult.getLocation();
-			Direction direction = Direction.getNearest(vec32.x - pos.x, vec32.y - pos.y, vec32.z - pos.z);
+			Direction direction = Direction.getApproximateNearest(vec32.x - pos.x, vec32.y - pos.y, vec32.z - pos.z);
 			return BlockHitResult.miss(vec32, direction, BlockPos.containing(vec32));
 		} else {
 			return hitResult;
@@ -883,43 +290,43 @@ public class GameRenderer implements AutoCloseable {
 	 * Update FOV modifier hand
 	 */
 	private void tickFov() {
-		float f = 1.0F;
+		float g;
 		if (this.minecraft.getCameraEntity() instanceof AbstractClientPlayer abstractClientPlayer) {
-			f = abstractClientPlayer.getFieldOfViewModifier();
+			Options options = this.minecraft.options;
+			boolean bl = options.getCameraType().isFirstPerson();
+			float f = options.fovEffectScale().get().floatValue();
+			g = abstractClientPlayer.getFieldOfViewModifier(bl, f);
+		} else {
+			g = 1.0F;
 		}
 
-		this.oldFov = this.fov;
-		this.fov = this.fov + (f - this.fov) * 0.5F;
-		if (this.fov > 1.5F) {
-			this.fov = 1.5F;
-		}
-
-		if (this.fov < 0.1F) {
-			this.fov = 0.1F;
-		}
+		this.oldFovModifier = this.fovModifier;
+		this.fovModifier = this.fovModifier + (g - this.fovModifier) * 0.5F;
+		this.fovModifier = Mth.clamp(this.fovModifier, 0.1F, 1.5F);
 	}
 
-	private double getFov(Camera activeRenderInfo, float partialTicks, boolean useFOVSetting) {
+	private float getFov(Camera camera, float f, boolean bl) {
 		if (this.panoramicMode) {
-			return 90.0;
+			return 90.0F;
 		} else {
-			double d = 70.0;
-			if (useFOVSetting) {
-				d = this.minecraft.options.fov().get().intValue();
-				d *= Mth.lerp(partialTicks, this.oldFov, this.fov);
+			float g = 70.0F;
+			if (bl) {
+				g = this.minecraft.options.fov().get().intValue();
+				g *= Mth.lerp(f, this.oldFovModifier, this.fovModifier);
 			}
 
-			if (activeRenderInfo.getEntity() instanceof LivingEntity && ((LivingEntity)activeRenderInfo.getEntity()).isDeadOrDying()) {
-				float f = Math.min(((LivingEntity)activeRenderInfo.getEntity()).deathTime + partialTicks, 20.0F);
-				d /= (1.0F - 500.0F / (f + 500.0F)) * 2.0F + 1.0F;
+			if (camera.getEntity() instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) {
+				float h = Math.min(livingEntity.deathTime + f, 20.0F);
+				g /= (1.0F - 500.0F / (h + 500.0F)) * 2.0F + 1.0F;
 			}
 
-			FogType fogType = activeRenderInfo.getFluidInCamera();
+			FogType fogType = camera.getFluidInCamera();
 			if (fogType == FogType.LAVA || fogType == FogType.WATER) {
-				d *= Mth.lerp(this.minecraft.options.fovEffectScale().get(), 1.0, 0.85714287F);
+				float h = this.minecraft.options.fovEffectScale().get().floatValue();
+				g *= Mth.lerp(h, 1.0F, 0.85714287F);
 			}
 
-			return d;
+			return g;
 		}
 	}
 
@@ -946,11 +353,10 @@ public class GameRenderer implements AutoCloseable {
 	}
 
 	private void bobView(PoseStack poseStack, float partialTicks) {
-		if (this.minecraft.getCameraEntity() instanceof Player) {
-			Player player = (Player)this.minecraft.getCameraEntity();
-			float f = player.walkDist - player.walkDistO;
-			float g = -(player.walkDist + f * partialTicks);
-			float h = Mth.lerp(partialTicks, player.oBob, player.bob);
+		if (this.minecraft.getCameraEntity() instanceof AbstractClientPlayer abstractClientPlayer) {
+			float var7 = abstractClientPlayer.walkDist - abstractClientPlayer.walkDistO;
+			float g = -(abstractClientPlayer.walkDist + var7 * partialTicks);
+			float h = Mth.lerp(partialTicks, abstractClientPlayer.oBob, abstractClientPlayer.bob);
 			poseStack.translate(Mth.sin(g * (float) Math.PI) * h * 0.5F, -Math.abs(Mth.cos(g * (float) Math.PI) * h), 0.0F);
 			poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(g * (float) Math.PI) * h * 3.0F));
 			poseStack.mulPose(Axis.XP.rotationDegrees(Math.abs(Mth.cos(g * (float) Math.PI - 0.2F) * h) * 5.0F));
@@ -969,13 +375,13 @@ public class GameRenderer implements AutoCloseable {
 
 	private void renderItemInHand(Camera camera, float partialTick, Matrix4f projectionMatrix) {
 		if (!this.panoramicMode) {
-			this.resetProjectionMatrix(this.getProjectionMatrix(this.getFov(camera, partialTick, false)));
+			Matrix4f matrix4f = this.getProjectionMatrix(this.getFov(camera, partialTick, false));
+			RenderSystem.setProjectionMatrix(matrix4f, ProjectionType.PERSPECTIVE);
 			PoseStack poseStack = new PoseStack();
 			poseStack.pushPose();
 			poseStack.mulPose(projectionMatrix.invert(new Matrix4f()));
 			Matrix4fStack matrix4fStack = RenderSystem.getModelViewStack();
 			matrix4fStack.pushMatrix().mul(projectionMatrix);
-			RenderSystem.applyModelViewMatrix();
 			this.bobHurt(poseStack, partialTick);
 			if (this.minecraft.options.bobView().get()) {
 				this.bobView(poseStack, partialTick);
@@ -999,7 +405,6 @@ public class GameRenderer implements AutoCloseable {
 			}
 
 			matrix4fStack.popMatrix();
-			RenderSystem.applyModelViewMatrix();
 			poseStack.popPose();
 			if (this.minecraft.options.getCameraType().isFirstPerson() && !bl) {
 				ScreenEffectRenderer.renderScreenEffect(this.minecraft, poseStack);
@@ -1007,11 +412,7 @@ public class GameRenderer implements AutoCloseable {
 		}
 	}
 
-	public void resetProjectionMatrix(Matrix4f matrix) {
-		RenderSystem.setProjectionMatrix(matrix, VertexSorting.DISTANCE_TO_ORIGIN);
-	}
-
-	public Matrix4f getProjectionMatrix(double fov) {
+	public Matrix4f getProjectionMatrix(float f) {
 		Matrix4f matrix4f = new Matrix4f();
 		if (this.zoom != 1.0F) {
 			matrix4f.translate(this.zoomX, -this.zoomY, 0.0F);
@@ -1019,7 +420,7 @@ public class GameRenderer implements AutoCloseable {
 		}
 
 		return matrix4f.perspective(
-			(float)(fov * (float) (Math.PI / 180.0)), (float)this.minecraft.getWindow().getWidth() / this.minecraft.getWindow().getHeight(), 0.05F, this.getDepthFar()
+			f * (float) (Math.PI / 180.0), (float)this.minecraft.getWindow().getWidth() / this.minecraft.getWindow().getHeight(), 0.05F, this.getDepthFar()
 		);
 	}
 
@@ -1044,71 +445,65 @@ public class GameRenderer implements AutoCloseable {
 		}
 
 		if (!this.minecraft.noRender) {
+			ProfilerFiller profilerFiller = Profiler.get();
 			boolean bl = this.minecraft.isGameLoadFinished();
 			int i = (int)(this.minecraft.mouseHandler.xpos() * this.minecraft.getWindow().getGuiScaledWidth() / this.minecraft.getWindow().getScreenWidth());
 			int j = (int)(this.minecraft.mouseHandler.ypos() * this.minecraft.getWindow().getGuiScaledHeight() / this.minecraft.getWindow().getScreenHeight());
 			RenderSystem.viewport(0, 0, this.minecraft.getWindow().getWidth(), this.minecraft.getWindow().getHeight());
 			if (bl && renderLevel && this.minecraft.level != null) {
-				this.minecraft.getProfiler().push("level");
+				profilerFiller.push("level");
 				this.renderLevel(deltaTracker);
 				this.tryTakeScreenshotIfNeeded();
 				this.minecraft.levelRenderer.doEntityOutline();
-				if (this.postEffect != null && this.effectActive) {
+				if (this.postEffectId != null && this.effectActive) {
 					RenderSystem.disableBlend();
 					RenderSystem.disableDepthTest();
 					RenderSystem.resetTextureMatrix();
-					this.postEffect.process(deltaTracker.getGameTimeDeltaTicks());
+					PostChain postChain = this.minecraft.getShaderManager().getPostChain(this.postEffectId, LevelTargetBundle.MAIN_TARGETS);
+					if (postChain != null) {
+						postChain.process(this.minecraft.getMainRenderTarget(), this.resourcePool);
+					}
 				}
 
 				this.minecraft.getMainRenderTarget().bindWrite(true);
 			}
 
 			Window window = this.minecraft.getWindow();
-			RenderSystem.clear(256, Minecraft.ON_OSX);
+			RenderSystem.clear(256);
 			Matrix4f matrix4f = new Matrix4f()
 				.setOrtho(0.0F, (float)(window.getWidth() / window.getGuiScale()), (float)(window.getHeight() / window.getGuiScale()), 0.0F, 1000.0F, 21000.0F);
-			RenderSystem.setProjectionMatrix(matrix4f, VertexSorting.ORTHOGRAPHIC_Z);
+			RenderSystem.setProjectionMatrix(matrix4f, ProjectionType.ORTHOGRAPHIC);
 			Matrix4fStack matrix4fStack = RenderSystem.getModelViewStack();
 			matrix4fStack.pushMatrix();
 			matrix4fStack.translation(0.0F, 0.0F, -11000.0F);
-			RenderSystem.applyModelViewMatrix();
 			Lighting.setupFor3DItems();
 			GuiGraphics guiGraphics = new GuiGraphics(this.minecraft, this.renderBuffers.bufferSource());
 			if (bl && renderLevel && this.minecraft.level != null) {
-				this.minecraft.getProfiler().popPush("gui");
-				if (this.minecraft.player != null) {
-					float f = Mth.lerp(
-						deltaTracker.getGameTimeDeltaPartialTick(false), this.minecraft.player.oSpinningEffectIntensity, this.minecraft.player.spinningEffectIntensity
-					);
-					float g = this.minecraft.options.screenEffectScale().get().floatValue();
-					if (f > 0.0F && this.minecraft.player.hasEffect(MobEffects.CONFUSION) && g < 1.0F) {
-						this.renderConfusionOverlay(guiGraphics, f * (1.0F - g));
-					}
-				}
-
+				profilerFiller.popPush("gui");
 				if (!this.minecraft.options.hideGui) {
 					this.renderItemActivationAnimation(guiGraphics, deltaTracker.getGameTimeDeltaPartialTick(false));
 				}
 
 				this.minecraft.gui.render(guiGraphics, deltaTracker);
-				RenderSystem.clear(256, Minecraft.ON_OSX);
-				this.minecraft.getProfiler().pop();
+				guiGraphics.flush();
+				RenderSystem.clear(256);
+				profilerFiller.pop();
 			}
 
 			if (this.minecraft.getOverlay() != null) {
 				try {
-					this.minecraft.getOverlay().render(guiGraphics, i, j, deltaTracker.getRealtimeDeltaTicks());
-				} catch (Throwable var15) {
-					CrashReport crashReport = CrashReport.forThrowable(var15, "Rendering overlay");
+					this.minecraft.getOverlay().render(guiGraphics, i, j, deltaTracker.getGameTimeDeltaTicks());
+				} catch (Throwable var17) {
+					CrashReport crashReport = CrashReport.forThrowable(var17, "Rendering overlay");
 					CrashReportCategory crashReportCategory = crashReport.addCategory("Overlay render details");
 					crashReportCategory.setDetail("Overlay name", (CrashReportDetail<String>)(() -> this.minecraft.getOverlay().getClass().getCanonicalName()));
 					throw new ReportedException(crashReport);
 				}
 			} else if (bl && this.minecraft.screen != null) {
 				try {
-					this.minecraft.screen.renderWithTooltip(guiGraphics, i, j, deltaTracker.getRealtimeDeltaTicks());
-				} catch (Throwable var14) {
-					CrashReport crashReport = CrashReport.forThrowable(var14, "Rendering screen");
+					this.minecraft.screen.renderWithTooltip(guiGraphics, i, j, deltaTracker.getGameTimeDeltaTicks());
+				} catch (Throwable var16) {
+					CrashReport crashReport = CrashReport.forThrowable(var16, "Rendering screen");
 					CrashReportCategory crashReportCategory = crashReport.addCategory("Screen render details");
 					crashReportCategory.setDetail("Screen name", (CrashReportDetail<String>)(() -> this.minecraft.screen.getClass().getCanonicalName()));
 					crashReportCategory.setDetail(
@@ -1136,8 +531,8 @@ public class GameRenderer implements AutoCloseable {
 					if (this.minecraft.screen != null) {
 						this.minecraft.screen.handleDelayedNarration();
 					}
-				} catch (Throwable var13) {
-					CrashReport crashReport = CrashReport.forThrowable(var13, "Narrating screen");
+				} catch (Throwable var15) {
+					CrashReport crashReport = CrashReport.forThrowable(var15, "Narrating screen");
 					CrashReportCategory crashReportCategory = crashReport.addCategory("Screen details");
 					crashReportCategory.setDetail("Screen name", (CrashReportDetail<String>)(() -> this.minecraft.screen.getClass().getCanonicalName()));
 					throw new ReportedException(crashReport);
@@ -1149,14 +544,14 @@ public class GameRenderer implements AutoCloseable {
 			}
 
 			if (bl) {
-				this.minecraft.getProfiler().push("toasts");
-				this.minecraft.getToasts().render(guiGraphics);
-				this.minecraft.getProfiler().pop();
+				try (Zone zone = profilerFiller.zone("toasts")) {
+					this.minecraft.getToastManager().render(guiGraphics);
+				}
 			}
 
 			guiGraphics.flush();
 			matrix4fStack.popMatrix();
-			RenderSystem.applyModelViewMatrix();
+			this.resourcePool.endFrame();
 		}
 	}
 
@@ -1216,14 +611,14 @@ public class GameRenderer implements AutoCloseable {
 			if (bl && !((Player)entity).getAbilities().mayBuild) {
 				ItemStack itemStack = ((LivingEntity)entity).getMainHandItem();
 				HitResult hitResult = this.minecraft.hitResult;
-				if (hitResult != null && hitResult.getType() == HitResult.Type.BLOCK) {
+				if (hitResult != null && hitResult.getType() == Type.BLOCK) {
 					BlockPos blockPos = ((BlockHitResult)hitResult).getBlockPos();
 					BlockState blockState = this.minecraft.level.getBlockState(blockPos);
 					if (this.minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR) {
 						bl = blockState.getMenuProvider(this.minecraft.level, blockPos) != null;
 					} else {
 						BlockInWorld blockInWorld = new BlockInWorld(this.minecraft.level, blockPos, false);
-						Registry<Block> registry = this.minecraft.level.registryAccess().registryOrThrow(Registries.BLOCK);
+						Registry<Block> registry = this.minecraft.level.registryAccess().lookupOrThrow(Registries.BLOCK);
 						bl = !itemStack.isEmpty() && (itemStack.canBreakBlockInAdventureMode(blockInWorld) || itemStack.canPlaceOnBlockInAdventureMode(blockInWorld));
 					}
 				}
@@ -1241,16 +636,17 @@ public class GameRenderer implements AutoCloseable {
 		}
 
 		this.pick(f);
-		this.minecraft.getProfiler().push("center");
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("center");
 		boolean bl = this.shouldRenderBlockOutline();
-		this.minecraft.getProfiler().popPush("camera");
+		profilerFiller.popPush("camera");
 		Camera camera = this.mainCamera;
 		Entity entity = (Entity)(this.minecraft.getCameraEntity() == null ? this.minecraft.player : this.minecraft.getCameraEntity());
 		float g = this.minecraft.level.tickRateManager().isEntityFrozen(entity) ? 1.0F : f;
 		camera.setup(this.minecraft.level, entity, !this.minecraft.options.getCameraType().isFirstPerson(), this.minecraft.options.getCameraType().isMirrored(), g);
 		this.renderDistance = this.minecraft.options.getEffectiveRenderDistance() * 16;
-		double d = this.getFov(camera, f, true);
-		Matrix4f matrix4f = this.getProjectionMatrix(d);
+		float h = this.getFov(camera, f, true);
+		Matrix4f matrix4f = this.getProjectionMatrix(h);
 		PoseStack poseStack = new PoseStack();
 		this.bobHurt(poseStack, camera.getPartialTickTime());
 		if (this.minecraft.options.bobView().get()) {
@@ -1258,44 +654,41 @@ public class GameRenderer implements AutoCloseable {
 		}
 
 		matrix4f.mul(poseStack.last().pose());
-		float h = this.minecraft.options.screenEffectScale().get().floatValue();
-		float i = Mth.lerp(f, this.minecraft.player.oSpinningEffectIntensity, this.minecraft.player.spinningEffectIntensity) * (h * h);
-		if (i > 0.0F) {
-			int j = this.minecraft.player.hasEffect(MobEffects.CONFUSION) ? 7 : 20;
-			float k = 5.0F / (i * i + 5.0F) - i * 0.04F;
-			k *= k;
+		float i = this.minecraft.options.screenEffectScale().get().floatValue();
+		float j = Mth.lerp(f, this.minecraft.player.oSpinningEffectIntensity, this.minecraft.player.spinningEffectIntensity) * (i * i);
+		if (j > 0.0F) {
+			int k = this.minecraft.player.hasEffect(MobEffects.CONFUSION) ? 7 : 20;
+			float l = 5.0F / (j * j + 5.0F) - j * 0.04F;
+			l *= l;
 			Vector3f vector3f = new Vector3f(0.0F, Mth.SQRT_OF_TWO / 2.0F, Mth.SQRT_OF_TWO / 2.0F);
-			float l = (this.confusionAnimationTick + f) * j * (float) (Math.PI / 180.0);
-			matrix4f.rotate(l, vector3f);
-			matrix4f.scale(1.0F / k, 1.0F, 1.0F);
-			matrix4f.rotate(-l, vector3f);
+			float m = (this.confusionAnimationTick + f) * k * (float) (Math.PI / 180.0);
+			matrix4f.rotate(m, vector3f);
+			matrix4f.scale(1.0F / l, 1.0F, 1.0F);
+			matrix4f.rotate(-m, vector3f);
 		}
 
-		this.resetProjectionMatrix(matrix4f);
+		float n = Math.max(h, this.minecraft.options.fov().get().intValue());
+		Matrix4f matrix4f2 = this.getProjectionMatrix(n);
+		RenderSystem.setProjectionMatrix(matrix4f, ProjectionType.PERSPECTIVE);
 		Quaternionf quaternionf = camera.rotation().conjugate(new Quaternionf());
-		Matrix4f matrix4f2 = new Matrix4f().rotation(quaternionf);
-		this.minecraft
-			.levelRenderer
-			.prepareCullFrustum(camera.getPosition(), matrix4f2, this.getProjectionMatrix(Math.max(d, this.minecraft.options.fov().get().intValue())));
-		this.minecraft.levelRenderer.renderLevel(deltaTracker, bl, camera, this, this.lightTexture, matrix4f2, matrix4f);
-		this.minecraft.getProfiler().popPush("hand");
+		Matrix4f matrix4f3 = new Matrix4f().rotation(quaternionf);
+		this.minecraft.levelRenderer.prepareCullFrustum(camera.getPosition(), matrix4f3, matrix4f2);
+		this.minecraft.getMainRenderTarget().bindWrite(true);
+		this.minecraft.levelRenderer.renderLevel(this.resourcePool, deltaTracker, bl, camera, this, this.lightTexture, matrix4f3, matrix4f);
+		profilerFiller.popPush("hand");
 		if (this.renderHand) {
-			RenderSystem.clear(256, Minecraft.ON_OSX);
-			this.renderItemInHand(camera, f, matrix4f2);
+			RenderSystem.clear(256);
+			this.renderItemInHand(camera, f, matrix4f3);
 		}
 
-		this.minecraft.getProfiler().pop();
+		profilerFiller.pop();
 	}
 
 	public void resetData() {
 		this.itemActivationItem = null;
-		this.mapRenderer.resetData();
+		this.minecraft.getMapTextureManager().resetData();
 		this.mainCamera.reset();
 		this.hasWorldScreenshot = false;
-	}
-
-	public MapRenderer getMapRenderer() {
-		return this.mapRenderer;
 	}
 
 	public void displayItemActivation(ItemStack stack) {
@@ -1315,7 +708,7 @@ public class GameRenderer implements AutoCloseable {
 			float k = j * (float) Math.PI;
 			float l = this.itemActivationOffX * (guiGraphics.guiWidth() / 4);
 			float m = this.itemActivationOffY * (guiGraphics.guiHeight() / 4);
-			PoseStack poseStack = new PoseStack();
+			PoseStack poseStack = guiGraphics.pose();
 			poseStack.pushPose();
 			poseStack.translate(guiGraphics.guiWidth() / 2 + l * Mth.abs(Mth.sin(k * 2.0F)), guiGraphics.guiHeight() / 2 + m * Mth.abs(Mth.sin(k * 2.0F)), -50.0F);
 			float n = 50.0F + 175.0F * Mth.sin(k);
@@ -1323,40 +716,15 @@ public class GameRenderer implements AutoCloseable {
 			poseStack.mulPose(Axis.YP.rotationDegrees(900.0F * Mth.abs(Mth.sin(k))));
 			poseStack.mulPose(Axis.XP.rotationDegrees(6.0F * Mth.cos(f * 8.0F)));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(6.0F * Mth.cos(f * 8.0F)));
-			guiGraphics.drawManaged(
-				() -> this.minecraft
+			guiGraphics.drawSpecial(
+				multiBufferSource -> this.minecraft
 					.getItemRenderer()
 					.renderStatic(
-						this.itemActivationItem, ItemDisplayContext.FIXED, 15728880, OverlayTexture.NO_OVERLAY, poseStack, guiGraphics.bufferSource(), this.minecraft.level, 0
+						this.itemActivationItem, ItemDisplayContext.FIXED, 15728880, OverlayTexture.NO_OVERLAY, poseStack, multiBufferSource, this.minecraft.level, 0
 					)
 			);
 			poseStack.popPose();
 		}
-	}
-
-	private void renderConfusionOverlay(GuiGraphics guiGraphics, float scalar) {
-		int i = guiGraphics.guiWidth();
-		int j = guiGraphics.guiHeight();
-		guiGraphics.pose().pushPose();
-		float f = Mth.lerp(scalar, 2.0F, 1.0F);
-		guiGraphics.pose().translate(i / 2.0F, j / 2.0F, 0.0F);
-		guiGraphics.pose().scale(f, f, f);
-		guiGraphics.pose().translate(-i / 2.0F, -j / 2.0F, 0.0F);
-		float g = 0.2F * scalar;
-		float h = 0.4F * scalar;
-		float k = 0.2F * scalar;
-		RenderSystem.disableDepthTest();
-		RenderSystem.depthMask(false);
-		RenderSystem.enableBlend();
-		RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
-		guiGraphics.setColor(g, h, k, 1.0F);
-		guiGraphics.blit(NAUSEA_LOCATION, 0, 0, -90, 0.0F, 0.0F, i, j, i, j);
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.disableBlend();
-		RenderSystem.depthMask(true);
-		RenderSystem.enableDepthTest();
-		guiGraphics.pose().popPose();
 	}
 
 	public Minecraft getMinecraft() {
@@ -1381,299 +749,5 @@ public class GameRenderer implements AutoCloseable {
 
 	public OverlayTexture overlayTexture() {
 		return this.overlayTexture;
-	}
-
-	@Nullable
-	public static ShaderInstance getPositionShader() {
-		return positionShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getPositionColorShader() {
-		return positionColorShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getPositionTexShader() {
-		return positionTexShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getPositionTexColorShader() {
-		return positionTexColorShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getParticleShader() {
-		return particleShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getPositionColorLightmapShader() {
-		return positionColorLightmapShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getPositionColorTexLightmapShader() {
-		return positionColorTexLightmapShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeSolidShader() {
-		return rendertypeSolidShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeCutoutMippedShader() {
-		return rendertypeCutoutMippedShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeCutoutShader() {
-		return rendertypeCutoutShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTranslucentShader() {
-		return rendertypeTranslucentShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTranslucentMovingBlockShader() {
-		return rendertypeTranslucentMovingBlockShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeArmorCutoutNoCullShader() {
-		return rendertypeArmorCutoutNoCullShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntitySolidShader() {
-		return rendertypeEntitySolidShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityCutoutShader() {
-		return rendertypeEntityCutoutShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityCutoutNoCullShader() {
-		return rendertypeEntityCutoutNoCullShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityCutoutNoCullZOffsetShader() {
-		return rendertypeEntityCutoutNoCullZOffsetShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeItemEntityTranslucentCullShader() {
-		return rendertypeItemEntityTranslucentCullShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityTranslucentCullShader() {
-		return rendertypeEntityTranslucentCullShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityTranslucentShader() {
-		return rendertypeEntityTranslucentShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityTranslucentEmissiveShader() {
-		return rendertypeEntityTranslucentEmissiveShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntitySmoothCutoutShader() {
-		return rendertypeEntitySmoothCutoutShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeBeaconBeamShader() {
-		return rendertypeBeaconBeamShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityDecalShader() {
-		return rendertypeEntityDecalShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityNoOutlineShader() {
-		return rendertypeEntityNoOutlineShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityShadowShader() {
-		return rendertypeEntityShadowShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityAlphaShader() {
-		return rendertypeEntityAlphaShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEyesShader() {
-		return rendertypeEyesShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEnergySwirlShader() {
-		return rendertypeEnergySwirlShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeBreezeWindShader() {
-		return rendertypeBreezeWindShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeLeashShader() {
-		return rendertypeLeashShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeWaterMaskShader() {
-		return rendertypeWaterMaskShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeOutlineShader() {
-		return rendertypeOutlineShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeArmorGlintShader() {
-		return rendertypeArmorGlintShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeArmorEntityGlintShader() {
-		return rendertypeArmorEntityGlintShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGlintTranslucentShader() {
-		return rendertypeGlintTranslucentShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGlintShader() {
-		return rendertypeGlintShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGlintDirectShader() {
-		return rendertypeGlintDirectShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityGlintShader() {
-		return rendertypeEntityGlintShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEntityGlintDirectShader() {
-		return rendertypeEntityGlintDirectShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTextShader() {
-		return rendertypeTextShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTextBackgroundShader() {
-		return rendertypeTextBackgroundShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTextIntensityShader() {
-		return rendertypeTextIntensityShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTextSeeThroughShader() {
-		return rendertypeTextSeeThroughShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTextBackgroundSeeThroughShader() {
-		return rendertypeTextBackgroundSeeThroughShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTextIntensitySeeThroughShader() {
-		return rendertypeTextIntensitySeeThroughShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeLightningShader() {
-		return rendertypeLightningShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeTripwireShader() {
-		return rendertypeTripwireShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEndPortalShader() {
-		return rendertypeEndPortalShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeEndGatewayShader() {
-		return rendertypeEndGatewayShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeCloudsShader() {
-		return rendertypeCloudsShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeLinesShader() {
-		return rendertypeLinesShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeCrumblingShader() {
-		return rendertypeCrumblingShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGuiShader() {
-		return rendertypeGuiShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGuiOverlayShader() {
-		return rendertypeGuiOverlayShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGuiTextHighlightShader() {
-		return rendertypeGuiTextHighlightShader;
-	}
-
-	@Nullable
-	public static ShaderInstance getRendertypeGuiGhostRecipeOverlayShader() {
-		return rendertypeGuiGhostRecipeOverlayShader;
-	}
-
-	@Environment(EnvType.CLIENT)
-	public record ResourceCache(ResourceProvider original, Map<ResourceLocation, Resource> cache) implements ResourceProvider {
-		@Override
-		public Optional<Resource> getResource(ResourceLocation resourceLocation) {
-			Resource resource = (Resource)this.cache.get(resourceLocation);
-			return resource != null ? Optional.of(resource) : this.original.getResource(resourceLocation);
-		}
 	}
 }

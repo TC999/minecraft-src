@@ -2,13 +2,17 @@ package com.mojang.blaze3d.systems;
 
 import com.google.common.collect.Queues;
 import com.mojang.blaze3d.DontObfuscate;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.TracyFrameCapture;
+import com.mojang.blaze3d.buffers.BufferType;
+import com.mojang.blaze3d.buffers.BufferUsage;
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderCall;
 import com.mojang.blaze3d.platform.GLX;
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.FogShape;
+import com.mojang.blaze3d.systems.RenderSystem.AutoStorageIndexBuffer.IndexGenerator;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.logging.LogUtils;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -19,25 +23,25 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
-import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.OptionInstance;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.FogParameters;
+import net.minecraft.client.renderer.ShaderProgram;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.util.TimeSource;
+import net.minecraft.util.TimeSource.NanoTimeSource;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallbackI;
+import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -71,24 +75,20 @@ public class RenderSystem {
 	});
 	private static Matrix4f projectionMatrix = new Matrix4f();
 	private static Matrix4f savedProjectionMatrix = new Matrix4f();
-	private static VertexSorting vertexSorting = VertexSorting.DISTANCE_TO_ORIGIN;
-	private static VertexSorting savedVertexSorting = VertexSorting.DISTANCE_TO_ORIGIN;
+	private static ProjectionType projectionType = ProjectionType.PERSPECTIVE;
+	private static ProjectionType savedProjectionType = ProjectionType.PERSPECTIVE;
 	private static final Matrix4fStack modelViewStack = new Matrix4fStack(16);
-	private static Matrix4f modelViewMatrix = new Matrix4f();
 	private static Matrix4f textureMatrix = new Matrix4f();
 	private static final int[] shaderTextures = new int[12];
 	private static final float[] shaderColor = new float[]{1.0F, 1.0F, 1.0F, 1.0F};
 	private static float shaderGlintAlpha = 1.0F;
-	private static float shaderFogStart;
-	private static float shaderFogEnd = 1.0F;
-	private static final float[] shaderFogColor = new float[]{0.0F, 0.0F, 0.0F, 0.0F};
-	private static FogShape shaderFogShape = FogShape.SPHERE;
+	private static FogParameters shaderFog = FogParameters.NO_FOG;
 	private static final Vector3f[] shaderLightDirections = new Vector3f[2];
 	private static float shaderGameTime;
 	private static float shaderLineWidth = 1.0F;
 	private static String apiDescription = "Unknown";
 	@Nullable
-	private static ShaderInstance shader;
+	private static CompiledShaderProgram shader;
 	private static final AtomicLong pollEventsWaitStart = new AtomicLong();
 	private static final AtomicBoolean pollingEvents = new AtomicBoolean(false);
 
@@ -139,11 +139,15 @@ public class RenderSystem {
 		return pollingEvents.get() && Util.getMillis() - pollEventsWaitStart.get() > 200L;
 	}
 
-	public static void flipFrame(long l) {
+	public static void flipFrame(long l, @Nullable TracyFrameCapture tracyFrameCapture) {
 		pollEvents();
 		replayQueue();
 		Tesselator.getInstance().clear();
 		GLFW.glfwSwapBuffers(l);
+		if (tracyFrameCapture != null) {
+			tracyFrameCapture.endFrame();
+		}
+
 		pollEvents();
 	}
 
@@ -336,18 +340,18 @@ public class RenderSystem {
 		GlStateManager._clearStencil(i);
 	}
 
-	public static void clear(int i, boolean bl) {
-		GlStateManager._clear(i, bl);
+	public static void clear(int i) {
+		GlStateManager._clear(i);
 	}
 
-	public static void setShaderFogStart(float f) {
+	public static void setShaderFog(FogParameters fogParameters) {
 		assertOnRenderThread();
-		shaderFogStart = f;
+		shaderFog = fogParameters;
 	}
 
-	public static float getShaderFogStart() {
+	public static FogParameters getShaderFog() {
 		assertOnRenderThread();
-		return shaderFogStart;
+		return shaderFog;
 	}
 
 	public static void setShaderGlintAlpha(double d) {
@@ -364,69 +368,25 @@ public class RenderSystem {
 		return shaderGlintAlpha;
 	}
 
-	public static void setShaderFogEnd(float f) {
-		assertOnRenderThread();
-		shaderFogEnd = f;
-	}
-
-	public static float getShaderFogEnd() {
-		assertOnRenderThread();
-		return shaderFogEnd;
-	}
-
-	public static void setShaderFogColor(float f, float g, float h, float i) {
-		assertOnRenderThread();
-		shaderFogColor[0] = f;
-		shaderFogColor[1] = g;
-		shaderFogColor[2] = h;
-		shaderFogColor[3] = i;
-	}
-
-	public static void setShaderFogColor(float f, float g, float h) {
-		setShaderFogColor(f, g, h, 1.0F);
-	}
-
-	public static float[] getShaderFogColor() {
-		assertOnRenderThread();
-		return shaderFogColor;
-	}
-
-	public static void setShaderFogShape(FogShape fogShape) {
-		assertOnRenderThread();
-		shaderFogShape = fogShape;
-	}
-
-	public static FogShape getShaderFogShape() {
-		assertOnRenderThread();
-		return shaderFogShape;
-	}
-
 	public static void setShaderLights(Vector3f vector3f, Vector3f vector3f2) {
 		assertOnRenderThread();
 		shaderLightDirections[0] = vector3f;
 		shaderLightDirections[1] = vector3f2;
 	}
 
-	public static void setupShaderLights(ShaderInstance shaderInstance) {
+	public static void setupShaderLights(CompiledShaderProgram compiledShaderProgram) {
 		assertOnRenderThread();
-		if (shaderInstance.LIGHT0_DIRECTION != null) {
-			shaderInstance.LIGHT0_DIRECTION.set(shaderLightDirections[0]);
+		if (compiledShaderProgram.LIGHT0_DIRECTION != null) {
+			compiledShaderProgram.LIGHT0_DIRECTION.set(shaderLightDirections[0]);
 		}
 
-		if (shaderInstance.LIGHT1_DIRECTION != null) {
-			shaderInstance.LIGHT1_DIRECTION.set(shaderLightDirections[1]);
+		if (compiledShaderProgram.LIGHT1_DIRECTION != null) {
+			compiledShaderProgram.LIGHT1_DIRECTION.set(shaderLightDirections[1]);
 		}
 	}
 
 	public static void setShaderColor(float f, float g, float h, float i) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> _setShaderColor(f, g, h, i));
-		} else {
-			_setShaderColor(f, g, h, i);
-		}
-	}
-
-	private static void _setShaderColor(float f, float g, float h, float i) {
+		assertOnRenderThread();
 		shaderColor[0] = f;
 		shaderColor[1] = g;
 		shaderColor[2] = h;
@@ -444,11 +404,8 @@ public class RenderSystem {
 	}
 
 	public static void lineWidth(float f) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> shaderLineWidth = f);
-		} else {
-			shaderLineWidth = f;
-		}
+		assertOnRenderThread();
+		shaderLineWidth = f;
 	}
 
 	public static float getShaderLineWidth() {
@@ -478,7 +435,7 @@ public class RenderSystem {
 		return apiDescription;
 	}
 
-	public static TimeSource.NanoTimeSource initBackendSystem() {
+	public static NanoTimeSource initBackendSystem() {
 		return GLX._initGlfw()::getAsLong;
 	}
 
@@ -507,7 +464,7 @@ public class RenderSystem {
 		GlStateManager._depthFunc(515);
 		projectionMatrix.identity();
 		savedProjectionMatrix.identity();
-		modelViewMatrix.identity();
+		modelViewStack.clear();
 		textureMatrix.identity();
 		GlStateManager._viewport(i, j, k, l);
 	}
@@ -656,22 +613,6 @@ public class RenderSystem {
 		}
 	}
 
-	public static void glGenBuffers(Consumer<Integer> consumer) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> consumer.accept(GlStateManager._glGenBuffers()));
-		} else {
-			consumer.accept(GlStateManager._glGenBuffers());
-		}
-	}
-
-	public static void glGenVertexArrays(Consumer<Integer> consumer) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> consumer.accept(GlStateManager._glGenVertexArrays()));
-		} else {
-			consumer.accept(GlStateManager._glGenVertexArrays());
-		}
-	}
-
 	public static Tesselator renderThreadTesselator() {
 		assertOnRenderThread();
 		return RENDER_THREAD_TESSELATOR;
@@ -683,43 +624,36 @@ public class RenderSystem {
 		);
 	}
 
-	@Deprecated
-	public static void runAsFancy(Runnable runnable) {
-		boolean bl = Minecraft.useShaderTransparency();
-		if (!bl) {
-			runnable.run();
-		} else {
-			OptionInstance<GraphicsStatus> optionInstance = Minecraft.getInstance().options.graphicsMode();
-			GraphicsStatus graphicsStatus = optionInstance.get();
-			optionInstance.set(GraphicsStatus.FANCY);
-			runnable.run();
-			optionInstance.set(graphicsStatus);
-		}
-	}
-
-	public static void setShader(Supplier<ShaderInstance> supplier) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> shader = (ShaderInstance)supplier.get());
-		} else {
-			shader = (ShaderInstance)supplier.get();
-		}
+	public static void overlayBlendFunc() {
+		blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
 	}
 
 	@Nullable
-	public static ShaderInstance getShader() {
+	public static CompiledShaderProgram setShader(ShaderProgram shaderProgram) {
+		assertOnRenderThread();
+		CompiledShaderProgram compiledShaderProgram = Minecraft.getInstance().getShaderManager().getProgram(shaderProgram);
+		shader = compiledShaderProgram;
+		return compiledShaderProgram;
+	}
+
+	public static void setShader(CompiledShaderProgram compiledShaderProgram) {
+		assertOnRenderThread();
+		shader = compiledShaderProgram;
+	}
+
+	public static void clearShader() {
+		assertOnRenderThread();
+		shader = null;
+	}
+
+	@Nullable
+	public static CompiledShaderProgram getShader() {
 		assertOnRenderThread();
 		return shader;
 	}
 
 	public static void setShaderTexture(int i, ResourceLocation resourceLocation) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> _setShaderTexture(i, resourceLocation));
-		} else {
-			_setShaderTexture(i, resourceLocation);
-		}
-	}
-
-	public static void _setShaderTexture(int i, ResourceLocation resourceLocation) {
+		assertOnRenderThread();
 		if (i >= 0 && i < shaderTextures.length) {
 			TextureManager textureManager = Minecraft.getInstance().getTextureManager();
 			AbstractTexture abstractTexture = textureManager.getTexture(resourceLocation);
@@ -728,14 +662,7 @@ public class RenderSystem {
 	}
 
 	public static void setShaderTexture(int i, int j) {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> _setShaderTexture(i, j));
-		} else {
-			_setShaderTexture(i, j);
-		}
-	}
-
-	public static void _setShaderTexture(int i, int j) {
+		assertOnRenderThread();
 		if (i >= 0 && i < shaderTextures.length) {
 			shaderTextures[i] = j;
 		}
@@ -746,69 +673,32 @@ public class RenderSystem {
 		return i >= 0 && i < shaderTextures.length ? shaderTextures[i] : 0;
 	}
 
-	public static void setProjectionMatrix(Matrix4f matrix4f, VertexSorting vertexSorting) {
-		Matrix4f matrix4f2 = new Matrix4f(matrix4f);
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> {
-				projectionMatrix = matrix4f2;
-				RenderSystem.vertexSorting = vertexSorting;
-			});
-		} else {
-			projectionMatrix = matrix4f2;
-			RenderSystem.vertexSorting = vertexSorting;
-		}
+	public static void setProjectionMatrix(Matrix4f matrix4f, ProjectionType projectionType) {
+		assertOnRenderThread();
+		projectionMatrix = new Matrix4f(matrix4f);
+		RenderSystem.projectionType = projectionType;
 	}
 
 	public static void setTextureMatrix(Matrix4f matrix4f) {
-		Matrix4f matrix4f2 = new Matrix4f(matrix4f);
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> textureMatrix = matrix4f2);
-		} else {
-			textureMatrix = matrix4f2;
-		}
+		assertOnRenderThread();
+		textureMatrix = new Matrix4f(matrix4f);
 	}
 
 	public static void resetTextureMatrix() {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> textureMatrix.identity());
-		} else {
-			textureMatrix.identity();
-		}
-	}
-
-	public static void applyModelViewMatrix() {
-		Matrix4f matrix4f = new Matrix4f(modelViewStack);
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> modelViewMatrix = matrix4f);
-		} else {
-			modelViewMatrix = matrix4f;
-		}
+		assertOnRenderThread();
+		textureMatrix.identity();
 	}
 
 	public static void backupProjectionMatrix() {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> _backupProjectionMatrix());
-		} else {
-			_backupProjectionMatrix();
-		}
-	}
-
-	private static void _backupProjectionMatrix() {
+		assertOnRenderThread();
 		savedProjectionMatrix = projectionMatrix;
-		savedVertexSorting = vertexSorting;
+		savedProjectionType = projectionType;
 	}
 
 	public static void restoreProjectionMatrix() {
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> _restoreProjectionMatrix());
-		} else {
-			_restoreProjectionMatrix();
-		}
-	}
-
-	private static void _restoreProjectionMatrix() {
+		assertOnRenderThread();
 		projectionMatrix = savedProjectionMatrix;
-		vertexSorting = savedVertexSorting;
+		projectionType = savedProjectionType;
 	}
 
 	public static Matrix4f getProjectionMatrix() {
@@ -818,10 +708,11 @@ public class RenderSystem {
 
 	public static Matrix4f getModelViewMatrix() {
 		assertOnRenderThread();
-		return modelViewMatrix;
+		return modelViewStack;
 	}
 
 	public static Matrix4fStack getModelViewStack() {
+		assertOnRenderThread();
 		return modelViewStack;
 	}
 
@@ -841,12 +732,8 @@ public class RenderSystem {
 	}
 
 	public static void setShaderGameTime(long l, float f) {
-		float g = ((float)(l % 24000L) + f) / 24000.0F;
-		if (!isOnRenderThread()) {
-			recordRenderCall(() -> shaderGameTime = g);
-		} else {
-			shaderGameTime = g;
-		}
+		assertOnRenderThread();
+		shaderGameTime = ((float)(l % 24000L) + f) / 24000.0F;
 	}
 
 	public static float getShaderGameTime() {
@@ -854,21 +741,22 @@ public class RenderSystem {
 		return shaderGameTime;
 	}
 
-	public static VertexSorting getVertexSorting() {
+	public static ProjectionType getProjectionType() {
 		assertOnRenderThread();
-		return vertexSorting;
+		return projectionType;
 	}
 
 	@Environment(EnvType.CLIENT)
 	public static final class AutoStorageIndexBuffer {
 		private final int vertexStride;
 		private final int indexStride;
-		private final RenderSystem.AutoStorageIndexBuffer.IndexGenerator generator;
-		private int name;
+		private final IndexGenerator generator;
+		@Nullable
+		private GpuBuffer buffer;
 		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;
 		private int indexCount;
 
-		AutoStorageIndexBuffer(int vertexStride, int indexStride, RenderSystem.AutoStorageIndexBuffer.IndexGenerator generator) {
+		AutoStorageIndexBuffer(int vertexStride, int indexStride, IndexGenerator generator) {
 			this.vertexStride = vertexStride;
 			this.indexStride = indexStride;
 			this.generator = generator;
@@ -879,11 +767,11 @@ public class RenderSystem {
 		}
 
 		public void bind(int index) {
-			if (this.name == 0) {
-				this.name = GlStateManager._glGenBuffers();
+			if (this.buffer == null) {
+				this.buffer = new GpuBuffer(BufferType.INDICES, BufferUsage.DYNAMIC_WRITE, 0);
 			}
 
-			GlStateManager._glBindBuffer(34963, this.name);
+			this.buffer.bind();
 			this.ensureStorage(index);
 		}
 
@@ -895,11 +783,9 @@ public class RenderSystem {
 				int j = i * this.vertexStride;
 				VertexFormat.IndexType indexType = VertexFormat.IndexType.least(j);
 				int k = Mth.roundToward(neededIndexCount * indexType.bytes, 4);
-				GlStateManager._glBufferData(34963, k, 35048);
-				ByteBuffer byteBuffer = GlStateManager._glMapBuffer(34963, 35001);
-				if (byteBuffer == null) {
-					throw new RuntimeException("Failed to map GL buffer");
-				} else {
+				ByteBuffer byteBuffer = MemoryUtil.memAlloc(k);
+
+				try {
 					this.type = indexType;
 					it.unimi.dsi.fastutil.ints.IntConsumer intConsumer = this.intConsumer(byteBuffer);
 
@@ -907,9 +793,14 @@ public class RenderSystem {
 						this.generator.accept(intConsumer, l * this.vertexStride / this.indexStride);
 					}
 
-					GlStateManager._glUnmapBuffer(34963);
-					this.indexCount = neededIndexCount;
+					byteBuffer.flip();
+					this.buffer.resize(k);
+					this.buffer.write(byteBuffer, 0);
+				} finally {
+					MemoryUtil.memFree(byteBuffer);
 				}
+
+				this.indexCount = neededIndexCount;
 			}
 		}
 
@@ -925,11 +816,6 @@ public class RenderSystem {
 
 		public VertexFormat.IndexType type() {
 			return this.type;
-		}
-
-		@Environment(EnvType.CLIENT)
-		interface IndexGenerator {
-			void accept(it.unimi.dsi.fastutil.ints.IntConsumer intConsumer, int i);
 		}
 	}
 }

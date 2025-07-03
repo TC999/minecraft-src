@@ -8,14 +8,13 @@ import net.minecraft.client.model.WindChargeModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge;
 
 @Environment(EnvType.CLIENT)
-public class WindChargeRenderer extends EntityRenderer<AbstractWindCharge> {
-	private static final float MIN_CAMERA_DISTANCE_SQUARED = Mth.square(3.5F);
+public class WindChargeRenderer extends EntityRenderer<AbstractWindCharge, EntityRenderState> {
 	private static final ResourceLocation TEXTURE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/wind_charge.png");
 	private final WindChargeModel model;
 
@@ -24,24 +23,20 @@ public class WindChargeRenderer extends EntityRenderer<AbstractWindCharge> {
 		this.model = new WindChargeModel(context.bakeLayer(ModelLayers.WIND_CHARGE));
 	}
 
-	public void render(AbstractWindCharge entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-		if (entity.tickCount >= 2 || !(this.entityRenderDispatcher.camera.getEntity().distanceToSqr(entity) < MIN_CAMERA_DISTANCE_SQUARED)) {
-			float f = entity.tickCount + partialTick;
-			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.breezeWind(TEXTURE_LOCATION, this.xOffset(f) % 1.0F, 0.0F));
-			this.model.setupAnim(entity, 0.0F, 0.0F, f, 0.0F, 0.0F);
-			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
-			super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-		}
+	@Override
+	public void render(EntityRenderState entityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.breezeWind(TEXTURE_LOCATION, this.xOffset(entityRenderState.ageInTicks) % 1.0F, 0.0F));
+		this.model.setupAnim(entityRenderState);
+		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+		super.render(entityRenderState, poseStack, multiBufferSource, i);
 	}
 
 	protected float xOffset(float tickCount) {
 		return tickCount * 0.03F;
 	}
 
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	public ResourceLocation getTextureLocation(AbstractWindCharge entity) {
-		return TEXTURE_LOCATION;
+	@Override
+	public EntityRenderState createRenderState() {
+		return new EntityRenderState();
 	}
 }

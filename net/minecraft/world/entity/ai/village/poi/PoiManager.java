@@ -38,7 +38,7 @@ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 
-public class PoiManager extends SectionStorage<PoiSection> {
+public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
 	public static final int MAX_VILLAGE_DISTANCE = 6;
 	public static final int VILLAGE_SECTION_SIZE = 1;
 	private final PoiManager.DistanceTracker distanceTracker;
@@ -55,7 +55,9 @@ public class PoiManager extends SectionStorage<PoiSection> {
 	) {
 		super(
 			new SimpleRegionStorage(info, folder, fixerUpper, sync, DataFixTypes.POI_CHUNK),
-			PoiSection::codec,
+			PoiSection.Packed.CODEC,
+			PoiSection::pack,
+			PoiSection.Packed::unpack,
 			PoiSection::new,
 			registryAccess,
 			errorReporter,
@@ -95,7 +97,7 @@ public class PoiManager extends SectionStorage<PoiSection> {
 
 	@VisibleForDebug
 	public Stream<PoiRecord> getInChunk(Predicate<Holder<PoiType>> typePredicate, ChunkPos posChunk, PoiManager.Occupancy status) {
-		return IntStream.range(this.levelHeightAccessor.getMinSection(), this.levelHeightAccessor.getMaxSection())
+		return IntStream.rangeClosed(this.levelHeightAccessor.getMinSectionY(), this.levelHeightAccessor.getMaxSectionY())
 			.boxed()
 			.map(integer -> this.getOrLoad(SectionPos.of(posChunk, integer).asLong()))
 			.filter(Optional::isPresent)
@@ -252,7 +254,7 @@ public class PoiManager extends SectionStorage<PoiSection> {
 
 	public void ensureLoadedAndValid(LevelReader levelReader, BlockPos pos, int coordinateOffset) {
 		SectionPos.aroundChunk(
-				new ChunkPos(pos), Math.floorDiv(coordinateOffset, 16), this.levelHeightAccessor.getMinSection(), this.levelHeightAccessor.getMaxSection()
+				new ChunkPos(pos), Math.floorDiv(coordinateOffset, 16), this.levelHeightAccessor.getMinSectionY(), this.levelHeightAccessor.getMaxSectionY()
 			)
 			.map(sectionPos -> Pair.of(sectionPos, this.getOrLoad(sectionPos.asLong())))
 			.filter(pair -> !(Boolean)((Optional)pair.getSecond()).map(PoiSection::isValid).orElse(false))

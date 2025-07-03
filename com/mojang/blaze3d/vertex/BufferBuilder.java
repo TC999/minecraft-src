@@ -1,10 +1,11 @@
 package com.mojang.blaze3d.vertex;
 
+import com.mojang.blaze3d.vertex.MeshData.DrawState;
 import java.nio.ByteOrder;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;
@@ -80,7 +81,7 @@ public class BufferBuilder implements VertexConsumer {
 			} else {
 				int i = this.mode.indexCount(this.vertices);
 				VertexFormat.IndexType indexType = VertexFormat.IndexType.least(this.vertices);
-				return new MeshData(result, new MeshData.DrawState(this.format, this.vertices, i, this.mode, indexType));
+				return new MeshData(result, new DrawState(this.format, this.vertices, i, this.mode, indexType));
 			}
 		}
 	}
@@ -126,7 +127,7 @@ public class BufferBuilder implements VertexConsumer {
 	}
 
 	private static void putRgba(long pointer, int color) {
-		int i = FastColor.ABGR32.fromArgb32(color);
+		int i = ARGB.toABGR(color);
 		MemoryUtil.memPutInt(pointer, IS_LITTLE_ENDIAN ? i : Integer.reverseBytes(i));
 	}
 

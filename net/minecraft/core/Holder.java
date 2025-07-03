@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import net.minecraft.core.Holder.Reference.Type;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -113,14 +114,15 @@ public interface Holder<T> {
 
 	public static class Reference<T> implements Holder<T> {
 		private final HolderOwner<T> owner;
-		private Set<TagKey<T>> tags = Set.of();
-		private final Holder.Reference.Type type;
+		@Nullable
+		private Set<TagKey<T>> tags;
+		private final Type type;
 		@Nullable
 		private ResourceKey<T> key;
 		@Nullable
 		private T value;
 
-		protected Reference(Holder.Reference.Type type, HolderOwner<T> owner, @Nullable ResourceKey<T> key, @Nullable T value) {
+		protected Reference(Type type, HolderOwner<T> owner, @Nullable ResourceKey<T> key, @Nullable T value) {
 			this.owner = owner;
 			this.type = type;
 			this.key = key;
@@ -128,12 +130,12 @@ public interface Holder<T> {
 		}
 
 		public static <T> Holder.Reference<T> createStandAlone(HolderOwner<T> owner, ResourceKey<T> key) {
-			return new Holder.Reference<>(Holder.Reference.Type.STAND_ALONE, owner, key, null);
+			return new Holder.Reference<>(Type.STAND_ALONE, owner, key, null);
 		}
 
 		@Deprecated
 		public static <T> Holder.Reference<T> createIntrusive(HolderOwner<T> owner, @Nullable T value) {
-			return new Holder.Reference<>(Holder.Reference.Type.INTRUSIVE, owner, null, value);
+			return new Holder.Reference<>(Type.INTRUSIVE, owner, null, value);
 		}
 
 		public ResourceKey<T> key() {
@@ -163,9 +165,17 @@ public interface Holder<T> {
 			return this.key() == resourceKey;
 		}
 
+		private Set<TagKey<T>> boundTags() {
+			if (this.tags == null) {
+				throw new IllegalStateException("Tags not bound");
+			} else {
+				return this.tags;
+			}
+		}
+
 		@Override
 		public boolean is(TagKey<T> tagKey) {
-			return this.tags.contains(tagKey);
+			return this.boundTags().contains(tagKey);
 		}
 
 		@Override
@@ -212,7 +222,7 @@ public interface Holder<T> {
 		}
 
 		protected void bindValue(T value) {
-			if (this.type == Holder.Reference.Type.INTRUSIVE && this.value != value) {
+			if (this.type == Type.INTRUSIVE && this.value != value) {
 				throw new IllegalStateException("Can't change holder " + this.key + " value: existing=" + this.value + ", new=" + value);
 			} else {
 				this.value = value;
@@ -225,16 +235,11 @@ public interface Holder<T> {
 
 		@Override
 		public Stream<TagKey<T>> tags() {
-			return this.tags.stream();
+			return this.boundTags().stream();
 		}
 
 		public String toString() {
 			return "Reference{" + this.key + "=" + this.value + "}";
-		}
-
-		protected static enum Type {
-			STAND_ALONE,
-			INTRUSIVE;
 		}
 	}
 }

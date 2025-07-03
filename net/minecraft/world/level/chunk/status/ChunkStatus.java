@@ -72,7 +72,7 @@ public class ChunkStatus {
 	}
 
 	public static ChunkStatus byName(String name) {
-		return BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.tryParse(name));
+		return BuiltInRegistries.CHUNK_STATUS.getValue(ResourceLocation.tryParse(name));
 	}
 
 	public EnumSet<Heightmap.Types> heightmapsAfter() {

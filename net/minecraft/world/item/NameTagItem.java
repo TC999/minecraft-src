@@ -16,7 +16,7 @@ public class NameTagItem extends Item {
 	@Override
 	public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity interactionTarget, InteractionHand usedHand) {
 		Component component = stack.get(DataComponents.CUSTOM_NAME);
-		if (component != null && !(interactionTarget instanceof Player)) {
+		if (component != null && interactionTarget.getType().canSerialize()) {
 			if (!player.level().isClientSide && interactionTarget.isAlive()) {
 				interactionTarget.setCustomName(component);
 				if (interactionTarget instanceof Mob mob) {
@@ -26,7 +26,7 @@ public class NameTagItem extends Item {
 				stack.shrink(1);
 			}
 
-			return InteractionResult.sidedSuccess(player.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.PASS;
 		}

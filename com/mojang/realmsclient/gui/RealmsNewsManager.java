@@ -2,6 +2,7 @@ package com.mojang.realmsclient.gui;
 
 import com.mojang.realmsclient.dto.RealmsNews;
 import com.mojang.realmsclient.util.RealmsPersistence;
+import com.mojang.realmsclient.util.RealmsPersistence.RealmsPersistenceData;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
@@ -13,7 +14,7 @@ public class RealmsNewsManager {
 
 	public RealmsNewsManager(RealmsPersistence newsLocalStorage) {
 		this.newsLocalStorage = newsLocalStorage;
-		RealmsPersistence.RealmsPersistenceData realmsPersistenceData = newsLocalStorage.read();
+		RealmsPersistenceData realmsPersistenceData = newsLocalStorage.read();
 		this.hasUnreadNews = realmsPersistenceData.hasUnreadNews;
 		this.newsLink = realmsPersistenceData.newsLink;
 	}
@@ -27,21 +28,20 @@ public class RealmsNewsManager {
 	}
 
 	public void updateUnreadNews(RealmsNews realmsNews) {
-		RealmsPersistence.RealmsPersistenceData realmsPersistenceData = this.updateNewsStorage(realmsNews);
+		RealmsPersistenceData realmsPersistenceData = this.updateNewsStorage(realmsNews);
 		this.hasUnreadNews = realmsPersistenceData.hasUnreadNews;
 		this.newsLink = realmsPersistenceData.newsLink;
 	}
 
-	private RealmsPersistence.RealmsPersistenceData updateNewsStorage(RealmsNews realmsNews) {
-		RealmsPersistence.RealmsPersistenceData realmsPersistenceData = new RealmsPersistence.RealmsPersistenceData();
-		realmsPersistenceData.newsLink = realmsNews.newsLink;
-		RealmsPersistence.RealmsPersistenceData realmsPersistenceData2 = this.newsLocalStorage.read();
-		boolean bl = realmsPersistenceData.newsLink == null || realmsPersistenceData.newsLink.equals(realmsPersistenceData2.newsLink);
-		if (bl) {
+	private RealmsPersistenceData updateNewsStorage(RealmsNews realmsNews) {
+		RealmsPersistenceData realmsPersistenceData = this.newsLocalStorage.read();
+		if (realmsNews.newsLink != null && !realmsNews.newsLink.equals(realmsPersistenceData.newsLink)) {
+			RealmsPersistenceData realmsPersistenceData2 = new RealmsPersistenceData();
+			realmsPersistenceData2.newsLink = realmsNews.newsLink;
+			realmsPersistenceData2.hasUnreadNews = true;
+			this.newsLocalStorage.save(realmsPersistenceData2);
 			return realmsPersistenceData2;
 		} else {
-			realmsPersistenceData.hasUnreadNews = true;
-			this.newsLocalStorage.save(realmsPersistenceData);
 			return realmsPersistenceData;
 		}
 	}

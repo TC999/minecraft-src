@@ -29,10 +29,13 @@ public class RealmsServer extends ValueObject {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int NO_VALUE = -1;
 	public long id;
+	@Nullable
 	public String remoteSubscriptionId;
+	@Nullable
 	public String name;
 	public String motd;
 	public RealmsServer.State state;
+	@Nullable
 	public String owner;
 	public UUID ownerUUID = Util.NIL_UUID;
 	public List<PlayerInfo> players;
@@ -41,10 +44,13 @@ public class RealmsServer extends ValueObject {
 	public boolean expiredTrial;
 	public int daysLeft;
 	public RealmsServer.WorldType worldType;
+	public boolean isHardcore;
+	public int gameMode;
 	public int activeSlot;
 	@Nullable
 	public String minigameName;
 	public int minigameId;
+	@Nullable
 	public String minigameImage;
 	public long parentRealmId = -1L;
 	@Nullable
@@ -56,6 +62,7 @@ public class RealmsServer extends ValueObject {
 		return this.motd;
 	}
 
+	@Nullable
 	public String getName() {
 		return this.name;
 	}
@@ -80,7 +87,7 @@ public class RealmsServer extends ValueObject {
 			realmsServer.id = JsonUtils.getLongOr("id", json, -1L);
 			realmsServer.remoteSubscriptionId = JsonUtils.getStringOr("remoteSubscriptionId", json, null);
 			realmsServer.name = JsonUtils.getStringOr("name", json, null);
-			realmsServer.motd = JsonUtils.getStringOr("motd", json, null);
+			realmsServer.motd = JsonUtils.getStringOr("motd", json, "");
 			realmsServer.state = getState(JsonUtils.getStringOr("state", json, RealmsServer.State.CLOSED.name()));
 			realmsServer.owner = JsonUtils.getStringOr("owner", json, null);
 			if (json.get("players") != null && json.get("players").isJsonArray()) {
@@ -94,6 +101,8 @@ public class RealmsServer extends ValueObject {
 			realmsServer.expired = JsonUtils.getBooleanOr("expired", json, false);
 			realmsServer.expiredTrial = JsonUtils.getBooleanOr("expiredTrial", json, false);
 			realmsServer.worldType = getWorldType(JsonUtils.getStringOr("worldType", json, RealmsServer.WorldType.NORMAL.name()));
+			realmsServer.isHardcore = JsonUtils.getBooleanOr("isHardcore", json, false);
+			realmsServer.gameMode = JsonUtils.getIntOr("gameMode", json, -1);
 			realmsServer.ownerUUID = JsonUtils.getUuidOr("ownerUUID", json, Util.NIL_UUID);
 			if (json.get("slots") != null && json.get("slots").isJsonArray()) {
 				realmsServer.slots = parseSlots(json.get("slots").getAsJsonArray());
@@ -152,13 +161,13 @@ public class RealmsServer extends ValueObject {
 		for (JsonElement jsonElement : jsonArray) {
 			try {
 				JsonObject jsonObject = jsonElement.getAsJsonObject();
-				JsonParser jsonParser = new JsonParser();
-				JsonElement jsonElement2 = jsonParser.parse(jsonObject.get("options").getAsString());
+				JsonElement jsonElement2 = JsonParser.parseString(jsonObject.get("options").getAsString());
+				RealmsSettings realmsSettings = parseSettings(jsonObject.get("settings"));
 				RealmsWorldOptions realmsWorldOptions;
 				if (jsonElement2 == null) {
 					realmsWorldOptions = RealmsWorldOptions.createDefaults();
 				} else {
-					realmsWorldOptions = RealmsWorldOptions.parse(jsonElement2.getAsJsonObject());
+					realmsWorldOptions = RealmsWorldOptions.parse(jsonElement2.getAsJsonObject(), realmsSettings);
 				}
 
 				int i = JsonUtils.getIntOr("slotId", jsonObject, -1);
@@ -174,6 +183,23 @@ public class RealmsServer extends ValueObject {
 		}
 
 		return map;
+	}
+
+	private static RealmsSettings parseSettings(JsonElement jsonElement) {
+		boolean bl = false;
+		if (jsonElement.isJsonArray()) {
+			for (JsonElement jsonElement2 : jsonElement.getAsJsonArray()) {
+				JsonObject jsonObject = jsonElement2.getAsJsonObject();
+				bl = readBoolean(jsonObject, "hardcore", bl);
+			}
+		}
+
+		return new RealmsSettings(bl);
+	}
+
+	private static boolean readBoolean(JsonObject jsonObject, String string, boolean bl) {
+		String string2 = JsonUtils.getStringOr("name", jsonObject, null);
+		return string2 != null && string2.equals(string) ? JsonUtils.getBooleanOr("value", jsonObject, bl) : bl;
 	}
 
 	private static Map<Integer, RealmsWorldOptions> createEmptySlots() {
@@ -268,6 +294,8 @@ public class RealmsServer extends ValueObject {
 		realmsServer.expiredTrial = this.expiredTrial;
 		realmsServer.daysLeft = this.daysLeft;
 		realmsServer.worldType = this.worldType;
+		realmsServer.isHardcore = this.isHardcore;
+		realmsServer.gameMode = this.gameMode;
 		realmsServer.ownerUUID = this.ownerUUID;
 		realmsServer.minigameName = this.minigameName;
 		realmsServer.activeSlot = this.activeSlot;
@@ -299,11 +327,13 @@ public class RealmsServer extends ValueObject {
 	}
 
 	public String getWorldName(int slot) {
-		return this.name + " (" + ((RealmsWorldOptions)this.slots.get(slot)).getSlotName(slot) + ")";
+		return this.name == null
+			? ((RealmsWorldOptions)this.slots.get(slot)).getSlotName(slot)
+			: this.name + " (" + ((RealmsWorldOptions)this.slots.get(slot)).getSlotName(slot) + ")";
 	}
 
 	public ServerData toServerData(String ip) {
-		return new ServerData(this.name, ip, ServerData.Type.REALM);
+		return new ServerData((String)Objects.requireNonNullElse(this.name, "unknown server"), ip, ServerData.Type.REALM);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -341,7 +371,7 @@ public class RealmsServer extends ValueObject {
 				.compareTrueFirst(first.isSnapshotRealm(), second.isSnapshotRealm())
 				.compareTrueFirst(first.state == RealmsServer.State.UNINITIALIZED, second.state == RealmsServer.State.UNINITIALIZED)
 				.compareTrueFirst(first.expiredTrial, second.expiredTrial)
-				.compareTrueFirst(first.owner.equals(this.refOwner), second.owner.equals(this.refOwner))
+				.compareTrueFirst(Objects.equals(first.owner, this.refOwner), Objects.equals(second.owner, this.refOwner))
 				.compareFalseFirst(first.expired, second.expired)
 				.compareTrueFirst(first.state == RealmsServer.State.OPEN, second.state == RealmsServer.State.OPEN)
 				.compare(first.id, second.id)

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import java.util.function.IntFunction;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum ItemDisplayContext implements StringRepresentable {
 	NONE(0, "none"),
@@ -17,7 +18,7 @@ public enum ItemDisplayContext implements StringRepresentable {
 	FIXED(8, "fixed");
 
 	public static final Codec<ItemDisplayContext> CODEC = StringRepresentable.fromEnum(ItemDisplayContext::values);
-	public static final IntFunction<ItemDisplayContext> BY_ID = ByIdMap.continuous(ItemDisplayContext::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+	public static final IntFunction<ItemDisplayContext> BY_ID = ByIdMap.continuous(ItemDisplayContext::getId, values(), OutOfBoundsStrategy.ZERO);
 	private final byte id;
 	private final String name;
 

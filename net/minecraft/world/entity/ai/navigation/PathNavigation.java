@@ -9,12 +9,16 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
@@ -22,8 +26,8 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class PathNavigation {
@@ -58,12 +62,26 @@ public abstract class PathNavigation {
 	private float maxVisitedNodesMultiplier = 1.0F;
 	private final PathFinder pathFinder;
 	private boolean isStuck;
+	private float requiredPathLength = 16.0F;
 
 	public PathNavigation(Mob mob, Level level) {
 		this.mob = mob;
 		this.level = level;
-		int i = Mth.floor(mob.getAttributeValue(Attributes.FOLLOW_RANGE) * 16.0);
-		this.pathFinder = this.createPathFinder(i);
+		this.pathFinder = this.createPathFinder(Mth.floor(mob.getAttributeBaseValue(Attributes.FOLLOW_RANGE) * 16.0));
+	}
+
+	public void updatePathfinderMaxVisitedNodes() {
+		int i = Mth.floor(this.getMaxPathLength() * 16.0F);
+		this.pathFinder.setMaxVisitedNodes(i);
+	}
+
+	public void setRequiredPathLength(float f) {
+		this.requiredPathLength = f;
+		this.updatePathfinderMaxVisitedNodes();
+	}
+
+	private float getMaxPathLength() {
+		return Math.max((float)this.mob.getAttributeValue(Attributes.FOLLOW_RANGE), this.requiredPathLength);
 	}
 
 	public void resetMaxVisitedNodesMultiplier() {
@@ -148,26 +166,27 @@ public abstract class PathNavigation {
 	 */
 	@Nullable
 	protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy) {
-		return this.createPath(targets, regionOffset, offsetUpward, accuracy, (float)this.mob.getAttributeValue(Attributes.FOLLOW_RANGE));
+		return this.createPath(targets, regionOffset, offsetUpward, accuracy, this.getMaxPathLength());
 	}
 
 	@Nullable
 	protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
 		if (targets.isEmpty()) {
 			return null;
-		} else if (this.mob.getY() < this.level.getMinBuildHeight()) {
+		} else if (this.mob.getY() < this.level.getMinY()) {
 			return null;
 		} else if (!this.canUpdatePath()) {
 			return null;
 		} else if (this.path != null && !this.path.isDone() && targets.contains(this.targetPos)) {
 			return this.path;
 		} else {
-			this.level.getProfiler().push("pathfind");
+			ProfilerFiller profilerFiller = Profiler.get();
+			profilerFiller.push("pathfind");
 			BlockPos blockPos = offsetUpward ? this.mob.blockPosition().above() : this.mob.blockPosition();
 			int i = (int)(followRange + regionOffset);
 			PathNavigationRegion pathNavigationRegion = new PathNavigationRegion(this.level, blockPos.offset(-i, -i, -i), blockPos.offset(i, i, i));
 			Path path = this.pathFinder.findPath(pathNavigationRegion, this.mob, targets, followRange, accuracy, this.maxVisitedNodesMultiplier);
-			this.level.getProfiler().pop();
+			profilerFiller.pop();
 			if (path != null && path.getTarget() != null) {
 				this.targetPos = path.getTarget();
 				this.reachRange = accuracy;
@@ -413,15 +432,12 @@ public abstract class PathNavigation {
 
 	protected static boolean isClearForMovementBetween(Mob mob, Vec3 pos1, Vec3 pos2, boolean allowSwimming) {
 		Vec3 vec3 = new Vec3(pos2.x, pos2.y + mob.getBbHeight() * 0.5, pos2.z);
-		return mob.level()
-				.clip(new ClipContext(pos1, vec3, ClipContext.Block.COLLIDER, allowSwimming ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, mob))
-				.getType()
-			== HitResult.Type.MISS;
+		return mob.level().clip(new ClipContext(pos1, vec3, Block.COLLIDER, allowSwimming ? Fluid.ANY : Fluid.NONE, mob)).getType() == Type.MISS;
 	}
 
 	public boolean isStableDestination(BlockPos pos) {
 		BlockPos blockPos = pos.below();
-		return this.level.getBlockState(blockPos).isSolidRender(this.level, blockPos);
+		return this.level.getBlockState(blockPos).isSolidRender();
 	}
 
 	public NodeEvaluator getNodeEvaluator() {

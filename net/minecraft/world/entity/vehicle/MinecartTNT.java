@@ -3,14 +3,17 @@ package net.minecraft.world.entity.vehicle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
@@ -22,19 +25,13 @@ import org.jetbrains.annotations.Nullable;
 
 public class MinecartTNT extends AbstractMinecart {
 	private static final byte EVENT_PRIME = 10;
+	private static final String TAG_EXPLOSION_POWER = "explosion_power";
+	private static final float DEFAULT_EXPLOSION_POWER_BASE = 4.0F;
 	private int fuse = -1;
+	private float explosionPowerBase = 4.0F;
 
 	public MinecartTNT(EntityType<? extends MinecartTNT> entityType, Level level) {
 		super(entityType, level);
-	}
-
-	public MinecartTNT(Level level, double x, double y, double z) {
-		super(EntityType.TNT_MINECART, level, x, y, z);
-	}
-
-	@Override
-	public AbstractMinecart.Type getMinecartType() {
-		return AbstractMinecart.Type.TNT;
 	}
 
 	@Override
@@ -61,20 +58,20 @@ public class MinecartTNT extends AbstractMinecart {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (source.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.isOnFire()) {
-			DamageSource damageSource = this.damageSources().explosion(this, source.getEntity());
-			this.explode(damageSource, abstractArrow.getDeltaMovement().lengthSqr());
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (damageSource.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.isOnFire()) {
+			DamageSource damageSource2 = this.damageSources().explosion(this, damageSource.getEntity());
+			this.explode(damageSource2, abstractArrow.getDeltaMovement().lengthSqr());
 		}
 
-		return super.hurt(source, amount);
+		return super.hurtServer(serverLevel, damageSource, f);
 	}
 
 	@Override
-	public void destroy(DamageSource source) {
+	public void destroy(ServerLevel serverLevel, DamageSource damageSource) {
 		double d = this.getDeltaMovement().horizontalDistanceSqr();
-		if (!damageSourceIgnitesTnt(source) && !(d >= 0.01F)) {
-			this.destroy(this.getDropItem());
+		if (!damageSourceIgnitesTnt(damageSource) && !(d >= 0.01F)) {
+			this.destroy(serverLevel, this.getDropItem());
 		} else {
 			if (this.fuse < 0) {
 				this.primeFuse();
@@ -88,6 +85,11 @@ public class MinecartTNT extends AbstractMinecart {
 		return Items.TNT_MINECART;
 	}
 
+	@Override
+	public ItemStack getPickResult() {
+		return new ItemStack(Items.TNT_MINECART);
+	}
+
 	/**
 	 * Makes the minecart explode.
 	 */
@@ -96,16 +98,19 @@ public class MinecartTNT extends AbstractMinecart {
 	}
 
 	protected void explode(@Nullable DamageSource damageSource, double radiusModifier) {
-		if (!this.level().isClientSide) {
-			double d = Math.sqrt(radiusModifier);
-			if (d > 5.0) {
-				d = 5.0;
-			}
-
-			this.level()
-				.explode(
-					this, damageSource, null, this.getX(), this.getY(), this.getZ(), (float)(4.0 + this.random.nextDouble() * 1.5 * d), false, Level.ExplosionInteraction.TNT
-				);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			double d = Math.min(Math.sqrt(radiusModifier), 5.0);
+			serverLevel.explode(
+				this,
+				damageSource,
+				null,
+				this.getX(),
+				this.getY(),
+				this.getZ(),
+				(float)(this.explosionPowerBase + this.random.nextDouble() * 1.5 * d),
+				false,
+				Level.ExplosionInteraction.TNT
+			);
 			this.discard();
 		}
 	}
@@ -185,12 +190,19 @@ public class MinecartTNT extends AbstractMinecart {
 		if (compound.contains("TNTFuse", 99)) {
 			this.fuse = compound.getInt("TNTFuse");
 		}
+
+		if (compound.contains("explosion_power", 99)) {
+			this.explosionPowerBase = Mth.clamp(compound.getFloat("explosion_power"), 0.0F, 128.0F);
+		}
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag compound) {
 		super.addAdditionalSaveData(compound);
 		compound.putInt("TNTFuse", this.fuse);
+		if (this.explosionPowerBase != 4.0F) {
+			compound.putFloat("explosion_power", this.explosionPowerBase);
+		}
 	}
 
 	@Override

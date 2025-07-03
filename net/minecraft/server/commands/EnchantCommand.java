@@ -81,7 +81,7 @@ public class EnchantCommand {
 							itemStack.enchant(enchantment, level);
 							i++;
 						} else if (targets.size() == 1) {
-							throw ERROR_INCOMPATIBLE.create(itemStack.getItem().getName(itemStack).getString());
+							throw ERROR_INCOMPATIBLE.create(itemStack.getHoverName().getString());
 						}
 					} else if (targets.size() == 1) {
 						throw ERROR_NO_ITEM.create(livingEntity.getName().getString());

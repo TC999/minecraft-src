@@ -17,7 +17,7 @@ public class PlayerRespawnLogic {
 		boolean bl = level.dimensionType().hasCeiling();
 		LevelChunk levelChunk = level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
 		int i = bl ? level.getChunkSource().getGenerator().getSpawnHeight(level) : levelChunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
-		if (i < level.getMinBuildHeight()) {
+		if (i < level.getMinY()) {
 			return null;
 		} else {
 			int j = levelChunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
@@ -26,7 +26,7 @@ public class PlayerRespawnLogic {
 			} else {
 				BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
-				for (int k = i + 1; k >= level.getMinBuildHeight(); k--) {
+				for (int k = i + 1; k >= level.getMinY(); k--) {
 					mutableBlockPos.set(x, k, z);
 					BlockState blockState = level.getBlockState(mutableBlockPos);
 					if (!blockState.getFluidState().isEmpty()) {

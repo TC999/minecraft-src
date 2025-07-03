@@ -11,6 +11,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -55,15 +56,15 @@ public final class ModelPart {
 	}
 
 	public void loadPose(PartPose partPose) {
-		this.x = partPose.x;
-		this.y = partPose.y;
-		this.z = partPose.z;
-		this.xRot = partPose.xRot;
-		this.yRot = partPose.yRot;
-		this.zRot = partPose.zRot;
-		this.xScale = 1.0F;
-		this.yScale = 1.0F;
-		this.zScale = 1.0F;
+		this.x = partPose.x();
+		this.y = partPose.y();
+		this.z = partPose.z();
+		this.xRot = partPose.xRot();
+		this.yRot = partPose.yRot();
+		this.zRot = partPose.zRot();
+		this.xScale = partPose.xScale();
+		this.yScale = partPose.yScale();
+		this.zScale = partPose.zScale();
 	}
 
 	public void copyFrom(ModelPart modelPart) {
@@ -123,6 +124,13 @@ public final class ModelPart {
 				poseStack.popPose();
 			}
 		}
+	}
+
+	public void rotateBy(Quaternionf quaternionf) {
+		Matrix3f matrix3f = new Matrix3f().rotationZYX(this.zRot, this.yRot, this.xRot);
+		Matrix3f matrix3f2 = matrix3f.rotate(quaternionf);
+		Vector3f vector3f = matrix3f2.getEulerAnglesZYX(new Vector3f());
+		this.setRotation(vector3f.x, vector3f.y, vector3f.z);
 	}
 
 	public void visit(PoseStack poseStack, ModelPart.Visitor visitor) {
@@ -194,7 +202,7 @@ public final class ModelPart {
 
 	@Environment(EnvType.CLIENT)
 	public static class Cube {
-		private final ModelPart.Polygon[] polygons;
+		public final ModelPart.Polygon[] polygons;
 		public final float minX;
 		public final float minY;
 		public final float minZ;
@@ -318,14 +326,12 @@ public final class ModelPart {
 	}
 
 	@Environment(EnvType.CLIENT)
-	static class Polygon {
-		public final ModelPart.Vertex[] vertices;
-		public final Vector3f normal;
+	public record Polygon(ModelPart.Vertex[] vertices, Vector3f normal) {
 
 		public Polygon(
 			ModelPart.Vertex[] vertices, float u1, float v1, float u2, float v2, float textureWidth, float textureHeight, boolean mirror, Direction direction
 		) {
-			this.vertices = vertices;
+			this(vertices, direction.step());
 			float f = 0.0F / textureWidth;
 			float g = 0.0F / textureHeight;
 			vertices[0] = vertices[0].remap(u2 / textureWidth - f, v1 / textureHeight + g);
@@ -342,7 +348,6 @@ public final class ModelPart {
 				}
 			}
 
-			this.normal = direction.step();
 			if (mirror) {
 				this.normal.mul(-1.0F, 1.0F, 1.0F);
 			}
@@ -350,10 +355,7 @@ public final class ModelPart {
 	}
 
 	@Environment(EnvType.CLIENT)
-	static class Vertex {
-		public final Vector3f pos;
-		public final float u;
-		public final float v;
+	public record Vertex(Vector3f pos, float u, float v) {
 
 		public Vertex(float x, float y, float z, float u, float v) {
 			this(new Vector3f(x, y, z), u, v);
@@ -361,12 +363,6 @@ public final class ModelPart {
 
 		public ModelPart.Vertex remap(float u, float v) {
 			return new ModelPart.Vertex(this.pos, u, v);
-		}
-
-		public Vertex(Vector3f pos, float u, float v) {
-			this.pos = pos;
-			this.u = u;
-			this.v = v;
 		}
 	}
 

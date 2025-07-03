@@ -9,12 +9,11 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.IronGolem;
 
 @Environment(EnvType.CLIENT)
-public class IronGolemModel<T extends IronGolem> extends HierarchicalModel<T> {
-	private final ModelPart root;
+public class IronGolemModel extends EntityModel<IronGolemRenderState> {
 	private final ModelPart head;
 	private final ModelPart rightArm;
 	private final ModelPart leftArm;
@@ -22,7 +21,7 @@ public class IronGolemModel<T extends IronGolem> extends HierarchicalModel<T> {
 	private final ModelPart leftLeg;
 
 	public IronGolemModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.head = root.getChild("head");
 		this.rightArm = root.getChild("right_arm");
 		this.leftArm = root.getChild("left_arm");
@@ -62,38 +61,31 @@ public class IronGolemModel<T extends IronGolem> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.rightLeg.xRot = -1.5F * Mth.triangleWave(limbSwing, 13.0F) * limbSwingAmount;
-		this.leftLeg.xRot = 1.5F * Mth.triangleWave(limbSwing, 13.0F) * limbSwingAmount;
-		this.rightLeg.yRot = 0.0F;
-		this.leftLeg.yRot = 0.0F;
-	}
-
-	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		int i = entity.getAttackAnimationTick();
-		if (i > 0) {
-			this.rightArm.xRot = -2.0F + 1.5F * Mth.triangleWave(i - partialTick, 10.0F);
-			this.leftArm.xRot = -2.0F + 1.5F * Mth.triangleWave(i - partialTick, 10.0F);
+	public void setupAnim(IronGolemRenderState ironGolemRenderState) {
+		super.setupAnim(ironGolemRenderState);
+		float f = ironGolemRenderState.attackTicksRemaining;
+		float g = ironGolemRenderState.walkAnimationSpeed;
+		float h = ironGolemRenderState.walkAnimationPos;
+		if (f > 0.0F) {
+			this.rightArm.xRot = -2.0F + 1.5F * Mth.triangleWave(f, 10.0F);
+			this.leftArm.xRot = -2.0F + 1.5F * Mth.triangleWave(f, 10.0F);
 		} else {
-			int j = entity.getOfferFlowerTick();
-			if (j > 0) {
-				this.rightArm.xRot = -0.8F + 0.025F * Mth.triangleWave(j, 70.0F);
+			int i = ironGolemRenderState.offerFlowerTick;
+			if (i > 0) {
+				this.rightArm.xRot = -0.8F + 0.025F * Mth.triangleWave(i, 70.0F);
 				this.leftArm.xRot = 0.0F;
 			} else {
-				this.rightArm.xRot = (-0.2F + 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
-				this.leftArm.xRot = (-0.2F - 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
+				this.rightArm.xRot = (-0.2F + 1.5F * Mth.triangleWave(h, 13.0F)) * g;
+				this.leftArm.xRot = (-0.2F - 1.5F * Mth.triangleWave(h, 13.0F)) * g;
 			}
 		}
+
+		this.head.yRot = ironGolemRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = ironGolemRenderState.xRot * (float) (Math.PI / 180.0);
+		this.rightLeg.xRot = -1.5F * Mth.triangleWave(h, 13.0F) * g;
+		this.leftLeg.xRot = 1.5F * Mth.triangleWave(h, 13.0F) * g;
+		this.rightLeg.yRot = 0.0F;
+		this.leftLeg.yRot = 0.0F;
 	}
 
 	public ModelPart getFlowerHoldingArm() {

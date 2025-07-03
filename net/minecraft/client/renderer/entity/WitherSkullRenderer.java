@@ -12,14 +12,14 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.state.WitherSkullRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.WitherSkull;
 
 @Environment(EnvType.CLIENT)
-public class WitherSkullRenderer extends EntityRenderer<WitherSkull> {
+public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkullRenderState> {
 	private static final ResourceLocation WITHER_INVULNERABLE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
 	private static final ResourceLocation WITHER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
 	private final SkullModel model;
@@ -40,22 +40,28 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull> {
 		return 15;
 	}
 
-	public void render(WitherSkull entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+	public void render(WitherSkullRenderState witherSkullRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
-		float f = Mth.rotLerp(partialTicks, entity.yRotO, entity.getYRot());
-		float g = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
-		VertexConsumer vertexConsumer = buffer.getBuffer(this.model.renderType(this.getTextureLocation(entity)));
-		this.model.setupAnim(0.0F, f, g);
-		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(this.model.renderType(this.getTextureLocation(witherSkullRenderState)));
+		this.model.setupAnim(0.0F, witherSkullRenderState.yRot, witherSkullRenderState.xRot);
+		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.render(witherSkullRenderState, poseStack, multiBufferSource, i);
 	}
 
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	public ResourceLocation getTextureLocation(WitherSkull entity) {
-		return entity.isDangerous() ? WITHER_INVULNERABLE_LOCATION : WITHER_LOCATION;
+	private ResourceLocation getTextureLocation(WitherSkullRenderState witherSkullRenderState) {
+		return witherSkullRenderState.isDangerous ? WITHER_INVULNERABLE_LOCATION : WITHER_LOCATION;
+	}
+
+	public WitherSkullRenderState createRenderState() {
+		return new WitherSkullRenderState();
+	}
+
+	public void extractRenderState(WitherSkull witherSkull, WitherSkullRenderState witherSkullRenderState, float f) {
+		super.extractRenderState(witherSkull, witherSkullRenderState, f);
+		witherSkullRenderState.isDangerous = witherSkull.isDangerous();
+		witherSkullRenderState.yRot = witherSkull.getYRot(f);
+		witherSkullRenderState.xRot = witherSkull.getXRot(f);
 	}
 }

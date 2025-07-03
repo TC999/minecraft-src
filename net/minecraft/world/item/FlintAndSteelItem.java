@@ -42,7 +42,7 @@ public class FlintAndSteelItem extends Item {
 					itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 				}
 
-				return InteractionResult.sidedSuccess(level.isClientSide());
+				return InteractionResult.SUCCESS;
 			} else {
 				return InteractionResult.FAIL;
 			}
@@ -54,7 +54,7 @@ public class FlintAndSteelItem extends Item {
 				context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 			}
 
-			return InteractionResult.sidedSuccess(level.isClientSide());
+			return InteractionResult.SUCCESS;
 		}
 	}
 }

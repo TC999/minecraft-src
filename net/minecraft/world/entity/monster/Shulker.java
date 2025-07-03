@@ -11,7 +11,9 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -22,15 +24,14 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
@@ -49,6 +50,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -68,7 +70,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	private static final int OTHER_SHULKER_LIMIT = 5;
 	private static final float PEEK_PER_TICK = 0.05F;
 	static final Vector3f FORWARD = Util.make(() -> {
-		Vec3i vec3i = Direction.SOUTH.getNormal();
+		Vec3i vec3i = Direction.SOUTH.getUnitVec3i();
 		return new Vector3f(vec3i.getX(), vec3i.getY(), vec3i.getZ());
 	});
 	private static final float MAX_SCALE = 3.0F;
@@ -129,14 +131,14 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ATTACH_FACE_ID, Direction.DOWN);
 		builder.define(DATA_PEEK_ID, (byte)0);
 		builder.define(DATA_COLOR_ID, (byte)16);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30.0);
 	}
 
@@ -278,11 +280,13 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
 		this.setYRot(0.0F);
 		this.yHeadRot = this.getYRot();
 		this.setOldPosAndRot();
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -371,7 +375,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 				BlockPos blockPos2 = blockPos.offset(
 					Mth.randomBetweenInclusive(this.random, -8, 8), Mth.randomBetweenInclusive(this.random, -8, 8), Mth.randomBetweenInclusive(this.random, -8, 8)
 				);
-				if (blockPos2.getY() > this.level().getMinBuildHeight()
+				if (blockPos2.getY() > this.level().getMinY()
 					&& this.level().isEmptyBlock(blockPos2)
 					&& this.level().getWorldBorder().isWithinBounds(blockPos2)
 					&& this.level().noCollision(this, new AABB(blockPos2).deflate(1.0E-6))) {
@@ -381,7 +385,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 						this.setAttachFace(direction);
 						this.playSound(SoundEvents.SHULKER_TELEPORT, 1.0F, 1.0F);
 						this.setPos(blockPos2.getX() + 0.5, blockPos2.getY(), blockPos2.getZ() + 0.5);
-						this.level().gameEvent(GameEvent.TELEPORT, blockPos, GameEvent.Context.of(this));
+						this.level().gameEvent(GameEvent.TELEPORT, blockPos, Context.of(this));
 						this.entityData.set(DATA_PEEK_ID, (byte)0);
 						this.setTarget(null);
 						return true;
@@ -403,21 +407,21 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
 		if (this.isClosed()) {
-			Entity entity = source.getDirectEntity();
+			Entity entity = damageSource.getDirectEntity();
 			if (entity instanceof AbstractArrow) {
 				return false;
 			}
 		}
 
-		if (!super.hurt(source, amount)) {
+		if (!super.hurtServer(serverLevel, damageSource, f)) {
 			return false;
 		} else {
 			if (this.getHealth() < this.getMaxHealth() * 0.5 && this.random.nextInt(4) == 0) {
 				this.teleportSomewhere();
-			} else if (source.is(DamageTypeTags.IS_PROJECTILE)) {
-				Entity entity = source.getDirectEntity();
+			} else if (damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
+				Entity entity = damageSource.getDirectEntity();
 				if (entity != null && entity.getType() == EntityType.SHULKER_BULLET) {
 					this.hitByShulkerBullet();
 				}
@@ -438,7 +442,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 			int i = this.level().getEntities(EntityType.SHULKER, aABB.inflate(8.0), Entity::isAlive).size();
 			float f = (i - 1) / 5.0F;
 			if (!(this.level().random.nextFloat() < f)) {
-				Shulker shulker = EntityType.SHULKER.create(this.level());
+				Shulker shulker = EntityType.SHULKER.create(this.level(), EntitySpawnReason.BREEDING);
 				if (shulker != null) {
 					shulker.setVariant(this.getVariant());
 					shulker.moveTo(vec3);
@@ -518,17 +522,19 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	public void push(Entity entity) {
 	}
 
-	public Optional<Vec3> getRenderPosition(float partial) {
+	@Nullable
+	public Vec3 getRenderPosition(float f) {
 		if (this.clientOldAttachPosition != null && this.clientSideTeleportInterpolation > 0) {
-			double d = (this.clientSideTeleportInterpolation - partial) / 6.0;
+			double d = (this.clientSideTeleportInterpolation - f) / 6.0;
 			d *= d;
+			d *= this.getScale();
 			BlockPos blockPos = this.blockPosition();
 			double e = (blockPos.getX() - this.clientOldAttachPosition.getX()) * d;
-			double f = (blockPos.getY() - this.clientOldAttachPosition.getY()) * d;
-			double g = (blockPos.getZ() - this.clientOldAttachPosition.getZ()) * d;
-			return Optional.of(new Vec3(-e, -f, -g));
+			double g = (blockPos.getY() - this.clientOldAttachPosition.getY()) * d;
+			double h = (blockPos.getZ() - this.clientOldAttachPosition.getZ()) * d;
+			return new Vec3(-e, -g, -h);
 		} else {
-			return Optional.empty();
+			return null;
 		}
 	}
 
@@ -616,7 +622,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 
 	static class ShulkerDefenseAttackGoal extends NearestAttackableTargetGoal<LivingEntity> {
 		public ShulkerDefenseAttackGoal(Shulker shulker) {
-			super(shulker, LivingEntity.class, 10, true, false, livingEntity -> livingEntity instanceof Enemy);
+			super(shulker, LivingEntity.class, 10, true, false, (livingEntity, serverLevel) -> livingEntity instanceof Enemy);
 		}
 
 		@Override
@@ -650,7 +656,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 		protected Optional<Float> getYRotD() {
 			Direction direction = Shulker.this.getAttachFace().getOpposite();
 			Vector3f vector3f = direction.getRotation().transform(new Vector3f(Shulker.FORWARD));
-			Vec3i vec3i = direction.getNormal();
+			Vec3i vec3i = direction.getUnitVec3i();
 			Vector3f vector3f2 = new Vector3f(vec3i.getX(), vec3i.getY(), vec3i.getZ());
 			vector3f2.cross(vector3f);
 			double d = this.wantedX - this.mob.getX();

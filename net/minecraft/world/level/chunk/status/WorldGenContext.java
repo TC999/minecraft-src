@@ -1,10 +1,10 @@
 package net.minecraft.world.level.chunk.status;
 
-import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
+import java.util.concurrent.Executor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
-import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 public record WorldGenContext(
@@ -12,6 +12,7 @@ public record WorldGenContext(
 	ChunkGenerator generator,
 	StructureTemplateManager structureManager,
 	ThreadedLevelLightEngine lightEngine,
-	ProcessorHandle<ChunkTaskPriorityQueueSorter.Message<Runnable>> mainThreadMailBox
+	Executor mainThreadExecutor,
+	LevelChunk.UnsavedListener unsavedListener
 ) {
 }

@@ -2,23 +2,29 @@ package net.minecraft.client.renderer.debug;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -29,7 +35,8 @@ public class DebugRenderer {
 	public final DebugRenderer.SimpleDebugRenderer heightMapRenderer;
 	public final DebugRenderer.SimpleDebugRenderer collisionBoxRenderer;
 	public final DebugRenderer.SimpleDebugRenderer supportBlockRenderer;
-	public final DebugRenderer.SimpleDebugRenderer neighborsUpdateRenderer;
+	public final NeighborsUpdateRenderer neighborsUpdateRenderer;
+	public final RedstoneWireOrientationsRenderer redstoneWireOrientationsRenderer;
 	public final StructureRenderer structureRenderer;
 	public final DebugRenderer.SimpleDebugRenderer lightDebugRenderer;
 	public final DebugRenderer.SimpleDebugRenderer worldGenAttemptRenderer;
@@ -44,7 +51,10 @@ public class DebugRenderer {
 	public final GameEventListenerRenderer gameEventListenerRenderer;
 	public final LightSectionDebugRenderer skyLightSectionDebugRenderer;
 	public final BreezeDebugRenderer breezeDebugRenderer;
+	public final ChunkCullingDebugRenderer chunkCullingDebugRenderer;
+	public final OctreeDebugRenderer octreeDebugRenderer;
 	private boolean renderChunkborder;
+	private boolean renderOctree;
 
 	public DebugRenderer(Minecraft minecraft) {
 		this.waterDebugRenderer = new WaterDebugRenderer(minecraft);
@@ -53,6 +63,7 @@ public class DebugRenderer {
 		this.collisionBoxRenderer = new CollisionBoxRenderer(minecraft);
 		this.supportBlockRenderer = new SupportBlockRenderer(minecraft);
 		this.neighborsUpdateRenderer = new NeighborsUpdateRenderer(minecraft);
+		this.redstoneWireOrientationsRenderer = new RedstoneWireOrientationsRenderer(minecraft);
 		this.structureRenderer = new StructureRenderer(minecraft);
 		this.lightDebugRenderer = new LightDebugRenderer(minecraft);
 		this.worldGenAttemptRenderer = new WorldGenAttemptRenderer();
@@ -67,6 +78,8 @@ public class DebugRenderer {
 		this.gameEventListenerRenderer = new GameEventListenerRenderer(minecraft);
 		this.skyLightSectionDebugRenderer = new LightSectionDebugRenderer(minecraft, LightLayer.SKY);
 		this.breezeDebugRenderer = new BreezeDebugRenderer(minecraft);
+		this.chunkCullingDebugRenderer = new ChunkCullingDebugRenderer(minecraft);
+		this.octreeDebugRenderer = new OctreeDebugRenderer(minecraft);
 	}
 
 	public void clear() {
@@ -91,6 +104,7 @@ public class DebugRenderer {
 		this.gameEventListenerRenderer.clear();
 		this.skyLightSectionDebugRenderer.clear();
 		this.breezeDebugRenderer.clear();
+		this.chunkCullingDebugRenderer.clear();
 	}
 
 	/**
@@ -103,12 +117,24 @@ public class DebugRenderer {
 		return this.renderChunkborder;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, double camX, double camY, double camZ) {
+	public boolean toggleRenderOctree() {
+		return this.renderOctree = !this.renderOctree;
+	}
+
+	public void render(PoseStack poseStack, Frustum frustum, MultiBufferSource.BufferSource bufferSource, double d, double e, double f) {
 		if (this.renderChunkborder && !Minecraft.getInstance().showOnlyReducedInfo()) {
-			this.chunkBorderRenderer.render(poseStack, bufferSource, camX, camY, camZ);
+			this.chunkBorderRenderer.render(poseStack, bufferSource, d, e, f);
 		}
 
-		this.gameTestDebugRenderer.render(poseStack, bufferSource, camX, camY, camZ);
+		if (this.renderOctree) {
+			this.octreeDebugRenderer.render(poseStack, frustum, bufferSource, d, e, f);
+		}
+
+		this.gameTestDebugRenderer.render(poseStack, bufferSource, d, e, f);
+	}
+
+	public void renderAfterTranslucents(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, double d, double e, double f) {
+		this.chunkCullingDebugRenderer.render(poseStack, bufferSource, d, e, f);
 	}
 
 	public static Optional<Entity> getTargetedEntity(@Nullable Entity entity, int distance) {
@@ -120,8 +146,7 @@ public class DebugRenderer {
 			Vec3 vec33 = vec3.add(vec32);
 			AABB aABB = entity.getBoundingBox().expandTowards(vec32).inflate(1.0);
 			int i = distance * distance;
-			Predicate<Entity> predicate = entityx -> !entityx.isSpectator() && entityx.isPickable();
-			EntityHitResult entityHitResult = ProjectileUtil.getEntityHitResult(entity, vec3, vec33, aABB, predicate, i);
+			EntityHitResult entityHitResult = ProjectileUtil.getEntityHitResult(entity, vec3, vec33, aABB, EntitySelector.CAN_BE_PICKED, i);
 			if (entityHitResult == null) {
 				return Optional.empty();
 			} else {
@@ -177,7 +202,7 @@ public class DebugRenderer {
 		float alpha
 	) {
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.debugFilledBox());
-		LevelRenderer.addChainedFilledBoxVertices(poseStack, vertexConsumer, minX, minY, minZ, maxX, maxY, maxZ, red, green, blue, alpha);
+		ShapeRenderer.addChainedFilledBoxVertices(poseStack, vertexConsumer, minX, minY, minZ, maxX, maxY, maxZ, red, green, blue, alpha);
 	}
 
 	public static void renderFloatingText(PoseStack poseStack, MultiBufferSource bufferSource, String text, int x, int y, int z, int color) {
@@ -222,6 +247,48 @@ public class DebugRenderer {
 				text, h, 0.0F, color, false, poseStack.last().pose(), bufferSource, transparent ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, 15728880
 			);
 			poseStack.popPose();
+		}
+	}
+
+	private static Vec3 mixColor(float f) {
+		float g = 5.99999F;
+		int i = (int)(Mth.clamp(f, 0.0F, 1.0F) * 5.99999F);
+		float h = f * 5.99999F - i;
+
+		return switch (i) {
+			case 0 -> new Vec3(1.0, h, 0.0);
+			case 1 -> new Vec3(1.0F - h, 1.0, 0.0);
+			case 2 -> new Vec3(0.0, 1.0, h);
+			case 3 -> new Vec3(0.0, 1.0 - h, 1.0);
+			case 4 -> new Vec3(h, 0.0, 1.0);
+			case 5 -> new Vec3(1.0, 0.0, 1.0 - h);
+			default -> throw new IllegalStateException("Unexpected value: " + i);
+		};
+	}
+
+	private static Vec3 shiftHue(float f, float g, float h, float i) {
+		Vec3 vec3 = mixColor(i).scale(f);
+		Vec3 vec32 = mixColor((i + 0.33333334F) % 1.0F).scale(g);
+		Vec3 vec33 = mixColor((i + 0.6666667F) % 1.0F).scale(h);
+		Vec3 vec34 = vec3.add(vec32).add(vec33);
+		double d = Math.max(Math.max(1.0, vec34.x), Math.max(vec34.y, vec34.z));
+		return new Vec3(vec34.x / d, vec34.y / d, vec34.z / d);
+	}
+
+	public static void renderVoxelShape(
+		PoseStack poseStack, VertexConsumer vertexConsumer, VoxelShape voxelShape, double d, double e, double f, float g, float h, float i, float j, boolean bl
+	) {
+		List<AABB> list = voxelShape.toAabbs();
+		if (!list.isEmpty()) {
+			int k = bl ? list.size() : list.size() * 8;
+			ShapeRenderer.renderShape(poseStack, vertexConsumer, Shapes.create((AABB)list.get(0)), d, e, f, ARGB.colorFromFloat(j, g, h, i));
+
+			for (int l = 1; l < list.size(); l++) {
+				AABB aABB = (AABB)list.get(l);
+				float m = (float)l / k;
+				Vec3 vec3 = shiftHue(g, h, i, m);
+				ShapeRenderer.renderShape(poseStack, vertexConsumer, Shapes.create(aABB), d, e, f, ARGB.colorFromFloat(j, (float)vec3.x, (float)vec3.y, (float)vec3.z));
+			}
 		}
 	}
 

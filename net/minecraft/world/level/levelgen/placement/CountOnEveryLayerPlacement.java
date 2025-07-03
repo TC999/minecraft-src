@@ -66,7 +66,7 @@ public class CountOnEveryLayerPlacement extends PlacementModifier {
 		int i = 0;
 		BlockState blockState = context.getBlockState(mutableBlockPos);
 
-		for (int j = y; j >= context.getMinBuildHeight() + 1; j--) {
+		for (int j = y; j >= context.getMinY() + 1; j--) {
 			mutableBlockPos.setY(j - 1);
 			BlockState blockState2 = context.getBlockState(mutableBlockPos);
 			if (!isEmpty(blockState2) && isEmpty(blockState) && !blockState2.is(Blocks.BEDROCK)) {

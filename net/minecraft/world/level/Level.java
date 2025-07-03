@@ -7,7 +7,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
@@ -29,10 +28,11 @@ import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.AbortableIterationConsumer.Continuation;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.TickRateManager;
@@ -45,13 +45,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
@@ -62,12 +63,14 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.entity.LevelEntityGetter;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.redstone.CollectingNeighborUpdater;
 import net.minecraft.world.level.redstone.NeighborUpdater;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.LevelData;
@@ -110,7 +113,6 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	private final RandomSource threadSafeRandom = RandomSource.createThreadSafe();
 	private final Holder<DimensionType> dimensionTypeRegistration;
 	protected final WritableLevelData levelData;
-	private final Supplier<ProfilerFiller> profiler;
 	public final boolean isClientSide;
 	private final WorldBorder worldBorder;
 	private final BiomeManager biomeManager;
@@ -120,22 +122,20 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	private long subTickCount;
 
 	protected Level(
-		WritableLevelData levelData,
-		ResourceKey<Level> dimension,
+		WritableLevelData writableLevelData,
+		ResourceKey<Level> resourceKey,
 		RegistryAccess registryAccess,
-		Holder<DimensionType> dimensionTypeRegistration,
-		Supplier<ProfilerFiller> profiler,
-		boolean isClientSide,
-		boolean isDebug,
-		long biomeZoomSeed,
-		int maxChainedNeighborUpdates
+		Holder<DimensionType> holder,
+		boolean bl,
+		boolean bl2,
+		long l,
+		int i
 	) {
-		this.profiler = profiler;
-		this.levelData = levelData;
-		this.dimensionTypeRegistration = dimensionTypeRegistration;
-		final DimensionType dimensionType = dimensionTypeRegistration.value();
-		this.dimension = dimension;
-		this.isClientSide = isClientSide;
+		this.levelData = writableLevelData;
+		this.dimensionTypeRegistration = holder;
+		final DimensionType dimensionType = holder.value();
+		this.dimension = resourceKey;
+		this.isClientSide = bl;
 		if (dimensionType.coordinateScale() != 1.0) {
 			this.worldBorder = new WorldBorder() {
 				@Override
@@ -153,9 +153,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		}
 
 		this.thread = Thread.currentThread();
-		this.biomeManager = new BiomeManager(this, biomeZoomSeed);
-		this.isDebug = isDebug;
-		this.neighborUpdater = new CollectingNeighborUpdater(this, maxChainedNeighborUpdates);
+		this.biomeManager = new BiomeManager(this, l);
+		this.isDebug = bl2;
+		this.neighborUpdater = new CollectingNeighborUpdater(this, i);
 		this.registryAccess = registryAccess;
 		this.damageSources = new DamageSources(registryAccess);
 	}
@@ -288,7 +288,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
 			boolean bl = this.setBlock(pos, fluidState.createLegacyBlock(), 3, recursionLeft);
 			if (bl) {
-				this.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(entity, blockState));
+				this.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(entity, blockState));
 			}
 
 			return bl;
@@ -316,18 +316,21 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	public void updateNeighborsAt(BlockPos pos, Block block) {
 	}
 
-	public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block blockType, Direction skipSide) {
+	public void updateNeighborsAt(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
 	}
 
-	public void neighborChanged(BlockPos pos, Block block, BlockPos fromPos) {
+	public void updateNeighborsAtExceptFromFacing(BlockPos blockPos, Block block, Direction direction, @Nullable Orientation orientation) {
 	}
 
-	public void neighborChanged(BlockState state, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+	public void neighborChanged(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
+	}
+
+	public void neighborChanged(BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 	}
 
 	@Override
-	public void neighborShapeChanged(Direction direction, BlockState queried, BlockPos pos, BlockPos offsetPos, int flags, int recursionLevel) {
-		this.neighborUpdater.shapeUpdate(direction, queried, pos, offsetPos, flags, recursionLevel);
+	public void neighborShapeChanged(Direction direction, BlockPos blockPos, BlockPos blockPos2, BlockState blockState, int i, int j) {
+		this.neighborUpdater.shapeUpdate(direction, blockState, blockPos, blockPos2, i, j);
 	}
 
 	@Override
@@ -337,7 +340,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 			if (this.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
 				i = this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)).getHeight(heightmapType, x & 15, z & 15) + 1;
 			} else {
-				i = this.getMinBuildHeight();
+				i = this.getMinY();
 			}
 		} else {
 			i = this.getSeaLevel() + 1;
@@ -459,7 +462,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	}
 
 	protected void tickBlockEntities() {
-		ProfilerFiller profilerFiller = this.getProfiler();
+		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("blockEntities");
 		this.tickingBlockEntities = true;
 		if (!this.pendingBlockEntityTickers.isEmpty()) {
@@ -506,15 +509,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		return this.shouldTickBlocksAt(ChunkPos.asLong(pos));
 	}
 
-	public Explosion explode(@Nullable Entity source, double x, double y, double z, float radius, Level.ExplosionInteraction explosionInteraction) {
-		return this.explode(
-			source,
-			Explosion.getDefaultDamageSource(this, source),
+	public void explode(@Nullable Entity entity, double d, double e, double f, float g, Level.ExplosionInteraction explosionInteraction) {
+		this.explode(
+			entity,
+			Explosion.getDefaultDamageSource(this, entity),
 			null,
-			x,
-			y,
-			z,
-			radius,
+			d,
+			e,
+			f,
+			g,
 			false,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
@@ -523,16 +526,16 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		);
 	}
 
-	public Explosion explode(@Nullable Entity source, double x, double y, double z, float radius, boolean fire, Level.ExplosionInteraction explosionInteraction) {
-		return this.explode(
-			source,
-			Explosion.getDefaultDamageSource(this, source),
+	public void explode(@Nullable Entity entity, double d, double e, double f, float g, boolean bl, Level.ExplosionInteraction explosionInteraction) {
+		this.explode(
+			entity,
+			Explosion.getDefaultDamageSource(this, entity),
 			null,
-			x,
-			y,
-			z,
-			radius,
-			fire,
+			d,
+			e,
+			f,
+			g,
+			bl,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
 			ParticleTypes.EXPLOSION_EMITTER,
@@ -540,24 +543,24 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		);
 	}
 
-	public Explosion explode(
-		@Nullable Entity source,
+	public void explode(
+		@Nullable Entity entity,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator damageCalculator,
-		Vec3 pos,
-		float radius,
-		boolean fire,
+		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
+		Vec3 vec3,
+		float f,
+		boolean bl,
 		Level.ExplosionInteraction explosionInteraction
 	) {
-		return this.explode(
-			source,
+		this.explode(
+			entity,
 			damageSource,
-			damageCalculator,
-			pos.x(),
-			pos.y(),
-			pos.z(),
-			radius,
-			fire,
+			explosionDamageCalculator,
+			vec3.x(),
+			vec3.y(),
+			vec3.z(),
+			f,
+			bl,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
 			ParticleTypes.EXPLOSION_EMITTER,
@@ -565,26 +568,26 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		);
 	}
 
-	public Explosion explode(
-		@Nullable Entity source,
+	public void explode(
+		@Nullable Entity entity,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator damageCalculator,
-		double x,
-		double y,
-		double z,
-		float radius,
-		boolean fire,
+		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
+		double d,
+		double e,
+		double f,
+		float g,
+		boolean bl,
 		Level.ExplosionInteraction explosionInteraction
 	) {
-		return this.explode(
-			source,
+		this.explode(
+			entity,
 			damageSource,
-			damageCalculator,
-			x,
-			y,
-			z,
-			radius,
-			fire,
+			explosionDamageCalculator,
+			d,
+			e,
+			f,
+			g,
+			bl,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
 			ParticleTypes.EXPLOSION_EMITTER,
@@ -592,60 +595,20 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		);
 	}
 
-	public Explosion explode(
-		@Nullable Entity source,
+	public abstract void explode(
+		@Nullable Entity entity,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator damageCalculator,
-		double x,
-		double y,
-		double z,
-		float radius,
-		boolean fire,
+		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
+		double d,
+		double e,
+		double f,
+		float g,
+		boolean bl,
 		Level.ExplosionInteraction explosionInteraction,
-		ParticleOptions smallExplosionParticles,
-		ParticleOptions largeExplosionParticles,
-		Holder<SoundEvent> explosionSound
-	) {
-		return this.explode(
-			source, damageSource, damageCalculator, x, y, z, radius, fire, explosionInteraction, true, smallExplosionParticles, largeExplosionParticles, explosionSound
-		);
-	}
-
-	public Explosion explode(
-		@Nullable Entity source,
-		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator damageCalculator,
-		double x,
-		double y,
-		double z,
-		float radius,
-		boolean fire,
-		Level.ExplosionInteraction explosionInteraction,
-		boolean spawnParticles,
-		ParticleOptions smallExplosionParticles,
-		ParticleOptions largeExplosionParticles,
-		Holder<SoundEvent> explosionSound
-	) {
-		Explosion.BlockInteraction blockInteraction = switch (explosionInteraction) {
-			case NONE -> Explosion.BlockInteraction.KEEP;
-			case BLOCK -> this.getDestroyType(GameRules.RULE_BLOCK_EXPLOSION_DROP_DECAY);
-			case MOB -> this.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
-				? this.getDestroyType(GameRules.RULE_MOB_EXPLOSION_DROP_DECAY)
-				: Explosion.BlockInteraction.KEEP;
-			case TNT -> this.getDestroyType(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY);
-			case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
-		};
-		Explosion explosion = new Explosion(
-			this, source, damageSource, damageCalculator, x, y, z, radius, fire, blockInteraction, smallExplosionParticles, largeExplosionParticles, explosionSound
-		);
-		explosion.explode();
-		explosion.finalizeExplosion(spawnParticles);
-		return explosion;
-	}
-
-	private Explosion.BlockInteraction getDestroyType(GameRules.Key<GameRules.BooleanValue> gameRule) {
-		return this.getGameRules().getBoolean(gameRule) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
-	}
+		ParticleOptions particleOptions,
+		ParticleOptions particleOptions2,
+		Holder<SoundEvent> holder
+	);
 
 	/**
 	 * Returns the name of the current chunk provider, by calling chunkprovider.makeString()
@@ -706,11 +669,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		this.skyDarken = (int)((1.0 - f * d * e) * 11.0);
 	}
 
-	/**
-	 * First boolean for hostile mobs and second for peaceful mobs
-	 */
-	public void setSpawnSettings(boolean hostile, boolean peaceful) {
-		this.getChunkSource().setSpawnSettings(hostile, peaceful);
+	public void setSpawnSettings(boolean bl) {
+		this.getChunkSource().setSpawnSettings(bl);
 	}
 
 	public BlockPos getSharedSpawnPos() {
@@ -752,7 +712,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
 	@Override
 	public List<Entity> getEntities(@Nullable Entity entity, AABB area, Predicate<? super Entity> predicate) {
-		this.getProfiler().incrementCounter("getEntities");
+		Profiler.get().incrementCounter("getEntities");
 		List<Entity> list = Lists.<Entity>newArrayList();
 		this.getEntities().get(area, entity2 -> {
 			if (entity2 != entity && predicate.test(entity2)) {
@@ -784,12 +744,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	public <T extends Entity> void getEntities(
 		EntityTypeTest<Entity, T> entityTypeTest, AABB bounds, Predicate<? super T> predicate, List<? super T> output, int maxResults
 	) {
-		this.getProfiler().incrementCounter("getEntities");
+		Profiler.get().incrementCounter("getEntities");
 		this.getEntities().get(entityTypeTest, bounds, entity -> {
 			if (predicate.test(entity)) {
 				output.add(entity);
 				if (output.size() >= maxResults) {
-					return AbortableIterationConsumer.Continuation.ABORT;
+					return Continuation.ABORT;
 				}
 			}
 
@@ -799,13 +759,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 					if (entity2 != null && predicate.test(entity2)) {
 						output.add(entity2);
 						if (output.size() >= maxResults) {
-							return AbortableIterationConsumer.Continuation.ABORT;
+							return Continuation.ABORT;
 						}
 					}
 				}
 			}
 
-			return AbortableIterationConsumer.Continuation.CONTINUE;
+			return Continuation.CONTINUE;
 		});
 	}
 
@@ -817,13 +777,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
 	public void blockEntityChanged(BlockPos pos) {
 		if (this.hasChunkAt(pos)) {
-			this.getChunkAt(pos).setUnsaved(true);
+			this.getChunkAt(pos).markUnsaved();
 		}
-	}
-
-	@Override
-	public int getSeaLevel() {
-		return 63;
 	}
 
 	/**
@@ -862,13 +817,6 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		return this.levelData;
 	}
 
-	/**
-	 * Gets the GameRules instance.
-	 */
-	public GameRules getGameRules() {
-		return this.levelData.getGameRules();
-	}
-
 	public abstract TickRateManager tickRateManager();
 
 	public float getThunderLevel(float delta) {
@@ -900,18 +848,22 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		this.rainLevel = f;
 	}
 
+	private boolean canHaveWeather() {
+		return this.dimensionType().hasSkyLight() && !this.dimensionType().hasCeiling();
+	}
+
 	/**
 	 * Returns {@code true} if the current thunder strength (weighted with the rain strength) is greater than 0.9
 	 */
 	public boolean isThundering() {
-		return this.dimensionType().hasSkyLight() && !this.dimensionType().hasCeiling() ? this.getThunderLevel(1.0F) > 0.9 : false;
+		return this.canHaveWeather() && this.getThunderLevel(1.0F) > 0.9;
 	}
 
 	/**
 	 * Returns {@code true} if the current rain strength is greater than 0.2
 	 */
 	public boolean isRaining() {
-		return this.getRainLevel(1.0F) > 0.2;
+		return this.canHaveWeather() && this.getRainLevel(1.0F) > 0.2;
 	}
 
 	/**
@@ -926,7 +878,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 			return false;
 		} else {
 			Biome biome = this.getBiome(pos).value();
-			return biome.getPrecipitationAt(pos) == Biome.Precipitation.RAIN;
+			return biome.getPrecipitationAt(pos, this.getSeaLevel()) == Biome.Precipitation.RAIN;
 		}
 	}
 
@@ -971,12 +923,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 			if (this.hasChunkAt(blockPos)) {
 				BlockState blockState = this.getBlockState(blockPos);
 				if (blockState.is(Blocks.COMPARATOR)) {
-					this.neighborChanged(blockState, blockPos, block, pos, false);
+					this.neighborChanged(blockState, blockPos, block, null, false);
 				} else if (blockState.isRedstoneConductor(this, blockPos)) {
 					blockPos = blockPos.relative(direction);
 					blockState = this.getBlockState(blockPos);
 					if (blockState.is(Blocks.COMPARATOR)) {
-						this.neighborChanged(blockState, blockPos, block, pos, false);
+						this.neighborChanged(blockState, blockPos, block, null, false);
 					}
 				}
 			}
@@ -1040,7 +992,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		return predicate.test(this.getFluidState(pos));
 	}
 
-	public abstract RecipeManager getRecipeManager();
+	public abstract RecipeAccess recipeAccess();
 
 	public BlockPos getBlockRandomPos(int x, int y, int z, int yMask) {
 		this.randValue = this.randValue * 3 + 1013904223;
@@ -1050,14 +1002,6 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
 	public boolean noSave() {
 		return false;
-	}
-
-	public ProfilerFiller getProfiler() {
-		return (ProfilerFiller)this.profiler.get();
-	}
-
-	public Supplier<ProfilerFiller> getProfilerSupplier() {
-		return this.profiler;
 	}
 
 	@Override
@@ -1087,6 +1031,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
 	public abstract PotionBrewing potionBrewing();
 
+	public abstract FuelValues fuelValues();
+
 	public static enum ExplosionInteraction implements StringRepresentable {
 		NONE("none"),
 		BLOCK("block"),
@@ -1097,7 +1043,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		public static final Codec<Level.ExplosionInteraction> CODEC = StringRepresentable.fromEnum(Level.ExplosionInteraction::values);
 		private final String id;
 
-		private ExplosionInteraction(String id) {
+		private ExplosionInteraction(final String id) {
 			this.id = id;
 		}
 

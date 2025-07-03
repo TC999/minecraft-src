@@ -2,11 +2,10 @@ package net.minecraft.world.item;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -21,10 +20,9 @@ public class PlaceOnWaterBlockItem extends BlockItem {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		BlockHitResult blockHitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		BlockHitResult blockHitResult = getPlayerPOVHitResult(level, player, Fluid.SOURCE_ONLY);
 		BlockHitResult blockHitResult2 = blockHitResult.withPosition(blockHitResult.getBlockPos().above());
-		InteractionResult interactionResult = super.useOn(new UseOnContext(player, usedHand, blockHitResult2));
-		return new InteractionResultHolder<>(interactionResult, player.getItemInHand(usedHand));
+		return super.useOn(new UseOnContext(player, interactionHand, blockHitResult2));
 	}
 }

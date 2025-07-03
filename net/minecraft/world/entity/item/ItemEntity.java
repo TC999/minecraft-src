@@ -3,32 +3,33 @@ package net.minecraft.world.entity.item;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -107,7 +108,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_ITEM, ItemStack.EMPTY);
 	}
 
@@ -149,6 +150,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 
 			if (!this.onGround() || this.getDeltaMovement().horizontalDistanceSqr() > 1.0E-5F || (this.tickCount + this.getId()) % 4 == 0) {
 				this.move(MoverType.SELF, this.getDeltaMovement());
+				this.applyEffectsFromBlocks();
 				float f = 0.98F;
 				if (this.onGround()) {
 					f = this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction() * 0.98F;
@@ -193,13 +195,16 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	private void setUnderwaterMovement() {
-		Vec3 vec3 = this.getDeltaMovement();
-		this.setDeltaMovement(vec3.x * 0.99F, vec3.y + (vec3.y < 0.06F ? 5.0E-4F : 0.0F), vec3.z * 0.99F);
+		this.setFluidMovement(0.99F);
 	}
 
 	private void setUnderLavaMovement() {
+		this.setFluidMovement(0.95F);
+	}
+
+	private void setFluidMovement(double d) {
 		Vec3 vec3 = this.getDeltaMovement();
-		this.setDeltaMovement(vec3.x * 0.95F, vec3.y + (vec3.y < 0.06F ? 5.0E-4F : 0.0F), vec3.z * 0.95F);
+		this.setDeltaMovement(vec3.x * d, vec3.y + (vec3.y < 0.06F ? 5.0E-4F : 0.0F), vec3.z * d);
 	}
 
 	/**
@@ -265,23 +270,31 @@ public class ItemEntity extends Entity implements TraceableEntity {
 
 	@Override
 	public boolean fireImmune() {
-		return this.getItem().has(DataComponents.FIRE_RESISTANT) || super.fireImmune();
+		return !this.getItem().canBeHurtBy(this.damageSources().inFire()) || super.fireImmune();
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source)) {
+	protected boolean shouldPlayLavaHurtSound() {
+		return this.health <= 0 ? true : this.tickCount % 10 == 0;
+	}
+
+	@Override
+	public final boolean hurtClient(DamageSource damageSource) {
+		return this.isInvulnerableToBase(damageSource) ? false : this.getItem().canBeHurtBy(damageSource);
+	}
+
+	@Override
+	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
-		} else if (!this.getItem().isEmpty() && this.getItem().is(Items.NETHER_STAR) && source.is(DamageTypeTags.IS_EXPLOSION)) {
+		} else if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
 			return false;
-		} else if (!this.getItem().canBeHurtBy(source)) {
+		} else if (!this.getItem().canBeHurtBy(damageSource)) {
 			return false;
-		} else if (this.level().isClientSide) {
-			return true;
 		} else {
 			this.markHurt();
-			this.health = (int)(this.health - amount);
-			this.gameEvent(GameEvent.ENTITY_DAMAGE, source.getEntity());
+			this.health = (int)(this.health - f);
+			this.gameEvent(GameEvent.ENTITY_DAMAGE, damageSource.getEntity());
 			if (this.health <= 0) {
 				this.getItem().onDestroyed(this);
 				this.discard();
@@ -289,6 +302,11 @@ public class ItemEntity extends Entity implements TraceableEntity {
 
 			return true;
 		}
+	}
+
+	@Override
+	public boolean ignoreExplosion(Explosion explosion) {
+		return explosion.shouldAffectBlocklikeEntities() ? super.ignoreExplosion(explosion) : true;
 	}
 
 	@Override
@@ -360,7 +378,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	@Override
 	public Component getName() {
 		Component component = this.getCustomName();
-		return (Component)(component != null ? component : Component.translatable(this.getItem().getDescriptionId()));
+		return component != null ? component : this.getItem().getItemName();
 	}
 
 	@Override
@@ -370,8 +388,8 @@ public class ItemEntity extends Entity implements TraceableEntity {
 
 	@Nullable
 	@Override
-	public Entity changeDimension(DimensionTransition transition) {
-		Entity entity = super.changeDimension(transition);
+	public Entity teleport(TeleportTransition teleportTransition) {
+		Entity entity = super.teleport(teleportTransition);
 		if (!this.level().isClientSide && entity instanceof ItemEntity itemEntity) {
 			itemEntity.mergeWithNeighbours();
 		}
@@ -447,8 +465,8 @@ public class ItemEntity extends Entity implements TraceableEntity {
 		this.age = 5999;
 	}
 
-	public float getSpin(float partialTicks) {
-		return (this.getAge() + partialTicks) / 20.0F + this.bobOffs;
+	public static float getSpin(float f, float g) {
+		return f / 20.0F + g;
 	}
 
 	public ItemEntity copy() {
@@ -462,7 +480,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 
 	@Override
 	public float getVisualRotationYInDegrees() {
-		return 180.0F - this.getSpin(0.5F) / (float) (Math.PI * 2) * 360.0F;
+		return 180.0F - getSpin(this.getAge() + 0.5F, this.bobOffs) / (float) (Math.PI * 2) * 360.0F;
 	}
 
 	@Override

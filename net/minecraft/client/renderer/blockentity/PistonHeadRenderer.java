@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.block.state.properties.PistonType;
 public class PistonHeadRenderer implements BlockEntityRenderer<PistonMovingBlockEntity> {
 	private final BlockRenderDispatcher blockRenderer;
 
-	public PistonHeadRenderer(BlockEntityRendererProvider.Context context) {
+	public PistonHeadRenderer(Context context) {
 		this.blockRenderer = context.getBlockRenderDispatcher();
 	}
 

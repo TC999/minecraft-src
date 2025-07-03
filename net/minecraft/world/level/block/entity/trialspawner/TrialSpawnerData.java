@@ -27,11 +27,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.SimpleWeightedRandomList;
-import net.minecraft.util.random.WeightedEntry;
+import net.minecraft.util.random.SimpleWeightedRandomList.Builder;
+import net.minecraft.util.random.WeightedEntry.Wrapper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -97,12 +99,16 @@ public class TrialSpawnerData {
 	}
 
 	public void reset() {
+		this.currentMobs.clear();
+		this.nextSpawnData = Optional.empty();
+		this.resetStatistics();
+	}
+
+	public void resetStatistics() {
 		this.detectedPlayers.clear();
 		this.totalMobsSpawned = 0;
 		this.nextMobSpawnsAt = 0L;
 		this.cooldownEndsAt = 0L;
-		this.currentMobs.clear();
-		this.nextSpawnData = Optional.empty();
 	}
 
 	public boolean hasMobToSpawn(TrialSpawner trialSpawner, RandomSource random) {
@@ -192,7 +198,7 @@ public class TrialSpawnerData {
 			if (entity != null) {
 				level.levelEvent(3012, entity.blockPosition(), TrialSpawner.FlameParticle.NORMAL.encode());
 				if (entity instanceof Mob mob) {
-					mob.dropPreservedEquipment();
+					mob.dropPreservedEquipment(level);
 				}
 
 				entity.remove(Entity.RemovalReason.DISCARDED);
@@ -242,9 +248,7 @@ public class TrialSpawnerData {
 			return (SpawnData)this.nextSpawnData.get();
 		} else {
 			SimpleWeightedRandomList<SpawnData> simpleWeightedRandomList = spawner.getConfig().spawnPotentialsDefinition();
-			Optional<SpawnData> optional = simpleWeightedRandomList.isEmpty()
-				? this.nextSpawnData
-				: simpleWeightedRandomList.getRandom(random).map(WeightedEntry.Wrapper::data);
+			Optional<SpawnData> optional = simpleWeightedRandomList.isEmpty() ? this.nextSpawnData : simpleWeightedRandomList.getRandom(random).map(Wrapper::data);
 			this.nextSpawnData = Optional.of((SpawnData)optional.orElseGet(SpawnData::new));
 			spawner.markUpdated();
 			return (SpawnData)this.nextSpawnData.get();
@@ -259,7 +263,7 @@ public class TrialSpawnerData {
 			if (this.displayEntity == null) {
 				CompoundTag compoundTag = this.getOrCreateNextSpawnData(spawner, level.getRandom()).getEntityToSpawn();
 				if (compoundTag.contains("id", 8)) {
-					this.displayEntity = EntityType.loadEntityRecursive(compoundTag, level, Function.identity());
+					this.displayEntity = EntityType.loadEntityRecursive(compoundTag, level, EntitySpawnReason.TRIAL_SPAWNER, Function.identity());
 				}
 			}
 
@@ -301,7 +305,7 @@ public class TrialSpawnerData {
 			if (objectArrayList.isEmpty()) {
 				return SimpleWeightedRandomList.empty();
 			} else {
-				SimpleWeightedRandomList.Builder<ItemStack> builder = new SimpleWeightedRandomList.Builder<>();
+				Builder<ItemStack> builder = new Builder<>();
 
 				for (ItemStack itemStack : objectArrayList) {
 					builder.add(itemStack.copyWithCount(1), itemStack.getCount());

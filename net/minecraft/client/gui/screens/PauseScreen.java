@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.GridLayout.RowHelper;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.screens.multiplayer.ServerLinksScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.social.SocialInteractionsScreen;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -73,7 +75,7 @@ public class PauseScreen extends Screen {
 	private void createPauseMenu() {
 		GridLayout gridLayout = new GridLayout();
 		gridLayout.defaultCellSetting().padding(4, 4, 4, 0);
-		GridLayout.RowHelper rowHelper = gridLayout.createRowHelper(2);
+		RowHelper rowHelper = gridLayout.createRowHelper(2);
 		rowHelper.addChild(Button.builder(RETURN_TO_GAME, button -> {
 			this.minecraft.setScreen(null);
 			this.minecraft.mouseHandler.grabMouse();
@@ -105,7 +107,7 @@ public class PauseScreen extends Screen {
 		gridLayout.visitWidgets(this::addRenderableWidget);
 	}
 
-	static void addFeedbackButtons(Screen lastScreen, GridLayout.RowHelper rowHelper) {
+	static void addFeedbackButtons(Screen lastScreen, RowHelper rowHelper) {
 		rowHelper.addChild(
 			openLinkButton(lastScreen, SEND_FEEDBACK, SharedConstants.getCurrentVersion().isStable() ? CommonLinks.RELEASE_FEEDBACK : CommonLinks.SNAPSHOT_FEEDBACK)
 		);
@@ -143,7 +145,14 @@ public class PauseScreen extends Screen {
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		if (this.showPauseMenu && this.minecraft != null && this.minecraft.getReportingContext().hasDraftReport() && this.disconnectButton != null) {
-			guiGraphics.blitSprite(DRAFT_REPORT_SPRITE, this.disconnectButton.getX() + this.disconnectButton.getWidth() - 17, this.disconnectButton.getY() + 3, 15, 15);
+			guiGraphics.blitSprite(
+				RenderType::guiTextured,
+				DRAFT_REPORT_SPRITE,
+				this.disconnectButton.getX() + this.disconnectButton.getWidth() - 17,
+				this.disconnectButton.getY() + 3,
+				15,
+				15
+			);
 		}
 	}
 
@@ -178,7 +187,7 @@ public class PauseScreen extends Screen {
 			this.layout.addTitleHeader(TITLE, this.font);
 			GridLayout gridLayout = this.layout.addToContents(new GridLayout());
 			gridLayout.defaultCellSetting().padding(4, 4, 4, 0);
-			GridLayout.RowHelper rowHelper = gridLayout.createRowHelper(2);
+			RowHelper rowHelper = gridLayout.createRowHelper(2);
 			PauseScreen.addFeedbackButtons(this, rowHelper);
 			this.layout.addToFooter(Button.builder(CommonComponents.GUI_BACK, button -> this.onClose()).width(200).build());
 			this.layout.visitWidgets(this::addRenderableWidget);

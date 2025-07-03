@@ -1,231 +1,262 @@
 package net.minecraft.world.entity.player;
 
-import com.google.common.collect.Lists;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntAVLTreeSet;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntCollection;
-import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.BitSet;
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
-public class StackedContents {
-	private static final int EMPTY = 0;
-	public final Int2IntMap contents = new Int2IntOpenHashMap();
+public class StackedContents<T> {
+	public final Reference2IntOpenHashMap<T> amounts = new Reference2IntOpenHashMap<>();
 
-	public void accountSimpleStack(ItemStack stack) {
-		if (!stack.isDamaged() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME)) {
-			this.accountStack(stack);
+	boolean hasAnyAmount(T object) {
+		return this.amounts.getInt(object) > 0;
+	}
+
+	boolean hasAtLeast(T object, int i) {
+		return this.amounts.getInt(object) >= i;
+	}
+
+	void take(T object, int i) {
+		int j = this.amounts.addTo(object, -i);
+		if (j < i) {
+			throw new IllegalStateException("Took " + i + " items, but only had " + j);
 		}
 	}
 
-	public void accountStack(ItemStack stack) {
-		this.accountStack(stack, stack.getMaxStackSize());
+	void put(T object, int i) {
+		this.amounts.addTo(object, i);
 	}
 
-	public void accountStack(ItemStack stack, int amount) {
-		if (!stack.isEmpty()) {
-			int i = getStackingIndex(stack);
-			int j = Math.min(amount, stack.getCount());
-			this.put(i, j);
-		}
+	public boolean tryPick(List<StackedContents.IngredientInfo<T>> list, int i, @Nullable StackedContents.Output<T> output) {
+		return new StackedContents.RecipePicker(list).tryPick(i, output);
 	}
 
-	public static int getStackingIndex(ItemStack stack) {
-		return BuiltInRegistries.ITEM.getId(stack.getItem());
-	}
-
-	boolean has(int stackingIndex) {
-		return this.contents.get(stackingIndex) > 0;
-	}
-
-	int take(int stackingIndex, int amount) {
-		int i = this.contents.get(stackingIndex);
-		if (i >= amount) {
-			this.contents.put(stackingIndex, i - amount);
-			return stackingIndex;
-		} else {
-			return 0;
-		}
-	}
-
-	void put(int stackingIndex, int increment) {
-		this.contents.put(stackingIndex, this.contents.get(stackingIndex) + increment);
-	}
-
-	public boolean canCraft(Recipe<?> recipe, @Nullable IntList stackingIndexList) {
-		return this.canCraft(recipe, stackingIndexList, 1);
-	}
-
-	public boolean canCraft(Recipe<?> recipe, @Nullable IntList stackingIndexList, int amount) {
-		return new StackedContents.RecipePicker(recipe).tryPick(amount, stackingIndexList);
-	}
-
-	public int getBiggestCraftableStack(RecipeHolder<?> recipe, @Nullable IntList stackingIndexList) {
-		return this.getBiggestCraftableStack(recipe, Integer.MAX_VALUE, stackingIndexList);
-	}
-
-	public int getBiggestCraftableStack(RecipeHolder<?> recipe, int amount, @Nullable IntList stackingIndexList) {
-		return new StackedContents.RecipePicker(recipe.value()).tryPickAll(amount, stackingIndexList);
-	}
-
-	public static ItemStack fromStackingIndex(int stackingIndex) {
-		return stackingIndex == 0 ? ItemStack.EMPTY : new ItemStack(Item.byId(stackingIndex));
+	public int tryPickAll(List<StackedContents.IngredientInfo<T>> list, int i, @Nullable StackedContents.Output<T> output) {
+		return new StackedContents.RecipePicker(list).tryPickAll(i, output);
 	}
 
 	public void clear() {
-		this.contents.clear();
+		this.amounts.clear();
+	}
+
+	public void account(T object, int i) {
+		this.put(object, i);
+	}
+
+	public record IngredientInfo<T>(List<T> allowedItems) {
+		public IngredientInfo(List<T> allowedItems) {
+			if (allowedItems.isEmpty()) {
+				throw new IllegalArgumentException("Ingredients can't be empty");
+			} else {
+				this.allowedItems = allowedItems;
+			}
+		}
+	}
+
+	@FunctionalInterface
+	public interface Output<T> {
+		void accept(T object);
 	}
 
 	class RecipePicker {
-		private final Recipe<?> recipe;
-		private final List<Ingredient> ingredients = Lists.<Ingredient>newArrayList();
+		private final List<StackedContents.IngredientInfo<T>> ingredients;
 		private final int ingredientCount;
-		private final int[] items;
+		private final List<T> items;
 		private final int itemCount;
 		private final BitSet data;
 		private final IntList path = new IntArrayList();
 
-		public RecipePicker(final Recipe<?> recipe) {
-			this.recipe = recipe;
-			this.ingredients.addAll(recipe.getIngredients());
-			this.ingredients.removeIf(Ingredient::isEmpty);
+		public RecipePicker(final List<StackedContents.IngredientInfo<T>> list) {
+			this.ingredients = list;
 			this.ingredientCount = this.ingredients.size();
 			this.items = this.getUniqueAvailableIngredientItems();
-			this.itemCount = this.items.length;
-			this.data = new BitSet(this.ingredientCount + this.itemCount + this.ingredientCount + this.ingredientCount * this.itemCount);
+			this.itemCount = this.items.size();
+			this.data = new BitSet(this.visitedIngredientCount() + this.visitedItemCount() + this.satisfiedCount() + this.connectionCount() + this.residualCount());
+			this.setInitialConnections();
+		}
 
-			for (int i = 0; i < this.ingredients.size(); i++) {
-				IntList intList = ((Ingredient)this.ingredients.get(i)).getStackingIds();
+		private void setInitialConnections() {
+			for (int i = 0; i < this.ingredientCount; i++) {
+				List<T> list = ((StackedContents.IngredientInfo)this.ingredients.get(i)).allowedItems();
 
 				for (int j = 0; j < this.itemCount; j++) {
-					if (intList.contains(this.items[j])) {
-						this.data.set(this.getIndex(true, j, i));
+					if (list.contains(this.items.get(j))) {
+						this.setConnection(j, i);
 					}
 				}
 			}
 		}
 
-		public boolean tryPick(int amount, @Nullable IntList stackingIndexList) {
-			if (amount <= 0) {
+		public boolean tryPick(int i, @Nullable StackedContents.Output<T> output) {
+			if (i <= 0) {
 				return true;
 			} else {
-				int i;
-				for (i = 0; this.dfs(amount); i++) {
-					StackedContents.this.take(this.items[this.path.getInt(0)], amount);
-					int j = this.path.size() - 1;
-					this.setSatisfied(this.path.getInt(j));
+				int j = 0;
 
-					for (int k = 0; k < j; k++) {
-						this.toggleResidual((k & 1) == 0, this.path.get(k), this.path.get(k + 1));
-					}
+				while (true) {
+					IntList intList = this.tryAssigningNewItem(i);
+					if (intList == null) {
+						boolean bl = j == this.ingredientCount;
+						boolean bl2 = bl && output != null;
+						this.clearAllVisited();
+						this.clearSatisfied();
 
-					this.path.clear();
-					this.data.clear(0, this.ingredientCount + this.itemCount);
-				}
-
-				boolean bl = i == this.ingredientCount;
-				boolean bl2 = bl && stackingIndexList != null;
-				if (bl2) {
-					stackingIndexList.clear();
-				}
-
-				this.data.clear(0, this.ingredientCount + this.itemCount + this.ingredientCount);
-				int l = 0;
-
-				for (Ingredient ingredient : this.recipe.getIngredients()) {
-					if (bl2 && ingredient.isEmpty()) {
-						stackingIndexList.add(0);
-					} else {
-						for (int m = 0; m < this.itemCount; m++) {
-							if (this.hasResidual(false, l, m)) {
-								this.toggleResidual(true, m, l);
-								StackedContents.this.put(this.items[m], amount);
-								if (bl2) {
-									stackingIndexList.add(this.items[m]);
+						for (int l = 0; l < this.ingredientCount; l++) {
+							for (int m = 0; m < this.itemCount; m++) {
+								if (this.isAssigned(m, l)) {
+									this.unassign(m, l);
+									StackedContents.this.put((T)this.items.get(m), i);
+									if (bl2) {
+										output.accept((T)this.items.get(m));
+									}
+									break;
 								}
 							}
 						}
 
-						l++;
+						assert this.data.get(this.residualOffset(), this.residualOffset() + this.residualCount()).isEmpty();
+
+						return bl;
+					}
+
+					int k = intList.getInt(0);
+					StackedContents.this.take((T)this.items.get(k), i);
+					int l = intList.size() - 1;
+					this.setSatisfied(intList.getInt(l));
+					j++;
+
+					for (int mx = 0; mx < intList.size() - 1; mx++) {
+						if (isPathIndexItem(mx)) {
+							int n = intList.getInt(mx);
+							int o = intList.getInt(mx + 1);
+							this.assign(n, o);
+						} else {
+							int n = intList.getInt(mx + 1);
+							int o = intList.getInt(mx);
+							this.unassign(n, o);
+						}
 					}
 				}
-
-				return bl;
 			}
 		}
 
-		private int[] getUniqueAvailableIngredientItems() {
-			IntCollection intCollection = new IntAVLTreeSet();
-
-			for (Ingredient ingredient : this.ingredients) {
-				intCollection.addAll(ingredient.getStackingIds());
-			}
-
-			IntIterator intIterator = intCollection.iterator();
-
-			while (intIterator.hasNext()) {
-				if (!StackedContents.this.has(intIterator.nextInt())) {
-					intIterator.remove();
-				}
-			}
-
-			return intCollection.toIntArray();
+		private static boolean isPathIndexItem(int i) {
+			return (i & 1) == 0;
 		}
 
-		private boolean dfs(int amount) {
-			int i = this.itemCount;
+		private List<T> getUniqueAvailableIngredientItems() {
+			Set<T> set = new ReferenceOpenHashSet<>();
 
-			for (int j = 0; j < i; j++) {
-				if (StackedContents.this.contents.get(this.items[j]) >= amount) {
-					this.visit(false, j);
+			for (StackedContents.IngredientInfo<T> ingredientInfo : this.ingredients) {
+				set.addAll(ingredientInfo.allowedItems());
+			}
 
-					while (!this.path.isEmpty()) {
-						int k = this.path.size();
-						boolean bl = (k & 1) == 1;
-						int l = this.path.getInt(k - 1);
-						if (!bl && !this.isSatisfied(l)) {
-							break;
-						}
+			set.removeIf(object -> !StackedContents.this.hasAnyAmount((T)object));
+			return List.copyOf(set);
+		}
 
-						int m = bl ? this.ingredientCount : i;
-						int n = 0;
+		@Nullable
+		private IntList tryAssigningNewItem(int i) {
+			this.clearAllVisited();
 
-						while (true) {
-							if (n < m) {
-								if (this.hasVisited(bl, n) || !this.hasConnection(bl, l, n) || !this.hasResidual(bl, l, n)) {
-									n++;
-									continue;
-								}
-
-								this.visit(bl, n);
-							}
-
-							n = this.path.size();
-							if (n == k) {
-								this.path.removeInt(n - 1);
-							}
-							break;
-						}
-					}
-
-					if (!this.path.isEmpty()) {
-						return true;
+			for (int j = 0; j < this.itemCount; j++) {
+				if (StackedContents.this.hasAtLeast((T)this.items.get(j), i)) {
+					IntList intList = this.findNewItemAssignmentPath(j);
+					if (intList != null) {
+						return intList;
 					}
 				}
 			}
 
-			return false;
+			return null;
+		}
+
+		@Nullable
+		private IntList findNewItemAssignmentPath(int i) {
+			this.path.clear();
+			this.visitItem(i);
+			this.path.add(i);
+
+			while (!this.path.isEmpty()) {
+				int j = this.path.size();
+				if (isPathIndexItem(j - 1)) {
+					int k = this.path.getInt(j - 1);
+
+					for (int l = 0; l < this.ingredientCount; l++) {
+						if (!this.hasVisitedIngredient(l) && this.hasConnection(k, l) && !this.isAssigned(k, l)) {
+							this.visitIngredient(l);
+							this.path.add(l);
+							break;
+						}
+					}
+				} else {
+					int k = this.path.getInt(j - 1);
+					if (!this.isSatisfied(k)) {
+						return this.path;
+					}
+
+					for (int lx = 0; lx < this.itemCount; lx++) {
+						if (!this.hasVisitedItem(lx) && this.isAssigned(lx, k)) {
+							assert this.hasConnection(lx, k);
+
+							this.visitItem(lx);
+							this.path.add(lx);
+							break;
+						}
+					}
+				}
+
+				int k = this.path.size();
+				if (k == j) {
+					this.path.removeInt(k - 1);
+				}
+			}
+
+			return null;
+		}
+
+		private int visitedIngredientOffset() {
+			return 0;
+		}
+
+		private int visitedIngredientCount() {
+			return this.ingredientCount;
+		}
+
+		private int visitedItemOffset() {
+			return this.visitedIngredientOffset() + this.visitedIngredientCount();
+		}
+
+		private int visitedItemCount() {
+			return this.itemCount;
+		}
+
+		private int satisfiedOffset() {
+			return this.visitedItemOffset() + this.visitedItemCount();
+		}
+
+		private int satisfiedCount() {
+			return this.ingredientCount;
+		}
+
+		private int connectionOffset() {
+			return this.satisfiedOffset() + this.satisfiedCount();
+		}
+
+		private int connectionCount() {
+			return this.ingredientCount * this.itemCount;
+		}
+
+		private int residualOffset() {
+			return this.connectionOffset() + this.connectionCount();
+		}
+
+		private int residualCount() {
+			return this.ingredientCount * this.itemCount;
 		}
 
 		private boolean isSatisfied(int stackingIndex) {
@@ -237,57 +268,114 @@ public class StackedContents {
 		}
 
 		private int getSatisfiedIndex(int stackingIndex) {
-			return this.ingredientCount + this.itemCount + stackingIndex;
+			assert stackingIndex >= 0 && stackingIndex < this.ingredientCount;
+
+			return this.satisfiedOffset() + stackingIndex;
 		}
 
-		private boolean hasConnection(boolean isIngredientPath, int stackingIndex, int pathIndex) {
-			return this.data.get(this.getIndex(isIngredientPath, stackingIndex, pathIndex));
+		private void clearSatisfied() {
+			this.clearRange(this.satisfiedOffset(), this.satisfiedCount());
 		}
 
-		private boolean hasResidual(boolean isIngredientPath, int stackingIndex, int pathIndex) {
-			return isIngredientPath != this.data.get(1 + this.getIndex(isIngredientPath, stackingIndex, pathIndex));
+		private void setConnection(int i, int j) {
+			this.data.set(this.getConnectionIndex(i, j));
 		}
 
-		private void toggleResidual(boolean isIngredientPath, int stackingIndex, int pathIndex) {
-			this.data.flip(1 + this.getIndex(isIngredientPath, stackingIndex, pathIndex));
+		private boolean hasConnection(int i, int j) {
+			return this.data.get(this.getConnectionIndex(i, j));
 		}
 
-		private int getIndex(boolean isIngredientPath, int stackingIndex, int pathIndex) {
-			int i = isIngredientPath ? stackingIndex * this.ingredientCount + pathIndex : pathIndex * this.ingredientCount + stackingIndex;
-			return this.ingredientCount + this.itemCount + this.ingredientCount + 2 * i;
+		private int getConnectionIndex(int i, int j) {
+			assert i >= 0 && i < this.itemCount;
+
+			assert j >= 0 && j < this.ingredientCount;
+
+			return this.connectionOffset() + i * this.ingredientCount + j;
 		}
 
-		private void visit(boolean isIngredientPath, int pathIndex) {
-			this.data.set(this.getVisitedIndex(isIngredientPath, pathIndex));
-			this.path.add(pathIndex);
+		private boolean isAssigned(int i, int j) {
+			return this.data.get(this.getResidualIndex(i, j));
 		}
 
-		private boolean hasVisited(boolean isIngredientPath, int pathIndex) {
-			return this.data.get(this.getVisitedIndex(isIngredientPath, pathIndex));
+		private void assign(int i, int j) {
+			int k = this.getResidualIndex(i, j);
+
+			assert !this.data.get(k);
+
+			this.data.set(k);
 		}
 
-		private int getVisitedIndex(boolean isIngredientPath, int pathIndex) {
-			return (isIngredientPath ? 0 : this.ingredientCount) + pathIndex;
+		private void unassign(int i, int j) {
+			int k = this.getResidualIndex(i, j);
+
+			assert this.data.get(k);
+
+			this.data.clear(k);
 		}
 
-		public int tryPickAll(int amount, @Nullable IntList stackingIndexList) {
-			int i = 0;
-			int j = Math.min(amount, this.getMinIngredientCount()) + 1;
+		private int getResidualIndex(int i, int j) {
+			assert i >= 0 && i < this.itemCount;
+
+			assert j >= 0 && j < this.ingredientCount;
+
+			return this.residualOffset() + i * this.ingredientCount + j;
+		}
+
+		private void visitIngredient(int i) {
+			this.data.set(this.getVisitedIngredientIndex(i));
+		}
+
+		private boolean hasVisitedIngredient(int i) {
+			return this.data.get(this.getVisitedIngredientIndex(i));
+		}
+
+		private int getVisitedIngredientIndex(int i) {
+			assert i >= 0 && i < this.ingredientCount;
+
+			return this.visitedIngredientOffset() + i;
+		}
+
+		private void visitItem(int i) {
+			this.data.set(this.getVisitiedItemIndex(i));
+		}
+
+		private boolean hasVisitedItem(int i) {
+			return this.data.get(this.getVisitiedItemIndex(i));
+		}
+
+		private int getVisitiedItemIndex(int i) {
+			assert i >= 0 && i < this.itemCount;
+
+			return this.visitedItemOffset() + i;
+		}
+
+		private void clearAllVisited() {
+			this.clearRange(this.visitedIngredientOffset(), this.visitedIngredientCount());
+			this.clearRange(this.visitedItemOffset(), this.visitedItemCount());
+		}
+
+		private void clearRange(int i, int j) {
+			this.data.clear(i, i + j);
+		}
+
+		public int tryPickAll(int i, @Nullable StackedContents.Output<T> output) {
+			int j = 0;
+			int k = Math.min(i, this.getMinIngredientCount()) + 1;
 
 			while (true) {
-				int k = (i + j) / 2;
-				if (this.tryPick(k, null)) {
-					if (j - i <= 1) {
-						if (k > 0) {
-							this.tryPick(k, stackingIndexList);
+				int l = (j + k) / 2;
+				if (this.tryPick(l, null)) {
+					if (k - j <= 1) {
+						if (l > 0) {
+							this.tryPick(l, output);
 						}
 
-						return k;
+						return l;
 					}
 
-					i = k;
+					j = l;
 				} else {
-					j = k;
+					k = l;
 				}
 			}
 		}
@@ -295,11 +383,11 @@ public class StackedContents {
 		private int getMinIngredientCount() {
 			int i = Integer.MAX_VALUE;
 
-			for (Ingredient ingredient : this.ingredients) {
+			for (StackedContents.IngredientInfo<T> ingredientInfo : this.ingredients) {
 				int j = 0;
 
-				for (int k : ingredient.getStackingIds()) {
-					j = Math.max(j, StackedContents.this.contents.get(k));
+				for (T object : ingredientInfo.allowedItems()) {
+					j = Math.max(j, StackedContents.this.amounts.getInt(object));
 				}
 
 				if (i > 0) {

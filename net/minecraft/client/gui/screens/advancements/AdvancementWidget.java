@@ -1,7 +1,6 @@
 package net.minecraft.client.gui.screens.advancements;
 
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -11,6 +10,7 @@ import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -158,7 +158,7 @@ public class AdvancementWidget {
 				advancementWidgetType = AdvancementWidgetType.UNOBTAINED;
 			}
 
-			guiGraphics.blitSprite(advancementWidgetType.frameSprite(this.display.getType()), x + this.x + 3, y + this.y, 26, 26);
+			guiGraphics.blitSprite(RenderType::guiTextured, advancementWidgetType.frameSprite(this.display.getType()), x + this.x + 3, y + this.y, 26, 26);
 			guiGraphics.renderFakeItem(this.display.getIcon(), x + this.x + 8, y + this.y + 5);
 		}
 
@@ -211,7 +211,6 @@ public class AdvancementWidget {
 		}
 
 		int k = this.width - j;
-		RenderSystem.enableBlend();
 		int l = y + this.y;
 		int m;
 		if (bl) {
@@ -223,15 +222,15 @@ public class AdvancementWidget {
 		int n = 32 + this.description.size() * 9;
 		if (!this.description.isEmpty()) {
 			if (bl2) {
-				guiGraphics.blitSprite(TITLE_BOX_SPRITE, m, l + 26 - n, this.width, n);
+				guiGraphics.blitSprite(RenderType::guiTextured, TITLE_BOX_SPRITE, m, l + 26 - n, this.width, n);
 			} else {
-				guiGraphics.blitSprite(TITLE_BOX_SPRITE, m, l, this.width, n);
+				guiGraphics.blitSprite(RenderType::guiTextured, TITLE_BOX_SPRITE, m, l, this.width, n);
 			}
 		}
 
-		guiGraphics.blitSprite(advancementWidgetType.boxSprite(), 200, 26, 0, 0, m, l, j, 26);
-		guiGraphics.blitSprite(advancementWidgetType2.boxSprite(), 200, 26, 200 - k, 0, m + j, l, k, 26);
-		guiGraphics.blitSprite(advancementWidgetType3.frameSprite(this.display.getType()), x + this.x + 3, y + this.y, 26, 26);
+		guiGraphics.blitSprite(RenderType::guiTextured, advancementWidgetType.boxSprite(), 200, 26, 0, 0, m, l, j, 26);
+		guiGraphics.blitSprite(RenderType::guiTextured, advancementWidgetType2.boxSprite(), 200, 26, 200 - k, 0, m + j, l, k, 26);
+		guiGraphics.blitSprite(RenderType::guiTextured, advancementWidgetType3.frameSprite(this.display.getType()), x + this.x + 3, y + this.y, 26, 26);
 		if (bl) {
 			guiGraphics.drawString(this.minecraft.font, this.title, m + 5, y + this.y + 9, -1);
 			if (component != null) {

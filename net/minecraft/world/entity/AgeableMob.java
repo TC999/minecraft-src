@@ -1,13 +1,15 @@
 package net.minecraft.world.entity;
 
+import com.google.common.annotations.VisibleForTesting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +27,9 @@ public abstract class AgeableMob extends PathfinderMob {
 	}
 
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
 		if (spawnGroupData == null) {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(true);
 		}
@@ -33,19 +37,19 @@ public abstract class AgeableMob extends PathfinderMob {
 		AgeableMob.AgeableMobGroupData ageableMobGroupData = (AgeableMob.AgeableMobGroupData)spawnGroupData;
 		if (ageableMobGroupData.isShouldSpawnBaby()
 			&& ageableMobGroupData.getGroupSize() > 0
-			&& level.getRandom().nextFloat() <= ageableMobGroupData.getBabySpawnChance()) {
+			&& serverLevelAccessor.getRandom().nextFloat() <= ageableMobGroupData.getBabySpawnChance()) {
 			this.setAge(-24000);
 		}
 
 		ageableMobGroupData.increaseGroupSizeByOne();
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Nullable
 	public abstract AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent);
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BABY_ID, false);
 	}
@@ -141,7 +145,7 @@ public abstract class AgeableMob extends PathfinderMob {
 	}
 
 	protected void ageBoundaryReached() {
-		if (!this.isBaby() && this.isPassenger() && this.getVehicle() instanceof Boat boat && !boat.hasEnoughSpaceFor(this)) {
+		if (!this.isBaby() && this.isPassenger() && this.getVehicle() instanceof AbstractBoat abstractBoat && !abstractBoat.hasEnoughSpaceFor(this)) {
 			this.stopRiding();
 		}
 	}
@@ -160,12 +164,22 @@ public abstract class AgeableMob extends PathfinderMob {
 		return (int)(ticksUntilAdult / 20 * 0.1F);
 	}
 
+	@VisibleForTesting
+	public int getForcedAge() {
+		return this.forcedAge;
+	}
+
+	@VisibleForTesting
+	public int getForcedAgeTimer() {
+		return this.forcedAgeTimer;
+	}
+
 	public static class AgeableMobGroupData implements SpawnGroupData {
 		private int groupSize;
 		private final boolean shouldSpawnBaby;
 		private final float babySpawnChance;
 
-		private AgeableMobGroupData(boolean shouldSpawnBaby, float babySpawnChance) {
+		public AgeableMobGroupData(boolean shouldSpawnBaby, float babySpawnChance) {
 			this.shouldSpawnBaby = shouldSpawnBaby;
 			this.babySpawnChance = babySpawnChance;
 		}

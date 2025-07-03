@@ -118,52 +118,69 @@ public class ChunkHolder extends GenerationChunkHolder {
 	}
 
 	public boolean isReadyForSaving() {
-		return this.getGenerationRefCount() == 0 && this.saveSync.isDone();
+		return this.saveSync.isDone();
 	}
 
-	private void addSaveDependency(CompletableFuture<?> dependency) {
+	@Override
+	protected void addSaveDependency(CompletableFuture<?> completableFuture) {
 		if (this.saveSync.isDone()) {
-			this.saveSync = dependency;
+			this.saveSync = completableFuture;
 		} else {
-			this.saveSync = this.saveSync.thenCombine(dependency, (object, object2) -> null);
+			this.saveSync = this.saveSync.thenCombine(completableFuture, (object, object2) -> null);
 		}
 	}
 
-	public void blockChanged(BlockPos pos) {
+	public boolean blockChanged(BlockPos blockPos) {
 		LevelChunk levelChunk = this.getTickingChunk();
-		if (levelChunk != null) {
-			int i = this.levelHeightAccessor.getSectionIndex(pos.getY());
+		if (levelChunk == null) {
+			return false;
+		} else {
+			boolean bl = this.hasChangedSections;
+			int i = this.levelHeightAccessor.getSectionIndex(blockPos.getY());
 			if (this.changedBlocksPerSection[i] == null) {
 				this.hasChangedSections = true;
 				this.changedBlocksPerSection[i] = new ShortOpenHashSet();
 			}
 
-			this.changedBlocksPerSection[i].add(SectionPos.sectionRelativePos(pos));
+			this.changedBlocksPerSection[i].add(SectionPos.sectionRelativePos(blockPos));
+			return !bl;
 		}
 	}
 
-	public void sectionLightChanged(LightLayer type, int sectionY) {
+	public boolean sectionLightChanged(LightLayer lightLayer, int i) {
 		ChunkAccess chunkAccess = this.getChunkIfPresent(ChunkStatus.INITIALIZE_LIGHT);
-		if (chunkAccess != null) {
-			chunkAccess.setUnsaved(true);
+		if (chunkAccess == null) {
+			return false;
+		} else {
+			chunkAccess.markUnsaved();
 			LevelChunk levelChunk = this.getTickingChunk();
-			if (levelChunk != null) {
-				int i = this.lightEngine.getMinLightSection();
-				int j = this.lightEngine.getMaxLightSection();
-				if (sectionY >= i && sectionY <= j) {
-					int k = sectionY - i;
-					if (type == LightLayer.SKY) {
-						this.skyChangedLightSectionFilter.set(k);
+			if (levelChunk == null) {
+				return false;
+			} else {
+				int j = this.lightEngine.getMinLightSection();
+				int k = this.lightEngine.getMaxLightSection();
+				if (i >= j && i <= k) {
+					BitSet bitSet = lightLayer == LightLayer.SKY ? this.skyChangedLightSectionFilter : this.blockChangedLightSectionFilter;
+					int l = i - j;
+					if (!bitSet.get(l)) {
+						bitSet.set(l);
+						return true;
 					} else {
-						this.blockChangedLightSectionFilter.set(k);
+						return false;
 					}
+				} else {
+					return false;
 				}
 			}
 		}
 	}
 
+	public boolean hasChangesToBroadcast() {
+		return this.hasChangedSections || !this.skyChangedLightSectionFilter.isEmpty() || !this.blockChangedLightSectionFilter.isEmpty();
+	}
+
 	public void broadcastChanges(LevelChunk chunk) {
-		if (this.hasChangedSections || !this.skyChangedLightSectionFilter.isEmpty() || !this.blockChangedLightSectionFilter.isEmpty()) {
+		if (this.hasChangesToBroadcast()) {
 			Level level = chunk.getLevel();
 			if (!this.skyChangedLightSectionFilter.isEmpty() || !this.blockChangedLightSectionFilter.isEmpty()) {
 				List<ServerPlayer> list = this.playerProvider.getPlayers(this.pos, true);

@@ -10,12 +10,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -43,7 +44,6 @@ public class LightningBolt extends Entity {
 
 	public LightningBolt(EntityType<? extends LightningBolt> entityType, Level level) {
 		super(entityType, level);
-		this.noCulling = true;
 		this.life = 2;
 		this.seed = this.random.nextLong();
 		this.flashes = this.random.nextInt(3) + 1;
@@ -152,7 +152,7 @@ public class LightningBolt extends Entity {
 	}
 
 	private void spawnFire(int extraIgnitions) {
-		if (!this.visualOnly && !this.level().isClientSide && this.level().getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
+		if (!this.visualOnly && this.level() instanceof ServerLevel serverLevel && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
 			BlockPos blockPos = this.blockPosition();
 			BlockState blockState = BaseFireBlock.getState(this.level(), blockPos);
 			if (this.level().getBlockState(blockPos).isAir() && blockState.canSurvive(this.level(), blockPos)) {
@@ -228,7 +228,7 @@ public class LightningBolt extends Entity {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 	}
 
 	@Override
@@ -245,5 +245,10 @@ public class LightningBolt extends Entity {
 
 	public Stream<Entity> getHitEntities() {
 		return this.hitEntities.stream().filter(Entity::isAlive);
+	}
+
+	@Override
+	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		return false;
 	}
 }

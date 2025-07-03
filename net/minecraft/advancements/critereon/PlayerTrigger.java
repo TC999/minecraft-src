@@ -5,6 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.critereon.LocationPredicate.Builder;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger.SimpleInstance;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -19,13 +22,13 @@ public class PlayerTrigger extends SimpleCriterionTrigger<PlayerTrigger.TriggerI
 		this.trigger(player, triggerInstance -> true);
 	}
 
-	public record TriggerInstance(Optional<ContextAwarePredicate> player) implements SimpleCriterionTrigger.SimpleInstance {
+	public record TriggerInstance(Optional<ContextAwarePredicate> player) implements SimpleInstance {
 		public static final Codec<PlayerTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(PlayerTrigger.TriggerInstance::player))
 				.apply(instance, PlayerTrigger.TriggerInstance::new)
 		);
 
-		public static Criterion<PlayerTrigger.TriggerInstance> located(LocationPredicate.Builder location) {
+		public static Criterion<PlayerTrigger.TriggerInstance> located(Builder location) {
 			return CriteriaTriggers.LOCATION
 				.createCriterion(new PlayerTrigger.TriggerInstance(Optional.of(EntityPredicate.wrap(EntityPredicate.Builder.entity().located(location)))));
 		}
@@ -54,11 +57,13 @@ public class PlayerTrigger extends SimpleCriterionTrigger<PlayerTrigger.TriggerI
 			return CriteriaTriggers.TICK.createCriterion(new PlayerTrigger.TriggerInstance(Optional.empty()));
 		}
 
-		public static Criterion<PlayerTrigger.TriggerInstance> walkOnBlockWithEquipment(Block block, Item equipment) {
+		public static Criterion<PlayerTrigger.TriggerInstance> walkOnBlockWithEquipment(
+			HolderGetter<Block> holderGetter, HolderGetter<Item> holderGetter2, Block block, Item item
+		) {
 			return located(
 				EntityPredicate.Builder.entity()
-					.equipment(EntityEquipmentPredicate.Builder.equipment().feet(ItemPredicate.Builder.item().of(equipment)))
-					.steppingOn(LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(block)))
+					.equipment(EntityEquipmentPredicate.Builder.equipment().feet(ItemPredicate.Builder.item().of(holderGetter2, item)))
+					.steppingOn(Builder.location().setBlock(BlockPredicate.Builder.block().of(holderGetter, block)))
 			);
 		}
 	}

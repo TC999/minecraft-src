@@ -1,12 +1,12 @@
 package net.minecraft.world.entity.monster;
 
 import java.util.EnumSet;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -17,12 +17,12 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -33,6 +33,7 @@ import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.player.Player;
@@ -83,12 +84,8 @@ public class Guardian extends Monster {
 		this.targetSelector.addGoal(1, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, true, false, new Guardian.GuardianAttackSelector(this)));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Monster.createMonsterAttributes()
-			.add(Attributes.ATTACK_DAMAGE, 6.0)
-			.add(Attributes.MOVEMENT_SPEED, 0.5)
-			.add(Attributes.FOLLOW_RANGE, 16.0)
-			.add(Attributes.MAX_HEALTH, 30.0);
+	public static Builder createAttributes() {
+		return Monster.createMonsterAttributes().add(Attributes.ATTACK_DAMAGE, 6.0).add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.MAX_HEALTH, 30.0);
 	}
 
 	@Override
@@ -97,7 +94,7 @@ public class Guardian extends Monster {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_MOVING, false);
 		builder.define(DATA_ID_ATTACK_TARGET, 0);
@@ -297,32 +294,28 @@ public class Guardian extends Monster {
 	}
 
 	public static boolean checkGuardianSpawnRules(
-		EntityType<? extends Guardian> guardian, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random
+		EntityType<? extends Guardian> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
 	) {
-		return (random.nextInt(20) == 0 || !level.canSeeSkyFromBelowWater(pos))
-			&& level.getDifficulty() != Difficulty.PEACEFUL
-			&& (MobSpawnType.isSpawner(spawnType) || level.getFluidState(pos).is(FluidTags.WATER))
-			&& level.getFluidState(pos.below()).is(FluidTags.WATER);
+		return (randomSource.nextInt(20) == 0 || !levelAccessor.canSeeSkyFromBelowWater(blockPos))
+			&& levelAccessor.getDifficulty() != Difficulty.PEACEFUL
+			&& (EntitySpawnReason.isSpawner(entitySpawnReason) || levelAccessor.getFluidState(blockPos).is(FluidTags.WATER))
+			&& levelAccessor.getFluidState(blockPos.below()).is(FluidTags.WATER);
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.level().isClientSide) {
-			return false;
-		} else {
-			if (!this.isMoving()
-				&& !source.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS)
-				&& !source.is(DamageTypes.THORNS)
-				&& source.getDirectEntity() instanceof LivingEntity livingEntity) {
-				livingEntity.hurt(this.damageSources().thorns(this), 2.0F);
-			}
-
-			if (this.randomStrollGoal != null) {
-				this.randomStrollGoal.trigger();
-			}
-
-			return super.hurt(source, amount);
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (!this.isMoving()
+			&& !damageSource.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS)
+			&& !damageSource.is(DamageTypes.THORNS)
+			&& damageSource.getDirectEntity() instanceof LivingEntity livingEntity) {
+			livingEntity.hurtServer(serverLevel, this.damageSources().thorns(this), 2.0F);
 		}
+
+		if (this.randomStrollGoal != null) {
+			this.randomStrollGoal.trigger();
+		}
+
+		return super.hurtServer(serverLevel, damageSource, f);
 	}
 
 	@Override
@@ -415,8 +408,9 @@ public class Guardian extends Monster {
 							f += 2.0F;
 						}
 
-						livingEntity.hurt(this.guardian.damageSources().indirectMagic(this.guardian, this.guardian), f);
-						this.guardian.doHurtTarget(livingEntity);
+						ServerLevel serverLevel = getServerLevel(this.guardian);
+						livingEntity.hurtServer(serverLevel, this.guardian.damageSources().indirectMagic(this.guardian, this.guardian), f);
+						this.guardian.doHurtTarget(serverLevel, livingEntity);
 						this.guardian.setTarget(null);
 					}
 
@@ -426,15 +420,17 @@ public class Guardian extends Monster {
 		}
 	}
 
-	static class GuardianAttackSelector implements Predicate<LivingEntity> {
+	static class GuardianAttackSelector implements TargetingConditions.Selector {
 		private final Guardian guardian;
 
 		public GuardianAttackSelector(Guardian guardian) {
 			this.guardian = guardian;
 		}
 
-		public boolean test(@Nullable LivingEntity entity) {
-			return (entity instanceof Player || entity instanceof Squid || entity instanceof Axolotl) && entity.distanceToSqr(this.guardian) > 9.0;
+		@Override
+		public boolean test(@Nullable LivingEntity livingEntity, ServerLevel serverLevel) {
+			return (livingEntity instanceof Player || livingEntity instanceof Squid || livingEntity instanceof Axolotl)
+				&& livingEntity.distanceToSqr(this.guardian) > 9.0;
 		}
 	}
 

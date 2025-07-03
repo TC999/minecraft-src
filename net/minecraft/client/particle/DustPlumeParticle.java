@@ -4,7 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 
 @Environment(EnvType.CLIENT)
 public class DustPlumeParticle extends BaseAshSmokeParticle {
@@ -15,9 +15,9 @@ public class DustPlumeParticle extends BaseAshSmokeParticle {
 	) {
 		super(level, x, y, z, 0.7F, 0.6F, 0.7F, xSpeed, ySpeed + 0.15F, zSpeed, quadSizeMultiplier, sprites, 0.5F, 7, 0.5F, false);
 		float f = (float)Math.random() * 0.2F;
-		this.rCol = FastColor.ARGB32.red(12235202) / 255.0F - f;
-		this.gCol = FastColor.ARGB32.green(12235202) / 255.0F - f;
-		this.bCol = FastColor.ARGB32.blue(12235202) / 255.0F - f;
+		this.rCol = ARGB.red(12235202) / 255.0F - f;
+		this.gCol = ARGB.green(12235202) / 255.0F - f;
+		this.bCol = ARGB.blue(12235202) / 255.0F - f;
 	}
 
 	@Override

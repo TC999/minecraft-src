@@ -41,7 +41,7 @@ public class FunctionReference extends LootItemConditionalFunction {
 		} else {
 			super.validate(context);
 			context.resolver()
-				.get(Registries.ITEM_MODIFIER, this.name)
+				.get(this.name)
 				.ifPresentOrElse(
 					reference -> ((LootItemFunction)reference.value()).validate(context.enterElement(".{" + this.name.location() + "}", this.name)),
 					() -> context.reportProblem("Unknown function table called " + this.name.location())
@@ -51,7 +51,7 @@ public class FunctionReference extends LootItemConditionalFunction {
 
 	@Override
 	protected ItemStack run(ItemStack stack, LootContext context) {
-		LootItemFunction lootItemFunction = (LootItemFunction)context.getResolver().get(Registries.ITEM_MODIFIER, this.name).map(Holder::value).orElse(null);
+		LootItemFunction lootItemFunction = (LootItemFunction)context.getResolver().get(this.name).map(Holder::value).orElse(null);
 		if (lootItemFunction == null) {
 			LOGGER.warn("Unknown function: {}", this.name.location());
 			return stack;

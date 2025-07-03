@@ -26,6 +26,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureSet.StructureSelectionEntry;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import org.jetbrains.annotations.Nullable;
@@ -86,7 +87,7 @@ public class ChunkGeneratorStructureState {
 			StructureSet structureSet = (StructureSet)holder.value();
 			boolean bl = false;
 
-			for (StructureSet.StructureSelectionEntry structureSelectionEntry : structureSet.structures()) {
+			for (StructureSelectionEntry structureSelectionEntry : structureSet.structures()) {
 				Structure structure = structureSelectionEntry.structure().value();
 				if (structure.biomes().stream().anyMatch(set::contains)) {
 					((List)this.placementsForStructure.computeIfAbsent(structure, structurex -> new ArrayList())).add(structureSet.placement());
@@ -135,7 +136,7 @@ public class ChunkGeneratorStructureState {
 								return new ChunkPos(o, p);
 							}
 						},
-						Util.backgroundExecutor()
+						Util.backgroundExecutor().forName("structureRings")
 					)
 				);
 				d += (Math.PI * 2) / k;

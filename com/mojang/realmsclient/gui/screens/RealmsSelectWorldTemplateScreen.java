@@ -10,6 +10,8 @@ import com.mojang.realmsclient.dto.WorldTemplatePaginatedList;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.util.RealmsTextureManager;
 import com.mojang.realmsclient.util.TextRenderingUtils;
+import com.mojang.realmsclient.util.TextRenderingUtils.Line;
+import com.mojang.realmsclient.util.TextRenderingUtils.LineSegment;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -18,6 +20,7 @@ import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -28,10 +31,10 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.realms.RealmsObjectSelectionList;
 import net.minecraft.realms.RealmsScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.CommonLinks;
@@ -61,7 +64,7 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 	@Nullable
 	private Component[] warning;
 	@Nullable
-	List<TextRenderingUtils.Line> noTemplatesMessage;
+	List<Line> noTemplatesMessage;
 
 	public RealmsSelectWorldTemplateScreen(Component title, Consumer<WorldTemplate> callback, RealmsServer.WorldType worldType) {
 		this(title, callback, worldType, null);
@@ -151,50 +154,43 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 
 	private void fetchTemplatesAsync(WorldTemplatePaginatedList output) {
 		(new Thread("realms-template-fetcher") {
-				public void run() {
-					WorldTemplatePaginatedList worldTemplatePaginatedList = output;
-					RealmsClient realmsClient = RealmsClient.create();
+			public void run() {
+				WorldTemplatePaginatedList worldTemplatePaginatedList = output;
+				RealmsClient realmsClient = RealmsClient.create();
 
-					while (worldTemplatePaginatedList != null) {
-						Either<WorldTemplatePaginatedList, Exception> either = RealmsSelectWorldTemplateScreen.this.fetchTemplates(worldTemplatePaginatedList, realmsClient);
-						worldTemplatePaginatedList = (WorldTemplatePaginatedList)RealmsSelectWorldTemplateScreen.this.minecraft
-							.submit(
-								() -> {
-									if (either.right().isPresent()) {
-										RealmsSelectWorldTemplateScreen.LOGGER.error("Couldn't fetch templates", (Throwable)either.right().get());
-										if (RealmsSelectWorldTemplateScreen.this.worldTemplateList.isEmpty()) {
-											RealmsSelectWorldTemplateScreen.this.noTemplatesMessage = TextRenderingUtils.decompose(I18n.get("mco.template.select.failure"));
-										}
+				while (worldTemplatePaginatedList != null) {
+					Either<WorldTemplatePaginatedList, Exception> either = RealmsSelectWorldTemplateScreen.this.fetchTemplates(worldTemplatePaginatedList, realmsClient);
+					worldTemplatePaginatedList = (WorldTemplatePaginatedList)RealmsSelectWorldTemplateScreen.this.minecraft.submit(() -> {
+						if (either.right().isPresent()) {
+							RealmsSelectWorldTemplateScreen.LOGGER.error("Couldn't fetch templates", (Throwable)either.right().get());
+							if (RealmsSelectWorldTemplateScreen.this.worldTemplateList.isEmpty()) {
+								RealmsSelectWorldTemplateScreen.this.noTemplatesMessage = TextRenderingUtils.decompose(I18n.get("mco.template.select.failure"));
+							}
 
-										return null;
-									} else {
-										WorldTemplatePaginatedList worldTemplatePaginatedListx = (WorldTemplatePaginatedList)either.left().get();
+							return null;
+						} else {
+							WorldTemplatePaginatedList worldTemplatePaginatedListx = (WorldTemplatePaginatedList)either.left().get();
 
-										for (WorldTemplate worldTemplate : worldTemplatePaginatedListx.templates) {
-											RealmsSelectWorldTemplateScreen.this.worldTemplateList.addEntry(worldTemplate);
-										}
+							for (WorldTemplate worldTemplate : worldTemplatePaginatedListx.templates) {
+								RealmsSelectWorldTemplateScreen.this.worldTemplateList.addEntry(worldTemplate);
+							}
 
-										if (worldTemplatePaginatedListx.templates.isEmpty()) {
-											if (RealmsSelectWorldTemplateScreen.this.worldTemplateList.isEmpty()) {
-												String string = I18n.get("mco.template.select.none", "%link");
-												TextRenderingUtils.LineSegment lineSegment = TextRenderingUtils.LineSegment.link(
-													I18n.get("mco.template.select.none.linkTitle"), CommonLinks.REALMS_CONTENT_CREATION.toString()
-												);
-												RealmsSelectWorldTemplateScreen.this.noTemplatesMessage = TextRenderingUtils.decompose(string, lineSegment);
-											}
-
-											return null;
-										} else {
-											return worldTemplatePaginatedListx;
-										}
-									}
+							if (worldTemplatePaginatedListx.templates.isEmpty()) {
+								if (RealmsSelectWorldTemplateScreen.this.worldTemplateList.isEmpty()) {
+									String string = I18n.get("mco.template.select.none", "%link");
+									LineSegment lineSegment = LineSegment.link(I18n.get("mco.template.select.none.linkTitle"), CommonLinks.REALMS_CONTENT_CREATION.toString());
+									RealmsSelectWorldTemplateScreen.this.noTemplatesMessage = TextRenderingUtils.decompose(string, lineSegment);
 								}
-							)
-							.join();
-					}
+
+								return null;
+							} else {
+								return worldTemplatePaginatedListx;
+							}
+						}
+					}).join();
 				}
-			})
-			.start();
+			}
+		}).start();
 	}
 
 	Either<WorldTemplatePaginatedList, Exception> fetchTemplates(WorldTemplatePaginatedList templates, RealmsClient realmsClient) {
@@ -221,14 +217,14 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 		}
 	}
 
-	private void renderMultilineMessage(GuiGraphics guiGraphics, int x, int y, List<TextRenderingUtils.Line> lines) {
+	private void renderMultilineMessage(GuiGraphics guiGraphics, int x, int y, List<Line> lines) {
 		for (int i = 0; i < lines.size(); i++) {
-			TextRenderingUtils.Line line = (TextRenderingUtils.Line)lines.get(i);
+			Line line = (Line)lines.get(i);
 			int j = row(4 + i);
 			int k = line.segments.stream().mapToInt(lineSegmentx -> this.font.width(lineSegmentx.renderedText())).sum();
 			int l = this.width / 2 - k / 2;
 
-			for (TextRenderingUtils.LineSegment lineSegment : line.segments) {
+			for (LineSegment lineSegment : line.segments) {
 				int m = lineSegment.isLink() ? 3368635 : -1;
 				int n = guiGraphics.drawString(this.font, lineSegment.renderedText(), l, j, m);
 				if (lineSegment.isLink() && x > l && x < n && y > j - 3 && y < j + 8) {
@@ -301,8 +297,10 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-			guiGraphics.blit(RealmsTextureManager.worldTemplate(this.template.id, this.template.image), left + 1, top + 1 + 1, 0.0F, 0.0F, 38, 38, 38, 38);
-			guiGraphics.blitSprite(RealmsSelectWorldTemplateScreen.SLOT_FRAME_SPRITE, left, top + 1, 40, 40);
+			guiGraphics.blit(
+				RenderType::guiTextured, RealmsTextureManager.worldTemplate(this.template.id, this.template.image), left + 1, top + 1 + 1, 0.0F, 0.0F, 38, 38, 38, 38
+			);
+			guiGraphics.blitSprite(RenderType::guiTextured, RealmsSelectWorldTemplateScreen.SLOT_FRAME_SPRITE, left, top + 1, 40, 40);
 			int i = 5;
 			int j = RealmsSelectWorldTemplateScreen.this.font.width(this.template.version);
 			if (this.websiteButton != null) {
@@ -338,13 +336,14 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class WorldTemplateList extends RealmsObjectSelectionList<RealmsSelectWorldTemplateScreen.Entry> {
+	class WorldTemplateList extends ObjectSelectionList<RealmsSelectWorldTemplateScreen.Entry> {
 		public WorldTemplateList() {
 			this(Collections.emptyList());
 		}
 
 		public WorldTemplateList(final Iterable<WorldTemplate> templates) {
 			super(
+				Minecraft.getInstance(),
 				RealmsSelectWorldTemplateScreen.this.width,
 				RealmsSelectWorldTemplateScreen.this.height - 33 - RealmsSelectWorldTemplateScreen.this.getHeaderHeight(),
 				RealmsSelectWorldTemplateScreen.this.getHeaderHeight(),
@@ -371,11 +370,6 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 			super.setSelected(selected);
 			RealmsSelectWorldTemplateScreen.this.selectedTemplate = selected == null ? null : selected.template;
 			RealmsSelectWorldTemplateScreen.this.updateButtonStates();
-		}
-
-		@Override
-		public int getMaxPosition() {
-			return this.getItemCount() * 46;
 		}
 
 		@Override

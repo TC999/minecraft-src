@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BonemealableBlock.Type;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -32,8 +33,8 @@ public class NyliumBlock extends Block implements BonemealableBlock {
 	private static boolean canBeNylium(BlockState state, LevelReader reader, BlockPos pos) {
 		BlockPos blockPos = pos.above();
 		BlockState blockState = reader.getBlockState(blockPos);
-		int i = LightEngine.getLightBlockInto(reader, state, pos, blockState, blockPos, Direction.UP, blockState.getLightBlock(reader, blockPos));
-		return i < reader.getMaxLightLevel();
+		int i = LightEngine.getLightBlockInto(state, blockState, Direction.UP, blockState.getLightBlock());
+		return i < 15;
 	}
 
 	@Override
@@ -58,7 +59,7 @@ public class NyliumBlock extends Block implements BonemealableBlock {
 		BlockState blockState = level.getBlockState(pos);
 		BlockPos blockPos = pos.above();
 		ChunkGenerator chunkGenerator = level.getChunkSource().getGenerator();
-		Registry<ConfiguredFeature<?, ?>> registry = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
+		Registry<ConfiguredFeature<?, ?>> registry = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE);
 		if (blockState.is(Blocks.CRIMSON_NYLIUM)) {
 			this.place(registry, NetherFeatures.CRIMSON_FOREST_VEGETATION_BONEMEAL, level, chunkGenerator, random, blockPos);
 		} else if (blockState.is(Blocks.WARPED_NYLIUM)) {
@@ -78,11 +79,11 @@ public class NyliumBlock extends Block implements BonemealableBlock {
 		RandomSource random,
 		BlockPos pos
 	) {
-		featureRegistry.getHolder(featureKey).ifPresent(reference -> ((ConfiguredFeature)reference.value()).place(level, chunkGenerator, random, pos));
+		featureRegistry.get(featureKey).ifPresent(reference -> ((ConfiguredFeature)reference.value()).place(level, chunkGenerator, random, pos));
 	}
 
 	@Override
-	public BonemealableBlock.Type getType() {
-		return BonemealableBlock.Type.NEIGHBOR_SPREADER;
+	public Type getType() {
+		return Type.NEIGHBOR_SPREADER;
 	}
 }

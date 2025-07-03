@@ -16,6 +16,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -23,15 +24,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityAttachments;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -50,14 +50,12 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LlamaSpit;
-import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.WoolCarpetBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -78,6 +76,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 
 	public Llama(EntityType<? extends Llama> entityType, Level level) {
 		super(entityType, level);
+		this.getNavigation().setRequiredPathLength(40.0F);
 	}
 
 	public boolean isTraderLlama() {
@@ -128,12 +127,12 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		this.targetSelector.addGoal(2, new Llama.LlamaAttackWolfGoal(this));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return createBaseChestedHorseAttributes().add(Attributes.FOLLOW_RANGE, 40.0);
+	public static Builder createAttributes() {
+		return createBaseChestedHorseAttributes();
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_STRENGTH_ID, 0);
 		builder.define(DATA_VARIANT_ID, 0);
@@ -220,8 +219,10 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		RandomSource randomSource = level.getRandom();
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		RandomSource randomSource = serverLevelAccessor.getRandom();
 		this.setRandomStrength(randomSource);
 		Llama.Variant variant;
 		if (spawnGroupData instanceof Llama.LlamaGroupData) {
@@ -232,7 +233,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		}
 
 		this.setVariant(variant);
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -287,24 +288,8 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Override
-	public boolean isBodyArmorItem(ItemStack stack) {
-		return stack.is(ItemTags.WOOL_CARPETS);
-	}
-
-	@Override
 	public boolean isSaddleable() {
 		return false;
-	}
-
-	@Nullable
-	private static DyeColor getDyeColor(ItemStack stack) {
-		Block block = Block.byItem(stack.getItem());
-		return block instanceof WoolCarpetBlock ? ((WoolCarpetBlock)block).getColor() : null;
-	}
-
-	@Nullable
-	public DyeColor getSwag() {
-		return getDyeColor(this.getItemBySlot(EquipmentSlot.BODY));
 	}
 
 	@Override
@@ -337,7 +322,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 
 	@Nullable
 	protected Llama makeNewLlama() {
-		return EntityType.LLAMA.create(this.level());
+		return EntityType.LLAMA.create(this.level(), EntitySpawnReason.BREEDING);
 	}
 
 	private void spit(LivingEntity target) {
@@ -346,7 +331,10 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		double e = target.getY(0.3333333333333333) - llamaSpit.getY();
 		double f = target.getZ() - this.getZ();
 		double g = Math.sqrt(d * d + f * f) * 0.2F;
-		llamaSpit.shoot(d, e + g, f, 1.5F, 10.0F);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			Projectile.spawnProjectileUsingShoot(llamaSpit, serverLevel, ItemStack.EMPTY, d, e + g, f, 1.5F, 10.0F);
+		}
+
 		if (!this.isSilent()) {
 			this.level()
 				.playSound(
@@ -361,7 +349,6 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 				);
 		}
 
-		this.level().addFreshEntity(llamaSpit);
 		this.didSpit = true;
 	}
 
@@ -421,9 +408,9 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Override
-	protected void followMommy() {
+	protected void followMommy(ServerLevel serverLevel) {
 		if (!this.inCaravan() && this.isBaby()) {
-			super.followMommy();
+			super.followMommy(serverLevel);
 		}
 	}
 
@@ -454,7 +441,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 
 	static class LlamaAttackWolfGoal extends NearestAttackableTargetGoal<Wolf> {
 		public LlamaAttackWolfGoal(Llama llama) {
-			super(llama, Wolf.class, 16, false, true, livingEntity -> !((Wolf)livingEntity).isTame());
+			super(llama, Wolf.class, 16, false, true, (livingEntity, serverLevel) -> !((Wolf)livingEntity).isTame());
 		}
 
 		@Override
@@ -495,7 +482,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		GRAY(3, "gray");
 
 		public static final Codec<Llama.Variant> CODEC = StringRepresentable.fromEnum(Llama.Variant::values);
-		private static final IntFunction<Llama.Variant> BY_ID = ByIdMap.continuous(Llama.Variant::getId, values(), ByIdMap.OutOfBoundsStrategy.CLAMP);
+		private static final IntFunction<Llama.Variant> BY_ID = ByIdMap.continuous(Llama.Variant::getId, values(), OutOfBoundsStrategy.CLAMP);
 		final int id;
 		private final String name;
 

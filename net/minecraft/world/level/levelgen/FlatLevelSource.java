@@ -61,7 +61,7 @@ public class FlatLevelSource extends ChunkGenerator {
 
 	@Override
 	public int getSpawnHeight(LevelHeightAccessor level) {
-		return level.getMinBuildHeight() + Math.min(level.getHeight(), this.settings.getLayers().size());
+		return level.getMinY() + Math.min(level.getHeight(), this.settings.getLayers().size());
 	}
 
 	@Override
@@ -74,7 +74,7 @@ public class FlatLevelSource extends ChunkGenerator {
 		for (int i = 0; i < Math.min(chunk.getHeight(), list.size()); i++) {
 			BlockState blockState = (BlockState)list.get(i);
 			if (blockState != null) {
-				int j = chunk.getMinBuildHeight() + i;
+				int j = chunk.getMinY() + i;
 
 				for (int k = 0; k < 16; k++) {
 					for (int l = 0; l < 16; l++) {
@@ -93,20 +93,20 @@ public class FlatLevelSource extends ChunkGenerator {
 	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
 		List<BlockState> list = this.settings.getLayers();
 
-		for (int i = Math.min(list.size(), level.getMaxBuildHeight()) - 1; i >= 0; i--) {
+		for (int i = Math.min(list.size() - 1, level.getMaxY()); i >= 0; i--) {
 			BlockState blockState = (BlockState)list.get(i);
 			if (blockState != null && type.isOpaque().test(blockState)) {
-				return level.getMinBuildHeight() + i + 1;
+				return level.getMinY() + i + 1;
 			}
 		}
 
-		return level.getMinBuildHeight();
+		return level.getMinY();
 	}
 
 	@Override
 	public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor height, RandomState random) {
 		return new NoiseColumn(
-			height.getMinBuildHeight(),
+			height.getMinY(),
 			(BlockState[])this.settings
 				.getLayers()
 				.stream()
@@ -122,13 +122,7 @@ public class FlatLevelSource extends ChunkGenerator {
 
 	@Override
 	public void applyCarvers(
-		WorldGenRegion level,
-		long seed,
-		RandomState random,
-		BiomeManager biomeManager,
-		StructureManager structureManager,
-		ChunkAccess chunk,
-		GenerationStep.Carving step
+		WorldGenRegion worldGenRegion, long l, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess
 	) {
 	}
 

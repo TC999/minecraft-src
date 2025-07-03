@@ -69,7 +69,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 		BlockPos blockPos = (BlockPos)config.rootPlacer.map(rootPlacer -> rootPlacer.getTrunkOrigin(pos, random)).orElse(pos);
 		int m = Math.min(pos.getY(), blockPos.getY());
 		int n = Math.max(pos.getY(), blockPos.getY()) + i + 1;
-		if (m >= level.getMinBuildHeight() + 1 && n <= level.getMaxBuildHeight()) {
+		if (m >= level.getMinY() + 1 && n <= level.getMaxY() + 1) {
 			OptionalInt optionalInt = config.minimumSize.minClippedHeight();
 			int o = this.getMaxFreeTreeHeight(level, i, blockPos, config);
 			if (o >= i || !optionalInt.isEmpty() && o >= optionalInt.getAsInt()) {

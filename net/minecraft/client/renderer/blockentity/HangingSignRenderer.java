@@ -2,7 +2,6 @@ package net.minecraft.client.renderer.blockentity;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
@@ -18,6 +17,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.world.level.block.CeilingHangingSignBlock;
 import net.minecraft.world.level.block.SignBlock;
@@ -42,7 +42,7 @@ public class HangingSignRenderer extends SignRenderer {
 	private static final Vec3 TEXT_OFFSET = new Vec3(0.0, -0.32F, 0.073F);
 	private final Map<WoodType, HangingSignRenderer.HangingSignModel> hangingSignModels;
 
-	public HangingSignRenderer(BlockEntityRendererProvider.Context context) {
+	public HangingSignRenderer(Context context) {
 		super(context);
 		this.hangingSignModels = (Map<WoodType, HangingSignRenderer.HangingSignModel>)WoodType.values()
 			.collect(
@@ -77,12 +77,6 @@ public class HangingSignRenderer extends SignRenderer {
 		poseStack.translate(0.5, 0.9375, 0.5);
 		poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
 		poseStack.translate(0.0F, -0.3125F, 0.0F);
-	}
-
-	@Override
-	void renderSignModel(PoseStack poseStack, int packedLight, int packedOverlay, Model model, VertexConsumer vertexConsumer) {
-		HangingSignRenderer.HangingSignModel hangingSignModel = (HangingSignRenderer.HangingSignModel)model;
-		hangingSignModel.root.render(poseStack, vertexConsumer, packedLight, packedOverlay);
 	}
 
 	@Override
@@ -127,14 +121,12 @@ public class HangingSignRenderer extends SignRenderer {
 
 	@Environment(EnvType.CLIENT)
 	public static final class HangingSignModel extends Model {
-		public final ModelPart root;
 		public final ModelPart plank;
 		public final ModelPart vChains;
 		public final ModelPart normalChains;
 
 		public HangingSignModel(ModelPart root) {
-			super(RenderType::entityCutoutNoCull);
-			this.root = root;
+			super(root, RenderType::entityCutoutNoCull);
 			this.plank = root.getChild("plank");
 			this.normalChains = root.getChild("normalChains");
 			this.vChains = root.getChild("vChains");
@@ -150,11 +142,6 @@ public class HangingSignRenderer extends SignRenderer {
 				this.normalChains.visible = !bl2;
 				this.vChains.visible = bl2;
 			}
-		}
-
-		@Override
-		public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-			this.root.render(poseStack, buffer, packedLight, packedOverlay, color);
 		}
 	}
 }

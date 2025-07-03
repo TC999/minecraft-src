@@ -86,6 +86,10 @@ public interface StringRepresentable {
 		public E byName(@Nullable String name, E defaultValue) {
 			return (E)Objects.requireNonNullElse(this.byName(name), defaultValue);
 		}
+
+		public E byName(@Nullable String string, Supplier<? extends E> supplier) {
+			return (E)Objects.requireNonNullElseGet(this.byName(string), supplier);
+		}
 	}
 
 	public static class StringRepresentableCodec<S extends StringRepresentable> implements Codec<S> {

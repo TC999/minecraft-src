@@ -1,18 +1,18 @@
 package net.minecraft.client.gui.font.providers;
 
-import com.mojang.blaze3d.font.SpaceProvider;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.font.providers.BitmapProvider.Definition;
 import net.minecraft.util.StringRepresentable;
 
 @Environment(EnvType.CLIENT)
 public enum GlyphProviderType implements StringRepresentable {
-	BITMAP("bitmap", BitmapProvider.Definition.CODEC),
+	BITMAP("bitmap", Definition.CODEC),
 	TTF("ttf", TrueTypeGlyphProviderDefinition.CODEC),
-	SPACE("space", SpaceProvider.Definition.CODEC),
-	UNIHEX("unihex", UnihexProvider.Definition.CODEC),
+	SPACE("space", com.mojang.blaze3d.font.SpaceProvider.Definition.CODEC),
+	UNIHEX("unihex", net.minecraft.client.gui.font.providers.UnihexProvider.Definition.CODEC),
 	REFERENCE("reference", ProviderReferenceDefinition.CODEC);
 
 	public static final Codec<GlyphProviderType> CODEC = StringRepresentable.fromEnum(GlyphProviderType::values);

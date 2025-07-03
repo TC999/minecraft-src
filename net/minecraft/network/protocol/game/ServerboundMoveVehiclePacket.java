@@ -17,9 +17,9 @@ public class ServerboundMoveVehiclePacket implements Packet<ServerGamePacketList
 	private final float xRot;
 
 	public ServerboundMoveVehiclePacket(Entity vehicle) {
-		this.x = vehicle.getX();
-		this.y = vehicle.getY();
-		this.z = vehicle.getZ();
+		this.x = vehicle.lerpTargetX();
+		this.y = vehicle.lerpTargetY();
+		this.z = vehicle.lerpTargetZ();
 		this.yRot = vehicle.getYRot();
 		this.xRot = vehicle.getXRot();
 	}

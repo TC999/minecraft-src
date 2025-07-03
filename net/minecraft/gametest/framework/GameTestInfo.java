@@ -178,6 +178,10 @@ public class GameTestInfo {
 		return this.structureBlockPos;
 	}
 
+	public BlockPos getTestOrigin() {
+		return StructureUtils.getStructureOrigin(this.structureBlockEntity);
+	}
+
 	public AABB getStructureBounds() {
 		StructureBlockEntity structureBlockEntity = this.getStructureBlockEntity();
 		return StructureUtils.getStructureBounds(structureBlockEntity);
@@ -335,7 +339,7 @@ public class GameTestInfo {
 		return gameTestInfo;
 	}
 
-	private BlockPos getOrCalculateNorthwestCorner() {
+	public BlockPos getOrCalculateNorthwestCorner() {
 		if (this.northWestCorner == null) {
 			BoundingBox boundingBox = StructureUtils.getStructureBoundingBox(this.getStructureBlockEntity());
 			this.northWestCorner = new BlockPos(boundingBox.minX(), boundingBox.minY(), boundingBox.minZ());

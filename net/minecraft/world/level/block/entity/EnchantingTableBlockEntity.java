@@ -2,8 +2,8 @@ package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -129,7 +129,7 @@ public class EnchantingTableBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	@Override
-	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+	protected void collectImplicitComponents(Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.CUSTOM_NAME, this.name);
 	}

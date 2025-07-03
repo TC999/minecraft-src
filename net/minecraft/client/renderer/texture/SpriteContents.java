@@ -2,7 +2,6 @@ package net.minecraft.client.renderer.texture;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -17,15 +16,17 @@ import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
+import net.minecraft.client.renderer.texture.Stitcher.Entry;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class SpriteContents implements Stitcher.Entry, AutoCloseable {
+public class SpriteContents implements Entry, AutoCloseable {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final ResourceLocation name;
 	final int width;
@@ -172,7 +173,7 @@ public class SpriteContents implements Stitcher.Entry, AutoCloseable {
 			j = y + this.animatedTexture.getFrameY(frame) * this.height;
 		}
 
-		return (this.originalImage.getPixelRGBA(i, j) >> 24 & 0xFF) == 0;
+		return ARGB.alpha(this.originalImage.getPixel(i, j)) == 0;
 	}
 
 	public void uploadFirstFrame(int x, int y) {
@@ -249,7 +250,7 @@ public class SpriteContents implements Stitcher.Entry, AutoCloseable {
 			SpriteContents.AnimatedTexture animatedTexture = ticker.animationInfo;
 			List<SpriteContents.FrameInfo> list = animatedTexture.frames;
 			SpriteContents.FrameInfo frameInfo = (SpriteContents.FrameInfo)list.get(ticker.frame);
-			double d = 1.0 - (double)ticker.subFrame / frameInfo.time;
+			float f = (float)ticker.subFrame / frameInfo.time;
 			int i = frameInfo.index;
 			int j = ((SpriteContents.FrameInfo)list.get((ticker.frame + 1) % list.size())).index;
 			if (i != j) {
@@ -261,10 +262,7 @@ public class SpriteContents implements Stitcher.Entry, AutoCloseable {
 						for (int o = 0; o < l; o++) {
 							int p = this.getPixel(animatedTexture, i, k, o, n);
 							int q = this.getPixel(animatedTexture, j, k, o, n);
-							int r = this.mix(d, p >> 16 & 0xFF, q >> 16 & 0xFF);
-							int s = this.mix(d, p >> 8 & 0xFF, q >> 8 & 0xFF);
-							int t = this.mix(d, p & 0xFF, q & 0xFF);
-							this.activeFrame[k].setPixelRGBA(o, n, p & 0xFF000000 | r << 16 | s << 8 | t);
+							this.activeFrame[k].setPixel(o, n, ARGB.lerp(f, p, q));
 						}
 					}
 				}
@@ -275,14 +273,10 @@ public class SpriteContents implements Stitcher.Entry, AutoCloseable {
 
 		private int getPixel(SpriteContents.AnimatedTexture animatedTexture, int frameIndex, int mipLevel, int x, int y) {
 			return SpriteContents.this.byMipLevel[mipLevel]
-				.getPixelRGBA(
+				.getPixel(
 					x + (animatedTexture.getFrameX(frameIndex) * SpriteContents.this.width >> mipLevel),
 					y + (animatedTexture.getFrameY(frameIndex) * SpriteContents.this.height >> mipLevel)
 				);
-		}
-
-		private int mix(double delta, int color1, int color2) {
-			return (int)(delta * color1 + (1.0 - delta) * color2);
 		}
 
 		public void close() {
@@ -318,11 +312,7 @@ public class SpriteContents implements Stitcher.Entry, AutoCloseable {
 					this.animationInfo.uploadFrame(x, y, j);
 				}
 			} else if (this.interpolationData != null) {
-				if (!RenderSystem.isOnRenderThread()) {
-					RenderSystem.recordRenderCall(() -> this.interpolationData.uploadInterpolatedFrame(x, y, this));
-				} else {
-					this.interpolationData.uploadInterpolatedFrame(x, y, this);
-				}
+				this.interpolationData.uploadInterpolatedFrame(x, y, this);
 			}
 		}
 

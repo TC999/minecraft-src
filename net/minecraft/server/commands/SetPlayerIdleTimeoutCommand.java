@@ -20,7 +20,12 @@ public class SetPlayerIdleTimeoutCommand {
 
 	private static int setIdleTimeout(CommandSourceStack source, int idleTimeout) {
 		source.getServer().setPlayerIdleTimeout(idleTimeout);
-		source.sendSuccess(() -> Component.translatable("commands.setidletimeout.success", idleTimeout), true);
+		if (idleTimeout > 0) {
+			source.sendSuccess(() -> Component.translatable("commands.setidletimeout.success", idleTimeout), true);
+		} else {
+			source.sendSuccess(() -> Component.translatable("commands.setidletimeout.success.disabled"), true);
+		}
+
 		return idleTimeout;
 	}
 }

@@ -1,18 +1,21 @@
 package net.minecraft.world.inventory;
 
 import java.util.List;
-import java.util.OptionalInt;
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipePropertySet;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipe;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
 
 public class SmithingMenu extends ItemCombinerMenu {
 	public static final int TEMPLATE_SLOT = 0;
@@ -25,26 +28,36 @@ public class SmithingMenu extends ItemCombinerMenu {
 	private static final int RESULT_SLOT_X_PLACEMENT = 98;
 	public static final int SLOT_Y_PLACEMENT = 48;
 	private final Level level;
-	@Nullable
-	private RecipeHolder<SmithingRecipe> selectedRecipe;
-	private final List<RecipeHolder<SmithingRecipe>> recipes;
+	private final RecipePropertySet baseItemTest;
+	private final RecipePropertySet templateItemTest;
+	private final RecipePropertySet additionItemTest;
+	private final DataSlot hasRecipeError = DataSlot.standalone();
 
 	public SmithingMenu(int containerId, Inventory playerInventory) {
 		this(containerId, playerInventory, ContainerLevelAccess.NULL);
 	}
 
 	public SmithingMenu(int containerId, Inventory playerInventory, ContainerLevelAccess access) {
-		super(MenuType.SMITHING, containerId, playerInventory, access);
-		this.level = playerInventory.player.level();
-		this.recipes = this.level.getRecipeManager().getAllRecipesFor(RecipeType.SMITHING);
+		this(containerId, playerInventory, access, playerInventory.player.level());
 	}
 
-	@Override
-	protected ItemCombinerMenuSlotDefinition createInputSlotDefinitions() {
+	private SmithingMenu(int i, Inventory inventory, ContainerLevelAccess containerLevelAccess, Level level) {
+		super(MenuType.SMITHING, i, inventory, containerLevelAccess, createInputSlotDefinitions(level.recipeAccess()));
+		this.level = level;
+		this.baseItemTest = level.recipeAccess().propertySet(RecipePropertySet.SMITHING_BASE);
+		this.templateItemTest = level.recipeAccess().propertySet(RecipePropertySet.SMITHING_TEMPLATE);
+		this.additionItemTest = level.recipeAccess().propertySet(RecipePropertySet.SMITHING_ADDITION);
+		this.addDataSlot(this.hasRecipeError).set(0);
+	}
+
+	private static ItemCombinerMenuSlotDefinition createInputSlotDefinitions(RecipeAccess recipeAccess) {
+		RecipePropertySet recipePropertySet = recipeAccess.propertySet(RecipePropertySet.SMITHING_BASE);
+		RecipePropertySet recipePropertySet2 = recipeAccess.propertySet(RecipePropertySet.SMITHING_TEMPLATE);
+		RecipePropertySet recipePropertySet3 = recipeAccess.propertySet(RecipePropertySet.SMITHING_ADDITION);
 		return ItemCombinerMenuSlotDefinition.create()
-			.withSlot(0, 8, 48, itemStack -> this.recipes.stream().anyMatch(recipeHolder -> ((SmithingRecipe)recipeHolder.value()).isTemplateIngredient(itemStack)))
-			.withSlot(1, 26, 48, itemStack -> this.recipes.stream().anyMatch(recipeHolder -> ((SmithingRecipe)recipeHolder.value()).isBaseIngredient(itemStack)))
-			.withSlot(2, 44, 48, itemStack -> this.recipes.stream().anyMatch(recipeHolder -> ((SmithingRecipe)recipeHolder.value()).isAdditionIngredient(itemStack)))
+			.withSlot(0, 8, 48, recipePropertySet2::test)
+			.withSlot(1, 26, 48, recipePropertySet::test)
+			.withSlot(2, 44, 48, recipePropertySet3::test)
 			.withResultSlot(3, 98, 48)
 			.build();
 	}
@@ -52,11 +65,6 @@ public class SmithingMenu extends ItemCombinerMenu {
 	@Override
 	protected boolean isValidBlock(BlockState state) {
 		return state.is(Blocks.SMITHING_TABLE);
-	}
-
-	@Override
-	protected boolean mayPickup(Player player, boolean hasStack) {
-		return this.selectedRecipe != null && this.selectedRecipe.value().matches(this.createRecipeInput(), this.level);
 	}
 
 	@Override
@@ -86,35 +94,32 @@ public class SmithingMenu extends ItemCombinerMenu {
 	}
 
 	@Override
-	public void createResult() {
-		SmithingRecipeInput smithingRecipeInput = this.createRecipeInput();
-		List<RecipeHolder<SmithingRecipe>> list = this.level.getRecipeManager().getRecipesFor(RecipeType.SMITHING, smithingRecipeInput, this.level);
-		if (list.isEmpty()) {
-			this.resultSlots.setItem(0, ItemStack.EMPTY);
-		} else {
-			RecipeHolder<SmithingRecipe> recipeHolder = (RecipeHolder<SmithingRecipe>)list.get(0);
-			ItemStack itemStack = recipeHolder.value().assemble(smithingRecipeInput, this.level.registryAccess());
-			if (itemStack.isItemEnabled(this.level.enabledFeatures())) {
-				this.selectedRecipe = recipeHolder;
-				this.resultSlots.setRecipeUsed(recipeHolder);
-				this.resultSlots.setItem(0, itemStack);
-			}
+	public void slotsChanged(Container container) {
+		super.slotsChanged(container);
+		if (this.level instanceof ServerLevel) {
+			boolean bl = this.getSlot(0).hasItem() && this.getSlot(1).hasItem() && this.getSlot(2).hasItem() && !this.getSlot(this.getResultSlot()).hasItem();
+			this.hasRecipeError.set(bl ? 1 : 0);
 		}
 	}
 
 	@Override
-	public int getSlotToQuickMoveTo(ItemStack stack) {
-		return this.findSlotToQuickMoveTo(stack).orElse(0);
-	}
-
-	private static OptionalInt findSlotMatchingIngredient(SmithingRecipe recipe, ItemStack stack) {
-		if (recipe.isTemplateIngredient(stack)) {
-			return OptionalInt.of(0);
-		} else if (recipe.isBaseIngredient(stack)) {
-			return OptionalInt.of(1);
+	public void createResult() {
+		SmithingRecipeInput smithingRecipeInput = this.createRecipeInput();
+		Optional<RecipeHolder<SmithingRecipe>> optional;
+		if (this.level instanceof ServerLevel serverLevel) {
+			optional = serverLevel.recipeAccess().getRecipeFor(RecipeType.SMITHING, smithingRecipeInput, serverLevel);
 		} else {
-			return recipe.isAdditionIngredient(stack) ? OptionalInt.of(2) : OptionalInt.empty();
+			optional = Optional.empty();
 		}
+
+		optional.ifPresentOrElse(recipeHolder -> {
+			ItemStack itemStack = ((SmithingRecipe)recipeHolder.value()).assemble(smithingRecipeInput, this.level.registryAccess());
+			this.resultSlots.setRecipeUsed(recipeHolder);
+			this.resultSlots.setItem(0, itemStack);
+		}, () -> {
+			this.resultSlots.setRecipeUsed(null);
+			this.resultSlots.setItem(0, ItemStack.EMPTY);
+		});
 	}
 
 	@Override
@@ -124,14 +129,14 @@ public class SmithingMenu extends ItemCombinerMenu {
 
 	@Override
 	public boolean canMoveIntoInputSlots(ItemStack stack) {
-		return this.findSlotToQuickMoveTo(stack).isPresent();
+		if (this.templateItemTest.test(stack) && !this.getSlot(0).hasItem()) {
+			return true;
+		} else {
+			return this.baseItemTest.test(stack) && !this.getSlot(1).hasItem() ? true : this.additionItemTest.test(stack) && !this.getSlot(2).hasItem();
+		}
 	}
 
-	private OptionalInt findSlotToQuickMoveTo(ItemStack stack) {
-		return this.recipes
-			.stream()
-			.flatMapToInt(recipeHolder -> findSlotMatchingIngredient((SmithingRecipe)recipeHolder.value(), stack).stream())
-			.filter(i -> !this.getSlot(i).hasItem())
-			.findFirst();
+	public boolean hasRecipeError() {
+		return this.hasRecipeError.get() > 0;
 	}
 }

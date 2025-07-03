@@ -17,26 +17,25 @@ public class RepairItemRecipe extends CustomRecipe {
 	}
 
 	@Nullable
-	private Pair<ItemStack, ItemStack> getItemsToCombine(CraftingInput input) {
-		ItemStack itemStack = null;
-		ItemStack itemStack2 = null;
+	private static Pair<ItemStack, ItemStack> getItemsToCombine(CraftingInput craftingInput) {
+		if (craftingInput.ingredientCount() != 2) {
+			return null;
+		} else {
+			ItemStack itemStack = null;
 
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack3 = input.getItem(i);
-			if (!itemStack3.isEmpty()) {
-				if (itemStack == null) {
-					itemStack = itemStack3;
-				} else {
-					if (itemStack2 != null) {
-						return null;
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack2 = craftingInput.getItem(i);
+				if (!itemStack2.isEmpty()) {
+					if (itemStack != null) {
+						return canCombine(itemStack, itemStack2) ? Pair.of(itemStack, itemStack2) : null;
 					}
 
-					itemStack2 = itemStack3;
+					itemStack = itemStack2;
 				}
 			}
-		}
 
-		return itemStack != null && itemStack2 != null && canCombine(itemStack, itemStack2) ? Pair.of(itemStack, itemStack2) : null;
+			return null;
+		}
 	}
 
 	private static boolean canCombine(ItemStack stack1, ItemStack stack2) {
@@ -50,11 +49,11 @@ public class RepairItemRecipe extends CustomRecipe {
 	}
 
 	public boolean matches(CraftingInput input, Level level) {
-		return this.getItemsToCombine(input) != null;
+		return getItemsToCombine(input) != null;
 	}
 
 	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-		Pair<ItemStack, ItemStack> pair = this.getItemsToCombine(input);
+		Pair<ItemStack, ItemStack> pair = getItemsToCombine(input);
 		if (pair == null) {
 			return ItemStack.EMPTY;
 		} else {
@@ -83,12 +82,7 @@ public class RepairItemRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= 2;
-	}
-
-	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<RepairItemRecipe> getSerializer() {
 		return RecipeSerializer.REPAIR_ITEM;
 	}
 }

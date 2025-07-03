@@ -1,7 +1,6 @@
 package net.minecraft.client.gui.components.tabs;
 
 import com.google.common.collect.ImmutableList;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -20,9 +19,12 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.TabNavigation;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -88,7 +90,7 @@ public class TabNavigationBar extends AbstractContainerEventHandler implements R
 			}
 		}
 
-		return event instanceof FocusNavigationEvent.TabNavigation ? null : super.nextFocusPath(event);
+		return event instanceof TabNavigation ? null : super.nextFocusPath(event);
 	}
 
 	@Override
@@ -97,12 +99,8 @@ public class TabNavigationBar extends AbstractContainerEventHandler implements R
 	}
 
 	@Override
-	public NarratableEntry.NarrationPriority narrationPriority() {
-		return (NarratableEntry.NarrationPriority)this.tabButtons
-			.stream()
-			.map(AbstractWidget::narrationPriority)
-			.max(Comparator.naturalOrder())
-			.orElse(NarratableEntry.NarrationPriority.NONE);
+	public NarrationPriority narrationPriority() {
+		return (NarrationPriority)this.tabButtons.stream().map(AbstractWidget::narrationPriority).max(Comparator.naturalOrder()).orElse(NarrationPriority.NONE);
 	}
 
 	@Override
@@ -134,13 +132,20 @@ public class TabNavigationBar extends AbstractContainerEventHandler implements R
 
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		RenderSystem.enableBlend();
 		guiGraphics.blit(
-			Screen.HEADER_SEPARATOR, 0, this.layout.getY() + this.layout.getHeight() - 2, 0.0F, 0.0F, ((TabButton)this.tabButtons.get(0)).getX(), 2, 32, 2
+			RenderType::guiTextured,
+			Screen.HEADER_SEPARATOR,
+			0,
+			this.layout.getY() + this.layout.getHeight() - 2,
+			0.0F,
+			0.0F,
+			((TabButton)this.tabButtons.get(0)).getX(),
+			2,
+			32,
+			2
 		);
 		int i = ((TabButton)this.tabButtons.get(this.tabButtons.size() - 1)).getRight();
-		guiGraphics.blit(Screen.HEADER_SEPARATOR, i, this.layout.getY() + this.layout.getHeight() - 2, 0.0F, 0.0F, this.width, 2, 32, 2);
-		RenderSystem.disableBlend();
+		guiGraphics.blit(RenderType::guiTextured, Screen.HEADER_SEPARATOR, i, this.layout.getY() + this.layout.getHeight() - 2, 0.0F, 0.0F, this.width, 2, 32, 2);
 
 		for (TabButton tabButton : this.tabButtons) {
 			tabButton.render(guiGraphics, mouseX, mouseY, partialTick);

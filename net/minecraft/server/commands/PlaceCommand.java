@@ -288,12 +288,7 @@ public class PlaceCommand {
 						chunkGenerator,
 						serverLevel.getRandom(),
 						new BoundingBox(
-							chunkPosx.getMinBlockX(),
-							serverLevel.getMinBuildHeight(),
-							chunkPosx.getMinBlockZ(),
-							chunkPosx.getMaxBlockX(),
-							serverLevel.getMaxBuildHeight(),
-							chunkPosx.getMaxBlockZ()
+							chunkPosx.getMinBlockX(), serverLevel.getMinY(), chunkPosx.getMinBlockZ(), chunkPosx.getMaxBlockX(), serverLevel.getMaxY() + 1, chunkPosx.getMaxBlockZ()
 						),
 						chunkPosx
 					)

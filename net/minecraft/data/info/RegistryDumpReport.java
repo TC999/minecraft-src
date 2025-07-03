@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 
 public class RegistryDumpReport implements DataProvider {
@@ -22,8 +23,10 @@ public class RegistryDumpReport implements DataProvider {
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
 		JsonObject jsonObject = new JsonObject();
-		BuiltInRegistries.REGISTRY.holders().forEach(reference -> jsonObject.add(reference.key().location().toString(), dumpRegistry((Registry)reference.value())));
-		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("registries.json");
+		BuiltInRegistries.REGISTRY
+			.listElements()
+			.forEach(reference -> jsonObject.add(reference.key().location().toString(), dumpRegistry((Registry)reference.value())));
+		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("registries.json");
 		return DataProvider.saveStable(output, jsonObject, path);
 	}
 
@@ -37,7 +40,7 @@ public class RegistryDumpReport implements DataProvider {
 		int i = BuiltInRegistries.REGISTRY.getId(registry);
 		jsonObject.addProperty("protocol_id", i);
 		JsonObject jsonObject2 = new JsonObject();
-		registry.holders().forEach(reference -> {
+		registry.listElements().forEach(reference -> {
 			T object = (T)reference.value();
 			int ix = registry.getId(object);
 			JsonObject jsonObject2x = new JsonObject();

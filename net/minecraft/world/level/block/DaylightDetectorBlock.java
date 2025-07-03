@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -76,18 +77,17 @@ public class DaylightDetectorBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (player.mayBuild()) {
-			if (level.isClientSide) {
-				return InteractionResult.SUCCESS;
-			} else {
+		if (!player.mayBuild()) {
+			return super.useWithoutItem(state, level, pos, player, hitResult);
+		} else {
+			if (!level.isClientSide) {
 				BlockState blockState = state.cycle(INVERTED);
 				level.setBlock(pos, blockState, 2);
-				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
+				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(player, blockState));
 				updateSignalStrength(blockState, level, pos);
-				return InteractionResult.CONSUME;
 			}
-		} else {
-			return super.useWithoutItem(state, level, pos, player, hitResult);
+
+			return InteractionResult.SUCCESS;
 		}
 	}
 

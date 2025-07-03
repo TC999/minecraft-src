@@ -7,9 +7,9 @@ import java.time.Instant;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
@@ -87,7 +87,7 @@ public class LightSectionDebugRenderer implements DebugRenderer.SimpleDebugRende
 		float f = (float)(SectionPos.sectionToBlockCoord(blockX) - camX);
 		float g = (float)(SectionPos.sectionToBlockCoord(blockY) - camY);
 		float h = (float)(SectionPos.sectionToBlockCoord(blockZ) - camZ);
-		LevelRenderer.renderFace(poseStack, buffer, face, f, g, h, f + 16.0F, g + 16.0F, h + 16.0F, color.x(), color.y(), color.z(), color.w());
+		ShapeRenderer.renderFace(poseStack, buffer, face, f, g, h, f + 16.0F, g + 16.0F, h + 16.0F, color.x(), color.y(), color.z(), color.w());
 	}
 
 	private static void renderEdge(

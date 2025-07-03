@@ -5,7 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.debugchart.SampleStorage;
 
@@ -24,6 +24,10 @@ public abstract class AbstractDebugChart {
 
 	public int getWidth(int maxWidth) {
 		return Math.min(this.sampleStorage.capacity() + 2, maxWidth);
+	}
+
+	public int getFullHeight() {
+		return 60 + 9;
 	}
 
 	public void drawChart(GuiGraphics guiGraphics, int x, int width) {
@@ -97,7 +101,7 @@ public abstract class AbstractDebugChart {
 	protected int getSampleColor(double value, double minPosition, int minColor, double midPosition, int midColor, double maxPosition, int guiGraphics) {
 		value = Mth.clamp(value, minPosition, maxPosition);
 		return value < midPosition
-			? FastColor.ARGB32.lerp((float)((value - minPosition) / (midPosition - minPosition)), minColor, midColor)
-			: FastColor.ARGB32.lerp((float)((value - midPosition) / (maxPosition - midPosition)), midColor, guiGraphics);
+			? ARGB.lerp((float)((value - minPosition) / (midPosition - minPosition)), minColor, midColor)
+			: ARGB.lerp((float)((value - midPosition) / (maxPosition - midPosition)), midColor, guiGraphics);
 	}
 }

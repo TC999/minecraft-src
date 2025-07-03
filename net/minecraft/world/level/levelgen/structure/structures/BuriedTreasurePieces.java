@@ -38,7 +38,7 @@ public class BuriedTreasurePieces {
 			int i = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, this.boundingBox.minX(), this.boundingBox.minZ());
 			BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos(this.boundingBox.minX(), i, this.boundingBox.minZ());
 
-			while (mutableBlockPos.getY() > level.getMinBuildHeight()) {
+			while (mutableBlockPos.getY() > level.getMinY()) {
 				BlockState blockState = level.getBlockState(mutableBlockPos);
 				BlockState blockState2 = level.getBlockState(mutableBlockPos.below());
 				if (blockState2 == Blocks.SANDSTONE.defaultBlockState()

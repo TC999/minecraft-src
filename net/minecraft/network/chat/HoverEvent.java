@@ -3,7 +3,6 @@ package net.minecraft.network.chat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
@@ -23,6 +22,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.HoverEvent.Action.1;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
@@ -96,25 +96,7 @@ public class HoverEvent {
 			this.allowFromServer = allowFromServer;
 			this.codec = codec.<HoverEvent.TypedHoverEvent<T>>xmap(object -> new HoverEvent.TypedHoverEvent<>(this, (T)object), typedHoverEvent -> typedHoverEvent.value)
 				.fieldOf("contents");
-			this.legacyCodec = (new Codec<HoverEvent.TypedHoverEvent<T>>() {
-				@Override
-				public <D> DataResult<Pair<HoverEvent.TypedHoverEvent<T>, D>> decode(DynamicOps<D> dynamicOps, D object) {
-					return ComponentSerialization.CODEC.decode(dynamicOps, object).flatMap(pair -> {
-						DataResult<T> dataResult;
-						if (dynamicOps instanceof RegistryOps<D> registryOps) {
-							dataResult = legacyConverter.parse((Component)pair.getFirst(), registryOps);
-						} else {
-							dataResult = legacyConverter.parse((Component)pair.getFirst(), null);
-						}
-
-						return dataResult.map(objectx -> Pair.of(new HoverEvent.TypedHoverEvent<>(Action.this, objectx), pair.getSecond()));
-					});
-				}
-
-				public <D> DataResult<D> encode(HoverEvent.TypedHoverEvent<T> typedHoverEvent, DynamicOps<D> dynamicOps, D object) {
-					return DataResult.error(() -> "Can't encode in legacy format");
-				}
-			}).fieldOf("value");
+			this.legacyCodec = new 1(this, legacyConverter).fieldOf("value");
 		}
 
 		/**
@@ -176,7 +158,7 @@ public class HoverEvent {
 				CompoundTag compoundTag = TagParser.parseTag(name.getString());
 				DynamicOps<JsonElement> dynamicOps = (DynamicOps<JsonElement>)(ops != null ? ops.withParent(JsonOps.INSTANCE) : JsonOps.INSTANCE);
 				DataResult<Component> dataResult = ComponentSerialization.CODEC.parse(dynamicOps, JsonParser.parseString(compoundTag.getString("name")));
-				EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(compoundTag.getString("type")));
+				EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(ResourceLocation.parse(compoundTag.getString("type")));
 				UUID uUID = UUID.fromString(compoundTag.getString("id"));
 				return dataResult.map(component -> new HoverEvent.EntityTooltipInfo(entityType, uUID, component));
 			} catch (Exception var7) {

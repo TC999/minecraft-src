@@ -4,8 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.SlimeModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -13,43 +11,30 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.entity.SlimeRenderer;
+import net.minecraft.client.renderer.entity.state.SlimeRenderState;
 
 @Environment(EnvType.CLIENT)
-public class SlimeOuterLayer<T extends LivingEntity> extends RenderLayer<T, SlimeModel<T>> {
-	private final EntityModel<T> model;
+public class SlimeOuterLayer extends RenderLayer<SlimeRenderState, SlimeModel> {
+	private final SlimeModel model;
 
-	public SlimeOuterLayer(RenderLayerParent<T, SlimeModel<T>> renderer, EntityModelSet modelSet) {
+	public SlimeOuterLayer(RenderLayerParent<SlimeRenderState, SlimeModel> renderer, EntityModelSet modelSet) {
 		super(renderer);
-		this.model = new SlimeModel<>(modelSet.bakeLayer(ModelLayers.SLIME_OUTER));
+		this.model = new SlimeModel(modelSet.bakeLayer(ModelLayers.SLIME_OUTER));
 	}
 
-	public void render(
-		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight,
-		T livingEntity,
-		float limbSwing,
-		float limbSwingAmount,
-		float partialTicks,
-		float ageInTicks,
-		float netHeadYaw,
-		float headPitch
-	) {
-		Minecraft minecraft = Minecraft.getInstance();
-		boolean bl = minecraft.shouldEntityAppearGlowing(livingEntity) && livingEntity.isInvisible();
-		if (!livingEntity.isInvisible() || bl) {
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, SlimeRenderState slimeRenderState, float f, float g) {
+		boolean bl = slimeRenderState.appearsGlowing && slimeRenderState.isInvisible;
+		if (!slimeRenderState.isInvisible || bl) {
 			VertexConsumer vertexConsumer;
 			if (bl) {
-				vertexConsumer = buffer.getBuffer(RenderType.outline(this.getTextureLocation(livingEntity)));
+				vertexConsumer = multiBufferSource.getBuffer(RenderType.outline(SlimeRenderer.SLIME_LOCATION));
 			} else {
-				vertexConsumer = buffer.getBuffer(RenderType.entityTranslucent(this.getTextureLocation(livingEntity)));
+				vertexConsumer = multiBufferSource.getBuffer(RenderType.entityTranslucent(SlimeRenderer.SLIME_LOCATION));
 			}
 
-			this.getParentModel().copyPropertiesTo(this.model);
-			this.model.prepareMobModel(livingEntity, limbSwing, limbSwingAmount, partialTicks);
-			this.model.setupAnim(livingEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, LivingEntityRenderer.getOverlayCoords(livingEntity, 0.0F));
+			this.model.setupAnim(slimeRenderState);
+			this.model.renderToBuffer(poseStack, vertexConsumer, i, LivingEntityRenderer.getOverlayCoords(slimeRenderState, 0.0F));
 		}
 	}
 }

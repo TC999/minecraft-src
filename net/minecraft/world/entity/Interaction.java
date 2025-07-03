@@ -12,9 +12,12 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
@@ -43,7 +46,7 @@ public class Interaction extends Entity implements Attackable, Targeting {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_WIDTH_ID, 1.0F);
 		builder.define(DATA_HEIGHT_ID, 1.0F);
 		builder.define(DATA_RESPONSE_ID, false);
@@ -100,7 +103,7 @@ public class Interaction extends Entity implements Attackable, Targeting {
 	public void onSyncedDataUpdated(EntityDataAccessor<?> dataAccessor) {
 		super.onSyncedDataUpdated(dataAccessor);
 		if (DATA_HEIGHT_ID.equals(dataAccessor) || DATA_WIDTH_ID.equals(dataAccessor)) {
-			this.setBoundingBox(this.makeBoundingBox());
+			this.refreshDimensions();
 		}
 	}
 
@@ -136,6 +139,11 @@ public class Interaction extends Entity implements Attackable, Targeting {
 		} else {
 			return false;
 		}
+	}
+
+	@Override
+	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		return false;
 	}
 
 	@Override

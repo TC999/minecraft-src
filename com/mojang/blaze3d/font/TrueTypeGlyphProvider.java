@@ -1,15 +1,15 @@
 package com.mojang.blaze3d.font;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.font.TrueTypeGlyphProvider.Glyph.1;
 import it.unimi.dsi.fastutil.ints.IntArraySet;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.util.Objects;
+import java.util.Locale;
 import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.gui.font.providers.FreeTypeUtil;
 import org.jetbrains.annotations.Nullable;
@@ -28,13 +28,16 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 	@Nullable
 	private FT_Face face;
 	final float oversample;
-	private final IntSet skip = new IntArraySet();
+	private final CodepointMap<TrueTypeGlyphProvider.GlyphEntry> glyphs = new CodepointMap<>(
+		TrueTypeGlyphProvider.GlyphEntry[]::new, TrueTypeGlyphProvider.GlyphEntry[][]::new
+	);
 
 	public TrueTypeGlyphProvider(ByteBuffer fontMemory, FT_Face face, float size, float oversample, float shiftX, float shiftY, String skip) {
 		this.fontMemory = fontMemory;
 		this.face = face;
 		this.oversample = oversample;
-		skip.codePoints().forEach(this.skip::add);
+		IntSet intSet = new IntArraySet();
+		skip.codePoints().forEach(intSet::add);
 		int i = Math.round(size * oversample);
 		FreeType.FT_Set_Pixel_Sizes(face, i, i);
 		float f = shiftX * oversample;
@@ -43,30 +46,64 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 		try (MemoryStack memoryStack = MemoryStack.stackPush()) {
 			FT_Vector fT_Vector = FreeTypeUtil.setVector(FT_Vector.malloc(memoryStack), f, g);
 			FreeType.FT_Set_Transform(face, null, fT_Vector);
+			IntBuffer intBuffer = memoryStack.mallocInt(1);
+			int j = (int)FreeType.FT_Get_First_Char(face, intBuffer);
+
+			while (true) {
+				int k = intBuffer.get(0);
+				if (k == 0) {
+					return;
+				}
+
+				if (!intSet.contains(j)) {
+					this.glyphs.put(j, new TrueTypeGlyphProvider.GlyphEntry(k));
+				}
+
+				j = (int)FreeType.FT_Get_Next_Char(face, j, intBuffer);
+			}
 		}
 	}
 
 	@Nullable
 	@Override
 	public GlyphInfo getGlyph(int character) {
-		FT_Face fT_Face = this.validateFontOpen();
-		if (this.skip.contains(character)) {
-			return null;
-		} else {
-			int i = FreeType.FT_Get_Char_Index(fT_Face, character);
-			if (i == 0) {
-				return null;
-			} else {
-				FreeTypeUtil.assertError(FreeType.FT_Load_Glyph(fT_Face, i, 4194312), "Loading glyph");
-				FT_GlyphSlot fT_GlyphSlot = (FT_GlyphSlot)Objects.requireNonNull(fT_Face.glyph(), "Glyph not initialized");
-				float f = FreeTypeUtil.x(fT_GlyphSlot.advance());
-				FT_Bitmap fT_Bitmap = fT_GlyphSlot.bitmap();
-				int j = fT_GlyphSlot.bitmap_left();
-				int k = fT_GlyphSlot.bitmap_top();
-				int l = fT_Bitmap.width();
-				int m = fT_Bitmap.rows();
-				return (GlyphInfo)(l > 0 && m > 0 ? new TrueTypeGlyphProvider.Glyph(j, k, l, m, f, i) : () -> f / this.oversample);
+		TrueTypeGlyphProvider.GlyphEntry glyphEntry = this.glyphs.get(character);
+		return glyphEntry != null ? this.getOrLoadGlyphInfo(character, glyphEntry) : null;
+	}
+
+	private GlyphInfo getOrLoadGlyphInfo(int i, TrueTypeGlyphProvider.GlyphEntry glyphEntry) {
+		GlyphInfo glyphInfo = glyphEntry.glyph;
+		if (glyphInfo == null) {
+			FT_Face fT_Face = this.validateFontOpen();
+			synchronized (fT_Face) {
+				glyphInfo = glyphEntry.glyph;
+				if (glyphInfo == null) {
+					glyphInfo = this.loadGlyph(i, fT_Face, glyphEntry.index);
+					glyphEntry.glyph = glyphInfo;
+				}
 			}
+		}
+
+		return glyphInfo;
+	}
+
+	private GlyphInfo loadGlyph(int i, FT_Face fT_Face, int j) {
+		int k = FreeType.FT_Load_Glyph(fT_Face, j, 4194312);
+		if (k != 0) {
+			FreeTypeUtil.assertError(k, String.format(Locale.ROOT, "Loading glyph U+%06X", i));
+		}
+
+		FT_GlyphSlot fT_GlyphSlot = fT_Face.glyph();
+		if (fT_GlyphSlot == null) {
+			throw new NullPointerException(String.format(Locale.ROOT, "Glyph U+%06X not initialized", i));
+		} else {
+			float f = FreeTypeUtil.x(fT_GlyphSlot.advance());
+			FT_Bitmap fT_Bitmap = fT_GlyphSlot.bitmap();
+			int l = fT_GlyphSlot.bitmap_left();
+			int m = fT_GlyphSlot.bitmap_top();
+			int n = fT_Bitmap.width();
+			int o = fT_Bitmap.rows();
+			return (GlyphInfo)(n > 0 && o > 0 ? new TrueTypeGlyphProvider.Glyph(l, m, n, o, f, j) : () -> f / this.oversample);
 		}
 	}
 
@@ -94,19 +131,7 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 
 	@Override
 	public IntSet getSupportedGlyphs() {
-		FT_Face fT_Face = this.validateFontOpen();
-		IntSet intSet = new IntOpenHashSet();
-
-		try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-			IntBuffer intBuffer = memoryStack.mallocInt(1);
-
-			for (long l = FreeType.FT_Get_First_Char(fT_Face, intBuffer); intBuffer.get(0) != 0; l = FreeType.FT_Get_Next_Char(fT_Face, l, intBuffer)) {
-				intSet.add((int)l);
-			}
-		}
-
-		intSet.removeAll(this.skip);
-		return intSet;
+		return this.glyphs.keySet();
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -134,48 +159,18 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 
 		@Override
 		public BakedGlyph bake(Function<SheetGlyphInfo, BakedGlyph> function) {
-			return (BakedGlyph)function.apply(new SheetGlyphInfo() {
-				@Override
-				public int getPixelWidth() {
-					return Glyph.this.width;
-				}
+			return (BakedGlyph)function.apply(new 1(this));
+		}
+	}
 
-				@Override
-				public int getPixelHeight() {
-					return Glyph.this.height;
-				}
+	@Environment(EnvType.CLIENT)
+	static class GlyphEntry {
+		final int index;
+		@Nullable
+		volatile GlyphInfo glyph;
 
-				@Override
-				public float getOversample() {
-					return TrueTypeGlyphProvider.this.oversample;
-				}
-
-				@Override
-				public float getBearingLeft() {
-					return Glyph.this.bearingX;
-				}
-
-				@Override
-				public float getBearingTop() {
-					return Glyph.this.bearingY;
-				}
-
-				@Override
-				public void upload(int xOffset, int yOffset) {
-					FT_Face fT_Face = TrueTypeGlyphProvider.this.validateFontOpen();
-					NativeImage nativeImage = new NativeImage(NativeImage.Format.LUMINANCE, Glyph.this.width, Glyph.this.height, false);
-					if (nativeImage.copyFromFont(fT_Face, Glyph.this.index)) {
-						nativeImage.upload(0, xOffset, yOffset, 0, 0, Glyph.this.width, Glyph.this.height, false, true);
-					} else {
-						nativeImage.close();
-					}
-				}
-
-				@Override
-				public boolean isColored() {
-					return false;
-				}
-			});
+		GlyphEntry(int i) {
+			this.index = i;
 		}
 	}
 }

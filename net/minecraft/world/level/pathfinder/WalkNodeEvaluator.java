@@ -71,7 +71,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 			} else {
 				mutableBlockPos.set(this.mob.getX(), this.mob.getY() + 1.0, this.mob.getZ());
 
-				while (mutableBlockPos.getY() > this.currentContext.level().getMinBuildHeight()) {
+				while (mutableBlockPos.getY() > this.currentContext.level().getMinY()) {
 					i = mutableBlockPos.getY();
 					mutableBlockPos.setY(mutableBlockPos.getY() - 1);
 					BlockState blockState2 = this.currentContext.getBlockState(mutableBlockPos);
@@ -312,7 +312,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 	private Node tryFindFirstNonWaterBelow(int x, int y, int z, @Nullable Node node) {
 		y--;
 
-		while (y > this.mob.level().getMinBuildHeight()) {
+		while (y > this.mob.level().getMinY()) {
 			PathType pathType = this.getCachedPathType(x, y, z);
 			if (pathType != PathType.WATER) {
 				return node;
@@ -326,7 +326,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 	}
 
 	private Node tryFindFirstGroundNodeBelow(int x, int y, int z) {
-		for (int i = y - 1; i >= this.mob.level().getMinBuildHeight(); i--) {
+		for (int i = y - 1; i >= this.mob.level().getMinY(); i--) {
 			if (y - i > this.mob.getMaxFallDistance()) {
 				return this.getBlockedNode(x, i, z);
 			}
@@ -432,7 +432,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 		int j = pos.getY();
 		int k = pos.getZ();
 		PathType pathType = context.getPathTypeFromState(i, j, k);
-		if (pathType == PathType.OPEN && j >= context.level().getMinBuildHeight() + 1) {
+		if (pathType == PathType.OPEN && j >= context.level().getMinY() + 1) {
 			return switch (context.getPathTypeFromState(i, j - 1, k)) {
 				case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
 				case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;

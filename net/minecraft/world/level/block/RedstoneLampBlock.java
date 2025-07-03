@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import org.jetbrains.annotations.Nullable;
 
 public class RedstoneLampBlock extends Block {
@@ -33,14 +34,14 @@ public class RedstoneLampBlock extends Block {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 		if (!level.isClientSide) {
-			boolean bl = (Boolean)state.getValue(LIT);
-			if (bl != level.hasNeighborSignal(pos)) {
-				if (bl) {
-					level.scheduleTick(pos, this, 4);
+			boolean bl2 = (Boolean)blockState.getValue(LIT);
+			if (bl2 != level.hasNeighborSignal(blockPos)) {
+				if (bl2) {
+					level.scheduleTick(blockPos, this, 4);
 				} else {
-					level.setBlock(pos, state.cycle(LIT), 2);
+					level.setBlock(blockPos, blockState.cycle(LIT), 2);
 				}
 			}
 		}

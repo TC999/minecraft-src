@@ -17,6 +17,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
+import net.minecraft.client.renderer.texture.SpriteLoader.Preparations;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite.Ticker;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -31,7 +33,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 	@Deprecated
 	public static final ResourceLocation LOCATION_PARTICLES = ResourceLocation.withDefaultNamespace("textures/atlas/particles.png");
 	private List<SpriteContents> sprites = List.of();
-	private List<TextureAtlasSprite.Ticker> animatedTextures = List.of();
+	private List<Ticker> animatedTextures = List.of();
 	private Map<ResourceLocation, TextureAtlasSprite> texturesByName = Map.of();
 	@Nullable
 	private TextureAtlasSprite missingSprite;
@@ -50,7 +52,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 	public void load(ResourceManager resourceManager) {
 	}
 
-	public void upload(SpriteLoader.Preparations preparations) {
+	public void upload(Preparations preparations) {
 		LOGGER.info("Created: {}x{}x{} {}-atlas", preparations.width(), preparations.height(), preparations.mipLevel(), this.location);
 		TextureUtil.prepareImage(this.getId(), preparations.mipLevel(), preparations.width(), preparations.height());
 		this.width = preparations.width();
@@ -63,7 +65,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 			throw new IllegalStateException("Atlas '" + this.location + "' (" + this.texturesByName.size() + " sprites) has no missing texture sprite");
 		} else {
 			List<SpriteContents> list = new ArrayList();
-			List<TextureAtlasSprite.Ticker> list2 = new ArrayList();
+			List<Ticker> list2 = new ArrayList();
 
 			for (TextureAtlasSprite textureAtlasSprite : preparations.regions().values()) {
 				list.add(textureAtlasSprite.contents());
@@ -78,7 +80,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 					throw new ReportedException(crashReport);
 				}
 
-				TextureAtlasSprite.Ticker ticker = textureAtlasSprite.createTicker();
+				Ticker ticker = textureAtlasSprite.createTicker();
 				if (ticker != null) {
 					list2.add(ticker);
 				}
@@ -140,18 +142,14 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 	public void cycleAnimationFrames() {
 		this.bind();
 
-		for (TextureAtlasSprite.Ticker ticker : this.animatedTextures) {
+		for (Ticker ticker : this.animatedTextures) {
 			ticker.tickAndUpload();
 		}
 	}
 
 	@Override
 	public void tick() {
-		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(this::cycleAnimationFrames);
-		} else {
-			this.cycleAnimationFrames();
-		}
+		this.cycleAnimationFrames();
 	}
 
 	public TextureAtlasSprite getSprite(ResourceLocation name) {
@@ -165,7 +163,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 
 	public void clearTextureData() {
 		this.sprites.forEach(SpriteContents::close);
-		this.animatedTextures.forEach(TextureAtlasSprite.Ticker::close);
+		this.animatedTextures.forEach(Ticker::close);
 		this.sprites = List.of();
 		this.animatedTextures = List.of();
 		this.texturesByName = Map.of();
@@ -188,7 +186,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 		return this.height;
 	}
 
-	public void updateFilter(SpriteLoader.Preparations preparations) {
+	public void updateFilter(Preparations preparations) {
 		this.setFilter(false, preparations.mipLevel() > 0);
 	}
 }

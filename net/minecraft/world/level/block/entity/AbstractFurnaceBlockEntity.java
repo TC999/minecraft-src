@@ -1,32 +1,26 @@
 package net.minecraft.world.level.block.entity;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap.Entry;
 import java.util.List;
-import java.util.Map;
-import net.minecraft.SharedConstants;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.StackedContents;
+import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.RecipeCraftingHolder;
 import net.minecraft.world.inventory.StackedContentsCompatible;
@@ -34,12 +28,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
-import net.minecraft.world.level.ItemLike;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,13 +53,12 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 	public static final int NUM_DATA_VALUES = 4;
 	public static final int BURN_TIME_STANDARD = 200;
 	public static final int BURN_COOL_SPEED = 2;
+	public static final int UNKNOWN_LIT_DURATION = 0;
 	protected NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
 	int litTime;
-	int litDuration;
+	int litDuration = 0;
 	int cookingProgress;
 	int cookingTotalTime;
-	@Nullable
-	private static volatile Map<Item, Integer> fuelCache;
 	protected final ContainerData dataAccess = new ContainerData() {
 		@Override
 		public int get(int index) {
@@ -106,113 +98,12 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 			return 4;
 		}
 	};
-	private final Object2IntOpenHashMap<ResourceLocation> recipesUsed = new Object2IntOpenHashMap<>();
+	private final Reference2IntOpenHashMap<ResourceKey<Recipe<?>>> recipesUsed = new Reference2IntOpenHashMap<>();
 	private final RecipeManager.CachedCheck<SingleRecipeInput, ? extends AbstractCookingRecipe> quickCheck;
 
 	protected AbstractFurnaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState, RecipeType<? extends AbstractCookingRecipe> recipeType) {
 		super(type, pos, blockState);
 		this.quickCheck = RecipeManager.createCheck(recipeType);
-	}
-
-	public static void invalidateCache() {
-		fuelCache = null;
-	}
-
-	public static Map<Item, Integer> getFuel() {
-		Map<Item, Integer> map = fuelCache;
-		if (map != null) {
-			return map;
-		} else {
-			Map<Item, Integer> map2 = Maps.<Item, Integer>newLinkedHashMap();
-			add(map2, Items.LAVA_BUCKET, 20000);
-			add(map2, Blocks.COAL_BLOCK, 16000);
-			add(map2, Items.BLAZE_ROD, 2400);
-			add(map2, Items.COAL, 1600);
-			add(map2, Items.CHARCOAL, 1600);
-			add(map2, ItemTags.LOGS, 300);
-			add(map2, ItemTags.BAMBOO_BLOCKS, 300);
-			add(map2, ItemTags.PLANKS, 300);
-			add(map2, Blocks.BAMBOO_MOSAIC, 300);
-			add(map2, ItemTags.WOODEN_STAIRS, 300);
-			add(map2, Blocks.BAMBOO_MOSAIC_STAIRS, 300);
-			add(map2, ItemTags.WOODEN_SLABS, 150);
-			add(map2, Blocks.BAMBOO_MOSAIC_SLAB, 150);
-			add(map2, ItemTags.WOODEN_TRAPDOORS, 300);
-			add(map2, ItemTags.WOODEN_PRESSURE_PLATES, 300);
-			add(map2, ItemTags.WOODEN_FENCES, 300);
-			add(map2, ItemTags.FENCE_GATES, 300);
-			add(map2, Blocks.NOTE_BLOCK, 300);
-			add(map2, Blocks.BOOKSHELF, 300);
-			add(map2, Blocks.CHISELED_BOOKSHELF, 300);
-			add(map2, Blocks.LECTERN, 300);
-			add(map2, Blocks.JUKEBOX, 300);
-			add(map2, Blocks.CHEST, 300);
-			add(map2, Blocks.TRAPPED_CHEST, 300);
-			add(map2, Blocks.CRAFTING_TABLE, 300);
-			add(map2, Blocks.DAYLIGHT_DETECTOR, 300);
-			add(map2, ItemTags.BANNERS, 300);
-			add(map2, Items.BOW, 300);
-			add(map2, Items.FISHING_ROD, 300);
-			add(map2, Blocks.LADDER, 300);
-			add(map2, ItemTags.SIGNS, 200);
-			add(map2, ItemTags.HANGING_SIGNS, 800);
-			add(map2, Items.WOODEN_SHOVEL, 200);
-			add(map2, Items.WOODEN_SWORD, 200);
-			add(map2, Items.WOODEN_HOE, 200);
-			add(map2, Items.WOODEN_AXE, 200);
-			add(map2, Items.WOODEN_PICKAXE, 200);
-			add(map2, ItemTags.WOODEN_DOORS, 200);
-			add(map2, ItemTags.BOATS, 1200);
-			add(map2, ItemTags.WOOL, 100);
-			add(map2, ItemTags.WOODEN_BUTTONS, 100);
-			add(map2, Items.STICK, 100);
-			add(map2, ItemTags.SAPLINGS, 100);
-			add(map2, Items.BOWL, 100);
-			add(map2, ItemTags.WOOL_CARPETS, 67);
-			add(map2, Blocks.DRIED_KELP_BLOCK, 4001);
-			add(map2, Items.CROSSBOW, 300);
-			add(map2, Blocks.BAMBOO, 50);
-			add(map2, Blocks.DEAD_BUSH, 100);
-			add(map2, Blocks.SCAFFOLDING, 50);
-			add(map2, Blocks.LOOM, 300);
-			add(map2, Blocks.BARREL, 300);
-			add(map2, Blocks.CARTOGRAPHY_TABLE, 300);
-			add(map2, Blocks.FLETCHING_TABLE, 300);
-			add(map2, Blocks.SMITHING_TABLE, 300);
-			add(map2, Blocks.COMPOSTER, 300);
-			add(map2, Blocks.AZALEA, 100);
-			add(map2, Blocks.FLOWERING_AZALEA, 100);
-			add(map2, Blocks.MANGROVE_ROOTS, 300);
-			fuelCache = map2;
-			return map2;
-		}
-	}
-
-	private static boolean isNeverAFurnaceFuel(Item item) {
-		return item.builtInRegistryHolder().is(ItemTags.NON_FLAMMABLE_WOOD);
-	}
-
-	private static void add(Map<Item, Integer> map, TagKey<Item> itemTag, int burnTime) {
-		for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(itemTag)) {
-			if (!isNeverAFurnaceFuel(holder.value())) {
-				map.put(holder.value(), burnTime);
-			}
-		}
-	}
-
-	private static void add(Map<Item, Integer> map, ItemLike item, int burnTime) {
-		Item item2 = item.asItem();
-		if (isNeverAFurnaceFuel(item2)) {
-			if (SharedConstants.IS_RUNNING_IN_IDE) {
-				throw (IllegalStateException)Util.pauseInIde(
-					new IllegalStateException(
-						"A developer tried to explicitly make fire resistant item " + item2.getName(null).getString() + " a furnace fuel. That will not work!"
-					)
-				);
-			}
-		} else {
-			map.put(item2, burnTime);
-		}
 	}
 
 	private boolean isLit() {
@@ -227,11 +118,11 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		this.litTime = tag.getShort("BurnTime");
 		this.cookingProgress = tag.getShort("CookTime");
 		this.cookingTotalTime = tag.getShort("CookTimeTotal");
-		this.litDuration = this.getBurnDuration(this.items.get(1));
+		this.litDuration = 0;
 		CompoundTag compoundTag = tag.getCompound("RecipesUsed");
 
 		for (String string : compoundTag.getAllKeys()) {
-			this.recipesUsed.put(ResourceLocation.parse(string), compoundTag.getInt(string));
+			this.recipesUsed.put(ResourceKey.create(Registries.RECIPE, ResourceLocation.parse(string)), compoundTag.getInt(string));
 		}
 	}
 
@@ -243,90 +134,100 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		tag.putShort("CookTimeTotal", (short)this.cookingTotalTime);
 		ContainerHelper.saveAllItems(tag, this.items, registries);
 		CompoundTag compoundTag = new CompoundTag();
-		this.recipesUsed.forEach((resourceLocation, integer) -> compoundTag.putInt(resourceLocation.toString(), integer));
+		this.recipesUsed.forEach((resourceKey, integer) -> compoundTag.putInt(resourceKey.location().toString(), integer));
 		tag.put("RecipesUsed", compoundTag);
 	}
 
-	public static void serverTick(Level level, BlockPos pos, BlockState state, AbstractFurnaceBlockEntity blockEntity) {
-		boolean bl = blockEntity.isLit();
+	public static void serverTick(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity abstractFurnaceBlockEntity) {
+		boolean bl = abstractFurnaceBlockEntity.isLit();
 		boolean bl2 = false;
-		if (blockEntity.isLit()) {
-			blockEntity.litTime--;
+		if (abstractFurnaceBlockEntity.isLit()) {
+			abstractFurnaceBlockEntity.litTime--;
 		}
 
-		ItemStack itemStack = blockEntity.items.get(1);
-		ItemStack itemStack2 = blockEntity.items.get(0);
+		ItemStack itemStack = abstractFurnaceBlockEntity.items.get(1);
+		ItemStack itemStack2 = abstractFurnaceBlockEntity.items.get(0);
 		boolean bl3 = !itemStack2.isEmpty();
 		boolean bl4 = !itemStack.isEmpty();
-		if (blockEntity.isLit() || bl4 && bl3) {
-			RecipeHolder<?> recipeHolder;
+		if (abstractFurnaceBlockEntity.litDuration == 0) {
+			abstractFurnaceBlockEntity.litDuration = abstractFurnaceBlockEntity.getBurnDuration(serverLevel.fuelValues(), itemStack);
+		}
+
+		if (abstractFurnaceBlockEntity.isLit() || bl4 && bl3) {
+			SingleRecipeInput singleRecipeInput = new SingleRecipeInput(itemStack2);
+			RecipeHolder<? extends AbstractCookingRecipe> recipeHolder;
 			if (bl3) {
-				recipeHolder = (RecipeHolder<?>)blockEntity.quickCheck.getRecipeFor(new SingleRecipeInput(itemStack2), level).orElse(null);
+				recipeHolder = (RecipeHolder<? extends AbstractCookingRecipe>)abstractFurnaceBlockEntity.quickCheck
+					.getRecipeFor(singleRecipeInput, serverLevel)
+					.orElse(null);
 			} else {
 				recipeHolder = null;
 			}
 
-			int i = blockEntity.getMaxStackSize();
-			if (!blockEntity.isLit() && canBurn(level.registryAccess(), recipeHolder, blockEntity.items, i)) {
-				blockEntity.litTime = blockEntity.getBurnDuration(itemStack);
-				blockEntity.litDuration = blockEntity.litTime;
-				if (blockEntity.isLit()) {
+			int i = abstractFurnaceBlockEntity.getMaxStackSize();
+			if (!abstractFurnaceBlockEntity.isLit() && canBurn(serverLevel.registryAccess(), recipeHolder, singleRecipeInput, abstractFurnaceBlockEntity.items, i)) {
+				abstractFurnaceBlockEntity.litTime = abstractFurnaceBlockEntity.getBurnDuration(serverLevel.fuelValues(), itemStack);
+				abstractFurnaceBlockEntity.litDuration = abstractFurnaceBlockEntity.litTime;
+				if (abstractFurnaceBlockEntity.isLit()) {
 					bl2 = true;
 					if (bl4) {
 						Item item = itemStack.getItem();
 						itemStack.shrink(1);
 						if (itemStack.isEmpty()) {
-							Item item2 = item.getCraftingRemainingItem();
-							blockEntity.items.set(1, item2 == null ? ItemStack.EMPTY : new ItemStack(item2));
+							abstractFurnaceBlockEntity.items.set(1, item.getCraftingRemainder());
 						}
 					}
 				}
 			}
 
-			if (blockEntity.isLit() && canBurn(level.registryAccess(), recipeHolder, blockEntity.items, i)) {
-				blockEntity.cookingProgress++;
-				if (blockEntity.cookingProgress == blockEntity.cookingTotalTime) {
-					blockEntity.cookingProgress = 0;
-					blockEntity.cookingTotalTime = getTotalCookTime(level, blockEntity);
-					if (burn(level.registryAccess(), recipeHolder, blockEntity.items, i)) {
-						blockEntity.setRecipeUsed(recipeHolder);
+			if (abstractFurnaceBlockEntity.isLit() && canBurn(serverLevel.registryAccess(), recipeHolder, singleRecipeInput, abstractFurnaceBlockEntity.items, i)) {
+				abstractFurnaceBlockEntity.cookingProgress++;
+				if (abstractFurnaceBlockEntity.cookingProgress == abstractFurnaceBlockEntity.cookingTotalTime) {
+					abstractFurnaceBlockEntity.cookingProgress = 0;
+					abstractFurnaceBlockEntity.cookingTotalTime = getTotalCookTime(serverLevel, abstractFurnaceBlockEntity);
+					if (burn(serverLevel.registryAccess(), recipeHolder, singleRecipeInput, abstractFurnaceBlockEntity.items, i)) {
+						abstractFurnaceBlockEntity.setRecipeUsed(recipeHolder);
 					}
 
 					bl2 = true;
 				}
 			} else {
-				blockEntity.cookingProgress = 0;
+				abstractFurnaceBlockEntity.cookingProgress = 0;
 			}
-		} else if (!blockEntity.isLit() && blockEntity.cookingProgress > 0) {
-			blockEntity.cookingProgress = Mth.clamp(blockEntity.cookingProgress - 2, 0, blockEntity.cookingTotalTime);
+		} else if (!abstractFurnaceBlockEntity.isLit() && abstractFurnaceBlockEntity.cookingProgress > 0) {
+			abstractFurnaceBlockEntity.cookingProgress = Mth.clamp(abstractFurnaceBlockEntity.cookingProgress - 2, 0, abstractFurnaceBlockEntity.cookingTotalTime);
 		}
 
-		if (bl != blockEntity.isLit()) {
+		if (bl != abstractFurnaceBlockEntity.isLit()) {
 			bl2 = true;
-			state = state.setValue(AbstractFurnaceBlock.LIT, blockEntity.isLit());
-			level.setBlock(pos, state, 3);
+			blockState = blockState.setValue(AbstractFurnaceBlock.LIT, abstractFurnaceBlockEntity.isLit());
+			serverLevel.setBlock(blockPos, blockState, 3);
 		}
 
 		if (bl2) {
-			setChanged(level, pos, state);
+			setChanged(serverLevel, blockPos, blockState);
 		}
 	}
 
-	private static boolean canBurn(RegistryAccess registryAccess, @Nullable RecipeHolder<?> recipe, NonNullList<ItemStack> inventory, int maxStackSize) {
-		if (!inventory.get(0).isEmpty() && recipe != null) {
-			ItemStack itemStack = recipe.value().getResultItem(registryAccess);
+	private static boolean canBurn(
+		RegistryAccess registryAccess,
+		@Nullable RecipeHolder<? extends AbstractCookingRecipe> recipeHolder,
+		SingleRecipeInput singleRecipeInput,
+		NonNullList<ItemStack> nonNullList,
+		int i
+	) {
+		if (!nonNullList.get(0).isEmpty() && recipeHolder != null) {
+			ItemStack itemStack = recipeHolder.value().assemble(singleRecipeInput, registryAccess);
 			if (itemStack.isEmpty()) {
 				return false;
 			} else {
-				ItemStack itemStack2 = inventory.get(2);
+				ItemStack itemStack2 = nonNullList.get(2);
 				if (itemStack2.isEmpty()) {
 					return true;
 				} else if (!ItemStack.isSameItemSameComponents(itemStack2, itemStack)) {
 					return false;
 				} else {
-					return itemStack2.getCount() < maxStackSize && itemStack2.getCount() < itemStack2.getMaxStackSize()
-						? true
-						: itemStack2.getCount() < itemStack.getMaxStackSize();
+					return itemStack2.getCount() < i && itemStack2.getCount() < itemStack2.getMaxStackSize() ? true : itemStack2.getCount() < itemStack.getMaxStackSize();
 				}
 			}
 		} else {
@@ -334,19 +235,25 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		}
 	}
 
-	private static boolean burn(RegistryAccess registryAccess, @Nullable RecipeHolder<?> recipe, NonNullList<ItemStack> inventory, int maxStackSize) {
-		if (recipe != null && canBurn(registryAccess, recipe, inventory, maxStackSize)) {
-			ItemStack itemStack = inventory.get(0);
-			ItemStack itemStack2 = recipe.value().getResultItem(registryAccess);
-			ItemStack itemStack3 = inventory.get(2);
+	private static boolean burn(
+		RegistryAccess registryAccess,
+		@Nullable RecipeHolder<? extends AbstractCookingRecipe> recipeHolder,
+		SingleRecipeInput singleRecipeInput,
+		NonNullList<ItemStack> nonNullList,
+		int i
+	) {
+		if (recipeHolder != null && canBurn(registryAccess, recipeHolder, singleRecipeInput, nonNullList, i)) {
+			ItemStack itemStack = nonNullList.get(0);
+			ItemStack itemStack2 = recipeHolder.value().assemble(singleRecipeInput, registryAccess);
+			ItemStack itemStack3 = nonNullList.get(2);
 			if (itemStack3.isEmpty()) {
-				inventory.set(2, itemStack2.copy());
+				nonNullList.set(2, itemStack2.copy());
 			} else if (ItemStack.isSameItemSameComponents(itemStack3, itemStack2)) {
 				itemStack3.grow(1);
 			}
 
-			if (itemStack.is(Blocks.WET_SPONGE.asItem()) && !inventory.get(1).isEmpty() && inventory.get(1).is(Items.BUCKET)) {
-				inventory.set(1, new ItemStack(Items.WATER_BUCKET));
+			if (itemStack.is(Blocks.WET_SPONGE.asItem()) && !nonNullList.get(1).isEmpty() && nonNullList.get(1).is(Items.BUCKET)) {
+				nonNullList.set(1, new ItemStack(Items.WATER_BUCKET));
 			}
 
 			itemStack.shrink(1);
@@ -356,25 +263,16 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		}
 	}
 
-	protected int getBurnDuration(ItemStack fuel) {
-		if (fuel.isEmpty()) {
-			return 0;
-		} else {
-			Item item = fuel.getItem();
-			return (Integer)getFuel().getOrDefault(item, 0);
-		}
+	protected int getBurnDuration(FuelValues fuelValues, ItemStack itemStack) {
+		return fuelValues.burnDuration(itemStack);
 	}
 
-	private static int getTotalCookTime(Level level, AbstractFurnaceBlockEntity blockEntity) {
-		SingleRecipeInput singleRecipeInput = new SingleRecipeInput(blockEntity.getItem(0));
-		return (Integer)blockEntity.quickCheck
-			.getRecipeFor(singleRecipeInput, level)
-			.map(recipeHolder -> ((AbstractCookingRecipe)recipeHolder.value()).getCookingTime())
+	private static int getTotalCookTime(ServerLevel serverLevel, AbstractFurnaceBlockEntity abstractFurnaceBlockEntity) {
+		SingleRecipeInput singleRecipeInput = new SingleRecipeInput(abstractFurnaceBlockEntity.getItem(0));
+		return (Integer)abstractFurnaceBlockEntity.quickCheck
+			.getRecipeFor(singleRecipeInput, serverLevel)
+			.map(recipeHolder -> ((AbstractCookingRecipe)recipeHolder.value()).cookingTime())
 			.orElse(200);
-	}
-
-	public static boolean isFuel(ItemStack stack) {
-		return getFuel().containsKey(stack.getItem());
 	}
 
 	@Override
@@ -417,8 +315,8 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		boolean bl = !stack.isEmpty() && ItemStack.isSameItemSameComponents(itemStack, stack);
 		this.items.set(slot, stack);
 		stack.limitSize(this.getMaxStackSize(stack));
-		if (slot == 0 && !bl) {
-			this.cookingTotalTime = getTotalCookTime(this.level, this);
+		if (slot == 0 && !bl && this.level instanceof ServerLevel serverLevel) {
+			this.cookingTotalTime = getTotalCookTime(serverLevel, this);
 			this.cookingProgress = 0;
 			this.setChanged();
 		}
@@ -432,15 +330,15 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 			return true;
 		} else {
 			ItemStack itemStack = this.items.get(1);
-			return isFuel(stack) || stack.is(Items.BUCKET) && !itemStack.is(Items.BUCKET);
+			return this.level.fuelValues().isFuel(stack) || stack.is(Items.BUCKET) && !itemStack.is(Items.BUCKET);
 		}
 	}
 
 	@Override
 	public void setRecipeUsed(@Nullable RecipeHolder<?> recipe) {
 		if (recipe != null) {
-			ResourceLocation resourceLocation = recipe.id();
-			this.recipesUsed.addTo(resourceLocation, 1);
+			ResourceKey<Recipe<?>> resourceKey = recipe.id();
+			this.recipesUsed.addTo(resourceKey, 1);
 		}
 	}
 
@@ -470,10 +368,10 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 	public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(ServerLevel level, Vec3 popVec) {
 		List<RecipeHolder<?>> list = Lists.<RecipeHolder<?>>newArrayList();
 
-		for (Entry<ResourceLocation> entry : this.recipesUsed.object2IntEntrySet()) {
-			level.getRecipeManager().byKey((ResourceLocation)entry.getKey()).ifPresent(recipeHolder -> {
+		for (Entry<ResourceKey<Recipe<?>>> entry : this.recipesUsed.reference2IntEntrySet()) {
+			level.recipeAccess().byKey((ResourceKey<Recipe<?>>)entry.getKey()).ifPresent(recipeHolder -> {
 				list.add(recipeHolder);
-				createExperience(level, popVec, entry.getIntValue(), ((AbstractCookingRecipe)recipeHolder.value()).getExperience());
+				createExperience(level, popVec, entry.getIntValue(), ((AbstractCookingRecipe)recipeHolder.value()).experience());
 			});
 		}
 
@@ -491,9 +389,9 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 	}
 
 	@Override
-	public void fillStackedContents(StackedContents contents) {
+	public void fillStackedContents(StackedItemContents stackedItemContents) {
 		for (ItemStack itemStack : this.items) {
-			contents.accountStack(itemStack);
+			stackedItemContents.accountStack(itemStack);
 		}
 	}
 }

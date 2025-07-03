@@ -5,11 +5,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -18,16 +18,15 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityAttachments;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AnimalArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -53,7 +52,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_TYPE_VARIANT, 0);
 	}
@@ -92,16 +91,6 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 
 	public Markings getMarkings() {
 		return Markings.byId((this.getTypeVariant() & 0xFF00) >> 8);
-	}
-
-	@Override
-	public void containerChanged(Container container) {
-		ItemStack itemStack = this.getBodyArmorItem();
-		super.containerChanged(container);
-		ItemStack itemStack2 = this.getBodyArmorItem();
-		if (this.tickCount > 20 && this.isBodyArmorItem(itemStack2) && itemStack != itemStack2) {
-			this.playSound(SoundEvents.HORSE_ARMOR, 0.5F, 1.0F);
-		}
 	}
 
 	@Override
@@ -150,7 +139,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 
 				if (!this.isTamed()) {
 					this.makeMad();
-					return InteractionResult.sidedSuccess(this.level().isClientSide);
+					return InteractionResult.SUCCESS;
 				}
 			}
 
@@ -173,7 +162,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
 		if (otherParent instanceof Donkey) {
-			Mule mule = EntityType.MULE.create(level);
+			Mule mule = EntityType.MULE.create(level, EntitySpawnReason.BREEDING);
 			if (mule != null) {
 				this.setOffspringAttributes(otherParent, mule);
 			}
@@ -181,7 +170,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 			return mule;
 		} else {
 			Horse horse = (Horse)otherParent;
-			Horse horse2 = EntityType.HORSE.create(level);
+			Horse horse2 = EntityType.HORSE.create(level, EntitySpawnReason.BREEDING);
 			if (horse2 != null) {
 				int i = this.random.nextInt(9);
 				Variant variant;
@@ -217,14 +206,16 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 	}
 
 	@Override
-	public boolean isBodyArmorItem(ItemStack stack) {
-		return stack.getItem() instanceof AnimalArmorItem animalArmorItem && animalArmorItem.getBodyType() == AnimalArmorItem.BodyType.EQUESTRIAN;
+	protected void hurtArmor(DamageSource damageSource, float damageAmount) {
+		this.doHurtEquipment(damageSource, damageAmount, new EquipmentSlot[]{EquipmentSlot.BODY});
 	}
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		RandomSource randomSource = level.getRandom();
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		RandomSource randomSource = serverLevelAccessor.getRandom();
 		Variant variant;
 		if (spawnGroupData instanceof Horse.HorseGroupData) {
 			variant = ((Horse.HorseGroupData)spawnGroupData).variant;
@@ -234,7 +225,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 		}
 
 		this.setVariantAndMarkings(variant, Util.getRandom(Markings.values(), randomSource));
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override

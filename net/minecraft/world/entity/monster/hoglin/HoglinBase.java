@@ -9,27 +9,25 @@ import net.minecraft.world.phys.Vec3;
 
 public interface HoglinBase {
 	int ATTACK_ANIMATION_DURATION = 10;
+	float PROBABILITY_OF_SPAWNING_AS_BABY = 0.2F;
 
 	int getAttackAnimationRemainingTicks();
 
-	static boolean hurtAndThrowTarget(LivingEntity hoglin, LivingEntity target) {
-		float f = (float)hoglin.getAttributeValue(Attributes.ATTACK_DAMAGE);
+	static boolean hurtAndThrowTarget(ServerLevel serverLevel, LivingEntity livingEntity, LivingEntity livingEntity2) {
+		float f = (float)livingEntity.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		float g;
-		if (!hoglin.isBaby() && (int)f > 0) {
-			g = f / 2.0F + hoglin.level().random.nextInt((int)f);
+		if (!livingEntity.isBaby() && (int)f > 0) {
+			g = f / 2.0F + serverLevel.random.nextInt((int)f);
 		} else {
 			g = f;
 		}
 
-		DamageSource damageSource = hoglin.damageSources().mobAttack(hoglin);
-		boolean bl = target.hurt(damageSource, g);
+		DamageSource damageSource = livingEntity.damageSources().mobAttack(livingEntity);
+		boolean bl = livingEntity2.hurtServer(serverLevel, damageSource, g);
 		if (bl) {
-			if (hoglin.level() instanceof ServerLevel serverLevel) {
-				EnchantmentHelper.doPostAttackEffects(serverLevel, target, damageSource);
-			}
-
-			if (!hoglin.isBaby()) {
-				throwTarget(hoglin, target);
+			EnchantmentHelper.doPostAttackEffects(serverLevel, livingEntity2, damageSource);
+			if (!livingEntity.isBaby()) {
+				throwTarget(livingEntity, livingEntity2);
 			}
 		}
 

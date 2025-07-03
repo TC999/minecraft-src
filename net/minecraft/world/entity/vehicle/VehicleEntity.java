@@ -4,12 +4,16 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -24,24 +28,29 @@ public abstract class VehicleEntity extends Entity {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.level().isClientSide || this.isRemoved()) {
+	public boolean hurtClient(DamageSource damageSource) {
+		return true;
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (this.isRemoved()) {
 			return true;
-		} else if (this.isInvulnerableTo(source)) {
+		} else if (this.isInvulnerableToBase(damageSource)) {
 			return false;
 		} else {
 			this.setHurtDir(-this.getHurtDir());
 			this.setHurtTime(10);
 			this.markHurt();
-			this.setDamage(this.getDamage() + amount * 10.0F);
-			this.gameEvent(GameEvent.ENTITY_DAMAGE, source.getEntity());
-			boolean bl = source.getEntity() instanceof Player && ((Player)source.getEntity()).getAbilities().instabuild;
-			if ((bl || !(this.getDamage() > 40.0F)) && !this.shouldSourceDestroy(source)) {
+			this.setDamage(this.getDamage() + f * 10.0F);
+			this.gameEvent(GameEvent.ENTITY_DAMAGE, damageSource.getEntity());
+			boolean bl = damageSource.getEntity() instanceof Player player && player.getAbilities().instabuild;
+			if ((bl || !(this.getDamage() > 40.0F)) && !this.shouldSourceDestroy(damageSource)) {
 				if (bl) {
 					this.discard();
 				}
 			} else {
-				this.destroy(source);
+				this.destroy(serverLevel, damageSource);
 			}
 
 			return true;
@@ -52,17 +61,22 @@ public abstract class VehicleEntity extends Entity {
 		return false;
 	}
 
-	public void destroy(Item dropItem) {
-		this.kill();
-		if (this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-			ItemStack itemStack = new ItemStack(dropItem);
+	@Override
+	public boolean ignoreExplosion(Explosion explosion) {
+		return explosion.getIndirectSourceEntity() instanceof Mob && !explosion.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+	}
+
+	public void destroy(ServerLevel serverLevel, Item item) {
+		this.kill(serverLevel);
+		if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+			ItemStack itemStack = new ItemStack(item);
 			itemStack.set(DataComponents.CUSTOM_NAME, this.getCustomName());
-			this.spawnAtLocation(itemStack);
+			this.spawnAtLocation(serverLevel, itemStack);
 		}
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_ID_HURT, 0);
 		builder.define(DATA_ID_HURTDIR, 1);
 		builder.define(DATA_ID_DAMAGE, 0.0F);
@@ -92,9 +106,14 @@ public abstract class VehicleEntity extends Entity {
 		return this.entityData.get(DATA_ID_HURTDIR);
 	}
 
-	protected void destroy(DamageSource source) {
-		this.destroy(this.getDropItem());
+	protected void destroy(ServerLevel serverLevel, DamageSource damageSource) {
+		this.destroy(serverLevel, this.getDropItem());
 	}
 
-	abstract Item getDropItem();
+	@Override
+	public int getDimensionChangingDelay() {
+		return 10;
+	}
+
+	protected abstract Item getDropItem();
 }

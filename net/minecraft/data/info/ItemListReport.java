@@ -11,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.Item;
 
@@ -25,7 +26,7 @@ public class ItemListReport implements DataProvider {
 
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
-		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("items.json");
+		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("items.json");
 		return this.registries
 			.thenCompose(
 				provider -> {

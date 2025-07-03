@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
+import org.jetbrains.annotations.Nullable;
 
 public class RedstoneTorchBlock extends BaseTorchBlock {
 	public static final MapCodec<RedstoneTorchBlock> CODEC = simpleCodec(RedstoneTorchBlock::new);
@@ -39,17 +42,21 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
 
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+		this.notifyNeighbors(level, pos, state);
+	}
+
+	private void notifyNeighbors(Level level, BlockPos blockPos, BlockState blockState) {
+		Orientation orientation = this.randomOrientation(level, blockState);
+
 		for (Direction direction : Direction.values()) {
-			level.updateNeighborsAt(pos.relative(direction), this);
+			level.updateNeighborsAt(blockPos.relative(direction), this, ExperimentalRedstoneUtils.withFront(orientation, direction));
 		}
 	}
 
 	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
 		if (!movedByPiston) {
-			for (Direction direction : Direction.values()) {
-				level.updateNeighborsAt(pos.relative(direction), this);
-			}
+			this.notifyNeighbors(level, pos, state);
 		}
 	}
 
@@ -85,9 +92,9 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		if ((Boolean)state.getValue(LIT) == this.hasNeighborSignal(level, pos, state) && !level.getBlockTicks().willTickThisTick(pos, this)) {
-			level.scheduleTick(pos, this, 2);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		if ((Boolean)blockState.getValue(LIT) == this.hasNeighborSignal(level, blockPos, blockState) && !level.getBlockTicks().willTickThisTick(blockPos, this)) {
+			level.scheduleTick(blockPos, this, 2);
 		}
 	}
 
@@ -133,6 +140,11 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
 		}
 
 		return false;
+	}
+
+	@Nullable
+	protected Orientation randomOrientation(Level level, BlockState blockState) {
+		return ExperimentalRedstoneUtils.initialOrientation(level, null, Direction.UP);
 	}
 
 	public static class Toggle {

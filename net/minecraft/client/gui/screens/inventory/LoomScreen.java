@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelBakery;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatternLayers.Builder;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -87,26 +89,27 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		int i = this.leftPos;
 		int j = this.topPos;
-		guiGraphics.blit(BG_LOCATION, i, j, 0, 0, this.imageWidth, this.imageHeight);
+		guiGraphics.blit(RenderType::guiTextured, BG_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 		Slot slot = this.menu.getBannerSlot();
 		Slot slot2 = this.menu.getDyeSlot();
 		Slot slot3 = this.menu.getPatternSlot();
 		Slot slot4 = this.menu.getResultSlot();
 		if (!slot.hasItem()) {
-			guiGraphics.blitSprite(BANNER_SLOT_SPRITE, i + slot.x, j + slot.y, 16, 16);
+			guiGraphics.blitSprite(RenderType::guiTextured, BANNER_SLOT_SPRITE, i + slot.x, j + slot.y, 16, 16);
 		}
 
 		if (!slot2.hasItem()) {
-			guiGraphics.blitSprite(DYE_SLOT_SPRITE, i + slot2.x, j + slot2.y, 16, 16);
+			guiGraphics.blitSprite(RenderType::guiTextured, DYE_SLOT_SPRITE, i + slot2.x, j + slot2.y, 16, 16);
 		}
 
 		if (!slot3.hasItem()) {
-			guiGraphics.blitSprite(PATTERN_SLOT_SPRITE, i + slot3.x, j + slot3.y, 16, 16);
+			guiGraphics.blitSprite(RenderType::guiTextured, PATTERN_SLOT_SPRITE, i + slot3.x, j + slot3.y, 16, 16);
 		}
 
 		int k = (int)(41.0F * this.scrollOffs);
 		ResourceLocation resourceLocation = this.displayPatterns ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
-		guiGraphics.blitSprite(resourceLocation, i + 119, j + 13 + k, 12, 15);
+		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, i + 119, j + 13 + k, 12, 15);
+		guiGraphics.flush();
 		Lighting.setupForFlatItems();
 		if (this.resultBannerPatterns != null && !this.hasMaxPatterns) {
 			guiGraphics.pose().pushPose();
@@ -118,21 +121,14 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 			this.flag.xRot = 0.0F;
 			this.flag.y = -32.0F;
 			DyeColor dyeColor = ((BannerItem)slot4.getItem().getItem()).getColor();
-			BannerRenderer.renderPatterns(
-				guiGraphics.pose(),
-				guiGraphics.bufferSource(),
-				15728880,
-				OverlayTexture.NO_OVERLAY,
-				this.flag,
-				ModelBakery.BANNER_BASE,
-				true,
-				dyeColor,
-				this.resultBannerPatterns
+			guiGraphics.drawSpecial(
+				multiBufferSource -> BannerRenderer.renderPatterns(
+					guiGraphics.pose(), multiBufferSource, 15728880, OverlayTexture.NO_OVERLAY, this.flag, ModelBakery.BANNER_BASE, true, dyeColor, this.resultBannerPatterns
+				)
 			);
 			guiGraphics.pose().popPose();
-			guiGraphics.flush();
 		} else if (this.hasMaxPatterns) {
-			guiGraphics.blitSprite(ERROR_SPRITE, i + slot4.x - 5, j + slot4.y - 5, 26, 26);
+			guiGraphics.blitSprite(RenderType::guiTextured, ERROR_SPRITE, i + slot4.x - 5, j + slot4.y - 5, 26, 26);
 		}
 
 		if (this.displayPatterns) {
@@ -161,12 +157,13 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 						resourceLocation2 = PATTERN_SPRITE;
 					}
 
-					guiGraphics.blitSprite(resourceLocation2, r, s, 14, 14);
+					guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation2, r, s, 14, 14);
 					this.renderPattern(guiGraphics, (Holder<BannerPattern>)list.get(q), r, s);
 				}
 			}
 		}
 
+		guiGraphics.flush();
 		Lighting.setupFor3DItems();
 	}
 
@@ -181,9 +178,11 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 		poseStack.scale(0.6666667F, -0.6666667F, -0.6666667F);
 		this.flag.xRot = 0.0F;
 		this.flag.y = -32.0F;
-		BannerPatternLayers bannerPatternLayers = new BannerPatternLayers.Builder().add(patern, DyeColor.WHITE).build();
-		BannerRenderer.renderPatterns(
-			poseStack, guiGraphics.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY, this.flag, ModelBakery.BANNER_BASE, true, DyeColor.GRAY, bannerPatternLayers
+		BannerPatternLayers bannerPatternLayers = new Builder().add(patern, DyeColor.WHITE).build();
+		guiGraphics.drawSpecial(
+			multiBufferSource -> BannerRenderer.renderPatterns(
+				poseStack, multiBufferSource, 15728880, OverlayTexture.NO_OVERLAY, this.flag, ModelBakery.BANNER_BASE, true, DyeColor.GRAY, bannerPatternLayers
+			)
 		);
 		poseStack.popPose();
 		guiGraphics.flush();
@@ -237,14 +236,18 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		int i = this.totalRowCount() - 4;
-		if (this.displayPatterns && i > 0) {
-			float f = (float)scrollY / i;
-			this.scrollOffs = Mth.clamp(this.scrollOffs - f, 0.0F, 1.0F);
-			this.startRow = Math.max((int)(this.scrollOffs * i + 0.5F), 0);
-		}
+		if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+			return true;
+		} else {
+			int i = this.totalRowCount() - 4;
+			if (this.displayPatterns && i > 0) {
+				float f = (float)scrollY / i;
+				this.scrollOffs = Mth.clamp(this.scrollOffs - f, 0.0F, 1.0F);
+				this.startRow = Math.max((int)(this.scrollOffs * i + 0.5F), 0);
+			}
 
-		return true;
+			return true;
+		}
 	}
 
 	@Override

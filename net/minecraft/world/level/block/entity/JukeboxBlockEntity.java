@@ -7,7 +7,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -17,10 +16,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.ticks.ContainerSingleItem;
+import net.minecraft.world.ticks.ContainerSingleItem.BlockContainerSingleItem;
 
-public class JukeboxBlockEntity extends BlockEntity implements Clearable, ContainerSingleItem.BlockContainerSingleItem {
+public class JukeboxBlockEntity extends BlockEntity implements BlockContainerSingleItem {
 	public static final String SONG_ITEM_TAG_ID = "RecordItem";
 	public static final String TICKS_SINCE_SONG_STARTED_TAG_ID = "ticks_since_song_started";
 	private ItemStack item = ItemStack.EMPTY;
@@ -42,7 +42,7 @@ public class JukeboxBlockEntity extends BlockEntity implements Clearable, Contai
 	private void notifyItemChangedInJukebox(boolean hasRecord) {
 		if (this.level != null && this.level.getBlockState(this.getBlockPos()) == this.getBlockState()) {
 			this.level.setBlock(this.getBlockPos(), this.getBlockState().setValue(JukeboxBlock.HAS_RECORD, hasRecord), 2);
-			this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(), GameEvent.Context.of(this.getBlockState()));
+			this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(), Context.of(this.getBlockState()));
 		}
 	}
 

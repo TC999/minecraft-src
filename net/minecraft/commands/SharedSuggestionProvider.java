@@ -20,7 +20,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.Level;
 
@@ -38,8 +37,6 @@ public interface SharedSuggestionProvider {
 	Collection<String> getAllTeams();
 
 	Stream<ResourceLocation> getAvailableSounds();
-
-	Stream<ResourceLocation> getRecipeNames();
 
 	CompletableFuture<Suggestions> customSuggestion(CommandContext<?> context);
 
@@ -59,7 +56,7 @@ public interface SharedSuggestionProvider {
 
 	default void suggestRegistryElements(Registry<?> registry, SharedSuggestionProvider.ElementSuggestionType type, SuggestionsBuilder builder) {
 		if (type.shouldSuggestTags()) {
-			suggestResource(registry.getTagNames().map(TagKey::location), builder, "#");
+			suggestResource(registry.getTags().map(named -> named.key().location()), builder, "#");
 		}
 
 		if (type.shouldSuggestElements()) {

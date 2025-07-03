@@ -9,14 +9,14 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
 
 public class PlayerHeadItem extends StandingAndWallBlockItem {
 	public PlayerHeadItem(Block block, Block wallBlock, Item.Properties properties) {
-		super(block, wallBlock, properties, Direction.DOWN);
+		super(block, wallBlock, Direction.DOWN, properties);
 	}
 
 	@Override
 	public Component getName(ItemStack stack) {
 		ResolvableProfile resolvableProfile = stack.get(DataComponents.PROFILE);
 		return (Component)(resolvableProfile != null && resolvableProfile.name().isPresent()
-			? Component.translatable(this.getDescriptionId() + ".named", resolvableProfile.name().get())
+			? Component.translatable(this.descriptionId + ".named", resolvableProfile.name().get())
 			: super.getName(stack));
 	}
 

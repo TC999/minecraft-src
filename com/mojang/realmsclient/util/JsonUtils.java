@@ -45,12 +45,7 @@ public class JsonUtils {
 	}
 
 	public static String getRequiredStringOr(String key, JsonObject json, String defaultValue) {
-		JsonElement jsonElement = json.get(key);
-		if (jsonElement != null) {
-			return jsonElement.isJsonNull() ? defaultValue : jsonElement.getAsString();
-		} else {
-			return defaultValue;
-		}
+		return getStringOr(key, json, defaultValue);
 	}
 
 	@Nullable

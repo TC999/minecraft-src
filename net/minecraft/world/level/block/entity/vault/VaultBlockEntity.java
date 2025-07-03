@@ -34,7 +34,6 @@ import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -267,7 +266,7 @@ public class VaultBlockEntity extends BlockEntity {
 				} else if (serverData.hasRewardedPlayer(player)) {
 					playInsertFailSound(level, serverData, pos, SoundEvents.VAULT_REJECT_REWARDED_PLAYER);
 				} else {
-					List<ItemStack> list = resolveItemsToEject(level, config, pos, player);
+					List<ItemStack> list = resolveItemsToEject(level, config, pos, player, stack);
 					if (!list.isEmpty()) {
 						player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
 						stack.consume(config.keyItem().getCount(), player);
@@ -311,18 +310,19 @@ public class VaultBlockEntity extends BlockEntity {
 			setVaultState(level, pos, state, state.setValue(VaultBlock.STATE, VaultState.UNLOCKING), config, sharedData);
 		}
 
-		private static List<ItemStack> resolveItemsToEject(ServerLevel level, VaultConfig config, BlockPos pos, Player player) {
-			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(config.lootTable());
-			LootParams lootParams = new LootParams.Builder(level)
-				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+		private static List<ItemStack> resolveItemsToEject(ServerLevel serverLevel, VaultConfig vaultConfig, BlockPos blockPos, Player player, ItemStack itemStack) {
+			LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(vaultConfig.lootTable());
+			LootParams lootParams = new LootParams.Builder(serverLevel)
+				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos))
 				.withLuck(player.getLuck())
 				.withParameter(LootContextParams.THIS_ENTITY, player)
+				.withParameter(LootContextParams.TOOL, itemStack)
 				.create(LootContextParamSets.VAULT);
 			return lootTable.getRandomItems(lootParams);
 		}
 
 		private static boolean canEjectReward(VaultConfig config, VaultState state) {
-			return config.lootTable() != BuiltInLootTables.EMPTY && !config.keyItem().isEmpty() && state != VaultState.INACTIVE;
+			return !config.keyItem().isEmpty() && state != VaultState.INACTIVE;
 		}
 
 		private static boolean isValidToInsert(VaultConfig config, ItemStack stack) {

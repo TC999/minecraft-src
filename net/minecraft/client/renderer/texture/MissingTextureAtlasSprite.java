@@ -10,6 +10,7 @@ import net.minecraft.client.resources.metadata.animation.AnimationMetadataSectio
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.minecraft.server.packs.resources.ResourceMetadata.Builder;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -18,7 +19,7 @@ public final class MissingTextureAtlasSprite {
 	private static final int MISSING_IMAGE_HEIGHT = 16;
 	private static final String MISSING_TEXTURE_NAME = "missingno";
 	private static final ResourceLocation MISSING_TEXTURE_LOCATION = ResourceLocation.withDefaultNamespace("missingno");
-	private static final ResourceMetadata SPRITE_METADATA = new ResourceMetadata.Builder()
+	private static final ResourceMetadata SPRITE_METADATA = new Builder()
 		.put(AnimationMetadataSection.SERIALIZER, new AnimationMetadataSection(ImmutableList.of(new AnimationFrame(0, -1)), 16, 16, 1, false))
 		.build();
 	@Nullable
@@ -26,15 +27,14 @@ public final class MissingTextureAtlasSprite {
 
 	private static NativeImage generateMissingImage(int width, int height) {
 		NativeImage nativeImage = new NativeImage(width, height, false);
-		int i = -16777216;
-		int j = -524040;
+		int i = -524040;
 
-		for (int k = 0; k < height; k++) {
-			for (int l = 0; l < width; l++) {
-				if (k < height / 2 ^ l < width / 2) {
-					nativeImage.setPixelRGBA(l, k, -524040);
+		for (int j = 0; j < height; j++) {
+			for (int k = 0; k < width; k++) {
+				if (j < height / 2 ^ k < width / 2) {
+					nativeImage.setPixel(k, j, -524040);
 				} else {
-					nativeImage.setPixelRGBA(l, k, -16777216);
+					nativeImage.setPixel(k, j, -16777216);
 				}
 			}
 		}

@@ -2,15 +2,16 @@ package net.minecraft.world.level.block;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.EquipmentDispenseItemBehavior;
 import net.minecraft.core.dispenser.ProjectileDispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
@@ -33,24 +34,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class DispenserBlock extends BaseEntityBlock {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final MapCodec<DispenserBlock> CODEC = simpleCodec(DispenserBlock::new);
-	public static final DirectionProperty FACING = DirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
 	public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
 	private static final DefaultDispenseItemBehavior DEFAULT_BEHAVIOR = new DefaultDispenseItemBehavior();
 	/**
 	 * Registry for all dispense behaviors.
 	 */
-	public static final Map<Item, DispenseItemBehavior> DISPENSER_REGISTRY = Util.make(
-		new Object2ObjectOpenHashMap<>(), object2ObjectOpenHashMap -> object2ObjectOpenHashMap.defaultReturnValue(DEFAULT_BEHAVIOR)
-	);
+	public static final Map<Item, DispenseItemBehavior> DISPENSER_REGISTRY = new IdentityHashMap();
 	private static final int TRIGGER_DURATION = 4;
 
 	@Override
@@ -73,21 +75,12 @@ public class DispenserBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
-			BlockEntity blockEntity = level.getBlockEntity(pos);
-			if (blockEntity instanceof DispenserBlockEntity) {
-				player.openMenu((DispenserBlockEntity)blockEntity);
-				if (blockEntity instanceof DropperBlockEntity) {
-					player.awardStat(Stats.INSPECT_DROPPER);
-				} else {
-					player.awardStat(Stats.INSPECT_DISPENSER);
-				}
-			}
-
-			return InteractionResult.CONSUME;
+		if (!level.isClientSide && level.getBlockEntity(pos) instanceof DispenserBlockEntity dispenserBlockEntity) {
+			player.openMenu(dispenserBlockEntity);
+			player.awardStat(dispenserBlockEntity instanceof DropperBlockEntity ? Stats.INSPECT_DROPPER : Stats.INSPECT_DISPENSER);
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	protected void dispenseFrom(ServerLevel level, BlockState state, BlockPos pos) {
@@ -99,7 +92,7 @@ public class DispenserBlock extends BaseEntityBlock {
 			int i = dispenserBlockEntity.getRandomSlot(level.random);
 			if (i < 0) {
 				level.levelEvent(1001, pos, 0);
-				level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, GameEvent.Context.of(dispenserBlockEntity.getBlockState()));
+				level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, Context.of(dispenserBlockEntity.getBlockState()));
 			} else {
 				ItemStack itemStack = dispenserBlockEntity.getItem(i);
 				DispenseItemBehavior dispenseItemBehavior = this.getDispenseMethod(level, itemStack);
@@ -111,18 +104,27 @@ public class DispenserBlock extends BaseEntityBlock {
 	}
 
 	protected DispenseItemBehavior getDispenseMethod(Level level, ItemStack item) {
-		return (DispenseItemBehavior)(!item.isItemEnabled(level.enabledFeatures()) ? DEFAULT_BEHAVIOR : (DispenseItemBehavior)DISPENSER_REGISTRY.get(item.getItem()));
+		if (!item.isItemEnabled(level.enabledFeatures())) {
+			return DEFAULT_BEHAVIOR;
+		} else {
+			DispenseItemBehavior dispenseItemBehavior = (DispenseItemBehavior)DISPENSER_REGISTRY.get(item.getItem());
+			return dispenseItemBehavior != null ? dispenseItemBehavior : getDefaultDispenseMethod(item);
+		}
+	}
+
+	private static DispenseItemBehavior getDefaultDispenseMethod(ItemStack itemStack) {
+		return (DispenseItemBehavior)(itemStack.has(DataComponents.EQUIPPABLE) ? EquipmentDispenseItemBehavior.INSTANCE : DEFAULT_BEHAVIOR);
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		boolean bl = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.above());
-		boolean bl2 = (Boolean)state.getValue(TRIGGERED);
-		if (bl && !bl2) {
-			level.scheduleTick(pos, this, 4);
-			level.setBlock(pos, state.setValue(TRIGGERED, true), 2);
-		} else if (!bl && bl2) {
-			level.setBlock(pos, state.setValue(TRIGGERED, false), 2);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		boolean bl2 = level.hasNeighborSignal(blockPos) || level.hasNeighborSignal(blockPos.above());
+		boolean bl3 = (Boolean)blockState.getValue(TRIGGERED);
+		if (bl2 && !bl3) {
+			level.scheduleTick(blockPos, this, 4);
+			level.setBlock(blockPos, blockState.setValue(TRIGGERED, true), 2);
+		} else if (!bl2 && bl3) {
+			level.setBlock(blockPos, blockState.setValue(TRIGGERED, false), 2);
 		}
 	}
 

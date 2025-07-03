@@ -94,33 +94,34 @@ public final class Biome {
 		return this.climateSettings.hasPrecipitation();
 	}
 
-	public Biome.Precipitation getPrecipitationAt(BlockPos pos) {
+	public Biome.Precipitation getPrecipitationAt(BlockPos blockPos, int i) {
 		if (!this.hasPrecipitation()) {
 			return Biome.Precipitation.NONE;
 		} else {
-			return this.coldEnoughToSnow(pos) ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
+			return this.coldEnoughToSnow(blockPos, i) ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
 		}
 	}
 
-	private float getHeightAdjustedTemperature(BlockPos pos) {
-		float f = this.climateSettings.temperatureModifier.modifyTemperature(pos, this.getBaseTemperature());
-		if (pos.getY() > 80) {
-			float g = (float)(TEMPERATURE_NOISE.getValue(pos.getX() / 8.0F, pos.getZ() / 8.0F, false) * 8.0);
-			return f - (g + pos.getY() - 80.0F) * 0.05F / 40.0F;
+	private float getHeightAdjustedTemperature(BlockPos blockPos, int i) {
+		float f = this.climateSettings.temperatureModifier.modifyTemperature(blockPos, this.getBaseTemperature());
+		int j = i + 17;
+		if (blockPos.getY() > j) {
+			float g = (float)(TEMPERATURE_NOISE.getValue(blockPos.getX() / 8.0F, blockPos.getZ() / 8.0F, false) * 8.0);
+			return f - (g + blockPos.getY() - j) * 0.05F / 40.0F;
 		} else {
 			return f;
 		}
 	}
 
 	@Deprecated
-	private float getTemperature(BlockPos pos) {
-		long l = pos.asLong();
+	private float getTemperature(BlockPos blockPos, int i) {
+		long l = blockPos.asLong();
 		Long2FloatLinkedOpenHashMap long2FloatLinkedOpenHashMap = (Long2FloatLinkedOpenHashMap)this.temperatureCache.get();
 		float f = long2FloatLinkedOpenHashMap.get(l);
 		if (!Float.isNaN(f)) {
 			return f;
 		} else {
-			float g = this.getHeightAdjustedTemperature(pos);
+			float g = this.getHeightAdjustedTemperature(blockPos, i);
 			if (long2FloatLinkedOpenHashMap.size() == 1024) {
 				long2FloatLinkedOpenHashMap.removeFirstFloat();
 			}
@@ -135,10 +136,10 @@ public final class Biome {
 	}
 
 	public boolean shouldFreeze(LevelReader level, BlockPos water, boolean mustBeAtEdge) {
-		if (this.warmEnoughToRain(water)) {
+		if (this.warmEnoughToRain(water, level.getSeaLevel())) {
 			return false;
 		} else {
-			if (water.getY() >= level.getMinBuildHeight() && water.getY() < level.getMaxBuildHeight() && level.getBrightness(LightLayer.BLOCK, water) < 10) {
+			if (level.isInsideBuildHeight(water.getY()) && level.getBrightness(LightLayer.BLOCK, water) < 10) {
 				BlockState blockState = level.getBlockState(water);
 				FluidState fluidState = level.getFluidState(water);
 				if (fluidState.getType() == Fluids.WATER && blockState.getBlock() instanceof LiquidBlock) {
@@ -157,23 +158,23 @@ public final class Biome {
 		}
 	}
 
-	public boolean coldEnoughToSnow(BlockPos pos) {
-		return !this.warmEnoughToRain(pos);
+	public boolean coldEnoughToSnow(BlockPos blockPos, int i) {
+		return !this.warmEnoughToRain(blockPos, i);
 	}
 
-	public boolean warmEnoughToRain(BlockPos pos) {
-		return this.getTemperature(pos) >= 0.15F;
+	public boolean warmEnoughToRain(BlockPos blockPos, int i) {
+		return this.getTemperature(blockPos, i) >= 0.15F;
 	}
 
-	public boolean shouldMeltFrozenOceanIcebergSlightly(BlockPos pos) {
-		return this.getTemperature(pos) > 0.1F;
+	public boolean shouldMeltFrozenOceanIcebergSlightly(BlockPos blockPos, int i) {
+		return this.getTemperature(blockPos, i) > 0.1F;
 	}
 
 	public boolean shouldSnow(LevelReader level, BlockPos pos) {
-		if (this.warmEnoughToRain(pos)) {
+		if (this.warmEnoughToRain(pos, level.getSeaLevel())) {
 			return false;
 		} else {
-			if (pos.getY() >= level.getMinBuildHeight() && pos.getY() < level.getMaxBuildHeight() && level.getBrightness(LightLayer.BLOCK, pos) < 10) {
+			if (level.isInsideBuildHeight(pos.getY()) && level.getBrightness(LightLayer.BLOCK, pos) < 10) {
 				BlockState blockState = level.getBlockState(pos);
 				if ((blockState.isAir() || blockState.is(Blocks.SNOW)) && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
 					return true;
@@ -363,28 +364,8 @@ public final class Biome {
 	}
 
 	public static enum TemperatureModifier implements StringRepresentable {
-		NONE("none") {
-			@Override
-			public float modifyTemperature(BlockPos pos, float temperature) {
-				return temperature;
-			}
-		},
-		FROZEN("frozen") {
-			@Override
-			public float modifyTemperature(BlockPos pos, float temperature) {
-				double d = Biome.FROZEN_TEMPERATURE_NOISE.getValue(pos.getX() * 0.05, pos.getZ() * 0.05, false) * 7.0;
-				double e = Biome.BIOME_INFO_NOISE.getValue(pos.getX() * 0.2, pos.getZ() * 0.2, false);
-				double f = d + e;
-				if (f < 0.3) {
-					double g = Biome.BIOME_INFO_NOISE.getValue(pos.getX() * 0.09, pos.getZ() * 0.09, false);
-					if (g < 0.8) {
-						return 0.2F;
-					}
-				}
-
-				return temperature;
-			}
-		};
+		NONE("NONE", 0, "none"),
+		FROZEN("FROZEN", 1, "frozen");
 
 		private final String name;
 		public static final Codec<Biome.TemperatureModifier> CODEC = StringRepresentable.fromEnum(Biome.TemperatureModifier::values);

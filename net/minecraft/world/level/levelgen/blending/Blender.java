@@ -6,7 +6,6 @@ import com.google.common.collect.ImmutableMap.Builder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction8;
@@ -21,13 +20,12 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.chunk.CarvingMask.Mask;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.minecraft.world.level.levelgen.DensityFunction.FunctionContext;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.material.FluidState;
 import org.apache.commons.lang3.mutable.MutableDouble;
@@ -42,7 +40,7 @@ public class Blender {
 		}
 
 		@Override
-		public double blendDensity(DensityFunction.FunctionContext context, double density) {
+		public double blendDensity(FunctionContext context, double density) {
 			return density;
 		}
 
@@ -119,7 +117,7 @@ public class Blender {
 				.forEach(
 					(long_, blendingData) -> blendingData.iterateHeights(
 						QuartPos.fromSection(ChunkPos.getX(long_)), QuartPos.fromSection(ChunkPos.getZ(long_)), (k, l, dx) -> {
-							double ex = Mth.length(i - k, j - l);
+							double ex = Mth.length((float)(i - k), (float)(j - l));
 							if (!(ex > HEIGHT_BLENDING_RANGE_CELLS)) {
 								if (ex < mutableDouble3.doubleValue()) {
 									mutableDouble3.setValue(ex);
@@ -150,7 +148,7 @@ public class Blender {
 		return 1.0 * (32.0 * (e - 128.0) - 3.0 * (e - 120.0) * f + 3.0 * f * f) / (128.0 * (32.0 - 3.0 * f));
 	}
 
-	public double blendDensity(DensityFunction.FunctionContext context, double density) {
+	public double blendDensity(FunctionContext context, double density) {
 		int i = QuartPos.fromBlock(context.blockX());
 		int j = context.blockY() / 8;
 		int k = QuartPos.fromBlock(context.blockZ());
@@ -233,7 +231,7 @@ public class Blender {
 			.forEach(
 				(long_, blendingData) -> blendingData.iterateBiomes(
 					QuartPos.fromSection(ChunkPos.getX(long_)), y, QuartPos.fromSection(ChunkPos.getZ(long_)), (kx, l, holder) -> {
-						double dx = Mth.length(x - kx, z - l);
+						double dx = Mth.length((float)(x - kx), (float)(z - l));
 						if (!(dx > HEIGHT_BLENDING_RANGE_CELLS)) {
 							if (dx < mutableDouble.doubleValue()) {
 								mutableObject.setValue(holder);
@@ -259,8 +257,8 @@ public class Blender {
 		BlockPos blockPos = new BlockPos(chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ());
 		BlendingData blendingData = chunk.getBlendingData();
 		if (blendingData != null) {
-			int i = blendingData.getAreaWithOldGeneration().getMinBuildHeight();
-			int j = blendingData.getAreaWithOldGeneration().getMaxBuildHeight() - 1;
+			int i = blendingData.getAreaWithOldGeneration().getMinY();
+			int j = blendingData.getAreaWithOldGeneration().getMaxY();
 			if (bl) {
 				for (int k = 0; k < 16; k++) {
 					for (int l = 0; l < 16; l++) {
@@ -321,13 +319,13 @@ public class Blender {
 		ImmutableMap<Direction8, BlendingData> immutableMap = builder.build();
 		if (chunk.isOldNoiseGeneration() || !immutableMap.isEmpty()) {
 			Blender.DistanceGetter distanceGetter = makeOldChunkDistanceGetter(chunk.getBlendingData(), immutableMap);
-			CarvingMask.Mask mask = (ix, jx, k) -> {
+			Mask mask = (ix, jx, k) -> {
 				double d = ix + 0.5 + SHIFT_NOISE.getValue(ix, jx, k) * 4.0;
 				double e = jx + 0.5 + SHIFT_NOISE.getValue(jx, k, ix) * 4.0;
 				double f = k + 0.5 + SHIFT_NOISE.getValue(k, ix, jx) * 4.0;
 				return distanceGetter.getDistance(d, e, f) < 4.0;
 			};
-			Stream.of(GenerationStep.Carving.values()).map(chunk::getOrCreateCarvingMask).forEach(carvingMask -> carvingMask.setAdditionalMask(mask));
+			chunk.getOrCreateCarvingMask().setAdditionalMask(mask);
 		}
 	}
 
@@ -365,7 +363,7 @@ public class Blender {
 		double f = d;
 		double g = e;
 		double h = blendingData.getAreaWithOldGeneration().getHeight() / 2.0;
-		double i = blendingData.getAreaWithOldGeneration().getMinBuildHeight() + h;
+		double i = blendingData.getAreaWithOldGeneration().getMinY() + h;
 		return (hx, ix, j) -> distanceToCube(hx - 8.0 - f, ix - i, j - 8.0 - g, 8.0, h, 8.0);
 	}
 

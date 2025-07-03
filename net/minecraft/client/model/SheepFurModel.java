@@ -9,14 +9,12 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
 
 @Environment(EnvType.CLIENT)
-public class SheepFurModel<T extends Sheep> extends QuadrupedModel<T> {
-	private float headXRot;
-
+public class SheepFurModel extends QuadrupedModel<SheepRenderState> {
 	public SheepFurModel(ModelPart root) {
-		super(root, false, 8.0F, 4.0F, 2.0F, 2.0F, 24);
+		super(root);
 	}
 
 	public static LayerDefinition createFurLayer() {
@@ -38,17 +36,9 @@ public class SheepFurModel<T extends Sheep> extends QuadrupedModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
-		this.head.y = 6.0F + entity.getHeadEatPositionScale(partialTick) * 9.0F;
-		this.headXRot = entity.getHeadEatAngleScale(partialTick);
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-		this.head.xRot = this.headXRot;
+	public void setupAnim(SheepRenderState sheepRenderState) {
+		super.setupAnim(sheepRenderState);
+		this.head.y = this.head.y + sheepRenderState.headEatPositionScale * 9.0F * sheepRenderState.ageScale;
+		this.head.xRot = sheepRenderState.headEatAngleScale;
 	}
 }

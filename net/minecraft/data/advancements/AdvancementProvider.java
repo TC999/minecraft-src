@@ -14,10 +14,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.ResourceLocation;
 
 public class AdvancementProvider implements DataProvider {
-	private final PackOutput.PathProvider pathProvider;
+	private final PathProvider pathProvider;
 	private final List<AdvancementSubProvider> subProviders;
 	private final CompletableFuture<HolderLookup.Provider> registries;
 

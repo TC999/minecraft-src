@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
+import org.jetbrains.annotations.Nullable;
 
 public class CopperBulbBlock extends Block {
 	public static final MapCodec<CopperBulbBlock> CODEC = simpleCodec(CopperBulbBlock::new);
@@ -35,9 +37,9 @@ public class CopperBulbBlock extends Block {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 		if (level instanceof ServerLevel serverLevel) {
-			this.checkAndFlip(state, serverLevel, pos);
+			this.checkAndFlip(blockState, serverLevel, blockPos);
 		}
 	}
 

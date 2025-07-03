@@ -11,8 +11,8 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -26,6 +26,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Bee;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -170,7 +172,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 				BlockPos blockPos = this.getBlockPos();
 				this.level
 					.playSound(null, (double)blockPos.getX(), (double)blockPos.getY(), (double)blockPos.getZ(), SoundEvents.BEEHIVE_ENTER, SoundSource.BLOCKS, 1.0F, 1.0F);
-				this.level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(occupant, this.getBlockState()));
+				this.level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(occupant, this.getBlockState()));
 			}
 
 			occupant.discard();
@@ -191,7 +193,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 		BeehiveBlockEntity.BeeReleaseStatus releaseStatus,
 		@Nullable BlockPos storedFlowerPos
 	) {
-		if ((level.isNight() || level.isRaining()) && releaseStatus != BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY) {
+		if (Bee.isNightOrRaining(level) && releaseStatus != BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY) {
 			return false;
 		} else {
 			Direction direction = state.getValue(BeehiveBlock.FACING);
@@ -235,7 +237,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 					}
 
 					level.playSound(null, pos, SoundEvents.BEEHIVE_EXIT, SoundSource.BLOCKS, 1.0F, 1.0F);
-					level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, level.getBlockState(pos)));
+					level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, level.getBlockState(pos)));
 					return level.addFreshEntity(entity);
 				} else {
 					return false;
@@ -314,7 +316,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+	protected void collectImplicitComponents(Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.BEES, this.getBees());
 	}
@@ -395,7 +397,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 		public Entity createEntity(Level level, BlockPos pos) {
 			CompoundTag compoundTag = this.entityData.copyTag();
 			BeehiveBlockEntity.IGNORED_BEE_TAGS.forEach(compoundTag::remove);
-			Entity entity = EntityType.loadEntityRecursive(compoundTag, level, entityx -> entityx);
+			Entity entity = EntityType.loadEntityRecursive(compoundTag, level, EntitySpawnReason.LOAD, entityx -> entityx);
 			if (entity != null && entity.getType().is(EntityTypeTags.BEEHIVE_INHABITORS)) {
 				entity.setNoGravity(true);
 				if (entity instanceof Bee bee) {

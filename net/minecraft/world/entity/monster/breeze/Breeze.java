@@ -11,6 +11,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
@@ -19,8 +21,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -55,7 +58,7 @@ public class Breeze extends Monster {
 		ProjectileDeflection.REVERSE.deflect(projectile, entity, randomSource);
 	};
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Mob.createMobAttributes()
 			.add(Attributes.MOVEMENT_SPEED, 0.63F)
 			.add(Attributes.MAX_HEALTH, 30.0)
@@ -81,7 +84,7 @@ public class Breeze extends Monster {
 	}
 
 	@Override
-	protected Brain.Provider<Breeze> brainProvider() {
+	protected Provider<Breeze> brainProvider() {
 		return Brain.provider(BreezeAi.MEMORY_TYPES, BreezeAi.SENSOR_TYPES);
 	}
 
@@ -95,7 +98,7 @@ public class Breeze extends Monster {
 					this.shoot.startIfStopped(this.tickCount);
 					break;
 				case INHALING:
-					this.longJump.startIfStopped(this.tickCount);
+					this.inhale.startIfStopped(this.tickCount);
 					break;
 				case SLIDING:
 					this.slide.startIfStopped(this.tickCount);
@@ -125,12 +128,17 @@ public class Breeze extends Monster {
 				this.emitGroundParticles(20);
 				break;
 			case LONG_JUMPING:
+				this.longJump.startIfStopped(this.tickCount);
 				this.emitJumpTrailParticles();
 		}
 
 		if (pose != Pose.SLIDING && this.slide.isStarted()) {
 			this.slideBack.start(this.tickCount);
 			this.slide.stop();
+		}
+
+		if (pose == Pose.STANDING) {
+			this.idle.startIfStopped(this.tickCount);
 		}
 
 		this.soundTick = this.soundTick == 0 ? this.random.nextIntBetweenInclusive(1, 80) : this.soundTick - 1;
@@ -227,13 +235,14 @@ public class Breeze extends Monster {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("breezeBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().popPush("breezeActivityUpdate");
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("breezeBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.popPush("breezeActivityUpdate");
 		BreezeAi.updateActivity(this);
-		this.level().getProfiler().pop();
-		super.customServerAiStep();
+		profilerFiller.pop();
+		super.customServerAiStep(serverLevel);
 	}
 
 	@Override
@@ -258,13 +267,13 @@ public class Breeze extends Monster {
 		return 25;
 	}
 
-	public double getSnoutYPosition() {
-		return this.getEyeY() - 0.4;
+	public double getFiringYPosition() {
+		return this.getY() + this.getBbHeight() / 2.0F + 0.3F;
 	}
 
 	@Override
-	public boolean isInvulnerableTo(DamageSource source) {
-		return source.getEntity() instanceof Breeze || super.isInvulnerableTo(source);
+	public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource damageSource) {
+		return damageSource.getEntity() instanceof Breeze || super.isInvulnerableTo(serverLevel, damageSource);
 	}
 
 	@Override

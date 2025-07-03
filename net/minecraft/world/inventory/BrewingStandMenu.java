@@ -5,6 +5,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,16 +48,7 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 		this.ingredientSlot = this.addSlot(new BrewingStandMenu.IngredientsSlot(potionBrewing, brewingStandContainer, 3, 79, 17));
 		this.addSlot(new BrewingStandMenu.FuelSlot(brewingStandContainer, 4, 17, 17));
 		this.addDataSlots(brewingStandData);
-
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 9; j++) {
-				this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-
-		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
-		}
+		this.addStandardInventorySlots(playerInventory, 8, 84);
 	}
 
 	@Override
@@ -141,7 +133,7 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 		 * Returns {@code true} if the given {@link net.minecraft.world.item.ItemStack} is usable as fuel in the brewing stand.
 		 */
 		public static boolean mayPlaceItem(ItemStack itemStack) {
-			return itemStack.is(Items.BLAZE_POWDER);
+			return itemStack.is(ItemTags.BREWING_FUEL);
 		}
 	}
 

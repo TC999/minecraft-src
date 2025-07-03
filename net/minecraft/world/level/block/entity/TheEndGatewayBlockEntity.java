@@ -161,8 +161,8 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 			BlockPos blockPos2 = BlockPos.containing(vec3.x + 0.5, 75.0, vec3.z + 0.5);
 			LOGGER.debug("Failed to find a suitable block to teleport to, spawning an island on {}", blockPos2);
 			level.registryAccess()
-				.registry(Registries.CONFIGURED_FEATURE)
-				.flatMap(registry -> registry.getHolder(EndFeatures.END_ISLAND))
+				.lookup(Registries.CONFIGURED_FEATURE)
+				.flatMap(registry -> registry.get(EndFeatures.END_ISLAND))
 				.ifPresent(
 					reference -> ((ConfiguredFeature)reference.value())
 						.place(level, level.getChunkSource().getGenerator(), RandomSource.create(blockPos2.asLong()), blockPos2)
@@ -202,7 +202,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 		for (int i = -radius; i <= radius; i++) {
 			for (int j = -radius; j <= radius; j++) {
 				if (i != 0 || j != 0 || allowBedrock) {
-					for (int k = level.getMaxBuildHeight() - 1; k > (blockPos == null ? level.getMinBuildHeight() : blockPos.getY()); k--) {
+					for (int k = level.getMaxY(); k > (blockPos == null ? level.getMinY() : blockPos.getY()); k--) {
 						BlockPos blockPos2 = new BlockPos(pos.getX() + i, k, pos.getZ() + j);
 						BlockState blockState = level.getBlockState(blockPos2);
 						if (blockState.isCollisionShapeFullBlock(level, blockPos2) && (allowBedrock || !blockState.is(Blocks.BEDROCK))) {
@@ -254,7 +254,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 
 	@Override
 	public boolean shouldRenderFace(Direction face) {
-		return Block.shouldRenderFace(this.getBlockState(), this.level, this.getBlockPos(), face, this.getBlockPos().relative(face));
+		return Block.shouldRenderFace(this.getBlockState(), this.level.getBlockState(this.getBlockPos().relative(face)), face);
 	}
 
 	public int getParticleAmount() {

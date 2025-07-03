@@ -6,11 +6,12 @@ import net.minecraft.client.model.SpiderModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.layers.SpiderEyesLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.Spider;
 
 @Environment(EnvType.CLIENT)
-public class SpiderRenderer<T extends Spider> extends MobRenderer<T, SpiderModel<T>> {
+public class SpiderRenderer<T extends Spider> extends MobRenderer<T, LivingEntityRenderState, SpiderModel> {
 	private static final ResourceLocation SPIDER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/spider/spider.png");
 
 	public SpiderRenderer(EntityRendererProvider.Context context) {
@@ -18,18 +19,25 @@ public class SpiderRenderer<T extends Spider> extends MobRenderer<T, SpiderModel
 	}
 
 	public SpiderRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer) {
-		super(context, new SpiderModel<>(context.bakeLayer(layer)), 0.8F);
+		super(context, new SpiderModel(context.bakeLayer(layer)), 0.8F);
 		this.addLayer(new SpiderEyesLayer<>(this));
 	}
 
-	protected float getFlipDegrees(T livingEntity) {
+	@Override
+	protected float getFlipDegrees() {
 		return 180.0F;
 	}
 
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	public ResourceLocation getTextureLocation(T entity) {
+	@Override
+	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
 		return SPIDER_LOCATION;
+	}
+
+	public LivingEntityRenderState createRenderState() {
+		return new LivingEntityRenderState();
+	}
+
+	public void extractRenderState(T spider, LivingEntityRenderState livingEntityRenderState, float f) {
+		super.extractRenderState(spider, livingEntityRenderState, f);
 	}
 }

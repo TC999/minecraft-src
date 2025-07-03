@@ -8,11 +8,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.AbstractBannerBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatternLayers.Layer;
 import org.apache.commons.lang3.Validate;
 
 public class BannerItem extends StandingAndWallBlockItem {
 	public BannerItem(Block block, Block wallBlock, Item.Properties properties) {
-		super(block, wallBlock, properties, Direction.DOWN);
+		super(block, wallBlock, Direction.DOWN, properties);
 		Validate.isInstanceOf(AbstractBannerBlock.class, block);
 		Validate.isInstanceOf(AbstractBannerBlock.class, wallBlock);
 	}
@@ -21,7 +22,7 @@ public class BannerItem extends StandingAndWallBlockItem {
 		BannerPatternLayers bannerPatternLayers = stack.get(DataComponents.BANNER_PATTERNS);
 		if (bannerPatternLayers != null) {
 			for (int i = 0; i < Math.min(bannerPatternLayers.layers().size(), 6); i++) {
-				BannerPatternLayers.Layer layer = (BannerPatternLayers.Layer)bannerPatternLayers.layers().get(i);
+				Layer layer = (Layer)bannerPatternLayers.layers().get(i);
 				tooltipComponents.add(layer.description().withStyle(ChatFormatting.GRAY));
 			}
 		}

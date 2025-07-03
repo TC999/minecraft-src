@@ -5,6 +5,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle.LifetimeAlpha;
 import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
@@ -13,14 +14,14 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 	private final double yStart;
 	private final double zStart;
 	private final boolean isGlowing;
-	private final Particle.LifetimeAlpha lifetimeAlpha;
+	private final LifetimeAlpha lifetimeAlpha;
 
 	FlyTowardsPositionParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		this(level, x, y, z, xSpeed, ySpeed, zSpeed, false, Particle.LifetimeAlpha.ALWAYS_OPAQUE);
+		this(level, x, y, z, xSpeed, ySpeed, zSpeed, false, LifetimeAlpha.ALWAYS_OPAQUE);
 	}
 
 	FlyTowardsPositionParticle(
-		ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, boolean isGlowing, Particle.LifetimeAlpha lifetimeAlpha
+		ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, boolean isGlowing, LifetimeAlpha lifetimeAlpha
 	) {
 		super(level, x, y, z);
 		this.isGlowing = isGlowing;
@@ -143,7 +144,7 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 
 		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
 			FlyTowardsPositionParticle flyTowardsPositionParticle = new FlyTowardsPositionParticle(
-				level, x, y, z, xSpeed, ySpeed, zSpeed, true, new Particle.LifetimeAlpha(0.0F, 0.6F, 0.25F, 1.0F)
+				level, x, y, z, xSpeed, ySpeed, zSpeed, true, new LifetimeAlpha(0.0F, 0.6F, 0.25F, 1.0F)
 			);
 			flyTowardsPositionParticle.scale(1.5F);
 			flyTowardsPositionParticle.pickSprite(this.sprite);

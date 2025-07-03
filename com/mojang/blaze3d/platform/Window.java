@@ -1,5 +1,6 @@
 package com.mojang.blaze3d.platform;
 
+import com.mojang.blaze3d.TracyFrameCapture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
@@ -12,7 +13,9 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Minecraft;
+import net.minecraft.CrashReport;
+import net.minecraft.CrashReportCategory;
+import net.minecraft.ReportedException;
 import net.minecraft.client.main.SilentInitException;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.IoSupplier;
@@ -22,6 +25,7 @@ import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWImage;
+import org.lwjgl.glfw.GLFWWindowCloseCallback;
 import org.lwjgl.glfw.GLFWImage.Buffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryStack;
@@ -56,8 +60,8 @@ public final class Window implements AutoCloseable {
 	private double guiScale;
 	private String errorSection = "";
 	private boolean dirty;
-	private int framerateLimit;
 	private boolean vsync;
+	private boolean iconified;
 
 	public Window(
 		WindowEventHandler eventHandler, ScreenManager screenManager, DisplayData displayData, @Nullable String preferredFullscreenVideoMode, String title
@@ -110,6 +114,7 @@ public final class Window implements AutoCloseable {
 		GLFW.glfwSetWindowSizeCallback(this.window, this::onResize);
 		GLFW.glfwSetWindowFocusCallback(this.window, this::onFocus);
 		GLFW.glfwSetCursorEnterCallback(this.window, this::onEnter);
+		GLFW.glfwSetWindowIconifyCallback(this.window, this::onIconify);
 	}
 
 	public static String getPlatform() {
@@ -162,7 +167,7 @@ public final class Window implements AutoCloseable {
 						try (NativeImage nativeImage = NativeImage.read((InputStream)((IoSupplier)list.get(j)).get())) {
 							ByteBuffer byteBuffer = MemoryUtil.memAlloc(nativeImage.getWidth() * nativeImage.getHeight() * 4);
 							list2.add(byteBuffer);
-							byteBuffer.asIntBuffer().put(nativeImage.getPixelsRGBA());
+							byteBuffer.asIntBuffer().put(nativeImage.getPixelsABGR());
 							buffer.position(j);
 							buffer.width(nativeImage.getWidth());
 							buffer.height(nativeImage.getHeight());
@@ -243,7 +248,15 @@ public final class Window implements AutoCloseable {
 				this.framebufferWidth = framebufferWidth;
 				this.framebufferHeight = framebufferHeight;
 				if (this.getWidth() != i || this.getHeight() != j) {
-					this.eventHandler.resizeDisplay();
+					try {
+						this.eventHandler.resizeDisplay();
+					} catch (Exception var10) {
+						CrashReport crashReport = CrashReport.forThrowable(var10, "Window resize");
+						CrashReportCategory crashReportCategory = crashReport.addCategory("Window Dimensions");
+						crashReportCategory.setDetail("Old", i + "x" + j);
+						crashReportCategory.setDetail("New", framebufferWidth + "x" + framebufferHeight);
+						throw new ReportedException(crashReport);
+					}
 				}
 			}
 		}
@@ -277,19 +290,15 @@ public final class Window implements AutoCloseable {
 		}
 	}
 
-	public void setFramerateLimit(int limit) {
-		this.framerateLimit = limit;
+	private void onIconify(long l, boolean bl) {
+		this.iconified = bl;
 	}
 
-	public int getFramerateLimit() {
-		return this.framerateLimit;
-	}
-
-	public void updateDisplay() {
-		RenderSystem.flipFrame(this.window);
+	public void updateDisplay(@Nullable TracyFrameCapture tracyFrameCapture) {
+		RenderSystem.flipFrame(this.window, tracyFrameCapture);
 		if (this.fullscreen != this.actuallyFullscreen) {
 			this.actuallyFullscreen = this.fullscreen;
-			this.updateFullscreen(this.vsync);
+			this.updateFullscreen(this.vsync, tracyFrameCapture);
 		}
 	}
 
@@ -321,7 +330,7 @@ public final class Window implements AutoCloseable {
 				LOGGER.warn("Failed to find suitable monitor for fullscreen mode");
 				this.fullscreen = false;
 			} else {
-				if (Minecraft.ON_OSX) {
+				if (MacosUtil.IS_MACOS) {
 					MacosUtil.exitNativeFullscreen(this.window);
 				}
 
@@ -338,7 +347,7 @@ public final class Window implements AutoCloseable {
 				this.width = videoMode.getWidth();
 				this.height = videoMode.getHeight();
 				GLFW.glfwSetWindowMonitor(this.window, monitor.getMonitor(), this.x, this.y, this.width, this.height, videoMode.getRefreshRate());
-				if (Minecraft.ON_OSX) {
+				if (MacosUtil.IS_MACOS) {
 					MacosUtil.clearResizableBit(this.window);
 				}
 			}
@@ -362,16 +371,16 @@ public final class Window implements AutoCloseable {
 		this.setMode();
 	}
 
-	private void updateFullscreen(boolean vsyncEnabled) {
+	private void updateFullscreen(boolean bl, @Nullable TracyFrameCapture tracyFrameCapture) {
 		RenderSystem.assertOnRenderThread();
 
 		try {
 			this.setMode();
 			this.eventHandler.resizeDisplay();
-			this.updateVsync(vsyncEnabled);
-			this.updateDisplay();
-		} catch (Exception var3) {
-			LOGGER.error("Couldn't toggle fullscreen", (Throwable)var3);
+			this.updateVsync(bl);
+			this.updateDisplay(tracyFrameCapture);
+		} catch (Exception var4) {
+			LOGGER.error("Couldn't toggle fullscreen", (Throwable)var4);
 		}
 	}
 
@@ -416,6 +425,10 @@ public final class Window implements AutoCloseable {
 
 	public boolean isFullscreen() {
 		return this.fullscreen;
+	}
+
+	public boolean isIconified() {
+		return this.iconified;
 	}
 
 	public int getWidth() {
@@ -469,6 +482,13 @@ public final class Window implements AutoCloseable {
 
 	public void updateRawMouseInput(boolean enableRawMouseMotion) {
 		InputConstants.updateRawMouseInput(this.window, enableRawMouseMotion);
+	}
+
+	public void setWindowCloseCallback(Runnable runnable) {
+		GLFWWindowCloseCallback gLFWWindowCloseCallback = GLFW.glfwSetWindowCloseCallback(this.window, l -> runnable.run());
+		if (gLFWWindowCloseCallback != null) {
+			gLFWWindowCloseCallback.free();
+		}
 	}
 
 	@Environment(EnvType.CLIENT)

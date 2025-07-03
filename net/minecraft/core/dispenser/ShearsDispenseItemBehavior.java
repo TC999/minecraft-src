@@ -22,7 +22,7 @@ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
 		ServerLevel serverLevel = blockSource.level();
 		if (!serverLevel.isClientSide()) {
 			BlockPos blockPos = blockSource.pos().relative(blockSource.state().getValue(DispenserBlock.FACING));
-			this.setSuccess(tryShearBeehive(serverLevel, blockPos) || tryShearLivingEntity(serverLevel, blockPos));
+			this.setSuccess(tryShearBeehive(serverLevel, blockPos) || tryShearLivingEntity(serverLevel, blockPos, item));
 			if (this.isSuccess()) {
 				item.hurtAndBreak(1, serverLevel, null, itemx -> {});
 			}
@@ -49,11 +49,11 @@ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
 		return false;
 	}
 
-	private static boolean tryShearLivingEntity(ServerLevel level, BlockPos pos) {
-		for (LivingEntity livingEntity : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+	private static boolean tryShearLivingEntity(ServerLevel serverLevel, BlockPos blockPos, ItemStack itemStack) {
+		for (LivingEntity livingEntity : serverLevel.getEntitiesOfClass(LivingEntity.class, new AABB(blockPos), EntitySelector.NO_SPECTATORS)) {
 			if (livingEntity instanceof Shearable shearable && shearable.readyForShearing()) {
-				shearable.shear(SoundSource.BLOCKS);
-				level.gameEvent(null, GameEvent.SHEAR, pos);
+				shearable.shear(serverLevel, SoundSource.BLOCKS, itemStack);
+				serverLevel.gameEvent(null, GameEvent.SHEAR, blockPos);
 				return true;
 			}
 		}

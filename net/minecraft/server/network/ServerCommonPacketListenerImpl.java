@@ -20,10 +20,12 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundPongPacket;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
+import net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action;
 import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.util.VisibleForDebug;
+import net.minecraft.util.profiling.Profiler;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -68,6 +70,12 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 	}
 
 	@Override
+	public void onPacketError(Packet packet, Exception exception) throws ReportedException {
+		ServerCommonPacketListener.super.onPacketError(packet, exception);
+		this.server.reportPacketHandlingException(exception, packet.type());
+	}
+
+	@Override
 	public void handleKeepAlive(ServerboundKeepAlivePacket packet) {
 		if (this.keepAlivePending && packet.getId() == this.keepAliveChallenge) {
 			int i = (int)(Util.getMillis() - this.keepAliveTime);
@@ -89,7 +97,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 	@Override
 	public void handleResourcePackResponse(ServerboundResourcePackPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.server);
-		if (packet.action() == ServerboundResourcePackPacket.Action.DECLINED && this.server.isResourcePackRequired()) {
+		if (packet.action() == Action.DECLINED && this.server.isResourcePackRequired()) {
 			LOGGER.info("Disconnecting {} due to resource pack {} rejection", this.playerProfile().getName(), packet.id());
 			this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"));
 		}
@@ -101,7 +109,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 	}
 
 	protected void keepConnectionAlive() {
-		this.server.getProfiler().push("keepAlive");
+		Profiler.get().push("keepAlive");
 		long l = Util.getMillis();
 		if (!this.isSingleplayerOwner() && l - this.keepAliveTime >= 15000L) {
 			if (this.keepAlivePending) {
@@ -114,7 +122,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 			}
 		}
 
-		this.server.getProfiler().pop();
+		Profiler.get().pop();
 	}
 
 	private boolean checkIfClosed(long time) {

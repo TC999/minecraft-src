@@ -10,7 +10,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.status.ServerStatus;
+import net.minecraft.network.protocol.status.ServerStatus.Players;
 import net.minecraft.util.PngInfo;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -24,7 +24,7 @@ public class ServerData {
 	public Component status;
 	public Component motd;
 	@Nullable
-	public ServerStatus.Players players;
+	public Players players;
 	public long ping;
 	public int protocol = SharedConstants.getCurrentVersion().getProtocolVersion();
 	public Component version = Component.literal(SharedConstants.getCurrentVersion().getName());
@@ -83,7 +83,7 @@ public class ServerData {
 			}
 		}
 
-		if (nbtCompound.contains("acceptTextures", 1)) {
+		if (nbtCompound.contains("acceptTextures", 99)) {
 			if (nbtCompound.getBoolean("acceptTextures")) {
 				serverData.setResourcePackStatus(ServerData.ServerPackStatus.ENABLED);
 			} else {

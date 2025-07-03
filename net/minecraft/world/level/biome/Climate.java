@@ -19,8 +19,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.biome.Climate.RTree.Leaf;
+import net.minecraft.world.level.biome.Climate.RTree.Node;
+import net.minecraft.world.level.biome.Climate.RTree.SubTree;
+import net.minecraft.world.level.biome.Climate.SpawnFinder.Result;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
 import org.jetbrains.annotations.Nullable;
 
 public class Climate {
@@ -79,7 +84,7 @@ public class Climate {
 	}
 
 	interface DistanceMetric<T> {
-		long distance(Climate.RTree.Node<T> node, long[] ls);
+		long distance(Node<T> node, long[] ls);
 	}
 
 	public record Parameter(long min, long max) {
@@ -183,7 +188,7 @@ public class Climate {
 		}
 
 		public T findValueIndex(Climate.TargetPoint targetPoint) {
-			return this.findValueIndex(targetPoint, Climate.RTree.Node::distance);
+			return this.findValueIndex(targetPoint, Node::distance);
 		}
 
 		protected T findValueIndex(Climate.TargetPoint targetPoint, Climate.DistanceMetric<T> distanceMetric) {
@@ -232,10 +237,10 @@ public class Climate {
 
 	protected static final class RTree<T> {
 		private static final int CHILDREN_PER_NODE = 6;
-		private final Climate.RTree.Node<T> root;
-		private final ThreadLocal<Climate.RTree.Leaf<T>> lastResult = new ThreadLocal();
+		private final Node<T> root;
+		private final ThreadLocal<Leaf<T>> lastResult = new ThreadLocal();
 
-		private RTree(Climate.RTree.Node<T> root) {
+		private RTree(Node<T> root) {
 			this.root = root;
 		}
 
@@ -247,19 +252,19 @@ public class Climate {
 				if (i != 7) {
 					throw new IllegalStateException("Expecting parameter space to be 7, got " + i);
 				} else {
-					List<Climate.RTree.Leaf<T>> list = (List<Climate.RTree.Leaf<T>>)nodes.stream()
-						.map(pair -> new Climate.RTree.Leaf<>((Climate.ParameterPoint)pair.getFirst(), pair.getSecond()))
+					List<Leaf<T>> list = (List<Leaf<T>>)nodes.stream()
+						.map(pair -> new Leaf((Climate.ParameterPoint)pair.getFirst(), pair.getSecond()))
 						.collect(Collectors.toCollection(ArrayList::new));
 					return new Climate.RTree<>(build(i, list));
 				}
 			}
 		}
 
-		private static <T> Climate.RTree.Node<T> build(int paramSpaceSize, List<? extends Climate.RTree.Node<T>> children) {
+		private static <T> Node<T> build(int paramSpaceSize, List<? extends Node<T>> children) {
 			if (children.isEmpty()) {
 				throw new IllegalStateException("Need at least one child to build a node");
 			} else if (children.size() == 1) {
-				return (Climate.RTree.Node<T>)children.get(0);
+				return (Node<T>)children.get(0);
 			} else if (children.size() <= 6) {
 				children.sort(Comparator.comparingLong(node -> {
 					long lx = 0L;
@@ -271,18 +276,18 @@ public class Climate {
 
 					return lx;
 				}));
-				return new Climate.RTree.SubTree<>(children);
+				return new SubTree(children);
 			} else {
 				long l = Long.MAX_VALUE;
 				int i = -1;
-				List<Climate.RTree.SubTree<T>> list = null;
+				List<SubTree<T>> list = null;
 
 				for (int j = 0; j < paramSpaceSize; j++) {
 					sort(children, paramSpaceSize, j, false);
-					List<Climate.RTree.SubTree<T>> list2 = bucketize(children);
+					List<SubTree<T>> list2 = bucketize(children);
 					long m = 0L;
 
-					for (Climate.RTree.SubTree<T> subTree : list2) {
+					for (SubTree<T> subTree : list2) {
 						m += cost(subTree.parameterSpace);
 					}
 
@@ -294,14 +299,12 @@ public class Climate {
 				}
 
 				sort(list, paramSpaceSize, i, true);
-				return new Climate.RTree.SubTree<>(
-					(List<? extends Climate.RTree.Node<T>>)list.stream().map(subTreex -> build(paramSpaceSize, Arrays.asList(subTreex.children))).collect(Collectors.toList())
-				);
+				return new SubTree((List)list.stream().map(subTreex -> build(paramSpaceSize, Arrays.asList(subTreex.children))).collect(Collectors.toList()));
 			}
 		}
 
-		private static <T> void sort(List<? extends Climate.RTree.Node<T>> children, int paramSpaceSize, int size, boolean absolute) {
-			Comparator<Climate.RTree.Node<T>> comparator = comparator(size, absolute);
+		private static <T> void sort(List<? extends Node<T>> children, int paramSpaceSize, int size, boolean absolute) {
+			Comparator<Node<T>> comparator = comparator(size, absolute);
 
 			for (int i = 1; i < paramSpaceSize; i++) {
 				comparator = comparator.thenComparing(comparator((size + i) % paramSpaceSize, absolute));
@@ -310,7 +313,7 @@ public class Climate {
 			children.sort(comparator);
 		}
 
-		private static <T> Comparator<Climate.RTree.Node<T>> comparator(int size, boolean absolute) {
+		private static <T> Comparator<Node<T>> comparator(int size, boolean absolute) {
 			return Comparator.comparingLong(node -> {
 				Climate.Parameter parameter = node.parameterSpace[size];
 				long l = (parameter.min() + parameter.max()) / 2L;
@@ -318,21 +321,21 @@ public class Climate {
 			});
 		}
 
-		private static <T> List<Climate.RTree.SubTree<T>> bucketize(List<? extends Climate.RTree.Node<T>> nodes) {
-			List<Climate.RTree.SubTree<T>> list = Lists.<Climate.RTree.SubTree<T>>newArrayList();
-			List<Climate.RTree.Node<T>> list2 = Lists.<Climate.RTree.Node<T>>newArrayList();
+		private static <T> List<SubTree<T>> bucketize(List<? extends Node<T>> nodes) {
+			List<SubTree<T>> list = Lists.<SubTree<T>>newArrayList();
+			List<Node<T>> list2 = Lists.<Node<T>>newArrayList();
 			int i = (int)Math.pow(6.0, Math.floor(Math.log(nodes.size() - 0.01) / Math.log(6.0)));
 
-			for (Climate.RTree.Node<T> node : nodes) {
+			for (Node<T> node : nodes) {
 				list2.add(node);
 				if (list2.size() >= i) {
-					list.add(new Climate.RTree.SubTree(list2));
-					list2 = Lists.<Climate.RTree.Node<T>>newArrayList();
+					list.add(new SubTree(list2));
+					list2 = Lists.<Node<T>>newArrayList();
 				}
 			}
 
 			if (!list2.isEmpty()) {
-				list.add(new Climate.RTree.SubTree(list2));
+				list.add(new SubTree(list2));
 			}
 
 			return list;
@@ -348,7 +351,7 @@ public class Climate {
 			return l;
 		}
 
-		static <T> List<Climate.Parameter> buildParameterSpace(List<? extends Climate.RTree.Node<T>> children) {
+		static <T> List<Climate.Parameter> buildParameterSpace(List<? extends Node<T>> children) {
 			if (children.isEmpty()) {
 				throw new IllegalArgumentException("SubTree needs at least one child");
 			} else {
@@ -359,7 +362,7 @@ public class Climate {
 					list.add(null);
 				}
 
-				for (Climate.RTree.Node<T> node : children) {
+				for (Node<T> node : children) {
 					for (int k = 0; k < 7; k++) {
 						list.set(k, node.parameterSpace[k].span((Climate.Parameter)list.get(k)));
 					}
@@ -371,80 +374,9 @@ public class Climate {
 
 		public T search(Climate.TargetPoint targetPoint, Climate.DistanceMetric<T> distanceMetric) {
 			long[] ls = targetPoint.toParameterArray();
-			Climate.RTree.Leaf<T> leaf = this.root.search(ls, (Climate.RTree.Leaf<T>)this.lastResult.get(), distanceMetric);
+			Leaf<T> leaf = this.root.search(ls, (Leaf)this.lastResult.get(), distanceMetric);
 			this.lastResult.set(leaf);
-			return leaf.value;
-		}
-
-		static final class Leaf<T> extends Climate.RTree.Node<T> {
-			final T value;
-
-			Leaf(Climate.ParameterPoint point, T value) {
-				super(point.parameterSpace());
-				this.value = value;
-			}
-
-			@Override
-			protected Climate.RTree.Leaf<T> search(long[] searchedValues, @Nullable Climate.RTree.Leaf<T> leaf, Climate.DistanceMetric<T> metric) {
-				return this;
-			}
-		}
-
-		abstract static class Node<T> {
-			protected final Climate.Parameter[] parameterSpace;
-
-			protected Node(List<Climate.Parameter> parameters) {
-				this.parameterSpace = (Climate.Parameter[])parameters.toArray(new Climate.Parameter[0]);
-			}
-
-			protected abstract Climate.RTree.Leaf<T> search(long[] searchedValues, @Nullable Climate.RTree.Leaf<T> leaf, Climate.DistanceMetric<T> metric);
-
-			protected long distance(long[] values) {
-				long l = 0L;
-
-				for (int i = 0; i < 7; i++) {
-					l += Mth.square(this.parameterSpace[i].distance(values[i]));
-				}
-
-				return l;
-			}
-
-			public String toString() {
-				return Arrays.toString(this.parameterSpace);
-			}
-		}
-
-		static final class SubTree<T> extends Climate.RTree.Node<T> {
-			final Climate.RTree.Node<T>[] children;
-
-			protected SubTree(List<? extends Climate.RTree.Node<T>> parameters) {
-				this(Climate.RTree.buildParameterSpace(parameters), parameters);
-			}
-
-			protected SubTree(List<Climate.Parameter> parameters, List<? extends Climate.RTree.Node<T>> children) {
-				super(parameters);
-				this.children = (Climate.RTree.Node<T>[])children.toArray(new Climate.RTree.Node[0]);
-			}
-
-			@Override
-			protected Climate.RTree.Leaf<T> search(long[] searchedValues, @Nullable Climate.RTree.Leaf<T> leaf, Climate.DistanceMetric<T> metric) {
-				long l = leaf == null ? Long.MAX_VALUE : metric.distance(leaf, searchedValues);
-				Climate.RTree.Leaf<T> leaf2 = leaf;
-
-				for (Climate.RTree.Node<T> node : this.children) {
-					long m = metric.distance(node, searchedValues);
-					if (l > m) {
-						Climate.RTree.Leaf<T> leaf3 = node.search(searchedValues, leaf2, metric);
-						long n = node == leaf3 ? m : metric.distance(leaf3, searchedValues);
-						if (l > n) {
-							l = n;
-							leaf2 = leaf3;
-						}
-					}
-				}
-
-				return leaf2;
-			}
+			return (T)leaf.value;
 		}
 	}
 
@@ -461,7 +393,7 @@ public class Climate {
 			int i = QuartPos.toBlock(x);
 			int j = QuartPos.toBlock(y);
 			int k = QuartPos.toBlock(z);
-			DensityFunction.SinglePointContext singlePointContext = new DensityFunction.SinglePointContext(i, j, k);
+			SinglePointContext singlePointContext = new SinglePointContext(i, j, k);
 			return Climate.target(
 				(float)this.temperature.compute(singlePointContext),
 				(float)this.humidity.compute(singlePointContext),
@@ -478,7 +410,8 @@ public class Climate {
 	}
 
 	static class SpawnFinder {
-		Climate.SpawnFinder.Result result;
+		private static final long MAX_RADIUS = 2048L;
+		Result result;
 
 		SpawnFinder(List<Climate.ParameterPoint> points, Climate.Sampler sampler) {
 			this.result = getSpawnPositionAndFitness(points, sampler, 0, 0);
@@ -494,7 +427,7 @@ public class Climate {
 			while (g <= max) {
 				int i = blockPos.getX() + (int)(Math.sin(f) * g);
 				int j = blockPos.getZ() + (int)(Math.cos(f) * g);
-				Climate.SpawnFinder.Result result = getSpawnPositionAndFitness(point, sampler, i, j);
+				Result result = getSpawnPositionAndFitness(point, sampler, i, j);
 				if (result.fitness() < this.result.fitness()) {
 					this.result = result;
 				}
@@ -507,24 +440,20 @@ public class Climate {
 			}
 		}
 
-		private static Climate.SpawnFinder.Result getSpawnPositionAndFitness(List<Climate.ParameterPoint> points, Climate.Sampler sampler, int x, int z) {
-			double d = Mth.square(2500.0);
-			int i = 2;
-			long l = (long)(Mth.square(10000.0F) * Math.pow((Mth.square((long)x) + Mth.square((long)z)) / d, 2.0));
+		private static Result getSpawnPositionAndFitness(List<Climate.ParameterPoint> points, Climate.Sampler sampler, int x, int z) {
 			Climate.TargetPoint targetPoint = sampler.sample(QuartPos.fromBlock(x), 0, QuartPos.fromBlock(z));
 			Climate.TargetPoint targetPoint2 = new Climate.TargetPoint(
 				targetPoint.temperature(), targetPoint.humidity(), targetPoint.continentalness(), targetPoint.erosion(), 0L, targetPoint.weirdness()
 			);
-			long m = Long.MAX_VALUE;
+			long l = Long.MAX_VALUE;
 
 			for (Climate.ParameterPoint parameterPoint : points) {
-				m = Math.min(m, parameterPoint.fitness(targetPoint2));
+				l = Math.min(l, parameterPoint.fitness(targetPoint2));
 			}
 
-			return new Climate.SpawnFinder.Result(new BlockPos(x, 0, z), l + m);
-		}
-
-		record Result(BlockPos location, long fitness) {
+			long m = Mth.square((long)x) + Mth.square((long)z);
+			long n = l * Mth.square(2048L) + m;
+			return new Result(new BlockPos(x, 0, z), n);
 		}
 	}
 

@@ -1,6 +1,5 @@
 package com.mojang.realmsclient.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.RealmsWorldOptions;
@@ -12,10 +11,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -30,6 +31,8 @@ public class RealmsWorldSlotButton extends Button {
 	private static final Component SWITCH_TO_MINIGAME_SLOT_TOOLTIP = Component.translatable("mco.configure.world.slot.tooltip.minigame");
 	private static final Component SWITCH_TO_WORLD_SLOT_TOOLTIP = Component.translatable("mco.configure.world.slot.tooltip");
 	static final Component MINIGAME = Component.translatable("mco.worldSlot.minigame");
+	private static final int WORLD_NAME_MAX_WIDTH = 64;
+	private static final String DOTS = "...";
 	private final int slotIndex;
 	@Nullable
 	private RealmsWorldSlotButton.State state;
@@ -98,30 +101,35 @@ public class RealmsWorldSlotButton extends Button {
 				resourceLocation = EMPTY_SLOT_LOCATION;
 			}
 
+			int k = -1;
 			if (this.state.isCurrentlyActiveSlot) {
-				guiGraphics.setColor(0.56F, 0.56F, 0.56F, 1.0F);
+				k = ARGB.colorFromFloat(1.0F, 0.56F, 0.56F, 0.56F);
 			}
 
-			guiGraphics.blit(resourceLocation, i + 3, j + 3, 0.0F, 0.0F, 74, 74, 74, 74);
-			boolean bl2 = bl && this.state.action != RealmsWorldSlotButton.Action.NOTHING;
-			if (bl2) {
-				guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+			guiGraphics.blit(RenderType::guiTextured, resourceLocation, i + 3, j + 3, 0.0F, 0.0F, 74, 74, 74, 74, 74, 74, k);
+			if (bl && this.state.action != RealmsWorldSlotButton.Action.NOTHING) {
+				guiGraphics.blitSprite(RenderType::guiTextured, SLOT_FRAME_SPRITE, i, j, 80, 80);
 			} else if (this.state.isCurrentlyActiveSlot) {
-				guiGraphics.setColor(0.8F, 0.8F, 0.8F, 1.0F);
+				guiGraphics.blitSprite(RenderType::guiTextured, SLOT_FRAME_SPRITE, i, j, 80, 80, ARGB.colorFromFloat(1.0F, 0.8F, 0.8F, 0.8F));
 			} else {
-				guiGraphics.setColor(0.56F, 0.56F, 0.56F, 1.0F);
+				guiGraphics.blitSprite(RenderType::guiTextured, SLOT_FRAME_SPRITE, i, j, 80, 80, ARGB.colorFromFloat(1.0F, 0.56F, 0.56F, 0.56F));
 			}
 
-			guiGraphics.blitSprite(SLOT_FRAME_SPRITE, i, j, 80, 80);
-			guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 			if (this.state.isCurrentlyActiveSlot) {
-				RenderSystem.enableBlend();
-				guiGraphics.blitSprite(CHECKMARK_SPRITE, i + 67, j + 4, 9, 8);
-				RenderSystem.disableBlend();
+				guiGraphics.blitSprite(RenderType::guiTextured, CHECKMARK_SPRITE, i + 67, j + 4, 9, 8);
+			}
+
+			if (this.state.hardcore) {
+				guiGraphics.blitSprite(RenderType::guiTextured, RealmsMainScreen.HARDCORE_MODE_SPRITE, i + 3, j + 4, 9, 8);
 			}
 
 			Font font = Minecraft.getInstance().font;
-			guiGraphics.drawCenteredString(font, this.state.slotName, i + 40, j + 66, -1);
+			String string = this.state.slotName;
+			if (font.width(string) > 64) {
+				string = font.plainSubstrByWidth(string, 64 - font.width("...")) + "...";
+			}
+
+			guiGraphics.drawCenteredString(font, string, i + 40, j + 66, -1);
 			guiGraphics.drawCenteredString(
 				font, RealmsMainScreen.getVersionComponent(this.state.slotVersion, this.state.compatibility.isCompatible()), i + 40, j + 80 + 2, -1
 			);
@@ -147,6 +155,7 @@ public class RealmsWorldSlotButton extends Button {
 		public final boolean empty;
 		public final boolean minigame;
 		public final RealmsWorldSlotButton.Action action;
+		public final boolean hardcore;
 
 		public State(RealmsServer server, int slot) {
 			this.minigame = slot == 4;
@@ -158,6 +167,7 @@ public class RealmsWorldSlotButton extends Button {
 				this.empty = server.minigameId == -1;
 				this.slotVersion = "";
 				this.compatibility = RealmsServer.Compatibility.UNVERIFIABLE;
+				this.hardcore = false;
 			} else {
 				RealmsWorldOptions realmsWorldOptions = (RealmsWorldOptions)server.slots.get(slot);
 				this.isCurrentlyActiveSlot = server.activeSlot == slot && !server.isMinigameActive();
@@ -167,6 +177,7 @@ public class RealmsWorldSlotButton extends Button {
 				this.empty = realmsWorldOptions.empty;
 				this.slotVersion = realmsWorldOptions.version;
 				this.compatibility = realmsWorldOptions.compatibility;
+				this.hardcore = realmsWorldOptions.hardcore;
 			}
 
 			this.action = RealmsWorldSlotButton.getAction(server, this.isCurrentlyActiveSlot, this.minigame);

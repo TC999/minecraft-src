@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 public class VaultBlock extends BaseEntityBlock {
 	public static final MapCodec<VaultBlock> CODEC = simpleCodec(VaultBlock::new);
 	public static final Property<VaultState> STATE = BlockStateProperties.VAULT_STATE;
-	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty OMINOUS = BlockStateProperties.OMINOUS;
 
 	@Override
@@ -42,22 +42,23 @@ public class VaultBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	public ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	public InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		if (stack.isEmpty() || state.getValue(STATE) != VaultState.ACTIVE) {
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		} else if (level instanceof ServerLevel serverLevel) {
-			if (serverLevel.getBlockEntity(pos) instanceof VaultBlockEntity vaultBlockEntity) {
+		if (!itemStack.isEmpty() && blockState.getValue(STATE) == VaultState.ACTIVE) {
+			if (level instanceof ServerLevel serverLevel) {
+				if (!(serverLevel.getBlockEntity(blockPos) instanceof VaultBlockEntity vaultBlockEntity)) {
+					return InteractionResult.TRY_WITH_EMPTY_HAND;
+				}
+
 				VaultBlockEntity.Server.tryInsertKey(
-					serverLevel, pos, state, vaultBlockEntity.getConfig(), vaultBlockEntity.getServerData(), vaultBlockEntity.getSharedData(), player, stack
+					serverLevel, blockPos, blockState, vaultBlockEntity.getConfig(), vaultBlockEntity.getServerData(), vaultBlockEntity.getSharedData(), player, itemStack
 				);
-				return ItemInteractionResult.SUCCESS;
-			} else {
-				return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 			}
+
+			return InteractionResult.SUCCESS_SERVER;
 		} else {
-			return ItemInteractionResult.CONSUME;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 	}
 

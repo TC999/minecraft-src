@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.sniffer.Sniffer;
 import net.minecraft.world.level.BlockGetter;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -68,7 +70,7 @@ public class SnifferEggBlock extends Block {
 		} else {
 			level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
 			level.destroyBlock(pos, false);
-			Sniffer sniffer = EntityType.SNIFFER.create(level);
+			Sniffer sniffer = EntityType.SNIFFER.create(level, EntitySpawnReason.BREEDING);
 			if (sniffer != null) {
 				Vec3 vec3 = pos.getCenter();
 				sniffer.setBaby(true);
@@ -87,7 +89,7 @@ public class SnifferEggBlock extends Block {
 
 		int i = bl ? 12000 : 24000;
 		int j = i / 3;
-		level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(state));
+		level.gameEvent(GameEvent.BLOCK_PLACE, pos, Context.of(state));
 		level.scheduleTick(pos, this, j + level.random.nextInt(300));
 	}
 

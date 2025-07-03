@@ -212,25 +212,9 @@ public class BiomeSpecialEffects {
 	}
 
 	public static enum GrassColorModifier implements StringRepresentable {
-		NONE("none") {
-			@Override
-			public int modifyColor(double x, double z, int grassColor) {
-				return grassColor;
-			}
-		},
-		DARK_FOREST("dark_forest") {
-			@Override
-			public int modifyColor(double x, double z, int grassColor) {
-				return (grassColor & 16711422) + 2634762 >> 1;
-			}
-		},
-		SWAMP("swamp") {
-			@Override
-			public int modifyColor(double x, double z, int grassColor) {
-				double d = Biome.BIOME_INFO_NOISE.getValue(x * 0.0225, z * 0.0225, false);
-				return d < -0.1 ? 5011004 : 6975545;
-			}
-		};
+		NONE("NONE", 0, "none"),
+		DARK_FOREST("DARK_FOREST", 1, "dark_forest"),
+		SWAMP("SWAMP", 2, "swamp");
 
 		private final String name;
 		public static final Codec<BiomeSpecialEffects.GrassColorModifier> CODEC = StringRepresentable.fromEnum(BiomeSpecialEffects.GrassColorModifier::values);

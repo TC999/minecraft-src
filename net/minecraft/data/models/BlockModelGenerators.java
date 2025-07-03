@@ -35,6 +35,8 @@ import net.minecraft.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.data.models.blockstates.PropertyDispatch;
 import net.minecraft.data.models.blockstates.Variant;
 import net.minecraft.data.models.blockstates.VariantProperties;
+import net.minecraft.data.models.blockstates.Condition.TerminalCondition;
+import net.minecraft.data.models.blockstates.VariantProperties.Rotation;
 import net.minecraft.data.models.model.DelegatedModel;
 import net.minecraft.data.models.model.ModelLocationUtils;
 import net.minecraft.data.models.model.ModelTemplate;
@@ -49,8 +51,12 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrafterBlock;
+import net.minecraft.world.level.block.CreakingHeartBlock;
+import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.MangrovePropaguleBlock;
+import net.minecraft.world.level.block.MossyCarpetBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.PitcherCropBlock;
 import net.minecraft.world.level.block.SnifferEggBlock;
 import net.minecraft.world.level.block.VaultBlock;
@@ -63,6 +69,7 @@ import net.minecraft.world.level.block.state.properties.ComparatorMode;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -123,57 +130,57 @@ public class BlockModelGenerators {
 		.put(Blocks.CHISELED_TUFF_BRICKS, TexturedModel.COLUMN_WITH_WALL.get(Blocks.CHISELED_TUFF_BRICKS))
 		.put(Blocks.CHISELED_TUFF, TexturedModel.COLUMN_WITH_WALL.get(Blocks.CHISELED_TUFF))
 		.build();
-	static final Map<BlockFamily.Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>> SHAPE_CONSUMERS = ImmutableMap.<BlockFamily.Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>>builder()
-		.put(BlockFamily.Variant.BUTTON, BlockModelGenerators.BlockFamilyProvider::button)
-		.put(BlockFamily.Variant.DOOR, BlockModelGenerators.BlockFamilyProvider::door)
-		.put(BlockFamily.Variant.CHISELED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
-		.put(BlockFamily.Variant.CRACKED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
-		.put(BlockFamily.Variant.CUSTOM_FENCE, BlockModelGenerators.BlockFamilyProvider::customFence)
-		.put(BlockFamily.Variant.FENCE, BlockModelGenerators.BlockFamilyProvider::fence)
-		.put(BlockFamily.Variant.CUSTOM_FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::customFenceGate)
-		.put(BlockFamily.Variant.FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::fenceGate)
-		.put(BlockFamily.Variant.SIGN, BlockModelGenerators.BlockFamilyProvider::sign)
-		.put(BlockFamily.Variant.SLAB, BlockModelGenerators.BlockFamilyProvider::slab)
-		.put(BlockFamily.Variant.STAIRS, BlockModelGenerators.BlockFamilyProvider::stairs)
-		.put(BlockFamily.Variant.PRESSURE_PLATE, BlockModelGenerators.BlockFamilyProvider::pressurePlate)
-		.put(BlockFamily.Variant.TRAPDOOR, BlockModelGenerators.BlockFamilyProvider::trapdoor)
-		.put(BlockFamily.Variant.WALL, BlockModelGenerators.BlockFamilyProvider::wall)
+	static final Map<net.minecraft.data.BlockFamily.Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>> SHAPE_CONSUMERS = ImmutableMap.<net.minecraft.data.BlockFamily.Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>>builder()
+		.put(net.minecraft.data.BlockFamily.Variant.BUTTON, BlockModelGenerators.BlockFamilyProvider::button)
+		.put(net.minecraft.data.BlockFamily.Variant.DOOR, BlockModelGenerators.BlockFamilyProvider::door)
+		.put(net.minecraft.data.BlockFamily.Variant.CHISELED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
+		.put(net.minecraft.data.BlockFamily.Variant.CRACKED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
+		.put(net.minecraft.data.BlockFamily.Variant.CUSTOM_FENCE, BlockModelGenerators.BlockFamilyProvider::customFence)
+		.put(net.minecraft.data.BlockFamily.Variant.FENCE, BlockModelGenerators.BlockFamilyProvider::fence)
+		.put(net.minecraft.data.BlockFamily.Variant.CUSTOM_FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::customFenceGate)
+		.put(net.minecraft.data.BlockFamily.Variant.FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::fenceGate)
+		.put(net.minecraft.data.BlockFamily.Variant.SIGN, BlockModelGenerators.BlockFamilyProvider::sign)
+		.put(net.minecraft.data.BlockFamily.Variant.SLAB, BlockModelGenerators.BlockFamilyProvider::slab)
+		.put(net.minecraft.data.BlockFamily.Variant.STAIRS, BlockModelGenerators.BlockFamilyProvider::stairs)
+		.put(net.minecraft.data.BlockFamily.Variant.PRESSURE_PLATE, BlockModelGenerators.BlockFamilyProvider::pressurePlate)
+		.put(net.minecraft.data.BlockFamily.Variant.TRAPDOOR, BlockModelGenerators.BlockFamilyProvider::trapdoor)
+		.put(net.minecraft.data.BlockFamily.Variant.WALL, BlockModelGenerators.BlockFamilyProvider::wall)
 		.build();
-	public static final List<Pair<BooleanProperty, Function<ResourceLocation, Variant>>> MULTIFACE_GENERATOR = List.of(
-		Pair.of(BlockStateProperties.NORTH, resourceLocation -> Variant.variant().with(VariantProperties.MODEL, resourceLocation)),
+	public static final List<Pair<Direction, Function<ResourceLocation, Variant>>> MULTIFACE_GENERATOR = List.of(
+		Pair.of(Direction.NORTH, resourceLocation -> Variant.variant().with(VariantProperties.MODEL, resourceLocation)),
 		Pair.of(
-			BlockStateProperties.EAST,
+			Direction.EAST,
 			resourceLocation -> Variant.variant()
 				.with(VariantProperties.MODEL, resourceLocation)
-				.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+				.with(VariantProperties.Y_ROT, Rotation.R90)
 				.with(VariantProperties.UV_LOCK, true)
 		),
 		Pair.of(
-			BlockStateProperties.SOUTH,
+			Direction.SOUTH,
 			resourceLocation -> Variant.variant()
 				.with(VariantProperties.MODEL, resourceLocation)
-				.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+				.with(VariantProperties.Y_ROT, Rotation.R180)
 				.with(VariantProperties.UV_LOCK, true)
 		),
 		Pair.of(
-			BlockStateProperties.WEST,
+			Direction.WEST,
 			resourceLocation -> Variant.variant()
 				.with(VariantProperties.MODEL, resourceLocation)
-				.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+				.with(VariantProperties.Y_ROT, Rotation.R270)
 				.with(VariantProperties.UV_LOCK, true)
 		),
 		Pair.of(
-			BlockStateProperties.UP,
+			Direction.UP,
 			resourceLocation -> Variant.variant()
 				.with(VariantProperties.MODEL, resourceLocation)
-				.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
+				.with(VariantProperties.X_ROT, Rotation.R270)
 				.with(VariantProperties.UV_LOCK, true)
 		),
 		Pair.of(
-			BlockStateProperties.DOWN,
+			Direction.DOWN,
 			resourceLocation -> Variant.variant()
 				.with(VariantProperties.MODEL, resourceLocation)
-				.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
+				.with(VariantProperties.X_ROT, Rotation.R90)
 				.with(VariantProperties.UV_LOCK, true)
 		)
 	);
@@ -241,36 +248,36 @@ public class BlockModelGenerators {
 
 	private static PropertyDispatch createHorizontalFacingDispatch() {
 		return PropertyDispatch.property(BlockStateProperties.HORIZONTAL_FACING)
-			.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
-			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
+			.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
+			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270))
 			.select(Direction.NORTH, Variant.variant());
 	}
 
 	private static PropertyDispatch createHorizontalFacingDispatchAlt() {
 		return PropertyDispatch.property(BlockStateProperties.HORIZONTAL_FACING)
 			.select(Direction.SOUTH, Variant.variant())
-			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-			.select(Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
-			.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270));
+			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+			.select(Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
+			.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270));
 	}
 
 	private static PropertyDispatch createTorchHorizontalDispatch() {
 		return PropertyDispatch.property(BlockStateProperties.HORIZONTAL_FACING)
 			.select(Direction.EAST, Variant.variant())
-			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
-			.select(Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270));
+			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
+			.select(Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270));
 	}
 
 	private static PropertyDispatch createFacingDispatch() {
 		return PropertyDispatch.property(BlockStateProperties.FACING)
-			.select(Direction.DOWN, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-			.select(Direction.UP, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R270))
+			.select(Direction.DOWN, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90))
+			.select(Direction.UP, Variant.variant().with(VariantProperties.X_ROT, Rotation.R270))
 			.select(Direction.NORTH, Variant.variant())
-			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
-			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
-			.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90));
+			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
+			.select(Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270))
+			.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90));
 	}
 
 	private static MultiVariantGenerator createRotatedVariant(Block block, ResourceLocation modelLocation) {
@@ -280,9 +287,9 @@ public class BlockModelGenerators {
 	private static Variant[] createRotatedVariants(ResourceLocation modelLocation) {
 		return new Variant[]{
 			Variant.variant().with(VariantProperties.MODEL, modelLocation),
-			Variant.variant().with(VariantProperties.MODEL, modelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90),
-			Variant.variant().with(VariantProperties.MODEL, modelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180),
-			Variant.variant().with(VariantProperties.MODEL, modelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+			Variant.variant().with(VariantProperties.MODEL, modelLocation).with(VariantProperties.Y_ROT, Rotation.R90),
+			Variant.variant().with(VariantProperties.MODEL, modelLocation).with(VariantProperties.Y_ROT, Rotation.R180),
+			Variant.variant().with(VariantProperties.MODEL, modelLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 		};
 	}
 
@@ -291,8 +298,8 @@ public class BlockModelGenerators {
 			block,
 			Variant.variant().with(VariantProperties.MODEL, normalModelLocation),
 			Variant.variant().with(VariantProperties.MODEL, mirroredModelLocation),
-			Variant.variant().with(VariantProperties.MODEL, normalModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180),
-			Variant.variant().with(VariantProperties.MODEL, mirroredModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+			Variant.variant().with(VariantProperties.MODEL, normalModelLocation).with(VariantProperties.Y_ROT, Rotation.R180),
+			Variant.variant().with(VariantProperties.MODEL, mirroredModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 		);
 	}
 
@@ -344,53 +351,30 @@ public class BlockModelGenerators {
 			)
 			.with(
 				PropertyDispatch.properties(BlockStateProperties.ATTACH_FACE, BlockStateProperties.HORIZONTAL_FACING)
-					.select(AttachFace.FLOOR, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-					.select(AttachFace.FLOOR, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
-					.select(AttachFace.FLOOR, Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
+					.select(AttachFace.FLOOR, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+					.select(AttachFace.FLOOR, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270))
+					.select(AttachFace.FLOOR, Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
 					.select(AttachFace.FLOOR, Direction.NORTH, Variant.variant())
 					.select(
 						AttachFace.WALL,
 						Direction.EAST,
-						Variant.variant()
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						AttachFace.WALL,
 						Direction.WEST,
-						Variant.variant()
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						AttachFace.WALL,
 						Direction.SOUTH,
-						Variant.variant()
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
-					.select(
-						AttachFace.WALL, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.UV_LOCK, true)
-					)
-					.select(
-						AttachFace.CEILING,
-						Direction.EAST,
-						Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270).with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-					)
-					.select(
-						AttachFace.CEILING,
-						Direction.WEST,
-						Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90).with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-					)
-					.select(AttachFace.CEILING, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180))
-					.select(
-						AttachFace.CEILING,
-						Direction.NORTH,
-						Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180).with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-					)
+					.select(AttachFace.WALL, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true))
+					.select(AttachFace.CEILING, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.X_ROT, Rotation.R180))
+					.select(AttachFace.CEILING, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.X_ROT, Rotation.R180))
+					.select(AttachFace.CEILING, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180))
+					.select(AttachFace.CEILING, Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.X_ROT, Rotation.R180))
 			);
 	}
 
@@ -408,21 +392,21 @@ public class BlockModelGenerators {
 				half,
 				DoorHingeSide.LEFT,
 				false,
-				Variant.variant().with(VariantProperties.MODEL, leftModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+				Variant.variant().with(VariantProperties.MODEL, leftModelLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 			)
 			.select(
 				Direction.WEST,
 				half,
 				DoorHingeSide.LEFT,
 				false,
-				Variant.variant().with(VariantProperties.MODEL, leftModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+				Variant.variant().with(VariantProperties.MODEL, leftModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 			)
 			.select(
 				Direction.NORTH,
 				half,
 				DoorHingeSide.LEFT,
 				false,
-				Variant.variant().with(VariantProperties.MODEL, leftModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+				Variant.variant().with(VariantProperties.MODEL, leftModelLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 			)
 			.select(Direction.EAST, half, DoorHingeSide.RIGHT, false, Variant.variant().with(VariantProperties.MODEL, rightModelLocation))
 			.select(
@@ -430,42 +414,42 @@ public class BlockModelGenerators {
 				half,
 				DoorHingeSide.RIGHT,
 				false,
-				Variant.variant().with(VariantProperties.MODEL, rightModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+				Variant.variant().with(VariantProperties.MODEL, rightModelLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 			)
 			.select(
 				Direction.WEST,
 				half,
 				DoorHingeSide.RIGHT,
 				false,
-				Variant.variant().with(VariantProperties.MODEL, rightModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+				Variant.variant().with(VariantProperties.MODEL, rightModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 			)
 			.select(
 				Direction.NORTH,
 				half,
 				DoorHingeSide.RIGHT,
 				false,
-				Variant.variant().with(VariantProperties.MODEL, rightModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+				Variant.variant().with(VariantProperties.MODEL, rightModelLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 			)
 			.select(
 				Direction.EAST,
 				half,
 				DoorHingeSide.LEFT,
 				true,
-				Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+				Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 			)
 			.select(
 				Direction.SOUTH,
 				half,
 				DoorHingeSide.LEFT,
 				true,
-				Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+				Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 			)
 			.select(
 				Direction.WEST,
 				half,
 				DoorHingeSide.LEFT,
 				true,
-				Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+				Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 			)
 			.select(Direction.NORTH, half, DoorHingeSide.LEFT, true, Variant.variant().with(VariantProperties.MODEL, leftOpenModelLocation))
 			.select(
@@ -473,7 +457,7 @@ public class BlockModelGenerators {
 				half,
 				DoorHingeSide.RIGHT,
 				true,
-				Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+				Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 			)
 			.select(Direction.SOUTH, half, DoorHingeSide.RIGHT, true, Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation))
 			.select(
@@ -481,14 +465,14 @@ public class BlockModelGenerators {
 				half,
 				DoorHingeSide.RIGHT,
 				true,
-				Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+				Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 			)
 			.select(
 				Direction.NORTH,
 				half,
 				DoorHingeSide.RIGHT,
 				true,
-				Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+				Variant.variant().with(VariantProperties.MODEL, rightOpenModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 			);
 	}
 
@@ -562,24 +546,15 @@ public class BlockModelGenerators {
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.EAST, true),
-				Variant.variant()
-					.with(VariantProperties.MODEL, fenceSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, fenceSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.SOUTH, true),
-				Variant.variant()
-					.with(VariantProperties.MODEL, fenceSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, fenceSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.WEST, true),
-				Variant.variant()
-					.with(VariantProperties.MODEL, fenceSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, fenceSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 			);
 	}
 
@@ -594,24 +569,15 @@ public class BlockModelGenerators {
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.EAST_WALL, WallSide.LOW),
-				Variant.variant()
-					.with(VariantProperties.MODEL, lowSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, lowSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.SOUTH_WALL, WallSide.LOW),
-				Variant.variant()
-					.with(VariantProperties.MODEL, lowSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, lowSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.WEST_WALL, WallSide.LOW),
-				Variant.variant()
-					.with(VariantProperties.MODEL, lowSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, lowSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.NORTH_WALL, WallSide.TALL),
@@ -619,24 +585,15 @@ public class BlockModelGenerators {
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.EAST_WALL, WallSide.TALL),
-				Variant.variant()
-					.with(VariantProperties.MODEL, tallSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, tallSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.SOUTH_WALL, WallSide.TALL),
-				Variant.variant()
-					.with(VariantProperties.MODEL, tallSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, tallSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 			)
 			.with(
 				Condition.condition().term(BlockStateProperties.WEST_WALL, WallSide.TALL),
-				Variant.variant()
-					.with(VariantProperties.MODEL, tallSideModelLocation)
-					.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					.with(VariantProperties.UV_LOCK, true)
+				Variant.variant().with(VariantProperties.MODEL, tallSideModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 			);
 	}
 
@@ -670,149 +627,101 @@ public class BlockModelGenerators {
 						Direction.WEST,
 						Half.BOTTOM,
 						StairsShape.STRAIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, straightModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.SOUTH,
 						Half.BOTTOM,
 						StairsShape.STRAIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, straightModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.NORTH,
 						Half.BOTTOM,
 						StairsShape.STRAIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, straightModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(Direction.EAST, Half.BOTTOM, StairsShape.OUTER_RIGHT, Variant.variant().with(VariantProperties.MODEL, outerModelLocation))
 					.select(
 						Direction.WEST,
 						Half.BOTTOM,
 						StairsShape.OUTER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.SOUTH,
 						Half.BOTTOM,
 						StairsShape.OUTER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.NORTH,
 						Half.BOTTOM,
 						StairsShape.OUTER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.EAST,
 						Half.BOTTOM,
 						StairsShape.OUTER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.WEST,
 						Half.BOTTOM,
 						StairsShape.OUTER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(Direction.SOUTH, Half.BOTTOM, StairsShape.OUTER_LEFT, Variant.variant().with(VariantProperties.MODEL, outerModelLocation))
 					.select(
 						Direction.NORTH,
 						Half.BOTTOM,
 						StairsShape.OUTER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(Direction.EAST, Half.BOTTOM, StairsShape.INNER_RIGHT, Variant.variant().with(VariantProperties.MODEL, innerModelLocation))
 					.select(
 						Direction.WEST,
 						Half.BOTTOM,
 						StairsShape.INNER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.SOUTH,
 						Half.BOTTOM,
 						StairsShape.INNER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.NORTH,
 						Half.BOTTOM,
 						StairsShape.INNER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.EAST,
 						Half.BOTTOM,
 						StairsShape.INNER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.WEST,
 						Half.BOTTOM,
 						StairsShape.INNER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(Direction.SOUTH, Half.BOTTOM, StairsShape.INNER_LEFT, Variant.variant().with(VariantProperties.MODEL, innerModelLocation))
 					.select(
 						Direction.NORTH,
 						Half.BOTTOM,
 						StairsShape.INNER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.EAST,
 						Half.TOP,
 						StairsShape.STRAIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, straightModelLocation).with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.WEST,
@@ -820,8 +729,8 @@ public class BlockModelGenerators {
 						StairsShape.STRAIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -830,8 +739,8 @@ public class BlockModelGenerators {
 						StairsShape.STRAIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -840,8 +749,8 @@ public class BlockModelGenerators {
 						StairsShape.STRAIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, straightModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -850,8 +759,8 @@ public class BlockModelGenerators {
 						StairsShape.OUTER_RIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -860,8 +769,8 @@ public class BlockModelGenerators {
 						StairsShape.OUTER_RIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -870,27 +779,21 @@ public class BlockModelGenerators {
 						StairsShape.OUTER_RIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.NORTH,
 						Half.TOP,
 						StairsShape.OUTER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.EAST,
 						Half.TOP,
 						StairsShape.OUTER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, outerModelLocation).with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.WEST,
@@ -898,8 +801,8 @@ public class BlockModelGenerators {
 						StairsShape.OUTER_LEFT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -908,8 +811,8 @@ public class BlockModelGenerators {
 						StairsShape.OUTER_LEFT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -918,8 +821,8 @@ public class BlockModelGenerators {
 						StairsShape.OUTER_LEFT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, outerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -928,8 +831,8 @@ public class BlockModelGenerators {
 						StairsShape.INNER_RIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -938,8 +841,8 @@ public class BlockModelGenerators {
 						StairsShape.INNER_RIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -948,27 +851,21 @@ public class BlockModelGenerators {
 						StairsShape.INNER_RIGHT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.NORTH,
 						Half.TOP,
 						StairsShape.INNER_RIGHT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.EAST,
 						Half.TOP,
 						StairsShape.INNER_LEFT,
-						Variant.variant()
-							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, innerModelLocation).with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
 						Direction.WEST,
@@ -976,8 +873,8 @@ public class BlockModelGenerators {
 						StairsShape.INNER_LEFT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -986,8 +883,8 @@ public class BlockModelGenerators {
 						StairsShape.INNER_LEFT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.select(
@@ -996,8 +893,8 @@ public class BlockModelGenerators {
 						StairsShape.INNER_LEFT,
 						Variant.variant()
 							.with(VariantProperties.MODEL, innerModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 			);
@@ -1011,69 +908,32 @@ public class BlockModelGenerators {
 				PropertyDispatch.properties(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.HALF, BlockStateProperties.OPEN)
 					.select(Direction.NORTH, Half.BOTTOM, false, Variant.variant().with(VariantProperties.MODEL, bottomModelLocation))
 					.select(
-						Direction.SOUTH,
-						Half.BOTTOM,
-						false,
-						Variant.variant().with(VariantProperties.MODEL, bottomModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Direction.SOUTH, Half.BOTTOM, false, Variant.variant().with(VariantProperties.MODEL, bottomModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.select(
-						Direction.EAST,
-						Half.BOTTOM,
-						false,
-						Variant.variant().with(VariantProperties.MODEL, bottomModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Direction.EAST, Half.BOTTOM, false, Variant.variant().with(VariantProperties.MODEL, bottomModelLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.select(
-						Direction.WEST,
-						Half.BOTTOM,
-						false,
-						Variant.variant().with(VariantProperties.MODEL, bottomModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+						Direction.WEST, Half.BOTTOM, false, Variant.variant().with(VariantProperties.MODEL, bottomModelLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.select(Direction.NORTH, Half.TOP, false, Variant.variant().with(VariantProperties.MODEL, topModelLocation))
-					.select(
-						Direction.SOUTH,
-						Half.TOP,
-						false,
-						Variant.variant().with(VariantProperties.MODEL, topModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-					)
-					.select(
-						Direction.EAST,
-						Half.TOP,
-						false,
-						Variant.variant().with(VariantProperties.MODEL, topModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					)
-					.select(
-						Direction.WEST,
-						Half.TOP,
-						false,
-						Variant.variant().with(VariantProperties.MODEL, topModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					)
+					.select(Direction.SOUTH, Half.TOP, false, Variant.variant().with(VariantProperties.MODEL, topModelLocation).with(VariantProperties.Y_ROT, Rotation.R180))
+					.select(Direction.EAST, Half.TOP, false, Variant.variant().with(VariantProperties.MODEL, topModelLocation).with(VariantProperties.Y_ROT, Rotation.R90))
+					.select(Direction.WEST, Half.TOP, false, Variant.variant().with(VariantProperties.MODEL, topModelLocation).with(VariantProperties.Y_ROT, Rotation.R270))
 					.select(Direction.NORTH, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation))
 					.select(
-						Direction.SOUTH,
-						Half.BOTTOM,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Direction.SOUTH, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
-					.select(
-						Direction.EAST,
-						Half.BOTTOM,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					)
-					.select(
-						Direction.WEST,
-						Half.BOTTOM,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					)
+					.select(Direction.EAST, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R90))
+					.select(Direction.WEST, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R270))
 					.select(
 						Direction.NORTH,
 						Half.TOP,
 						true,
 						Variant.variant()
 							.with(VariantProperties.MODEL, openModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.select(
 						Direction.SOUTH,
@@ -1081,8 +941,8 @@ public class BlockModelGenerators {
 						true,
 						Variant.variant()
 							.with(VariantProperties.MODEL, openModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R0)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R0)
 					)
 					.select(
 						Direction.EAST,
@@ -1090,8 +950,8 @@ public class BlockModelGenerators {
 						true,
 						Variant.variant()
 							.with(VariantProperties.MODEL, openModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.select(
 						Direction.WEST,
@@ -1099,8 +959,8 @@ public class BlockModelGenerators {
 						true,
 						Variant.variant()
 							.with(VariantProperties.MODEL, openModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 			);
 	}
@@ -1121,42 +981,14 @@ public class BlockModelGenerators {
 					.select(Direction.WEST, Half.TOP, false, Variant.variant().with(VariantProperties.MODEL, topModelLocation))
 					.select(Direction.NORTH, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation))
 					.select(
-						Direction.SOUTH,
-						Half.BOTTOM,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Direction.SOUTH, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
-					.select(
-						Direction.EAST,
-						Half.BOTTOM,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					)
-					.select(
-						Direction.WEST,
-						Half.BOTTOM,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					)
+					.select(Direction.EAST, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R90))
+					.select(Direction.WEST, Half.BOTTOM, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R270))
 					.select(Direction.NORTH, Half.TOP, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation))
-					.select(
-						Direction.SOUTH,
-						Half.TOP,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-					)
-					.select(
-						Direction.EAST,
-						Half.TOP,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-					)
-					.select(
-						Direction.WEST,
-						Half.TOP,
-						true,
-						Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-					)
+					.select(Direction.SOUTH, Half.TOP, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R180))
+					.select(Direction.EAST, Half.TOP, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R90))
+					.select(Direction.WEST, Half.TOP, true, Variant.variant().with(VariantProperties.MODEL, openModelLocation).with(VariantProperties.Y_ROT, Rotation.R270))
 			);
 	}
 
@@ -1167,11 +999,8 @@ public class BlockModelGenerators {
 	private static PropertyDispatch createRotatedPillar() {
 		return PropertyDispatch.property(BlockStateProperties.AXIS)
 			.select(Direction.Axis.Y, Variant.variant())
-			.select(Direction.Axis.Z, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-			.select(
-				Direction.Axis.X,
-				Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-			);
+			.select(Direction.Axis.Z, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90))
+			.select(Direction.Axis.X, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R90));
 	}
 
 	static BlockStateGenerator createPillarBlockUVLocked(
@@ -1219,15 +1048,13 @@ public class BlockModelGenerators {
 			.with(
 				PropertyDispatch.property(BlockStateProperties.AXIS)
 					.select(Direction.Axis.Y, Variant.variant().with(VariantProperties.MODEL, modelLocation))
-					.select(
-						Direction.Axis.Z, Variant.variant().with(VariantProperties.MODEL, horizontalModelLocation).with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-					)
+					.select(Direction.Axis.Z, Variant.variant().with(VariantProperties.MODEL, horizontalModelLocation).with(VariantProperties.X_ROT, Rotation.R90))
 					.select(
 						Direction.Axis.X,
 						Variant.variant()
 							.with(VariantProperties.MODEL, horizontalModelLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R90)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 			);
 	}
@@ -1238,6 +1065,67 @@ public class BlockModelGenerators {
 		ResourceLocation resourceLocation = modelProvider.create(rotatedPillarBlock, this.modelOutput);
 		ResourceLocation resourceLocation2 = horizontalModelProvider.create(rotatedPillarBlock, this.modelOutput);
 		this.blockStateOutput.accept(createRotatedPillarWithHorizontalVariant(rotatedPillarBlock, resourceLocation, resourceLocation2));
+	}
+
+	private void createCreakingHeart(Block block) {
+		Function<TexturedModel.Provider, ResourceLocation> function = provider -> provider.updateTexture(
+				textureMapping -> textureMapping.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_active"))
+			)
+			.updateTexture(textureMapping -> textureMapping.put(TextureSlot.END, TextureMapping.getBlockTexture(block, "_top_active")))
+			.createWithSuffix(block, "_active", this.modelOutput);
+		ResourceLocation resourceLocation = TexturedModel.COLUMN_ALT.create(block, this.modelOutput);
+		ResourceLocation resourceLocation2 = TexturedModel.COLUMN_HORIZONTAL_ALT.create(block, this.modelOutput);
+		ResourceLocation resourceLocation3 = (ResourceLocation)function.apply(TexturedModel.COLUMN_ALT);
+		ResourceLocation resourceLocation4 = (ResourceLocation)function.apply(TexturedModel.COLUMN_HORIZONTAL_ALT);
+		this.blockStateOutput
+			.accept(
+				MultiVariantGenerator.multiVariant(block)
+					.with(
+						PropertyDispatch.properties(BlockStateProperties.AXIS, CreakingHeartBlock.CREAKING)
+							.select(Direction.Axis.Y, CreakingHeartBlock.CreakingHeartState.DISABLED, Variant.variant().with(VariantProperties.MODEL, resourceLocation))
+							.select(
+								Direction.Axis.Z,
+								CreakingHeartBlock.CreakingHeartState.DISABLED,
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.X_ROT, Rotation.R90)
+							)
+							.select(
+								Direction.Axis.X,
+								CreakingHeartBlock.CreakingHeartState.DISABLED,
+								Variant.variant()
+									.with(VariantProperties.MODEL, resourceLocation2)
+									.with(VariantProperties.X_ROT, Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
+							)
+							.select(Direction.Axis.Y, CreakingHeartBlock.CreakingHeartState.DORMANT, Variant.variant().with(VariantProperties.MODEL, resourceLocation3))
+							.select(
+								Direction.Axis.Z,
+								CreakingHeartBlock.CreakingHeartState.DORMANT,
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.X_ROT, Rotation.R90)
+							)
+							.select(
+								Direction.Axis.X,
+								CreakingHeartBlock.CreakingHeartState.DORMANT,
+								Variant.variant()
+									.with(VariantProperties.MODEL, resourceLocation4)
+									.with(VariantProperties.X_ROT, Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
+							)
+							.select(Direction.Axis.Y, CreakingHeartBlock.CreakingHeartState.ACTIVE, Variant.variant().with(VariantProperties.MODEL, resourceLocation3))
+							.select(
+								Direction.Axis.Z,
+								CreakingHeartBlock.CreakingHeartState.ACTIVE,
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.X_ROT, Rotation.R90)
+							)
+							.select(
+								Direction.Axis.X,
+								CreakingHeartBlock.CreakingHeartState.ACTIVE,
+								Variant.variant()
+									.with(VariantProperties.MODEL, resourceLocation4)
+									.with(VariantProperties.X_ROT, Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
+							)
+					)
+			);
 	}
 
 	private ResourceLocation createSuffixedVariant(
@@ -1468,9 +1356,9 @@ public class BlockModelGenerators {
 					.with(
 						PropertyDispatch.property(BlockStateProperties.HORIZONTAL_FACING)
 							.select(Direction.WEST, Variant.variant())
-							.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
-							.select(Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-							.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
+							.select(Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270))
+							.select(Direction.NORTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
 					)
 			);
 		this.blockStateOutput
@@ -1588,29 +1476,15 @@ public class BlockModelGenerators {
 					.with(
 						PropertyDispatch.property(BlockStateProperties.RAIL_SHAPE)
 							.select(RailShape.NORTH_SOUTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation))
-							.select(
-								RailShape.EAST_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
-							.select(
-								RailShape.ASCENDING_EAST,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
-							.select(
-								RailShape.ASCENDING_WEST,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
+							.select(RailShape.EAST_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(RailShape.ASCENDING_EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(RailShape.ASCENDING_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R90))
 							.select(RailShape.ASCENDING_NORTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation3))
 							.select(RailShape.ASCENDING_SOUTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation4))
 							.select(RailShape.SOUTH_EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2))
-							.select(
-								RailShape.SOUTH_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
-							.select(
-								RailShape.NORTH_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(
-								RailShape.NORTH_EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							)
+							.select(RailShape.SOUTH_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(RailShape.NORTH_WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(RailShape.NORTH_EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R270))
 					)
 			);
 	}
@@ -1623,32 +1497,24 @@ public class BlockModelGenerators {
 		ResourceLocation resourceLocation5 = this.createSuffixedVariant(railBlock, "_on", ModelTemplates.RAIL_RAISED_NE, TextureMapping::rail);
 		ResourceLocation resourceLocation6 = this.createSuffixedVariant(railBlock, "_on", ModelTemplates.RAIL_RAISED_SW, TextureMapping::rail);
 		PropertyDispatch propertyDispatch = PropertyDispatch.properties(BlockStateProperties.POWERED, BlockStateProperties.RAIL_SHAPE_STRAIGHT)
-			.generate(
-				(boolean_, railShape) -> {
-					switch (railShape) {
-						case NORTH_SOUTH:
-							return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation4 : resourceLocation);
-						case EAST_WEST:
-							return Variant.variant()
-								.with(VariantProperties.MODEL, boolean_ ? resourceLocation4 : resourceLocation)
-								.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90);
-						case ASCENDING_EAST:
-							return Variant.variant()
-								.with(VariantProperties.MODEL, boolean_ ? resourceLocation5 : resourceLocation2)
-								.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90);
-						case ASCENDING_WEST:
-							return Variant.variant()
-								.with(VariantProperties.MODEL, boolean_ ? resourceLocation6 : resourceLocation3)
-								.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90);
-						case ASCENDING_NORTH:
-							return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation5 : resourceLocation2);
-						case ASCENDING_SOUTH:
-							return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation6 : resourceLocation3);
-						default:
-							throw new UnsupportedOperationException("Fix you generator!");
-					}
+			.generate((boolean_, railShape) -> {
+				switch (railShape) {
+					case NORTH_SOUTH:
+						return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation4 : resourceLocation);
+					case EAST_WEST:
+						return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation4 : resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90);
+					case ASCENDING_EAST:
+						return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation5 : resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90);
+					case ASCENDING_WEST:
+						return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation6 : resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90);
+					case ASCENDING_NORTH:
+						return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation5 : resourceLocation2);
+					case ASCENDING_SOUTH:
+						return Variant.variant().with(VariantProperties.MODEL, boolean_ ? resourceLocation6 : resourceLocation3);
+					default:
+						throw new UnsupportedOperationException("Fix you generator!");
 				}
-			);
+			});
 		this.createSimpleFlatItemModel(railBlock);
 		this.blockStateOutput.accept(MultiVariantGenerator.multiVariant(railBlock).with(propertyDispatch));
 	}
@@ -1692,15 +1558,15 @@ public class BlockModelGenerators {
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 1, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 1, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 1, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH),
@@ -1708,15 +1574,15 @@ public class BlockModelGenerators {
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 2, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH),
@@ -1724,15 +1590,15 @@ public class BlockModelGenerators {
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 3, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH),
@@ -1740,15 +1606,15 @@ public class BlockModelGenerators {
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.FLOWER_AMOUNT, 4).term(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 			);
 	}
@@ -1787,22 +1653,22 @@ public class BlockModelGenerators {
 					.with(Condition.condition().term(BlockStateProperties.NORTH, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation2))
 					.with(
 						Condition.condition().term(BlockStateProperties.EAST, true),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(Condition.condition().term(BlockStateProperties.SOUTH, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation3))
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, true),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(Condition.condition().term(BlockStateProperties.NORTH, false), Variant.variant().with(VariantProperties.MODEL, resourceLocation4))
 					.with(Condition.condition().term(BlockStateProperties.EAST, false), Variant.variant().with(VariantProperties.MODEL, resourceLocation5))
 					.with(
 						Condition.condition().term(BlockStateProperties.SOUTH, false),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, false),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 			);
 	}
@@ -1853,21 +1719,12 @@ public class BlockModelGenerators {
 
 	private PropertyDispatch createColumnWithFacing() {
 		return PropertyDispatch.property(BlockStateProperties.FACING)
-			.select(Direction.DOWN, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180))
+			.select(Direction.DOWN, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180))
 			.select(Direction.UP, Variant.variant())
-			.select(Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-			.select(
-				Direction.SOUTH,
-				Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-			)
-			.select(
-				Direction.WEST,
-				Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-			)
-			.select(
-				Direction.EAST,
-				Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-			);
+			.select(Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90))
+			.select(Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R180))
+			.select(Direction.WEST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R270))
+			.select(Direction.EAST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R90));
 	}
 
 	private void createBarrel() {
@@ -1908,8 +1765,11 @@ public class BlockModelGenerators {
 	private void createBeeNest(Block beeNestBlock, Function<Block, TextureMapping> textureMappingGetter) {
 		TextureMapping textureMapping = ((TextureMapping)textureMappingGetter.apply(beeNestBlock)).copyForced(TextureSlot.SIDE, TextureSlot.PARTICLE);
 		TextureMapping textureMapping2 = textureMapping.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(beeNestBlock, "_front_honey"));
-		ResourceLocation resourceLocation = ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.create(beeNestBlock, textureMapping, this.modelOutput);
+		ResourceLocation resourceLocation = ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.createWithSuffix(beeNestBlock, "_empty", textureMapping, this.modelOutput);
 		ResourceLocation resourceLocation2 = ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.createWithSuffix(beeNestBlock, "_honey", textureMapping2, this.modelOutput);
+		this.skipAutoItemBlock(beeNestBlock);
+		ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.create(ModelLocationUtils.getModelLocation(beeNestBlock.asItem(), "_empty"), textureMapping, this.modelOutput);
+		ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.create(ModelLocationUtils.getModelLocation(beeNestBlock.asItem(), "_honey"), textureMapping2, this.modelOutput);
 		this.blockStateOutput
 			.accept(
 				MultiVariantGenerator.multiVariant(beeNestBlock)
@@ -1951,67 +1811,57 @@ public class BlockModelGenerators {
 						PropertyDispatch.properties(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.BELL_ATTACHMENT)
 							.select(Direction.NORTH, BellAttachType.FLOOR, Variant.variant().with(VariantProperties.MODEL, resourceLocation))
 							.select(
-								Direction.SOUTH,
-								BellAttachType.FLOOR,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+								Direction.SOUTH, BellAttachType.FLOOR, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
-								Direction.EAST,
-								BellAttachType.FLOOR,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+								Direction.EAST, BellAttachType.FLOOR, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
-								Direction.WEST,
-								BellAttachType.FLOOR,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+								Direction.WEST, BellAttachType.FLOOR, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(Direction.NORTH, BellAttachType.CEILING, Variant.variant().with(VariantProperties.MODEL, resourceLocation2))
 							.select(
 								Direction.SOUTH,
 								BellAttachType.CEILING,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
-								Direction.EAST,
-								BellAttachType.CEILING,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+								Direction.EAST, BellAttachType.CEILING, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
-								Direction.WEST,
-								BellAttachType.CEILING,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+								Direction.WEST, BellAttachType.CEILING, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(
 								Direction.NORTH,
 								BellAttachType.SINGLE_WALL,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(
 								Direction.SOUTH,
 								BellAttachType.SINGLE_WALL,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(Direction.EAST, BellAttachType.SINGLE_WALL, Variant.variant().with(VariantProperties.MODEL, resourceLocation3))
 							.select(
 								Direction.WEST,
 								BellAttachType.SINGLE_WALL,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								Direction.SOUTH,
 								BellAttachType.DOUBLE_WALL,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								Direction.NORTH,
 								BellAttachType.DOUBLE_WALL,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(Direction.EAST, BellAttachType.DOUBLE_WALL, Variant.variant().with(VariantProperties.MODEL, resourceLocation4))
 							.select(
 								Direction.WEST,
 								BellAttachType.DOUBLE_WALL,
-								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+								Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 					)
 			);
@@ -2026,41 +1876,17 @@ public class BlockModelGenerators {
 					.with(
 						PropertyDispatch.properties(BlockStateProperties.ATTACH_FACE, BlockStateProperties.HORIZONTAL_FACING)
 							.select(AttachFace.FLOOR, Direction.NORTH, Variant.variant())
-							.select(AttachFace.FLOOR, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-							.select(AttachFace.FLOOR, Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
-							.select(AttachFace.FLOOR, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
-							.select(AttachFace.WALL, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-							.select(
-								AttachFace.WALL,
-								Direction.EAST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
-							.select(
-								AttachFace.WALL,
-								Direction.SOUTH,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(
-								AttachFace.WALL,
-								Direction.WEST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							)
-							.select(AttachFace.CEILING, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180))
-							.select(
-								AttachFace.CEILING,
-								Direction.WEST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
-							.select(
-								AttachFace.CEILING,
-								Direction.NORTH,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(
-								AttachFace.CEILING,
-								Direction.EAST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							)
+							.select(AttachFace.FLOOR, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(AttachFace.FLOOR, Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(AttachFace.FLOOR, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270))
+							.select(AttachFace.WALL, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90))
+							.select(AttachFace.WALL, Direction.EAST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(AttachFace.WALL, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(AttachFace.WALL, Direction.WEST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R270))
+							.select(AttachFace.CEILING, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180))
+							.select(AttachFace.CEILING, Direction.WEST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(AttachFace.CEILING, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(AttachFace.CEILING, Direction.EAST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.Y_ROT, Rotation.R270))
 					)
 			);
 	}
@@ -2155,13 +1981,13 @@ public class BlockModelGenerators {
 						Condition.condition().term(BlockStateProperties.EAST_REDSTONE, RedstoneSide.SIDE, RedstoneSide.UP),
 						Variant.variant()
 							.with(VariantProperties.MODEL, ModelLocationUtils.decorateBlockModelLocation("redstone_dust_side_alt1"))
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST_REDSTONE, RedstoneSide.SIDE, RedstoneSide.UP),
 						Variant.variant()
 							.with(VariantProperties.MODEL, ModelLocationUtils.decorateBlockModelLocation("redstone_dust_side1"))
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.NORTH_REDSTONE, RedstoneSide.UP),
@@ -2171,19 +1997,19 @@ public class BlockModelGenerators {
 						Condition.condition().term(BlockStateProperties.EAST_REDSTONE, RedstoneSide.UP),
 						Variant.variant()
 							.with(VariantProperties.MODEL, ModelLocationUtils.decorateBlockModelLocation("redstone_dust_up"))
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.SOUTH_REDSTONE, RedstoneSide.UP),
 						Variant.variant()
 							.with(VariantProperties.MODEL, ModelLocationUtils.decorateBlockModelLocation("redstone_dust_up"))
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST_REDSTONE, RedstoneSide.UP),
 						Variant.variant()
 							.with(VariantProperties.MODEL, ModelLocationUtils.decorateBlockModelLocation("redstone_dust_up"))
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 					)
 			);
 	}
@@ -2260,74 +2086,44 @@ public class BlockModelGenerators {
 					.with(Condition.condition().term(BlockStateProperties.NORTH, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation))
 					.with(
 						Condition.condition().term(BlockStateProperties.EAST, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.SOUTH, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.UP, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.DOWN, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(Condition.condition().term(BlockStateProperties.NORTH, false), Variant.variant().with(VariantProperties.MODEL, resourceLocation2))
 					.with(
 						Condition.condition().term(BlockStateProperties.EAST, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation2)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, false)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, false)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.SOUTH, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation2)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, false)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, false)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation2)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, false)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, false)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.UP, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation2)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, false)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, false)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.DOWN, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation2)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, false)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, false)
 					)
 			);
 		this.delegateItemModel(mushroomBlock, TexturedModel.CUBE.createWithSuffix(mushroomBlock, "_inventory", this.modelOutput));
@@ -2547,16 +2343,12 @@ public class BlockModelGenerators {
 				MultiVariantGenerator.multiVariant(dispenserBlock)
 					.with(
 						PropertyDispatch.property(BlockStateProperties.FACING)
-							.select(
-								Direction.DOWN, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-							)
+							.select(Direction.DOWN, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.X_ROT, Rotation.R180))
 							.select(Direction.UP, Variant.variant().with(VariantProperties.MODEL, resourceLocation2))
 							.select(Direction.NORTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation))
-							.select(Direction.EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-							.select(
-								Direction.SOUTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(Direction.WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
+							.select(Direction.EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(Direction.SOUTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(Direction.WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270))
 					)
 			);
 	}
@@ -2588,38 +2380,23 @@ public class BlockModelGenerators {
 					.with(Condition.condition().term(BlockStateProperties.NORTH, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation))
 					.with(
 						Condition.condition().term(BlockStateProperties.EAST, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.SOUTH, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.UP, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.DOWN, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.NORTH, false),
@@ -2630,102 +2407,57 @@ public class BlockModelGenerators {
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.EAST, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation3)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation4)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation5)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true),
 						Variant.variant()
 							.with(VariantProperties.MODEL, resourceLocation2)
 							.with(VariantProperties.WEIGHT, 2)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.Y_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.SOUTH, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation4)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation5)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true),
 						Variant.variant()
 							.with(VariantProperties.MODEL, resourceLocation2)
 							.with(VariantProperties.WEIGHT, 2)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+							.with(VariantProperties.Y_ROT, Rotation.R180)
 							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation3)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation5)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true),
 						Variant.variant()
 							.with(VariantProperties.MODEL, resourceLocation2)
 							.with(VariantProperties.WEIGHT, 2)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.Y_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation3)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation4)
-							.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.UP, false),
 						Variant.variant()
 							.with(VariantProperties.MODEL, resourceLocation2)
 							.with(VariantProperties.WEIGHT, 2)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
+							.with(VariantProperties.X_ROT, Rotation.R270)
 							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation5)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation3)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation4)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
-							.with(VariantProperties.UV_LOCK, true)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.UV_LOCK, true)
 					)
 					.with(
 						Condition.condition().term(BlockStateProperties.DOWN, false),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation5)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation4)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true),
-						Variant.variant()
-							.with(VariantProperties.MODEL, resourceLocation3)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-							.with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true),
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.UV_LOCK, true),
 						Variant.variant()
 							.with(VariantProperties.MODEL, resourceLocation2)
 							.with(VariantProperties.WEIGHT, 2)
-							.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
+							.with(VariantProperties.X_ROT, Rotation.R90)
 							.with(VariantProperties.UV_LOCK, true)
 					)
 			);
@@ -2977,15 +2709,15 @@ public class BlockModelGenerators {
 					.with(Condition.or(Condition.condition().term(BlockStateProperties.NORTH, true), condition), wrapModels(list2, variant -> variant))
 					.with(
 						Condition.or(Condition.condition().term(BlockStateProperties.EAST, true), condition),
-						wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
+						wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, Rotation.R90))
 					)
 					.with(
 						Condition.or(Condition.condition().term(BlockStateProperties.SOUTH, true), condition),
-						wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
+						wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, Rotation.R180))
 					)
 					.with(
 						Condition.or(Condition.condition().term(BlockStateProperties.WEST, true), condition),
-						wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
+						wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, Rotation.R270))
 					)
 					.with(Condition.condition().term(BlockStateProperties.UP, true), wrapModels(list3, variant -> variant))
 			);
@@ -2999,9 +2731,9 @@ public class BlockModelGenerators {
 				MultiPartGenerator.multiPart(Blocks.SOUL_FIRE)
 					.with(wrapModels(list, variant -> variant))
 					.with(wrapModels(list2, variant -> variant))
-					.with(wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)))
-					.with(wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)))
-					.with(wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)))
+					.with(wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, Rotation.R90)))
+					.with(wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, Rotation.R180)))
+					.with(wrapModels(list2, variant -> variant.with(VariantProperties.Y_ROT, Rotation.R270)))
 			);
 	}
 
@@ -3128,13 +2860,9 @@ public class BlockModelGenerators {
 						PropertyDispatch.property(BlockStateProperties.FACING_HOPPER)
 							.select(Direction.DOWN, Variant.variant().with(VariantProperties.MODEL, resourceLocation))
 							.select(Direction.NORTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation2))
-							.select(Direction.EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-							.select(
-								Direction.SOUTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(
-								Direction.WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							)
+							.select(Direction.EAST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(Direction.SOUTH, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(Direction.WEST, Variant.variant().with(VariantProperties.MODEL, resourceLocation2).with(VariantProperties.Y_ROT, Rotation.R270))
 					)
 			);
 	}
@@ -3178,7 +2906,7 @@ public class BlockModelGenerators {
 							.term(BlockStateProperties.EAST, true)
 							.term(BlockStateProperties.SOUTH, false)
 							.term(BlockStateProperties.WEST, false),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation3).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(
 						Condition.condition()
@@ -3194,17 +2922,17 @@ public class BlockModelGenerators {
 							.term(BlockStateProperties.EAST, false)
 							.term(BlockStateProperties.SOUTH, false)
 							.term(BlockStateProperties.WEST, true),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation4).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(Condition.condition().term(BlockStateProperties.NORTH, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation5))
 					.with(
 						Condition.condition().term(BlockStateProperties.EAST, true),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation5).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 					.with(Condition.condition().term(BlockStateProperties.SOUTH, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation6))
 					.with(
 						Condition.condition().term(BlockStateProperties.WEST, true),
-						Variant.variant().with(VariantProperties.MODEL, resourceLocation6).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+						Variant.variant().with(VariantProperties.MODEL, resourceLocation6).with(VariantProperties.Y_ROT, Rotation.R90)
 					)
 			);
 		this.createSimpleFlatItemModel(Blocks.IRON_BARS);
@@ -3228,42 +2956,18 @@ public class BlockModelGenerators {
 					.with(createBooleanModelDispatch(BlockStateProperties.POWERED, resourceLocation, resourceLocation2))
 					.with(
 						PropertyDispatch.properties(BlockStateProperties.ATTACH_FACE, BlockStateProperties.HORIZONTAL_FACING)
-							.select(
-								AttachFace.CEILING,
-								Direction.NORTH,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(
-								AttachFace.CEILING,
-								Direction.EAST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							)
-							.select(AttachFace.CEILING, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180))
-							.select(
-								AttachFace.CEILING,
-								Direction.WEST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
+							.select(AttachFace.CEILING, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(AttachFace.CEILING, Direction.EAST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.Y_ROT, Rotation.R270))
+							.select(AttachFace.CEILING, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180))
+							.select(AttachFace.CEILING, Direction.WEST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R180).with(VariantProperties.Y_ROT, Rotation.R90))
 							.select(AttachFace.FLOOR, Direction.NORTH, Variant.variant())
-							.select(AttachFace.FLOOR, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90))
-							.select(AttachFace.FLOOR, Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180))
-							.select(AttachFace.FLOOR, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270))
-							.select(AttachFace.WALL, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-							.select(
-								AttachFace.WALL,
-								Direction.EAST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-							)
-							.select(
-								AttachFace.WALL,
-								Direction.SOUTH,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-							)
-							.select(
-								AttachFace.WALL,
-								Direction.WEST,
-								Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-							)
+							.select(AttachFace.FLOOR, Direction.EAST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(AttachFace.FLOOR, Direction.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(AttachFace.FLOOR, Direction.WEST, Variant.variant().with(VariantProperties.Y_ROT, Rotation.R270))
+							.select(AttachFace.WALL, Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90))
+							.select(AttachFace.WALL, Direction.EAST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R90))
+							.select(AttachFace.WALL, Direction.SOUTH, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R180))
+							.select(AttachFace.WALL, Direction.WEST, Variant.variant().with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R270))
 					)
 			);
 	}
@@ -3297,48 +3001,33 @@ public class BlockModelGenerators {
 				MultiVariantGenerator.multiVariant(
 					Blocks.NETHERRACK,
 					Variant.variant().with(VariantProperties.MODEL, resourceLocation),
-					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, VariantProperties.Rotation.R90),
-					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, VariantProperties.Rotation.R180),
-					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, VariantProperties.Rotation.R270),
-					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R90),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R180),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.X_ROT, Rotation.R270),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.X_ROT, Rotation.R90),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.X_ROT, Rotation.R180),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R90).with(VariantProperties.X_ROT, Rotation.R270),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R180).with(VariantProperties.X_ROT, Rotation.R90),
 					Variant.variant()
 						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90),
+						.with(VariantProperties.Y_ROT, Rotation.R180)
+						.with(VariantProperties.X_ROT, Rotation.R180),
 					Variant.variant()
 						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180),
+						.with(VariantProperties.Y_ROT, Rotation.R180)
+						.with(VariantProperties.X_ROT, Rotation.R270),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270),
+					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, Rotation.R270).with(VariantProperties.X_ROT, Rotation.R90),
 					Variant.variant()
 						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270),
-					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180),
+						.with(VariantProperties.Y_ROT, Rotation.R270)
+						.with(VariantProperties.X_ROT, Rotation.R180),
 					Variant.variant()
 						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90),
-					Variant.variant()
-						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180),
-					Variant.variant()
-						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270),
-					Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270),
-					Variant.variant()
-						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90),
-					Variant.variant()
-						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R180),
-					Variant.variant()
-						.with(VariantProperties.MODEL, resourceLocation)
-						.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-						.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270)
+						.with(VariantProperties.Y_ROT, Rotation.R270)
+						.with(VariantProperties.X_ROT, Rotation.R270)
 				)
 			);
 	}
@@ -3600,14 +3289,14 @@ public class BlockModelGenerators {
 	private void createRedstoneTorch() {
 		TextureMapping textureMapping = TextureMapping.torch(Blocks.REDSTONE_TORCH);
 		TextureMapping textureMapping2 = TextureMapping.torch(TextureMapping.getBlockTexture(Blocks.REDSTONE_TORCH, "_off"));
-		ResourceLocation resourceLocation = ModelTemplates.TORCH.create(Blocks.REDSTONE_TORCH, textureMapping, this.modelOutput);
-		ResourceLocation resourceLocation2 = ModelTemplates.TORCH.createWithSuffix(Blocks.REDSTONE_TORCH, "_off", textureMapping2, this.modelOutput);
+		ResourceLocation resourceLocation = ModelTemplates.REDSTONE_TORCH.create(Blocks.REDSTONE_TORCH, textureMapping, this.modelOutput);
+		ResourceLocation resourceLocation2 = ModelTemplates.TORCH_UNLIT.createWithSuffix(Blocks.REDSTONE_TORCH, "_off", textureMapping2, this.modelOutput);
 		this.blockStateOutput
 			.accept(
 				MultiVariantGenerator.multiVariant(Blocks.REDSTONE_TORCH).with(createBooleanModelDispatch(BlockStateProperties.LIT, resourceLocation, resourceLocation2))
 			);
-		ResourceLocation resourceLocation3 = ModelTemplates.WALL_TORCH.create(Blocks.REDSTONE_WALL_TORCH, textureMapping, this.modelOutput);
-		ResourceLocation resourceLocation4 = ModelTemplates.WALL_TORCH.createWithSuffix(Blocks.REDSTONE_WALL_TORCH, "_off", textureMapping2, this.modelOutput);
+		ResourceLocation resourceLocation3 = ModelTemplates.REDSTONE_WALL_TORCH.create(Blocks.REDSTONE_WALL_TORCH, textureMapping, this.modelOutput);
+		ResourceLocation resourceLocation4 = ModelTemplates.WALL_TORCH_UNLIT.createWithSuffix(Blocks.REDSTONE_WALL_TORCH, "_off", textureMapping2, this.modelOutput);
 		this.blockStateOutput
 			.accept(
 				MultiVariantGenerator.multiVariant(Blocks.REDSTONE_WALL_TORCH)
@@ -3740,9 +3429,7 @@ public class BlockModelGenerators {
 								false,
 								false,
 								false,
-								Variant.variant()
-									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_n"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+								Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_n")).with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(false, false, true, false, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_n")))
 							.select(
@@ -3753,7 +3440,7 @@ public class BlockModelGenerators {
 								false,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_n"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+									.with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								false,
@@ -3763,7 +3450,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_n"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+									.with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(false, true, true, false, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_ne")))
 							.select(
@@ -3774,7 +3461,7 @@ public class BlockModelGenerators {
 								false,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_ne"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								false,
@@ -3784,7 +3471,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_ne"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+									.with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								false,
@@ -3794,7 +3481,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_ne"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+									.with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(false, false, true, true, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_ns")))
 							.select(
@@ -3805,7 +3492,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_ns"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(false, true, true, true, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_nse")))
 							.select(
@@ -3816,7 +3503,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_nse"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								false,
@@ -3826,7 +3513,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_nse"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+									.with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								false,
@@ -3836,7 +3523,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_nse"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+									.with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(false, true, true, true, true, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_nsew")))
 							.select(
@@ -3853,7 +3540,7 @@ public class BlockModelGenerators {
 								false,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_n"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+									.with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								true,
@@ -3863,7 +3550,7 @@ public class BlockModelGenerators {
 								false,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_n"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								true,
@@ -3873,7 +3560,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_n"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+									.with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(
 								true, true, true, false, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_ne"))
@@ -3886,7 +3573,7 @@ public class BlockModelGenerators {
 								false,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_ne"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								true,
@@ -3896,7 +3583,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_ne"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+									.with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								true,
@@ -3906,7 +3593,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_ne"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+									.with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(
 								true, false, true, true, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_ns"))
@@ -3919,7 +3606,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_ns"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								true, true, true, true, false, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_nse"))
@@ -3932,7 +3619,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_nse"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
+									.with(VariantProperties.Y_ROT, Rotation.R90)
 							)
 							.select(
 								true,
@@ -3942,7 +3629,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_nse"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
+									.with(VariantProperties.Y_ROT, Rotation.R180)
 							)
 							.select(
 								true,
@@ -3952,7 +3639,7 @@ public class BlockModelGenerators {
 								true,
 								Variant.variant()
 									.with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_nse"))
-									.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+									.with(VariantProperties.Y_ROT, Rotation.R270)
 							)
 							.select(
 								true, true, true, true, true, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(Blocks.TRIPWIRE, "_attached_nsew"))
@@ -4047,16 +3734,17 @@ public class BlockModelGenerators {
 		this.createSimpleFlatItemModel(multifaceBlock);
 		ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(multifaceBlock);
 		MultiPartGenerator multiPartGenerator = MultiPartGenerator.multiPart(multifaceBlock);
-		Condition.TerminalCondition terminalCondition = Util.make(
-			Condition.condition(), terminalConditionx -> MULTIFACE_GENERATOR.stream().map(Pair::getFirst).forEach(booleanPropertyx -> {
+		TerminalCondition terminalCondition = Util.make(
+			Condition.condition(),
+			terminalConditionx -> MULTIFACE_GENERATOR.stream().map(Pair::getFirst).map(MultifaceBlock::getFaceProperty).forEach(booleanPropertyx -> {
 				if (multifaceBlock.defaultBlockState().hasProperty(booleanPropertyx)) {
 					terminalConditionx.term(booleanPropertyx, false);
 				}
 			})
 		);
 
-		for (Pair<BooleanProperty, Function<ResourceLocation, Variant>> pair : MULTIFACE_GENERATOR) {
-			BooleanProperty booleanProperty = pair.getFirst();
+		for (Pair<Direction, Function<ResourceLocation, Variant>> pair : MULTIFACE_GENERATOR) {
+			BooleanProperty booleanProperty = MultifaceBlock.getFaceProperty(pair.getFirst());
 			Function<ResourceLocation, Variant> function = pair.getSecond();
 			if (multifaceBlock.defaultBlockState().hasProperty(booleanProperty)) {
 				multiPartGenerator.with(Condition.condition().term(booleanProperty, true), (Variant)function.apply(resourceLocation));
@@ -4065,6 +3753,52 @@ public class BlockModelGenerators {
 		}
 
 		this.blockStateOutput.accept(multiPartGenerator);
+	}
+
+	private void createMossyCarpet(Block block) {
+		ResourceLocation resourceLocation = TexturedModel.CARPET.create(block, this.modelOutput);
+		ResourceLocation resourceLocation2 = TexturedModel.MOSSY_CARPET_SIDE
+			.get(block)
+			.updateTextures(textureMapping -> textureMapping.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_side_tall")))
+			.createWithSuffix(block, "_side_tall", this.modelOutput);
+		ResourceLocation resourceLocation3 = TexturedModel.MOSSY_CARPET_SIDE
+			.get(block)
+			.updateTextures(textureMapping -> textureMapping.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_side_small")))
+			.createWithSuffix(block, "_side_small", this.modelOutput);
+		MultiPartGenerator multiPartGenerator = MultiPartGenerator.multiPart(block);
+		TerminalCondition terminalCondition = Condition.condition().term(MossyCarpetBlock.BASE, false);
+		multiPartGenerator.with(Condition.condition().term(MossyCarpetBlock.BASE, true), Variant.variant().with(VariantProperties.MODEL, resourceLocation));
+		multiPartGenerator.with(terminalCondition, Variant.variant().with(VariantProperties.MODEL, resourceLocation));
+		MULTIFACE_GENERATOR.stream().map(Pair::getFirst).forEach(directionx -> {
+			EnumProperty<WallSide> enumPropertyx = MossyCarpetBlock.getPropertyForFace(directionx);
+			if (enumPropertyx != null && block.defaultBlockState().hasProperty(enumPropertyx)) {
+				terminalCondition.term(enumPropertyx, WallSide.NONE);
+			}
+		});
+
+		for (Pair<Direction, Function<ResourceLocation, Variant>> pair : MULTIFACE_GENERATOR) {
+			Direction direction = pair.getFirst();
+			EnumProperty<WallSide> enumProperty = MossyCarpetBlock.getPropertyForFace(direction);
+			if (enumProperty != null) {
+				Function<ResourceLocation, Variant> function = pair.getSecond();
+				multiPartGenerator.with(Condition.condition().term(enumProperty, WallSide.TALL), (Variant)function.apply(resourceLocation2));
+				multiPartGenerator.with(Condition.condition().term(enumProperty, WallSide.LOW), (Variant)function.apply(resourceLocation3));
+				multiPartGenerator.with(terminalCondition, (Variant)function.apply(resourceLocation2));
+			}
+		}
+
+		this.blockStateOutput.accept(multiPartGenerator);
+	}
+
+	private void createHangingMoss(Block block) {
+		PropertyDispatch propertyDispatch = PropertyDispatch.property(HangingMossBlock.TIP).generate(boolean_ -> {
+			String string = boolean_ ? "_tip" : "";
+			TextureMapping textureMapping = TextureMapping.cross(TextureMapping.getBlockTexture(block, string));
+			ResourceLocation resourceLocation = BlockModelGenerators.TintState.NOT_TINTED.getCross().createWithSuffix(block, string, textureMapping, this.modelOutput);
+			return Variant.variant().with(VariantProperties.MODEL, resourceLocation);
+		});
+		this.createSimpleFlatItemModel(block);
+		this.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(propertyDispatch));
 	}
 
 	private void createSculkCatalyst() {
@@ -4095,16 +3829,16 @@ public class BlockModelGenerators {
 		ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(block);
 		MultiPartGenerator multiPartGenerator = MultiPartGenerator.multiPart(block);
 		List.of(
-				Pair.of(Direction.NORTH, VariantProperties.Rotation.R0),
-				Pair.of(Direction.EAST, VariantProperties.Rotation.R90),
-				Pair.of(Direction.SOUTH, VariantProperties.Rotation.R180),
-				Pair.of(Direction.WEST, VariantProperties.Rotation.R270)
+				Pair.of(Direction.NORTH, Rotation.R0),
+				Pair.of(Direction.EAST, Rotation.R90),
+				Pair.of(Direction.SOUTH, Rotation.R180),
+				Pair.of(Direction.WEST, Rotation.R270)
 			)
 			.forEach(
 				pair -> {
 					Direction direction = (Direction)pair.getFirst();
-					VariantProperties.Rotation rotation = (VariantProperties.Rotation)pair.getSecond();
-					Condition.TerminalCondition terminalCondition = Condition.condition().term(BlockStateProperties.HORIZONTAL_FACING, direction);
+					Rotation rotation = (Rotation)pair.getSecond();
+					TerminalCondition terminalCondition = Condition.condition().term(BlockStateProperties.HORIZONTAL_FACING, direction);
 					multiPartGenerator.with(
 						terminalCondition,
 						Variant.variant().with(VariantProperties.MODEL, resourceLocation).with(VariantProperties.Y_ROT, rotation).with(VariantProperties.UV_LOCK, true)
@@ -4117,7 +3851,7 @@ public class BlockModelGenerators {
 		CHISELED_BOOKSHELF_SLOT_MODEL_CACHE.clear();
 	}
 
-	private void addSlotStateAndRotationVariants(MultiPartGenerator generator, Condition.TerminalCondition condition, VariantProperties.Rotation rotation) {
+	private void addSlotStateAndRotationVariants(MultiPartGenerator generator, TerminalCondition condition, Rotation rotation) {
 		List.of(
 				Pair.of(BlockStateProperties.CHISELED_BOOKSHELF_SLOT_0_OCCUPIED, ModelTemplates.CHISELED_BOOKSHELF_SLOT_TOP_LEFT),
 				Pair.of(BlockStateProperties.CHISELED_BOOKSHELF_SLOT_1_OCCUPIED, ModelTemplates.CHISELED_BOOKSHELF_SLOT_TOP_MID),
@@ -4135,12 +3869,7 @@ public class BlockModelGenerators {
 	}
 
 	private void addBookSlotModel(
-		MultiPartGenerator generator,
-		Condition.TerminalCondition condition,
-		VariantProperties.Rotation rotation,
-		BooleanProperty hasBookProperty,
-		ModelTemplate template,
-		boolean hasBook
+		MultiPartGenerator generator, TerminalCondition condition, Rotation rotation, BooleanProperty hasBookProperty, ModelTemplate template, boolean hasBook
 	) {
 		String string = hasBook ? "_occupied" : "_empty";
 		TextureMapping textureMapping = new TextureMapping().put(TextureSlot.TEXTURE, TextureMapping.getBlockTexture(Blocks.CHISELED_BOOKSHELF, string));
@@ -4228,29 +3957,29 @@ public class BlockModelGenerators {
 	private Variant applyRotation(FrontAndTop frontAndTop, Variant variant) {
 		switch (frontAndTop) {
 			case DOWN_NORTH:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90);
+				return variant.with(VariantProperties.X_ROT, Rotation.R90);
 			case DOWN_SOUTH:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180);
+				return variant.with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R180);
 			case DOWN_WEST:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270);
+				return variant.with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R270);
 			case DOWN_EAST:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90);
+				return variant.with(VariantProperties.X_ROT, Rotation.R90).with(VariantProperties.Y_ROT, Rotation.R90);
 			case UP_NORTH:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180);
+				return variant.with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.Y_ROT, Rotation.R180);
 			case UP_SOUTH:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270);
+				return variant.with(VariantProperties.X_ROT, Rotation.R270);
 			case UP_WEST:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90);
+				return variant.with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.Y_ROT, Rotation.R90);
 			case UP_EAST:
-				return variant.with(VariantProperties.X_ROT, VariantProperties.Rotation.R270).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270);
+				return variant.with(VariantProperties.X_ROT, Rotation.R270).with(VariantProperties.Y_ROT, Rotation.R270);
 			case NORTH_UP:
 				return variant;
 			case SOUTH_UP:
-				return variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180);
+				return variant.with(VariantProperties.Y_ROT, Rotation.R180);
 			case WEST_UP:
-				return variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270);
+				return variant.with(VariantProperties.Y_ROT, Rotation.R270);
 			case EAST_UP:
-				return variant.with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90);
+				return variant.with(VariantProperties.Y_ROT, Rotation.R90);
 			default:
 				throw new UnsupportedOperationException("Rotation " + frontAndTop + " can't be expressed with existing x and y values");
 		}
@@ -4362,6 +4091,9 @@ public class BlockModelGenerators {
 		this.createPottedAzalea(Blocks.POTTED_FLOWERING_AZALEA);
 		this.createCaveVines();
 		this.createFullAndCarpetBlocks(Blocks.MOSS_BLOCK, Blocks.MOSS_CARPET);
+		this.createMossyCarpet(Blocks.PALE_MOSS_CARPET);
+		this.createHangingMoss(Blocks.PALE_HANGING_MOSS);
+		this.createTrivialCube(Blocks.PALE_MOSS_BLOCK);
 		this.createFlowerBed(Blocks.PINK_PETALS);
 		this.createAirLikeBlock(Blocks.BARRIER, Items.BARRIER);
 		this.createSimpleFlatItemModel(Items.BARRIER);
@@ -4419,6 +4151,7 @@ public class BlockModelGenerators {
 		this.createTrivialCube(Blocks.SOUL_SAND);
 		this.createTrivialCube(Blocks.SOUL_SOIL);
 		this.createTrivialBlock(Blocks.SPAWNER, TexturedModel.CUBE_INNER_FACES);
+		this.createCreakingHeart(Blocks.CREAKING_HEART);
 		this.createTrivialCube(Blocks.SPONGE);
 		this.createTrivialBlock(Blocks.SEAGRASS, TexturedModel.SEAGRASS);
 		this.createSimpleFlatItemModel(Items.SEAGRASS);
@@ -4939,6 +4672,11 @@ public class BlockModelGenerators {
 		this.createHangingSign(Blocks.STRIPPED_DARK_OAK_LOG, Blocks.DARK_OAK_HANGING_SIGN, Blocks.DARK_OAK_WALL_HANGING_SIGN);
 		this.createPlant(Blocks.DARK_OAK_SAPLING, Blocks.POTTED_DARK_OAK_SAPLING, BlockModelGenerators.TintState.NOT_TINTED);
 		this.createTrivialBlock(Blocks.DARK_OAK_LEAVES, TexturedModel.LEAVES);
+		this.woodProvider(Blocks.PALE_OAK_LOG).logWithHorizontal(Blocks.PALE_OAK_LOG).wood(Blocks.PALE_OAK_WOOD);
+		this.woodProvider(Blocks.STRIPPED_PALE_OAK_LOG).logWithHorizontal(Blocks.STRIPPED_PALE_OAK_LOG).wood(Blocks.STRIPPED_PALE_OAK_WOOD);
+		this.createHangingSign(Blocks.STRIPPED_PALE_OAK_LOG, Blocks.PALE_OAK_HANGING_SIGN, Blocks.PALE_OAK_WALL_HANGING_SIGN);
+		this.createPlant(Blocks.PALE_OAK_SAPLING, Blocks.POTTED_PALE_OAK_SAPLING, BlockModelGenerators.TintState.NOT_TINTED);
+		this.createTrivialBlock(Blocks.PALE_OAK_LEAVES, TexturedModel.LEAVES);
 		this.woodProvider(Blocks.JUNGLE_LOG).logWithHorizontal(Blocks.JUNGLE_LOG).wood(Blocks.JUNGLE_WOOD);
 		this.woodProvider(Blocks.STRIPPED_JUNGLE_LOG).logWithHorizontal(Blocks.STRIPPED_JUNGLE_LOG).wood(Blocks.STRIPPED_JUNGLE_WOOD);
 		this.createHangingSign(Blocks.STRIPPED_JUNGLE_LOG, Blocks.JUNGLE_HANGING_SIGN, Blocks.JUNGLE_WALL_HANGING_SIGN);
@@ -5193,7 +4931,7 @@ public class BlockModelGenerators {
 			if (this.family == null) {
 				throw new IllegalStateException("Family not defined");
 			} else {
-				Block block = (Block)this.family.getVariants().get(BlockFamily.Variant.WALL_SIGN);
+				Block block = (Block)this.family.getVariants().get(net.minecraft.data.BlockFamily.Variant.WALL_SIGN);
 				ResourceLocation resourceLocation = ModelTemplates.PARTICLE_ONLY.create(signBlock, this.mapping, BlockModelGenerators.this.modelOutput);
 				BlockModelGenerators.this.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(signBlock, resourceLocation));
 				BlockModelGenerators.this.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, resourceLocation));

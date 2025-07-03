@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -51,18 +51,18 @@ public class RedStoneOreBlock extends Block {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
 		if (level.isClientSide) {
-			spawnParticles(level, pos);
+			spawnParticles(level, blockPos);
 		} else {
-			interact(state, level, pos);
+			interact(blockState, level, blockPos);
 		}
 
-		return stack.getItem() instanceof BlockItem && new BlockPlaceContext(player, hand, stack, hitResult).canPlace()
-			? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-			: ItemInteractionResult.SUCCESS;
+		return (InteractionResult)(itemStack.getItem() instanceof BlockItem && new BlockPlaceContext(player, interactionHand, itemStack, blockHitResult).canPlace()
+			? InteractionResult.PASS
+			: InteractionResult.SUCCESS);
 	}
 
 	private static void interact(BlockState state, Level level, BlockPos pos) {
@@ -105,7 +105,7 @@ public class RedStoneOreBlock extends Block {
 
 		for (Direction direction : Direction.values()) {
 			BlockPos blockPos = pos.relative(direction);
-			if (!level.getBlockState(blockPos).isSolidRender(level, blockPos)) {
+			if (!level.getBlockState(blockPos).isSolidRender()) {
 				Direction.Axis axis = direction.getAxis();
 				double e = axis == Direction.Axis.X ? 0.5 + 0.5625 * direction.getStepX() : randomSource.nextFloat();
 				double f = axis == Direction.Axis.Y ? 0.5 + 0.5625 * direction.getStepY() : randomSource.nextFloat();

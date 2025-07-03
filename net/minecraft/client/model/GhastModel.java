@@ -7,18 +7,18 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.GhastRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class GhastModel<T extends Entity> extends HierarchicalModel<T> {
-	private final ModelPart root;
+public class GhastModel extends EntityModel<GhastRenderState> {
 	private final ModelPart[] tentacles = new ModelPart[9];
 
 	public GhastModel(ModelPart root) {
-		this.root = root;
+		super(root);
 
 		for (int i = 0; i < this.tentacles.length; i++) {
 			this.tentacles[i] = root.getChild(createTentacleName(i));
@@ -46,18 +46,14 @@ public class GhastModel<T extends Entity> extends HierarchicalModel<T> {
 			);
 		}
 
-		return LayerDefinition.create(meshDefinition, 64, 32);
+		return LayerDefinition.create(meshDefinition, 64, 32).apply(MeshTransformer.scaling(4.5F));
 	}
 
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+	public void setupAnim(GhastRenderState ghastRenderState) {
+		super.setupAnim(ghastRenderState);
+
 		for (int i = 0; i < this.tentacles.length; i++) {
-			this.tentacles[i].xRot = 0.2F * Mth.sin(ageInTicks * 0.3F + i) + 0.4F;
+			this.tentacles[i].xRot = 0.2F * Mth.sin(ghastRenderState.ageInTicks * 0.3F + i) + 0.4F;
 		}
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }

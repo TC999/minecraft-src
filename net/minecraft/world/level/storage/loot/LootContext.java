@@ -10,10 +10,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.Nullable;
@@ -34,20 +34,17 @@ public class LootContext {
 		this.lootDataResolver = lootDataResolver;
 	}
 
-	/**
-	 * Check whether the given parameter is present in this context.
-	 */
-	public boolean hasParam(LootContextParam<?> parameter) {
-		return this.params.hasParam(parameter);
+	public boolean hasParameter(ContextKey<?> contextKey) {
+		return this.params.contextMap().has(contextKey);
 	}
 
-	/**
-	 * Get the value of the given parameter.
-	 * 
-	 * @throws NoSuchElementException if the parameter is not present in this context
-	 */
-	public <T> T getParam(LootContextParam<T> param) {
-		return this.params.getParameter(param);
+	public <T> T getParameter(ContextKey<T> contextKey) {
+		return this.params.contextMap().getOrThrow(contextKey);
+	}
+
+	@Nullable
+	public <T> T getOptionalParameter(ContextKey<T> contextKey) {
+		return this.params.contextMap().getOptional(contextKey);
 	}
 
 	/**
@@ -58,14 +55,6 @@ public class LootContext {
 	 */
 	public void addDynamicDrops(ResourceLocation name, Consumer<ItemStack> consumer) {
 		this.params.addDynamicDrops(name, consumer);
-	}
-
-	/**
-	 * Get the value of the given parameter if it is present in this context, null otherwise.
-	 */
-	@Nullable
-	public <T> T getParamOrNull(LootContextParam<T> parameter) {
-		return this.params.getParamOrNull(parameter);
 	}
 
 	public boolean hasVisitedElement(LootContext.VisitedEntry<?> element) {
@@ -162,14 +151,14 @@ public class LootContext {
 
 		public static final StringRepresentable.EnumCodec<LootContext.EntityTarget> CODEC = StringRepresentable.fromEnum(LootContext.EntityTarget::values);
 		private final String name;
-		private final LootContextParam<? extends Entity> param;
+		private final ContextKey<? extends Entity> param;
 
-		private EntityTarget(final String name, final LootContextParam<? extends Entity> param) {
-			this.name = name;
-			this.param = param;
+		private EntityTarget(final String string2, final ContextKey<? extends Entity> contextKey) {
+			this.name = string2;
+			this.param = contextKey;
 		}
 
-		public LootContextParam<? extends Entity> getParam() {
+		public ContextKey<? extends Entity> getParam() {
 			return this.param;
 		}
 

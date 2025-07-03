@@ -1,5 +1,6 @@
 package net.minecraft.world.entity.monster.hoglin;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,21 +24,22 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -48,14 +52,13 @@ import org.jetbrains.annotations.Nullable;
 
 public class Hoglin extends Animal implements Enemy, HoglinBase {
 	private static final EntityDataAccessor<Boolean> DATA_IMMUNE_TO_ZOMBIFICATION = SynchedEntityData.defineId(Hoglin.class, EntityDataSerializers.BOOLEAN);
-	private static final float PROBABILITY_OF_SPAWNING_AS_BABY = 0.2F;
 	private static final int MAX_HEALTH = 40;
 	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.3F;
 	private static final int ATTACK_KNOCKBACK = 1;
 	private static final float KNOCKBACK_RESISTANCE = 0.6F;
 	private static final int ATTACK_DAMAGE = 6;
 	private static final float BABY_ATTACK_DAMAGE = 0.5F;
-	private static final int CONVERSION_TIME = 300;
+	public static final int CONVERSION_TIME = 300;
 	private int attackAnimationRemainingTicks;
 	private int timeInOverworld;
 	private boolean cannotBeHunted;
@@ -90,12 +93,17 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 		this.xpReward = 5;
 	}
 
+	@VisibleForTesting
+	public void setTimeInOverworld(int i) {
+		this.timeInOverworld = i;
+	}
+
 	@Override
 	public boolean canBeLeashed() {
 		return true;
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.MAX_HEALTH, 40.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.3F)
@@ -105,15 +113,15 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	public boolean doHurtTarget(Entity target) {
-		if (!(target instanceof LivingEntity)) {
-			return false;
-		} else {
+	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+		if (entity instanceof LivingEntity livingEntity) {
 			this.attackAnimationRemainingTicks = 10;
 			this.level().broadcastEntityEvent(this, (byte)4);
 			this.makeSound(SoundEvents.HOGLIN_ATTACK);
-			HoglinAi.onHitTarget(this, (LivingEntity)target);
-			return HoglinBase.hurtAndThrowTarget(this, (LivingEntity)target);
+			HoglinAi.onHitTarget(this, livingEntity);
+			return HoglinBase.hurtAndThrowTarget(serverLevel, this, livingEntity);
+		} else {
+			return false;
 		}
 	}
 
@@ -125,21 +133,17 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		boolean bl = super.hurt(source, amount);
-		if (this.level().isClientSide) {
-			return false;
-		} else {
-			if (bl && source.getEntity() instanceof LivingEntity) {
-				HoglinAi.wasHurtBy(this, (LivingEntity)source.getEntity());
-			}
-
-			return bl;
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+		if (bl && damageSource.getEntity() instanceof LivingEntity livingEntity) {
+			HoglinAi.wasHurtBy(serverLevel, this, livingEntity);
 		}
+
+		return bl;
 	}
 
 	@Override
-	protected Brain.Provider<Hoglin> brainProvider() {
+	protected Provider<Hoglin> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -154,16 +158,17 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("hoglinBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().pop();
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("hoglinBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.pop();
 		HoglinAi.updateActivity(this);
 		if (this.isConverting()) {
 			this.timeInOverworld++;
 			if (this.timeInOverworld > 300) {
 				this.makeSound(SoundEvents.HOGLIN_CONVERTED_TO_ZOMBIFIED);
-				this.finishConversion((ServerLevel)this.level());
+				this.finishConversion();
 			}
 		} else {
 			this.timeInOverworld = 0;
@@ -190,18 +195,22 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 		}
 	}
 
-	public static boolean checkHoglinSpawnRules(EntityType<Hoglin> hoglin, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return !level.getBlockState(pos.below()).is(Blocks.NETHER_WART_BLOCK);
+	public static boolean checkHoglinSpawnRules(
+		EntityType<Hoglin> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return !levelAccessor.getBlockState(blockPos.below()).is(Blocks.NETHER_WART_BLOCK);
 	}
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		if (level.getRandom().nextFloat() < 0.2F) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		if (serverLevelAccessor.getRandom().nextFloat() < 0.2F) {
 			this.setBaby(true);
 		}
 
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -249,15 +258,12 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected int getBaseExperienceReward() {
+	protected int getBaseExperienceReward(ServerLevel serverLevel) {
 		return this.xpReward;
 	}
 
-	private void finishConversion(ServerLevel serverLevel) {
-		Zoglin zoglin = this.convertTo(EntityType.ZOGLIN, true);
-		if (zoglin != null) {
-			zoglin.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
-		}
+	private void finishConversion() {
+		this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), zoglin -> zoglin.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0)));
 	}
 
 	@Override
@@ -270,7 +276,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IMMUNE_TO_ZOMBIFICATION, false);
 	}
@@ -319,7 +325,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Hoglin hoglin = EntityType.HOGLIN.create(level);
+		Hoglin hoglin = EntityType.HOGLIN.create(level, EntitySpawnReason.BREEDING);
 		if (hoglin != null) {
 			hoglin.setPersistenceRequired();
 		}

@@ -32,6 +32,7 @@ import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.resources.server.DownloadedPackSource;
 import net.minecraft.client.telemetry.WorldSessionTelemetryManager;
@@ -56,6 +57,7 @@ import net.minecraft.network.protocol.common.ClientboundTransferPacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundPongPacket;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
+import net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action;
 import net.minecraft.network.protocol.common.custom.BrandPayload;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.common.custom.DiscardedPayload;
@@ -64,6 +66,9 @@ import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
 import net.minecraft.realms.DisconnectedRealmsScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerLinks;
+import net.minecraft.server.ServerLinks.Entry;
+import net.minecraft.server.ServerLinks.KnownLinkType;
+import net.minecraft.server.ServerLinks.UntrustedEntry;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -81,10 +86,6 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 	@Nullable
 	protected final Screen postDisconnectScreen;
 	protected boolean isTransferring;
-	@Deprecated(
-		forRemoval = true
-	)
-	protected final boolean strictErrorHandling;
 	private final List<ClientCommonPacketListenerImpl.DeferredPacket> deferredPackets = new ArrayList();
 	protected final Map<ResourceLocation, byte[]> serverCookies;
 	protected Map<String, String> customReportDetails;
@@ -98,25 +99,22 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 		this.telemetryManager = commonListenerCookie.telemetryManager();
 		this.postDisconnectScreen = commonListenerCookie.postDisconnectScreen();
 		this.serverCookies = commonListenerCookie.serverCookies();
-		this.strictErrorHandling = commonListenerCookie.strictErrorHandling();
 		this.customReportDetails = commonListenerCookie.customReportDetails();
 		this.serverLinks = commonListenerCookie.serverLinks();
 	}
 
 	@Override
 	public void onPacketError(Packet packet, Exception exception) {
-		LOGGER.error("Failed to handle packet {}", packet, exception);
+		LOGGER.error("Failed to handle packet {}, disconnecting", packet, exception);
 		Optional<Path> optional = this.storeDisconnectionReport(packet, exception);
-		Optional<URI> optional2 = this.serverLinks.findKnownType(ServerLinks.KnownLinkType.BUG_REPORT).map(ServerLinks.Entry::link);
-		if (this.strictErrorHandling) {
-			this.connection.disconnect(new DisconnectionDetails(Component.translatable("disconnect.packetError"), optional, optional2));
-		}
+		Optional<URI> optional2 = this.serverLinks.findKnownType(KnownLinkType.BUG_REPORT).map(Entry::link);
+		this.connection.disconnect(new DisconnectionDetails(Component.translatable("disconnect.packetError"), optional, optional2));
 	}
 
 	@Override
 	public DisconnectionDetails createDisconnectionInfo(Component reason, Throwable error) {
 		Optional<Path> optional = this.storeDisconnectionReport(null, error);
-		Optional<URI> optional2 = this.serverLinks.findKnownType(ServerLinks.KnownLinkType.BUG_REPORT).map(ServerLinks.Entry::link);
+		Optional<URI> optional2 = this.serverLinks.findKnownType(KnownLinkType.BUG_REPORT).map(Entry::link);
 		return new DisconnectionDetails(reason, optional, optional2);
 	}
 
@@ -125,7 +123,7 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 		PacketUtils.fillCrashReport(crashReport, this, packet);
 		Path path = this.minecraft.gameDirectory.toPath().resolve("debug");
 		Path path2 = path.resolve("disconnect-" + Util.getFilenameFormattedDateTime() + "-client.txt");
-		Optional<ServerLinks.Entry> optional = this.serverLinks.findKnownType(ServerLinks.KnownLinkType.BUG_REPORT);
+		Optional<Entry> optional = this.serverLinks.findKnownType(KnownLinkType.BUG_REPORT);
 		List<String> list = (List<String>)optional.map(entry -> List.of("Server bug reporting link: " + entry.link())).orElse(List.of());
 		return crashReport.saveToFile(path2, ReportType.NETWORK_PROTOCOL_ERROR, list) ? Optional.of(path2) : Optional.empty();
 	}
@@ -170,7 +168,7 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 		UUID uUID = packet.id();
 		URL uRL = parseResourcePackUrl(packet.url());
 		if (uRL == null) {
-			this.connection.send(new ServerboundResourcePackPacket(uUID, ServerboundResourcePackPacket.Action.INVALID_URL));
+			this.connection.send(new ServerboundResourcePackPacket(uUID, Action.INVALID_URL));
 		} else {
 			String string = packet.hash();
 			boolean bl = packet.required();
@@ -225,13 +223,13 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 	@Override
 	public void handleServerLinks(ClientboundServerLinksPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
-		List<ServerLinks.UntrustedEntry> list = packet.links();
-		Builder<ServerLinks.Entry> builder = ImmutableList.builderWithExpectedSize(list.size());
+		List<UntrustedEntry> list = packet.links();
+		Builder<Entry> builder = ImmutableList.builderWithExpectedSize(list.size());
 
-		for (ServerLinks.UntrustedEntry untrustedEntry : list) {
+		for (UntrustedEntry untrustedEntry : list) {
 			try {
 				URI uRI = Util.parseAndValidateUntrustedUri(untrustedEntry.link());
-				builder.add(new ServerLinks.Entry(untrustedEntry.type(), uRI));
+				builder.add(new Entry(untrustedEntry.type(), uRI));
 			} catch (Exception var7) {
 				LOGGER.warn("Received invalid link for type {}:{}", untrustedEntry.type(), untrustedEntry.link(), var7);
 			}
@@ -294,6 +292,7 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 
 	@Override
 	public void fillListenerSpecificCrashDetails(CrashReport crashReport, CrashReportCategory category) {
+		category.setDetail("Is Local", (CrashReportDetail<String>)(() -> String.valueOf(this.connection.isMemoryConnection())));
 		category.setDetail("Server type", (CrashReportDetail<String>)(() -> this.serverData != null ? this.serverData.type().toString() : "<none>"));
 		category.setDetail("Server brand", (CrashReportDetail<String>)(() -> this.serverBrand));
 		if (!this.customReportDetails.isEmpty()) {
@@ -326,9 +325,7 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 		Screen screen = this.minecraft.screen;
 		return screen instanceof ClientCommonPacketListenerImpl.PackConfirmScreen packConfirmScreen
 			? packConfirmScreen.update(this.minecraft, id, url, hash, required, prompt)
-			: new ClientCommonPacketListenerImpl.PackConfirmScreen(
-				this.minecraft, screen, List.of(new ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest(id, url, hash)), required, prompt
-			);
+			: new ClientCommonPacketListenerImpl.PackConfirmScreen(this.minecraft, screen, List.of(new PendingRequest(id, url, hash)), required, prompt);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -337,14 +334,14 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 
 	@Environment(EnvType.CLIENT)
 	class PackConfirmScreen extends ConfirmScreen {
-		private final List<ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest> requests;
+		private final List<PendingRequest> requests;
 		@Nullable
 		private final Screen parentScreen;
 
 		PackConfirmScreen(
 			final Minecraft minecraft,
 			@Nullable final Screen parentScreen,
-			final List<ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest> requests,
+			final List<PendingRequest> requests,
 			final boolean required,
 			@Nullable final Component prompt
 		) {
@@ -367,7 +364,7 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 						}
 					}
 
-					for (ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest pendingRequest : requests) {
+					for (PendingRequest pendingRequest : requests) {
 						downloadedPackSource.pushPack(pendingRequest.id, pendingRequest.url, pendingRequest.hash);
 					}
 
@@ -392,17 +389,11 @@ public abstract class ClientCommonPacketListenerImpl implements ClientCommonPack
 		public ClientCommonPacketListenerImpl.PackConfirmScreen update(
 			Minecraft minecraft, UUID id, URL url, String hash, boolean required, @Nullable Component prompt
 		) {
-			List<ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest> list = ImmutableList.<ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest>builderWithExpectedSize(
-					this.requests.size() + 1
-				)
+			List<PendingRequest> list = ImmutableList.<PendingRequest>builderWithExpectedSize(this.requests.size() + 1)
 				.addAll(this.requests)
-				.add(new ClientCommonPacketListenerImpl.PackConfirmScreen.PendingRequest(id, url, hash))
+				.add(new PendingRequest(id, url, hash))
 				.build();
 			return ClientCommonPacketListenerImpl.this.new PackConfirmScreen(minecraft, this.parentScreen, list, required, prompt);
-		}
-
-		@Environment(EnvType.CLIENT)
-		record PendingRequest(UUID id, URL url, String hash) {
 		}
 	}
 }

@@ -3,13 +3,13 @@ package net.minecraft.data.recipes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.Advancement.Builder;
+import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +18,7 @@ import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.SmokingRecipe;
@@ -98,18 +99,18 @@ public class SimpleCookingRecipeBuilder implements RecipeBuilder {
 	}
 
 	@Override
-	public void save(RecipeOutput recipeOutput, ResourceLocation id) {
-		this.ensureValid(id);
-		Advancement.Builder builder = recipeOutput.advancement()
-			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
-			.rewards(AdvancementRewards.Builder.recipe(id))
-			.requirements(AdvancementRequirements.Strategy.OR);
+	public void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey) {
+		this.ensureValid(resourceKey);
+		Builder builder = recipeOutput.advancement()
+			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
+			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
+			.requirements(Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		AbstractCookingRecipe abstractCookingRecipe = this.factory
 			.create(
 				(String)Objects.requireNonNullElse(this.group, ""), this.bookCategory, this.ingredient, new ItemStack(this.result), this.experience, this.cookingTime
 			);
-		recipeOutput.accept(id, abstractCookingRecipe, builder.build(id.withPrefix("recipes/" + this.category.getFolderName() + "/")));
+		recipeOutput.accept(resourceKey, abstractCookingRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}
 
 	private static CookingBookCategory determineSmeltingRecipeCategory(ItemLike result) {
@@ -136,12 +137,9 @@ public class SimpleCookingRecipeBuilder implements RecipeBuilder {
 		}
 	}
 
-	/**
-	 * Makes sure that this obtainable.
-	 */
-	private void ensureValid(ResourceLocation id) {
+	private void ensureValid(ResourceKey<Recipe<?>> resourceKey) {
 		if (this.criteria.isEmpty()) {
-			throw new IllegalStateException("No way of obtaining recipe " + id);
+			throw new IllegalStateException("No way of obtaining recipe " + resourceKey.location());
 		}
 	}
 }

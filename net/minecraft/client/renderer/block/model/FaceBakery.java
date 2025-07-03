@@ -4,6 +4,8 @@ import com.mojang.math.Transformation;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.FaceInfo;
+import net.minecraft.client.renderer.FaceInfo.Constants;
+import net.minecraft.client.renderer.FaceInfo.VertexInfo;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.BlockMath;
@@ -27,37 +29,38 @@ public class FaceBakery {
 	public static final int UV_INDEX = 4;
 
 	public BakedQuad bakeQuad(
-		Vector3f posFrom,
-		Vector3f posTo,
-		BlockElementFace face,
-		TextureAtlasSprite sprite,
-		Direction facing,
-		ModelState transform,
-		@Nullable BlockElementRotation rotation,
-		boolean shade
+		Vector3f vector3f,
+		Vector3f vector3f2,
+		BlockElementFace blockElementFace,
+		TextureAtlasSprite textureAtlasSprite,
+		Direction direction,
+		ModelState modelState,
+		@Nullable BlockElementRotation blockElementRotation,
+		boolean bl,
+		int i
 	) {
-		BlockFaceUV blockFaceUV = face.uv();
-		if (transform.isUvLocked()) {
-			blockFaceUV = recomputeUVs(face.uv(), facing, transform.getRotation());
+		BlockFaceUV blockFaceUV = blockElementFace.uv();
+		if (modelState.isUvLocked()) {
+			blockFaceUV = recomputeUVs(blockElementFace.uv(), direction, modelState.getRotation());
 		}
 
 		float[] fs = new float[blockFaceUV.uvs.length];
 		System.arraycopy(blockFaceUV.uvs, 0, fs, 0, fs.length);
-		float f = sprite.uvShrinkRatio();
+		float f = textureAtlasSprite.uvShrinkRatio();
 		float g = (blockFaceUV.uvs[0] + blockFaceUV.uvs[0] + blockFaceUV.uvs[2] + blockFaceUV.uvs[2]) / 4.0F;
 		float h = (blockFaceUV.uvs[1] + blockFaceUV.uvs[1] + blockFaceUV.uvs[3] + blockFaceUV.uvs[3]) / 4.0F;
 		blockFaceUV.uvs[0] = Mth.lerp(f, blockFaceUV.uvs[0], g);
 		blockFaceUV.uvs[2] = Mth.lerp(f, blockFaceUV.uvs[2], g);
 		blockFaceUV.uvs[1] = Mth.lerp(f, blockFaceUV.uvs[1], h);
 		blockFaceUV.uvs[3] = Mth.lerp(f, blockFaceUV.uvs[3], h);
-		int[] is = this.makeVertices(blockFaceUV, sprite, facing, this.setupShape(posFrom, posTo), transform.getRotation(), rotation, shade);
-		Direction direction = calculateFacing(is);
+		int[] is = this.makeVertices(blockFaceUV, textureAtlasSprite, direction, this.setupShape(vector3f, vector3f2), modelState.getRotation(), blockElementRotation);
+		Direction direction2 = calculateFacing(is);
 		System.arraycopy(fs, 0, blockFaceUV.uvs, 0, fs.length);
-		if (rotation == null) {
-			this.recalculateWinding(is, direction);
+		if (blockElementRotation == null) {
+			this.recalculateWinding(is, direction2);
 		}
 
-		return new BakedQuad(is, face.tintIndex(), direction, sprite, shade);
+		return new BakedQuad(is, blockElementFace.tintIndex(), direction2, textureAtlasSprite, bl, i);
 	}
 
 	public static BlockFaceUV recomputeUVs(BlockFaceUV uv, Direction facing, Transformation rotation) {
@@ -100,18 +103,17 @@ public class FaceBakery {
 	}
 
 	private int[] makeVertices(
-		BlockFaceUV uvs,
-		TextureAtlasSprite sprite,
-		Direction orientation,
-		float[] posDiv16,
-		Transformation rotation,
-		@Nullable BlockElementRotation partRotation,
-		boolean shade
+		BlockFaceUV blockFaceUV,
+		TextureAtlasSprite textureAtlasSprite,
+		Direction direction,
+		float[] fs,
+		Transformation transformation,
+		@Nullable BlockElementRotation blockElementRotation
 	) {
 		int[] is = new int[32];
 
 		for (int i = 0; i < 4; i++) {
-			this.bakeVertex(is, i, orientation, uvs, posDiv16, sprite, rotation, partRotation, shade);
+			this.bakeVertex(is, i, direction, blockFaceUV, fs, textureAtlasSprite, transformation, blockElementRotation);
 		}
 
 		return is;
@@ -119,31 +121,30 @@ public class FaceBakery {
 
 	private float[] setupShape(Vector3f min, Vector3f max) {
 		float[] fs = new float[Direction.values().length];
-		fs[FaceInfo.Constants.MIN_X] = min.x() / 16.0F;
-		fs[FaceInfo.Constants.MIN_Y] = min.y() / 16.0F;
-		fs[FaceInfo.Constants.MIN_Z] = min.z() / 16.0F;
-		fs[FaceInfo.Constants.MAX_X] = max.x() / 16.0F;
-		fs[FaceInfo.Constants.MAX_Y] = max.y() / 16.0F;
-		fs[FaceInfo.Constants.MAX_Z] = max.z() / 16.0F;
+		fs[Constants.MIN_X] = min.x() / 16.0F;
+		fs[Constants.MIN_Y] = min.y() / 16.0F;
+		fs[Constants.MIN_Z] = min.z() / 16.0F;
+		fs[Constants.MAX_X] = max.x() / 16.0F;
+		fs[Constants.MAX_Y] = max.y() / 16.0F;
+		fs[Constants.MAX_Z] = max.z() / 16.0F;
 		return fs;
 	}
 
 	private void bakeVertex(
-		int[] vertexData,
-		int vertexIndex,
-		Direction facing,
+		int[] is,
+		int i,
+		Direction direction,
 		BlockFaceUV blockFaceUV,
-		float[] posDiv16,
-		TextureAtlasSprite sprite,
-		Transformation rotation,
-		@Nullable BlockElementRotation partRotation,
-		boolean shade
+		float[] fs,
+		TextureAtlasSprite textureAtlasSprite,
+		Transformation transformation,
+		@Nullable BlockElementRotation blockElementRotation
 	) {
-		FaceInfo.VertexInfo vertexInfo = FaceInfo.fromFacing(facing).getVertexInfo(vertexIndex);
-		Vector3f vector3f = new Vector3f(posDiv16[vertexInfo.xFace], posDiv16[vertexInfo.yFace], posDiv16[vertexInfo.zFace]);
-		this.applyElementRotation(vector3f, partRotation);
-		this.applyModelRotation(vector3f, rotation);
-		this.fillVertex(vertexData, vertexIndex, vector3f, sprite, blockFaceUV);
+		VertexInfo vertexInfo = FaceInfo.fromFacing(direction).getVertexInfo(i);
+		Vector3f vector3f = new Vector3f(fs[vertexInfo.xFace], fs[vertexInfo.yFace], fs[vertexInfo.zFace]);
+		this.applyElementRotation(vector3f, blockElementRotation);
+		this.applyModelRotation(vector3f, transformation);
+		this.fillVertex(is, i, vector3f, textureAtlasSprite, blockFaceUV);
 	}
 
 	private void fillVertex(int[] vertexData, int vertexIndex, Vector3f vector, TextureAtlasSprite sprite, BlockFaceUV blockFaceUV) {
@@ -220,7 +221,7 @@ public class FaceBakery {
 			float f = 0.0F;
 
 			for (Direction direction2 : Direction.values()) {
-				Vec3i vec3i = direction2.getNormal();
+				Vec3i vec3i = direction2.getUnitVec3i();
 				Vector3f vector3f7 = new Vector3f(vec3i.getX(), vec3i.getY(), vec3i.getZ());
 				float g = vector3f6.dot(vector3f7);
 				if (g >= 0.0F && g > f) {
@@ -237,40 +238,40 @@ public class FaceBakery {
 		int[] is = new int[vertices.length];
 		System.arraycopy(vertices, 0, is, 0, vertices.length);
 		float[] fs = new float[Direction.values().length];
-		fs[FaceInfo.Constants.MIN_X] = 999.0F;
-		fs[FaceInfo.Constants.MIN_Y] = 999.0F;
-		fs[FaceInfo.Constants.MIN_Z] = 999.0F;
-		fs[FaceInfo.Constants.MAX_X] = -999.0F;
-		fs[FaceInfo.Constants.MAX_Y] = -999.0F;
-		fs[FaceInfo.Constants.MAX_Z] = -999.0F;
+		fs[Constants.MIN_X] = 999.0F;
+		fs[Constants.MIN_Y] = 999.0F;
+		fs[Constants.MIN_Z] = 999.0F;
+		fs[Constants.MAX_X] = -999.0F;
+		fs[Constants.MAX_Y] = -999.0F;
+		fs[Constants.MAX_Z] = -999.0F;
 
 		for (int i = 0; i < 4; i++) {
 			int j = 8 * i;
 			float f = Float.intBitsToFloat(is[j]);
 			float g = Float.intBitsToFloat(is[j + 1]);
 			float h = Float.intBitsToFloat(is[j + 2]);
-			if (f < fs[FaceInfo.Constants.MIN_X]) {
-				fs[FaceInfo.Constants.MIN_X] = f;
+			if (f < fs[Constants.MIN_X]) {
+				fs[Constants.MIN_X] = f;
 			}
 
-			if (g < fs[FaceInfo.Constants.MIN_Y]) {
-				fs[FaceInfo.Constants.MIN_Y] = g;
+			if (g < fs[Constants.MIN_Y]) {
+				fs[Constants.MIN_Y] = g;
 			}
 
-			if (h < fs[FaceInfo.Constants.MIN_Z]) {
-				fs[FaceInfo.Constants.MIN_Z] = h;
+			if (h < fs[Constants.MIN_Z]) {
+				fs[Constants.MIN_Z] = h;
 			}
 
-			if (f > fs[FaceInfo.Constants.MAX_X]) {
-				fs[FaceInfo.Constants.MAX_X] = f;
+			if (f > fs[Constants.MAX_X]) {
+				fs[Constants.MAX_X] = f;
 			}
 
-			if (g > fs[FaceInfo.Constants.MAX_Y]) {
-				fs[FaceInfo.Constants.MAX_Y] = g;
+			if (g > fs[Constants.MAX_Y]) {
+				fs[Constants.MAX_Y] = g;
 			}
 
-			if (h > fs[FaceInfo.Constants.MAX_Z]) {
-				fs[FaceInfo.Constants.MAX_Z] = h;
+			if (h > fs[Constants.MAX_Z]) {
+				fs[Constants.MAX_Z] = h;
 			}
 		}
 
@@ -278,7 +279,7 @@ public class FaceBakery {
 
 		for (int jx = 0; jx < 4; jx++) {
 			int k = 8 * jx;
-			FaceInfo.VertexInfo vertexInfo = faceInfo.getVertexInfo(jx);
+			VertexInfo vertexInfo = faceInfo.getVertexInfo(jx);
 			float hx = fs[vertexInfo.xFace];
 			float l = fs[vertexInfo.yFace];
 			float m = fs[vertexInfo.zFace];

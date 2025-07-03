@@ -22,9 +22,7 @@ public class ReplaceBlobsFeature extends Feature<ReplaceSphereConfiguration> {
 		WorldGenLevel worldGenLevel = context.level();
 		RandomSource randomSource = context.random();
 		Block block = replaceSphereConfiguration.targetState.getBlock();
-		BlockPos blockPos = findTarget(
-			worldGenLevel, context.origin().mutable().clamp(Direction.Axis.Y, worldGenLevel.getMinBuildHeight() + 1, worldGenLevel.getMaxBuildHeight() - 1), block
-		);
+		BlockPos blockPos = findTarget(worldGenLevel, context.origin().mutable().clamp(Direction.Axis.Y, worldGenLevel.getMinY() + 1, worldGenLevel.getMaxY()), block);
 		if (blockPos == null) {
 			return false;
 		} else {
@@ -52,7 +50,7 @@ public class ReplaceBlobsFeature extends Feature<ReplaceSphereConfiguration> {
 
 	@Nullable
 	private static BlockPos findTarget(LevelAccessor level, BlockPos.MutableBlockPos topPos, Block block) {
-		while (topPos.getY() > level.getMinBuildHeight() + 1) {
+		while (topPos.getY() > level.getMinY() + 1) {
 			BlockState blockState = level.getBlockState(topPos);
 			if (blockState.is(block)) {
 				return topPos;

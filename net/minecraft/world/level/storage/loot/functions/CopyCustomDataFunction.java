@@ -1,6 +1,5 @@
 package net.minecraft.world.level.storage.loot.functions;
 
-import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
@@ -9,16 +8,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.commands.arguments.NbtPathArgument;
+import net.minecraft.commands.arguments.NbtPathArgument.NbtPath;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.nbt.ContextNbtProvider;
 import net.minecraft.world.level.storage.loot.providers.nbt.NbtProvider;
@@ -51,7 +49,7 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 	}
 
 	@Override
-	public Set<LootContextParam<?>> getReferencedContextParams() {
+	public Set<ContextKey<?>> getReferencedContextParams() {
 		return this.source.getReferencedContextParams();
 	}
 
@@ -98,7 +96,7 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 
 		public CopyCustomDataFunction.Builder copy(String sourceKey, String destinationKey, CopyCustomDataFunction.MergeStrategy mergeStrategy) {
 			try {
-				this.ops.add(new CopyCustomDataFunction.CopyOperation(NbtPathArgument.NbtPath.of(sourceKey), NbtPathArgument.NbtPath.of(destinationKey), mergeStrategy));
+				this.ops.add(new CopyCustomDataFunction.CopyOperation(NbtPath.of(sourceKey), NbtPath.of(destinationKey), mergeStrategy));
 				return this;
 			} catch (CommandSyntaxException var5) {
 				throw new IllegalArgumentException(var5);
@@ -119,11 +117,11 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 		}
 	}
 
-	record CopyOperation(NbtPathArgument.NbtPath sourcePath, NbtPathArgument.NbtPath targetPath, CopyCustomDataFunction.MergeStrategy op) {
+	record CopyOperation(NbtPath sourcePath, NbtPath targetPath, CopyCustomDataFunction.MergeStrategy op) {
 		public static final Codec<CopyCustomDataFunction.CopyOperation> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
-					NbtPathArgument.NbtPath.CODEC.fieldOf("source").forGetter(CopyCustomDataFunction.CopyOperation::sourcePath),
-					NbtPathArgument.NbtPath.CODEC.fieldOf("target").forGetter(CopyCustomDataFunction.CopyOperation::targetPath),
+					NbtPath.CODEC.fieldOf("source").forGetter(CopyCustomDataFunction.CopyOperation::sourcePath),
+					NbtPath.CODEC.fieldOf("target").forGetter(CopyCustomDataFunction.CopyOperation::targetPath),
 					CopyCustomDataFunction.MergeStrategy.CODEC.fieldOf("op").forGetter(CopyCustomDataFunction.CopyOperation::op)
 				)
 				.apply(instance, CopyCustomDataFunction.CopyOperation::new)
@@ -141,43 +139,14 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 	}
 
 	public static enum MergeStrategy implements StringRepresentable {
-		REPLACE("replace") {
-			@Override
-			public void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException {
-				path.set(tag, Iterables.getLast(currentData));
-			}
-		},
-		APPEND("append") {
-			@Override
-			public void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException {
-				List<Tag> list = path.getOrCreate(tag, ListTag::new);
-				list.forEach(tagx -> {
-					if (tagx instanceof ListTag) {
-						currentData.forEach(tag2 -> ((ListTag)tagx).add(tag2.copy()));
-					}
-				});
-			}
-		},
-		MERGE("merge") {
-			@Override
-			public void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException {
-				List<Tag> list = path.getOrCreate(tag, CompoundTag::new);
-				list.forEach(tagx -> {
-					if (tagx instanceof CompoundTag) {
-						currentData.forEach(tag2 -> {
-							if (tag2 instanceof CompoundTag) {
-								((CompoundTag)tagx).merge((CompoundTag)tag2);
-							}
-						});
-					}
-				});
-			}
-		};
+		REPLACE("REPLACE", 0, "replace"),
+		APPEND("APPEND", 1, "append"),
+		MERGE("MERGE", 2, "merge");
 
 		public static final Codec<CopyCustomDataFunction.MergeStrategy> CODEC = StringRepresentable.fromEnum(CopyCustomDataFunction.MergeStrategy::values);
 		private final String name;
 
-		public abstract void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException;
+		public abstract void merge(Tag tag, NbtPath path, List<Tag> currentData) throws CommandSyntaxException;
 
 		MergeStrategy(final String name) {
 			this.name = name;

@@ -69,8 +69,8 @@ public record ChatType(ChatTypeDecoration chat, ChatTypeDecoration narration) {
 	}
 
 	public static ChatType.Bound bind(ResourceKey<ChatType> chatTypeKey, RegistryAccess registryAccess, Component name) {
-		Registry<ChatType> registry = registryAccess.registryOrThrow(Registries.CHAT_TYPE);
-		return new ChatType.Bound(registry.getHolderOrThrow(chatTypeKey), name);
+		Registry<ChatType> registry = registryAccess.lookupOrThrow(Registries.CHAT_TYPE);
+		return new ChatType.Bound(registry.getOrThrow(chatTypeKey), name);
 	}
 
 	public record Bound(Holder<ChatType> chatType, Component name, Optional<Component> targetName) {

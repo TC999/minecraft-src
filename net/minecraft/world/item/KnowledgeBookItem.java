@@ -5,11 +5,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
@@ -23,22 +24,22 @@ public class KnowledgeBookItem extends Item {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		ItemStack itemStack = player.getItemInHand(usedHand);
-		List<ResourceLocation> list = itemStack.getOrDefault(DataComponents.RECIPES, List.of());
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		ItemStack itemStack = player.getItemInHand(interactionHand);
+		List<ResourceKey<Recipe<?>>> list = itemStack.getOrDefault(DataComponents.RECIPES, List.of());
 		itemStack.consume(1, player);
 		if (list.isEmpty()) {
-			return InteractionResultHolder.fail(itemStack);
+			return InteractionResult.FAIL;
 		} else {
 			if (!level.isClientSide) {
 				RecipeManager recipeManager = level.getServer().getRecipeManager();
 				List<RecipeHolder<?>> list2 = new ArrayList(list.size());
 
-				for (ResourceLocation resourceLocation : list) {
-					Optional<RecipeHolder<?>> optional = recipeManager.byKey(resourceLocation);
+				for (ResourceKey<Recipe<?>> resourceKey : list) {
+					Optional<RecipeHolder<?>> optional = recipeManager.byKey(resourceKey);
 					if (!optional.isPresent()) {
-						LOGGER.error("Invalid recipe: {}", resourceLocation);
-						return InteractionResultHolder.fail(itemStack);
+						LOGGER.error("Invalid recipe: {}", resourceKey);
+						return InteractionResult.FAIL;
 					}
 
 					list2.add((RecipeHolder)optional.get());
@@ -48,7 +49,7 @@ public class KnowledgeBookItem extends Item {
 				player.awardStat(Stats.ITEM_USED.get(this));
 			}
 
-			return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide());
+			return InteractionResult.SUCCESS;
 		}
 	}
 }

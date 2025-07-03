@@ -83,7 +83,7 @@ public abstract class BiomeSource implements BiomeResolver {
 			return null;
 		} else {
 			int i = Math.floorDiv(radius, horizontalStep);
-			int[] is = Mth.outFromOrigin(pos.getY(), level.getMinBuildHeight() + 1, level.getMaxBuildHeight(), verticalStep).toArray();
+			int[] is = Mth.outFromOrigin(pos.getY(), level.getMinY() + 1, level.getMaxY() + 1, verticalStep).toArray();
 
 			for (BlockPos.MutableBlockPos mutableBlockPos : BlockPos.spiralAround(BlockPos.ZERO, i, Direction.EAST, Direction.SOUTH)) {
 				int j = pos.getX() + mutableBlockPos.getX() * horizontalStep;

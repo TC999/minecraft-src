@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -42,10 +44,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -97,6 +99,15 @@ public class FallingBlockEntity extends Entity {
 		return false;
 	}
 
+	@Override
+	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (!this.isInvulnerableToBase(damageSource)) {
+			this.markHurt();
+		}
+
+		return false;
+	}
+
 	public void setStartPos(BlockPos startPos) {
 		this.entityData.set(DATA_START_POS, startPos);
 	}
@@ -111,7 +122,7 @@ public class FallingBlockEntity extends Entity {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_START_POS, BlockPos.ZERO);
 	}
 
@@ -134,22 +145,33 @@ public class FallingBlockEntity extends Entity {
 			this.time++;
 			this.applyGravity();
 			this.move(MoverType.SELF, this.getDeltaMovement());
+			this.applyEffectsFromBlocks();
 			this.handlePortal();
-			if (!this.level().isClientSide && (this.isAlive() || this.forceTickAfterTeleportToDuplicate)) {
+			if (this.level() instanceof ServerLevel serverLevel && (this.isAlive() || this.forceTickAfterTeleportToDuplicate)) {
 				BlockPos blockPos = this.blockPosition();
 				boolean bl = this.blockState.getBlock() instanceof ConcretePowderBlock;
 				boolean bl2 = bl && this.level().getFluidState(blockPos).is(FluidTags.WATER);
 				double d = this.getDeltaMovement().lengthSqr();
 				if (bl && d > 1.0) {
 					BlockHitResult blockHitResult = this.level()
-						.clip(new ClipContext(new Vec3(this.xo, this.yo, this.zo), this.position(), ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, this));
-					if (blockHitResult.getType() != HitResult.Type.MISS && this.level().getFluidState(blockHitResult.getBlockPos()).is(FluidTags.WATER)) {
+						.clip(
+							new ClipContext(new Vec3(this.xo, this.yo, this.zo), this.position(), net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.SOURCE_ONLY, this)
+						);
+					if (blockHitResult.getType() != Type.MISS && this.level().getFluidState(blockHitResult.getBlockPos()).is(FluidTags.WATER)) {
 						blockPos = blockHitResult.getBlockPos();
 						bl2 = true;
 					}
 				}
 
-				if (this.onGround() || bl2) {
+				if (!this.onGround() && !bl2) {
+					if (this.time > 100 && (blockPos.getY() <= this.level().getMinY() || blockPos.getY() > this.level().getMaxY()) || this.time > 600) {
+						if (this.dropItem && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+							this.spawnAtLocation(serverLevel, block);
+						}
+
+						this.discard();
+					}
+				} else {
 					BlockState blockState = this.level().getBlockState(blockPos);
 					this.setDeltaMovement(this.getDeltaMovement().multiply(0.7, -0.5, 0.7));
 					if (!blockState.is(Blocks.MOVING_PISTON)) {
@@ -183,23 +205,23 @@ public class FallingBlockEntity extends Entity {
 
 											try {
 												blockEntity.loadWithComponents(compoundTag, this.level().registryAccess());
-											} catch (Exception var15) {
-												LOGGER.error("Failed to load block entity from falling block", (Throwable)var15);
+											} catch (Exception var16) {
+												LOGGER.error("Failed to load block entity from falling block", (Throwable)var16);
 											}
 
 											blockEntity.setChanged();
 										}
 									}
-								} else if (this.dropItem && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+								} else if (this.dropItem && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
 									this.discard();
 									this.callOnBrokenAfterFall(block, blockPos);
-									this.spawnAtLocation(block);
+									this.spawnAtLocation(serverLevel, block);
 								}
 							} else {
 								this.discard();
-								if (this.dropItem && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+								if (this.dropItem && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
 									this.callOnBrokenAfterFall(block, blockPos);
-									this.spawnAtLocation(block);
+									this.spawnAtLocation(serverLevel, block);
 								}
 							}
 						} else {
@@ -207,13 +229,6 @@ public class FallingBlockEntity extends Entity {
 							this.callOnBrokenAfterFall(block, blockPos);
 						}
 					}
-				} else if (!this.level().isClientSide
-					&& (this.time > 100 && (blockPos.getY() <= this.level().getMinBuildHeight() || blockPos.getY() > this.level().getMaxBuildHeight()) || this.time > 600)) {
-					if (this.dropItem && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-						this.spawnAtLocation(block);
-					}
-
-					this.discard();
 				}
 			}
 
@@ -352,11 +367,11 @@ public class FallingBlockEntity extends Entity {
 
 	@Nullable
 	@Override
-	public Entity changeDimension(DimensionTransition transition) {
-		ResourceKey<Level> resourceKey = transition.newLevel().dimension();
+	public Entity teleport(TeleportTransition teleportTransition) {
+		ResourceKey<Level> resourceKey = teleportTransition.newLevel().dimension();
 		ResourceKey<Level> resourceKey2 = this.level().dimension();
 		boolean bl = (resourceKey2 == Level.END || resourceKey == Level.END) && resourceKey2 != resourceKey;
-		Entity entity = super.changeDimension(transition);
+		Entity entity = super.teleport(teleportTransition);
 		this.forceTickAfterTeleportToDuplicate = entity != null && bl;
 		return entity;
 	}

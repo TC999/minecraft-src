@@ -8,7 +8,6 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,7 +28,6 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -41,8 +39,10 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 	);
 	private static final FileToIdConverter LISTER = new FileToIdConverter(Registries.elementsDirPath(TYPE_KEY), ".mcfunction");
 	private volatile Map<ResourceLocation, CommandFunction<CommandSourceStack>> functions = ImmutableMap.of();
-	private final TagLoader<CommandFunction<CommandSourceStack>> tagsLoader = new TagLoader<>(this::getFunction, Registries.tagsDirPath(TYPE_KEY));
-	private volatile Map<ResourceLocation, Collection<CommandFunction<CommandSourceStack>>> tags = Map.of();
+	private final TagLoader<CommandFunction<CommandSourceStack>> tagsLoader = new TagLoader<>(
+		(resourceLocation, bl) -> this.getFunction(resourceLocation), Registries.tagsDirPath(TYPE_KEY)
+	);
+	private volatile Map<ResourceLocation, List<CommandFunction<CommandSourceStack>>> tags = Map.of();
 	private final int functionCompilationLevel;
 	private final CommandDispatcher<CommandSourceStack> dispatcher;
 
@@ -54,8 +54,8 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 		return this.functions;
 	}
 
-	public Collection<CommandFunction<CommandSourceStack>> getTag(ResourceLocation location) {
-		return (Collection<CommandFunction<CommandSourceStack>>)this.tags.getOrDefault(location, List.of());
+	public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation resourceLocation) {
+		return (List<CommandFunction<CommandSourceStack>>)this.tags.getOrDefault(resourceLocation, List.of());
 	}
 
 	public Iterable<ResourceLocation> getAvailableTags() {
@@ -69,18 +69,13 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier,
-		ResourceManager resourceManager,
-		ProfilerFiller preparationsProfiler,
-		ProfilerFiller reloadProfiler,
-		Executor backgroundExecutor,
-		Executor gameExecutor
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
 	) {
 		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> completableFuture = CompletableFuture.supplyAsync(
-			() -> this.tagsLoader.load(resourceManager), backgroundExecutor
+			() -> this.tagsLoader.load(resourceManager), executor
 		);
 		CompletableFuture<Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>>> completableFuture2 = CompletableFuture.supplyAsync(
-				() -> LISTER.listMatchingResources(resourceManager), backgroundExecutor
+				() -> LISTER.listMatchingResources(resourceManager), executor
 			)
 			.thenCompose(
 				map -> {
@@ -95,7 +90,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 						map2.put(resourceLocation2, CompletableFuture.supplyAsync(() -> {
 							List<String> list = readLines((Resource)entry.getValue());
 							return CommandFunction.fromLines(resourceLocation2, this.dispatcher, commandSourceStack, list);
-						}, backgroundExecutor));
+						}, executor));
 					}
 
 					CompletableFuture<?>[] completableFutures = (CompletableFuture<?>[])map2.values().toArray(new CompletableFuture[0]);
@@ -120,7 +115,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 					this.functions = builder.build();
 					this.tags = this.tagsLoader.build((Map<ResourceLocation, List<TagLoader.EntryWithSource>>)pair.getFirst());
 				},
-				gameExecutor
+				executor2
 			);
 	}
 

@@ -12,7 +12,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,9 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -41,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class LecternBlock extends BaseEntityBlock {
 	public static final MapCodec<LecternBlock> CODEC = simpleCodec(LecternBlock::new);
-	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final BooleanProperty HAS_BOOK = BlockStateProperties.HAS_BOOK;
 	public static final VoxelShape SHAPE_BASE = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
@@ -91,7 +93,7 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+	protected VoxelShape getOcclusionShape(BlockState blockState) {
 		return SHAPE_COMMON;
 	}
 
@@ -180,7 +182,7 @@ public class LecternBlock extends BaseEntityBlock {
 	public static void resetBookState(@Nullable Entity entity, Level level, BlockPos pos, BlockState state, boolean hasBook) {
 		BlockState blockState = state.setValue(POWERED, false).setValue(HAS_BOOK, hasBook);
 		level.setBlock(pos, blockState, 3);
-		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
 		updateBelow(level, pos, state);
 	}
 
@@ -196,7 +198,8 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	private static void updateBelow(Level level, BlockPos pos, BlockState state) {
-		level.updateNeighborsAt(pos.below(), state.getBlock());
+		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, ((Direction)state.getValue(FACING)).getOpposite(), Direction.UP);
+		level.updateNeighborsAt(pos.below(), state.getBlock(), orientation);
 	}
 
 	@Override
@@ -213,7 +216,7 @@ public class LecternBlock extends BaseEntityBlock {
 
 			super.onRemove(state, level, pos, newState, movedByPiston);
 			if ((Boolean)state.getValue(POWERED)) {
-				level.updateNeighborsAt(pos.below(), this);
+				updateBelow(level, pos, state);
 			}
 		}
 	}
@@ -264,19 +267,17 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		if ((Boolean)state.getValue(HAS_BOOK)) {
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		} else if (stack.is(ItemTags.LECTERN_BOOKS)) {
-			return tryPlaceBook(player, level, pos, state, stack)
-				? ItemInteractionResult.sidedSuccess(level.isClientSide)
-				: ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+		if ((Boolean)blockState.getValue(HAS_BOOK)) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		} else if (itemStack.is(ItemTags.LECTERN_BOOKS)) {
+			return (InteractionResult)(tryPlaceBook(player, level, blockPos, blockState, itemStack) ? InteractionResult.SUCCESS : InteractionResult.PASS);
 		} else {
-			return stack.isEmpty() && hand == InteractionHand.MAIN_HAND
-				? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-				: ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return (InteractionResult)(itemStack.isEmpty() && interactionHand == InteractionHand.MAIN_HAND
+				? InteractionResult.PASS
+				: InteractionResult.TRY_WITH_EMPTY_HAND);
 		}
 	}
 
@@ -287,7 +288,7 @@ public class LecternBlock extends BaseEntityBlock {
 				this.openScreen(level, pos, player);
 			}
 
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.CONSUME;
 		}

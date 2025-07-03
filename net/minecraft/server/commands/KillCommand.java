@@ -24,7 +24,7 @@ public class KillCommand {
 
 	private static int kill(CommandSourceStack source, Collection<? extends Entity> targets) {
 		for (Entity entity : targets) {
-			entity.kill();
+			entity.kill(source.getLevel());
 		}
 
 		if (targets.size() == 1) {

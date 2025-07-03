@@ -1,14 +1,21 @@
 package net.minecraft.world.item.crafting;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 public class ShapedRecipe implements CraftingRecipe {
 	final ShapedRecipePattern pattern;
@@ -16,6 +23,8 @@ public class ShapedRecipe implements CraftingRecipe {
 	final String group;
 	final CraftingBookCategory category;
 	final boolean showNotification;
+	@Nullable
+	private PlacementInfo placementInfo;
 
 	public ShapedRecipe(String group, CraftingBookCategory category, ShapedRecipePattern pattern, ItemStack result, boolean showNotification) {
 		this.group = group;
@@ -30,12 +39,12 @@ public class ShapedRecipe implements CraftingRecipe {
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<? extends ShapedRecipe> getSerializer() {
 		return RecipeSerializer.SHAPED_RECIPE;
 	}
 
 	@Override
-	public String getGroup() {
+	public String group() {
 		return this.group;
 	}
 
@@ -44,14 +53,18 @@ public class ShapedRecipe implements CraftingRecipe {
 		return this.category;
 	}
 
-	@Override
-	public ItemStack getResultItem(HolderLookup.Provider registries) {
-		return this.result;
+	@VisibleForTesting
+	public List<Optional<Ingredient>> getIngredients() {
+		return this.pattern.ingredients();
 	}
 
 	@Override
-	public NonNullList<Ingredient> getIngredients() {
-		return this.pattern.ingredients();
+	public PlacementInfo placementInfo() {
+		if (this.placementInfo == null) {
+			this.placementInfo = PlacementInfo.createFromOptionals(this.pattern.ingredients());
+		}
+
+		return this.placementInfo;
 	}
 
 	@Override
@@ -59,17 +72,12 @@ public class ShapedRecipe implements CraftingRecipe {
 		return this.showNotification;
 	}
 
-	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width >= this.pattern.width() && height >= this.pattern.height();
-	}
-
 	public boolean matches(CraftingInput input, Level level) {
 		return this.pattern.matches(input);
 	}
 
 	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-		return this.getResultItem(registries).copy();
+		return this.result.copy();
 	}
 
 	public int getWidth() {
@@ -81,9 +89,16 @@ public class ShapedRecipe implements CraftingRecipe {
 	}
 
 	@Override
-	public boolean isIncomplete() {
-		NonNullList<Ingredient> nonNullList = this.getIngredients();
-		return nonNullList.isEmpty() || nonNullList.stream().filter(ingredient -> !ingredient.isEmpty()).anyMatch(ingredient -> ingredient.getItems().length == 0);
+	public List<RecipeDisplay> display() {
+		return List.of(
+			new ShapedCraftingRecipeDisplay(
+				this.pattern.width(),
+				this.pattern.height(),
+				this.pattern.ingredients().stream().map(optional -> (SlotDisplay)optional.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE)).toList(),
+				new SlotDisplay.ItemStackSlotDisplay(this.result),
+				new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)
+			)
+		);
 	}
 
 	public static class Serializer implements RecipeSerializer<ShapedRecipe> {

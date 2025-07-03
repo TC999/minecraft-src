@@ -5,7 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 
 @Environment(EnvType.CLIENT)
 public class SquidInkParticle extends SimpleAnimatedParticle {
@@ -14,7 +14,7 @@ public class SquidInkParticle extends SimpleAnimatedParticle {
 		this.friction = 0.92F;
 		this.quadSize = 0.5F;
 		this.setAlpha(1.0F);
-		this.setColor(FastColor.ARGB32.red(packedColor), FastColor.ARGB32.green(packedColor), FastColor.ARGB32.blue(packedColor));
+		this.setColor(ARGB.red(packedColor), ARGB.green(packedColor), ARGB.blue(packedColor));
 		this.lifetime = (int)(this.quadSize * 12.0F / (Math.random() * 0.8F + 0.2F));
 		this.setSpriteFromAge(sprites);
 		this.hasPhysics = false;
@@ -47,7 +47,7 @@ public class SquidInkParticle extends SimpleAnimatedParticle {
 		}
 
 		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			return new SquidInkParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, FastColor.ARGB32.color(255, 204, 31, 102), this.sprites);
+			return new SquidInkParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, ARGB.color(255, 204, 31, 102), this.sprites);
 		}
 	}
 
@@ -60,7 +60,7 @@ public class SquidInkParticle extends SimpleAnimatedParticle {
 		}
 
 		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			return new SquidInkParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, FastColor.ARGB32.color(255, 255, 255, 255), this.sprites);
+			return new SquidInkParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, ARGB.color(255, 255, 255, 255), this.sprites);
 		}
 	}
 }

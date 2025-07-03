@@ -1,7 +1,10 @@
 package net.minecraft.world.entity.decoration;
 
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 
@@ -77,16 +80,16 @@ public class PaintingVariants {
 		register(context, STAGE, 2, 2);
 		register(context, VOID, 2, 2);
 		register(context, SKULL_AND_ROSES, 2, 2);
-		register(context, WITHER, 2, 2);
+		register(context, WITHER, 2, 2, false);
 		register(context, FIGHTERS, 4, 2);
 		register(context, POINTER, 4, 4);
 		register(context, PIGSCENE, 4, 4);
 		register(context, BURNING_SKULL, 4, 4);
 		register(context, SKELETON, 4, 3);
-		register(context, EARTH, 2, 2);
-		register(context, WIND, 2, 2);
-		register(context, WATER, 2, 2);
-		register(context, FIRE, 2, 2);
+		register(context, EARTH, 2, 2, false);
+		register(context, WIND, 2, 2, false);
+		register(context, WATER, 2, 2, false);
+		register(context, FIRE, 2, 2, false);
 		register(context, DONKEY_KONG, 4, 3);
 		register(context, BAROQUE, 2, 2);
 		register(context, HUMBLE, 2, 2);
@@ -111,7 +114,20 @@ public class PaintingVariants {
 	}
 
 	private static void register(BootstrapContext<PaintingVariant> context, ResourceKey<PaintingVariant> key, int width, int height) {
-		context.register(key, new PaintingVariant(width, height, key.location()));
+		register(context, key, width, height, true);
+	}
+
+	private static void register(BootstrapContext<PaintingVariant> bootstrapContext, ResourceKey<PaintingVariant> resourceKey, int i, int j, boolean bl) {
+		bootstrapContext.register(
+			resourceKey,
+			new PaintingVariant(
+				i,
+				j,
+				resourceKey.location(),
+				Optional.of(Component.translatable(resourceKey.location().toLanguageKey("painting", "title")).withStyle(ChatFormatting.YELLOW)),
+				bl ? Optional.of(Component.translatable(resourceKey.location().toLanguageKey("painting", "author")).withStyle(ChatFormatting.GRAY)) : Optional.empty()
+			)
+		);
 	}
 
 	private static ResourceKey<PaintingVariant> create(String name) {

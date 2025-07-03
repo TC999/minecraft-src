@@ -20,7 +20,7 @@ public class ClientboundHorseScreenOpenPacket implements Packet<ClientGamePacket
 	}
 
 	private ClientboundHorseScreenOpenPacket(FriendlyByteBuf buffer) {
-		this.containerId = buffer.readUnsignedByte();
+		this.containerId = buffer.readContainerId();
 		this.inventoryColumns = buffer.readVarInt();
 		this.entityId = buffer.readInt();
 	}
@@ -29,7 +29,7 @@ public class ClientboundHorseScreenOpenPacket implements Packet<ClientGamePacket
 	 * Writes the raw packet data to the data stream.
 	 */
 	private void write(FriendlyByteBuf buffer) {
-		buffer.writeByte(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		buffer.writeVarInt(this.inventoryColumns);
 		buffer.writeInt(this.entityId);
 	}

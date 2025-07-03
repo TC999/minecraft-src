@@ -1,6 +1,5 @@
 package net.minecraft.client.gui.components.spectator;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
@@ -10,9 +9,10 @@ import net.minecraft.client.gui.spectator.SpectatorMenu;
 import net.minecraft.client.gui.spectator.SpectatorMenuItem;
 import net.minecraft.client.gui.spectator.SpectatorMenuListener;
 import net.minecraft.client.gui.spectator.categories.SpectatorPage;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,32 +63,25 @@ public class SpectatorGui implements SpectatorMenuListener {
 	}
 
 	protected void renderPage(GuiGraphics guiGraphics, float alpha, int x, int y, SpectatorPage spectatorPage) {
-		RenderSystem.enableBlend();
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-		guiGraphics.blitSprite(HOTBAR_SPRITE, x - 91, y, 182, 22);
+		int i = ARGB.white(alpha);
+		guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_SPRITE, x - 91, y, 182, 22, i);
 		if (spectatorPage.getSelectedSlot() >= 0) {
-			guiGraphics.blitSprite(HOTBAR_SELECTION_SPRITE, x - 91 - 1 + spectatorPage.getSelectedSlot() * 20, y - 1, 24, 23);
+			guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_SELECTION_SPRITE, x - 91 - 1 + spectatorPage.getSelectedSlot() * 20, y - 1, 24, 23, i);
 		}
 
-		guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-
-		for (int i = 0; i < 9; i++) {
-			this.renderSlot(guiGraphics, i, guiGraphics.guiWidth() / 2 - 90 + i * 20 + 2, y + 3, alpha, spectatorPage.getItem(i));
+		for (int j = 0; j < 9; j++) {
+			this.renderSlot(guiGraphics, j, guiGraphics.guiWidth() / 2 - 90 + j * 20 + 2, y + 3, alpha, spectatorPage.getItem(j));
 		}
-
-		RenderSystem.disableBlend();
 	}
 
 	private void renderSlot(GuiGraphics guiGraphics, int slot, int x, float y, float alpha, SpectatorMenuItem spectatorMenuItem) {
 		if (spectatorMenuItem != SpectatorMenu.EMPTY_SLOT) {
-			int i = (int)(alpha * 255.0F);
 			guiGraphics.pose().pushPose();
 			guiGraphics.pose().translate((float)x, y, 0.0F);
 			float f = spectatorMenuItem.isEnabled() ? 1.0F : 0.25F;
-			guiGraphics.setColor(f, f, f, alpha);
-			spectatorMenuItem.renderIcon(guiGraphics, f, i);
-			guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+			spectatorMenuItem.renderIcon(guiGraphics, f, alpha);
 			guiGraphics.pose().popPose();
+			int i = (int)(alpha * 255.0F);
 			if (i > 3 && spectatorMenuItem.isEnabled()) {
 				Component component = this.minecraft.options.keyHotbarSlots[slot].getTranslatedKeyMessage();
 				guiGraphics.drawString(this.minecraft.font, component, x + 19 - 2 - this.minecraft.font.width(component), (int)y + 6 + 3, 16777215 + (i << 24));
@@ -105,7 +98,7 @@ public class SpectatorGui implements SpectatorMenuListener {
 				int j = this.minecraft.font.width(component);
 				int k = (guiGraphics.guiWidth() - j) / 2;
 				int l = guiGraphics.guiHeight() - 35;
-				guiGraphics.drawStringWithBackdrop(this.minecraft.font, component, k, l, j, FastColor.ARGB32.color(i, -1));
+				guiGraphics.drawStringWithBackdrop(this.minecraft.font, component, k, l, j, ARGB.color(i, -1));
 			}
 		}
 	}

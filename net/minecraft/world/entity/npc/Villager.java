@@ -11,9 +11,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BiPredicate;
-import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
@@ -36,6 +34,8 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SpawnUtil;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -45,18 +45,20 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ReputationEventHandler;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.behavior.VillagerGoalPackages;
 import net.minecraft.world.entity.ai.gossip.GossipContainer;
 import net.minecraft.world.entity.ai.gossip.GossipType;
@@ -98,16 +100,9 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	 */
 	public static final Map<Item, Integer> FOOD_POINTS = ImmutableMap.of(Items.BREAD, 4, Items.POTATO, 1, Items.CARROT, 1, Items.BEETROOT, 1);
 	private static final int TRADES_PER_LEVEL = 2;
-	/**
-	 * Defaults items a villager regardless of its profession can pick up.
-	 */
-	private static final Set<Item> WANTED_ITEMS = ImmutableSet.of(
-		Items.BREAD, Items.POTATO, Items.CARROT, Items.WHEAT, Items.WHEAT_SEEDS, Items.BEETROOT, Items.BEETROOT_SEEDS, Items.TORCHFLOWER_SEEDS, Items.PITCHER_POD
-	);
 	private static final int MAX_GOSSIP_TOPICS = 10;
 	private static final int GOSSIP_COOLDOWN = 1200;
 	private static final int GOSSIP_DECAY_INTERVAL = 24000;
-	private static final int REPUTATION_CHANGE_PER_EVENT = 25;
 	private static final int HOW_FAR_AWAY_TO_TALK_TO_OTHER_VILLAGERS_ABOUT_GOLEMS = 10;
 	private static final int HOW_MANY_VILLAGERS_NEED_TO_AGREE_TO_SPAWN_A_GOLEM = 5;
 	private static final long TIME_SINCE_SLEEPING_FOR_GOLEM_SPAWNING = 24000L;
@@ -189,6 +184,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		super(entityType, level);
 		((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(true);
 		this.getNavigation().setCanFloat(true);
+		this.getNavigation().setRequiredPathLength(48.0F);
 		this.setCanPickUpLoot(true);
 		this.setVillagerData(this.getVillagerData().setType(villagerType).setProfession(VillagerProfession.NONE));
 	}
@@ -199,7 +195,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected Brain.Provider<Villager> brainProvider() {
+	protected Provider<Villager> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -257,8 +253,8 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		}
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.FOLLOW_RANGE, 48.0);
+	public static Builder createAttributes() {
+		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5);
 	}
 
 	public boolean assignProfessionWhenSpawned() {
@@ -266,10 +262,11 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("villagerBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().pop();
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("villagerBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.pop();
 		if (this.assignProfessionWhenSpawned) {
 			this.assignProfessionWhenSpawned = false;
 		}
@@ -286,16 +283,16 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			}
 		}
 
-		if (this.lastTradedPlayer != null && this.level() instanceof ServerLevel) {
-			((ServerLevel)this.level()).onReputationEvent(ReputationEventType.TRADE, this.lastTradedPlayer, this);
-			this.level().broadcastEntityEvent(this, (byte)14);
+		if (this.lastTradedPlayer != null) {
+			serverLevel.onReputationEvent(ReputationEventType.TRADE, this.lastTradedPlayer, this);
+			serverLevel.broadcastEntityEvent(this, (byte)14);
 			this.lastTradedPlayer = null;
 		}
 
 		if (!this.isNoAi() && this.random.nextInt(100) == 0) {
-			Raid raid = ((ServerLevel)this.level()).getRaidAt(this.blockPosition());
+			Raid raid = serverLevel.getRaidAt(this.blockPosition());
 			if (raid != null && raid.isActive() && !raid.isOver()) {
-				this.level().broadcastEntityEvent(this, (byte)42);
+				serverLevel.broadcastEntityEvent(this, (byte)42);
 			}
 		}
 
@@ -303,7 +300,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			this.stopTrading();
 		}
 
-		super.customServerAiStep();
+		super.customServerAiStep(serverLevel);
 	}
 
 	@Override
@@ -323,7 +320,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			return super.mobInteract(player, hand);
 		} else if (this.isBaby()) {
 			this.setUnhappy();
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			if (!this.level().isClientSide) {
 				boolean bl = this.getOffers().isEmpty();
@@ -342,7 +339,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 				this.startTrading(player);
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 	}
 
@@ -385,11 +382,6 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	@Override
 	public boolean canRestock() {
 		return true;
-	}
-
-	@Override
-	public boolean isClientSide() {
-		return this.level().isClientSide;
 	}
 
 	public void restock() {
@@ -490,7 +482,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VILLAGER_DATA, new VillagerData(VillagerType.PLAINS, VillagerProfession.NONE, 1));
 	}
@@ -532,7 +524,6 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 
 		this.lastRestockGameTime = compound.getLong("LastRestock");
 		this.lastGossipDecayTime = compound.getLong("LastGossipDecay");
-		this.setCanPickUpLoot(true);
 		if (this.level() instanceof ServerLevel) {
 			this.refreshBrain((ServerLevel)this.level());
 		}
@@ -601,14 +592,6 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		if (offer.shouldRewardExp()) {
 			this.level().addFreshEntity(new ExperienceOrb(this.level(), this.getX(), this.getY() + 0.5, this.getZ(), i));
 		}
-	}
-
-	public void setChasing(boolean chasing) {
-		this.chasing = chasing;
-	}
-
-	public boolean isChasing() {
-		return this.chasing;
 	}
 
 	@Override
@@ -753,20 +736,25 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		if (spawnType == MobSpawnType.BREEDING) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		if (entitySpawnReason == EntitySpawnReason.BREEDING) {
 			this.setVillagerData(this.getVillagerData().setProfession(VillagerProfession.NONE));
 		}
 
-		if (spawnType == MobSpawnType.COMMAND || spawnType == MobSpawnType.SPAWN_EGG || MobSpawnType.isSpawner(spawnType) || spawnType == MobSpawnType.DISPENSER) {
-			this.setVillagerData(this.getVillagerData().setType(VillagerType.byBiome(level.getBiome(this.blockPosition()))));
+		if (entitySpawnReason == EntitySpawnReason.COMMAND
+			|| entitySpawnReason == EntitySpawnReason.SPAWN_ITEM_USE
+			|| EntitySpawnReason.isSpawner(entitySpawnReason)
+			|| entitySpawnReason == EntitySpawnReason.DISPENSER) {
+			this.setVillagerData(this.getVillagerData().setType(VillagerType.byBiome(serverLevelAccessor.getBiome(this.blockPosition()))));
 		}
 
-		if (spawnType == MobSpawnType.STRUCTURE) {
+		if (entitySpawnReason == EntitySpawnReason.STRUCTURE) {
 			this.assignProfessionWhenSpawned = true;
 		}
 
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Nullable
@@ -782,7 +770,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		}
 
 		Villager villager = new Villager(EntityType.VILLAGER, level, villagerType);
-		villager.finalizeSpawn(level, level.getCurrentDifficultyAt(villager.blockPosition()), MobSpawnType.BREEDING, null);
+		villager.finalizeSpawn(level, level.getCurrentDifficultyAt(villager.blockPosition()), EntitySpawnReason.BREEDING, null);
 		return villager;
 	}
 
@@ -790,21 +778,12 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	public void thunderHit(ServerLevel level, LightningBolt lightning) {
 		if (level.getDifficulty() != Difficulty.PEACEFUL) {
 			LOGGER.info("Villager {} was struck by lightning {}.", this, lightning);
-			Witch witch = EntityType.WITCH.create(level);
-			if (witch != null) {
-				witch.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-				witch.finalizeSpawn(level, level.getCurrentDifficultyAt(witch.blockPosition()), MobSpawnType.CONVERSION, null);
-				witch.setNoAi(this.isNoAi());
-				if (this.hasCustomName()) {
-					witch.setCustomName(this.getCustomName());
-					witch.setCustomNameVisible(this.isCustomNameVisible());
-				}
-
-				witch.setPersistenceRequired();
-				level.addFreshEntityWithPassengers(witch);
+			Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witchx -> {
+				witchx.finalizeSpawn(level, level.getCurrentDifficultyAt(witchx.blockPosition()), EntitySpawnReason.CONVERSION, null);
+				witchx.setPersistenceRequired();
 				this.releaseAllPois();
-				this.discard();
-			} else {
+			});
+			if (witch == null) {
 				super.thunderHit(level, lightning);
 			}
 		} else {
@@ -813,14 +792,15 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void pickUpItem(ItemEntity itemEntity) {
-		InventoryCarrier.pickUpItem(this, this, itemEntity);
+	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
+		InventoryCarrier.pickUpItem(serverLevel, this, this, itemEntity);
 	}
 
 	@Override
-	public boolean wantsToPickUp(ItemStack stack) {
-		Item item = stack.getItem();
-		return (WANTED_ITEMS.contains(item) || this.getVillagerData().getProfession().requestedItems().contains(item)) && this.getInventory().canAddItem(stack);
+	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
+		Item item = itemStack.getItem();
+		return (itemStack.is(ItemTags.VILLAGER_PICKS_UP) || this.getVillagerData().getProfession().requestedItems().contains(item))
+			&& this.getInventory().canAddItem(itemStack);
 	}
 
 	/**
@@ -894,10 +874,10 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		if (this.wantsToSpawnGolem(gameTime)) {
 			AABB aABB = this.getBoundingBox().inflate(10.0, 10.0, 10.0);
 			List<Villager> list = serverLevel.getEntitiesOfClass(Villager.class, aABB);
-			List<Villager> list2 = (List<Villager>)list.stream().filter(villager -> villager.wantsToSpawnGolem(gameTime)).limit(5L).collect(Collectors.toList());
+			List<Villager> list2 = list.stream().filter(villager -> villager.wantsToSpawnGolem(gameTime)).limit(5L).toList();
 			if (list2.size() >= minVillagerAmount) {
 				if (!SpawnUtil.trySpawnMob(
-						EntityType.IRON_GOLEM, MobSpawnType.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, SpawnUtil.Strategy.LEGACY_IRON_GOLEM
+						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, SpawnUtil.Strategy.LEGACY_IRON_GOLEM
 					)
 					.isEmpty()) {
 					list.forEach(GolemSensor::golemDetected);
@@ -968,6 +948,6 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 
 	private boolean golemSpawnConditionsMet(long gameTime) {
 		Optional<Long> optional = this.brain.getMemory(MemoryModuleType.LAST_SLEPT);
-		return optional.isPresent() ? gameTime - (Long)optional.get() < 24000L : false;
+		return optional.filter(long_ -> gameTime - long_ < 24000L).isPresent();
 	}
 }

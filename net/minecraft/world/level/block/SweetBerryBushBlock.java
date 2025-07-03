@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +23,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -72,7 +72,7 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
 		if (i < 3 && random.nextInt(5) == 0 && level.getRawBrightness(pos.above(), 0) >= 9) {
 			BlockState blockState = state.setValue(AGE, i + 1);
 			level.setBlock(pos, blockState, 2);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
 		}
 	}
 
@@ -80,25 +80,28 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
 		if (entity instanceof LivingEntity && entity.getType() != EntityType.FOX && entity.getType() != EntityType.BEE) {
 			entity.makeStuckInBlock(state, new Vec3(0.8F, 0.75, 0.8F));
-			if (!level.isClientSide && (Integer)state.getValue(AGE) > 0 && (entity.xOld != entity.getX() || entity.zOld != entity.getZ())) {
-				double d = Math.abs(entity.getX() - entity.xOld);
-				double e = Math.abs(entity.getZ() - entity.zOld);
-				if (d >= 0.003F || e >= 0.003F) {
-					entity.hurt(level.damageSources().sweetBerryBush(), 1.0F);
+			if (level instanceof ServerLevel serverLevel && (Integer)state.getValue(AGE) != 0) {
+				Vec3 vec3 = entity.isControlledByClient() ? entity.getKnownMovement() : entity.oldPosition().subtract(entity.position());
+				if (vec3.horizontalDistanceSqr() > 0.0) {
+					double d = Math.abs(vec3.x());
+					double e = Math.abs(vec3.z());
+					if (d >= 0.003F || e >= 0.003F) {
+						entity.hurtServer(serverLevel, level.damageSources().sweetBerryBush(), 1.0F);
+					}
 				}
 			}
 		}
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		int i = (Integer)state.getValue(AGE);
+		int i = (Integer)blockState.getValue(AGE);
 		boolean bl = i == 3;
-		return !bl && stack.is(Items.BONE_MEAL)
-			? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-			: super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		return (InteractionResult)(!bl && itemStack.is(Items.BONE_MEAL)
+			? InteractionResult.PASS
+			: super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult));
 	}
 
 	@Override
@@ -111,8 +114,8 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
 			level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.4F);
 			BlockState blockState = state.setValue(AGE, 1);
 			level.setBlock(pos, blockState, 2);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(player, blockState));
+			return InteractionResult.SUCCESS;
 		} else {
 			return super.useWithoutItem(state, level, pos, player, hitResult);
 		}

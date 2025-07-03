@@ -20,8 +20,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket;
 import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
+import net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket.Action;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -30,6 +30,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -70,7 +71,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 
 	@Override
 	public Collection<String> getSelectedEntities() {
-		return (Collection<String>)(this.minecraft.hitResult != null && this.minecraft.hitResult.getType() == HitResult.Type.ENTITY
+		return (Collection<String>)(this.minecraft.hitResult != null && this.minecraft.hitResult.getType() == Type.ENTITY
 			? Collections.singleton(((EntityHitResult)this.minecraft.hitResult).getEntity().getStringUUID())
 			: Collections.emptyList());
 	}
@@ -86,11 +87,6 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 	}
 
 	@Override
-	public Stream<ResourceLocation> getRecipeNames() {
-		return this.connection.getRecipeManager().getRecipeIds();
-	}
-
-	@Override
 	public boolean hasPermission(int permissionLevel) {
 		LocalPlayer localPlayer = this.minecraft.player;
 		return localPlayer != null ? localPlayer.hasPermissions(permissionLevel) : permissionLevel == 0;
@@ -103,7 +99,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 		SuggestionsBuilder builder,
 		CommandContext<?> context
 	) {
-		return (CompletableFuture<Suggestions>)this.registryAccess().registry(resourceKey).map(registry -> {
+		return (CompletableFuture<Suggestions>)this.registryAccess().lookup(resourceKey).map(registry -> {
 			this.suggestRegistryElements(registry, registryKey, builder);
 			return builder.buildFuture();
 		}).orElseGet(() -> this.customSuggestion(context));
@@ -132,7 +128,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 	@Override
 	public Collection<SharedSuggestionProvider.TextCoordinates> getRelevantCoordinates() {
 		HitResult hitResult = this.minecraft.hitResult;
-		if (hitResult != null && hitResult.getType() == HitResult.Type.BLOCK) {
+		if (hitResult != null && hitResult.getType() == Type.BLOCK) {
 			BlockPos blockPos = ((BlockHitResult)hitResult).getBlockPos();
 			return Collections.singleton(
 				new SharedSuggestionProvider.TextCoordinates(prettyPrint(blockPos.getX()), prettyPrint(blockPos.getY()), prettyPrint(blockPos.getZ()))
@@ -145,7 +141,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 	@Override
 	public Collection<SharedSuggestionProvider.TextCoordinates> getAbsoluteCoordinates() {
 		HitResult hitResult = this.minecraft.hitResult;
-		if (hitResult != null && hitResult.getType() == HitResult.Type.BLOCK) {
+		if (hitResult != null && hitResult.getType() == Type.BLOCK) {
 			Vec3 vec3 = hitResult.getLocation();
 			return Collections.singleton(new SharedSuggestionProvider.TextCoordinates(prettyPrint(vec3.x), prettyPrint(vec3.y), prettyPrint(vec3.z)));
 		} else {
@@ -176,7 +172,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 		}
 	}
 
-	public void modifyCustomCompletions(ClientboundCustomChatCompletionsPacket.Action action, List<String> entries) {
+	public void modifyCustomCompletions(Action action, List<String> entries) {
 		switch (action) {
 			case ADD:
 				this.customCompletionSuggestions.addAll(entries);

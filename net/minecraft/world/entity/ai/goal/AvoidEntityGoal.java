@@ -55,7 +55,9 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 		this.predicateOnAvoidEntity = predicateOnAvoidEntity;
 		this.pathNav = mob.getNavigation();
 		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
-		this.avoidEntityTargeting = TargetingConditions.forCombat().range(maxDistance).selector(predicateOnAvoidEntity.and(avoidPredicate));
+		this.avoidEntityTargeting = TargetingConditions.forCombat()
+			.range(maxDistance)
+			.selector((livingEntity, serverLevel) -> predicateOnAvoidEntity.test(livingEntity) && avoidPredicate.test(livingEntity));
 	}
 
 	public AvoidEntityGoal(
@@ -71,8 +73,7 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 
 	@Override
 	public boolean canUse() {
-		this.toAvoid = this.mob
-			.level()
+		this.toAvoid = getServerLevel(this.mob)
 			.getNearestEntity(
 				this.mob.level().getEntitiesOfClass(this.avoidClass, this.mob.getBoundingBox().inflate(this.maxDist, 3.0, this.maxDist), livingEntity -> true),
 				this.avoidEntityTargeting,

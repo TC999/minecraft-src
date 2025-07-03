@@ -442,6 +442,14 @@ public class FriendlyByteBuf extends ByteBuf {
 		return this;
 	}
 
+	public static ChunkPos readChunkPos(ByteBuf byteBuf) {
+		return new ChunkPos(byteBuf.readLong());
+	}
+
+	public static void writeChunkPos(ByteBuf byteBuf, ChunkPos chunkPos) {
+		byteBuf.writeLong(chunkPos.toLong());
+	}
+
 	/**
 	 * Reads a SectionPos encoded as a long from the buffer.
 	 * 
@@ -509,14 +517,22 @@ public class FriendlyByteBuf extends ByteBuf {
 		buffer.writeFloat(quaternion.w);
 	}
 
+	public static Vec3 readVec3(ByteBuf byteBuf) {
+		return new Vec3(byteBuf.readDouble(), byteBuf.readDouble(), byteBuf.readDouble());
+	}
+
 	public Vec3 readVec3() {
-		return new Vec3(this.readDouble(), this.readDouble(), this.readDouble());
+		return readVec3(this);
+	}
+
+	public static void writeVec3(ByteBuf byteBuf, Vec3 vec3) {
+		byteBuf.writeDouble(vec3.x());
+		byteBuf.writeDouble(vec3.y());
+		byteBuf.writeDouble(vec3.z());
 	}
 
 	public void writeVec3(Vec3 vec3) {
-		this.writeDouble(vec3.x());
-		this.writeDouble(vec3.y());
-		this.writeDouble(vec3.z());
+		writeVec3(this, vec3);
 	}
 
 	/**
@@ -789,7 +805,8 @@ public class FriendlyByteBuf extends ByteBuf {
 		float g = this.readFloat();
 		float h = this.readFloat();
 		boolean bl = this.readBoolean();
-		return new BlockHitResult(new Vec3((double)blockPos.getX() + f, (double)blockPos.getY() + g, (double)blockPos.getZ() + h), direction, blockPos, bl);
+		boolean bl2 = this.readBoolean();
+		return new BlockHitResult(new Vec3((double)blockPos.getX() + f, (double)blockPos.getY() + g, (double)blockPos.getZ() + h), direction, blockPos, bl, bl2);
 	}
 
 	/**
@@ -806,6 +823,7 @@ public class FriendlyByteBuf extends ByteBuf {
 		this.writeFloat((float)(vec3.y - blockPos.getY()));
 		this.writeFloat((float)(vec3.z - blockPos.getZ()));
 		this.writeBoolean(result.isInside());
+		this.writeBoolean(result.isWorldBorderHit());
 	}
 
 	/**
@@ -839,6 +857,22 @@ public class FriendlyByteBuf extends ByteBuf {
 			byte[] bs = bitSet.toByteArray();
 			this.writeBytes(Arrays.copyOf(bs, Mth.positiveCeilDiv(size, 8)));
 		}
+	}
+
+	public static int readContainerId(ByteBuf byteBuf) {
+		return VarInt.read(byteBuf);
+	}
+
+	public int readContainerId() {
+		return readContainerId(this.source);
+	}
+
+	public static void writeContainerId(ByteBuf byteBuf, int i) {
+		VarInt.write(byteBuf, i);
+	}
+
+	public void writeContainerId(int i) {
+		writeContainerId(this.source, i);
 	}
 
 	@Override

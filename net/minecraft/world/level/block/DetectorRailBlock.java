@@ -116,7 +116,7 @@ public class DetectorRailBlock extends BaseRailBlock {
 
 		for (BlockPos blockPos : railState.getConnections()) {
 			BlockState blockState = level.getBlockState(blockPos);
-			level.neighborChanged(blockState, blockPos, blockState.getBlock(), pos, false);
+			level.neighborChanged(blockState, blockPos, blockState.getBlock(), null, false);
 		}
 	}
 

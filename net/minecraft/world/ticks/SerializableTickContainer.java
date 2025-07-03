@@ -1,8 +1,7 @@
 package net.minecraft.world.ticks;
 
-import java.util.function.Function;
-import net.minecraft.nbt.Tag;
+import java.util.List;
 
 public interface SerializableTickContainer<T> {
-	Tag save(long gameTime, Function<T, String> idGetter);
+	List<SavedTick<T>> pack(long l);
 }

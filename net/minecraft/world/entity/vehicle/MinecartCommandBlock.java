@@ -7,12 +7,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BaseCommandBlock;
 import net.minecraft.world.level.Level;
@@ -34,17 +36,18 @@ public class MinecartCommandBlock extends AbstractMinecart {
 		super(entityType, level);
 	}
 
-	public MinecartCommandBlock(Level level, double x, double y, double z) {
-		super(EntityType.COMMAND_BLOCK_MINECART, level, x, y, z);
-	}
-
 	@Override
 	protected Item getDropItem() {
 		return Items.MINECART;
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	public ItemStack getPickResult() {
+		return new ItemStack(Items.COMMAND_BLOCK_MINECART);
+	}
+
+	@Override
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_COMMAND_NAME, "");
 		builder.define(DATA_ID_LAST_OUTPUT, CommonComponents.EMPTY);
@@ -62,11 +65,6 @@ public class MinecartCommandBlock extends AbstractMinecart {
 	protected void addAdditionalSaveData(CompoundTag compound) {
 		super.addAdditionalSaveData(compound);
 		this.commandBlock.save(compound, this.registryAccess());
-	}
-
-	@Override
-	public AbstractMinecart.Type getMinecartType() {
-		return AbstractMinecart.Type.COMMAND_BLOCK;
 	}
 
 	@Override

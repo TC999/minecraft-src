@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -25,14 +26,12 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -62,6 +61,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarrotBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -169,13 +169,13 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_TYPE_ID, Rabbit.Variant.BROWN.id);
 	}
 
 	@Override
-	public void customServerAiStep() {
+	public void customServerAiStep(ServerLevel serverLevel) {
 		if (this.jumpDelayTicks > 0) {
 			this.jumpDelayTicks--;
 		}
@@ -265,8 +265,8 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 3.0).add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 3.0);
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 3.0).add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 3.0);
 	}
 
 	@Override
@@ -316,7 +316,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 
 	@Nullable
 	public Rabbit getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Rabbit rabbit = EntityType.RABBIT.create(level);
+		Rabbit rabbit = EntityType.RABBIT.create(level, EntitySpawnReason.BREEDING);
 		if (rabbit != null) {
 			Rabbit.Variant variant = getRandomRabbitVariant(level, this.blockPosition());
 			if (this.random.nextInt(20) != 0) {
@@ -363,8 +363,10 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		Rabbit.Variant variant = getRandomRabbitVariant(level, this.blockPosition());
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		Rabbit.Variant variant = getRandomRabbitVariant(serverLevelAccessor, this.blockPosition());
 		if (spawnGroupData instanceof Rabbit.RabbitGroupData) {
 			variant = ((Rabbit.RabbitGroupData)spawnGroupData).variant;
 		} else {
@@ -372,7 +374,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 
 		this.setVariant(variant);
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	private static Rabbit.Variant getRandomRabbitVariant(LevelAccessor level, BlockPos pos) {
@@ -387,8 +389,10 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 	}
 
-	public static boolean checkRabbitSpawnRules(EntityType<Rabbit> rabbit, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getBlockState(pos.below()).is(BlockTags.RABBITS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
+	public static boolean checkRabbitSpawnRules(
+		EntityType<Rabbit> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.RABBITS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
 	}
 
 	/**
@@ -528,7 +532,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		@Override
 		public boolean canUse() {
 			if (this.nextStartTick <= 0) {
-				if (!this.rabbit.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+				if (!getServerLevel(this.rabbit).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
 					return false;
 				}
 
@@ -562,7 +566,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 						level.destroyBlock(blockPos, true, this.rabbit);
 					} else {
 						level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, i - 1), 2);
-						level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(this.rabbit));
+						level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(this.rabbit));
 						level.levelEvent(2001, blockPos, Block.getId(blockState));
 					}
 

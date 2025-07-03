@@ -54,7 +54,7 @@ public class HangingEntityItem extends Item {
 				hangingEntity = new ItemFrame(level, blockPos2, direction);
 			} else {
 				if (this.type != EntityType.GLOW_ITEM_FRAME) {
-					return InteractionResult.sidedSuccess(level.isClientSide);
+					return InteractionResult.SUCCESS;
 				}
 
 				hangingEntity = new GlowItemFrame(level, blockPos2, direction);
@@ -73,7 +73,7 @@ public class HangingEntityItem extends Item {
 				}
 
 				itemStack.shrink(1);
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return InteractionResult.SUCCESS;
 			} else {
 				return InteractionResult.CONSUME;
 			}
@@ -95,10 +95,8 @@ public class HangingEntityItem extends Item {
 					.result()
 					.ifPresentOrElse(
 						holder -> {
-							holder.unwrapKey().ifPresent(resourceKey -> {
-								tooltipComponents.add(Component.translatable(resourceKey.location().toLanguageKey("painting", "title")).withStyle(ChatFormatting.YELLOW));
-								tooltipComponents.add(Component.translatable(resourceKey.location().toLanguageKey("painting", "author")).withStyle(ChatFormatting.GRAY));
-							});
+							((PaintingVariant)holder.value()).title().ifPresent(tooltipComponents::add);
+							((PaintingVariant)holder.value()).author().ifPresent(tooltipComponents::add);
 							tooltipComponents.add(
 								Component.translatable("painting.dimensions", ((PaintingVariant)holder.value()).width(), ((PaintingVariant)holder.value()).height())
 							);

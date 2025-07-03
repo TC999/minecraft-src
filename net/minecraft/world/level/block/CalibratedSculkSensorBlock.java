@@ -14,13 +14,13 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Ticker;
 import org.jetbrains.annotations.Nullable;
 
 public class CalibratedSculkSensorBlock extends SculkSensorBlock {
 	public static final MapCodec<CalibratedSculkSensorBlock> CODEC = simpleCodec(CalibratedSculkSensorBlock::new);
-	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
 	@Override
 	public MapCodec<CalibratedSculkSensorBlock> codec() {
@@ -45,7 +45,7 @@ public class CalibratedSculkSensorBlock extends SculkSensorBlock {
 			? createTickerHelper(
 				blockEntityType,
 				BlockEntityType.CALIBRATED_SCULK_SENSOR,
-				(levelx, blockPos, blockState, calibratedSculkSensorBlockEntity) -> VibrationSystem.Ticker.tick(
+				(levelx, blockPos, blockState, calibratedSculkSensorBlockEntity) -> Ticker.tick(
 					levelx, calibratedSculkSensorBlockEntity.getVibrationData(), calibratedSculkSensorBlockEntity.getVibrationUser()
 				)
 			)

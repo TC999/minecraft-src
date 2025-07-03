@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractWindCharge extends AbstractHurtingProjectile implements ItemSupplier {
 	public static final ExplosionDamageCalculator EXPLOSION_DAMAGE_CALCULATOR = new SimpleExplosionDamageCalculator(
-		true, false, Optional.empty(), BuiltInRegistries.BLOCK.getTag(BlockTags.BLOCKS_WIND_CHARGE_EXPLOSIONS).map(Function.identity())
+		true, false, Optional.empty(), BuiltInRegistries.BLOCK.get(BlockTags.BLOCKS_WIND_CHARGE_EXPLOSIONS).map(Function.identity())
 	);
 	public static final double JUMP_SCALE = 0.25;
 
@@ -74,7 +74,7 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
 	@Override
 	protected void onHitEntity(EntityHitResult result) {
 		super.onHitEntity(result);
-		if (!this.level().isClientSide) {
+		if (this.level() instanceof ServerLevel serverLevel) {
 			LivingEntity livingEntity2 = this.getOwner() instanceof LivingEntity livingEntity ? livingEntity : null;
 			Entity entity = result.getEntity();
 			if (livingEntity2 != null) {
@@ -82,8 +82,8 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
 			}
 
 			DamageSource damageSource = this.damageSources().windCharge(this, livingEntity2);
-			if (entity.hurt(damageSource, 1.0F) && entity instanceof LivingEntity livingEntity3) {
-				EnchantmentHelper.doPostAttackEffects((ServerLevel)this.level(), livingEntity3, damageSource);
+			if (entity.hurtServer(serverLevel, damageSource, 1.0F) && entity instanceof LivingEntity livingEntity3) {
+				EnchantmentHelper.doPostAttackEffects(serverLevel, livingEntity3, damageSource);
 			}
 
 			this.explode(this.position());
@@ -100,7 +100,7 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
 	protected void onHitBlock(BlockHitResult result) {
 		super.onHitBlock(result);
 		if (!this.level().isClientSide) {
-			Vec3i vec3i = result.getDirection().getNormal();
+			Vec3i vec3i = result.getDirection().getUnitVec3i();
 			Vec3 vec3 = Vec3.atLowerCornerOf(vec3i).multiply(0.25, 0.25, 0.25);
 			Vec3 vec32 = result.getLocation().add(vec3);
 			this.explode(vec32);
@@ -144,16 +144,11 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
 
 	@Override
 	public void tick() {
-		if (!this.level().isClientSide && this.getBlockY() > this.level().getMaxBuildHeight() + 30) {
+		if (!this.level().isClientSide && this.getBlockY() > this.level().getMaxY() + 30) {
 			this.explode(this.position());
 			this.discard();
 		} else {
 			super.tick();
 		}
-	}
-
-	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		return false;
 	}
 }

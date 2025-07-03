@@ -1,6 +1,5 @@
 package net.minecraft.world.inventory;
 
-import java.util.List;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -11,31 +10,42 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 	private static final int INVENTORY_SLOTS_PER_ROW = 9;
-	private static final int INVENTORY_SLOTS_PER_COLUMN = 3;
+	private static final int INVENTORY_ROWS = 3;
+	private static final int INPUT_SLOT_START = 0;
 	protected final ContainerLevelAccess access;
 	protected final Player player;
 	protected final Container inputSlots;
-	private final List<Integer> inputSlotIndexes;
-	protected final ResultContainer resultSlots = new ResultContainer();
+	protected final ResultContainer resultSlots = new ResultContainer() {
+		@Override
+		public void setChanged() {
+			ItemCombinerMenu.this.slotsChanged(this);
+		}
+	};
 	private final int resultSlotIndex;
 
-	protected abstract boolean mayPickup(Player player, boolean hasStack);
+	protected boolean mayPickup(Player player, boolean hasStack) {
+		return true;
+	}
 
 	protected abstract void onTake(Player player, ItemStack stack);
 
 	protected abstract boolean isValidBlock(BlockState state);
 
-	public ItemCombinerMenu(@Nullable MenuType<?> type, int containerId, Inventory playerInventory, ContainerLevelAccess access) {
-		super(type, containerId);
-		this.access = access;
-		this.player = playerInventory.player;
-		ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition = this.createInputSlotDefinitions();
+	public ItemCombinerMenu(
+		@Nullable MenuType<?> menuType,
+		int i,
+		Inventory inventory,
+		ContainerLevelAccess containerLevelAccess,
+		ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition
+	) {
+		super(menuType, i);
+		this.access = containerLevelAccess;
+		this.player = inventory.player;
 		this.inputSlots = this.createContainer(itemCombinerMenuSlotDefinition.getNumOfInputSlots());
-		this.inputSlotIndexes = itemCombinerMenuSlotDefinition.getInputSlotIndexes();
 		this.resultSlotIndex = itemCombinerMenuSlotDefinition.getResultSlotIndex();
 		this.createInputSlots(itemCombinerMenuSlotDefinition);
 		this.createResultSlot(itemCombinerMenuSlotDefinition);
-		this.createInventorySlots(playerInventory);
+		this.addStandardInventorySlots(inventory, 8, 84);
 	}
 
 	private void createInputSlots(ItemCombinerMenuSlotDefinition slotDefinition) {
@@ -68,24 +78,10 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 		});
 	}
 
-	private void createInventorySlots(Inventory inventory) {
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 9; j++) {
-				this.addSlot(new Slot(inventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-
-		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(inventory, i, 8 + i * 18, 142));
-		}
-	}
-
 	/**
 	 * Called when the Anvil Input Slot changes, calculates the new result and puts it in the output slot.
 	 */
 	public abstract void createResult();
-
-	protected abstract ItemCombinerMenuSlotDefinition createInputSlotDefinitions();
 
 	private SimpleContainer createContainer(int size) {
 		return new SimpleContainer(size) {
@@ -132,13 +128,12 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 				}
 
 				slot.onQuickCraft(itemStack2, itemStack);
-			} else if (this.inputSlotIndexes.contains(index)) {
+			} else if (index >= 0 && index < this.getResultSlot()) {
 				if (!this.moveItemStackTo(itemStack2, i, j, false)) {
 					return ItemStack.EMPTY;
 				}
 			} else if (this.canMoveIntoInputSlots(itemStack2) && index >= this.getInventorySlotStart() && index < this.getUseRowEnd()) {
-				int k = this.getSlotToQuickMoveTo(itemStack);
-				if (!this.moveItemStackTo(itemStack2, k, this.getResultSlot(), false)) {
+				if (!this.moveItemStackTo(itemStack2, 0, this.getResultSlot(), false)) {
 					return ItemStack.EMPTY;
 				}
 			} else if (index >= this.getInventorySlotStart() && index < this.getInventorySlotEnd()) {
@@ -169,10 +164,6 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 
 	protected boolean canMoveIntoInputSlots(ItemStack stack) {
 		return true;
-	}
-
-	public int getSlotToQuickMoveTo(ItemStack stack) {
-		return this.inputSlots.isEmpty() ? 0 : (Integer)this.inputSlotIndexes.get(0);
 	}
 
 	public int getResultSlot() {

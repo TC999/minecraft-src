@@ -10,6 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.Target;
 
 public class CommandsReport implements DataProvider {
 	private final PackOutput output;
@@ -22,7 +23,7 @@ public class CommandsReport implements DataProvider {
 
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
-		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("commands.json");
+		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("commands.json");
 		return this.registries
 			.thenCompose(
 				provider -> {

@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePieceAccessor;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.StrongholdPiece.SmallDoorType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import org.jetbrains.annotations.Nullable;
 
@@ -239,7 +240,7 @@ public class StrongholdPieces {
 		) {
 			this.generateBox(level, box, 0, 0, 0, 4, 4, 6, true, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
 			this.generateSmallDoor(level, random, box, this.entryDoor, 1, 1, 0);
-			this.generateSmallDoor(level, random, box, StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING, 1, 1, 6);
+			this.generateSmallDoor(level, random, box, SmallDoorType.OPENING, 1, 1, 6);
 			this.generateBox(level, box, 3, 1, 2, 3, 1, 4, Blocks.STONE_BRICKS.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState(), false);
 			this.placeBlock(level, Blocks.STONE_BRICK_SLAB.defaultBlockState(), 3, 1, 1, box);
 			this.placeBlock(level, Blocks.STONE_BRICK_SLAB.defaultBlockState(), 3, 1, 5, box);
@@ -702,7 +703,7 @@ public class StrongholdPieces {
 			WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pos
 		) {
 			this.generateBox(level, box, 0, 0, 0, 10, 7, 15, false, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
-			this.generateSmallDoor(level, random, box, StrongholdPieces.StrongholdPiece.SmallDoorType.GRATES, 4, 1, 0);
+			this.generateSmallDoor(level, random, box, SmallDoorType.GRATES, 4, 1, 0);
 			int i = 6;
 			this.generateBox(level, box, 1, 6, 1, 1, 6, 14, false, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
 			this.generateBox(level, box, 9, 6, 1, 9, 6, 14, false, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
@@ -1061,7 +1062,7 @@ public class StrongholdPieces {
 			super(type, genDepth, makeBoundingBox(x, 64, z, orientation, 5, 11, 5));
 			this.isSource = true;
 			this.setOrientation(orientation);
-			this.entryDoor = StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING;
+			this.entryDoor = SmallDoorType.OPENING;
 		}
 
 		public StairsDown(int genDepth, RandomSource random, BoundingBox box, Direction orientation) {
@@ -1110,7 +1111,7 @@ public class StrongholdPieces {
 		) {
 			this.generateBox(level, box, 0, 0, 0, 4, 10, 4, true, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
 			this.generateSmallDoor(level, random, box, this.entryDoor, 1, 7, 0);
-			this.generateSmallDoor(level, random, box, StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING, 1, 1, 4);
+			this.generateSmallDoor(level, random, box, SmallDoorType.OPENING, 1, 1, 4);
 			this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), 2, 6, 1, box);
 			this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), 1, 5, 1, box);
 			this.placeBlock(level, Blocks.SMOOTH_STONE_SLAB.defaultBlockState(), 1, 6, 1, box);
@@ -1206,7 +1207,7 @@ public class StrongholdPieces {
 		) {
 			this.generateBox(level, box, 0, 0, 0, 4, 4, 6, true, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
 			this.generateSmallDoor(level, random, box, this.entryDoor, 1, 1, 0);
-			this.generateSmallDoor(level, random, box, StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING, 1, 1, 6);
+			this.generateSmallDoor(level, random, box, SmallDoorType.OPENING, 1, 1, 6);
 			BlockState blockState = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST);
 			BlockState blockState2 = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.WEST);
 			this.maybeGenerateBlock(level, box, random, 0.1F, 1, 2, 1, blockState);
@@ -1258,7 +1259,7 @@ public class StrongholdPieces {
 		) {
 			this.generateBox(level, box, 0, 0, 0, 4, 10, 7, true, random, StrongholdPieces.SMOOTH_STONE_SELECTOR);
 			this.generateSmallDoor(level, random, box, this.entryDoor, 1, 7, 0);
-			this.generateSmallDoor(level, random, box, StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING, 1, 1, 7);
+			this.generateSmallDoor(level, random, box, SmallDoorType.OPENING, 1, 1, 7);
 			BlockState blockState = Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH);
 
 			for (int i = 0; i < 6; i++) {
@@ -1275,7 +1276,7 @@ public class StrongholdPieces {
 	}
 
 	abstract static class StrongholdPiece extends StructurePiece {
-		protected StrongholdPieces.StrongholdPiece.SmallDoorType entryDoor = StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING;
+		protected SmallDoorType entryDoor = SmallDoorType.OPENING;
 
 		protected StrongholdPiece(StructurePieceType type, int genDepth, BoundingBox boundingBox) {
 			super(type, genDepth, boundingBox);
@@ -1283,7 +1284,7 @@ public class StrongholdPieces {
 
 		public StrongholdPiece(StructurePieceType type, CompoundTag tag) {
 			super(type, tag);
-			this.entryDoor = StrongholdPieces.StrongholdPiece.SmallDoorType.valueOf(tag.getString("EntryDoor"));
+			this.entryDoor = SmallDoorType.valueOf(tag.getString("EntryDoor"));
 		}
 
 		@Override
@@ -1291,14 +1292,14 @@ public class StrongholdPieces {
 			tag.putString("EntryDoor", this.entryDoor.name());
 		}
 
-		protected void generateSmallDoor(
-			WorldGenLevel level, RandomSource random, BoundingBox box, StrongholdPieces.StrongholdPiece.SmallDoorType type, int x, int y, int z
-		) {
-			switch (type) {
-				case OPENING:
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
+		protected void generateSmallDoor(WorldGenLevel level, RandomSource random, BoundingBox box, SmallDoorType type, int x, int y, int z) {
+			switch (type.ordinal()) {
+				case 0:
 					this.generateBox(level, box, x, y, z, x + 3 - 1, y + 3 - 1, z, CAVE_AIR, CAVE_AIR, false);
 					break;
-				case WOOD_DOOR:
+				case 1:
 					this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), x, y, z, box);
 					this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), x, y + 1, z, box);
 					this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), x, y + 2, z, box);
@@ -1309,7 +1310,7 @@ public class StrongholdPieces {
 					this.placeBlock(level, Blocks.OAK_DOOR.defaultBlockState(), x + 1, y, z, box);
 					this.placeBlock(level, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), x + 1, y + 1, z, box);
 					break;
-				case GRATES:
+				case 2:
 					this.placeBlock(level, Blocks.CAVE_AIR.defaultBlockState(), x + 1, y, z, box);
 					this.placeBlock(level, Blocks.CAVE_AIR.defaultBlockState(), x + 1, y + 1, z, box);
 					this.placeBlock(level, Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.WEST, true), x, y, z, box);
@@ -1320,7 +1321,7 @@ public class StrongholdPieces {
 					this.placeBlock(level, Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.EAST, true), x + 2, y + 1, z, box);
 					this.placeBlock(level, Blocks.IRON_BARS.defaultBlockState().setValue(IronBarsBlock.EAST, true), x + 2, y, z, box);
 					break;
-				case IRON_DOOR:
+				case 3:
 					this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), x, y, z, box);
 					this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), x, y + 1, z, box);
 					this.placeBlock(level, Blocks.STONE_BRICKS.defaultBlockState(), x, y + 2, z, box);
@@ -1335,19 +1336,19 @@ public class StrongholdPieces {
 			}
 		}
 
-		protected StrongholdPieces.StrongholdPiece.SmallDoorType randomSmallDoor(RandomSource random) {
+		protected SmallDoorType randomSmallDoor(RandomSource random) {
 			int i = random.nextInt(5);
 			switch (i) {
 				case 0:
 				case 1:
 				default:
-					return StrongholdPieces.StrongholdPiece.SmallDoorType.OPENING;
+					return SmallDoorType.OPENING;
 				case 2:
-					return StrongholdPieces.StrongholdPiece.SmallDoorType.WOOD_DOOR;
+					return SmallDoorType.WOOD_DOOR;
 				case 3:
-					return StrongholdPieces.StrongholdPiece.SmallDoorType.GRATES;
+					return SmallDoorType.GRATES;
 				case 4:
-					return StrongholdPieces.StrongholdPiece.SmallDoorType.IRON_DOOR;
+					return SmallDoorType.IRON_DOOR;
 			}
 		}
 
@@ -1524,13 +1525,6 @@ public class StrongholdPieces {
 
 		protected static boolean isOkBox(BoundingBox box) {
 			return box != null && box.minY() > 10;
-		}
-
-		protected static enum SmallDoorType {
-			OPENING,
-			WOOD_DOOR,
-			GRATES,
-			IRON_DOOR;
 		}
 	}
 

@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.ServerLinks;
+import net.minecraft.server.ServerLinks.Entry;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -83,7 +84,7 @@ public class ServerLinksScreen extends Screen {
 	static class LinkListEntry extends ContainerObjectSelectionList.Entry<ServerLinksScreen.LinkListEntry> {
 		final AbstractWidget button;
 
-		LinkListEntry(Screen screen, ServerLinks.Entry entry) {
+		LinkListEntry(Screen screen, Entry entry) {
 			this.button = Button.builder(entry.displayName(), ConfirmLinkScreen.confirmLink(screen, entry.link(), false)).width(310).build();
 		}
 

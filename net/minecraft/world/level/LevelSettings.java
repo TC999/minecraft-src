@@ -38,7 +38,7 @@ public final class LevelSettings {
 			levelData.get("hardcore").asBoolean(false),
 			(Difficulty)levelData.get("Difficulty").asNumber().map(number -> Difficulty.byId(number.byteValue())).result().orElse(Difficulty.NORMAL),
 			levelData.get("allowCommands").asBoolean(gameType == GameType.CREATIVE),
-			new GameRules(levelData.get("GameRules")),
+			new GameRules(dataConfiguration.enabledFeatures(), levelData.get("GameRules")),
 			dataConfiguration
 		);
 	}
@@ -84,6 +84,14 @@ public final class LevelSettings {
 	}
 
 	public LevelSettings copy() {
-		return new LevelSettings(this.levelName, this.gameType, this.hardcore, this.difficulty, this.allowCommands, this.gameRules.copy(), this.dataConfiguration);
+		return new LevelSettings(
+			this.levelName,
+			this.gameType,
+			this.hardcore,
+			this.difficulty,
+			this.allowCommands,
+			this.gameRules.copy(this.dataConfiguration.enabledFeatures()),
+			this.dataConfiguration
+		);
 	}
 }

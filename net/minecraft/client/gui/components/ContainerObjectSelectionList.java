@@ -10,9 +10,11 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenDirection;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -29,7 +31,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 	public ComponentPath nextFocusPath(FocusNavigationEvent event) {
 		if (this.getItemCount() == 0) {
 			return null;
-		} else if (!(event instanceof FocusNavigationEvent.ArrowNavigation arrowNavigation)) {
+		} else if (!(event instanceof ArrowNavigation arrowNavigation)) {
 			return super.nextFocusPath(event);
 		} else {
 			E entry = this.getFocused();
@@ -85,8 +87,8 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 	}
 
 	@Override
-	public NarratableEntry.NarrationPriority narrationPriority() {
-		return this.isFocused() ? NarratableEntry.NarrationPriority.FOCUSED : super.narrationPriority();
+	public NarrationPriority narrationPriority() {
+		return this.isFocused() ? NarrationPriority.FOCUSED : super.narrationPriority();
 	}
 
 	@Override
@@ -166,7 +168,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 		@Nullable
 		@Override
 		public ComponentPath nextFocusPath(FocusNavigationEvent event) {
-			if (event instanceof FocusNavigationEvent.ArrowNavigation arrowNavigation) {
+			if (event instanceof ArrowNavigation arrowNavigation) {
 				int i = switch (arrowNavigation.direction()) {
 					case LEFT -> -1;
 					case RIGHT -> 1;
@@ -204,7 +206,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 					narrationElementOutput.add(
 						NarratedElementType.POSITION, Component.translatable("narrator.position.object_list", narratableSearchResult.index + 1, list.size())
 					);
-					if (narratableSearchResult.priority == NarratableEntry.NarrationPriority.FOCUSED) {
+					if (narratableSearchResult.priority == NarrationPriority.FOCUSED) {
 						narrationElementOutput.add(NarratedElementType.USAGE, Component.translatable("narration.component_list.usage"));
 					}
 				}

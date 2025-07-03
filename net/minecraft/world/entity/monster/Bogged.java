@@ -15,8 +15,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Shearable;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -25,10 +25,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.Nullable;
 
 public class Bogged extends AbstractSkeleton implements Shearable {
@@ -37,7 +33,7 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	private static final EntityDataAccessor<Boolean> DATA_SHEARED = SynchedEntityData.defineId(Bogged.class, EntityDataSerializers.BOOLEAN);
 	public static final String SHEARED_TAG_NAME = "sheared";
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 16.0);
 	}
 
@@ -46,7 +42,7 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_SHEARED, false);
 	}
@@ -75,13 +71,13 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
 		if (itemStack.is(Items.SHEARS) && this.readyForShearing()) {
-			this.shear(SoundSource.PLAYERS);
-			this.gameEvent(GameEvent.SHEAR, player);
-			if (!this.level().isClientSide) {
+			if (this.level() instanceof ServerLevel serverLevel) {
+				this.shear(serverLevel, SoundSource.PLAYERS, itemStack);
+				this.gameEvent(GameEvent.SHEAR, player);
 				itemStack.hurtAndBreak(1, player, getSlotForHand(hand));
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return super.mobInteract(player, hand);
 		}
@@ -128,24 +124,16 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	}
 
 	@Override
-	public void shear(SoundSource source) {
-		this.level().playSound(null, this, SoundEvents.BOGGED_SHEAR, source, 1.0F, 1.0F);
-		this.spawnShearedMushrooms();
+	public void shear(ServerLevel serverLevel, SoundSource soundSource, ItemStack itemStack) {
+		serverLevel.playSound(null, this, SoundEvents.BOGGED_SHEAR, soundSource, 1.0F, 1.0F);
+		this.spawnShearedMushrooms(serverLevel, itemStack);
 		this.setSheared(true);
 	}
 
-	private void spawnShearedMushrooms() {
-		if (this.level() instanceof ServerLevel serverLevel) {
-			LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.BOGGED_SHEAR);
-			LootParams lootParams = new LootParams.Builder(serverLevel)
-				.withParameter(LootContextParams.ORIGIN, this.position())
-				.withParameter(LootContextParams.THIS_ENTITY, this)
-				.create(LootContextParamSets.SHEARING);
-
-			for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
-				this.spawnAtLocation(itemStack, this.getBbHeight());
-			}
-		}
+	private void spawnShearedMushrooms(ServerLevel serverLevel, ItemStack itemStack) {
+		this.dropFromShearingLootTable(
+			serverLevel, BuiltInLootTables.BOGGED_SHEAR, itemStack, (serverLevelx, itemStackx) -> this.spawnAtLocation(serverLevelx, itemStackx, this.getBbHeight())
+		);
 	}
 
 	@Override

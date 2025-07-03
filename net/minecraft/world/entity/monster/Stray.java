@@ -7,8 +7,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -22,14 +22,17 @@ public class Stray extends AbstractSkeleton {
 		super(entityType, level);
 	}
 
-	public static boolean checkStraySpawnRules(EntityType<Stray> stray, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		BlockPos blockPos = pos;
+	public static boolean checkStraySpawnRules(
+		EntityType<Stray> entityType, ServerLevelAccessor serverLevelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		BlockPos blockPos2 = blockPos;
 
 		do {
-			blockPos = blockPos.above();
-		} while (level.getBlockState(blockPos).is(Blocks.POWDER_SNOW));
+			blockPos2 = blockPos2.above();
+		} while (serverLevelAccessor.getBlockState(blockPos2).is(Blocks.POWDER_SNOW));
 
-		return checkMonsterSpawnRules(stray, level, spawnType, pos, random) && (MobSpawnType.isSpawner(spawnType) || level.canSeeSky(blockPos.below()));
+		return checkMonsterSpawnRules(entityType, serverLevelAccessor, entitySpawnReason, blockPos, randomSource)
+			&& (EntitySpawnReason.isSpawner(entitySpawnReason) || serverLevelAccessor.canSeeSky(blockPos2.below()));
 	}
 
 	@Override

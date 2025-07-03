@@ -17,8 +17,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -105,8 +105,19 @@ public class FireBlock extends BaseFireBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		return this.canSurvive(state, level, pos) ? this.getStateWithAge(level, pos, (Integer)state.getValue(AGE)) : Blocks.AIR.defaultBlockState();
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		return this.canSurvive(blockState, levelReader, blockPos)
+			? this.getStateWithAge(levelReader, blockPos, (Integer)blockState.getValue(AGE))
+			: Blocks.AIR.defaultBlockState();
 	}
 
 	@Override
@@ -254,9 +265,9 @@ public class FireBlock extends BaseFireBlock {
 		}
 	}
 
-	private BlockState getStateWithAge(LevelAccessor level, BlockPos pos, int age) {
-		BlockState blockState = getState(level, pos);
-		return blockState.is(Blocks.FIRE) ? blockState.setValue(AGE, age) : blockState;
+	private BlockState getStateWithAge(LevelReader levelReader, BlockPos blockPos, int i) {
+		BlockState blockState = getState(levelReader, blockPos);
+		return blockState.is(Blocks.FIRE) ? blockState.setValue(AGE, i) : blockState;
 	}
 
 	private boolean isValidFireLocation(BlockGetter level, BlockPos pos) {
@@ -321,6 +332,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.ACACIA_PLANKS, 5, 20);
 		fireBlock.setFlammable(Blocks.CHERRY_PLANKS, 5, 20);
 		fireBlock.setFlammable(Blocks.DARK_OAK_PLANKS, 5, 20);
+		fireBlock.setFlammable(Blocks.PALE_OAK_PLANKS, 5, 20);
 		fireBlock.setFlammable(Blocks.MANGROVE_PLANKS, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_PLANKS, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_MOSAIC, 5, 20);
@@ -331,6 +343,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.ACACIA_SLAB, 5, 20);
 		fireBlock.setFlammable(Blocks.CHERRY_SLAB, 5, 20);
 		fireBlock.setFlammable(Blocks.DARK_OAK_SLAB, 5, 20);
+		fireBlock.setFlammable(Blocks.PALE_OAK_SLAB, 5, 20);
 		fireBlock.setFlammable(Blocks.MANGROVE_SLAB, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_SLAB, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_MOSAIC_SLAB, 5, 20);
@@ -341,6 +354,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.ACACIA_FENCE_GATE, 5, 20);
 		fireBlock.setFlammable(Blocks.CHERRY_FENCE_GATE, 5, 20);
 		fireBlock.setFlammable(Blocks.DARK_OAK_FENCE_GATE, 5, 20);
+		fireBlock.setFlammable(Blocks.PALE_OAK_FENCE_GATE, 5, 20);
 		fireBlock.setFlammable(Blocks.MANGROVE_FENCE_GATE, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_FENCE_GATE, 5, 20);
 		fireBlock.setFlammable(Blocks.OAK_FENCE, 5, 20);
@@ -350,6 +364,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.ACACIA_FENCE, 5, 20);
 		fireBlock.setFlammable(Blocks.CHERRY_FENCE, 5, 20);
 		fireBlock.setFlammable(Blocks.DARK_OAK_FENCE, 5, 20);
+		fireBlock.setFlammable(Blocks.PALE_OAK_FENCE, 5, 20);
 		fireBlock.setFlammable(Blocks.MANGROVE_FENCE, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_FENCE, 5, 20);
 		fireBlock.setFlammable(Blocks.OAK_STAIRS, 5, 20);
@@ -359,6 +374,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.ACACIA_STAIRS, 5, 20);
 		fireBlock.setFlammable(Blocks.CHERRY_STAIRS, 5, 20);
 		fireBlock.setFlammable(Blocks.DARK_OAK_STAIRS, 5, 20);
+		fireBlock.setFlammable(Blocks.PALE_OAK_STAIRS, 5, 20);
 		fireBlock.setFlammable(Blocks.MANGROVE_STAIRS, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_STAIRS, 5, 20);
 		fireBlock.setFlammable(Blocks.BAMBOO_MOSAIC_STAIRS, 5, 20);
@@ -368,6 +384,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.JUNGLE_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.ACACIA_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.CHERRY_LOG, 5, 5);
+		fireBlock.setFlammable(Blocks.PALE_OAK_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.DARK_OAK_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.MANGROVE_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.BAMBOO_BLOCK, 5, 5);
@@ -378,6 +395,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.STRIPPED_ACACIA_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_CHERRY_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_DARK_OAK_LOG, 5, 5);
+		fireBlock.setFlammable(Blocks.STRIPPED_PALE_OAK_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_MANGROVE_LOG, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_BAMBOO_BLOCK, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_OAK_WOOD, 5, 5);
@@ -387,6 +405,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.STRIPPED_ACACIA_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_CHERRY_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_DARK_OAK_WOOD, 5, 5);
+		fireBlock.setFlammable(Blocks.STRIPPED_PALE_OAK_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.STRIPPED_MANGROVE_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.OAK_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.SPRUCE_WOOD, 5, 5);
@@ -394,6 +413,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.JUNGLE_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.ACACIA_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.CHERRY_WOOD, 5, 5);
+		fireBlock.setFlammable(Blocks.PALE_OAK_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.DARK_OAK_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.MANGROVE_WOOD, 5, 5);
 		fireBlock.setFlammable(Blocks.MANGROVE_ROOTS, 5, 20);
@@ -404,6 +424,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.ACACIA_LEAVES, 30, 60);
 		fireBlock.setFlammable(Blocks.CHERRY_LEAVES, 30, 60);
 		fireBlock.setFlammable(Blocks.DARK_OAK_LEAVES, 30, 60);
+		fireBlock.setFlammable(Blocks.PALE_OAK_LEAVES, 30, 60);
 		fireBlock.setFlammable(Blocks.MANGROVE_LEAVES, 30, 60);
 		fireBlock.setFlammable(Blocks.BOOKSHELF, 30, 20);
 		fireBlock.setFlammable(Blocks.TNT, 15, 100);
@@ -468,6 +489,9 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.GREEN_CARPET, 60, 20);
 		fireBlock.setFlammable(Blocks.RED_CARPET, 60, 20);
 		fireBlock.setFlammable(Blocks.BLACK_CARPET, 60, 20);
+		fireBlock.setFlammable(Blocks.PALE_MOSS_BLOCK, 60, 20);
+		fireBlock.setFlammable(Blocks.PALE_MOSS_CARPET, 60, 20);
+		fireBlock.setFlammable(Blocks.PALE_HANGING_MOSS, 60, 100);
 		fireBlock.setFlammable(Blocks.DRIED_KELP_BLOCK, 30, 60);
 		fireBlock.setFlammable(Blocks.BAMBOO, 60, 60);
 		fireBlock.setFlammable(Blocks.SCAFFOLDING, 60, 60);

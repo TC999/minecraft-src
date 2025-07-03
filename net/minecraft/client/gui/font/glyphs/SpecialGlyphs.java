@@ -27,7 +27,7 @@ public enum SpecialGlyphs implements GlyphInfo {
 
 		for (int i = 0; i < height; i++) {
 			for (int j = 0; j < width; j++) {
-				nativeImage.setPixelRGBA(j, i, pixelProvider.getColor(j, i));
+				nativeImage.setPixel(j, i, pixelProvider.getColor(j, i));
 			}
 		}
 

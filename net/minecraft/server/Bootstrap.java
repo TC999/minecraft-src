@@ -20,12 +20,13 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 
 public class Bootstrap {
@@ -76,7 +77,8 @@ public class Bootstrap {
 
 	private static void checkGameruleTranslations(Set<String> translations) {
 		final Language language = Language.getInstance();
-		GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
+		GameRules gameRules = new GameRules(FeatureFlags.REGISTRY.allFlags());
+		gameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
 			@Override
 			public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> key, GameRules.Type<T> type) {
 				if (!language.has(key.getDescriptionId())) {
@@ -92,7 +94,7 @@ public class Bootstrap {
 		checkTranslations(BuiltInRegistries.ENTITY_TYPE, EntityType::getDescriptionId, set);
 		checkTranslations(BuiltInRegistries.MOB_EFFECT, MobEffect::getDescriptionId, set);
 		checkTranslations(BuiltInRegistries.ITEM, Item::getDescriptionId, set);
-		checkTranslations(BuiltInRegistries.BLOCK, Block::getDescriptionId, set);
+		checkTranslations(BuiltInRegistries.BLOCK, BlockBehaviour::getDescriptionId, set);
 		checkTranslations(BuiltInRegistries.CUSTOM_STAT, resourceLocation -> "stat." + resourceLocation.toString().replace(':', '.'), set);
 		checkGameruleTranslations(set);
 		return set;

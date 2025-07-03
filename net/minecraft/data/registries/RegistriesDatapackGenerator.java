@@ -12,6 +12,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 
@@ -47,7 +48,7 @@ public class RegistriesDatapackGenerator implements DataProvider {
 		return registries.lookup(resourceKey)
 			.map(
 				registryLookup -> {
-					PackOutput.PathProvider pathProvider = this.output.createRegistryElementsPathProvider(resourceKey);
+					PathProvider pathProvider = this.output.createRegistryElementsPathProvider(resourceKey);
 					return CompletableFuture.allOf(
 						(CompletableFuture[])registryLookup.listElements()
 							.map(reference -> dumpValue(pathProvider.json(reference.key().location()), output, ops, registryData.elementCodec(), (T)reference.value()))

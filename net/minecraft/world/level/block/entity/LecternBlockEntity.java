@@ -18,7 +18,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.WrittenBookContent;
@@ -137,7 +136,7 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 	 * @return whether the ItemStack in this lectern is a book or written book
 	 */
 	public boolean hasBook() {
-		return this.book.is(Items.WRITABLE_BOOK) || this.book.is(Items.WRITTEN_BOOK);
+		return this.book.has(DataComponents.WRITABLE_BOOK_CONTENT) || this.book.has(DataComponents.WRITTEN_BOOK_CONTENT);
 	}
 
 	/**
@@ -187,17 +186,14 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 	 * Resolves the contents of the passed ItemStack, if it is a book
 	 */
 	private ItemStack resolveBook(ItemStack stack, @Nullable Player player) {
-		if (this.level instanceof ServerLevel && stack.is(Items.WRITTEN_BOOK)) {
-			WrittenBookItem.resolveBookComponents(stack, this.createCommandSourceStack(player), player);
+		if (this.level instanceof ServerLevel serverLevel) {
+			WrittenBookItem.resolveBookComponents(stack, this.createCommandSourceStack(player, serverLevel), player);
 		}
 
 		return stack;
 	}
 
-	/**
-	 * Creates a CommandSourceStack for resolving the contents of a book. If the player is null, a CommandSourceStack with the generic name {@code "Lectern"} is used.
-	 */
-	private CommandSourceStack createCommandSourceStack(@Nullable Player player) {
+	private CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel serverLevel) {
 		String string;
 		Component component;
 		if (player == null) {
@@ -209,7 +205,7 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 		}
 
 		Vec3 vec3 = Vec3.atCenterOf(this.worldPosition);
-		return new CommandSourceStack(CommandSource.NULL, vec3, Vec2.ZERO, (ServerLevel)this.level, 2, string, component, this.level.getServer(), player);
+		return new CommandSourceStack(CommandSource.NULL, vec3, Vec2.ZERO, serverLevel, 2, string, component, serverLevel.getServer(), player);
 	}
 
 	@Override

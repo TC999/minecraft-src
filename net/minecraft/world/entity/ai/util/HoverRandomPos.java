@@ -24,10 +24,7 @@ public class HoverRandomPos {
 						return null;
 					} else {
 						blockPos2 = RandomPos.moveUpToAboveSolid(
-							blockPos2,
-							mob.getRandom().nextInt(maxSwimUp - minSwimUp + 1) + minSwimUp,
-							mob.level().getMaxBuildHeight(),
-							blockPosx -> GoalUtils.isSolid(mob, blockPosx)
+							blockPos2, mob.getRandom().nextInt(maxSwimUp - minSwimUp + 1) + minSwimUp, mob.level().getMaxY(), blockPosx -> GoalUtils.isSolid(mob, blockPosx)
 						);
 						return !GoalUtils.isWater(mob, blockPos2) && !GoalUtils.hasMalus(mob, blockPos2) ? blockPos2 : null;
 					}

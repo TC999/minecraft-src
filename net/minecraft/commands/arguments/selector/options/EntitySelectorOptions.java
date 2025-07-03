@@ -16,8 +16,9 @@ import java.util.function.Predicate;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.CriterionProgress;
-import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.WrappedMinMaxBounds;
+import net.minecraft.advancements.critereon.MinMaxBounds.Doubles;
+import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.commands.arguments.selector.EntitySelectorParser;
@@ -102,7 +103,7 @@ public class EntitySelectorOptions {
 			}, entitySelectorParser -> !entitySelectorParser.hasNameEquals(), Component.translatable("argument.entity.options.name.description"));
 			register("distance", entitySelectorParser -> {
 				int i = entitySelectorParser.getReader().getCursor();
-				MinMaxBounds.Doubles doubles = MinMaxBounds.Doubles.fromReader(entitySelectorParser.getReader());
+				Doubles doubles = Doubles.fromReader(entitySelectorParser.getReader());
 				if ((!doubles.min().isPresent() || !((Double)doubles.min().get() < 0.0)) && (!doubles.max().isPresent() || !((Double)doubles.max().get() < 0.0))) {
 					entitySelectorParser.setDistance(doubles);
 					entitySelectorParser.setWorldLimited();
@@ -113,7 +114,7 @@ public class EntitySelectorOptions {
 			}, entitySelectorParser -> entitySelectorParser.getDistance().isAny(), Component.translatable("argument.entity.options.distance.description"));
 			register("level", entitySelectorParser -> {
 				int i = entitySelectorParser.getReader().getCursor();
-				MinMaxBounds.Ints ints = MinMaxBounds.Ints.fromReader(entitySelectorParser.getReader());
+				Ints ints = Ints.fromReader(entitySelectorParser.getReader());
 				if ((!ints.min().isPresent() || (Integer)ints.min().get() >= 0) && (!ints.max().isPresent() || (Integer)ints.max().get() >= 0)) {
 					entitySelectorParser.setLevel(ints);
 					entitySelectorParser.setIncludesEntities(false);
@@ -273,47 +274,56 @@ public class EntitySelectorOptions {
 					entitySelectorParser.setHasTeamEquals(true);
 				}
 			}, entitySelectorParser -> !entitySelectorParser.hasTeamEquals(), Component.translatable("argument.entity.options.team.description"));
-			register("type", entitySelectorParser -> {
-				entitySelectorParser.setSuggestions((suggestionsBuilder, consumer) -> {
-					SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), suggestionsBuilder, String.valueOf('!'));
-					SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.getTagNames().map(TagKey::location), suggestionsBuilder, "!#");
-					if (!entitySelectorParser.isTypeLimitedInversely()) {
-						SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), suggestionsBuilder);
-						SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.getTagNames().map(TagKey::location), suggestionsBuilder, String.valueOf('#'));
-					}
+			register(
+				"type",
+				entitySelectorParser -> {
+					entitySelectorParser.setSuggestions(
+						(suggestionsBuilder, consumer) -> {
+							SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), suggestionsBuilder, String.valueOf('!'));
+							SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.getTags().map(named -> named.key().location()), suggestionsBuilder, "!#");
+							if (!entitySelectorParser.isTypeLimitedInversely()) {
+								SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), suggestionsBuilder);
+								SharedSuggestionProvider.suggestResource(
+									BuiltInRegistries.ENTITY_TYPE.getTags().map(named -> named.key().location()), suggestionsBuilder, String.valueOf('#')
+								);
+							}
 
-					return suggestionsBuilder.buildFuture();
-				});
-				int i = entitySelectorParser.getReader().getCursor();
-				boolean bl = entitySelectorParser.shouldInvertValue();
-				if (entitySelectorParser.isTypeLimitedInversely() && !bl) {
-					entitySelectorParser.getReader().setCursor(i);
-					throw ERROR_INAPPLICABLE_OPTION.createWithContext(entitySelectorParser.getReader(), "type");
-				} else {
-					if (bl) {
-						entitySelectorParser.setTypeLimitedInversely();
-					}
-
-					if (entitySelectorParser.isTag()) {
-						TagKey<EntityType<?>> tagKey = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.read(entitySelectorParser.getReader()));
-						entitySelectorParser.addPredicate(entity -> entity.getType().is(tagKey) != bl);
+							return suggestionsBuilder.buildFuture();
+						}
+					);
+					int i = entitySelectorParser.getReader().getCursor();
+					boolean bl = entitySelectorParser.shouldInvertValue();
+					if (entitySelectorParser.isTypeLimitedInversely() && !bl) {
+						entitySelectorParser.getReader().setCursor(i);
+						throw ERROR_INAPPLICABLE_OPTION.createWithContext(entitySelectorParser.getReader(), "type");
 					} else {
-						ResourceLocation resourceLocation = ResourceLocation.read(entitySelectorParser.getReader());
-						EntityType<?> entityType = (EntityType<?>)BuiltInRegistries.ENTITY_TYPE.getOptional(resourceLocation).orElseThrow(() -> {
-							entitySelectorParser.getReader().setCursor(i);
-							return ERROR_ENTITY_TYPE_INVALID.createWithContext(entitySelectorParser.getReader(), resourceLocation.toString());
-						});
-						if (Objects.equals(EntityType.PLAYER, entityType) && !bl) {
-							entitySelectorParser.setIncludesEntities(false);
+						if (bl) {
+							entitySelectorParser.setTypeLimitedInversely();
 						}
 
-						entitySelectorParser.addPredicate(entity -> Objects.equals(entityType, entity.getType()) != bl);
-						if (!bl) {
-							entitySelectorParser.limitToType(entityType);
+						if (entitySelectorParser.isTag()) {
+							TagKey<EntityType<?>> tagKey = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.read(entitySelectorParser.getReader()));
+							entitySelectorParser.addPredicate(entity -> entity.getType().is(tagKey) != bl);
+						} else {
+							ResourceLocation resourceLocation = ResourceLocation.read(entitySelectorParser.getReader());
+							EntityType<?> entityType = (EntityType<?>)BuiltInRegistries.ENTITY_TYPE.getOptional(resourceLocation).orElseThrow(() -> {
+								entitySelectorParser.getReader().setCursor(i);
+								return ERROR_ENTITY_TYPE_INVALID.createWithContext(entitySelectorParser.getReader(), resourceLocation.toString());
+							});
+							if (Objects.equals(EntityType.PLAYER, entityType) && !bl) {
+								entitySelectorParser.setIncludesEntities(false);
+							}
+
+							entitySelectorParser.addPredicate(entity -> Objects.equals(entityType, entity.getType()) != bl);
+							if (!bl) {
+								entitySelectorParser.limitToType(entityType);
+							}
 						}
 					}
-				}
-			}, entitySelectorParser -> !entitySelectorParser.isTypeLimited(), Component.translatable("argument.entity.options.type.description"));
+				},
+				entitySelectorParser -> !entitySelectorParser.isTypeLimited(),
+				Component.translatable("argument.entity.options.type.description")
+			);
 			register("tag", entitySelectorParser -> {
 				boolean bl = entitySelectorParser.shouldInvertValue();
 				String string = entitySelectorParser.getReader().readUnquotedString();
@@ -336,7 +346,7 @@ public class EntitySelectorOptions {
 			}, entitySelectorParser -> true, Component.translatable("argument.entity.options.nbt.description"));
 			register("scores", entitySelectorParser -> {
 				StringReader stringReader = entitySelectorParser.getReader();
-				Map<String, MinMaxBounds.Ints> map = Maps.<String, MinMaxBounds.Ints>newHashMap();
+				Map<String, Ints> map = Maps.<String, Ints>newHashMap();
 				stringReader.expect('{');
 				stringReader.skipWhitespace();
 
@@ -346,7 +356,7 @@ public class EntitySelectorOptions {
 					stringReader.skipWhitespace();
 					stringReader.expect('=');
 					stringReader.skipWhitespace();
-					MinMaxBounds.Ints ints = MinMaxBounds.Ints.fromReader(stringReader);
+					Ints ints = Ints.fromReader(stringReader);
 					map.put(string, ints);
 					stringReader.skipWhitespace();
 					if (stringReader.canRead() && stringReader.peek() == ',') {
@@ -359,7 +369,7 @@ public class EntitySelectorOptions {
 					entitySelectorParser.addPredicate(entity -> {
 						Scoreboard scoreboard = entity.getServer().getScoreboard();
 
-						for (Entry<String, MinMaxBounds.Ints> entry : map.entrySet()) {
+						for (Entry<String, Ints> entry : map.entrySet()) {
 							Objective objective = scoreboard.getObjective((String)entry.getKey());
 							if (objective == null) {
 								return false;
@@ -370,7 +380,7 @@ public class EntitySelectorOptions {
 								return false;
 							}
 
-							if (!((MinMaxBounds.Ints)entry.getValue()).matches(readOnlyScoreInfo.value())) {
+							if (!((Ints)entry.getValue()).matches(readOnlyScoreInfo.value())) {
 								return false;
 							}
 						}
@@ -472,11 +482,7 @@ public class EntitySelectorOptions {
 								return false;
 							} else {
 								ServerLevel serverLevel = (ServerLevel)entity.level();
-								Optional<LootItemCondition> optional = serverLevel.getServer()
-									.reloadableRegistries()
-									.lookup()
-									.get(Registries.PREDICATE, resourceKey)
-									.map(Holder::value);
+								Optional<LootItemCondition> optional = serverLevel.getServer().reloadableRegistries().lookup().get(resourceKey).map(Holder::value);
 								if (optional.isEmpty()) {
 									return false;
 								} else {

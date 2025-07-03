@@ -2,7 +2,7 @@ package net.minecraft.world.entity.monster.breeze;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Unit;
@@ -12,11 +12,11 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.windcharge.BreezeWindCharge;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
 
 public class Shoot extends Behavior<Breeze> {
-	private static final int ATTACK_RANGE_MIN_SQRT = 4;
 	private static final int ATTACK_RANGE_MAX_SQRT = 256;
 	private static final int UNCERTAINTY_BASE = 5;
 	private static final int UNCERTAINTY_MULTIPLIER = 4;
@@ -83,31 +83,20 @@ public class Shoot extends Behavior<Breeze> {
 		Brain<Breeze> brain = owner.getBrain();
 		LivingEntity livingEntity = (LivingEntity)brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
 		if (livingEntity != null) {
-			owner.lookAt(EntityAnchorArgument.Anchor.EYES, livingEntity.position());
+			owner.lookAt(Anchor.EYES, livingEntity.position());
 			if (!brain.getMemory(MemoryModuleType.BREEZE_SHOOT_CHARGING).isPresent() && !brain.getMemory(MemoryModuleType.BREEZE_SHOOT_RECOVERING).isPresent()) {
 				brain.setMemoryWithExpiry(MemoryModuleType.BREEZE_SHOOT_RECOVERING, Unit.INSTANCE, SHOOT_RECOVER_DELAY_TICKS);
-				if (isFacingTarget(owner, livingEntity)) {
-					double d = livingEntity.getX() - owner.getX();
-					double e = livingEntity.getY(livingEntity.isPassenger() ? 0.8 : 0.3) - owner.getY(0.5);
-					double f = livingEntity.getZ() - owner.getZ();
-					BreezeWindCharge breezeWindCharge = new BreezeWindCharge(owner, level);
-					owner.playSound(SoundEvents.BREEZE_SHOOT, 1.5F, 1.0F);
-					breezeWindCharge.shoot(d, e, f, 0.7F, 5 - level.getDifficulty().getId() * 4);
-					level.addFreshEntity(breezeWindCharge);
-				}
+				double d = livingEntity.getX() - owner.getX();
+				double e = livingEntity.getY(livingEntity.isPassenger() ? 0.8 : 0.3) - owner.getFiringYPosition();
+				double f = livingEntity.getZ() - owner.getZ();
+				Projectile.spawnProjectileUsingShoot(new BreezeWindCharge(owner, level), level, ItemStack.EMPTY, d, e, f, 0.7F, 5 - level.getDifficulty().getId() * 4);
+				owner.playSound(SoundEvents.BREEZE_SHOOT, 1.5F, 1.0F);
 			}
 		}
 	}
 
-	@VisibleForTesting
-	public static boolean isFacingTarget(Breeze breeze, LivingEntity target) {
-		Vec3 vec3 = breeze.getViewVector(1.0F);
-		Vec3 vec32 = target.position().subtract(breeze.position()).normalize();
-		return vec3.dot(vec32) > 0.5;
-	}
-
 	private static boolean isTargetWithinRange(Breeze breeze, LivingEntity target) {
 		double d = breeze.position().distanceToSqr(target.position());
-		return d > 4.0 && d < 256.0;
+		return d < 256.0;
 	}
 }

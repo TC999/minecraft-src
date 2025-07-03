@@ -2,13 +2,15 @@ package net.minecraft.data.recipes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementRequirements;
+import java.util.Optional;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.Advancement.Builder;
+import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
 
 public class SmithingTrimRecipeBuilder {
@@ -34,20 +36,20 @@ public class SmithingTrimRecipeBuilder {
 		return this;
 	}
 
-	public void save(RecipeOutput recipeOutput, ResourceLocation recipeId) {
-		this.ensureValid(recipeId);
-		Advancement.Builder builder = recipeOutput.advancement()
-			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipeId))
-			.rewards(AdvancementRewards.Builder.recipe(recipeId))
-			.requirements(AdvancementRequirements.Strategy.OR);
+	public void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey) {
+		this.ensureValid(resourceKey);
+		Builder builder = recipeOutput.advancement()
+			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
+			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
+			.requirements(Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
-		SmithingTrimRecipe smithingTrimRecipe = new SmithingTrimRecipe(this.template, this.base, this.addition);
-		recipeOutput.accept(recipeId, smithingTrimRecipe, builder.build(recipeId.withPrefix("recipes/" + this.category.getFolderName() + "/")));
+		SmithingTrimRecipe smithingTrimRecipe = new SmithingTrimRecipe(Optional.of(this.template), Optional.of(this.base), Optional.of(this.addition));
+		recipeOutput.accept(resourceKey, smithingTrimRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}
 
-	private void ensureValid(ResourceLocation location) {
+	private void ensureValid(ResourceKey<Recipe<?>> resourceKey) {
 		if (this.criteria.isEmpty()) {
-			throw new IllegalStateException("No way of obtaining recipe " + location);
+			throw new IllegalStateException("No way of obtaining recipe " + resourceKey.location());
 		}
 	}
 }

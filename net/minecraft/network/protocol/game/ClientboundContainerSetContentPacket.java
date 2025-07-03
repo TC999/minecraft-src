@@ -30,14 +30,14 @@ public class ClientboundContainerSetContentPacket implements Packet<ClientGamePa
 	}
 
 	private ClientboundContainerSetContentPacket(RegistryFriendlyByteBuf buffer) {
-		this.containerId = buffer.readUnsignedByte();
+		this.containerId = buffer.readContainerId();
 		this.stateId = buffer.readVarInt();
 		this.items = ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(buffer);
 		this.carriedItem = ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer);
 	}
 
 	private void write(RegistryFriendlyByteBuf buffer) {
-		buffer.writeByte(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		buffer.writeVarInt(this.stateId);
 		ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(buffer, this.items);
 		ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, this.carriedItem);

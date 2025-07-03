@@ -7,7 +7,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class ChestMenu extends AbstractContainerMenu {
-	private static final int SLOTS_PER_ROW = 9;
 	private final Container container;
 	private final int containerRows;
 
@@ -53,22 +52,17 @@ public class ChestMenu extends AbstractContainerMenu {
 		this.container = container;
 		this.containerRows = rows;
 		container.startOpen(playerInventory.player);
-		int i = (this.containerRows - 4) * 18;
+		int i = 18;
+		this.addChestGrid(container, 8, 18);
+		int j = 18 + this.containerRows * 18 + 13;
+		this.addStandardInventorySlots(playerInventory, 8, j);
+	}
 
-		for (int j = 0; j < this.containerRows; j++) {
-			for (int k = 0; k < 9; k++) {
-				this.addSlot(new Slot(container, k + j * 9, 8 + k * 18, 18 + j * 18));
+	private void addChestGrid(Container container, int i, int j) {
+		for (int k = 0; k < this.containerRows; k++) {
+			for (int l = 0; l < 9; l++) {
+				this.addSlot(new Slot(container, l + k * 9, i + l * 18, j + k * 18));
 			}
-		}
-
-		for (int j = 0; j < 3; j++) {
-			for (int k = 0; k < 9; k++) {
-				this.addSlot(new Slot(playerInventory, k + j * 9 + 9, 8 + k * 18, 103 + j * 18 + i));
-			}
-		}
-
-		for (int j = 0; j < 9; j++) {
-			this.addSlot(new Slot(playerInventory, j, 8 + j * 18, 161 + i));
 		}
 	}
 

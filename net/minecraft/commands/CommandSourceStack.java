@@ -17,11 +17,13 @@ import java.util.function.BinaryOperator;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.commands.execution.TraceCallbacks;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -57,7 +59,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 	@Nullable
 	private final Entity entity;
 	private final CommandResultCallback resultCallback;
-	private final EntityAnchorArgument.Anchor anchor;
+	private final Anchor anchor;
 	private final Vec2 rotation;
 	private final CommandSigningContext signingContext;
 	private final TaskChainer chatMessageChainer;
@@ -85,7 +87,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 			entity,
 			false,
 			CommandResultCallback.EMPTY,
-			EntityAnchorArgument.Anchor.FEET,
+			Anchor.FEET,
 			CommandSigningContext.ANONYMOUS,
 			TaskChainer.immediate(server)
 		);
@@ -103,7 +105,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		@Nullable Entity entity,
 		boolean silent,
 		CommandResultCallback resultCallback,
-		EntityAnchorArgument.Anchor anchor,
+		Anchor anchor,
 		CommandSigningContext signingContext,
 		TaskChainer chatMessageChainer
 	) {
@@ -296,7 +298,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 			);
 	}
 
-	public CommandSourceStack withAnchor(EntityAnchorArgument.Anchor anchor) {
+	public CommandSourceStack withAnchor(Anchor anchor) {
 		return anchor == this.anchor
 			? this
 			: new CommandSourceStack(
@@ -342,7 +344,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		}
 	}
 
-	public CommandSourceStack facing(Entity entity, EntityAnchorArgument.Anchor anchor) {
+	public CommandSourceStack facing(Entity entity, Anchor anchor) {
 		return this.facing(anchor.apply(entity));
 	}
 
@@ -437,7 +439,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		return this.server;
 	}
 
-	public EntityAnchorArgument.Anchor getAnchor() {
+	public Anchor getAnchor() {
 		return this.anchor;
 	}
 
@@ -495,7 +497,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		Component component = Component.translatable("chat.type.admin", this.getDisplayName(), message).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
 		if (this.server.getGameRules().getBoolean(GameRules.RULE_SENDCOMMANDFEEDBACK)) {
 			for (ServerPlayer serverPlayer : this.server.getPlayerList().getPlayers()) {
-				if (serverPlayer != this.source && this.server.getPlayerList().isOp(serverPlayer.getGameProfile())) {
+				if (serverPlayer.commandSource() != this.source && this.server.getPlayerList().isOp(serverPlayer.getGameProfile())) {
 					serverPlayer.sendSystemMessage(component);
 				}
 			}
@@ -529,12 +531,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 
 	@Override
 	public Stream<ResourceLocation> getAvailableSounds() {
-		return BuiltInRegistries.SOUND_EVENT.stream().map(SoundEvent::getLocation);
-	}
-
-	@Override
-	public Stream<ResourceLocation> getRecipeNames() {
-		return this.server.getRecipeManager().getRecipeIds();
+		return BuiltInRegistries.SOUND_EVENT.stream().map(SoundEvent::location);
 	}
 
 	@Override
@@ -549,10 +546,19 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		SuggestionsBuilder builder,
 		CommandContext<?> context
 	) {
-		return (CompletableFuture<Suggestions>)this.registryAccess().registry(resourceKey).map(registry -> {
-			this.suggestRegistryElements(registry, registryKey, builder);
-			return builder.buildFuture();
-		}).orElseGet(Suggestions::empty);
+		if (resourceKey == Registries.RECIPE) {
+			return SharedSuggestionProvider.suggestResource(
+				this.server.getRecipeManager().getRecipes().stream().map(recipeHolder -> recipeHolder.id().location()), builder
+			);
+		} else if (resourceKey == Registries.ADVANCEMENT) {
+			Collection<AdvancementHolder> collection = this.server.getAdvancements().getAllAdvancements();
+			return SharedSuggestionProvider.suggestResource(collection.stream().map(AdvancementHolder::id), builder);
+		} else {
+			return (CompletableFuture<Suggestions>)this.registryAccess().lookup(resourceKey).map(registry -> {
+				this.suggestRegistryElements(registry, registryKey, builder);
+				return builder.buildFuture();
+			}).orElseGet(Suggestions::empty);
+		}
 	}
 
 	@Override

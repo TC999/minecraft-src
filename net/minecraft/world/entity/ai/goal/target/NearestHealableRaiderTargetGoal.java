@@ -1,7 +1,7 @@
 package net.minecraft.world.entity.ai.goal.target;
 
-import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.raid.Raider;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,8 +9,8 @@ public class NearestHealableRaiderTargetGoal<T extends LivingEntity> extends Nea
 	private static final int DEFAULT_COOLDOWN = 200;
 	private int cooldown = 0;
 
-	public NearestHealableRaiderTargetGoal(Raider mob, Class<T> targetType, boolean mustSee, @Nullable Predicate<LivingEntity> targetPredicate) {
-		super(mob, targetType, 500, mustSee, false, targetPredicate);
+	public NearestHealableRaiderTargetGoal(Raider raider, Class<T> class_, boolean bl, @Nullable TargetingConditions.Selector selector) {
+		super(raider, class_, 500, bl, false, selector);
 	}
 
 	public int getCooldown() {

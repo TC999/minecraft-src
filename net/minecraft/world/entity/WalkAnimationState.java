@@ -6,15 +6,23 @@ public class WalkAnimationState {
 	private float speedOld;
 	private float speed;
 	private float position;
+	private float positionScale = 1.0F;
 
 	public void setSpeed(float speed) {
 		this.speed = speed;
 	}
 
-	public void update(float newSpeed, float partialTick) {
+	public void update(float f, float g, float h) {
 		this.speedOld = this.speed;
-		this.speed = this.speed + (newSpeed - this.speed) * partialTick;
+		this.speed = this.speed + (f - this.speed) * g;
 		this.position = this.position + this.speed;
+		this.positionScale = h;
+	}
+
+	public void stop() {
+		this.speedOld = 0.0F;
+		this.speed = 0.0F;
+		this.position = 0.0F;
 	}
 
 	public float speed() {
@@ -22,15 +30,15 @@ public class WalkAnimationState {
 	}
 
 	public float speed(float partialTick) {
-		return Mth.lerp(partialTick, this.speedOld, this.speed);
+		return Math.min(Mth.lerp(partialTick, this.speedOld, this.speed), 1.0F);
 	}
 
 	public float position() {
-		return this.position;
+		return this.position * this.positionScale;
 	}
 
 	public float position(float partialTick) {
-		return this.position - this.speed * (1.0F - partialTick);
+		return (this.position - this.speed * (1.0F - partialTick)) * this.positionScale;
 	}
 
 	public boolean isMoving() {

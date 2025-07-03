@@ -11,15 +11,13 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.monster.breeze.Breeze;
+import net.minecraft.client.renderer.entity.state.BreezeRenderState;
 
 @Environment(EnvType.CLIENT)
-public class BreezeModel<T extends Breeze> extends HierarchicalModel<T> {
+public class BreezeModel extends EntityModel<BreezeRenderState> {
 	private static final float WIND_TOP_SPEED = 0.6F;
 	private static final float WIND_MIDDLE_SPEED = 0.8F;
 	private static final float WIND_BOTTOM_SPEED = 1.0F;
-	private final ModelPart root;
 	private final ModelPart head;
 	private final ModelPart eyes;
 	private final ModelPart wind;
@@ -29,8 +27,7 @@ public class BreezeModel<T extends Breeze> extends HierarchicalModel<T> {
 	private final ModelPart rods;
 
 	public BreezeModel(ModelPart root) {
-		super(RenderType::entityTranslucent);
-		this.root = root;
+		super(root, RenderType::entityTranslucent);
 		this.wind = root.getChild("wind_body");
 		this.windBottom = this.wind.getChild("wind_bottom");
 		this.windMid = this.windBottom.getChild("wind_mid");
@@ -109,29 +106,14 @@ public class BreezeModel<T extends Breeze> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, width, height);
 	}
 
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.root().getAllParts().forEach(ModelPart::resetPose);
-		float f = ageInTicks * (float) Math.PI * -0.1F;
-		this.windTop.x = Mth.cos(f) * 1.0F * 0.6F;
-		this.windTop.z = Mth.sin(f) * 1.0F * 0.6F;
-		this.windMid.x = Mth.sin(f) * 0.5F * 0.8F;
-		this.windMid.z = Mth.cos(f) * 0.8F;
-		this.windBottom.x = Mth.cos(f) * -0.25F * 1.0F;
-		this.windBottom.z = Mth.sin(f) * -0.25F * 1.0F;
-		this.head.y = 4.0F + Mth.cos(f) / 4.0F;
-		this.rods.yRot = ageInTicks * (float) Math.PI * 0.1F;
-		this.animate(entity.shoot, BreezeAnimation.SHOOT, ageInTicks);
-		this.animate(entity.slide, BreezeAnimation.SLIDE, ageInTicks);
-		this.animate(entity.slideBack, BreezeAnimation.SLIDE_BACK, ageInTicks);
-		this.animate(entity.longJump, BreezeAnimation.JUMP, ageInTicks);
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
+	public void setupAnim(BreezeRenderState breezeRenderState) {
+		super.setupAnim(breezeRenderState);
+		this.animate(breezeRenderState.idle, BreezeAnimation.IDLE, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.shoot, BreezeAnimation.SHOOT, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.slide, BreezeAnimation.SLIDE, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.slideBack, BreezeAnimation.SLIDE_BACK, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.inhale, BreezeAnimation.INHALE, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.longJump, BreezeAnimation.JUMP, breezeRenderState.ageInTicks);
 	}
 
 	public ModelPart head() {

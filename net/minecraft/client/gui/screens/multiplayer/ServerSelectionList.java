@@ -3,7 +3,6 @@ package net.minecraft.client.gui.screens.multiplayer;
 import com.google.common.collect.Lists;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import java.net.UnknownHostException;
 import java.util.Arrays;
@@ -24,6 +23,7 @@ import net.minecraft.client.gui.screens.LoadingDotsText;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.server.LanServer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -309,7 +309,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 
 			int i = left + width - 10 - 5;
 			if (this.statusIcon != null) {
-				guiGraphics.blitSprite(this.statusIcon, i, top, 10, 8);
+				guiGraphics.blitSprite(RenderType::guiTextured, this.statusIcon, i, top, 10, 8);
 			}
 
 			byte[] bs = this.serverData.getIconBytes();
@@ -340,25 +340,25 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 				int m = mouseY - top;
 				if (this.canJoin()) {
 					if (l < 32 && l > 16) {
-						guiGraphics.blitSprite(ServerSelectionList.JOIN_HIGHLIGHTED_SPRITE, left, top, 32, 32);
+						guiGraphics.blitSprite(RenderType::guiTextured, ServerSelectionList.JOIN_HIGHLIGHTED_SPRITE, left, top, 32, 32);
 					} else {
-						guiGraphics.blitSprite(ServerSelectionList.JOIN_SPRITE, left, top, 32, 32);
+						guiGraphics.blitSprite(RenderType::guiTextured, ServerSelectionList.JOIN_SPRITE, left, top, 32, 32);
 					}
 				}
 
 				if (index > 0) {
 					if (l < 16 && m < 16) {
-						guiGraphics.blitSprite(ServerSelectionList.MOVE_UP_HIGHLIGHTED_SPRITE, left, top, 32, 32);
+						guiGraphics.blitSprite(RenderType::guiTextured, ServerSelectionList.MOVE_UP_HIGHLIGHTED_SPRITE, left, top, 32, 32);
 					} else {
-						guiGraphics.blitSprite(ServerSelectionList.MOVE_UP_SPRITE, left, top, 32, 32);
+						guiGraphics.blitSprite(RenderType::guiTextured, ServerSelectionList.MOVE_UP_SPRITE, left, top, 32, 32);
 					}
 				}
 
 				if (index < this.screen.getServers().size() - 1) {
 					if (l < 16 && m > 16) {
-						guiGraphics.blitSprite(ServerSelectionList.MOVE_DOWN_HIGHLIGHTED_SPRITE, left, top, 32, 32);
+						guiGraphics.blitSprite(RenderType::guiTextured, ServerSelectionList.MOVE_DOWN_HIGHLIGHTED_SPRITE, left, top, 32, 32);
 					} else {
-						guiGraphics.blitSprite(ServerSelectionList.MOVE_DOWN_SPRITE, left, top, 32, 32);
+						guiGraphics.blitSprite(RenderType::guiTextured, ServerSelectionList.MOVE_DOWN_SPRITE, left, top, 32, 32);
 					}
 				}
 			}
@@ -404,9 +404,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 		}
 
 		protected void drawIcon(GuiGraphics guiGraphics, int x, int y, ResourceLocation icon) {
-			RenderSystem.enableBlend();
-			guiGraphics.blit(icon, x, y, 0.0F, 0.0F, 32, 32, 32, 32);
-			RenderSystem.disableBlend();
+			guiGraphics.blit(RenderType::guiTextured, icon, x, y, 0.0F, 0.0F, 32, 32, 32, 32);
 		}
 
 		private boolean canJoin() {

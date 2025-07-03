@@ -9,16 +9,17 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.SquidRenderState;
 
 @Environment(EnvType.CLIENT)
-public class SquidModel<T extends Entity> extends HierarchicalModel<T> {
+public class SquidModel extends EntityModel<SquidRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
 	private final ModelPart[] tentacles = new ModelPart[8];
-	private final ModelPart root;
 
 	public SquidModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		Arrays.setAll(this.tentacles, i -> root.getChild(createTentacleName(i)));
 	}
 
@@ -50,15 +51,11 @@ public class SquidModel<T extends Entity> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		for (ModelPart modelPart : this.tentacles) {
-			modelPart.xRot = ageInTicks;
-		}
-	}
+	public void setupAnim(SquidRenderState squidRenderState) {
+		super.setupAnim(squidRenderState);
 
-	@Override
-	public ModelPart root() {
-		return this.root;
+		for (ModelPart modelPart : this.tentacles) {
+			modelPart.xRot = squidRenderState.tentacleAngle;
+		}
 	}
 }

@@ -5,6 +5,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
@@ -16,12 +17,12 @@ public class ThrownExperienceBottle extends ThrowableItemProjectile {
 		super(entityType, level);
 	}
 
-	public ThrownExperienceBottle(Level level, LivingEntity shooter) {
-		super(EntityType.EXPERIENCE_BOTTLE, shooter, level);
+	public ThrownExperienceBottle(Level level, LivingEntity livingEntity, ItemStack itemStack) {
+		super(EntityType.EXPERIENCE_BOTTLE, livingEntity, level, itemStack);
 	}
 
-	public ThrownExperienceBottle(Level level, double x, double y, double z) {
-		super(EntityType.EXPERIENCE_BOTTLE, x, y, z, level);
+	public ThrownExperienceBottle(Level level, double d, double e, double f, ItemStack itemStack) {
+		super(EntityType.EXPERIENCE_BOTTLE, d, e, f, level, itemStack);
 	}
 
 	@Override

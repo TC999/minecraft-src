@@ -16,17 +16,18 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.ConversionParams;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ItemBasedSteering;
 import net.minecraft.world.entity.ItemSteerable;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Saddleable;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -68,8 +69,8 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.25);
+	public static Builder createAttributes() {
+		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.25);
 	}
 
 	@Nullable
@@ -90,7 +91,7 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_SADDLE_ID, false);
 		builder.define(DATA_BOOST_TIME, 0);
@@ -136,12 +137,12 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 				player.startRiding(this);
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			InteractionResult interactionResult = super.mobInteract(player, hand);
 			if (!interactionResult.consumesAction()) {
 				ItemStack itemStack = player.getItemInHand(hand);
-				return itemStack.is(Items.SADDLE) ? itemStack.interactLivingEntity(player, this, hand) : InteractionResult.PASS;
+				return (InteractionResult)(itemStack.is(Items.SADDLE) ? itemStack.interactLivingEntity(player, this, hand) : InteractionResult.PASS);
 			} else {
 				return interactionResult;
 			}
@@ -154,10 +155,10 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	protected void dropEquipment() {
-		super.dropEquipment();
+	protected void dropEquipment(ServerLevel serverLevel) {
+		super.dropEquipment(serverLevel);
 		if (this.isSaddled()) {
-			this.spawnAtLocation(Items.SADDLE);
+			this.spawnAtLocation(serverLevel, Items.SADDLE);
 		}
 	}
 
@@ -207,21 +208,14 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	@Override
 	public void thunderHit(ServerLevel level, LightningBolt lightning) {
 		if (level.getDifficulty() != Difficulty.PEACEFUL) {
-			ZombifiedPiglin zombifiedPiglin = EntityType.ZOMBIFIED_PIGLIN.create(level);
-			if (zombifiedPiglin != null) {
-				zombifiedPiglin.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
-				zombifiedPiglin.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-				zombifiedPiglin.setNoAi(this.isNoAi());
-				zombifiedPiglin.setBaby(this.isBaby());
-				if (this.hasCustomName()) {
-					zombifiedPiglin.setCustomName(this.getCustomName());
-					zombifiedPiglin.setCustomNameVisible(this.isCustomNameVisible());
+			ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zombifiedPiglinx -> {
+				if (this.getMainHandItem().isEmpty()) {
+					zombifiedPiglinx.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
 				}
 
-				zombifiedPiglin.setPersistenceRequired();
-				level.addFreshEntity(zombifiedPiglin);
-				this.discard();
-			} else {
+				zombifiedPiglinx.setPersistenceRequired();
+			});
+			if (zombifiedPiglin == null) {
 				super.thunderHit(level, lightning);
 			}
 		} else {
@@ -254,7 +248,7 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 
 	@Nullable
 	public Pig getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.PIG.create(level);
+		return EntityType.PIG.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override

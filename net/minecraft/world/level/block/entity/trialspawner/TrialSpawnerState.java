@@ -24,6 +24,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -67,7 +69,7 @@ public enum TrialSpawnerState implements StringRepresentable {
 			case INACTIVE -> trialSpawnerData.getOrCreateDisplayEntity(spawner, level, WAITING_FOR_PLAYERS) == null ? this : WAITING_FOR_PLAYERS;
 			case WAITING_FOR_PLAYERS -> {
 				if (!spawner.canSpawnInLevel(level)) {
-					trialSpawnerData.reset();
+					trialSpawnerData.resetStatistics();
 					yield this;
 				} else if (!trialSpawnerData.hasMobToSpawn(spawner, level.random)) {
 					yield INACTIVE;
@@ -78,7 +80,7 @@ public enum TrialSpawnerState implements StringRepresentable {
 			}
 			case ACTIVE -> {
 				if (!spawner.canSpawnInLevel(level)) {
-					trialSpawnerData.reset();
+					trialSpawnerData.resetStatistics();
 					yield WAITING_FOR_PLAYERS;
 				} else if (!trialSpawnerData.hasMobToSpawn(spawner, level.random)) {
 					yield INACTIVE;
@@ -194,7 +196,7 @@ public enum TrialSpawnerState implements StringRepresentable {
 	private static Optional<Vec3> calculatePositionAbove(Entity entity, ServerLevel level) {
 		Vec3 vec3 = entity.position();
 		Vec3 vec32 = vec3.relative(Direction.UP, entity.getBbHeight() + 2.0F + level.random.nextInt(4));
-		BlockHitResult blockHitResult = level.clip(new ClipContext(vec3, vec32, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+		BlockHitResult blockHitResult = level.clip(new ClipContext(vec3, vec32, Block.VISUAL, Fluid.NONE, CollisionContext.empty()));
 		Vec3 vec33 = blockHitResult.getBlockPos().getCenter().relative(Direction.DOWN, 1.0);
 		BlockPos blockPos = BlockPos.containing(vec33);
 		return !level.getBlockState(blockPos).getCollisionShape(level, blockPos).isEmpty() ? Optional.empty() : Optional.of(vec33);

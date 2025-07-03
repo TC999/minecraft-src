@@ -40,6 +40,7 @@ import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.NoticeWithLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.packs.PackSelectionModel.Entry;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.network.chat.CommonComponents;
@@ -153,7 +154,7 @@ public class PackSelectionScreen extends Screen {
 		this.doneButton.active = !this.selectedPackList.children().isEmpty();
 	}
 
-	private void updateList(TransferableSelectionList selection, Stream<PackSelectionModel.Entry> models) {
+	private void updateList(TransferableSelectionList selection, Stream<Entry> models) {
 		selection.children().clear();
 		TransferableSelectionList.PackEntry packEntry = selection.getSelected();
 		String string = packEntry == null ? "" : packEntry.getPackId();

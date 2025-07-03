@@ -20,7 +20,7 @@ public abstract class AbstractHugeMushroomFeature extends Feature<HugeMushroomFe
 	) {
 		for (int i = 0; i < maxHeight; i++) {
 			mutablePos.set(pos).move(Direction.UP, i);
-			if (!level.getBlockState(mutablePos).isSolidRender(level, mutablePos)) {
+			if (!level.getBlockState(mutablePos).isSolidRender()) {
 				this.setBlock(level, mutablePos, config.stemProvider.getState(random, pos));
 			}
 		}
@@ -39,7 +39,7 @@ public abstract class AbstractHugeMushroomFeature extends Feature<HugeMushroomFe
 		LevelAccessor level, BlockPos pos, int maxHeight, BlockPos.MutableBlockPos mutablePos, HugeMushroomFeatureConfiguration config
 	) {
 		int i = pos.getY();
-		if (i >= level.getMinBuildHeight() + 1 && i + maxHeight + 1 < level.getMaxBuildHeight()) {
+		if (i >= level.getMinY() + 1 && i + maxHeight + 1 <= level.getMaxY()) {
 			BlockState blockState = level.getBlockState(pos.below());
 			if (!isDirt(blockState) && !blockState.is(BlockTags.MUSHROOM_GROW_BLOCK)) {
 				return false;

@@ -7,17 +7,20 @@ import java.util.List;
 import java.util.function.IntFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ChatTypeDecoration.Parameter.Selector;
+import net.minecraft.network.chat.Style.Serializer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.Parameter> parameters, Style style) {
 	public static final Codec<ChatTypeDecoration> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				Codec.STRING.fieldOf("translation_key").forGetter(ChatTypeDecoration::translationKey),
 				ChatTypeDecoration.Parameter.CODEC.listOf().fieldOf("parameters").forGetter(ChatTypeDecoration::parameters),
-				Style.Serializer.CODEC.optionalFieldOf("style", Style.EMPTY).forGetter(ChatTypeDecoration::style)
+				Serializer.CODEC.optionalFieldOf("style", Style.EMPTY).forGetter(ChatTypeDecoration::style)
 			)
 			.apply(instance, ChatTypeDecoration::new)
 	);
@@ -26,7 +29,7 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 		ChatTypeDecoration::translationKey,
 		ChatTypeDecoration.Parameter.STREAM_CODEC.apply(ByteBufCodecs.list()),
 		ChatTypeDecoration::parameters,
-		Style.Serializer.TRUSTED_STREAM_CODEC,
+		Serializer.TRUSTED_STREAM_CODEC,
 		ChatTypeDecoration::style,
 		ChatTypeDecoration::new
 	);
@@ -72,16 +75,14 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 		TARGET(1, "target", (component, bound) -> (Component)bound.targetName().orElse(CommonComponents.EMPTY)),
 		CONTENT(2, "content", (component, bound) -> component);
 
-		private static final IntFunction<ChatTypeDecoration.Parameter> BY_ID = ByIdMap.continuous(
-			parameter -> parameter.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
-		);
+		private static final IntFunction<ChatTypeDecoration.Parameter> BY_ID = ByIdMap.continuous(parameter -> parameter.id, values(), OutOfBoundsStrategy.ZERO);
 		public static final Codec<ChatTypeDecoration.Parameter> CODEC = StringRepresentable.fromEnum(ChatTypeDecoration.Parameter::values);
 		public static final StreamCodec<ByteBuf, ChatTypeDecoration.Parameter> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, parameter -> parameter.id);
 		private final int id;
 		private final String name;
-		private final ChatTypeDecoration.Parameter.Selector selector;
+		private final Selector selector;
 
-		private Parameter(final int id, final String name, final ChatTypeDecoration.Parameter.Selector selector) {
+		private Parameter(final int id, final String name, final Selector selector) {
 			this.id = id;
 			this.name = name;
 			this.selector = selector;
@@ -94,10 +95,6 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 		@Override
 		public String getSerializedName() {
 			return this.name;
-		}
-
-		public interface Selector {
-			Component select(Component component, ChatType.Bound bound);
 		}
 	}
 }

@@ -9,8 +9,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -73,15 +73,24 @@ public class SeaPickleBlock extends BushBlock implements BonemealableBlock, Simp
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if (!state.canSurvive(level, pos)) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if (!blockState.canSurvive(levelReader, blockPos)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			if ((Boolean)state.getValue(WATERLOGGED)) {
-				level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+			if ((Boolean)blockState.getValue(WATERLOGGED)) {
+				scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 			}
 
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 		}
 	}
 
@@ -119,7 +128,7 @@ public class SeaPickleBlock extends BushBlock implements BonemealableBlock, Simp
 
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-		return true;
+		return !isDead(state) && level.getBlockState(pos.below()).is(BlockTags.CORAL_BLOCKS);
 	}
 
 	@Override
@@ -129,42 +138,40 @@ public class SeaPickleBlock extends BushBlock implements BonemealableBlock, Simp
 
 	@Override
 	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-		if (!isDead(state) && level.getBlockState(pos.below()).is(BlockTags.CORAL_BLOCKS)) {
-			int i = 5;
-			int j = 1;
-			int k = 2;
-			int l = 0;
-			int m = pos.getX() - 2;
-			int n = 0;
+		int i = 5;
+		int j = 1;
+		int k = 2;
+		int l = 0;
+		int m = pos.getX() - 2;
+		int n = 0;
 
-			for (int o = 0; o < 5; o++) {
-				for (int p = 0; p < j; p++) {
-					int q = 2 + pos.getY() - 1;
+		for (int o = 0; o < 5; o++) {
+			for (int p = 0; p < j; p++) {
+				int q = 2 + pos.getY() - 1;
 
-					for (int r = q - 2; r < q; r++) {
-						BlockPos blockPos = new BlockPos(m + o, r, pos.getZ() - n + p);
-						if (blockPos != pos && random.nextInt(6) == 0 && level.getBlockState(blockPos).is(Blocks.WATER)) {
-							BlockState blockState = level.getBlockState(blockPos.below());
-							if (blockState.is(BlockTags.CORAL_BLOCKS)) {
-								level.setBlock(blockPos, Blocks.SEA_PICKLE.defaultBlockState().setValue(PICKLES, random.nextInt(4) + 1), 3);
-							}
+				for (int r = q - 2; r < q; r++) {
+					BlockPos blockPos = new BlockPos(m + o, r, pos.getZ() - n + p);
+					if (blockPos != pos && random.nextInt(6) == 0 && level.getBlockState(blockPos).is(Blocks.WATER)) {
+						BlockState blockState = level.getBlockState(blockPos.below());
+						if (blockState.is(BlockTags.CORAL_BLOCKS)) {
+							level.setBlock(blockPos, Blocks.SEA_PICKLE.defaultBlockState().setValue(PICKLES, random.nextInt(4) + 1), 3);
 						}
 					}
 				}
-
-				if (l < 2) {
-					j += 2;
-					n++;
-				} else {
-					j -= 2;
-					n--;
-				}
-
-				l++;
 			}
 
-			level.setBlock(pos, state.setValue(PICKLES, 4), 2);
+			if (l < 2) {
+				j += 2;
+				n++;
+			} else {
+				j -= 2;
+				n--;
+			}
+
+			l++;
 		}
+
+		level.setBlock(pos, state.setValue(PICKLES, 4), 2);
 	}
 
 	@Override

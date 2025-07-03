@@ -6,22 +6,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.Advancement.Builder;
+import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
 public class ShapedRecipeBuilder implements RecipeBuilder {
+	private final HolderGetter<Item> items;
 	private final RecipeCategory category;
 	private final Item result;
 	private final int count;
@@ -32,31 +35,26 @@ public class ShapedRecipeBuilder implements RecipeBuilder {
 	private String group;
 	private boolean showNotification = true;
 
-	public ShapedRecipeBuilder(RecipeCategory category, ItemLike result, int count) {
-		this.category = category;
-		this.result = result.asItem();
-		this.count = count;
+	private ShapedRecipeBuilder(HolderGetter<Item> holderGetter, RecipeCategory recipeCategory, ItemLike itemLike, int i) {
+		this.items = holderGetter;
+		this.category = recipeCategory;
+		this.result = itemLike.asItem();
+		this.count = i;
 	}
 
-	/**
-	 * Creates a new builder for a shaped recipe.
-	 */
-	public static ShapedRecipeBuilder shaped(RecipeCategory category, ItemLike result) {
-		return shaped(category, result, 1);
+	public static ShapedRecipeBuilder shaped(HolderGetter<Item> holderGetter, RecipeCategory recipeCategory, ItemLike itemLike) {
+		return shaped(holderGetter, recipeCategory, itemLike, 1);
 	}
 
-	/**
-	 * Creates a new builder for a shaped recipe.
-	 */
-	public static ShapedRecipeBuilder shaped(RecipeCategory category, ItemLike result, int count) {
-		return new ShapedRecipeBuilder(category, result, count);
+	public static ShapedRecipeBuilder shaped(HolderGetter<Item> holderGetter, RecipeCategory recipeCategory, ItemLike itemLike, int i) {
+		return new ShapedRecipeBuilder(holderGetter, recipeCategory, itemLike, i);
 	}
 
 	/**
 	 * Adds a key to the recipe pattern.
 	 */
 	public ShapedRecipeBuilder define(Character symbol, TagKey<Item> tag) {
-		return this.define(symbol, Ingredient.of(tag));
+		return this.define(symbol, Ingredient.of(this.items.getOrThrow(tag)));
 	}
 
 	/**
@@ -113,12 +111,12 @@ public class ShapedRecipeBuilder implements RecipeBuilder {
 	}
 
 	@Override
-	public void save(RecipeOutput recipeOutput, ResourceLocation id) {
-		ShapedRecipePattern shapedRecipePattern = this.ensureValid(id);
-		Advancement.Builder builder = recipeOutput.advancement()
-			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
-			.rewards(AdvancementRewards.Builder.recipe(id))
-			.requirements(AdvancementRequirements.Strategy.OR);
+	public void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey) {
+		ShapedRecipePattern shapedRecipePattern = this.ensureValid(resourceKey);
+		Builder builder = recipeOutput.advancement()
+			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
+			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
+			.requirements(Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		ShapedRecipe shapedRecipe = new ShapedRecipe(
 			(String)Objects.requireNonNullElse(this.group, ""),
@@ -127,12 +125,12 @@ public class ShapedRecipeBuilder implements RecipeBuilder {
 			new ItemStack(this.result, this.count),
 			this.showNotification
 		);
-		recipeOutput.accept(id, shapedRecipe, builder.build(id.withPrefix("recipes/" + this.category.getFolderName() + "/")));
+		recipeOutput.accept(resourceKey, shapedRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}
 
-	private ShapedRecipePattern ensureValid(ResourceLocation loaction) {
+	private ShapedRecipePattern ensureValid(ResourceKey<Recipe<?>> resourceKey) {
 		if (this.criteria.isEmpty()) {
-			throw new IllegalStateException("No way of obtaining recipe " + loaction);
+			throw new IllegalStateException("No way of obtaining recipe " + resourceKey.location());
 		} else {
 			return ShapedRecipePattern.of(this.key, this.rows);
 		}

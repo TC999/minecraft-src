@@ -16,7 +16,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.SystemReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.Services;
 import net.minecraft.server.WorldStem;
@@ -26,6 +25,7 @@ import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.ModCheck;
 import net.minecraft.util.debugchart.LocalSampleLogger;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -88,7 +88,7 @@ public class IntegratedServer extends MinecraftServer {
 	public void tickServer(BooleanSupplier hasTimeLeft) {
 		boolean bl = this.paused;
 		this.paused = Minecraft.getInstance().isPaused();
-		ProfilerFiller profilerFiller = this.getProfiler();
+		ProfilerFiller profilerFiller = Profiler.get();
 		if (!bl && this.paused) {
 			profilerFiller.push("autoSave");
 			LOGGER.info("Saving and pausing game...");
@@ -187,12 +187,7 @@ public class IntegratedServer extends MinecraftServer {
 	public boolean publishServer(@Nullable GameType gameMode, boolean commands, int port) {
 		try {
 			this.minecraft.prepareForMultiplayer();
-			this.minecraft.getProfileKeyPairManager().prepareKeyPair().thenAcceptAsync(optional -> optional.ifPresent(profileKeyPair -> {
-				ClientPacketListener clientPacketListener = this.minecraft.getConnection();
-				if (clientPacketListener != null) {
-					clientPacketListener.setKeyPair(profileKeyPair);
-				}
-			}), this.minecraft);
+			this.minecraft.getConnection().prepareKeyPair();
 			this.getConnection().startTcpServerListener(null, port);
 			LOGGER.info("Started serving on {}", port);
 			this.publishedPort = port;
@@ -291,7 +286,7 @@ public class IntegratedServer extends MinecraftServer {
 	@Nullable
 	@Override
 	public GameType getForcedGameType() {
-		return this.isPublished() ? MoreObjects.firstNonNull(this.publishedGameType, this.worldData.getGameType()) : null;
+		return this.isPublished() && !this.isHardcore() ? MoreObjects.firstNonNull(this.publishedGameType, this.worldData.getGameType()) : null;
 	}
 
 	@Override

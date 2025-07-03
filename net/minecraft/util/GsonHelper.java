@@ -133,7 +133,7 @@ public class GsonHelper {
 		if (json.isJsonPrimitive()) {
 			String string = json.getAsString();
 			return (Holder<Item>)BuiltInRegistries.ITEM
-				.getHolder(ResourceLocation.parse(string))
+				.get(ResourceLocation.parse(string))
 				.orElseThrow(() -> new JsonSyntaxException("Expected " + memberName + " to be an item, was unknown string '" + string + "'"));
 		} else {
 			throw new JsonSyntaxException("Expected " + memberName + " to be an item, was " + getType(json));

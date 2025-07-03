@@ -15,6 +15,8 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.block.ModelBlockRenderer.Cache.1;
+import net.minecraft.client.renderer.block.ModelBlockRenderer.Cache.2;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -24,7 +26,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -56,8 +57,7 @@ public class ModelBlockRenderer {
 		int packedOverlay
 	) {
 		boolean bl = Minecraft.useAmbientOcclusion() && state.getLightEmission() == 0 && model.useAmbientOcclusion();
-		Vec3 vec3 = state.getOffset(level, pos);
-		poseStack.translate(vec3.x, vec3.y, vec3.z);
+		poseStack.translate(state.getOffset(pos));
 
 		try {
 			if (bl) {
@@ -65,8 +65,8 @@ public class ModelBlockRenderer {
 			} else {
 				this.tesselateWithoutAO(level, model, state, pos, poseStack, consumer, checkSides, random, seed, packedOverlay);
 			}
-		} catch (Throwable var17) {
-			CrashReport crashReport = CrashReport.forThrowable(var17, "Tesselating block model");
+		} catch (Throwable var16) {
+			CrashReport crashReport = CrashReport.forThrowable(var16, "Tesselating block model");
 			CrashReportCategory crashReportCategory = crashReport.addCategory("Block model being tesselated");
 			CrashReportCategory.populateBlockDetails(crashReportCategory, level, pos, state);
 			crashReportCategory.setDetail("Using AO", bl);
@@ -99,7 +99,7 @@ public class ModelBlockRenderer {
 			List<BakedQuad> list = model.getQuads(state, direction, random);
 			if (!list.isEmpty()) {
 				mutableBlockPos.setWithOffset(pos, direction);
-				if (!checkSides || Block.shouldRenderFace(state, level, pos, direction, mutableBlockPos)) {
+				if (!checkSides || Block.shouldRenderFace(state, level.getBlockState(mutableBlockPos), direction)) {
 					this.renderModelFaceAO(level, state, pos, poseStack, consumer, list, fs, bitSet, ambientOcclusionFace, packedOverlay);
 				}
 			}
@@ -135,7 +135,7 @@ public class ModelBlockRenderer {
 			List<BakedQuad> list = model.getQuads(state, direction, random);
 			if (!list.isEmpty()) {
 				mutableBlockPos.setWithOffset(pos, direction);
-				if (!checkSides || Block.shouldRenderFace(state, level, pos, direction, mutableBlockPos)) {
+				if (!checkSides || Block.shouldRenderFace(state, level.getBlockState(mutableBlockPos), direction)) {
 					int i = LevelRenderer.getLightColor(level, state, mutableBlockPos);
 					this.renderModelFaceFlat(level, state, pos, i, packedOverlay, false, poseStack, consumer, list, bitSet);
 				}
@@ -733,13 +733,13 @@ public class ModelBlockRenderer {
 			int l = cache.getLightColor(blockState4, level, mutableBlockPos);
 			float m = cache.getShadeBrightness(blockState4, level, mutableBlockPos);
 			BlockState blockState5 = level.getBlockState(mutableBlockPos.setWithOffset(blockPos, adjacencyInfo.corners[0]).move(direction));
-			boolean bl = !blockState5.isViewBlocking(level, mutableBlockPos) || blockState5.getLightBlock(level, mutableBlockPos) == 0;
+			boolean bl = !blockState5.isViewBlocking(level, mutableBlockPos) || blockState5.getLightBlock() == 0;
 			BlockState blockState6 = level.getBlockState(mutableBlockPos.setWithOffset(blockPos, adjacencyInfo.corners[1]).move(direction));
-			boolean bl2 = !blockState6.isViewBlocking(level, mutableBlockPos) || blockState6.getLightBlock(level, mutableBlockPos) == 0;
+			boolean bl2 = !blockState6.isViewBlocking(level, mutableBlockPos) || blockState6.getLightBlock() == 0;
 			BlockState blockState7 = level.getBlockState(mutableBlockPos.setWithOffset(blockPos, adjacencyInfo.corners[2]).move(direction));
-			boolean bl3 = !blockState7.isViewBlocking(level, mutableBlockPos) || blockState7.getLightBlock(level, mutableBlockPos) == 0;
+			boolean bl3 = !blockState7.isViewBlocking(level, mutableBlockPos) || blockState7.getLightBlock() == 0;
 			BlockState blockState8 = level.getBlockState(mutableBlockPos.setWithOffset(blockPos, adjacencyInfo.corners[3]).move(direction));
-			boolean bl4 = !blockState8.isViewBlocking(level, mutableBlockPos) || blockState8.getLightBlock(level, mutableBlockPos) == 0;
+			boolean bl4 = !blockState8.isViewBlocking(level, mutableBlockPos) || blockState8.getLightBlock() == 0;
 			float n;
 			int o;
 			if (!bl3 && !bl) {
@@ -791,7 +791,7 @@ public class ModelBlockRenderer {
 			int v = cache.getLightColor(state, level, pos);
 			mutableBlockPos.setWithOffset(pos, direction);
 			BlockState blockState10 = level.getBlockState(mutableBlockPos);
-			if (shapeFlags.get(0) || !blockState10.isSolidRender(level, mutableBlockPos)) {
+			if (shapeFlags.get(0) || !blockState10.isSolidRender()) {
 				v = cache.getLightColor(blockState10, level, mutableBlockPos);
 			}
 
@@ -820,10 +820,10 @@ public class ModelBlockRenderer {
 				float ao = shape[adjacencyInfo.vert3Weights[2].shape] * shape[adjacencyInfo.vert3Weights[3].shape];
 				float ap = shape[adjacencyInfo.vert3Weights[4].shape] * shape[adjacencyInfo.vert3Weights[5].shape];
 				float aq = shape[adjacencyInfo.vert3Weights[6].shape] * shape[adjacencyInfo.vert3Weights[7].shape];
-				this.brightness[ambientVertexRemap.vert0] = x * ab + y * ac + z * ad + aa * ae;
-				this.brightness[ambientVertexRemap.vert1] = x * af + y * ag + z * ah + aa * ai;
-				this.brightness[ambientVertexRemap.vert2] = x * aj + y * ak + z * al + aa * am;
-				this.brightness[ambientVertexRemap.vert3] = x * an + y * ao + z * ap + aa * aq;
+				this.brightness[ambientVertexRemap.vert0] = Math.clamp(x * ab + y * ac + z * ad + aa * ae, 0.0F, 1.0F);
+				this.brightness[ambientVertexRemap.vert1] = Math.clamp(x * af + y * ag + z * ah + aa * ai, 0.0F, 1.0F);
+				this.brightness[ambientVertexRemap.vert2] = Math.clamp(x * aj + y * ak + z * al + aa * am, 0.0F, 1.0F);
+				this.brightness[ambientVertexRemap.vert3] = Math.clamp(x * an + y * ao + z * ap + aa * aq, 0.0F, 1.0F);
 				int ar = this.blend(l, i, q, v);
 				int as = this.blend(k, i, o, v);
 				int at = this.blend(k, j, s, v);
@@ -921,20 +921,12 @@ public class ModelBlockRenderer {
 	static class Cache {
 		private boolean enabled;
 		private final Long2IntLinkedOpenHashMap colorCache = Util.make(() -> {
-			Long2IntLinkedOpenHashMap long2IntLinkedOpenHashMap = new Long2IntLinkedOpenHashMap(100, 0.25F) {
-				@Override
-				protected void rehash(int i) {
-				}
-			};
+			Long2IntLinkedOpenHashMap long2IntLinkedOpenHashMap = new 1(this, 100, 0.25F);
 			long2IntLinkedOpenHashMap.defaultReturnValue(Integer.MAX_VALUE);
 			return long2IntLinkedOpenHashMap;
 		});
 		private final Long2FloatLinkedOpenHashMap brightnessCache = Util.make(() -> {
-			Long2FloatLinkedOpenHashMap long2FloatLinkedOpenHashMap = new Long2FloatLinkedOpenHashMap(100, 0.25F) {
-				@Override
-				protected void rehash(int i) {
-				}
-			};
+			Long2FloatLinkedOpenHashMap long2FloatLinkedOpenHashMap = new 2(this, 100, 0.25F);
 			long2FloatLinkedOpenHashMap.defaultReturnValue(Float.NaN);
 			return long2FloatLinkedOpenHashMap;
 		});

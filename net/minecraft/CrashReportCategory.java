@@ -45,10 +45,10 @@ public class CrashReportCategory {
 			int m = y & 15;
 			int n = z & 15;
 			int o = SectionPos.sectionToBlockCoord(i);
-			int p = levelHeightAccess.getMinBuildHeight();
+			int p = levelHeightAccess.getMinY();
 			int q = SectionPos.sectionToBlockCoord(k);
 			int r = SectionPos.sectionToBlockCoord(i + 1) - 1;
-			int s = levelHeightAccess.getMaxBuildHeight() - 1;
+			int s = levelHeightAccess.getMaxY();
 			int t = SectionPos.sectionToBlockCoord(k + 1) - 1;
 			stringBuilder.append(
 				String.format(Locale.ROOT, "Section: (at %d,%d,%d in %d,%d,%d; chunk contains blocks %d,%d,%d to %d,%d,%d)", l, m, n, i, j, k, o, p, q, r, s, t)
@@ -67,10 +67,10 @@ public class CrashReportCategory {
 			int m = (i + 1 << 5) - 1;
 			int n = (j + 1 << 5) - 1;
 			int o = i << 9;
-			int p = levelHeightAccess.getMinBuildHeight();
+			int p = levelHeightAccess.getMinY();
 			int q = j << 9;
 			int r = (i + 1 << 9) - 1;
-			int s = levelHeightAccess.getMaxBuildHeight() - 1;
+			int s = levelHeightAccess.getMaxY();
 			int t = (j + 1 << 9) - 1;
 			stringBuilder.append(
 				String.format(Locale.ROOT, "Region: (%d,%d; contains chunks %d,%d to %d,%d, blocks %d,%d,%d to %d,%d,%d)", i, j, k, l, m, n, o, p, q, r, s, t)

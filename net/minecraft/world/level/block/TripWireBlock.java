@@ -15,7 +15,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -82,10 +83,19 @@ public class TripWireBlock extends Block {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
 		return direction.getAxis().isHorizontal()
-			? state.setValue((Property)PROPERTY_BY_DIRECTION.get(direction), this.shouldConnectTo(neighborState, direction))
-			: super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			? blockState.setValue((Property)PROPERTY_BY_DIRECTION.get(direction), this.shouldConnectTo(blockState2, direction))
+			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Override
@@ -132,10 +142,15 @@ public class TripWireBlock extends Block {
 	}
 
 	@Override
+	protected VoxelShape getEntityInsideCollisionShape(BlockState blockState, Level level, BlockPos blockPos) {
+		return blockState.getShape(level, blockPos);
+	}
+
+	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
 		if (!level.isClientSide) {
 			if (!(Boolean)state.getValue(POWERED)) {
-				this.checkPressed(level, pos);
+				this.checkPressed(level, pos, List.of(entity));
 			}
 		}
 	}
@@ -149,9 +164,14 @@ public class TripWireBlock extends Block {
 
 	private void checkPressed(Level level, BlockPos pos) {
 		BlockState blockState = level.getBlockState(pos);
+		List<? extends Entity> list = level.getEntities(null, blockState.getShape(level, pos).bounds().move(pos));
+		this.checkPressed(level, pos, list);
+	}
+
+	private void checkPressed(Level level, BlockPos blockPos, List<? extends Entity> list) {
+		BlockState blockState = level.getBlockState(blockPos);
 		boolean bl = (Boolean)blockState.getValue(POWERED);
 		boolean bl2 = false;
-		List<? extends Entity> list = level.getEntities(null, blockState.getShape(level, pos).bounds().move(pos));
 		if (!list.isEmpty()) {
 			for (Entity entity : list) {
 				if (!entity.isIgnoringBlockTriggers()) {
@@ -163,12 +183,12 @@ public class TripWireBlock extends Block {
 
 		if (bl2 != bl) {
 			blockState = blockState.setValue(POWERED, bl2);
-			level.setBlock(pos, blockState, 3);
-			this.updateSource(level, pos, blockState);
+			level.setBlock(blockPos, blockState, 3);
+			this.updateSource(level, blockPos, blockState);
 		}
 
 		if (bl2) {
-			level.scheduleTick(new BlockPos(pos), this, 10);
+			level.scheduleTick(new BlockPos(blockPos), this, 10);
 		}
 	}
 

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.layouts.EqualSpacingLayout;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
+import net.minecraft.client.gui.layouts.EqualSpacingLayout.Orientation;
 import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -22,7 +23,8 @@ import net.minecraft.client.multiplayer.ServerStatusPinger;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.server.LanServer;
-import net.minecraft.client.server.LanServerDetection;
+import net.minecraft.client.server.LanServerDetection.LanServerDetector;
+import net.minecraft.client.server.LanServerDetection.LanServerList;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -43,9 +45,9 @@ public class JoinMultiplayerScreen extends Screen {
 	private Button selectButton;
 	private Button deleteButton;
 	private ServerData editingServer;
-	private LanServerDetection.LanServerList lanServerList;
+	private LanServerList lanServerList;
 	@Nullable
-	private LanServerDetection.LanServerDetector lanServerDetector;
+	private LanServerDetector lanServerDetector;
 	private boolean initedOnce;
 
 	public JoinMultiplayerScreen(Screen lastScreen) {
@@ -61,10 +63,10 @@ public class JoinMultiplayerScreen extends Screen {
 			this.initedOnce = true;
 			this.servers = new ServerList(this.minecraft);
 			this.servers.load();
-			this.lanServerList = new LanServerDetection.LanServerList();
+			this.lanServerList = new LanServerList();
 
 			try {
-				this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);
+				this.lanServerDetector = new LanServerDetector(this.lanServerList);
 				this.lanServerDetector.start();
 			} catch (Exception var8) {
 				LOGGER.warn("Unable to start LAN server detection: {}", var8.getMessage());
@@ -113,12 +115,12 @@ public class JoinMultiplayerScreen extends Screen {
 		);
 		Button button4 = this.addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, buttonx -> this.onClose()).width(74).build());
 		LinearLayout linearLayout = LinearLayout.vertical();
-		EqualSpacingLayout equalSpacingLayout = linearLayout.addChild(new EqualSpacingLayout(308, 20, EqualSpacingLayout.Orientation.HORIZONTAL));
+		EqualSpacingLayout equalSpacingLayout = linearLayout.addChild(new EqualSpacingLayout(308, 20, Orientation.HORIZONTAL));
 		equalSpacingLayout.addChild(this.selectButton);
 		equalSpacingLayout.addChild(button);
 		equalSpacingLayout.addChild(button2);
 		linearLayout.addChild(SpacerElement.height(4));
-		EqualSpacingLayout equalSpacingLayout2 = linearLayout.addChild(new EqualSpacingLayout(308, 20, EqualSpacingLayout.Orientation.HORIZONTAL));
+		EqualSpacingLayout equalSpacingLayout2 = linearLayout.addChild(new EqualSpacingLayout(308, 20, Orientation.HORIZONTAL));
 		equalSpacingLayout2.addChild(this.editButton);
 		equalSpacingLayout2.addChild(this.deleteButton);
 		equalSpacingLayout2.addChild(button3);

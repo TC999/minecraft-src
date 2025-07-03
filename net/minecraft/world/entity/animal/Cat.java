@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -29,15 +30,13 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.VariantHolder;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -65,10 +64,6 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,16 +84,13 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 	private float lieDownAmountO;
 	private float lieDownAmountTail;
 	private float lieDownAmountOTail;
+	private boolean isLyingOnTopOfSleepingPlayer;
 	private float relaxStateOneAmount;
 	private float relaxStateOneAmountO;
 
 	public Cat(EntityType<? extends Cat> entityType, Level level) {
 		super(entityType, level);
 		this.reassessTameGoals();
-	}
-
-	public ResourceLocation getTextureId() {
-		return this.getVariant().value().texture();
 	}
 
 	@Override
@@ -154,9 +146,9 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_VARIANT_ID, BuiltInRegistries.CAT_VARIANT.getHolderOrThrow(DEFAULT_VARIANT));
+		builder.define(DATA_VARIANT_ID, BuiltInRegistries.CAT_VARIANT.getOrThrow(DEFAULT_VARIANT));
 		builder.define(IS_LYING, false);
 		builder.define(RELAX_STATE_ONE, false);
 		builder.define(DATA_COLLAR_COLOR, DyeColor.RED.getId());
@@ -174,7 +166,7 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 		super.readAdditionalSaveData(compound);
 		Optional.ofNullable(ResourceLocation.tryParse(compound.getString("variant")))
 			.map(resourceLocation -> ResourceKey.create(Registries.CAT_VARIANT, resourceLocation))
-			.flatMap(BuiltInRegistries.CAT_VARIANT::getHolder)
+			.flatMap(BuiltInRegistries.CAT_VARIANT::get)
 			.ifPresent(this::setVariant);
 		if (compound.contains("CollarColor", 99)) {
 			this.setCollarColor(DyeColor.byId(compound.getInt("CollarColor")));
@@ -182,7 +174,7 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 	}
 
 	@Override
-	public void customServerAiStep() {
+	public void customServerAiStep(ServerLevel serverLevel) {
 		if (this.getMoveControl().hasWanted()) {
 			double d = this.getMoveControl().getSpeedModifier();
 			if (d == 0.6) {
@@ -234,17 +226,13 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 		return SoundEvents.CAT_DEATH;
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 3.0);
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 3.0);
 	}
 
 	@Override
-	protected void usePlayerItem(Player player, InteractionHand hand, ItemStack stack) {
-		if (this.isFood(stack)) {
-			this.playSound(SoundEvents.CAT_EAT, 1.0F, 1.0F);
-		}
-
-		super.usePlayerItem(player, hand, stack);
+	protected void playEatingSound() {
+		this.playSound(SoundEvents.CAT_EAT, 1.0F, 1.0F);
 	}
 
 	@Override
@@ -264,6 +252,21 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 
 		this.updateLieDownAmount();
 		this.updateRelaxStateOneAmount();
+		this.isLyingOnTopOfSleepingPlayer = false;
+		if (this.isLying()) {
+			BlockPos blockPos = this.blockPosition();
+
+			for (Player player : this.level().getEntitiesOfClass(Player.class, new AABB(blockPos).inflate(2.0, 2.0, 2.0))) {
+				if (player.isSleeping()) {
+					this.isLyingOnTopOfSleepingPlayer = true;
+					break;
+				}
+			}
+		}
+	}
+
+	public boolean isLyingOnTopOfSleepingPlayer() {
+		return this.isLyingOnTopOfSleepingPlayer;
 	}
 
 	private void updateLieDownAmount() {
@@ -301,7 +304,7 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 
 	@Nullable
 	public Cat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Cat cat = EntityType.CAT.create(level);
+		Cat cat = EntityType.CAT.create(level, EntitySpawnReason.BREEDING);
 		if (cat != null && otherParent instanceof Cat cat2) {
 			if (this.random.nextBoolean()) {
 				cat.setVariant(this.getVariant());
@@ -334,14 +337,16 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-		boolean bl = level.getMoonBrightness() > 0.9F;
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		spawnGroupData = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		boolean bl = serverLevelAccessor.getMoonBrightness() > 0.9F;
 		TagKey<CatVariant> tagKey = bl ? CatVariantTags.FULL_MOON_SPAWNS : CatVariantTags.DEFAULT_SPAWNS;
-		BuiltInRegistries.CAT_VARIANT.getRandomElementOf(tagKey, level.getRandom()).ifPresent(this::setVariant);
-		ServerLevel serverLevel = level.getLevel();
+		BuiltInRegistries.CAT_VARIANT.getRandomElementOf(tagKey, serverLevelAccessor.getRandom()).ifPresent(this::setVariant);
+		ServerLevel serverLevel = serverLevelAccessor.getLevel();
 		if (serverLevel.structureManager().getStructureWithPieceAt(this.blockPosition(), StructureTags.CATS_SPAWN_AS_BLACK).isValid()) {
-			this.setVariant(BuiltInRegistries.CAT_VARIANT.getHolderOrThrow(CatVariant.ALL_BLACK));
+			this.setVariant(BuiltInRegistries.CAT_VARIANT.getOrThrow(CatVariant.ALL_BLACK));
 			this.setPersistenceRequired();
 		}
 
@@ -363,22 +368,23 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 							this.setPersistenceRequired();
 						}
 
-						return InteractionResult.sidedSuccess(this.level().isClientSide());
+						return InteractionResult.SUCCESS;
 					}
 				} else if (this.isFood(itemStack) && this.getHealth() < this.getMaxHealth()) {
 					if (!this.level().isClientSide()) {
 						this.usePlayerItem(player, hand, itemStack);
 						FoodProperties foodProperties = itemStack.get(DataComponents.FOOD);
 						this.heal(foodProperties != null ? foodProperties.nutrition() : 1.0F);
+						this.playEatingSound();
 					}
 
-					return InteractionResult.sidedSuccess(this.level().isClientSide());
+					return InteractionResult.SUCCESS;
 				}
 
 				InteractionResult interactionResult = super.mobInteract(player, hand);
 				if (!interactionResult.consumesAction()) {
 					this.setOrderedToSit(!this.isOrderedToSit());
-					return InteractionResult.sidedSuccess(this.level().isClientSide());
+					return InteractionResult.SUCCESS;
 				}
 
 				return interactionResult;
@@ -388,9 +394,10 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 				this.usePlayerItem(player, hand, itemStack);
 				this.tryToTame(player);
 				this.setPersistenceRequired();
+				this.playEatingSound();
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide());
+			return InteractionResult.SUCCESS;
 		}
 
 		InteractionResult interactionResult = super.mobInteract(player, hand);
@@ -559,25 +566,20 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 					false
 				);
 			mutableBlockPos.set(this.cat.blockPosition());
-			LootTable lootTable = this.cat.level().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.CAT_MORNING_GIFT);
-			LootParams lootParams = new LootParams.Builder((ServerLevel)this.cat.level())
-				.withParameter(LootContextParams.ORIGIN, this.cat.position())
-				.withParameter(LootContextParams.THIS_ENTITY, this.cat)
-				.create(LootContextParamSets.GIFT);
-
-			for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
-				this.cat
-					.level()
-					.addFreshEntity(
+			this.cat
+				.dropFromGiftLootTable(
+					getServerLevel(this.cat),
+					BuiltInLootTables.CAT_MORNING_GIFT,
+					(serverLevel, itemStack) -> serverLevel.addFreshEntity(
 						new ItemEntity(
-							this.cat.level(),
+							serverLevel,
 							(double)mutableBlockPos.getX() - Mth.sin(this.cat.yBodyRot * (float) (Math.PI / 180.0)),
 							mutableBlockPos.getY(),
 							(double)mutableBlockPos.getZ() + Mth.cos(this.cat.yBodyRot * (float) (Math.PI / 180.0)),
 							itemStack
 						)
-					);
-			}
+					)
+				);
 		}
 
 		@Override

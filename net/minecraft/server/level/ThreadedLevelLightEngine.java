@@ -11,8 +11,7 @@ import java.util.function.IntSupplier;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.thread.ProcessorHandle;
-import net.minecraft.util.thread.ProcessorMailbox;
+import net.minecraft.util.thread.ConsecutiveExecutor;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -26,24 +25,20 @@ import org.slf4j.Logger;
 public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCloseable {
 	public static final int DEFAULT_BATCH_SIZE = 1000;
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final ProcessorMailbox<Runnable> taskMailbox;
+	private final ConsecutiveExecutor consecutiveExecutor;
 	private final ObjectList<Pair<ThreadedLevelLightEngine.TaskType, Runnable>> lightTasks = new ObjectArrayList<>();
 	private final ChunkMap chunkMap;
-	private final ProcessorHandle<ChunkTaskPriorityQueueSorter.Message<Runnable>> sorterMailbox;
+	private final ChunkTaskDispatcher taskDispatcher;
 	private final int taskPerBatch = 1000;
 	private final AtomicBoolean scheduled = new AtomicBoolean();
 
 	public ThreadedLevelLightEngine(
-		LightChunkGetter lightChunk,
-		ChunkMap chunkMap,
-		boolean skyLight,
-		ProcessorMailbox<Runnable> taskMailbox,
-		ProcessorHandle<ChunkTaskPriorityQueueSorter.Message<Runnable>> sorterMailbox
+		LightChunkGetter lightChunkGetter, ChunkMap chunkMap, boolean bl, ConsecutiveExecutor consecutiveExecutor, ChunkTaskDispatcher chunkTaskDispatcher
 	) {
-		super(lightChunk, true, skyLight);
+		super(lightChunkGetter, true, bl);
 		this.chunkMap = chunkMap;
-		this.sorterMailbox = sorterMailbox;
-		this.taskMailbox = taskMailbox;
+		this.taskDispatcher = chunkTaskDispatcher;
+		this.consecutiveExecutor = consecutiveExecutor;
 	}
 
 	public void close() {
@@ -75,7 +70,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
 				super.queueSectionData(LightLayer.SKY, SectionPos.of(chunkPos, i), null);
 			}
 
-			for (int i = this.levelHeightAccessor.getMinSection(); i < this.levelHeightAccessor.getMaxSection(); i++) {
+			for (int i = this.levelHeightAccessor.getMinSectionY(); i <= this.levelHeightAccessor.getMaxSectionY(); i++) {
 				super.updateSectionStatus(SectionPos.of(chunkPos, i), true);
 			}
 		}), () -> "updateChunkStatus " + chunkPos + " true"));
@@ -128,12 +123,12 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
 	}
 
 	private void addTask(int chunkX, int chunkZ, IntSupplier queueLevelSupplier, ThreadedLevelLightEngine.TaskType type, Runnable task) {
-		this.sorterMailbox.tell(ChunkTaskPriorityQueueSorter.message((Runnable)(() -> {
+		this.taskDispatcher.submit(() -> {
 			this.lightTasks.add(Pair.of(type, task));
 			if (this.lightTasks.size() >= 1000) {
 				this.runUpdate();
 			}
-		}), ChunkPos.asLong(chunkX, chunkZ), queueLevelSupplier));
+		}, ChunkPos.asLong(chunkX, chunkZ), queueLevelSupplier);
 	}
 
 	@Override
@@ -179,7 +174,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
 
 	public void tryScheduleUpdate() {
 		if ((!this.lightTasks.isEmpty() || super.hasLightWork()) && this.scheduled.compareAndSet(false, true)) {
-			this.taskMailbox.tell(() -> {
+			this.consecutiveExecutor.schedule(() -> {
 				this.runUpdate();
 				this.scheduled.set(false);
 			});

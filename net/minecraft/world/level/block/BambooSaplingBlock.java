@@ -12,8 +12,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BambooLeaves;
@@ -37,7 +37,7 @@ public class BambooSaplingBlock extends Block implements BonemealableBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Vec3 vec3 = state.getOffset(level, pos);
+		Vec3 vec3 = state.getOffset(pos);
 		return SAPLING_SHAPE.move(vec3.x, vec3.y, vec3.z);
 	}
 
@@ -54,15 +54,22 @@ public class BambooSaplingBlock extends Block implements BonemealableBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if (!state.canSurvive(level, pos)) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if (!blockState.canSurvive(levelReader, blockPos)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			if (direction == Direction.UP && neighborState.is(Blocks.BAMBOO)) {
-				level.setBlock(pos, Blocks.BAMBOO.defaultBlockState(), 2);
-			}
-
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return direction == Direction.UP && blockState2.is(Blocks.BAMBOO)
+				? Blocks.BAMBOO.defaultBlockState()
+				: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 		}
 	}
 

@@ -1,7 +1,5 @@
 package net.minecraft.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.animation.definitions.CamelAnimation;
@@ -11,26 +9,25 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.CamelRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.camel.Camel;
 
 @Environment(EnvType.CLIENT)
-public class CamelModel<T extends Camel> extends HierarchicalModel<T> {
+public class CamelModel extends EntityModel<CamelRenderState> {
 	private static final float MAX_WALK_ANIMATION_SPEED = 2.0F;
 	private static final float WALK_ANIMATION_SCALE_FACTOR = 2.5F;
-	private static final float BABY_SCALE = 0.45F;
-	private static final float BABY_Y_OFFSET = 29.35F;
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.45F);
 	private static final String SADDLE = "saddle";
 	private static final String BRIDLE = "bridle";
 	private static final String REINS = "reins";
-	private final ModelPart root;
 	private final ModelPart head;
 	private final ModelPart[] saddleParts;
 	private final ModelPart[] ridingParts;
 
 	public CamelModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		ModelPart modelPart = root.getChild("body");
 		this.head = modelPart.getChild("head");
 		this.saddleParts = new ModelPart[]{modelPart.getChild("saddle"), this.head.getChild("bridle")};
@@ -120,37 +117,33 @@ public class CamelModel<T extends Camel> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.applyHeadRotation(entity, netHeadYaw, headPitch, ageInTicks);
-		this.toggleInvisibleParts(entity);
-		this.animateWalk(CamelAnimation.CAMEL_WALK, limbSwing, limbSwingAmount, 2.0F, 2.5F);
-		this.animate(entity.sitAnimationState, CamelAnimation.CAMEL_SIT, ageInTicks, 1.0F);
-		this.animate(entity.sitPoseAnimationState, CamelAnimation.CAMEL_SIT_POSE, ageInTicks, 1.0F);
-		this.animate(entity.sitUpAnimationState, CamelAnimation.CAMEL_STANDUP, ageInTicks, 1.0F);
-		this.animate(entity.idleAnimationState, CamelAnimation.CAMEL_IDLE, ageInTicks, 1.0F);
-		this.animate(entity.dashAnimationState, CamelAnimation.CAMEL_DASH, ageInTicks, 1.0F);
+	public void setupAnim(CamelRenderState camelRenderState) {
+		super.setupAnim(camelRenderState);
+		this.applyHeadRotation(camelRenderState, camelRenderState.yRot, camelRenderState.xRot);
+		this.toggleInvisibleParts(camelRenderState);
+		this.animateWalk(CamelAnimation.CAMEL_WALK, camelRenderState.walkAnimationPos, camelRenderState.walkAnimationSpeed, 2.0F, 2.5F);
+		this.animate(camelRenderState.sitAnimationState, CamelAnimation.CAMEL_SIT, camelRenderState.ageInTicks, 1.0F);
+		this.animate(camelRenderState.sitPoseAnimationState, CamelAnimation.CAMEL_SIT_POSE, camelRenderState.ageInTicks, 1.0F);
+		this.animate(camelRenderState.sitUpAnimationState, CamelAnimation.CAMEL_STANDUP, camelRenderState.ageInTicks, 1.0F);
+		this.animate(camelRenderState.idleAnimationState, CamelAnimation.CAMEL_IDLE, camelRenderState.ageInTicks, 1.0F);
+		this.animate(camelRenderState.dashAnimationState, CamelAnimation.CAMEL_DASH, camelRenderState.ageInTicks, 1.0F);
 	}
 
-	private void applyHeadRotation(T entity, float netHeadYaw, float headPitch, float ageInTicks) {
-		netHeadYaw = Mth.clamp(netHeadYaw, -30.0F, 30.0F);
-		headPitch = Mth.clamp(headPitch, -25.0F, 45.0F);
-		if (entity.getJumpCooldown() > 0) {
-			float f = ageInTicks - entity.tickCount;
-			float g = 45.0F * (entity.getJumpCooldown() - f) / 55.0F;
-			headPitch = Mth.clamp(headPitch + g, -25.0F, 70.0F);
+	private void applyHeadRotation(CamelRenderState camelRenderState, float f, float g) {
+		f = Mth.clamp(f, -30.0F, 30.0F);
+		g = Mth.clamp(g, -25.0F, 45.0F);
+		if (camelRenderState.jumpCooldown > 0.0F) {
+			float h = 45.0F * camelRenderState.jumpCooldown / 55.0F;
+			g = Mth.clamp(g + h, -25.0F, 70.0F);
 		}
 
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
+		this.head.yRot = f * (float) (Math.PI / 180.0);
+		this.head.xRot = g * (float) (Math.PI / 180.0);
 	}
 
-	private void toggleInvisibleParts(T entity) {
-		boolean bl = entity.isSaddled();
-		boolean bl2 = entity.isVehicle();
+	private void toggleInvisibleParts(CamelRenderState camelRenderState) {
+		boolean bl = camelRenderState.isSaddled;
+		boolean bl2 = camelRenderState.isRidden;
 
 		for (ModelPart modelPart : this.saddleParts) {
 			modelPart.visible = bl;
@@ -159,23 +152,5 @@ public class CamelModel<T extends Camel> extends HierarchicalModel<T> {
 		for (ModelPart modelPart : this.ridingParts) {
 			modelPart.visible = bl2 && bl;
 		}
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		if (this.young) {
-			poseStack.pushPose();
-			poseStack.scale(0.45F, 0.45F, 0.45F);
-			poseStack.translate(0.0F, 1.834375F, 0.0F);
-			this.root().render(poseStack, buffer, packedLight, packedOverlay, color);
-			poseStack.popPose();
-		} else {
-			this.root().render(poseStack, buffer, packedLight, packedOverlay, color);
-		}
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }

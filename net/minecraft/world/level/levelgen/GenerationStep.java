@@ -7,27 +7,6 @@ import net.minecraft.util.StringRepresentable;
  * Represents individual steps that the features and carvers chunk status go through, respectively.
  */
 public class GenerationStep {
-	public static enum Carving implements StringRepresentable {
-		AIR("air"),
-		LIQUID("liquid");
-
-		public static final Codec<GenerationStep.Carving> CODEC = StringRepresentable.fromEnum(GenerationStep.Carving::values);
-		private final String name;
-
-		private Carving(final String name) {
-			this.name = name;
-		}
-
-		public String getName() {
-			return this.name;
-		}
-
-		@Override
-		public String getSerializedName() {
-			return this.name;
-		}
-	}
-
 	public static enum Decoration implements StringRepresentable {
 		RAW_GENERATION("raw_generation"),
 		LAKES("lakes"),

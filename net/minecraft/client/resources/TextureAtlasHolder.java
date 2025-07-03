@@ -9,11 +9,13 @@ import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.SpriteLoader.Preparations;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.Zone;
 
 @Environment(EnvType.CLIENT)
 public abstract class TextureAtlasHolder implements PreparableReloadListener, AutoCloseable {
@@ -43,26 +45,19 @@ public abstract class TextureAtlasHolder implements PreparableReloadListener, Au
 
 	@Override
 	public final CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier,
-		ResourceManager resourceManager,
-		ProfilerFiller preparationsProfiler,
-		ProfilerFiller reloadProfiler,
-		Executor backgroundExecutor,
-		Executor gameExecutor
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
 	) {
 		return SpriteLoader.create(this.textureAtlas)
-			.loadAndStitch(resourceManager, this.atlasInfoLocation, 0, backgroundExecutor, this.metadataSections)
-			.thenCompose(SpriteLoader.Preparations::waitForUpload)
+			.loadAndStitch(resourceManager, this.atlasInfoLocation, 0, executor, this.metadataSections)
+			.thenCompose(Preparations::waitForUpload)
 			.thenCompose(preparationBarrier::wait)
-			.thenAcceptAsync(preparations -> this.apply(preparations, reloadProfiler), gameExecutor);
+			.thenAcceptAsync(this::apply, executor2);
 	}
 
-	private void apply(SpriteLoader.Preparations preparations, ProfilerFiller profiler) {
-		profiler.startTick();
-		profiler.push("upload");
-		this.textureAtlas.upload(preparations);
-		profiler.pop();
-		profiler.endTick();
+	private void apply(Preparations preparations) {
+		try (Zone zone = Profiler.get().zone("upload")) {
+			this.textureAtlas.upload(preparations);
+		}
 	}
 
 	public void close() {

@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
 
 public interface CommonLevelAccessor extends EntityGetter, LevelReader, LevelSimulatedRW {
 	@Override
-	default <T extends BlockEntity> Optional<T> getBlockEntity(BlockPos pos, BlockEntityType<T> type) {
-		return LevelReader.super.getBlockEntity(pos, type);
+	default <T extends BlockEntity> Optional<T> getBlockEntity(BlockPos pos, BlockEntityType<T> blockEntityType) {
+		return LevelReader.super.getBlockEntity(pos, blockEntityType);
 	}
 
 	@Override

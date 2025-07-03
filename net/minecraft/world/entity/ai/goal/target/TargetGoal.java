@@ -96,7 +96,7 @@ public abstract class TargetGoal extends Goal {
 	protected boolean canAttack(@Nullable LivingEntity potentialTarget, TargetingConditions targetPredicate) {
 		if (potentialTarget == null) {
 			return false;
-		} else if (!targetPredicate.test(this.mob, potentialTarget)) {
+		} else if (!targetPredicate.test(getServerLevel(this.mob), this.mob, potentialTarget)) {
 			return false;
 		} else if (!this.mob.isWithinRestriction(potentialTarget.blockPosition())) {
 			return false;

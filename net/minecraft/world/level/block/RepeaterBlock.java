@@ -9,8 +9,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -40,7 +40,7 @@ public class RepeaterBlock extends DiodeBlock {
 			return InteractionResult.PASS;
 		} else {
 			level.setBlock(pos, state.cycle(DELAY), 3);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 	}
 
@@ -56,13 +56,22 @@ public class RepeaterBlock extends DiodeBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if (direction == Direction.DOWN && !this.canSurviveOn(level, neighborPos, neighborState)) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if (direction == Direction.DOWN && !this.canSurviveOn(levelReader, blockPos2, blockState2)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			return !level.isClientSide() && direction.getAxis() != ((Direction)state.getValue(FACING)).getAxis()
-				? state.setValue(LOCKED, this.isLocked(level, pos, state))
-				: super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return !levelReader.isClientSide() && direction.getAxis() != ((Direction)blockState.getValue(FACING)).getAxis()
+				? blockState.setValue(LOCKED, this.isLocked(levelReader, blockPos, blockState))
+				: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 		}
 	}
 

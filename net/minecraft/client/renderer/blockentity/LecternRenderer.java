@@ -9,6 +9,7 @@ import net.minecraft.client.model.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class LecternRenderer implements BlockEntityRenderer<LecternBlockEntity> {
 	private final BookModel bookModel;
 
-	public LecternRenderer(BlockEntityRendererProvider.Context context) {
+	public LecternRenderer(Context context) {
 		this.bookModel = new BookModel(context.bakeLayer(ModelLayers.BOOK));
 	}
 
@@ -33,7 +34,7 @@ public class LecternRenderer implements BlockEntityRenderer<LecternBlockEntity> 
 			poseStack.translate(0.0F, -0.125F, 0.0F);
 			this.bookModel.setupAnim(0.0F, 0.1F, 0.9F, 1.2F);
 			VertexConsumer vertexConsumer = EnchantTableRenderer.BOOK_LOCATION.buffer(bufferSource, RenderType::entitySolid);
-			this.bookModel.render(poseStack, vertexConsumer, packedLight, packedOverlay, -1);
+			this.bookModel.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 			poseStack.popPose();
 		}
 	}

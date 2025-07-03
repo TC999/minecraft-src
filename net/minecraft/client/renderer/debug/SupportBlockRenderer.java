@@ -9,9 +9,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -84,8 +84,8 @@ public class SupportBlockRenderer implements DebugRenderer.SimpleDebugRenderer {
 		double g = d + 1.0 + 4.0 * bias;
 		double h = e + 1.0 + 4.0 * bias;
 		double i = f + 1.0 + 4.0 * bias;
-		LevelRenderer.renderLineBox(poseStack, buffer.getBuffer(RenderType.lines()), d, e, f, g, h, i, red, green, blue, 0.4F);
-		LevelRenderer.renderVoxelShape(
+		ShapeRenderer.renderLineBox(poseStack, buffer.getBuffer(RenderType.lines()), d, e, f, g, h, i, red, green, blue, 0.4F);
+		DebugRenderer.renderVoxelShape(
 			poseStack,
 			buffer.getBuffer(RenderType.lines()),
 			this.minecraft.level.getBlockState(pos).getCollisionShape(this.minecraft.level, pos, CollisionContext.empty()).move(pos.getX(), pos.getY(), pos.getZ()),

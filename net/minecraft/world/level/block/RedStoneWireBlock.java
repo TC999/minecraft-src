@@ -2,23 +2,24 @@ package net.minecraft.world.level.block;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import com.mojang.serialization.MapCodec;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -27,8 +28,12 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.minecraft.world.level.redstone.DefaultRedstoneWireEvaluator;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneWireEvaluator;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.redstone.RedstoneWireEvaluator;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -75,17 +80,18 @@ public class RedStoneWireBlock extends Block {
 		)
 	);
 	private static final Map<BlockState, VoxelShape> SHAPES_CACHE = Maps.<BlockState, VoxelShape>newHashMap();
-	private static final Vec3[] COLORS = Util.make(new Vec3[16], vec3s -> {
+	private static final int[] COLORS = Util.make(new int[16], is -> {
 		for (int i = 0; i <= 15; i++) {
 			float f = i / 15.0F;
 			float g = f * 0.6F + (f > 0.0F ? 0.4F : 0.3F);
 			float h = Mth.clamp(f * f * 0.7F - 0.5F, 0.0F, 1.0F);
 			float j = Mth.clamp(f * f * 0.6F - 0.7F, 0.0F, 1.0F);
-			vec3s[i] = new Vec3(g, h, j);
+			is[i] = ARGB.colorFromFloat(1.0F, g, h, j);
 		}
 	});
 	private static final float PARTICLE_DENSITY = 0.2F;
 	private final BlockState crossState;
+	private final RedstoneWireEvaluator evaluator = new DefaultRedstoneWireEvaluator(this);
 	private boolean shouldSignal = true;
 
 	@Override
@@ -188,17 +194,29 @@ public class RedStoneWireBlock extends Block {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
 		if (direction == Direction.DOWN) {
-			return !this.canSurviveOn(level, neighborPos, neighborState) ? Blocks.AIR.defaultBlockState() : state;
+			return !this.canSurviveOn(levelReader, blockPos2, blockState2) ? Blocks.AIR.defaultBlockState() : blockState;
 		} else if (direction == Direction.UP) {
-			return this.getConnectionState(level, state, pos);
+			return this.getConnectionState(levelReader, blockState, blockPos);
 		} else {
-			RedstoneSide redstoneSide = this.getConnectingSide(level, pos, direction);
-			return redstoneSide.isConnected() == ((RedstoneSide)state.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected() && !isCross(state)
-				? state.setValue((Property)PROPERTY_BY_DIRECTION.get(direction), redstoneSide)
+			RedstoneSide redstoneSide = this.getConnectingSide(levelReader, blockPos, direction);
+			return redstoneSide.isConnected() == ((RedstoneSide)blockState.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected()
+					&& !isCross(blockState)
+				? blockState.setValue((Property)PROPERTY_BY_DIRECTION.get(direction), redstoneSide)
 				: this.getConnectionState(
-					level, this.crossState.setValue(POWER, (Integer)state.getValue(POWER)).setValue((Property)PROPERTY_BY_DIRECTION.get(direction), redstoneSide), pos
+					levelReader,
+					this.crossState.setValue(POWER, (Integer)blockState.getValue(POWER)).setValue((Property)PROPERTY_BY_DIRECTION.get(direction), redstoneSide),
+					blockPos
 				);
 		}
 	}
@@ -228,14 +246,14 @@ public class RedStoneWireBlock extends Block {
 				BlockState blockState = level.getBlockState(mutableBlockPos);
 				if (blockState.is(this)) {
 					BlockPos blockPos = mutableBlockPos.relative(direction.getOpposite());
-					level.neighborShapeChanged(direction.getOpposite(), level.getBlockState(blockPos), mutableBlockPos, blockPos, flags, recursionLeft);
+					level.neighborShapeChanged(direction.getOpposite(), mutableBlockPos, blockPos, level.getBlockState(blockPos), flags, recursionLeft);
 				}
 
 				mutableBlockPos.setWithOffset(pos, direction).move(Direction.UP);
 				BlockState blockState2 = level.getBlockState(mutableBlockPos);
 				if (blockState2.is(this)) {
 					BlockPos blockPos2 = mutableBlockPos.relative(direction.getOpposite());
-					level.neighborShapeChanged(direction.getOpposite(), level.getBlockState(blockPos2), mutableBlockPos, blockPos2, flags, recursionLeft);
+					level.neighborShapeChanged(direction.getOpposite(), mutableBlockPos, blockPos2, level.getBlockState(blockPos2), flags, recursionLeft);
 				}
 			}
 		}
@@ -276,50 +294,19 @@ public class RedStoneWireBlock extends Block {
 		return state.isFaceSturdy(level, pos, Direction.UP) || state.is(Blocks.HOPPER);
 	}
 
-	private void updatePowerStrength(Level level, BlockPos pos, BlockState state) {
-		int i = this.calculateTargetStrength(level, pos);
-		if ((Integer)state.getValue(POWER) != i) {
-			if (level.getBlockState(pos) == state) {
-				level.setBlock(pos, state.setValue(POWER, i), 2);
-			}
-
-			Set<BlockPos> set = Sets.<BlockPos>newHashSet();
-			set.add(pos);
-
-			for (Direction direction : Direction.values()) {
-				set.add(pos.relative(direction));
-			}
-
-			for (BlockPos blockPos : set) {
-				level.updateNeighborsAt(blockPos, this);
-			}
+	private void updatePowerStrength(Level level, BlockPos blockPos, BlockState blockState, @Nullable Orientation orientation, boolean bl) {
+		if (useExperimentalEvaluator(level)) {
+			new ExperimentalRedstoneWireEvaluator(this).updatePowerStrength(level, blockPos, blockState, orientation, bl);
+		} else {
+			this.evaluator.updatePowerStrength(level, blockPos, blockState, orientation, bl);
 		}
 	}
 
-	private int calculateTargetStrength(Level level, BlockPos pos) {
+	public int getBlockSignal(Level level, BlockPos blockPos) {
 		this.shouldSignal = false;
-		int i = level.getBestNeighborSignal(pos);
+		int i = level.getBestNeighborSignal(blockPos);
 		this.shouldSignal = true;
-		int j = 0;
-		if (i < 15) {
-			for (Direction direction : Direction.Plane.HORIZONTAL) {
-				BlockPos blockPos = pos.relative(direction);
-				BlockState blockState = level.getBlockState(blockPos);
-				j = Math.max(j, this.getWireSignal(blockState));
-				BlockPos blockPos2 = pos.above();
-				if (blockState.isRedstoneConductor(level, blockPos) && !level.getBlockState(blockPos2).isRedstoneConductor(level, blockPos2)) {
-					j = Math.max(j, this.getWireSignal(level.getBlockState(blockPos.above())));
-				} else if (!blockState.isRedstoneConductor(level, blockPos)) {
-					j = Math.max(j, this.getWireSignal(level.getBlockState(blockPos.below())));
-				}
-			}
-		}
-
-		return Math.max(i, j - 1);
-	}
-
-	private int getWireSignal(BlockState state) {
-		return state.is(this) ? (Integer)state.getValue(POWER) : 0;
+		return i;
 	}
 
 	/**
@@ -338,7 +325,7 @@ public class RedStoneWireBlock extends Block {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		if (!oldState.is(state.getBlock()) && !level.isClientSide) {
-			this.updatePowerStrength(level, pos, state);
+			this.updatePowerStrength(level, pos, state, null, true);
 
 			for (Direction direction : Direction.Plane.VERTICAL) {
 				level.updateNeighborsAt(pos.relative(direction), this);
@@ -357,7 +344,7 @@ public class RedStoneWireBlock extends Block {
 					level.updateNeighborsAt(pos.relative(direction), this);
 				}
 
-				this.updatePowerStrength(level, pos, state);
+				this.updatePowerStrength(level, pos, state, null, false);
 				this.updateNeighborsOfNeighboringWires(level, pos);
 			}
 		}
@@ -379,15 +366,21 @@ public class RedStoneWireBlock extends Block {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 		if (!level.isClientSide) {
-			if (state.canSurvive(level, pos)) {
-				this.updatePowerStrength(level, pos, state);
-			} else {
-				dropResources(state, level, pos);
-				level.removeBlock(pos, false);
+			if (block != this || !useExperimentalEvaluator(level)) {
+				if (blockState.canSurvive(level, blockPos)) {
+					this.updatePowerStrength(level, blockPos, blockState, orientation, false);
+				} else {
+					dropResources(blockState, level, blockPos);
+					level.removeBlock(blockPos, false);
+				}
 			}
 		}
+	}
+
+	private static boolean useExperimentalEvaluator(Level level) {
+		return level.enabledFeatures().contains(FeatureFlags.REDSTONE_EXPERIMENTS);
 	}
 
 	@Override
@@ -433,21 +426,20 @@ public class RedStoneWireBlock extends Block {
 	}
 
 	public static int getColorForPower(int power) {
-		Vec3 vec3 = COLORS[power];
-		return Mth.color((float)vec3.x(), (float)vec3.y(), (float)vec3.z());
+		return COLORS[power];
 	}
 
-	private void spawnParticlesAlongLine(
-		Level level, RandomSource random, BlockPos pos, Vec3 particleVec, Direction xDirection, Direction zDirection, float min, float max
+	private static void spawnParticlesAlongLine(
+		Level level, RandomSource randomSource, BlockPos blockPos, int i, Direction direction, Direction direction2, float f, float g
 	) {
-		float f = max - min;
-		if (!(random.nextFloat() >= 0.2F * f)) {
-			float g = 0.4375F;
-			float h = min + f * random.nextFloat();
-			double d = 0.5 + 0.4375F * xDirection.getStepX() + h * zDirection.getStepX();
-			double e = 0.5 + 0.4375F * xDirection.getStepY() + h * zDirection.getStepY();
-			double i = 0.5 + 0.4375F * xDirection.getStepZ() + h * zDirection.getStepZ();
-			level.addParticle(new DustParticleOptions(particleVec.toVector3f(), 1.0F), pos.getX() + d, pos.getY() + e, pos.getZ() + i, 0.0, 0.0, 0.0);
+		float h = g - f;
+		if (!(randomSource.nextFloat() >= 0.2F * h)) {
+			float j = 0.4375F;
+			float k = f + h * randomSource.nextFloat();
+			double d = 0.5 + 0.4375F * direction.getStepX() + k * direction2.getStepX();
+			double e = 0.5 + 0.4375F * direction.getStepY() + k * direction2.getStepY();
+			double l = 0.5 + 0.4375F * direction.getStepZ() + k * direction2.getStepZ();
+			level.addParticle(new DustParticleOptions(i, 1.0F), blockPos.getX() + d, blockPos.getY() + e, blockPos.getZ() + l, 0.0, 0.0, 0.0);
 		}
 	}
 
@@ -459,13 +451,13 @@ public class RedStoneWireBlock extends Block {
 				RedstoneSide redstoneSide = state.getValue((Property<RedstoneSide>)PROPERTY_BY_DIRECTION.get(direction));
 				switch (redstoneSide) {
 					case UP:
-						this.spawnParticlesAlongLine(level, random, pos, COLORS[i], direction, Direction.UP, -0.5F, 0.5F);
+						spawnParticlesAlongLine(level, random, pos, COLORS[i], direction, Direction.UP, -0.5F, 0.5F);
 					case SIDE:
-						this.spawnParticlesAlongLine(level, random, pos, COLORS[i], Direction.DOWN, direction, 0.0F, 0.5F);
+						spawnParticlesAlongLine(level, random, pos, COLORS[i], Direction.DOWN, direction, 0.0F, 0.5F);
 						break;
 					case NONE:
 					default:
-						this.spawnParticlesAlongLine(level, random, pos, COLORS[i], Direction.DOWN, direction, 0.0F, 0.3F);
+						spawnParticlesAlongLine(level, random, pos, COLORS[i], Direction.DOWN, direction, 0.0F, 0.3F);
 				}
 			}
 		}
@@ -532,12 +524,14 @@ public class RedStoneWireBlock extends Block {
 	}
 
 	private void updatesOnShapeChange(Level level, BlockPos pos, BlockState oldState, BlockState newState) {
+		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, null, Direction.UP);
+
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			BlockPos blockPos = pos.relative(direction);
 			if (((RedstoneSide)oldState.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected()
 					!= ((RedstoneSide)newState.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected()
 				&& level.getBlockState(blockPos).isRedstoneConductor(level, blockPos)) {
-				level.updateNeighborsAtExceptFromFacing(blockPos, newState.getBlock(), direction.getOpposite());
+				level.updateNeighborsAtExceptFromFacing(blockPos, newState.getBlock(), direction.getOpposite(), ExperimentalRedstoneUtils.withFront(orientation, direction));
 			}
 		}
 	}

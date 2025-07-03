@@ -40,6 +40,8 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
+import net.minecraft.world.level.levelgen.DensityFunctions.BeardifierMarker;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.carver.CarvingContext;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
@@ -74,10 +76,10 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender, StructureManager structureManager, ChunkAccess chunk) {
-		return CompletableFuture.supplyAsync(Util.wrapThreadWithTaskName("init_biomes", (Supplier)(() -> {
+		return CompletableFuture.supplyAsync(() -> {
 			this.doCreateBiomes(blender, randomState, structureManager, chunk);
 			return chunk;
-		})), Util.backgroundExecutor());
+		}, Util.backgroundExecutor().forName("init_biomes"));
 	}
 
 	private void doCreateBiomes(Blender blender, RandomState random, StructureManager structureManager, ChunkAccess chunk) {
@@ -112,7 +114,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-		return this.iterateNoiseColumn(level, random, x, z, null, type.isOpaque()).orElse(level.getMinBuildHeight());
+		return this.iterateNoiseColumn(level, random, x, z, null, type.isOpaque()).orElse(level.getMinY());
 	}
 
 	@Override
@@ -126,7 +128,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
 		DecimalFormat decimalFormat = new DecimalFormat("0.000");
 		NoiseRouter noiseRouter = random.router();
-		DensityFunction.SinglePointContext singlePointContext = new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ());
+		SinglePointContext singlePointContext = new SinglePointContext(pos.getX(), pos.getY(), pos.getZ());
 		double d = noiseRouter.ridges().compute(singlePointContext);
 		info.add(
 			"NoiseRouter T: "
@@ -179,15 +181,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 			double d = (double)p / m;
 			double e = (double)q / m;
 			NoiseChunk noiseChunk = new NoiseChunk(
-				1,
-				random,
-				r,
-				s,
-				noiseSettings,
-				DensityFunctions.BeardifierMarker.INSTANCE,
-				this.settings.value(),
-				(Aquifer.FluidPicker)this.globalFluidPicker.get(),
-				Blender.empty()
+				1, random, r, s, noiseSettings, BeardifierMarker.INSTANCE, this.settings.value(), (Aquifer.FluidPicker)this.globalFluidPicker.get(), Blender.empty()
 			);
 			noiseChunk.initializeForFirstCellX();
 			noiseChunk.advanceCellX(0);
@@ -225,13 +219,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 		if (!SharedConstants.debugVoidTerrain(chunk.getPos())) {
 			WorldGenerationContext worldGenerationContext = new WorldGenerationContext(this, level);
 			this.buildSurface(
-				chunk,
-				worldGenerationContext,
-				random,
-				structureManager,
-				level.getBiomeManager(),
-				level.registryAccess().registryOrThrow(Registries.BIOME),
-				Blender.of(level)
+				chunk, worldGenerationContext, random, structureManager, level.getBiomeManager(), level.registryAccess().lookupOrThrow(Registries.BIOME), Blender.of(level)
 			);
 		}
 	}
@@ -254,45 +242,41 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public void applyCarvers(
-		WorldGenRegion level,
-		long seed,
-		RandomState random,
-		BiomeManager biomeManager,
-		StructureManager structureManager,
-		ChunkAccess chunk,
-		GenerationStep.Carving step
+		WorldGenRegion worldGenRegion, long l, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess
 	) {
-		BiomeManager biomeManager2 = biomeManager.withDifferentSource((ix, jx, kx) -> this.biomeSource.getNoiseBiome(ix, jx, kx, random.sampler()));
+		BiomeManager biomeManager2 = biomeManager.withDifferentSource((ix, jx, kx) -> this.biomeSource.getNoiseBiome(ix, jx, kx, randomState.sampler()));
 		WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
 		int i = 8;
-		ChunkPos chunkPos = chunk.getPos();
-		NoiseChunk noiseChunk = chunk.getOrCreateNoiseChunk(chunkAccessx -> this.createNoiseChunk(chunkAccessx, structureManager, Blender.of(level), random));
+		ChunkPos chunkPos = chunkAccess.getPos();
+		NoiseChunk noiseChunk = chunkAccess.getOrCreateNoiseChunk(
+			chunkAccessx -> this.createNoiseChunk(chunkAccessx, structureManager, Blender.of(worldGenRegion), randomState)
+		);
 		Aquifer aquifer = noiseChunk.aquifer();
 		CarvingContext carvingContext = new CarvingContext(
-			this, level.registryAccess(), chunk.getHeightAccessorForGeneration(), noiseChunk, random, this.settings.value().surfaceRule()
+			this, worldGenRegion.registryAccess(), chunkAccess.getHeightAccessorForGeneration(), noiseChunk, randomState, this.settings.value().surfaceRule()
 		);
-		CarvingMask carvingMask = ((ProtoChunk)chunk).getOrCreateCarvingMask(step);
+		CarvingMask carvingMask = ((ProtoChunk)chunkAccess).getOrCreateCarvingMask();
 
 		for (int j = -8; j <= 8; j++) {
 			for (int k = -8; k <= 8; k++) {
 				ChunkPos chunkPos2 = new ChunkPos(chunkPos.x + j, chunkPos.z + k);
-				ChunkAccess chunkAccess = level.getChunk(chunkPos2.x, chunkPos2.z);
-				BiomeGenerationSettings biomeGenerationSettings = chunkAccess.carverBiome(
+				ChunkAccess chunkAccess2 = worldGenRegion.getChunk(chunkPos2.x, chunkPos2.z);
+				BiomeGenerationSettings biomeGenerationSettings = chunkAccess2.carverBiome(
 					() -> this.getBiomeGenerationSettings(
-						this.biomeSource.getNoiseBiome(QuartPos.fromBlock(chunkPos2.getMinBlockX()), 0, QuartPos.fromBlock(chunkPos2.getMinBlockZ()), random.sampler())
+						this.biomeSource.getNoiseBiome(QuartPos.fromBlock(chunkPos2.getMinBlockX()), 0, QuartPos.fromBlock(chunkPos2.getMinBlockZ()), randomState.sampler())
 					)
 				);
-				Iterable<Holder<ConfiguredWorldCarver<?>>> iterable = biomeGenerationSettings.getCarvers(step);
-				int l = 0;
+				Iterable<Holder<ConfiguredWorldCarver<?>>> iterable = biomeGenerationSettings.getCarvers();
+				int m = 0;
 
 				for (Holder<ConfiguredWorldCarver<?>> holder : iterable) {
 					ConfiguredWorldCarver<?> configuredWorldCarver = holder.value();
-					worldgenRandom.setLargeFeatureSeed(seed + l, chunkPos2.x, chunkPos2.z);
+					worldgenRandom.setLargeFeatureSeed(l + m, chunkPos2.x, chunkPos2.z);
 					if (configuredWorldCarver.isStartChunk(worldgenRandom)) {
-						configuredWorldCarver.carve(carvingContext, chunk, biomeManager2::getBiome, worldgenRandom, aquifer, chunkPos2, carvingMask);
+						configuredWorldCarver.carve(carvingContext, chunkAccess, biomeManager2::getBiome, worldgenRandom, aquifer, chunkPos2, carvingMask);
 					}
 
-					l++;
+					m++;
 				}
 			}
 		}
@@ -304,7 +288,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 		int i = noiseSettings.minY();
 		int j = Mth.floorDiv(i, noiseSettings.getCellHeight());
 		int k = Mth.floorDiv(noiseSettings.height(), noiseSettings.getCellHeight());
-		return k <= 0 ? CompletableFuture.completedFuture(chunk) : CompletableFuture.supplyAsync(Util.wrapThreadWithTaskName("wgen_fill_noise", (Supplier)(() -> {
+		return k <= 0 ? CompletableFuture.completedFuture(chunk) : CompletableFuture.supplyAsync(() -> {
 			int l = chunk.getSectionIndex(k * noiseSettings.getCellHeight() - 1 + i);
 			int m = chunk.getSectionIndex(i);
 			Set<LevelChunkSection> set = Sets.<LevelChunkSection>newHashSet();
@@ -325,7 +309,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 			}
 
 			return var20;
-		})), Util.backgroundExecutor());
+		}, Util.backgroundExecutor().forName("wgen_fill_noise"));
 	}
 
 	private ChunkAccess doFill(Blender blender, StructureManager structureManager, RandomState random, ChunkAccess chunk, int minCellY, int cellCountY) {
@@ -427,7 +411,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 	public void spawnOriginalMobs(WorldGenRegion level) {
 		if (!this.settings.value().disableMobGeneration()) {
 			ChunkPos chunkPos = level.getCenter();
-			Holder<Biome> holder = level.getBiome(chunkPos.getWorldPosition().atY(level.getMaxBuildHeight() - 1));
+			Holder<Biome> holder = level.getBiome(chunkPos.getWorldPosition().atY(level.getMaxY()));
 			WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
 			worldgenRandom.setDecorationSeed(level.getSeed(), chunkPos.getMinBlockX(), chunkPos.getMinBlockZ());
 			NaturalSpawner.spawnMobsForChunkGeneration(level, holder, chunkPos, worldgenRandom);

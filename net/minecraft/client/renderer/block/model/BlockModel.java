@@ -4,7 +4,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializationContext;
@@ -15,17 +14,12 @@ import com.google.gson.JsonParseException;
 import com.mojang.datafixers.util.Either;
 import com.mojang.logging.LogUtils;
 import java.io.Reader;
-import java.io.StringReader;
 import java.lang.reflect.Type;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.Map.Entry;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -35,9 +29,9 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.BuiltInModel;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.client.resources.model.SimpleBakedModel;
+import net.minecraft.client.resources.model.SpecialModels;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -63,6 +57,7 @@ public class BlockModel implements UnbakedModel {
 	private static final char REFERENCE_CHAR = '#';
 	public static final String PARTICLE_TEXTURE_REFERENCE = "particle";
 	private static final boolean DEFAULT_AMBIENT_OCCLUSION = true;
+	public static final Material MISSING_MATERIAL = new Material(TextureAtlas.LOCATION_BLOCKS, MissingTextureAtlasSprite.getLocation());
 	private final List<BlockElement> elements;
 	@Nullable
 	private final BlockModel.GuiLight guiLight;
@@ -80,10 +75,6 @@ public class BlockModel implements UnbakedModel {
 
 	public static BlockModel fromStream(Reader reader) {
 		return GsonHelper.fromJson(GSON, reader, BlockModel.class);
-	}
-
-	public static BlockModel fromString(String jsonString) {
-		return fromStream(new StringReader(jsonString));
 	}
 
 	public BlockModel(
@@ -132,88 +123,39 @@ public class BlockModel implements UnbakedModel {
 		return this.overrides;
 	}
 
-	private ItemOverrides getItemOverrides(ModelBaker baker, BlockModel model) {
-		return this.overrides.isEmpty() ? ItemOverrides.EMPTY : new ItemOverrides(baker, model, this.overrides);
-	}
-
 	@Override
-	public Collection<ResourceLocation> getDependencies() {
-		Set<ResourceLocation> set = Sets.<ResourceLocation>newHashSet();
-
-		for (ItemOverride itemOverride : this.overrides) {
-			set.add(itemOverride.getModel());
-		}
-
+	public void resolveDependencies(UnbakedModel.Resolver resolver) {
 		if (this.parentLocation != null) {
-			set.add(this.parentLocation);
-		}
-
-		return set;
-	}
-
-	@Override
-	public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) {
-		Set<UnbakedModel> set = Sets.<UnbakedModel>newLinkedHashSet();
-
-		for (BlockModel blockModel = this; blockModel.parentLocation != null && blockModel.parent == null; blockModel = blockModel.parent) {
-			set.add(blockModel);
-			UnbakedModel unbakedModel = (UnbakedModel)resolver.apply(blockModel.parentLocation);
-			if (unbakedModel == null) {
-				LOGGER.warn("No parent '{}' while loading model '{}'", this.parentLocation, blockModel);
-			}
-
-			if (set.contains(unbakedModel)) {
-				LOGGER.warn(
-					"Found 'parent' loop while loading model '{}' in chain: {} -> {}",
-					blockModel,
-					set.stream().map(Object::toString).collect(Collectors.joining(" -> ")),
-					this.parentLocation
-				);
-				unbakedModel = null;
-			}
-
-			if (unbakedModel == null) {
-				blockModel.parentLocation = ModelBakery.MISSING_MODEL_LOCATION;
-				unbakedModel = (UnbakedModel)resolver.apply(blockModel.parentLocation);
-			}
-
-			if (!(unbakedModel instanceof BlockModel)) {
+			if (!(resolver.resolve(this.parentLocation) instanceof BlockModel blockModel)) {
 				throw new IllegalStateException("BlockModel parent has to be a block model.");
 			}
 
-			blockModel.parent = (BlockModel)unbakedModel;
+			this.parent = blockModel;
 		}
-
-		this.overrides.forEach(itemOverride -> {
-			UnbakedModel unbakedModelx = (UnbakedModel)resolver.apply(itemOverride.getModel());
-			if (!Objects.equals(unbakedModelx, this)) {
-				unbakedModelx.resolveParents(resolver);
-			}
-		});
 	}
 
 	@Override
 	public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state) {
-		return this.bake(baker, this, spriteGetter, state, true);
+		return this.bake(spriteGetter, state, true);
 	}
 
-	public BakedModel bake(ModelBaker baker, BlockModel model, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state, boolean guiLight3d) {
-		TextureAtlasSprite textureAtlasSprite = (TextureAtlasSprite)spriteGetter.apply(this.getMaterial("particle"));
-		if (this.getRootModel() == ModelBakery.BLOCK_ENTITY_MARKER) {
-			return new BuiltInModel(this.getTransforms(), this.getItemOverrides(baker, model), textureAtlasSprite, this.getGuiLight().lightLikeBlock());
+	public BakedModel bake(Function<Material, TextureAtlasSprite> function, ModelState modelState, boolean bl) {
+		TextureAtlasSprite textureAtlasSprite = (TextureAtlasSprite)function.apply(this.getMaterial("particle"));
+		if (this.getRootModel() == SpecialModels.BLOCK_ENTITY_MARKER) {
+			return new BuiltInModel(this.getTransforms(), textureAtlasSprite, this.getGuiLight().lightLikeBlock());
 		} else {
-			SimpleBakedModel.Builder builder = new SimpleBakedModel.Builder(this, this.getItemOverrides(baker, model), guiLight3d).particle(textureAtlasSprite);
+			SimpleBakedModel.Builder builder = new SimpleBakedModel.Builder(this, bl).particle(textureAtlasSprite);
 
 			for (BlockElement blockElement : this.getElements()) {
 				for (Direction direction : blockElement.faces.keySet()) {
 					BlockElementFace blockElementFace = (BlockElementFace)blockElement.faces.get(direction);
-					TextureAtlasSprite textureAtlasSprite2 = (TextureAtlasSprite)spriteGetter.apply(this.getMaterial(blockElementFace.texture()));
+					TextureAtlasSprite textureAtlasSprite2 = (TextureAtlasSprite)function.apply(this.getMaterial(blockElementFace.texture()));
 					if (blockElementFace.cullForDirection() == null) {
-						builder.addUnculledFace(bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, state));
+						builder.addUnculledFace(bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, modelState));
 					} else {
 						builder.addCulledFace(
-							Direction.rotate(state.getRotation().getMatrix(), blockElementFace.cullForDirection()),
-							bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, state)
+							Direction.rotate(modelState.getRotation().getMatrix(), blockElementFace.cullForDirection()),
+							bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, modelState)
 						);
 					}
 				}
@@ -224,7 +166,7 @@ public class BlockModel implements UnbakedModel {
 	}
 
 	private static BakedQuad bakeFace(BlockElement element, BlockElementFace face, TextureAtlasSprite sprite, Direction facing, ModelState state) {
-		return FACE_BAKERY.bakeQuad(element.from, element.to, face, sprite, facing, state, element.rotation, element.shade);
+		return FACE_BAKERY.bakeQuad(element.from, element.to, face, sprite, facing, state, element.rotation, element.shade, element.lightEmission);
 	}
 
 	public boolean hasTexture(String textureName) {
@@ -248,7 +190,7 @@ public class BlockModel implements UnbakedModel {
 			name = (String)either.right().get();
 			if (list.contains(name)) {
 				LOGGER.warn("Unable to resolve texture due to reference chain {}->{} in {}", Joiner.on("->").join(list), name, this.name);
-				return new Material(TextureAtlas.LOCATION_BLOCKS, MissingTextureAtlasSprite.getLocation());
+				return MISSING_MATERIAL;
 			}
 
 			list.add(name);
@@ -263,7 +205,7 @@ public class BlockModel implements UnbakedModel {
 			}
 		}
 
-		return Either.left(new Material(TextureAtlas.LOCATION_BLOCKS, MissingTextureAtlasSprite.getLocation()));
+		return Either.left(MISSING_MATERIAL);
 	}
 
 	static boolean isTextureReference(String str) {
@@ -402,13 +344,6 @@ public class BlockModel implements UnbakedModel {
 
 		public boolean lightLikeBlock() {
 			return this == SIDE;
-		}
-	}
-
-	@Environment(EnvType.CLIENT)
-	public static class LoopException extends RuntimeException {
-		public LoopException(String message) {
-			super(message);
 		}
 	}
 }

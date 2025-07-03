@@ -1,54 +1,42 @@
 package net.minecraft.client.gui.screens.inventory.tooltip;
 
+import java.util.function.UnaryOperator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class TooltipRenderUtil {
+	private static final ResourceLocation BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("tooltip/background");
+	private static final ResourceLocation FRAME_SPRITE = ResourceLocation.withDefaultNamespace("tooltip/frame");
 	public static final int MOUSE_OFFSET = 12;
 	private static final int PADDING = 3;
 	public static final int PADDING_LEFT = 3;
 	public static final int PADDING_RIGHT = 3;
 	public static final int PADDING_TOP = 3;
 	public static final int PADDING_BOTTOM = 3;
-	private static final int BACKGROUND_COLOR = -267386864;
-	private static final int BORDER_COLOR_TOP = 1347420415;
-	private static final int BORDER_COLOR_BOTTOM = 1344798847;
+	private static final int MARGIN = 9;
 
-	public static void renderTooltipBackground(GuiGraphics guiGraphics, int x, int y, int width, int height, int z) {
-		int i = x - 3;
-		int j = y - 3;
-		int k = width + 3 + 3;
-		int l = height + 3 + 3;
-		renderHorizontalLine(guiGraphics, i, j - 1, k, z, -267386864);
-		renderHorizontalLine(guiGraphics, i, j + l, k, z, -267386864);
-		renderRectangle(guiGraphics, i, j, k, l, z, -267386864);
-		renderVerticalLine(guiGraphics, i - 1, j, l, z, -267386864);
-		renderVerticalLine(guiGraphics, i + k, j, l, z, -267386864);
-		renderFrameGradient(guiGraphics, i, j + 1, k, l, z, 1347420415, 1344798847);
+	public static void renderTooltipBackground(GuiGraphics guiGraphics, int i, int j, int k, int l, int m, @Nullable ResourceLocation resourceLocation) {
+		int n = i - 3 - 9;
+		int o = j - 3 - 9;
+		int p = k + 3 + 3 + 18;
+		int q = l + 3 + 3 + 18;
+		guiGraphics.pose().pushPose();
+		guiGraphics.pose().translate(0.0F, 0.0F, (float)m);
+		guiGraphics.blitSprite(RenderType::guiTextured, getBackgroundSprite(resourceLocation), n, o, p, q);
+		guiGraphics.blitSprite(RenderType::guiTextured, getFrameSprite(resourceLocation), n, o, p, q);
+		guiGraphics.pose().popPose();
 	}
 
-	private static void renderFrameGradient(GuiGraphics guiGraphics, int x, int y, int width, int height, int z, int topColor, int bottomColor) {
-		renderVerticalLineGradient(guiGraphics, x, y, height - 2, z, topColor, bottomColor);
-		renderVerticalLineGradient(guiGraphics, x + width - 1, y, height - 2, z, topColor, bottomColor);
-		renderHorizontalLine(guiGraphics, x, y - 1, width, z, topColor);
-		renderHorizontalLine(guiGraphics, x, y - 1 + height - 1, width, z, bottomColor);
+	private static ResourceLocation getBackgroundSprite(@Nullable ResourceLocation resourceLocation) {
+		return resourceLocation == null ? BACKGROUND_SPRITE : resourceLocation.withPath((UnaryOperator<String>)(string -> "tooltip/" + string + "_background"));
 	}
 
-	private static void renderVerticalLine(GuiGraphics guiGraphics, int x, int y, int length, int z, int color) {
-		guiGraphics.fill(x, y, x + 1, y + length, z, color);
-	}
-
-	private static void renderVerticalLineGradient(GuiGraphics guiGraphics, int x, int y, int length, int z, int topColor, int bottomColor) {
-		guiGraphics.fillGradient(x, y, x + 1, y + length, z, topColor, bottomColor);
-	}
-
-	private static void renderHorizontalLine(GuiGraphics guiGraphics, int x, int y, int length, int z, int color) {
-		guiGraphics.fill(x, y, x + length, y + 1, z, color);
-	}
-
-	private static void renderRectangle(GuiGraphics guiGraphics, int x, int y, int width, int height, int z, int color) {
-		guiGraphics.fill(x, y, x + width, y + height, z, color);
+	private static ResourceLocation getFrameSprite(@Nullable ResourceLocation resourceLocation) {
+		return resourceLocation == null ? FRAME_SPRITE : resourceLocation.withPath((UnaryOperator<String>)(string -> "tooltip/" + string + "_frame"));
 	}
 }

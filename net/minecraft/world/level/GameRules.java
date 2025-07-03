@@ -17,6 +17,7 @@ import java.util.Map.Entry;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
@@ -25,6 +26,8 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -90,6 +93,9 @@ public class GameRules {
 	public static final GameRules.Key<GameRules.IntegerValue> RULE_SPAWN_RADIUS = register(
 		"spawnRadius", GameRules.Category.PLAYER, GameRules.IntegerValue.create(10)
 	);
+	public static final GameRules.Key<GameRules.BooleanValue> RULE_DISABLE_PLAYER_MOVEMENT_CHECK = register(
+		"disablePlayerMovementCheck", GameRules.Category.PLAYER, GameRules.BooleanValue.create(false)
+	);
 	public static final GameRules.Key<GameRules.BooleanValue> RULE_DISABLE_ELYTRA_MOVEMENT_CHECK = register(
 		"disableElytraMovementCheck", GameRules.Category.PLAYER, GameRules.BooleanValue.create(false)
 	);
@@ -135,7 +141,7 @@ public class GameRules {
 		"playersNetherPortalDefaultDelay", GameRules.Category.PLAYER, GameRules.IntegerValue.create(80)
 	);
 	public static final GameRules.Key<GameRules.IntegerValue> RULE_PLAYERS_NETHER_PORTAL_CREATIVE_DELAY = register(
-		"playersNetherPortalCreativeDelay", GameRules.Category.PLAYER, GameRules.IntegerValue.create(1)
+		"playersNetherPortalCreativeDelay", GameRules.Category.PLAYER, GameRules.IntegerValue.create(0)
 	);
 	public static final GameRules.Key<GameRules.BooleanValue> RULE_DROWNING_DAMAGE = register(
 		"drowningDamage", GameRules.Category.PLAYER, GameRules.BooleanValue.create(true)
@@ -194,13 +200,19 @@ public class GameRules {
 	public static final GameRules.Key<GameRules.BooleanValue> RULE_ENDER_PEARLS_VANISH_ON_DEATH = register(
 		"enderPearlsVanishOnDeath", GameRules.Category.PLAYER, GameRules.BooleanValue.create(true)
 	);
+	public static final GameRules.Key<GameRules.IntegerValue> RULE_MINECART_MAX_SPEED = register(
+		"minecartMaxSpeed",
+		GameRules.Category.MISC,
+		GameRules.IntegerValue.create(8, 1, 1000, FeatureFlagSet.of(FeatureFlags.MINECART_IMPROVEMENTS), (minecraftServer, integerValue) -> {})
+	);
 	public static final GameRules.Key<GameRules.IntegerValue> RULE_SPAWN_CHUNK_RADIUS = register(
-		"spawnChunkRadius", GameRules.Category.MISC, GameRules.IntegerValue.create(2, 0, 32, (minecraftServer, integerValue) -> {
+		"spawnChunkRadius", GameRules.Category.MISC, GameRules.IntegerValue.create(2, 0, 32, FeatureFlagSet.of(), (minecraftServer, integerValue) -> {
 			ServerLevel serverLevel = minecraftServer.overworld();
 			serverLevel.setDefaultSpawnPos(serverLevel.getSharedSpawnPos(), serverLevel.getSharedSpawnAngle());
 		})
 	);
 	private final Map<GameRules.Key<?>, GameRules.Value<?>> rules;
+	private final FeatureFlagSet enabledFeatures;
 
 	private static <T extends GameRules.Value<T>> GameRules.Key<T> register(String name, GameRules.Category category, GameRules.Type<T> type) {
 		GameRules.Key<T> key = new GameRules.Key<>(name, category);
@@ -212,23 +224,35 @@ public class GameRules {
 		}
 	}
 
-	public GameRules(DynamicLike<?> tag) {
-		this();
-		this.loadFromTag(tag);
+	public GameRules(FeatureFlagSet featureFlagSet, DynamicLike<?> dynamicLike) {
+		this(featureFlagSet);
+		this.loadFromTag(dynamicLike);
 	}
 
-	public GameRules() {
-		this.rules = (Map<GameRules.Key<?>, GameRules.Value<?>>)GAME_RULE_TYPES.entrySet()
-			.stream()
-			.collect(ImmutableMap.toImmutableMap(Entry::getKey, entry -> ((GameRules.Type)entry.getValue()).createRule()));
+	public GameRules(FeatureFlagSet featureFlagSet) {
+		this(
+			(Map<GameRules.Key<?>, GameRules.Value<?>>)availableRules(featureFlagSet)
+				.collect(ImmutableMap.toImmutableMap(Entry::getKey, entry -> ((GameRules.Type)entry.getValue()).createRule())),
+			featureFlagSet
+		);
 	}
 
-	private GameRules(Map<GameRules.Key<?>, GameRules.Value<?>> rules) {
-		this.rules = rules;
+	private static Stream<Entry<GameRules.Key<?>, GameRules.Type<?>>> availableRules(FeatureFlagSet featureFlagSet) {
+		return GAME_RULE_TYPES.entrySet().stream().filter(entry -> ((GameRules.Type)entry.getValue()).requiredFeatures.isSubsetOf(featureFlagSet));
+	}
+
+	private GameRules(Map<GameRules.Key<?>, GameRules.Value<?>> map, FeatureFlagSet featureFlagSet) {
+		this.rules = map;
+		this.enabledFeatures = featureFlagSet;
 	}
 
 	public <T extends GameRules.Value<T>> T getRule(GameRules.Key<T> key) {
-		return (T)this.rules.get(key);
+		T value = (T)this.rules.get(key);
+		if (value == null) {
+			throw new IllegalArgumentException("Tried to access invalid game rule");
+		} else {
+			return value;
+		}
 	}
 
 	/**
@@ -244,22 +268,28 @@ public class GameRules {
 		this.rules.forEach((key, value) -> dynamic.get(key.id).asString().ifSuccess(value::deserialize));
 	}
 
-	public GameRules copy() {
+	public GameRules copy(FeatureFlagSet featureFlagSet) {
 		return new GameRules(
-			(Map<GameRules.Key<?>, GameRules.Value<?>>)this.rules
-				.entrySet()
-				.stream()
-				.collect(ImmutableMap.toImmutableMap(Entry::getKey, entry -> ((GameRules.Value)entry.getValue()).copy()))
+			(Map<GameRules.Key<?>, GameRules.Value<?>>)availableRules(featureFlagSet)
+				.collect(
+					ImmutableMap.toImmutableMap(
+						Entry::getKey,
+						entry -> this.rules.containsKey(entry.getKey()) ? (GameRules.Value)this.rules.get(entry.getKey()) : ((GameRules.Type)entry.getValue()).createRule()
+					)
+				),
+			featureFlagSet
 		);
 	}
 
-	public static void visitGameRuleTypes(GameRules.GameRuleTypeVisitor visitor) {
-		GAME_RULE_TYPES.forEach((key, type) -> callVisitorCap(visitor, key, type));
+	public void visitGameRuleTypes(GameRules.GameRuleTypeVisitor gameRuleTypeVisitor) {
+		GAME_RULE_TYPES.forEach((key, type) -> this.callVisitorCap(gameRuleTypeVisitor, key, type));
 	}
 
-	private static <T extends GameRules.Value<T>> void callVisitorCap(GameRules.GameRuleTypeVisitor visitor, GameRules.Key<?> key, GameRules.Type<?> type) {
-		visitor.visit(key, type);
-		type.callVisitor(visitor, key);
+	private <T extends GameRules.Value<T>> void callVisitorCap(GameRules.GameRuleTypeVisitor key, GameRules.Key<?> type, GameRules.Type<?> type2) {
+		if (type2.requiredFeatures.isSubsetOf(this.enabledFeatures)) {
+			key.visit(type, type2);
+			type2.callVisitor(key, type);
+		}
 	}
 
 	public void assignFrom(GameRules rules, @Nullable MinecraftServer server) {
@@ -284,7 +314,11 @@ public class GameRules {
 
 		static GameRules.Type<GameRules.BooleanValue> create(boolean defaultValue, BiConsumer<MinecraftServer, GameRules.BooleanValue> changeListener) {
 			return new GameRules.Type<>(
-				BoolArgumentType::bool, type -> new GameRules.BooleanValue(type, defaultValue), changeListener, GameRules.GameRuleTypeVisitor::visitBoolean
+				BoolArgumentType::bool,
+				type -> new GameRules.BooleanValue(type, defaultValue),
+				changeListener,
+				GameRules.GameRuleTypeVisitor::visitBoolean,
+				FeatureFlagSet.of()
 			);
 		}
 
@@ -376,16 +410,23 @@ public class GameRules {
 
 		private static GameRules.Type<GameRules.IntegerValue> create(int defaultValue, BiConsumer<MinecraftServer, GameRules.IntegerValue> changeListener) {
 			return new GameRules.Type<>(
-				IntegerArgumentType::integer, type -> new GameRules.IntegerValue(type, defaultValue), changeListener, GameRules.GameRuleTypeVisitor::visitInteger
+				IntegerArgumentType::integer,
+				type -> new GameRules.IntegerValue(type, defaultValue),
+				changeListener,
+				GameRules.GameRuleTypeVisitor::visitInteger,
+				FeatureFlagSet.of()
 			);
 		}
 
-		static GameRules.Type<GameRules.IntegerValue> create(int defaultValue, int min, int max, BiConsumer<MinecraftServer, GameRules.IntegerValue> changeListener) {
+		static GameRules.Type<GameRules.IntegerValue> create(
+			int i, int j, int k, FeatureFlagSet featureFlagSet, BiConsumer<MinecraftServer, GameRules.IntegerValue> biConsumer
+		) {
 			return new GameRules.Type<>(
-				() -> IntegerArgumentType.integer(min, max),
-				type -> new GameRules.IntegerValue(type, defaultValue),
-				changeListener,
-				GameRules.GameRuleTypeVisitor::visitInteger
+				() -> IntegerArgumentType.integer(j, k),
+				type -> new GameRules.IntegerValue(type, i),
+				biConsumer,
+				GameRules.GameRuleTypeVisitor::visitInteger,
+				featureFlagSet
 			);
 		}
 
@@ -502,17 +543,20 @@ public class GameRules {
 		private final Function<GameRules.Type<T>, T> constructor;
 		final BiConsumer<MinecraftServer, T> callback;
 		private final GameRules.VisitorCaller<T> visitorCaller;
+		final FeatureFlagSet requiredFeatures;
 
 		Type(
-			Supplier<ArgumentType<?>> argument,
-			Function<GameRules.Type<T>, T> constructor,
-			BiConsumer<MinecraftServer, T> callback,
-			GameRules.VisitorCaller<T> visitorCaller
+			Supplier<ArgumentType<?>> supplier,
+			Function<GameRules.Type<T>, T> function,
+			BiConsumer<MinecraftServer, T> biConsumer,
+			GameRules.VisitorCaller<T> visitorCaller,
+			FeatureFlagSet featureFlagSet
 		) {
-			this.argument = argument;
-			this.constructor = constructor;
-			this.callback = callback;
+			this.argument = supplier;
+			this.constructor = function;
+			this.callback = biConsumer;
 			this.visitorCaller = visitorCaller;
+			this.requiredFeatures = featureFlagSet;
 		}
 
 		public RequiredArgumentBuilder<CommandSourceStack, ?> createArgument(String name) {
@@ -525,6 +569,10 @@ public class GameRules {
 
 		public void callVisitor(GameRules.GameRuleTypeVisitor visitor, GameRules.Key<T> key) {
 			this.visitorCaller.call(visitor, key, this);
+		}
+
+		public FeatureFlagSet requiredFeatures() {
+			return this.requiredFeatures;
 		}
 	}
 

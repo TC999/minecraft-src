@@ -1,37 +1,96 @@
 package net.minecraft.world.entity.projectile;
 
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.monster.Endermite;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 public class ThrownEnderpearl extends ThrowableItemProjectile {
+	private long ticketTimer = 0L;
+
 	public ThrownEnderpearl(EntityType<? extends ThrownEnderpearl> entityType, Level level) {
 		super(entityType, level);
 	}
 
-	public ThrownEnderpearl(Level level, LivingEntity shooter) {
-		super(EntityType.ENDER_PEARL, shooter, level);
+	public ThrownEnderpearl(Level level, LivingEntity livingEntity, ItemStack itemStack) {
+		super(EntityType.ENDER_PEARL, livingEntity, level, itemStack);
 	}
 
 	@Override
 	protected Item getDefaultItem() {
 		return Items.ENDER_PEARL;
+	}
+
+	@Override
+	protected void setOwnerThroughUUID(UUID uUID) {
+		this.deregisterFromCurrentOwner();
+		super.setOwnerThroughUUID(uUID);
+		this.registerToCurrentOwner();
+	}
+
+	@Override
+	public void setOwner(@Nullable Entity owner) {
+		this.deregisterFromCurrentOwner();
+		super.setOwner(owner);
+		this.registerToCurrentOwner();
+	}
+
+	private void deregisterFromCurrentOwner() {
+		if (this.getOwner() instanceof ServerPlayer serverPlayer) {
+			serverPlayer.deregisterEnderPearl(this);
+		}
+	}
+
+	private void registerToCurrentOwner() {
+		if (this.getOwner() instanceof ServerPlayer serverPlayer) {
+			serverPlayer.registerEnderPearl(this);
+		}
+	}
+
+	@Nullable
+	@Override
+	protected Entity findOwner(UUID uUID) {
+		if (this.level() instanceof ServerLevel serverLevel) {
+			Entity entity = super.findOwner(uUID);
+			if (entity != null) {
+				return entity;
+			} else {
+				for (ServerLevel serverLevel2 : serverLevel.getServer().getAllLevels()) {
+					if (serverLevel2 != serverLevel) {
+						entity = serverLevel2.getEntity(uUID);
+						if (entity != null) {
+							return entity;
+						}
+					}
+				}
+
+				return null;
+			}
+		} else {
+			return null;
+		}
 	}
 
 	@Override
@@ -58,30 +117,41 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 					entity.unRide();
 				}
 
+				Vec3 vec3 = this.oldPosition();
 				if (entity instanceof ServerPlayer serverPlayer) {
 					if (serverPlayer.connection.isAcceptingMessages()) {
 						if (this.random.nextFloat() < 0.05F && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
-							Endermite endermite = EntityType.ENDERMITE.create(serverLevel);
+							Endermite endermite = EntityType.ENDERMITE.create(serverLevel, EntitySpawnReason.TRIGGERED);
 							if (endermite != null) {
 								endermite.moveTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
 								serverLevel.addFreshEntity(endermite);
 							}
 						}
 
-						entity.changeDimension(
-							new DimensionTransition(serverLevel, this.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), DimensionTransition.DO_NOTHING)
+						if (this.isOnPortalCooldown()) {
+							entity.setPortalCooldown();
+						}
+
+						ServerPlayer serverPlayer2 = serverPlayer.teleport(
+							new TeleportTransition(serverLevel, vec3, Vec3.ZERO, 0.0F, 0.0F, Relative.union(Relative.ROTATION, Relative.DELTA), TeleportTransition.DO_NOTHING)
 						);
-						entity.resetFallDistance();
-						serverPlayer.resetCurrentImpulseContext();
-						entity.hurt(this.damageSources().fall(), 5.0F);
-						this.playSound(serverLevel, this.position());
+						if (serverPlayer2 != null) {
+							serverPlayer2.resetFallDistance();
+							serverPlayer2.resetCurrentImpulseContext();
+							serverPlayer2.hurtServer(serverPlayer.serverLevel(), this.damageSources().enderPearl(), 5.0F);
+						}
+
+						this.playSound(serverLevel, vec3);
 					}
 				} else {
-					entity.changeDimension(
-						new DimensionTransition(serverLevel, this.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), DimensionTransition.DO_NOTHING)
+					Entity entity2 = entity.teleport(
+						new TeleportTransition(serverLevel, vec3, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), TeleportTransition.DO_NOTHING)
 					);
-					entity.resetFallDistance();
-					this.playSound(serverLevel, this.position());
+					if (entity2 != null) {
+						entity2.resetFallDistance();
+					}
+
+					this.playSound(serverLevel, vec3);
 				}
 
 				this.discard();
@@ -101,11 +171,23 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 
 	@Override
 	public void tick() {
+		int i = SectionPos.blockToSectionCoord(this.position().x());
+		int j = SectionPos.blockToSectionCoord(this.position().z());
 		Entity entity = this.getOwner();
-		if (entity instanceof ServerPlayer && !entity.isAlive() && this.level().getGameRules().getBoolean(GameRules.RULE_ENDER_PEARLS_VANISH_ON_DEATH)) {
+		if (entity instanceof ServerPlayer serverPlayer
+			&& !entity.isAlive()
+			&& serverPlayer.serverLevel().getGameRules().getBoolean(GameRules.RULE_ENDER_PEARLS_VANISH_ON_DEATH)) {
 			this.discard();
 		} else {
 			super.tick();
+		}
+
+		if (this.isAlive()) {
+			BlockPos blockPos = BlockPos.containing(this.position());
+			if ((--this.ticketTimer <= 0L || i != SectionPos.blockToSectionCoord(blockPos.getX()) || j != SectionPos.blockToSectionCoord(blockPos.getZ()))
+				&& entity instanceof ServerPlayer serverPlayer2) {
+				this.ticketTimer = serverPlayer2.registerAndUpdateEnderPearlTicket(this);
+			}
 		}
 	}
 
@@ -113,11 +195,22 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS);
 	}
 
+	@Nullable
 	@Override
-	public boolean canChangeDimensions(Level oldLevel, Level newLevel) {
-		return oldLevel.dimension() == Level.END && this.getOwner() instanceof ServerPlayer serverPlayer
-			? super.canChangeDimensions(oldLevel, newLevel) && serverPlayer.seenCredits
-			: super.canChangeDimensions(oldLevel, newLevel);
+	public Entity teleport(TeleportTransition teleportTransition) {
+		Entity entity = super.teleport(teleportTransition);
+		if (entity != null) {
+			entity.placePortalTicket(BlockPos.containing(entity.position()));
+		}
+
+		return entity;
+	}
+
+	@Override
+	public boolean canTeleport(Level level, Level level2) {
+		return level.dimension() == Level.END && level2.dimension() == Level.OVERWORLD && this.getOwner() instanceof ServerPlayer serverPlayer
+			? super.canTeleport(level, level2) && serverPlayer.seenCredits
+			: super.canTeleport(level, level2);
 	}
 
 	@Override
@@ -126,5 +219,14 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 		if (state.is(Blocks.END_GATEWAY) && this.getOwner() instanceof ServerPlayer serverPlayer) {
 			serverPlayer.onInsideBlock(state);
 		}
+	}
+
+	@Override
+	public void onRemoval(Entity.RemovalReason removalReason) {
+		if (removalReason != Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
+			this.deregisterFromCurrentOwner();
+		}
+
+		super.onRemoval(removalReason);
 	}
 }

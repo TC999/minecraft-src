@@ -28,8 +28,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FlatLevelGeneratorPresetTags;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -249,11 +247,11 @@ public class PresetFlatWorldScreen extends Screen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class PresetsList extends ObjectSelectionList<PresetFlatWorldScreen.PresetsList.Entry> {
+	class PresetsList extends ObjectSelectionList<net.minecraft.client.gui.screens.PresetFlatWorldScreen.PresetsList.Entry> {
 		public PresetsList(final RegistryAccess registryAccess, final FeatureFlagSet flags) {
 			super(PresetFlatWorldScreen.this.minecraft, PresetFlatWorldScreen.this.width, PresetFlatWorldScreen.this.height - 117, 80, 24);
 
-			for (Holder<FlatLevelGeneratorPreset> holder : registryAccess.registryOrThrow(Registries.FLAT_LEVEL_GENERATOR_PRESET)
+			for (Holder<FlatLevelGeneratorPreset> holder : registryAccess.lookupOrThrow(Registries.FLAT_LEVEL_GENERATOR_PRESET)
 				.getTagOrEmpty(FlatLevelGeneratorPresetTags.VISIBLE)) {
 				Set<Block> set = (Set<Block>)holder.value()
 					.settings()
@@ -270,12 +268,12 @@ public class PresetFlatWorldScreen extends Screen {
 							set
 						);
 				} else {
-					this.addEntry(new PresetFlatWorldScreen.PresetsList.Entry(holder));
+					this.addEntry(new net.minecraft.client.gui.screens.PresetFlatWorldScreen.PresetsList.Entry(this, holder));
 				}
 			}
 		}
 
-		public void setSelected(@Nullable PresetFlatWorldScreen.PresetsList.Entry entry) {
+		public void setSelected(@Nullable net.minecraft.client.gui.screens.PresetFlatWorldScreen.PresetsList.Entry entry) {
 			super.setSelected(entry);
 			PresetFlatWorldScreen.this.updateButtonValidity(entry != null);
 		}
@@ -290,53 +288,6 @@ public class PresetFlatWorldScreen extends Screen {
 				}
 
 				return false;
-			}
-		}
-
-		@Environment(EnvType.CLIENT)
-		public class Entry extends ObjectSelectionList.Entry<PresetFlatWorldScreen.PresetsList.Entry> {
-			private static final ResourceLocation STATS_ICON_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/stats_icons.png");
-			private final FlatLevelGeneratorPreset preset;
-			private final Component name;
-
-			public Entry(final Holder<FlatLevelGeneratorPreset> presetHolder) {
-				this.preset = presetHolder.value();
-				this.name = (Component)presetHolder.unwrapKey()
-					.map(resourceKey -> Component.translatable(resourceKey.location().toLanguageKey("flat_world_preset")))
-					.orElse(PresetFlatWorldScreen.UNKNOWN_PRESET);
-			}
-
-			@Override
-			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-				this.blitSlot(guiGraphics, left, top, this.preset.displayItem().value());
-				guiGraphics.drawString(PresetFlatWorldScreen.this.font, this.name, left + 18 + 5, top + 6, 16777215, false);
-			}
-
-			@Override
-			public boolean mouseClicked(double mouseX, double mouseY, int button) {
-				this.select();
-				return super.mouseClicked(mouseX, mouseY, button);
-			}
-
-			void select() {
-				PresetsList.this.setSelected(this);
-				PresetFlatWorldScreen.this.settings = this.preset.settings();
-				PresetFlatWorldScreen.this.export.setValue(PresetFlatWorldScreen.save(PresetFlatWorldScreen.this.settings));
-				PresetFlatWorldScreen.this.export.moveCursorToStart(false);
-			}
-
-			private void blitSlot(GuiGraphics guiGraphics, int x, int y, Item item) {
-				this.blitSlotBg(guiGraphics, x + 1, y + 1);
-				guiGraphics.renderFakeItem(new ItemStack(item), x + 2, y + 2);
-			}
-
-			private void blitSlotBg(GuiGraphics guiGraphics, int x, int y) {
-				guiGraphics.blitSprite(PresetFlatWorldScreen.SLOT_SPRITE, x, y, 0, 18, 18);
-			}
-
-			@Override
-			public Component getNarration() {
-				return Component.translatable("narrator.select", this.name);
 			}
 		}
 	}

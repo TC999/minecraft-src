@@ -6,7 +6,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.Util;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,17 +15,23 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.LongJumpUtil;
 import net.minecraft.world.entity.ai.behavior.Swim;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public class LongJump extends Behavior<Breeze> {
@@ -33,7 +39,9 @@ public class LongJump extends Behavior<Breeze> {
 	private static final int JUMP_COOLDOWN_TICKS = 10;
 	private static final int JUMP_COOLDOWN_WHEN_HURT_TICKS = 2;
 	private static final int INHALING_DURATION_TICKS = Math.round(10.0F);
-	private static final float MAX_JUMP_VELOCITY = 1.4F;
+	private static final float DEFAULT_FOLLOW_RANGE = 24.0F;
+	private static final float DEFAULT_MAX_JUMP_VELOCITY = 1.4F;
+	private static final float MAX_JUMP_VELOCITY_MULTIPLIER = 0.058333334F;
 	private static final ObjectArrayList<Integer> ALLOWED_ANGLES = new ObjectArrayList<>(Lists.newArrayList(40, 55, 60, 75, 80));
 
 	@VisibleForTesting
@@ -111,7 +119,7 @@ public class LongJump extends Behavior<Breeze> {
 
 		entity.setPose(Pose.INHALING);
 		level.playSound(null, entity, SoundEvents.BREEZE_CHARGE, SoundSource.HOSTILE, 1.0F, 1.0F);
-		entity.getBrain().getMemory(MemoryModuleType.BREEZE_JUMP_TARGET).ifPresent(blockPos -> entity.lookAt(EntityAnchorArgument.Anchor.EYES, blockPos.getCenter()));
+		entity.getBrain().getMemory(MemoryModuleType.BREEZE_JUMP_TARGET).ifPresent(blockPos -> entity.lookAt(Anchor.EYES, blockPos.getCenter()));
 	}
 
 	protected void tick(ServerLevel level, Breeze owner, long gameTime) {
@@ -172,19 +180,19 @@ public class LongJump extends Behavior<Breeze> {
 
 	@Nullable
 	private static BlockPos snapToSurface(LivingEntity owner, Vec3 targetPos) {
-		ClipContext clipContext = new ClipContext(targetPos, targetPos.relative(Direction.DOWN, 10.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner);
+		ClipContext clipContext = new ClipContext(targetPos, targetPos.relative(Direction.DOWN, 10.0), Block.COLLIDER, Fluid.NONE, owner);
 		HitResult hitResult = owner.level().clip(clipContext);
-		if (hitResult.getType() == HitResult.Type.BLOCK) {
+		if (hitResult.getType() == Type.BLOCK) {
 			return BlockPos.containing(hitResult.getLocation()).above();
 		} else {
-			ClipContext clipContext2 = new ClipContext(targetPos, targetPos.relative(Direction.UP, 10.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner);
+			ClipContext clipContext2 = new ClipContext(targetPos, targetPos.relative(Direction.UP, 10.0), Block.COLLIDER, Fluid.NONE, owner);
 			HitResult hitResult2 = owner.level().clip(clipContext2);
-			return hitResult2.getType() == HitResult.Type.BLOCK ? BlockPos.containing(hitResult2.getLocation()).above() : null;
+			return hitResult2.getType() == Type.BLOCK ? BlockPos.containing(hitResult2.getLocation()).above() : null;
 		}
 	}
 
 	private static boolean outOfAggroRange(Breeze breeze, LivingEntity target) {
-		return !target.closerThan(breeze, 24.0);
+		return !target.closerThan(breeze, breeze.getAttributeValue(Attributes.FOLLOW_RANGE));
 	}
 
 	private static boolean tooCloseForJump(Breeze breeze, LivingEntity target) {
@@ -193,21 +201,30 @@ public class LongJump extends Behavior<Breeze> {
 
 	private static boolean canJumpFromCurrentPosition(ServerLevel level, Breeze breeze) {
 		BlockPos blockPos = breeze.blockPosition();
-
-		for (int i = 1; i <= 4; i++) {
-			BlockPos blockPos2 = blockPos.relative(Direction.UP, i);
-			if (!level.getBlockState(blockPos2).isAir() && !level.getFluidState(blockPos2).is(FluidTags.WATER)) {
-				return false;
+		if (level.getBlockState(blockPos).is(Blocks.HONEY_BLOCK)) {
+			return false;
+		} else {
+			for (int i = 1; i <= 4; i++) {
+				BlockPos blockPos2 = blockPos.relative(Direction.UP, i);
+				if (!level.getBlockState(blockPos2).isAir() && !level.getFluidState(blockPos2).is(FluidTags.WATER)) {
+					return false;
+				}
 			}
-		}
 
-		return true;
+			return true;
+		}
 	}
 
 	private static Optional<Vec3> calculateOptimalJumpVector(Breeze breeze, RandomSource random, Vec3 target) {
 		for (int i : Util.shuffledCopy(ALLOWED_ANGLES, random)) {
-			Optional<Vec3> optional = LongJumpUtil.calculateJumpVectorForAngle(breeze, target, 1.4F, i, false);
+			float f = 0.058333334F * (float)breeze.getAttributeValue(Attributes.FOLLOW_RANGE);
+			Optional<Vec3> optional = LongJumpUtil.calculateJumpVectorForAngle(breeze, target, f, i, false);
 			if (optional.isPresent()) {
+				if (breeze.hasEffect(MobEffects.JUMP)) {
+					double d = ((Vec3)optional.get()).normalize().y * breeze.getJumpBoostPower();
+					return optional.map(vec3 -> vec3.add(0.0, d, 0.0));
+				}
+
 				return optional;
 			}
 		}

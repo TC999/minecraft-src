@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import java.util.function.IntFunction;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum Variant implements StringRepresentable {
 	WHITE(0, "white"),
@@ -15,7 +16,7 @@ public enum Variant implements StringRepresentable {
 	DARK_BROWN(6, "dark_brown");
 
 	public static final Codec<Variant> CODEC = StringRepresentable.fromEnum(Variant::values);
-	private static final IntFunction<Variant> BY_ID = ByIdMap.continuous(Variant::getId, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
+	private static final IntFunction<Variant> BY_ID = ByIdMap.continuous(Variant::getId, values(), OutOfBoundsStrategy.WRAP);
 	private final int id;
 	private final String name;
 

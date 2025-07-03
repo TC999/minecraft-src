@@ -11,10 +11,10 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -65,7 +65,7 @@ public class SectionOcclusionGraph {
 
 		this.viewArea = viewArea;
 		if (viewArea != null) {
-			this.currentGraph.set(new SectionOcclusionGraph.GraphState(viewArea.sections.length));
+			this.currentGraph.set(new SectionOcclusionGraph.GraphState(viewArea));
 			this.invalidate();
 		} else {
 			this.currentGraph.set(null);
@@ -76,12 +76,16 @@ public class SectionOcclusionGraph {
 		this.needsFullUpdate = true;
 	}
 
-	public void addSectionsInFrustum(Frustum frustum, List<SectionRenderDispatcher.RenderSection> sections) {
-		for (SectionOcclusionGraph.Node node : ((SectionOcclusionGraph.GraphState)this.currentGraph.get()).storage().renderSections) {
-			if (frustum.isVisible(node.section.getBoundingBox())) {
-				sections.add(node.section);
+	public void addSectionsInFrustum(Frustum frustum, List<SectionRenderDispatcher.RenderSection> list, List<SectionRenderDispatcher.RenderSection> list2) {
+		((SectionOcclusionGraph.GraphState)this.currentGraph.get()).storage().sectionTree.visitNodes((node, bl, i, bl2) -> {
+			SectionRenderDispatcher.RenderSection renderSection = node.getSection();
+			if (renderSection != null) {
+				list.add(renderSection);
+				if (bl2) {
+					list2.add(renderSection);
+				}
 			}
-		}
+		}, frustum, 32);
 	}
 
 	public boolean consumeFrustumUpdate() {
@@ -100,43 +104,44 @@ public class SectionOcclusionGraph {
 		}
 	}
 
-	public void onSectionCompiled(SectionRenderDispatcher.RenderSection section) {
+	public void schedulePropagationFrom(SectionRenderDispatcher.RenderSection renderSection) {
 		SectionOcclusionGraph.GraphEvents graphEvents = (SectionOcclusionGraph.GraphEvents)this.nextGraphEvents.get();
 		if (graphEvents != null) {
-			graphEvents.sectionsToPropagateFrom.add(section);
+			graphEvents.sectionsToPropagateFrom.add(renderSection);
 		}
 
 		SectionOcclusionGraph.GraphEvents graphEvents2 = ((SectionOcclusionGraph.GraphState)this.currentGraph.get()).events;
 		if (graphEvents2 != graphEvents) {
-			graphEvents2.sectionsToPropagateFrom.add(section);
+			graphEvents2.sectionsToPropagateFrom.add(renderSection);
 		}
 	}
 
-	public void update(boolean smartCull, Camera camera, Frustum frustum, List<SectionRenderDispatcher.RenderSection> sections) {
+	public void update(boolean bl, Camera camera, Frustum frustum, List<SectionRenderDispatcher.RenderSection> list, LongOpenHashSet longOpenHashSet) {
 		Vec3 vec3 = camera.getPosition();
 		if (this.needsFullUpdate && (this.fullUpdateTask == null || this.fullUpdateTask.isDone())) {
-			this.scheduleFullUpdate(smartCull, camera, vec3);
+			this.scheduleFullUpdate(bl, camera, vec3, longOpenHashSet);
 		}
 
-		this.runPartialUpdate(smartCull, frustum, sections, vec3);
+		this.runPartialUpdate(bl, frustum, list, vec3, longOpenHashSet);
 	}
 
-	private void scheduleFullUpdate(boolean smartCull, Camera camera, Vec3 cameraPosition) {
+	private void scheduleFullUpdate(boolean bl, Camera camera, Vec3 vec3, LongOpenHashSet longOpenHashSet) {
 		this.needsFullUpdate = false;
-		this.fullUpdateTask = Util.backgroundExecutor().submit(() -> {
-			SectionOcclusionGraph.GraphState graphState = new SectionOcclusionGraph.GraphState(this.viewArea.sections.length);
+		LongOpenHashSet longOpenHashSet2 = longOpenHashSet.clone();
+		this.fullUpdateTask = CompletableFuture.runAsync(() -> {
+			SectionOcclusionGraph.GraphState graphState = new SectionOcclusionGraph.GraphState(this.viewArea);
 			this.nextGraphEvents.set(graphState.events);
 			Queue<SectionOcclusionGraph.Node> queue = Queues.<SectionOcclusionGraph.Node>newArrayDeque();
 			this.initializeQueueForFullUpdate(camera, queue);
 			queue.forEach(node -> graphState.storage.sectionToNodeMap.put(node.section, node));
-			this.runUpdates(graphState.storage, cameraPosition, queue, smartCull, renderSection -> {});
+			this.runUpdates(graphState.storage, vec3, queue, bl, renderSection -> {}, longOpenHashSet2);
 			this.currentGraph.set(graphState);
 			this.nextGraphEvents.set(null);
 			this.needsFrustumUpdate.set(true);
-		});
+		}, Util.backgroundExecutor());
 	}
 
-	private void runPartialUpdate(boolean smartCull, Frustum frustum, List<SectionRenderDispatcher.RenderSection> sections, Vec3 cameraPosition) {
+	private void runPartialUpdate(boolean bl, Frustum frustum, List<SectionRenderDispatcher.RenderSection> list, Vec3 vec3, LongOpenHashSet longOpenHashSet) {
 		SectionOcclusionGraph.GraphState graphState = (SectionOcclusionGraph.GraphState)this.currentGraph.get();
 		this.queueSectionsWithNewNeighbors(graphState);
 		if (!graphState.events.sectionsToPropagateFrom.isEmpty()) {
@@ -153,10 +158,10 @@ public class SectionOcclusionGraph {
 			Frustum frustum2 = LevelRenderer.offsetFrustum(frustum);
 			Consumer<SectionRenderDispatcher.RenderSection> consumer = renderSection -> {
 				if (frustum2.isVisible(renderSection.getBoundingBox())) {
-					sections.add(renderSection);
+					this.needsFrustumUpdate.set(true);
 				}
 			};
-			this.runUpdates(graphState.storage, cameraPosition, queue, smartCull, consumer);
+			this.runUpdates(graphState.storage, vec3, queue, bl, consumer, longOpenHashSet);
 		}
 	}
 
@@ -183,36 +188,35 @@ public class SectionOcclusionGraph {
 	}
 
 	private void initializeQueueForFullUpdate(Camera camera, Queue<SectionOcclusionGraph.Node> nodeQueue) {
-		int i = 16;
-		Vec3 vec3 = camera.getPosition();
 		BlockPos blockPos = camera.getBlockPosition();
-		SectionRenderDispatcher.RenderSection renderSection = this.viewArea.getRenderSectionAt(blockPos);
+		long l = SectionPos.asLong(blockPos);
+		int i = SectionPos.y(l);
+		SectionRenderDispatcher.RenderSection renderSection = this.viewArea.getRenderSection(l);
 		if (renderSection == null) {
 			LevelHeightAccessor levelHeightAccessor = this.viewArea.getLevelHeightAccessor();
-			boolean bl = blockPos.getY() > levelHeightAccessor.getMinBuildHeight();
-			int j = bl ? levelHeightAccessor.getMaxBuildHeight() - 8 : levelHeightAccessor.getMinBuildHeight() + 8;
-			int k = Mth.floor(vec3.x / 16.0) * 16;
-			int l = Mth.floor(vec3.z / 16.0) * 16;
-			int m = this.viewArea.getViewDistance();
+			boolean bl = i < levelHeightAccessor.getMinSectionY();
+			int j = bl ? levelHeightAccessor.getMinSectionY() : levelHeightAccessor.getMaxSectionY();
+			int k = this.viewArea.getViewDistance();
 			List<SectionOcclusionGraph.Node> list = Lists.<SectionOcclusionGraph.Node>newArrayList();
+			int m = SectionPos.x(l);
+			int n = SectionPos.z(l);
 
-			for (int n = -m; n <= m; n++) {
-				for (int o = -m; o <= m; o++) {
-					SectionRenderDispatcher.RenderSection renderSection2 = this.viewArea
-						.getRenderSectionAt(new BlockPos(k + SectionPos.sectionToBlockCoord(n, 8), j, l + SectionPos.sectionToBlockCoord(o, 8)));
-					if (renderSection2 != null && this.isInViewDistance(blockPos, renderSection2.getOrigin())) {
-						Direction direction = bl ? Direction.DOWN : Direction.UP;
+			for (int o = -k; o <= k; o++) {
+				for (int p = -k; p <= k; p++) {
+					SectionRenderDispatcher.RenderSection renderSection2 = this.viewArea.getRenderSection(SectionPos.asLong(o + m, j, p + n));
+					if (renderSection2 != null && this.isInViewDistance(l, renderSection2.getSectionNode())) {
+						Direction direction = bl ? Direction.UP : Direction.DOWN;
 						SectionOcclusionGraph.Node node = new SectionOcclusionGraph.Node(renderSection2, direction, 0);
 						node.setDirections(node.directions, direction);
-						if (n > 0) {
+						if (o > 0) {
 							node.setDirections(node.directions, Direction.EAST);
-						} else if (n < 0) {
+						} else if (o < 0) {
 							node.setDirections(node.directions, Direction.WEST);
 						}
 
-						if (o > 0) {
+						if (p > 0) {
 							node.setDirections(node.directions, Direction.SOUTH);
-						} else if (o < 0) {
+						} else if (p < 0) {
 							node.setDirections(node.directions, Direction.NORTH);
 						}
 
@@ -230,71 +234,77 @@ public class SectionOcclusionGraph {
 
 	private void runUpdates(
 		SectionOcclusionGraph.GraphStorage graphStorage,
-		Vec3 cameraPosition,
-		Queue<SectionOcclusionGraph.Node> nodeQueue,
-		boolean smartCull,
-		Consumer<SectionRenderDispatcher.RenderSection> sections
+		Vec3 vec3,
+		Queue<SectionOcclusionGraph.Node> queue,
+		boolean bl,
+		Consumer<SectionRenderDispatcher.RenderSection> consumer,
+		LongOpenHashSet longOpenHashSet
 	) {
 		int i = 16;
-		BlockPos blockPos = new BlockPos(Mth.floor(cameraPosition.x / 16.0) * 16, Mth.floor(cameraPosition.y / 16.0) * 16, Mth.floor(cameraPosition.z / 16.0) * 16);
+		BlockPos blockPos = new BlockPos(Mth.floor(vec3.x / 16.0) * 16, Mth.floor(vec3.y / 16.0) * 16, Mth.floor(vec3.z / 16.0) * 16);
+		long l = SectionPos.asLong(blockPos);
 		BlockPos blockPos2 = blockPos.offset(8, 8, 8);
 
-		while (!nodeQueue.isEmpty()) {
-			SectionOcclusionGraph.Node node = (SectionOcclusionGraph.Node)nodeQueue.poll();
+		while (!queue.isEmpty()) {
+			SectionOcclusionGraph.Node node = (SectionOcclusionGraph.Node)queue.poll();
 			SectionRenderDispatcher.RenderSection renderSection = node.section;
-			if (graphStorage.renderSections.add(node)) {
-				sections.accept(node.section);
+			if (!longOpenHashSet.contains(node.section.getSectionNode())) {
+				if (graphStorage.sectionTree.add(node.section)) {
+					consumer.accept(node.section);
+				}
+			} else {
+				node.section.compiled.compareAndSet(SectionRenderDispatcher.CompiledSection.UNCOMPILED, SectionRenderDispatcher.CompiledSection.EMPTY);
 			}
 
-			boolean bl = Math.abs(renderSection.getOrigin().getX() - blockPos.getX()) > 60
+			boolean bl2 = Math.abs(renderSection.getOrigin().getX() - blockPos.getX()) > 60
 				|| Math.abs(renderSection.getOrigin().getY() - blockPos.getY()) > 60
 				|| Math.abs(renderSection.getOrigin().getZ() - blockPos.getZ()) > 60;
 
 			for (Direction direction : DIRECTIONS) {
-				SectionRenderDispatcher.RenderSection renderSection2 = this.getRelativeFrom(blockPos, renderSection, direction);
-				if (renderSection2 != null && (!smartCull || !node.hasDirection(direction.getOpposite()))) {
-					if (smartCull && node.hasSourceDirections()) {
+				SectionRenderDispatcher.RenderSection renderSection2 = this.getRelativeFrom(l, renderSection, direction);
+				if (renderSection2 != null && (!bl || !node.hasDirection(direction.getOpposite()))) {
+					if (bl && node.hasSourceDirections()) {
 						SectionRenderDispatcher.CompiledSection compiledSection = renderSection.getCompiled();
-						boolean bl2 = false;
+						boolean bl3 = false;
 
 						for (int j = 0; j < DIRECTIONS.length; j++) {
 							if (node.hasSourceDirection(j) && compiledSection.facesCanSeeEachother(DIRECTIONS[j].getOpposite(), direction)) {
-								bl2 = true;
+								bl3 = true;
 								break;
 							}
 						}
 
-						if (!bl2) {
+						if (!bl3) {
 							continue;
 						}
 					}
 
-					if (smartCull && bl) {
+					if (bl && bl2) {
 						BlockPos blockPos3 = renderSection2.getOrigin();
 						BlockPos blockPos4 = blockPos3.offset(
 							(direction.getAxis() == Direction.Axis.X ? blockPos2.getX() <= blockPos3.getX() : blockPos2.getX() >= blockPos3.getX()) ? 0 : 16,
 							(direction.getAxis() == Direction.Axis.Y ? blockPos2.getY() <= blockPos3.getY() : blockPos2.getY() >= blockPos3.getY()) ? 0 : 16,
 							(direction.getAxis() == Direction.Axis.Z ? blockPos2.getZ() <= blockPos3.getZ() : blockPos2.getZ() >= blockPos3.getZ()) ? 0 : 16
 						);
-						Vec3 vec3 = new Vec3(blockPos4.getX(), blockPos4.getY(), blockPos4.getZ());
-						Vec3 vec32 = cameraPosition.subtract(vec3).normalize().scale(CEILED_SECTION_DIAGONAL);
-						boolean bl3 = true;
+						Vec3 vec32 = new Vec3(blockPos4.getX(), blockPos4.getY(), blockPos4.getZ());
+						Vec3 vec33 = vec3.subtract(vec32).normalize().scale(CEILED_SECTION_DIAGONAL);
+						boolean bl4 = true;
 
-						while (cameraPosition.subtract(vec3).lengthSqr() > 3600.0) {
-							vec3 = vec3.add(vec32);
+						while (vec3.subtract(vec32).lengthSqr() > 3600.0) {
+							vec32 = vec32.add(vec33);
 							LevelHeightAccessor levelHeightAccessor = this.viewArea.getLevelHeightAccessor();
-							if (vec3.y > levelHeightAccessor.getMaxBuildHeight() || vec3.y < levelHeightAccessor.getMinBuildHeight()) {
+							if (vec32.y > levelHeightAccessor.getMaxY() || vec32.y < levelHeightAccessor.getMinY()) {
 								break;
 							}
 
-							SectionRenderDispatcher.RenderSection renderSection3 = this.viewArea.getRenderSectionAt(BlockPos.containing(vec3.x, vec3.y, vec3.z));
+							SectionRenderDispatcher.RenderSection renderSection3 = this.viewArea.getRenderSectionAt(BlockPos.containing(vec32.x, vec32.y, vec32.z));
 							if (renderSection3 == null || graphStorage.sectionToNodeMap.get(renderSection3) == null) {
-								bl3 = false;
+								bl4 = false;
 								break;
 							}
 						}
 
-						if (!bl3) {
+						if (!bl4) {
 							continue;
 						}
 					}
@@ -306,13 +316,13 @@ public class SectionOcclusionGraph {
 						SectionOcclusionGraph.Node node3 = new SectionOcclusionGraph.Node(renderSection2, direction, node.step + 1);
 						node3.setDirections(node.directions, direction);
 						if (renderSection2.hasAllNeighbors()) {
-							nodeQueue.add(node3);
+							queue.add(node3);
 							graphStorage.sectionToNodeMap.put(renderSection2, node3);
-						} else if (this.isInViewDistance(blockPos, renderSection2.getOrigin())) {
+						} else if (this.isInViewDistance(l, renderSection2.getSectionNode())) {
 							graphStorage.sectionToNodeMap.put(renderSection2, node3);
 							graphStorage.chunksWaitingForNeighbors
 								.computeIfAbsent(
-									ChunkPos.asLong(renderSection2.getOrigin()), (Long2ObjectFunction<? extends List<SectionRenderDispatcher.RenderSection>>)(l -> new ArrayList())
+									ChunkPos.asLong(renderSection2.getOrigin()), (Long2ObjectFunction<? extends List<SectionRenderDispatcher.RenderSection>>)(lx -> new ArrayList())
 								)
 								.add(renderSection2);
 						}
@@ -322,34 +332,34 @@ public class SectionOcclusionGraph {
 		}
 	}
 
-	private boolean isInViewDistance(BlockPos pos, BlockPos origin) {
-		int i = SectionPos.blockToSectionCoord(pos.getX());
-		int j = SectionPos.blockToSectionCoord(pos.getZ());
-		int k = SectionPos.blockToSectionCoord(origin.getX());
-		int l = SectionPos.blockToSectionCoord(origin.getZ());
-		return ChunkTrackingView.isInViewDistance(i, j, this.viewArea.getViewDistance(), k, l);
+	private boolean isInViewDistance(long l, long m) {
+		return ChunkTrackingView.isInViewDistance(SectionPos.x(l), SectionPos.z(l), this.viewArea.getViewDistance(), SectionPos.x(m), SectionPos.z(m));
 	}
 
 	@Nullable
-	private SectionRenderDispatcher.RenderSection getRelativeFrom(BlockPos pos, SectionRenderDispatcher.RenderSection section, Direction direction) {
-		BlockPos blockPos = section.getRelativeOrigin(direction);
-		if (!this.isInViewDistance(pos, blockPos)) {
+	private SectionRenderDispatcher.RenderSection getRelativeFrom(long l, SectionRenderDispatcher.RenderSection renderSection, Direction direction) {
+		long m = renderSection.getNeighborSectionNode(direction);
+		if (!this.isInViewDistance(l, m)) {
 			return null;
 		} else {
-			return Mth.abs(pos.getY() - blockPos.getY()) > this.viewArea.getViewDistance() * 16 ? null : this.viewArea.getRenderSectionAt(blockPos);
+			return Mth.abs(SectionPos.y(l) - SectionPos.y(m)) > this.viewArea.getViewDistance() ? null : this.viewArea.getRenderSection(m);
 		}
 	}
 
 	@Nullable
 	@VisibleForDebug
-	protected SectionOcclusionGraph.Node getNode(SectionRenderDispatcher.RenderSection section) {
+	public SectionOcclusionGraph.Node getNode(SectionRenderDispatcher.RenderSection section) {
 		return ((SectionOcclusionGraph.GraphState)this.currentGraph.get()).storage.sectionToNodeMap.get(section);
+	}
+
+	public Octree getOctree() {
+		return ((SectionOcclusionGraph.GraphState)this.currentGraph.get()).storage.sectionTree;
 	}
 
 	@Environment(EnvType.CLIENT)
 	record GraphEvents(LongSet chunksWhichReceivedNeighbors, BlockingQueue<SectionRenderDispatcher.RenderSection> sectionsToPropagateFrom) {
 
-		public GraphEvents() {
+		GraphEvents() {
 			this(new LongOpenHashSet(), new LinkedBlockingQueue());
 		}
 	}
@@ -357,33 +367,33 @@ public class SectionOcclusionGraph {
 	@Environment(EnvType.CLIENT)
 	record GraphState(SectionOcclusionGraph.GraphStorage storage, SectionOcclusionGraph.GraphEvents events) {
 
-		public GraphState(int size) {
-			this(new SectionOcclusionGraph.GraphStorage(size), new SectionOcclusionGraph.GraphEvents());
+		GraphState(ViewArea viewArea) {
+			this(new SectionOcclusionGraph.GraphStorage(viewArea), new SectionOcclusionGraph.GraphEvents());
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
 	static class GraphStorage {
 		public final SectionOcclusionGraph.SectionToNodeMap sectionToNodeMap;
-		public final LinkedHashSet<SectionOcclusionGraph.Node> renderSections;
+		public final Octree sectionTree;
 		public final Long2ObjectMap<List<SectionRenderDispatcher.RenderSection>> chunksWaitingForNeighbors;
 
-		public GraphStorage(int size) {
-			this.sectionToNodeMap = new SectionOcclusionGraph.SectionToNodeMap(size);
-			this.renderSections = new LinkedHashSet(size);
+		public GraphStorage(ViewArea viewArea) {
+			this.sectionToNodeMap = new SectionOcclusionGraph.SectionToNodeMap(viewArea.sections.length);
+			this.sectionTree = new Octree(viewArea.getCameraSectionPos(), viewArea.getViewDistance(), viewArea.sectionGridSizeY, viewArea.level.getMinY());
 			this.chunksWaitingForNeighbors = new Long2ObjectOpenHashMap<>();
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
 	@VisibleForDebug
-	protected static class Node {
+	public static class Node {
 		@VisibleForDebug
 		protected final SectionRenderDispatcher.RenderSection section;
 		private byte sourceDirections;
 		byte directions;
 		@VisibleForDebug
-		protected final int step;
+		public final int step;
 
 		Node(SectionRenderDispatcher.RenderSection section, @Nullable Direction sourceDirection, int step) {
 			this.section = section;
@@ -407,7 +417,7 @@ public class SectionOcclusionGraph {
 		}
 
 		@VisibleForDebug
-		protected boolean hasSourceDirection(int direction) {
+		public boolean hasSourceDirection(int direction) {
 			return (this.sourceDirections & 1 << direction) > 0;
 		}
 
@@ -416,11 +426,11 @@ public class SectionOcclusionGraph {
 		}
 
 		public int hashCode() {
-			return this.section.getOrigin().hashCode();
+			return Long.hashCode(this.section.getSectionNode());
 		}
 
 		public boolean equals(Object object) {
-			return !(object instanceof SectionOcclusionGraph.Node node) ? false : this.section.getOrigin().equals(node.section.getOrigin());
+			return !(object instanceof SectionOcclusionGraph.Node node) ? false : this.section.getSectionNode() == node.section.getSectionNode();
 		}
 	}
 

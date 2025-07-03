@@ -10,6 +10,8 @@ import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.DensityFunction.FunctionContext;
+import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,7 +46,7 @@ public interface Aquifer {
 		return new Aquifer() {
 			@Nullable
 			@Override
-			public BlockState computeSubstance(DensityFunction.FunctionContext context, double substance) {
+			public BlockState computeSubstance(FunctionContext context, double substance) {
 				return substance > 0.0 ? null : defaultFluid.computeFluid(context.blockX(), context.blockY(), context.blockZ()).at(context.blockY());
 			}
 
@@ -56,7 +58,7 @@ public interface Aquifer {
 	}
 
 	@Nullable
-	BlockState computeSubstance(DensityFunction.FunctionContext context, double substance);
+	BlockState computeSubstance(FunctionContext context, double substance);
 
 	/**
 	 * Returns {@code true} if there should be a fluid update scheduled - due to a fluid block being placed in a possibly unsteady position - at the last position passed into {@link #computeState}.
@@ -68,20 +70,7 @@ public interface Aquifer {
 		Aquifer.FluidStatus computeFluid(int i, int j, int k);
 	}
 
-	public static final class FluidStatus {
-		/**
-		 * The y height of the aquifer.
-		 */
-		final int fluidLevel;
-		/**
-		 * The fluid state the aquifer is filled with.
-		 */
-		final BlockState fluidType;
-
-		public FluidStatus(int fluidLevel, BlockState fluidType) {
-			this.fluidLevel = fluidLevel;
-			this.fluidType = fluidType;
-		}
+	public record FluidStatus(int fluidLevel, BlockState fluidType) {
 
 		public BlockState at(int y) {
 			return y < this.fluidLevel ? this.fluidType : Blocks.AIR.defaultBlockState();
@@ -166,7 +155,7 @@ public interface Aquifer {
 
 		@Nullable
 		@Override
-		public BlockState computeSubstance(DensityFunction.FunctionContext context, double substance) {
+		public BlockState computeSubstance(FunctionContext context, double substance) {
 			int i = context.blockX();
 			int j = context.blockY();
 			int k = context.blockZ();
@@ -185,72 +174,89 @@ public interface Aquifer {
 					int o = Integer.MAX_VALUE;
 					int p = Integer.MAX_VALUE;
 					int q = Integer.MAX_VALUE;
-					long r = 0L;
+					int r = Integer.MAX_VALUE;
 					long s = 0L;
 					long t = 0L;
+					long u = 0L;
+					long v = 0L;
 
-					for (int u = 0; u <= 1; u++) {
-						for (int v = -1; v <= 1; v++) {
-							for (int w = 0; w <= 1; w++) {
-								int x = l + u;
-								int y = m + v;
-								int z = n + w;
-								int aa = this.getIndex(x, y, z);
-								long ab = this.aquiferLocationCache[aa];
-								long ac;
-								if (ab != Long.MAX_VALUE) {
-									ac = ab;
+					for (int w = 0; w <= 1; w++) {
+						for (int x = -1; x <= 1; x++) {
+							for (int y = 0; y <= 1; y++) {
+								int z = l + w;
+								int aa = m + x;
+								int ab = n + y;
+								int ac = this.getIndex(z, aa, ab);
+								long ad = this.aquiferLocationCache[ac];
+								long ae;
+								if (ad != Long.MAX_VALUE) {
+									ae = ad;
 								} else {
-									RandomSource randomSource = this.positionalRandomFactory.at(x, y, z);
-									ac = BlockPos.asLong(x * 16 + randomSource.nextInt(10), y * 12 + randomSource.nextInt(9), z * 16 + randomSource.nextInt(10));
-									this.aquiferLocationCache[aa] = ac;
+									RandomSource randomSource = this.positionalRandomFactory.at(z, aa, ab);
+									ae = BlockPos.asLong(z * 16 + randomSource.nextInt(10), aa * 12 + randomSource.nextInt(9), ab * 16 + randomSource.nextInt(10));
+									this.aquiferLocationCache[ac] = ae;
 								}
 
-								int ad = BlockPos.getX(ac) - i;
-								int ae = BlockPos.getY(ac) - j;
-								int af = BlockPos.getZ(ac) - k;
-								int ag = ad * ad + ae * ae + af * af;
-								if (o >= ag) {
+								int af = BlockPos.getX(ae) - i;
+								int ag = BlockPos.getY(ae) - j;
+								int ah = BlockPos.getZ(ae) - k;
+								int ai = af * af + ag * ag + ah * ah;
+								if (o >= ai) {
+									v = u;
+									u = t;
 									t = s;
-									s = r;
-									r = ac;
+									s = ae;
+									r = q;
 									q = p;
 									p = o;
-									o = ag;
-								} else if (p >= ag) {
-									t = s;
-									s = ac;
+									o = ai;
+								} else if (p >= ai) {
+									v = u;
+									u = t;
+									t = ae;
+									r = q;
 									q = p;
-									p = ag;
-								} else if (q >= ag) {
-									t = ac;
-									q = ag;
+									p = ai;
+								} else if (q >= ai) {
+									v = u;
+									u = ae;
+									r = q;
+									q = ai;
+								} else if (r >= ai) {
+									v = ae;
+									r = ai;
 								}
 							}
 						}
 					}
 
-					Aquifer.FluidStatus fluidStatus2 = this.getAquiferStatus(r);
+					Aquifer.FluidStatus fluidStatus2 = this.getAquiferStatus(s);
 					double d = similarity(o, p);
 					BlockState blockState = fluidStatus2.at(j);
 					if (d <= 0.0) {
-						this.shouldScheduleFluidUpdate = d >= FLOWING_UPDATE_SIMULARITY;
+						if (d >= FLOWING_UPDATE_SIMULARITY) {
+							Aquifer.FluidStatus fluidStatus3 = this.getAquiferStatus(t);
+							this.shouldScheduleFluidUpdate = !fluidStatus2.equals(fluidStatus3);
+						} else {
+							this.shouldScheduleFluidUpdate = false;
+						}
+
 						return blockState;
 					} else if (blockState.is(Blocks.WATER) && this.globalFluidPicker.computeFluid(i, j - 1, k).at(j - 1).is(Blocks.LAVA)) {
 						this.shouldScheduleFluidUpdate = true;
 						return blockState;
 					} else {
 						MutableDouble mutableDouble = new MutableDouble(Double.NaN);
-						Aquifer.FluidStatus fluidStatus3 = this.getAquiferStatus(s);
-						double e = d * this.calculatePressure(context, mutableDouble, fluidStatus2, fluidStatus3);
+						Aquifer.FluidStatus fluidStatus4 = this.getAquiferStatus(t);
+						double e = d * this.calculatePressure(context, mutableDouble, fluidStatus2, fluidStatus4);
 						if (substance + e > 0.0) {
 							this.shouldScheduleFluidUpdate = false;
 							return null;
 						} else {
-							Aquifer.FluidStatus fluidStatus4 = this.getAquiferStatus(t);
+							Aquifer.FluidStatus fluidStatus5 = this.getAquiferStatus(u);
 							double f = similarity(o, q);
 							if (f > 0.0) {
-								double g = d * f * this.calculatePressure(context, mutableDouble, fluidStatus2, fluidStatus4);
+								double g = d * f * this.calculatePressure(context, mutableDouble, fluidStatus2, fluidStatus5);
 								if (substance + g > 0.0) {
 									this.shouldScheduleFluidUpdate = false;
 									return null;
@@ -259,14 +265,24 @@ public interface Aquifer {
 
 							double g = similarity(p, q);
 							if (g > 0.0) {
-								double h = d * g * this.calculatePressure(context, mutableDouble, fluidStatus3, fluidStatus4);
+								double h = d * g * this.calculatePressure(context, mutableDouble, fluidStatus4, fluidStatus5);
 								if (substance + h > 0.0) {
 									this.shouldScheduleFluidUpdate = false;
 									return null;
 								}
 							}
 
-							this.shouldScheduleFluidUpdate = true;
+							boolean bl = !fluidStatus2.equals(fluidStatus4);
+							boolean bl2 = g >= FLOWING_UPDATE_SIMULARITY && !fluidStatus4.equals(fluidStatus5);
+							boolean bl3 = f >= FLOWING_UPDATE_SIMULARITY && !fluidStatus2.equals(fluidStatus5);
+							if (!bl && !bl2 && !bl3) {
+								this.shouldScheduleFluidUpdate = f >= FLOWING_UPDATE_SIMULARITY
+									&& similarity(o, r) >= FLOWING_UPDATE_SIMULARITY
+									&& !fluidStatus2.equals(this.getAquiferStatus(v));
+							} else {
+								this.shouldScheduleFluidUpdate = true;
+							}
+
 							return blockState;
 						}
 					}
@@ -288,9 +304,7 @@ public interface Aquifer {
 			return 1.0 - Math.abs(secondDistance - firstDistance) / 25.0;
 		}
 
-		private double calculatePressure(
-			DensityFunction.FunctionContext context, MutableDouble substance, Aquifer.FluidStatus firstFluid, Aquifer.FluidStatus secondFluid
-		) {
+		private double calculatePressure(FunctionContext context, MutableDouble substance, Aquifer.FluidStatus firstFluid, Aquifer.FluidStatus secondFluid) {
 			int i = context.blockY();
 			BlockState blockState = firstFluid.at(i);
 			BlockState blockState2 = secondFluid.at(i);
@@ -422,7 +436,7 @@ public interface Aquifer {
 		}
 
 		private int computeSurfaceLevel(int x, int y, int z, Aquifer.FluidStatus fluidStatus, int maxSurfaceLevel, boolean fluidPresent) {
-			DensityFunction.SinglePointContext singlePointContext = new DensityFunction.SinglePointContext(x, y, z);
+			SinglePointContext singlePointContext = new SinglePointContext(x, y, z);
 			double d;
 			double e;
 			if (OverworldBiomeBuilder.isDeepDarkRegion(this.erosion, this.depth, singlePointContext)) {
@@ -459,7 +473,7 @@ public interface Aquifer {
 			int m = Math.floorDiv(z, 16);
 			int n = l * 40 + 20;
 			int o = 10;
-			double d = this.fluidLevelSpreadNoise.compute(new DensityFunction.SinglePointContext(k, l, m)) * 10.0;
+			double d = this.fluidLevelSpreadNoise.compute(new SinglePointContext(k, l, m)) * 10.0;
 			int p = Mth.quantize(d, 3);
 			int q = n + p;
 			return Math.min(maxSurfaceLevel, q);
@@ -473,7 +487,7 @@ public interface Aquifer {
 				int k = Math.floorDiv(x, 64);
 				int l = Math.floorDiv(y, 40);
 				int m = Math.floorDiv(z, 64);
-				double d = this.lavaNoise.compute(new DensityFunction.SinglePointContext(k, l, m));
+				double d = this.lavaNoise.compute(new SinglePointContext(k, l, m));
 				if (Math.abs(d) > 0.3) {
 					blockState = Blocks.LAVA.defaultBlockState();
 				}

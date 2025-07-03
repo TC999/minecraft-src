@@ -8,46 +8,23 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.monster.Drowned;
 
 @Environment(EnvType.CLIENT)
-public class DrownedOuterLayer<T extends Drowned> extends RenderLayer<T, DrownedModel<T>> {
+public class DrownedOuterLayer extends RenderLayer<ZombieRenderState, DrownedModel> {
 	private static final ResourceLocation DROWNED_OUTER_LAYER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/zombie/drowned_outer_layer.png");
-	private final DrownedModel<T> model;
+	private final DrownedModel model;
+	private final DrownedModel babyModel;
 
-	public DrownedOuterLayer(RenderLayerParent<T, DrownedModel<T>> renderer, EntityModelSet modelSet) {
+	public DrownedOuterLayer(RenderLayerParent<ZombieRenderState, DrownedModel> renderer, EntityModelSet modelSet) {
 		super(renderer);
-		this.model = new DrownedModel<>(modelSet.bakeLayer(ModelLayers.DROWNED_OUTER_LAYER));
+		this.model = new DrownedModel(modelSet.bakeLayer(ModelLayers.DROWNED_OUTER_LAYER));
+		this.babyModel = new DrownedModel(modelSet.bakeLayer(ModelLayers.DROWNED_BABY_OUTER_LAYER));
 	}
 
-	public void render(
-		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight,
-		T livingEntity,
-		float limbSwing,
-		float limbSwingAmount,
-		float partialTicks,
-		float ageInTicks,
-		float netHeadYaw,
-		float headPitch
-	) {
-		coloredCutoutModelCopyLayerRender(
-			this.getParentModel(),
-			this.model,
-			DROWNED_OUTER_LAYER_LOCATION,
-			poseStack,
-			buffer,
-			packedLight,
-			livingEntity,
-			limbSwing,
-			limbSwingAmount,
-			ageInTicks,
-			netHeadYaw,
-			headPitch,
-			partialTicks,
-			-1
-		);
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, ZombieRenderState zombieRenderState, float f, float g) {
+		DrownedModel drownedModel = zombieRenderState.isBaby ? this.babyModel : this.model;
+		coloredCutoutModelCopyLayerRender(drownedModel, DROWNED_OUTER_LAYER_LOCATION, poseStack, multiBufferSource, i, zombieRenderState, -1);
 	}
 }

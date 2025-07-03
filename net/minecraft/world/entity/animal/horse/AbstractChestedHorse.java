@@ -5,6 +5,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -15,7 +17,6 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SlotAccess;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -41,12 +42,12 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_CHEST, false);
 	}
 
-	public static AttributeSupplier.Builder createBaseChestedHorseAttributes() {
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createBaseChestedHorseAttributes() {
 		return createBaseHorseAttributes().add(Attributes.MOVEMENT_SPEED, 0.175F).add(Attributes.JUMP_STRENGTH, 0.5);
 	}
 
@@ -64,13 +65,10 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 	}
 
 	@Override
-	protected void dropEquipment() {
-		super.dropEquipment();
+	protected void dropEquipment(ServerLevel serverLevel) {
+		super.dropEquipment(serverLevel);
 		if (this.hasChest()) {
-			if (!this.level().isClientSide) {
-				this.spawnAtLocation(Blocks.CHEST);
-			}
-
+			this.spawnAtLocation(serverLevel, Blocks.CHEST);
 			this.setChest(false);
 		}
 	}
@@ -158,12 +156,12 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 
 				if (!this.isTamed()) {
 					this.makeMad();
-					return InteractionResult.sidedSuccess(this.level().isClientSide);
+					return InteractionResult.SUCCESS;
 				}
 
 				if (!this.hasChest() && itemStack.is(Items.CHEST)) {
 					this.equipChest(player, itemStack);
-					return InteractionResult.sidedSuccess(this.level().isClientSide);
+					return InteractionResult.SUCCESS;
 				}
 			}
 

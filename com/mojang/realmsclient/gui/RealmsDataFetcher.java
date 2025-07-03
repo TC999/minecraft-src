@@ -8,6 +8,7 @@ import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.RealmsServerPlayerLists;
 import com.mojang.realmsclient.gui.task.DataFetcher;
 import com.mojang.realmsclient.gui.task.RepeatedDelayStrategy;
+import com.mojang.realmsclient.gui.task.DataFetcher.Task;
 import com.mojang.realmsclient.util.RealmsPersistence;
 import java.time.Duration;
 import java.util.List;
@@ -19,13 +20,13 @@ import net.minecraft.Util;
 @Environment(EnvType.CLIENT)
 public class RealmsDataFetcher {
 	public final DataFetcher dataFetcher = new DataFetcher(Util.ioPool(), TimeUnit.MILLISECONDS, Util.timeSource);
-	private final List<DataFetcher.Task<?>> tasks;
-	public final DataFetcher.Task<List<RealmsNotification>> notificationsTask;
-	public final DataFetcher.Task<RealmsDataFetcher.ServerListData> serverListUpdateTask;
-	public final DataFetcher.Task<Integer> pendingInvitesTask;
-	public final DataFetcher.Task<Boolean> trialAvailabilityTask;
-	public final DataFetcher.Task<RealmsNews> newsTask;
-	public final DataFetcher.Task<RealmsServerPlayerLists> onlinePlayersTask;
+	private final List<Task<?>> tasks;
+	public final Task<List<RealmsNotification>> notificationsTask;
+	public final Task<RealmsDataFetcher.ServerListData> serverListUpdateTask;
+	public final Task<Integer> pendingInvitesTask;
+	public final Task<Boolean> trialAvailabilityTask;
+	public final Task<RealmsNews> newsTask;
+	public final Task<RealmsServerPlayerLists> onlinePlayersTask;
 	public final RealmsNewsManager newsManager = new RealmsNewsManager(new RealmsPersistence());
 
 	public RealmsDataFetcher(RealmsClient realmsClient) {
@@ -53,7 +54,7 @@ public class RealmsDataFetcher {
 		);
 	}
 
-	public List<DataFetcher.Task<?>> getTasks() {
+	public List<Task<?>> getTasks() {
 		return this.tasks;
 	}
 

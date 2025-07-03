@@ -16,6 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -65,9 +66,7 @@ public record AttributeModifier(ResourceLocation id, double amount, AttributeMod
 		ADD_MULTIPLIED_BASE("add_multiplied_base", 1),
 		ADD_MULTIPLIED_TOTAL("add_multiplied_total", 2);
 
-		public static final IntFunction<AttributeModifier.Operation> BY_ID = ByIdMap.continuous(
-			AttributeModifier.Operation::id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
-		);
+		public static final IntFunction<AttributeModifier.Operation> BY_ID = ByIdMap.continuous(AttributeModifier.Operation::id, values(), OutOfBoundsStrategy.ZERO);
 		public static final StreamCodec<ByteBuf, AttributeModifier.Operation> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, AttributeModifier.Operation::id);
 		public static final Codec<AttributeModifier.Operation> CODEC = StringRepresentable.fromEnum(AttributeModifier.Operation::values);
 		private final String name;

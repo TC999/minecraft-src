@@ -14,7 +14,9 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry;
 import net.minecraft.client.multiplayer.chat.report.ReportReason;
+import net.minecraft.client.multiplayer.chat.report.ReportType;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonLinks;
@@ -36,12 +38,14 @@ public class ReportReasonSelectionScreen extends Screen {
 	ReportReason currentlySelectedReason;
 	private final Consumer<ReportReason> onSelectedReason;
 	final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+	final ReportType reportType;
 
-	public ReportReasonSelectionScreen(@Nullable Screen lastScreen, @Nullable ReportReason currentlySelectedReason, Consumer<ReportReason> onSelectedReason) {
+	public ReportReasonSelectionScreen(@Nullable Screen screen, @Nullable ReportReason reportReason, ReportType reportType, Consumer<ReportReason> consumer) {
 		super(REASON_TITLE);
-		this.lastScreen = lastScreen;
-		this.currentlySelectedReason = currentlySelectedReason;
-		this.onSelectedReason = onSelectedReason;
+		this.lastScreen = screen;
+		this.currentlySelectedReason = reportReason;
+		this.onSelectedReason = consumer;
+		this.reportType = reportType;
 	}
 
 	@Override
@@ -49,13 +53,13 @@ public class ReportReasonSelectionScreen extends Screen {
 		this.layout.addTitleHeader(REASON_TITLE, this.font);
 		LinearLayout linearLayout = this.layout.addToContents(LinearLayout.vertical().spacing(4));
 		this.reasonSelectionList = linearLayout.addChild(new ReportReasonSelectionScreen.ReasonSelectionList(this.minecraft));
-		ReportReasonSelectionScreen.ReasonSelectionList.Entry entry = Optionull.map(this.currentlySelectedReason, this.reasonSelectionList::findEntry);
+		Entry entry = Optionull.map(this.currentlySelectedReason, this.reasonSelectionList::findEntry);
 		this.reasonSelectionList.setSelected(entry);
 		linearLayout.addChild(SpacerElement.height(this.descriptionHeight()));
 		LinearLayout linearLayout2 = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
 		linearLayout2.addChild(Button.builder(READ_INFO_LABEL, ConfirmLinkScreen.confirmLink(this, CommonLinks.REPORTING_HELP)).build());
 		linearLayout2.addChild(Button.builder(CommonComponents.GUI_DONE, button -> {
-			ReportReasonSelectionScreen.ReasonSelectionList.Entry entryx = this.reasonSelectionList.getSelected();
+			Entry entryx = this.reasonSelectionList.getSelected();
 			if (entryx != null) {
 				this.onSelectedReason.accept(entryx.getReason());
 			}
@@ -82,7 +86,7 @@ public class ReportReasonSelectionScreen extends Screen {
 		guiGraphics.fill(this.descriptionLeft(), this.descriptionTop(), this.descriptionRight(), this.descriptionBottom(), -16777216);
 		guiGraphics.renderOutline(this.descriptionLeft(), this.descriptionTop(), this.descriptionWidth(), this.descriptionHeight(), -1);
 		guiGraphics.drawString(this.font, REASON_DESCRIPTION, this.descriptionLeft() + 4, this.descriptionTop() + 4, -1);
-		ReportReasonSelectionScreen.ReasonSelectionList.Entry entry = this.reasonSelectionList.getSelected();
+		Entry entry = this.reasonSelectionList.getSelected();
 		if (entry != null) {
 			int i = this.descriptionLeft() + 4 + 16;
 			int j = this.descriptionRight() - 4;
@@ -129,7 +133,7 @@ public class ReportReasonSelectionScreen extends Screen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public class ReasonSelectionList extends ObjectSelectionList<ReportReasonSelectionScreen.ReasonSelectionList.Entry> {
+	public class ReasonSelectionList extends ObjectSelectionList<net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry> {
 		public ReasonSelectionList(final Minecraft minecraft) {
 			super(
 				minecraft,
@@ -140,13 +144,19 @@ public class ReportReasonSelectionScreen extends Screen {
 			);
 
 			for (ReportReason reportReason : ReportReason.values()) {
-				this.addEntry(new ReportReasonSelectionScreen.ReasonSelectionList.Entry(reportReason));
+				if (!ReportReason.getIncompatibleCategories(ReportReasonSelectionScreen.this.reportType).contains(reportReason)) {
+					this.addEntry(new net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry(this, reportReason));
+				}
 			}
 		}
 
 		@Nullable
-		public ReportReasonSelectionScreen.ReasonSelectionList.Entry findEntry(ReportReason reason) {
-			return (ReportReasonSelectionScreen.ReasonSelectionList.Entry)this.children().stream().filter(entry -> entry.reason == reason).findFirst().orElse(null);
+		public net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry findEntry(ReportReason reason) {
+			return (net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry)this.children()
+				.stream()
+				.filter(entry -> entry.reason == reason)
+				.findFirst()
+				.orElse(null);
 		}
 
 		@Override
@@ -154,40 +164,9 @@ public class ReportReasonSelectionScreen extends Screen {
 			return 320;
 		}
 
-		public void setSelected(@Nullable ReportReasonSelectionScreen.ReasonSelectionList.Entry selected) {
+		public void setSelected(@Nullable net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry selected) {
 			super.setSelected(selected);
 			ReportReasonSelectionScreen.this.currentlySelectedReason = selected != null ? selected.getReason() : null;
-		}
-
-		@Environment(EnvType.CLIENT)
-		public class Entry extends ObjectSelectionList.Entry<ReportReasonSelectionScreen.ReasonSelectionList.Entry> {
-			final ReportReason reason;
-
-			public Entry(final ReportReason reason) {
-				this.reason = reason;
-			}
-
-			@Override
-			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-				int i = left + 1;
-				int j = top + (height - 9) / 2 + 1;
-				guiGraphics.drawString(ReportReasonSelectionScreen.this.font, this.reason.title(), i, j, -1);
-			}
-
-			@Override
-			public Component getNarration() {
-				return Component.translatable("gui.abuseReport.reason.narration", this.reason.title(), this.reason.description());
-			}
-
-			@Override
-			public boolean mouseClicked(double mouseX, double mouseY, int button) {
-				ReasonSelectionList.this.setSelected(this);
-				return super.mouseClicked(mouseX, mouseY, button);
-			}
-
-			public ReportReason getReason() {
-				return this.reason;
-			}
 		}
 	}
 }

@@ -2,7 +2,6 @@ package net.minecraft.world.entity.animal;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -33,17 +32,16 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Crackiness;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.VariantHolder;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BegGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -61,6 +59,7 @@ import net.minecraft.world.entity.ai.goal.target.NonTameRandomTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -69,13 +68,11 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -93,13 +90,14 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	private static final EntityDataAccessor<Integer> DATA_COLLAR_COLOR = SynchedEntityData.defineId(Wolf.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME = SynchedEntityData.defineId(Wolf.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Holder<WolfVariant>> DATA_VARIANT_ID = SynchedEntityData.defineId(Wolf.class, EntityDataSerializers.WOLF_VARIANT);
-	public static final Predicate<LivingEntity> PREY_SELECTOR = livingEntity -> {
+	public static final TargetingConditions.Selector PREY_SELECTOR = (livingEntity, serverLevel) -> {
 		EntityType<?> entityType = livingEntity.getType();
 		return entityType == EntityType.SHEEP || entityType == EntityType.RABBIT || entityType == EntityType.FOX;
 	};
 	private static final float START_HEALTH = 8.0F;
 	private static final float TAME_HEALTH = 40.0F;
 	private static final float ARMOR_REPAIR_UNIT = 0.125F;
+	public static final float DEFAULT_TAIL_ANGLE = (float) (Math.PI / 5);
 	private float interestedAngle;
 	private float interestedAngleO;
 	private boolean isWet;
@@ -158,16 +156,16 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		this.entityData.set(DATA_VARIANT_ID, variant);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.MAX_HEALTH, 8.0).add(Attributes.ATTACK_DAMAGE, 4.0);
+	public static Builder createAttributes() {
+		return Animal.createAnimalAttributes().add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.MAX_HEALTH, 8.0).add(Attributes.ATTACK_DAMAGE, 4.0);
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		RegistryAccess registryAccess = this.registryAccess();
-		Registry<WolfVariant> registry = registryAccess.registryOrThrow(Registries.WOLF_VARIANT);
-		builder.define(DATA_VARIANT_ID, (Holder<WolfVariant>)registry.getHolder(WolfVariants.DEFAULT).or(registry::getAny).orElseThrow());
+		Registry<WolfVariant> registry = registryAccess.lookupOrThrow(Registries.WOLF_VARIANT);
+		builder.define(DATA_VARIANT_ID, (Holder<WolfVariant>)registry.get(WolfVariants.DEFAULT).or(registry::getAny).orElseThrow());
 		builder.define(DATA_INTERESTED_ID, false);
 		builder.define(DATA_COLLAR_COLOR, DyeColor.RED.getId());
 		builder.define(DATA_REMAINING_ANGER_TIME, 0);
@@ -191,7 +189,7 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		super.readAdditionalSaveData(compound);
 		Optional.ofNullable(ResourceLocation.tryParse(compound.getString("variant")))
 			.map(resourceLocation -> ResourceKey.create(Registries.WOLF_VARIANT, resourceLocation))
-			.flatMap(resourceKey -> this.registryAccess().registryOrThrow(Registries.WOLF_VARIANT).getHolder(resourceKey))
+			.flatMap(resourceKey -> this.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT).get(resourceKey))
 			.ifPresent(this::setVariant);
 		if (compound.contains("CollarColor", 99)) {
 			this.setCollarColor(DyeColor.byId(compound.getInt("CollarColor")));
@@ -202,8 +200,10 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
-		Holder<Biome> holder = level.getBiome(this.blockPosition());
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		Holder<Biome> holder = serverLevelAccessor.getBiome(this.blockPosition());
 		Holder<WolfVariant> holder2;
 		if (spawnGroupData instanceof Wolf.WolfPackData wolfPackData) {
 			holder2 = wolfPackData.type;
@@ -213,7 +213,7 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		}
 
 		this.setVariant(holder2);
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -320,28 +320,14 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	/**
-	 * True if the wolf is wet
-	 */
-	public boolean isWet() {
-		return this.isWet;
-	}
-
-	/**
 	 * Used when calculating the amount of shading to apply while the wolf is wet.
 	 */
 	public float getWetShade(float partialTicks) {
-		return Math.min(0.75F + Mth.lerp(partialTicks, this.shakeAnimO, this.shakeAnim) / 2.0F * 0.25F, 1.0F);
+		return !this.isWet ? 1.0F : Math.min(0.75F + Mth.lerp(partialTicks, this.shakeAnimO, this.shakeAnim) / 2.0F * 0.25F, 1.0F);
 	}
 
-	public float getBodyRollAngle(float partialTicks, float offset) {
-		float f = (Mth.lerp(partialTicks, this.shakeAnimO, this.shakeAnim) + offset) / 1.8F;
-		if (f < 0.0F) {
-			f = 0.0F;
-		} else if (f > 1.0F) {
-			f = 1.0F;
-		}
-
-		return Mth.sin(f * (float) Math.PI) * Mth.sin(f * (float) Math.PI * 11.0F) * 0.15F * (float) Math.PI;
+	public float getShakeAnim(float f) {
+		return Mth.lerp(f, this.shakeAnimO, this.shakeAnim);
 	}
 
 	public float getHeadRollAngle(float partialTicks) {
@@ -354,15 +340,12 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (this.isInvulnerableTo(source)) {
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (this.isInvulnerableTo(serverLevel, damageSource)) {
 			return false;
 		} else {
-			if (!this.level().isClientSide) {
-				this.setOrderedToSit(false);
-			}
-
-			return super.hurt(source, amount);
+			this.setOrderedToSit(false);
+			return super.hurtServer(serverLevel, damageSource, f);
 		}
 	}
 
@@ -372,35 +355,33 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	@Override
-	protected void actuallyHurt(DamageSource damageSource, float damageAmount) {
+	protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
 		if (!this.canArmorAbsorb(damageSource)) {
-			super.actuallyHurt(damageSource, damageAmount);
+			super.actuallyHurt(serverLevel, damageSource, f);
 		} else {
 			ItemStack itemStack = this.getBodyArmorItem();
 			int i = itemStack.getDamageValue();
 			int j = itemStack.getMaxDamage();
-			itemStack.hurtAndBreak(Mth.ceil(damageAmount), this, EquipmentSlot.BODY);
+			itemStack.hurtAndBreak(Mth.ceil(f), this, EquipmentSlot.BODY);
 			if (Crackiness.WOLF_ARMOR.byDamage(i, j) != Crackiness.WOLF_ARMOR.byDamage(this.getBodyArmorItem())) {
 				this.playSound(SoundEvents.WOLF_ARMOR_CRACK);
-				if (this.level() instanceof ServerLevel serverLevel) {
-					serverLevel.sendParticles(
-						new ItemParticleOption(ParticleTypes.ITEM, Items.ARMADILLO_SCUTE.getDefaultInstance()),
-						this.getX(),
-						this.getY() + 1.0,
-						this.getZ(),
-						20,
-						0.2,
-						0.1,
-						0.2,
-						0.1
-					);
-				}
+				serverLevel.sendParticles(
+					new ItemParticleOption(ParticleTypes.ITEM, Items.ARMADILLO_SCUTE.getDefaultInstance()),
+					this.getX(),
+					this.getY() + 1.0,
+					this.getZ(),
+					20,
+					0.2,
+					0.1,
+					0.2,
+					0.1
+				);
 			}
 		}
 	}
 
 	private boolean canArmorAbsorb(DamageSource damageSource) {
-		return this.hasArmor() && !damageSource.is(DamageTypeTags.BYPASSES_WOLF_ARMOR);
+		return this.getBodyArmorItem().is(Items.WOLF_ARMOR) && !damageSource.is(DamageTypeTags.BYPASSES_WOLF_ARMOR);
 	}
 
 	@Override
@@ -422,77 +403,75 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
 		Item item = itemStack.getItem();
-		if (!this.level().isClientSide || this.isBaby() && this.isFood(itemStack)) {
-			if (this.isTame()) {
-				if (this.isFood(itemStack) && this.getHealth() < this.getMaxHealth()) {
-					itemStack.consume(1, player);
-					FoodProperties foodProperties = itemStack.get(DataComponents.FOOD);
-					float f = foodProperties != null ? foodProperties.nutrition() : 1.0F;
-					this.heal(2.0F * f);
-					return InteractionResult.sidedSuccess(this.level().isClientSide());
-				}
-
-				if (!(item instanceof DyeItem dyeItem && this.isOwnedBy(player))) {
-					if (itemStack.is(Items.WOLF_ARMOR) && this.isOwnedBy(player) && this.getBodyArmorItem().isEmpty() && !this.isBaby()) {
-						this.setBodyArmorItem(itemStack.copyWithCount(1));
-						itemStack.consume(1, player);
-						return InteractionResult.SUCCESS;
-					}
-
-					if (!itemStack.is(Items.SHEARS)
-						|| !this.isOwnedBy(player)
-						|| !this.hasArmor()
-						|| EnchantmentHelper.has(this.getBodyArmorItem(), EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE) && !player.isCreative()) {
-						if (((Ingredient)ArmorMaterials.ARMADILLO.value().repairIngredient().get()).test(itemStack)
-							&& this.isInSittingPose()
-							&& this.hasArmor()
-							&& this.isOwnedBy(player)
-							&& this.getBodyArmorItem().isDamaged()) {
-							itemStack.shrink(1);
-							this.playSound(SoundEvents.WOLF_ARMOR_REPAIR);
-							ItemStack itemStack2 = this.getBodyArmorItem();
-							int i = (int)(itemStack2.getMaxDamage() * 0.125F);
-							itemStack2.setDamageValue(Math.max(0, itemStack2.getDamageValue() - i));
-							return InteractionResult.SUCCESS;
-						}
-
-						InteractionResult interactionResult = super.mobInteract(player, hand);
-						if (!interactionResult.consumesAction() && this.isOwnedBy(player)) {
-							this.setOrderedToSit(!this.isOrderedToSit());
-							this.jumping = false;
-							this.navigation.stop();
-							this.setTarget(null);
-							return InteractionResult.SUCCESS_NO_ITEM_USED;
-						}
-
-						return interactionResult;
-					}
-
-					itemStack.hurtAndBreak(1, player, getSlotForHand(hand));
-					this.playSound(SoundEvents.ARMOR_UNEQUIP_WOLF);
-					ItemStack itemStack2 = this.getBodyArmorItem();
-					this.setBodyArmorItem(ItemStack.EMPTY);
-					this.spawnAtLocation(itemStack2);
-					return InteractionResult.SUCCESS;
-				}
-
-				DyeColor dyeColor = dyeItem.getDyeColor();
-				if (dyeColor != this.getCollarColor()) {
-					this.setCollarColor(dyeColor);
-					itemStack.consume(1, player);
-					return InteractionResult.SUCCESS;
-				}
-			} else if (itemStack.is(Items.BONE) && !this.isAngry()) {
-				itemStack.consume(1, player);
-				this.tryToTame(player);
+		if (this.isTame()) {
+			if (this.isFood(itemStack) && this.getHealth() < this.getMaxHealth()) {
+				this.usePlayerItem(player, hand, itemStack);
+				FoodProperties foodProperties = itemStack.get(DataComponents.FOOD);
+				float f = foodProperties != null ? foodProperties.nutrition() : 1.0F;
+				this.heal(2.0F * f);
 				return InteractionResult.SUCCESS;
 			}
 
-			return super.mobInteract(player, hand);
-		} else {
-			boolean bl = this.isOwnedBy(player) || this.isTame() || itemStack.is(Items.BONE) && !this.isTame() && !this.isAngry();
-			return bl ? InteractionResult.CONSUME : InteractionResult.PASS;
+			if (!(item instanceof DyeItem dyeItem && this.isOwnedBy(player))) {
+				if (this.isEquippableInSlot(itemStack, EquipmentSlot.BODY) && !this.isWearingBodyArmor() && this.isOwnedBy(player) && !this.isBaby()) {
+					this.setBodyArmorItem(itemStack.copyWithCount(1));
+					itemStack.consume(1, player);
+					return InteractionResult.SUCCESS;
+				}
+
+				if (!itemStack.is(Items.SHEARS)
+					|| !this.isOwnedBy(player)
+					|| !this.isWearingBodyArmor()
+					|| EnchantmentHelper.has(this.getBodyArmorItem(), EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE) && !player.isCreative()) {
+					if (this.isInSittingPose()
+						&& this.isWearingBodyArmor()
+						&& this.isOwnedBy(player)
+						&& this.getBodyArmorItem().isDamaged()
+						&& this.getBodyArmorItem().isValidRepairItem(itemStack)) {
+						itemStack.shrink(1);
+						this.playSound(SoundEvents.WOLF_ARMOR_REPAIR);
+						ItemStack itemStack2 = this.getBodyArmorItem();
+						int i = (int)(itemStack2.getMaxDamage() * 0.125F);
+						itemStack2.setDamageValue(Math.max(0, itemStack2.getDamageValue() - i));
+						return InteractionResult.SUCCESS;
+					}
+
+					InteractionResult interactionResult = super.mobInteract(player, hand);
+					if (!interactionResult.consumesAction() && this.isOwnedBy(player)) {
+						this.setOrderedToSit(!this.isOrderedToSit());
+						this.jumping = false;
+						this.navigation.stop();
+						this.setTarget(null);
+						return InteractionResult.SUCCESS.withoutItem();
+					}
+
+					return interactionResult;
+				}
+
+				itemStack.hurtAndBreak(1, player, getSlotForHand(hand));
+				this.playSound(SoundEvents.ARMOR_UNEQUIP_WOLF);
+				ItemStack itemStack2 = this.getBodyArmorItem();
+				this.setBodyArmorItem(ItemStack.EMPTY);
+				if (this.level() instanceof ServerLevel serverLevel) {
+					this.spawnAtLocation(serverLevel, itemStack2);
+				}
+
+				return InteractionResult.SUCCESS;
+			}
+
+			DyeColor dyeColor = dyeItem.getDyeColor();
+			if (dyeColor != this.getCollarColor()) {
+				this.setCollarColor(dyeColor);
+				itemStack.consume(1, player);
+				return InteractionResult.SUCCESS;
+			}
+		} else if (!this.level().isClientSide && itemStack.is(Items.BONE) && !this.isAngry()) {
+			itemStack.consume(1, player);
+			this.tryToTame(player);
+			return InteractionResult.SUCCESS_SERVER;
 		}
+
+		return super.mobInteract(player, hand);
 	}
 
 	private void tryToTame(Player player) {
@@ -572,17 +551,13 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		return DyeColor.byId(this.entityData.get(DATA_COLLAR_COLOR));
 	}
 
-	public boolean hasArmor() {
-		return this.getBodyArmorItem().is(Items.WOLF_ARMOR);
-	}
-
 	private void setCollarColor(DyeColor collarColor) {
 		this.entityData.set(DATA_COLLAR_COLOR, collarColor.getId());
 	}
 
 	@Nullable
 	public Wolf getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Wolf wolf = EntityType.WOLF.create(level);
+		Wolf wolf = EntityType.WOLF.create(level, EntitySpawnReason.BREEDING);
 		if (wolf != null && otherParent instanceof Wolf wolf2) {
 			if (this.random.nextBoolean()) {
 				wolf.setVariant(this.getVariant());
@@ -652,8 +627,10 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		return new Vec3(0.0, 0.6F * this.getEyeHeight(), this.getBbWidth() * 0.4F);
 	}
 
-	public static boolean checkWolfSpawnRules(EntityType<Wolf> wolf, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		return level.getBlockState(pos.below()).is(BlockTags.WOLVES_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
+	public static boolean checkWolfSpawnRules(
+		EntityType<Wolf> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.WOLVES_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
 	}
 
 	class WolfAvoidEntityGoal<T extends LivingEntity> extends AvoidEntityGoal<T> {

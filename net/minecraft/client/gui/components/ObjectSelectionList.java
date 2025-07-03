@@ -8,6 +8,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.NarrationSupplier;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +25,7 @@ public abstract class ObjectSelectionList<E extends ObjectSelectionList.Entry<E>
 	public ComponentPath nextFocusPath(FocusNavigationEvent event) {
 		if (this.getItemCount() == 0) {
 			return null;
-		} else if (this.isFocused() && event instanceof FocusNavigationEvent.ArrowNavigation arrowNavigation) {
+		} else if (this.isFocused() && event instanceof ArrowNavigation arrowNavigation) {
 			E entry = this.nextEntry(arrowNavigation.direction());
 			return entry != null ? ComponentPath.path(this, ComponentPath.leaf(entry)) : null;
 		} else if (!this.isFocused()) {

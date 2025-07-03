@@ -45,6 +45,6 @@ public class SingleTickProfiler {
 	}
 
 	public static ProfilerFiller decorateFiller(ProfilerFiller profiler, @Nullable SingleTickProfiler singleTickProfiler) {
-		return singleTickProfiler != null ? ProfilerFiller.tee(singleTickProfiler.startTick(), profiler) : profiler;
+		return singleTickProfiler != null ? ProfilerFiller.combine(singleTickProfiler.startTick(), profiler) : profiler;
 	}
 }

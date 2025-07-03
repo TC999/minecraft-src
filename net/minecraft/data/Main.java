@@ -15,22 +15,28 @@ import net.minecraft.Util;
 import net.minecraft.WorldVersion;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
+import net.minecraft.data.DataGenerator.PackGenerator;
 import net.minecraft.data.advancements.packs.VanillaAdvancementProvider;
+import net.minecraft.data.advancements.packs.WinterDropAdvancementProvider;
 import net.minecraft.data.info.BiomeParametersDumpReport;
 import net.minecraft.data.info.BlockListReport;
 import net.minecraft.data.info.CommandsReport;
+import net.minecraft.data.info.DatapackStructureReport;
 import net.minecraft.data.info.ItemListReport;
 import net.minecraft.data.info.PacketReport;
 import net.minecraft.data.info.RegistryDumpReport;
 import net.minecraft.data.loot.packs.TradeRebalanceLootTableProvider;
 import net.minecraft.data.loot.packs.VanillaLootTableProvider;
+import net.minecraft.data.loot.packs.WinterDropLootTableProvider;
 import net.minecraft.data.metadata.PackMetadataGenerator;
+import net.minecraft.data.models.EquipmentModelProvider;
 import net.minecraft.data.models.ModelProvider;
-import net.minecraft.data.recipes.packs.BundleRecipeProvider;
 import net.minecraft.data.recipes.packs.VanillaRecipeProvider;
+import net.minecraft.data.recipes.packs.WinterDropRecipeProvider;
 import net.minecraft.data.registries.RegistriesDatapackGenerator;
 import net.minecraft.data.registries.TradeRebalanceRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.data.registries.WinterDropRegistries;
 import net.minecraft.data.structures.NbtToSnbt;
 import net.minecraft.data.structures.SnbtToNbt;
 import net.minecraft.data.structures.StructureUpdater;
@@ -52,6 +58,10 @@ import net.minecraft.data.tags.TradeRebalanceStructureTagsProvider;
 import net.minecraft.data.tags.VanillaBlockTagsProvider;
 import net.minecraft.data.tags.VanillaEnchantmentTagsProvider;
 import net.minecraft.data.tags.VanillaItemTagsProvider;
+import net.minecraft.data.tags.WinterDropBiomeTagsProvider;
+import net.minecraft.data.tags.WinterDropBlockTagsProvider;
+import net.minecraft.data.tags.WinterDropEntityTypeTagsProvider;
+import net.minecraft.data.tags.WinterDropItemTagsProvider;
 import net.minecraft.data.tags.WorldPresetTagsProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.obfuscate.DontObfuscate;
@@ -121,16 +131,17 @@ public class Main {
 		boolean alwaysGenerate
 	) {
 		DataGenerator dataGenerator = new DataGenerator(outputFolder, version, alwaysGenerate);
-		DataGenerator.PackGenerator packGenerator = dataGenerator.getVanillaPack(client || server);
+		PackGenerator packGenerator = dataGenerator.getVanillaPack(client || server);
 		packGenerator.addProvider(packOutput -> new SnbtToNbt(packOutput, inputFolders).addFilter(new StructureUpdater()));
 		CompletableFuture<HolderLookup.Provider> completableFuture = CompletableFuture.supplyAsync(VanillaRegistries::createLookup, Util.backgroundExecutor());
-		DataGenerator.PackGenerator packGenerator2 = dataGenerator.getVanillaPack(client);
+		PackGenerator packGenerator2 = dataGenerator.getVanillaPack(client);
 		packGenerator2.addProvider(ModelProvider::new);
-		DataGenerator.PackGenerator packGenerator3 = dataGenerator.getVanillaPack(server);
+		packGenerator2.addProvider(EquipmentModelProvider::new);
+		PackGenerator packGenerator3 = dataGenerator.getVanillaPack(server);
 		packGenerator3.addProvider(bindRegistries(RegistriesDatapackGenerator::new, completableFuture));
 		packGenerator3.addProvider(bindRegistries(VanillaAdvancementProvider::create, completableFuture));
 		packGenerator3.addProvider(bindRegistries(VanillaLootTableProvider::create, completableFuture));
-		packGenerator3.addProvider(bindRegistries(VanillaRecipeProvider::new, completableFuture));
+		packGenerator3.addProvider(bindRegistries(VanillaRecipeProvider.Runner::new, completableFuture));
 		TagsProvider<Block> tagsProvider = packGenerator3.addProvider(bindRegistries(VanillaBlockTagsProvider::new, completableFuture));
 		TagsProvider<Item> tagsProvider2 = packGenerator3.addProvider(
 			packOutput -> new VanillaItemTagsProvider(packOutput, completableFuture, tagsProvider.contentsGetter())
@@ -158,14 +169,10 @@ public class Main {
 		packGenerator3.addProvider(bindRegistries(CommandsReport::new, completableFuture));
 		packGenerator3.addProvider(RegistryDumpReport::new);
 		packGenerator3.addProvider(PacketReport::new);
-		packGenerator3 = dataGenerator.getBuiltinDatapack(server, "bundle");
-		packGenerator3.addProvider(bindRegistries(BundleRecipeProvider::new, completableFuture));
-		packGenerator3.addProvider(
-			packOutput -> PackMetadataGenerator.forFeaturePack(packOutput, Component.translatable("dataPack.bundle.description"), FeatureFlagSet.of(FeatureFlags.BUNDLE))
-		);
+		packGenerator3.addProvider(DatapackStructureReport::new);
 		CompletableFuture<RegistrySetBuilder.PatchedRegistries> completableFuture2 = TradeRebalanceRegistries.createLookup(completableFuture);
 		CompletableFuture<HolderLookup.Provider> completableFuture3 = completableFuture2.thenApply(RegistrySetBuilder.PatchedRegistries::patches);
-		DataGenerator.PackGenerator packGenerator4 = dataGenerator.getBuiltinDatapack(server, "trade_rebalance");
+		PackGenerator packGenerator4 = dataGenerator.getBuiltinDatapack(server, "trade_rebalance");
 		packGenerator4.addProvider(bindRegistries(RegistriesDatapackGenerator::new, completableFuture3));
 		packGenerator4.addProvider(
 			packOutput -> PackMetadataGenerator.forFeaturePack(
@@ -175,6 +182,38 @@ public class Main {
 		packGenerator4.addProvider(bindRegistries(TradeRebalanceLootTableProvider::create, completableFuture));
 		packGenerator4.addProvider(bindRegistries(TradeRebalanceStructureTagsProvider::new, completableFuture));
 		packGenerator4.addProvider(bindRegistries(TradeRebalanceEnchantmentTagsProvider::new, completableFuture));
+		packGenerator3 = dataGenerator.getBuiltinDatapack(server, "redstone_experiments");
+		packGenerator3.addProvider(
+			packOutput -> PackMetadataGenerator.forFeaturePack(
+				packOutput, Component.translatable("dataPack.redstone_experiments.description"), FeatureFlagSet.of(FeatureFlags.REDSTONE_EXPERIMENTS)
+			)
+		);
+		packGenerator3 = dataGenerator.getBuiltinDatapack(server, "minecart_improvements");
+		packGenerator3.addProvider(
+			packOutput -> PackMetadataGenerator.forFeaturePack(
+				packOutput, Component.translatable("dataPack.minecart_improvements.description"), FeatureFlagSet.of(FeatureFlags.MINECART_IMPROVEMENTS)
+			)
+		);
+		CompletableFuture<RegistrySetBuilder.PatchedRegistries> completableFuture2x = WinterDropRegistries.createLookup(completableFuture);
+		completableFuture3 = completableFuture2x.thenApply(RegistrySetBuilder.PatchedRegistries::full);
+		packGenerator4 = dataGenerator.getBuiltinDatapack(server, "winter_drop");
+		packGenerator4.addProvider(bindRegistries(RegistriesDatapackGenerator::new, completableFuture2x.thenApply(RegistrySetBuilder.PatchedRegistries::patches)));
+		packGenerator4.addProvider(bindRegistries(WinterDropRecipeProvider.Runner::new, completableFuture3));
+		TagsProvider<Block> tagsProvider6 = packGenerator4.addProvider(
+			packOutput -> new WinterDropBlockTagsProvider(packOutput, completableFuture3, tagsProvider.contentsGetter())
+		);
+		packGenerator4.addProvider(
+			packOutput -> new WinterDropItemTagsProvider(packOutput, completableFuture3, tagsProvider2.contentsGetter(), tagsProvider6.contentsGetter())
+		);
+		packGenerator4.addProvider(packOutput -> new WinterDropBiomeTagsProvider(packOutput, completableFuture3, tagsProvider3.contentsGetter()));
+		packGenerator4.addProvider(bindRegistries(WinterDropLootTableProvider::create, completableFuture3));
+		packGenerator4.addProvider(
+			packOutput -> PackMetadataGenerator.forFeaturePack(
+				packOutput, Component.translatable("dataPack.winter_drop.description"), FeatureFlagSet.of(FeatureFlags.WINTER_DROP)
+			)
+		);
+		packGenerator4.addProvider(bindRegistries(WinterDropEntityTypeTagsProvider::new, completableFuture3));
+		packGenerator4.addProvider(bindRegistries(WinterDropAdvancementProvider::create, completableFuture3));
 		return dataGenerator;
 	}
 }

@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.NumberFormatTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.scores.Team.CollisionRule;
+import net.minecraft.world.scores.Team.Visibility;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.slf4j.Logger;
 
@@ -74,21 +76,21 @@ public class ScoreboardSaveData extends SavedData {
 			}
 
 			if (compoundTag.contains("NameTagVisibility", 8)) {
-				Team.Visibility visibility = Team.Visibility.byName(compoundTag.getString("NameTagVisibility"));
+				Visibility visibility = Visibility.byName(compoundTag.getString("NameTagVisibility"));
 				if (visibility != null) {
 					playerTeam.setNameTagVisibility(visibility);
 				}
 			}
 
 			if (compoundTag.contains("DeathMessageVisibility", 8)) {
-				Team.Visibility visibility = Team.Visibility.byName(compoundTag.getString("DeathMessageVisibility"));
+				Visibility visibility = Visibility.byName(compoundTag.getString("DeathMessageVisibility"));
 				if (visibility != null) {
 					playerTeam.setDeathMessageVisibility(visibility);
 				}
 			}
 
 			if (compoundTag.contains("CollisionRule", 8)) {
-				Team.CollisionRule collisionRule = Team.CollisionRule.byName(compoundTag.getString("CollisionRule"));
+				CollisionRule collisionRule = CollisionRule.byName(compoundTag.getString("CollisionRule"));
 				if (collisionRule != null) {
 					playerTeam.setCollisionRule(collisionRule);
 				}

@@ -16,9 +16,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.entity.raid.Raids;
@@ -89,15 +89,15 @@ public class RaidCommand {
 
 	private static int spawnLeader(CommandSourceStack source) {
 		source.sendSuccess(() -> Component.literal("Spawned a raid captain"), false);
-		Raider raider = EntityType.PILLAGER.create(source.getLevel());
+		Raider raider = EntityType.PILLAGER.create(source.getLevel(), EntitySpawnReason.COMMAND);
 		if (raider == null) {
 			source.sendFailure(Component.literal("Pillager failed to spawn"));
 			return 0;
 		} else {
 			raider.setPatrolLeader(true);
-			raider.setItemSlot(EquipmentSlot.HEAD, Raid.getLeaderBannerInstance(source.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN)));
+			raider.setItemSlot(EquipmentSlot.HEAD, Raid.getOminousBannerInstance(source.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN)));
 			raider.setPos(source.getPosition().x, source.getPosition().y, source.getPosition().z);
-			raider.finalizeSpawn(source.getLevel(), source.getLevel().getCurrentDifficultyAt(BlockPos.containing(source.getPosition())), MobSpawnType.COMMAND, null);
+			raider.finalizeSpawn(source.getLevel(), source.getLevel().getCurrentDifficultyAt(BlockPos.containing(source.getPosition())), EntitySpawnReason.COMMAND, null);
 			source.getLevel().addFreshEntityWithPassengers(raider);
 			return 1;
 		}

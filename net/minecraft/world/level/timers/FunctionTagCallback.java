@@ -22,7 +22,7 @@ public class FunctionTagCallback implements TimerCallback<MinecraftServer> {
 		}
 	}
 
-	public static class Serializer extends TimerCallback.Serializer<MinecraftServer, FunctionTagCallback> {
+	public static class Serializer extends net.minecraft.world.level.timers.TimerCallback.Serializer<MinecraftServer, FunctionTagCallback> {
 		public Serializer() {
 			super(ResourceLocation.withDefaultNamespace("function_tag"), FunctionTagCallback.class);
 		}

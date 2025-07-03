@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -19,12 +20,14 @@ public abstract class ThrowableItemProjectile extends ThrowableProjectile implem
 		super(entityType, level);
 	}
 
-	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, double x, double y, double z, Level level) {
-		super(entityType, x, y, z, level);
+	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, double d, double e, double f, Level level, ItemStack itemStack) {
+		super(entityType, d, e, f, level);
+		this.setItem(itemStack);
 	}
 
-	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, LivingEntity shooter, Level level) {
-		super(entityType, shooter, level);
+	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, LivingEntity livingEntity, Level level, ItemStack itemStack) {
+		this(entityType, livingEntity.getX(), livingEntity.getEyeY() - 0.1F, livingEntity.getZ(), level, itemStack);
+		this.setOwner(livingEntity);
 	}
 
 	public void setItem(ItemStack stack) {
@@ -39,7 +42,7 @@ public abstract class ThrowableItemProjectile extends ThrowableProjectile implem
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_ITEM_STACK, new ItemStack(this.getDefaultItem()));
 	}
 

@@ -1,6 +1,6 @@
 package net.minecraft.client.model;
 
-import com.google.common.collect.ImmutableList;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -8,15 +8,16 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.ChickenRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class ChickenModel<T extends Entity> extends AgeableListModel<T> {
+public class ChickenModel extends EntityModel<ChickenRenderState> {
 	public static final String RED_THING = "red_thing";
+	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(Set.of("head", "beak", "red_thing"));
 	private final ModelPart head;
-	private final ModelPart body;
 	private final ModelPart rightLeg;
 	private final ModelPart leftLeg;
 	private final ModelPart rightWing;
@@ -25,10 +26,10 @@ public class ChickenModel<T extends Entity> extends AgeableListModel<T> {
 	private final ModelPart redThing;
 
 	public ChickenModel(ModelPart root) {
+		super(root);
 		this.head = root.getChild("head");
 		this.beak = root.getChild("beak");
 		this.redThing = root.getChild("red_thing");
-		this.body = root.getChild("body");
 		this.rightLeg = root.getChild("right_leg");
 		this.leftLeg = root.getChild("left_leg");
 		this.rightWing = root.getChild("right_wing");
@@ -65,27 +66,20 @@ public class ChickenModel<T extends Entity> extends AgeableListModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	@Override
-	protected Iterable<ModelPart> headParts() {
-		return ImmutableList.<ModelPart>of(this.head, this.beak, this.redThing);
-	}
-
-	@Override
-	protected Iterable<ModelPart> bodyParts() {
-		return ImmutableList.<ModelPart>of(this.body, this.rightLeg, this.leftLeg, this.rightWing, this.leftWing);
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
+	public void setupAnim(ChickenRenderState chickenRenderState) {
+		super.setupAnim(chickenRenderState);
+		float f = (Mth.sin(chickenRenderState.flap) + 1.0F) * chickenRenderState.flapSpeed;
+		this.head.xRot = chickenRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = chickenRenderState.yRot * (float) (Math.PI / 180.0);
 		this.beak.xRot = this.head.xRot;
 		this.beak.yRot = this.head.yRot;
 		this.redThing.xRot = this.head.xRot;
 		this.redThing.yRot = this.head.yRot;
-		this.rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
-		this.leftLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;
-		this.rightWing.zRot = ageInTicks;
-		this.leftWing.zRot = -ageInTicks;
+		float g = chickenRenderState.walkAnimationSpeed;
+		float h = chickenRenderState.walkAnimationPos;
+		this.rightLeg.xRot = Mth.cos(h * 0.6662F) * 1.4F * g;
+		this.leftLeg.xRot = Mth.cos(h * 0.6662F + (float) Math.PI) * 1.4F * g;
+		this.rightWing.zRot = f;
+		this.leftWing.zRot = -f;
 	}
 }

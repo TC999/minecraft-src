@@ -128,7 +128,7 @@ public class MeleeAttackGoal extends Goal {
 		if (this.canPerformAttack(target)) {
 			this.resetAttackCooldown();
 			this.mob.swing(InteractionHand.MAIN_HAND);
-			this.mob.doHurtTarget(target);
+			this.mob.doHurtTarget(getServerLevel(this.mob), target);
 		}
 	}
 

@@ -34,7 +34,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getWorldVersion()} instead.
 	 */
 	@Deprecated
-	public static final int WORLD_VERSION = 3955;
+	public static final int WORLD_VERSION = 4080;
 	@Deprecated
 	public static final String SERIES = "main";
 	/**
@@ -44,7 +44,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getName()} instead.
 	 */
 	@Deprecated
-	public static final String VERSION_STRING = "1.21.1";
+	public static final String VERSION_STRING = "1.21.2";
 	/**
 	 * The numeric format number for the networking protocol used by the release target of this game version.
 	 * 
@@ -54,7 +54,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getProtocolVersion()} instead.
 	 */
 	@Deprecated
-	public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 767;
+	public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 768;
 	/**
 	 * The numeric format number for the networking protocol used by the snapshot of this game version.
 	 * 
@@ -66,8 +66,8 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getProtocolVersion()} instead.
 	 */
 	@Deprecated
-	public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 204;
-	public static final int SNBT_NAG_VERSION = 3937;
+	public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 219;
+	public static final int SNBT_NAG_VERSION = 4053;
 	/**
 	 * The bit in the networking protocol version for denoting {@linkplain #SNAPSHOT snapshot versions}.
 	 * 
@@ -82,7 +82,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()}, {@link com.mojang.bridge.game.GameVersion#com.mojang.bridge.game.GameVersion#getPackVersion(com.mojang.bridge.game.PackType)}, and com.mojang.bridge.game.PackType#RESOURCE instead.
 	 */
 	@Deprecated
-	public static final int RESOURCE_PACK_FORMAT = 34;
+	public static final int RESOURCE_PACK_FORMAT = 42;
 	/**
 	 * The format of the data packs used by this game version. Data packs contain server-side data such as recipes, loot tables, and tags.
 	 * 
@@ -90,7 +90,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()}, {@link com.mojang.bridge.game.GameVersion#com.mojang.bridge.game.GameVersion#getPackVersion(com.mojang.bridge.game.PackType)}, and com.mojang.bridge.game.PackType#DATA instead.
 	 */
 	@Deprecated
-	public static final int DATA_PACK_FORMAT = 48;
+	public static final int DATA_PACK_FORMAT = 57;
 	@Deprecated
 	public static final int LANGUAGE_FORMAT = 1;
 	public static final int REPORT_FORMAT_VERSION = 1;
@@ -118,6 +118,7 @@ public class SharedConstants {
 	public static final boolean DEBUG_SUPPORT_BLOCKS = false;
 	public static final boolean DEBUG_SHAPES = false;
 	public static final boolean DEBUG_NEIGHBORSUPDATE = false;
+	public static final boolean DEBUG_EXPERIMENTAL_REDSTONEWIRE_UPDATE_ORDER = false;
 	public static final boolean DEBUG_STRUCTURES = false;
 	public static final boolean DEBUG_LIGHT = false;
 	public static final boolean DEBUG_SKY_LIGHT_SECTIONS = false;
@@ -138,7 +139,6 @@ public class SharedConstants {
 	public static final boolean DEBUG_BEES = false;
 	public static final boolean DEBUG_RAIDS = false;
 	public static final boolean DEBUG_BLOCK_BREAK = false;
-	public static final boolean DEBUG_RESOURCE_LOAD_TIMES = false;
 	public static final boolean DEBUG_MONITOR_TICK_TIMES = false;
 	public static final boolean DEBUG_KEEP_JIGSAW_BLOCKS_DURING_STRUCTURE_GEN = false;
 	public static final boolean DEBUG_DONT_SAVE_WORLD = false;
@@ -178,7 +178,6 @@ public class SharedConstants {
 	 * @see https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?&page=128 Internet Assigned Numbers Authority, Internet Service Name and Transport Protocol Port Number Registry
 	 */
 	public static final int DEFAULT_MINECRAFT_PORT = 25565;
-	public static final boolean INGAME_DEBUG_OUTPUT = false;
 	public static final boolean DEBUG_SUBTITLES = false;
 	public static final int FAKE_MS_LATENCY = 0;
 	public static final int FAKE_MS_JITTER = 0;
@@ -278,7 +277,7 @@ public class SharedConstants {
 	 * <p>For releases, this will be equivalent to {@link #RELEASE_NETWORK_PROTOCOL_VERSION}. For snapshot versions, this will be the combination (bitwise OR) of {@link #SNAPSHOT_NETWORK_PROTOCOL_VERSION} and the bit marked by {@link #SNAPSHOT_PROTOCOL_BIT}.</p>
 	 */
 	public static int getProtocolVersion() {
-		return 767;
+		return 768;
 	}
 
 	public static boolean debugVoidTerrain(ChunkPos chunkPos) {

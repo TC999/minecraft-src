@@ -4,9 +4,8 @@ import com.google.common.base.Predicates;
 import java.util.function.Predicate;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Team;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.scores.Team.CollisionRule;
 
 public final class EntitySelector {
 	/**
@@ -38,6 +37,7 @@ public final class EntitySelector {
 	 * Selects entities which are collidable with and aren't spectators
 	 */
 	public static final Predicate<Entity> CAN_BE_COLLIDED_WITH = NO_SPECTATORS.and(Entity::canBeCollidedWith);
+	public static final Predicate<Entity> CAN_BE_PICKED = NO_SPECTATORS.and(Entity::isPickable);
 
 	private EntitySelector() {
 	}
@@ -49,8 +49,8 @@ public final class EntitySelector {
 
 	public static Predicate<Entity> pushableBy(Entity entity) {
 		Team team = entity.getTeam();
-		Team.CollisionRule collisionRule = team == null ? Team.CollisionRule.ALWAYS : team.getCollisionRule();
-		return (Predicate<Entity>)(collisionRule == Team.CollisionRule.NEVER
+		CollisionRule collisionRule = team == null ? CollisionRule.ALWAYS : team.getCollisionRule();
+		return (Predicate<Entity>)(collisionRule == CollisionRule.NEVER
 			? Predicates.alwaysFalse()
 			: NO_SPECTATORS.and(
 				entity2 -> {
@@ -58,14 +58,14 @@ public final class EntitySelector {
 						return false;
 					} else if (!entity.level().isClientSide || entity2 instanceof Player && ((Player)entity2).isLocalPlayer()) {
 						Team team2 = entity2.getTeam();
-						Team.CollisionRule collisionRule2 = team2 == null ? Team.CollisionRule.ALWAYS : team2.getCollisionRule();
-						if (collisionRule2 == Team.CollisionRule.NEVER) {
+						CollisionRule collisionRule2 = team2 == null ? CollisionRule.ALWAYS : team2.getCollisionRule();
+						if (collisionRule2 == CollisionRule.NEVER) {
 							return false;
 						} else {
 							boolean bl = team != null && team.isAlliedTo(team2);
-							return (collisionRule == Team.CollisionRule.PUSH_OWN_TEAM || collisionRule2 == Team.CollisionRule.PUSH_OWN_TEAM) && bl
+							return (collisionRule == CollisionRule.PUSH_OWN_TEAM || collisionRule2 == CollisionRule.PUSH_OWN_TEAM) && bl
 								? false
-								: collisionRule != Team.CollisionRule.PUSH_OTHER_TEAMS && collisionRule2 != Team.CollisionRule.PUSH_OTHER_TEAMS || bl;
+								: collisionRule != CollisionRule.PUSH_OTHER_TEAMS && collisionRule2 != CollisionRule.PUSH_OTHER_TEAMS || bl;
 						}
 					} else {
 						return false;
@@ -85,21 +85,5 @@ public final class EntitySelector {
 
 			return true;
 		};
-	}
-
-	public static class MobCanWearArmorEntitySelector implements Predicate<Entity> {
-		private final ItemStack itemStack;
-
-		public MobCanWearArmorEntitySelector(ItemStack stack) {
-			this.itemStack = stack;
-		}
-
-		public boolean test(@Nullable Entity entity) {
-			if (!entity.isAlive()) {
-				return false;
-			} else {
-				return !(entity instanceof LivingEntity livingEntity) ? false : livingEntity.canTakeItem(this.itemStack);
-			}
-		}
 	}
 }

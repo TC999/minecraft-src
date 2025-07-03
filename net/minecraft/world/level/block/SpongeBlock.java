@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.redstone.Orientation;
+import org.jetbrains.annotations.Nullable;
 
 public class SpongeBlock extends Block {
 	public static final MapCodec<SpongeBlock> CODEC = simpleCodec(SpongeBlock::new);
@@ -35,9 +37,9 @@ public class SpongeBlock extends Block {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		this.tryAbsorbWater(level, pos);
-		super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		this.tryAbsorbWater(level, blockPos);
+		super.neighborChanged(blockState, level, blockPos, block, orientation, bl);
 	}
 
 	protected void tryAbsorbWater(Level level, BlockPos pos) {

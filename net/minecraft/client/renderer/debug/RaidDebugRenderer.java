@@ -38,7 +38,6 @@ public class RaidDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 
 	private static void highlightRaidCenter(PoseStack poseStack, MultiBufferSource buffer, BlockPos pos) {
 		DebugRenderer.renderFilledUnitCube(poseStack, buffer, pos, 1.0F, 0.0F, 0.0F, 0.15F);
-		int i = -65536;
 		renderTextOverBlock(poseStack, buffer, "Raid center", pos, -65536);
 	}
 

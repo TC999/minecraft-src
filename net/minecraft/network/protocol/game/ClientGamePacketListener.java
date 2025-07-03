@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.ping.ClientPongPacketListener;
 /**
  * PacketListener for the client side of the PLAY protocol.
  */
-public interface ClientGamePacketListener extends ClientPongPacketListener, ClientCommonPacketListener {
+public interface ClientGamePacketListener extends ClientCommonPacketListener, ClientPongPacketListener {
 	@Override
 	default ConnectionProtocol protocol() {
 		return ConnectionProtocol.PLAY;
@@ -40,7 +40,11 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	 */
 	void handleAwardStats(ClientboundAwardStatsPacket packet);
 
-	void handleAddOrRemoveRecipes(ClientboundRecipePacket packet);
+	void handleRecipeBookAdd(ClientboundRecipeBookAddPacket clientboundRecipeBookAddPacket);
+
+	void handleRecipeBookRemove(ClientboundRecipeBookRemovePacket clientboundRecipeBookRemovePacket);
+
+	void handleRecipeBookSettings(ClientboundRecipeBookSettingsPacket clientboundRecipeBookSettingsPacket);
 
 	/**
 	 * Updates all registered IWorldAccess instances with destroyBlockInWorldPartially
@@ -141,7 +145,11 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	 */
 	void handleMoveEntity(ClientboundMoveEntityPacket packet);
 
+	void handleMinecartAlongTrack(ClientboundMoveMinecartPacket clientboundMoveMinecartPacket);
+
 	void handleMovePlayer(ClientboundPlayerPositionPacket packet);
+
+	void handleRotatePlayer(ClientboundPlayerRotationPacket clientboundPlayerRotationPacket);
 
 	/**
 	 * Spawns a specified number of particles at the specified location with a randomized displacement according to specified bounds
@@ -165,10 +173,7 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	 */
 	void handleRotateMob(ClientboundRotateHeadPacket packet);
 
-	/**
-	 * Updates which hotbar slot of the player is currently selected
-	 */
-	void handleSetCarriedItem(ClientboundSetCarriedItemPacket packet);
+	void handleSetHeldSlot(ClientboundSetHeldSlotPacket clientboundSetHeldSlotPacket);
 
 	/**
 	 * Removes or sets the ScoreObjective to be displayed at a particular scoreboard position (list, sidebar, below name)
@@ -212,6 +217,8 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	void handleSoundEntityEvent(ClientboundSoundEntityPacket packet);
 
 	void handleTakeItemEntity(ClientboundTakeItemEntityPacket packet);
+
+	void handleEntityPositionSync(ClientboundEntityPositionSyncPacket clientboundEntityPositionSyncPacket);
 
 	/**
 	 * Updates an entity's position and rotation as specified by the packet
@@ -323,4 +330,8 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	void handleDebugSample(ClientboundDebugSamplePacket packet);
 
 	void handleProjectilePowerPacket(ClientboundProjectilePowerPacket packet);
+
+	void handleSetCursorItem(ClientboundSetCursorItemPacket clientboundSetCursorItemPacket);
+
+	void handleSetPlayerInventory(ClientboundSetPlayerInventoryPacket clientboundSetPlayerInventoryPacket);
 }

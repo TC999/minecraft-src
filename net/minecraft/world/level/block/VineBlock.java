@@ -13,8 +13,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -93,7 +93,7 @@ public class VineBlock extends Block {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	protected boolean propagatesSkylightDown(BlockState blockState) {
 		return true;
 	}
 
@@ -167,12 +167,21 @@ public class VineBlock extends Block {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
 		if (direction == Direction.DOWN) {
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 		} else {
-			BlockState blockState = this.getUpdatedState(state, level, pos);
-			return !this.hasFaces(blockState) ? Blocks.AIR.defaultBlockState() : blockState;
+			BlockState blockState3 = this.getUpdatedState(blockState, levelReader, blockPos);
+			return !this.hasFaces(blockState3) ? Blocks.AIR.defaultBlockState() : blockState3;
 		}
 	}
 
@@ -212,7 +221,7 @@ public class VineBlock extends Block {
 						}
 					}
 				} else {
-					if (direction == Direction.UP && pos.getY() < level.getMaxBuildHeight() - 1) {
+					if (direction == Direction.UP && pos.getY() < level.getMaxY()) {
 						if (this.canSupportAtFace(level, pos, direction)) {
 							level.setBlock(pos, state.setValue(UP, true), 2);
 							return;
@@ -239,7 +248,7 @@ public class VineBlock extends Block {
 						}
 					}
 
-					if (pos.getY() > level.getMinBuildHeight()) {
+					if (pos.getY() > level.getMinY()) {
 						BlockPos blockPos2 = pos.below();
 						BlockState blockState = level.getBlockState(blockPos2);
 						if (blockState.isAir() || blockState.is(this)) {

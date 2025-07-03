@@ -1,5 +1,6 @@
 package net.minecraft.world.entity.animal;
 
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -8,22 +9,28 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
-public class Squid extends WaterAnimal {
+public class Squid extends AgeableWaterCreature {
 	public float xBodyRot;
 	public float xBodyRotO;
 	public float zBodyRot;
@@ -35,9 +42,7 @@ public class Squid extends WaterAnimal {
 	private float speed;
 	private float tentacleSpeed;
 	private float rotateSpeed;
-	private float tx;
-	private float ty;
-	private float tz;
+	Vec3 movementVector = Vec3.ZERO;
 
 	public Squid(EntityType<? extends Squid> entityType, Level level) {
 		super(entityType, level);
@@ -51,7 +56,7 @@ public class Squid extends WaterAnimal {
 		this.goalSelector.addGoal(1, new Squid.SquidFleeGoal());
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0);
 	}
 
@@ -89,6 +94,12 @@ public class Squid extends WaterAnimal {
 		return Entity.MovementEmission.EVENTS;
 	}
 
+	@Nullable
+	@Override
+	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		return EntityType.SQUID.create(level, EntitySpawnReason.BREEDING);
+	}
+
 	@Override
 	protected double getDefaultGravity() {
 		return 0.08;
@@ -120,19 +131,21 @@ public class Squid extends WaterAnimal {
 				float f = this.tentacleMovement / (float) Math.PI;
 				this.tentacleAngle = Mth.sin(f * f * (float) Math.PI) * (float) Math.PI * 0.25F;
 				if (f > 0.75) {
-					this.speed = 1.0F;
+					if (this.isControlledByLocalInstance()) {
+						this.setDeltaMovement(this.movementVector);
+					}
+
 					this.rotateSpeed = 1.0F;
 				} else {
 					this.rotateSpeed *= 0.8F;
 				}
 			} else {
 				this.tentacleAngle = 0.0F;
-				this.speed *= 0.9F;
-				this.rotateSpeed *= 0.99F;
-			}
+				if (this.isControlledByLocalInstance()) {
+					this.setDeltaMovement(this.getDeltaMovement().scale(0.9));
+				}
 
-			if (!this.level().isClientSide) {
-				this.setDeltaMovement(this.tx * this.speed, this.ty * this.speed, this.tz * this.speed);
+				this.rotateSpeed *= 0.99F;
 			}
 
 			Vec3 vec3 = this.getDeltaMovement();
@@ -159,12 +172,9 @@ public class Squid extends WaterAnimal {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (super.hurt(source, amount) && this.getLastHurtByMob() != null) {
-			if (!this.level().isClientSide) {
-				this.spawnInk();
-			}
-
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		if (super.hurtServer(serverLevel, damageSource, f) && this.getLastHurtByMob() != null) {
+			this.spawnInk();
 			return true;
 		} else {
 			return false;
@@ -182,7 +192,8 @@ public class Squid extends WaterAnimal {
 
 		for (int i = 0; i < 30; i++) {
 			Vec3 vec32 = this.rotateVector(new Vec3(this.random.nextFloat() * 0.6 - 0.3, -1.0, this.random.nextFloat() * 0.6 - 0.3));
-			Vec3 vec33 = vec32.scale(0.3 + this.random.nextFloat() * 2.0F);
+			float f = this.isBaby() ? 0.1F : 0.3F;
+			Vec3 vec33 = vec32.scale(f + this.random.nextFloat() * 2.0F);
 			((ServerLevel)this.level()).sendParticles(this.getInkParticle(), vec3.x, vec3.y + 0.5, vec3.z, 0, vec33.x, vec33.y, vec33.z, 0.1F);
 		}
 	}
@@ -193,7 +204,9 @@ public class Squid extends WaterAnimal {
 
 	@Override
 	public void travel(Vec3 travelVector) {
-		this.move(MoverType.SELF, this.getDeltaMovement());
+		if (this.isControlledByLocalInstance()) {
+			this.move(MoverType.SELF, this.getDeltaMovement());
+		}
 	}
 
 	@Override
@@ -205,14 +218,17 @@ public class Squid extends WaterAnimal {
 		}
 	}
 
-	public void setMovementVector(float tx, float ty, float tz) {
-		this.tx = tx;
-		this.ty = ty;
-		this.tz = tz;
+	public boolean hasMovementVector() {
+		return this.movementVector.lengthSqr() > 1.0E-5F;
 	}
 
-	public boolean hasMovementVector() {
-		return this.tx != 0.0F || this.ty != 0.0F || this.tz != 0.0F;
+	@Nullable
+	@Override
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
+		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMob.AgeableMobGroupData(0.05F));
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData2);
 	}
 
 	class SquidFleeGoal extends Goal {
@@ -265,7 +281,7 @@ public class Squid extends WaterAnimal {
 						vec3 = vec3.subtract(0.0, vec3.y, 0.0);
 					}
 
-					Squid.this.setMovementVector((float)vec3.x / 20.0F, (float)vec3.y / 20.0F, (float)vec3.z / 20.0F);
+					Squid.this.movementVector = new Vec3(vec3.x / 20.0, vec3.y / 20.0, vec3.z / 20.0);
 				}
 
 				if (this.fleeTicks % 10 == 5) {
@@ -291,13 +307,10 @@ public class Squid extends WaterAnimal {
 		public void tick() {
 			int i = this.squid.getNoActionTime();
 			if (i > 100) {
-				this.squid.setMovementVector(0.0F, 0.0F, 0.0F);
+				this.squid.movementVector = Vec3.ZERO;
 			} else if (this.squid.getRandom().nextInt(reducedTickDelay(50)) == 0 || !this.squid.wasTouchingWater || !this.squid.hasMovementVector()) {
 				float f = this.squid.getRandom().nextFloat() * (float) (Math.PI * 2);
-				float g = Mth.cos(f) * 0.2F;
-				float h = -0.1F + this.squid.getRandom().nextFloat() * 0.2F;
-				float j = Mth.sin(f) * 0.2F;
-				this.squid.setMovementVector(g, h, j);
+				this.squid.movementVector = new Vec3(Mth.cos(f) * 0.2F, -0.1F + this.squid.getRandom().nextFloat() * 0.2F, Mth.sin(f) * 0.2F);
 			}
 		}
 	}

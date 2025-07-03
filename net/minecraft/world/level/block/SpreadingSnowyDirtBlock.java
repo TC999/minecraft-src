@@ -24,8 +24,8 @@ public abstract class SpreadingSnowyDirtBlock extends SnowyDirtBlock {
 		} else if (blockState.getFluidState().getAmount() == 8) {
 			return false;
 		} else {
-			int i = LightEngine.getLightBlockInto(levelReader, state, pos, blockState, blockPos, Direction.UP, blockState.getLightBlock(levelReader, blockPos));
-			return i < levelReader.getMaxLightLevel();
+			int i = LightEngine.getLightBlockInto(state, blockState, Direction.UP, blockState.getLightBlock());
+			return i < 15;
 		}
 	}
 

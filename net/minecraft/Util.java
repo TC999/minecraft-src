@@ -11,6 +11,8 @@ import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.types.Type;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.jtracy.TracyClient;
+import com.mojang.jtracy.Zone;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
@@ -39,6 +41,7 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -78,7 +81,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SingleKeyCache;
-import net.minecraft.util.TimeSource;
+import net.minecraft.util.TimeSource.NanoTimeSource;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
@@ -89,14 +92,14 @@ public class Util {
 	private static final int DEFAULT_MAX_THREADS = 255;
 	private static final int DEFAULT_SAFE_FILE_OPERATION_RETRIES = 10;
 	private static final String MAX_THREADS_SYSTEM_PROPERTY = "max.bg.threads";
-	private static final ExecutorService BACKGROUND_EXECUTOR = makeExecutor("Main");
-	private static final ExecutorService IO_POOL = makeIoExecutor("IO-Worker-", false);
-	private static final ExecutorService DOWNLOAD_POOL = makeIoExecutor("Download-", true);
+	private static final TracingExecutor BACKGROUND_EXECUTOR = makeExecutor("Main");
+	private static final TracingExecutor IO_POOL = makeIoExecutor("IO-Worker-", false);
+	private static final TracingExecutor DOWNLOAD_POOL = makeIoExecutor("Download-", true);
 	private static final DateTimeFormatter FILENAME_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT);
 	public static final int LINEAR_LOOKUP_THRESHOLD = 8;
 	private static final Set<String> ALLOWED_UNTRUSTED_LINK_PROTOCOLS = Set.of("http", "https");
 	public static final long NANOS_PER_MILLI = 1000000L;
-	public static TimeSource.NanoTimeSource timeSource = System::nanoTime;
+	public static NanoTimeSource timeSource = System::nanoTime;
 	public static final Ticker TICKER = new Ticker() {
 		@Override
 		public long read() {
@@ -143,7 +146,7 @@ public class Util {
 		return FILENAME_DATE_TIME_FORMATTER.format(ZonedDateTime.now());
 	}
 
-	private static ExecutorService makeExecutor(String serviceName) {
+	private static TracingExecutor makeExecutor(String string) {
 		int i = Mth.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, getMaxThreads());
 		ExecutorService executorService;
 		if (i <= 0) {
@@ -151,7 +154,13 @@ public class Util {
 		} else {
 			AtomicInteger atomicInteger = new AtomicInteger(1);
 			executorService = new ForkJoinPool(i, forkJoinPool -> {
+				final String string2 = "Worker-" + string + "-" + atomicInteger.getAndIncrement();
 				ForkJoinWorkerThread forkJoinWorkerThread = new ForkJoinWorkerThread(forkJoinPool) {
+					protected void onStart() {
+						TracyClient.setThreadName(string2, string.hashCode());
+						super.onStart();
+					}
+
 					protected void onTermination(Throwable throwable) {
 						if (throwable != null) {
 							Util.LOGGER.warn("{} died", this.getName(), throwable);
@@ -162,12 +171,12 @@ public class Util {
 						super.onTermination(throwable);
 					}
 				};
-				forkJoinWorkerThread.setName("Worker-" + serviceName + "-" + atomicInteger.getAndIncrement());
+				forkJoinWorkerThread.setName(string2);
 				return forkJoinWorkerThread;
 			}, Util::onThreadException, true);
 		}
 
-		return executorService;
+		return new TracingExecutor(executorService);
 	}
 
 	private static int getMaxThreads() {
@@ -188,47 +197,34 @@ public class Util {
 		return 255;
 	}
 
-	public static ExecutorService backgroundExecutor() {
+	public static TracingExecutor backgroundExecutor() {
 		return BACKGROUND_EXECUTOR;
 	}
 
-	public static ExecutorService ioPool() {
+	public static TracingExecutor ioPool() {
 		return IO_POOL;
 	}
 
-	public static ExecutorService nonCriticalIoPool() {
+	public static TracingExecutor nonCriticalIoPool() {
 		return DOWNLOAD_POOL;
 	}
 
 	public static void shutdownExecutors() {
-		shutdownExecutor(BACKGROUND_EXECUTOR);
-		shutdownExecutor(IO_POOL);
+		BACKGROUND_EXECUTOR.shutdownAndAwait(3L, TimeUnit.SECONDS);
+		IO_POOL.shutdownAndAwait(3L, TimeUnit.SECONDS);
 	}
 
-	private static void shutdownExecutor(ExecutorService service) {
-		service.shutdown();
-
-		boolean bl;
-		try {
-			bl = service.awaitTermination(3L, TimeUnit.SECONDS);
-		} catch (InterruptedException var3) {
-			bl = false;
-		}
-
-		if (!bl) {
-			service.shutdownNow();
-		}
-	}
-
-	private static ExecutorService makeIoExecutor(String name, boolean daemon) {
+	private static TracingExecutor makeIoExecutor(String string, boolean bl) {
 		AtomicInteger atomicInteger = new AtomicInteger(1);
-		return Executors.newCachedThreadPool(runnable -> {
+		return new TracingExecutor(Executors.newCachedThreadPool(runnable -> {
 			Thread thread = new Thread(runnable);
-			thread.setName(name + atomicInteger.getAndIncrement());
-			thread.setDaemon(daemon);
+			String string2 = string + atomicInteger.getAndIncrement();
+			TracyClient.setThreadName(string2, string.hashCode());
+			thread.setName(string2);
+			thread.setDaemon(bl);
 			thread.setUncaughtExceptionHandler(Util::onThreadException);
 			return thread;
-		});
+		}));
 	}
 
 	public static void throwAsRuntime(Throwable throwable) {
@@ -272,35 +268,22 @@ public class Util {
 		return type2;
 	}
 
-	public static Runnable wrapThreadWithTaskName(String name, Runnable task) {
-		return SharedConstants.IS_RUNNING_IN_IDE ? () -> {
+	public static void runNamed(Runnable runnable, String string) {
+		if (SharedConstants.IS_RUNNING_IN_IDE) {
 			Thread thread = Thread.currentThread();
 			String string2 = thread.getName();
-			thread.setName(name);
+			thread.setName(string);
 
-			try {
-				task.run();
+			try (Zone zone = TracyClient.beginZone(string, SharedConstants.IS_RUNNING_IN_IDE)) {
+				runnable.run();
 			} finally {
 				thread.setName(string2);
 			}
-		} : task;
-	}
-
-	public static <V> Supplier<V> wrapThreadWithTaskName(String name, Supplier<V> task) {
-		return SharedConstants.IS_RUNNING_IN_IDE ? () -> {
-			Thread thread = Thread.currentThread();
-			String string2 = thread.getName();
-			thread.setName(name);
-
-			Object var4;
-			try {
-				var4 = task.get();
-			} finally {
-				thread.setName(string2);
+		} else {
+			try (Zone zone2 = TracyClient.beginZone(string, SharedConstants.IS_RUNNING_IN_IDE)) {
+				runnable.run();
 			}
-
-			return var4;
-		} : task;
+		}
 	}
 
 	public static <T> String getRegisteredName(Registry<T> registry, T value) {
@@ -308,42 +291,144 @@ public class Util {
 		return resourceLocation == null ? "[unregistered]" : resourceLocation.toString();
 	}
 
-	public static <T> Predicate<T> allOf(List<? extends Predicate<T>> predicates) {
-		return switch (predicates.size()) {
-			case 0 -> object -> true;
-			case 1 -> (Predicate)predicates.get(0);
-			case 2 -> ((Predicate)predicates.get(0)).and((Predicate)predicates.get(1));
-			default -> {
-				Predicate<T>[] predicates2 = (Predicate<T>[])predicates.toArray(Predicate[]::new);
-				yield object -> {
-					for (Predicate<T> predicate : predicates2) {
-						if (!predicate.test(object)) {
-							return false;
-						}
-					}
+	public static <T> Predicate<T> allOf() {
+		return object -> true;
+	}
 
-					return true;
-				};
+	public static <T> Predicate<T> allOf(Predicate<? super T> predicate) {
+		return (Predicate<T>)predicate;
+	}
+
+	public static <T> Predicate<T> allOf(Predicate<? super T> predicate, Predicate<? super T> predicate2) {
+		return object -> predicate.test(object) && predicate2.test(object);
+	}
+
+	public static <T> Predicate<T> allOf(Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3) {
+		return object -> predicate.test(object) && predicate2.test(object) && predicate3.test(object);
+	}
+
+	public static <T> Predicate<T> allOf(
+		Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3, Predicate<? super T> predicate4
+	) {
+		return object -> predicate.test(object) && predicate2.test(object) && predicate3.test(object) && predicate4.test(object);
+	}
+
+	public static <T> Predicate<T> allOf(
+		Predicate<? super T> predicate,
+		Predicate<? super T> predicate2,
+		Predicate<? super T> predicate3,
+		Predicate<? super T> predicate4,
+		Predicate<? super T> predicate5
+	) {
+		return object -> predicate.test(object) && predicate2.test(object) && predicate3.test(object) && predicate4.test(object) && predicate5.test(object);
+	}
+
+	@SafeVarargs
+	public static <T> Predicate<T> allOf(Predicate<? super T>... predicates) {
+		return object -> {
+			for (Predicate<? super T> predicate : predicates) {
+				if (!predicate.test(object)) {
+					return false;
+				}
+			}
+
+			return true;
+		};
+	}
+
+	public static <T> Predicate<T> allOf(List<? extends Predicate<? super T>> predicates) {
+		return switch (predicates.size()) {
+			case 0 -> allOf();
+			case 1 -> allOf((Predicate<? super T>)predicates.get(0));
+			case 2 -> allOf((Predicate<? super T>)predicates.get(0), (Predicate<? super T>)predicates.get(1));
+			case 3 -> allOf((Predicate<? super T>)predicates.get(0), (Predicate<? super T>)predicates.get(1), (Predicate<? super T>)predicates.get(2));
+			case 4 -> allOf(
+				(Predicate<? super T>)predicates.get(0),
+				(Predicate<? super T>)predicates.get(1),
+				(Predicate<? super T>)predicates.get(2),
+				(Predicate<? super T>)predicates.get(3)
+			);
+			case 5 -> allOf(
+				(Predicate<? super T>)predicates.get(0),
+				(Predicate<? super T>)predicates.get(1),
+				(Predicate<? super T>)predicates.get(2),
+				(Predicate<? super T>)predicates.get(3),
+				(Predicate<? super T>)predicates.get(4)
+			);
+			default -> {
+				Predicate<? super T>[] predicates2 = (Predicate<? super T>[])predicates.toArray(Predicate[]::new);
+				yield allOf(predicates2);
 			}
 		};
 	}
 
-	public static <T> Predicate<T> anyOf(List<? extends Predicate<T>> predicates) {
-		return switch (predicates.size()) {
-			case 0 -> object -> false;
-			case 1 -> (Predicate)predicates.get(0);
-			case 2 -> ((Predicate)predicates.get(0)).or((Predicate)predicates.get(1));
-			default -> {
-				Predicate<T>[] predicates2 = (Predicate<T>[])predicates.toArray(Predicate[]::new);
-				yield object -> {
-					for (Predicate<T> predicate : predicates2) {
-						if (predicate.test(object)) {
-							return true;
-						}
-					}
+	public static <T> Predicate<T> anyOf() {
+		return object -> false;
+	}
 
-					return false;
-				};
+	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate) {
+		return (Predicate<T>)predicate;
+	}
+
+	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate, Predicate<? super T> predicate2) {
+		return object -> predicate.test(object) || predicate2.test(object);
+	}
+
+	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3) {
+		return object -> predicate.test(object) || predicate2.test(object) || predicate3.test(object);
+	}
+
+	public static <T> Predicate<T> anyOf(
+		Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3, Predicate<? super T> predicate4
+	) {
+		return object -> predicate.test(object) || predicate2.test(object) || predicate3.test(object) || predicate4.test(object);
+	}
+
+	public static <T> Predicate<T> anyOf(
+		Predicate<? super T> predicate,
+		Predicate<? super T> predicate2,
+		Predicate<? super T> predicate3,
+		Predicate<? super T> predicate4,
+		Predicate<? super T> predicate5
+	) {
+		return object -> predicate.test(object) || predicate2.test(object) || predicate3.test(object) || predicate4.test(object) || predicate5.test(object);
+	}
+
+	@SafeVarargs
+	public static <T> Predicate<T> anyOf(Predicate<? super T>... predicates) {
+		return object -> {
+			for (Predicate<? super T> predicate : predicates) {
+				if (predicate.test(object)) {
+					return true;
+				}
+			}
+
+			return false;
+		};
+	}
+
+	public static <T> Predicate<T> anyOf(List<? extends Predicate<? super T>> predicates) {
+		return switch (predicates.size()) {
+			case 0 -> anyOf();
+			case 1 -> anyOf((Predicate<? super T>)predicates.get(0));
+			case 2 -> anyOf((Predicate<? super T>)predicates.get(0), (Predicate<? super T>)predicates.get(1));
+			case 3 -> anyOf((Predicate<? super T>)predicates.get(0), (Predicate<? super T>)predicates.get(1), (Predicate<? super T>)predicates.get(2));
+			case 4 -> anyOf(
+				(Predicate<? super T>)predicates.get(0),
+				(Predicate<? super T>)predicates.get(1),
+				(Predicate<? super T>)predicates.get(2),
+				(Predicate<? super T>)predicates.get(3)
+			);
+			case 5 -> anyOf(
+				(Predicate<? super T>)predicates.get(0),
+				(Predicate<? super T>)predicates.get(1),
+				(Predicate<? super T>)predicates.get(2),
+				(Predicate<? super T>)predicates.get(3),
+				(Predicate<? super T>)predicates.get(4)
+			);
+			default -> {
+				Predicate<? super T>[] predicates2 = (Predicate<? super T>[])predicates.toArray(Predicate[]::new);
+				yield anyOf(predicates2);
 			}
 		};
 	}
@@ -456,6 +541,16 @@ public class Util {
 	public static <T> T make(T object, Consumer<? super T> consumer) {
 		consumer.accept(object);
 		return object;
+	}
+
+	public static <K extends Enum<K>, V> EnumMap<K, V> makeEnumMap(Class<K> class_, Function<K, V> function) {
+		EnumMap<K, V> enumMap = new EnumMap(class_);
+
+		for (K enum_ : (Enum[])class_.getEnumConstants()) {
+			enumMap.put(enum_, function.apply(enum_));
+		}
+
+		return enumMap;
 	}
 
 	/**
@@ -941,18 +1036,8 @@ public class Util {
 	public static enum OS {
 		LINUX("linux"),
 		SOLARIS("solaris"),
-		WINDOWS("windows") {
-			@Override
-			protected String[] getOpenUriArguments(URI uri) {
-				return new String[]{"rundll32", "url.dll,FileProtocolHandler", uri.toString()};
-			}
-		},
-		OSX("mac") {
-			@Override
-			protected String[] getOpenUriArguments(URI uri) {
-				return new String[]{"open", uri.toString()};
-			}
-		},
+		WINDOWS("WINDOWS", 2, "windows"),
+		OSX("OSX", 3, "mac"),
 		UNKNOWN("unknown");
 
 		private final String telemetryName;

@@ -20,7 +20,7 @@ public class ClientboundContainerSetDataPacket implements Packet<ClientGamePacke
 	}
 
 	private ClientboundContainerSetDataPacket(FriendlyByteBuf buffer) {
-		this.containerId = buffer.readUnsignedByte();
+		this.containerId = buffer.readContainerId();
 		this.id = buffer.readShort();
 		this.value = buffer.readShort();
 	}
@@ -29,7 +29,7 @@ public class ClientboundContainerSetDataPacket implements Packet<ClientGamePacke
 	 * Writes the raw packet data to the data stream.
 	 */
 	private void write(FriendlyByteBuf buffer) {
-		buffer.writeByte(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		buffer.writeShort(this.id);
 		buffer.writeShort(this.value);
 	}

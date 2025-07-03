@@ -86,10 +86,10 @@ public class BannerPatterns {
 		register(context, HALF_VERTICAL_MIRROR);
 		register(context, HALF_HORIZONTAL_MIRROR);
 		register(context, BORDER);
-		register(context, CURLY_BORDER);
 		register(context, GRADIENT);
 		register(context, GRADIENT_UP);
 		register(context, BRICKS);
+		register(context, CURLY_BORDER);
 		register(context, GLOBE);
 		register(context, CREEPER);
 		register(context, SKULL);

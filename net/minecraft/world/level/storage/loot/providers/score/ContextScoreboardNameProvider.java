@@ -1,12 +1,11 @@
 package net.minecraft.world.level.storage.loot.providers.score;
 
-import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Set;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.scores.ScoreHolder;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,11 +32,11 @@ public record ContextScoreboardNameProvider(LootContext.EntityTarget target) imp
 	@Nullable
 	@Override
 	public ScoreHolder getScoreHolder(LootContext context) {
-		return context.getParamOrNull(this.target.getParam());
+		return context.getOptionalParameter(this.target.getParam());
 	}
 
 	@Override
-	public Set<LootContextParam<?>> getReferencedContextParams() {
-		return ImmutableSet.of(this.target.getParam());
+	public Set<ContextKey<?>> getReferencedContextParams() {
+		return Set.of(this.target.getParam());
 	}
 }

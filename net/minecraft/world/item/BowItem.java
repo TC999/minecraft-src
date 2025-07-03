@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -23,16 +23,22 @@ public class BowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public void releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int timeCharged) {
-		if (livingEntity instanceof Player player) {
-			ItemStack itemStack = player.getProjectile(stack);
-			if (!itemStack.isEmpty()) {
-				int i = this.getUseDuration(stack, livingEntity) - timeCharged;
-				float f = getPowerForTime(i);
-				if (!(f < 0.1)) {
-					List<ItemStack> list = draw(stack, itemStack, player);
+	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
+		if (!(livingEntity instanceof Player player)) {
+			return false;
+		} else {
+			ItemStack itemStack2 = player.getProjectile(itemStack);
+			if (itemStack2.isEmpty()) {
+				return false;
+			} else {
+				int j = this.getUseDuration(itemStack, livingEntity) - i;
+				float f = getPowerForTime(j);
+				if (f < 0.1) {
+					return false;
+				} else {
+					List<ItemStack> list = draw(itemStack, itemStack2, player);
 					if (level instanceof ServerLevel serverLevel && !list.isEmpty()) {
-						this.shoot(serverLevel, player, player.getUsedItemHand(), stack, list, f * 3.0F, 1.0F, f == 1.0F, null);
+						this.shoot(serverLevel, player, player.getUsedItemHand(), itemStack, list, f * 3.0F, 1.0F, f == 1.0F, null);
 					}
 
 					level.playSound(
@@ -46,6 +52,7 @@ public class BowItem extends ProjectileWeaponItem {
 						1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + f * 0.5F
 					);
 					player.awardStat(Stats.ITEM_USED.get(this));
+					return true;
 				}
 			}
 		}
@@ -77,19 +84,19 @@ public class BowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public UseAnim getUseAnimation(ItemStack stack) {
-		return UseAnim.BOW;
+	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+		return ItemUseAnimation.BOW;
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-		ItemStack itemStack = player.getItemInHand(usedHand);
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+		ItemStack itemStack = player.getItemInHand(interactionHand);
 		boolean bl = !player.getProjectile(itemStack).isEmpty();
 		if (!player.hasInfiniteMaterials() && !bl) {
-			return InteractionResultHolder.fail(itemStack);
+			return InteractionResult.FAIL;
 		} else {
-			player.startUsingItem(usedHand);
-			return InteractionResultHolder.consume(itemStack);
+			player.startUsingItem(interactionHand);
+			return InteractionResult.CONSUME;
 		}
 	}
 

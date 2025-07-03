@@ -15,45 +15,49 @@ public class BannerDuplicateRecipe extends CustomRecipe {
 	}
 
 	public boolean matches(CraftingInput input, Level level) {
-		DyeColor dyeColor = null;
-		ItemStack itemStack = null;
-		ItemStack itemStack2 = null;
+		if (input.ingredientCount() != 2) {
+			return false;
+		} else {
+			DyeColor dyeColor = null;
+			boolean bl = false;
+			boolean bl2 = false;
 
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack3 = input.getItem(i);
-			if (!itemStack3.isEmpty()) {
-				if (!(itemStack3.getItem() instanceof BannerItem bannerItem)) {
-					return false;
-				}
-
-				if (dyeColor == null) {
-					dyeColor = bannerItem.getColor();
-				} else if (dyeColor != bannerItem.getColor()) {
-					return false;
-				}
-
-				int j = itemStack3.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers().size();
-				if (j > 6) {
-					return false;
-				}
-
-				if (j > 0) {
-					if (itemStack != null) {
+			for (int i = 0; i < input.size(); i++) {
+				ItemStack itemStack = input.getItem(i);
+				if (!itemStack.isEmpty()) {
+					if (!(itemStack.getItem() instanceof BannerItem bannerItem)) {
 						return false;
 					}
 
-					itemStack = itemStack3;
-				} else {
-					if (itemStack2 != null) {
+					if (dyeColor == null) {
+						dyeColor = bannerItem.getColor();
+					} else if (dyeColor != bannerItem.getColor()) {
 						return false;
 					}
 
-					itemStack2 = itemStack3;
+					int j = itemStack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers().size();
+					if (j > 6) {
+						return false;
+					}
+
+					if (j > 0) {
+						if (bl2) {
+							return false;
+						}
+
+						bl2 = true;
+					} else {
+						if (bl) {
+							return false;
+						}
+
+						bl = true;
+					}
 				}
 			}
-		}
 
-		return itemStack != null && itemStack2 != null;
+			return bl2 && bl;
+		}
 	}
 
 	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
@@ -70,14 +74,16 @@ public class BannerDuplicateRecipe extends CustomRecipe {
 		return ItemStack.EMPTY;
 	}
 
-	public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-		NonNullList<ItemStack> nonNullList = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+	@Override
+	public NonNullList<ItemStack> getRemainingItems(CraftingInput craftingInput) {
+		NonNullList<ItemStack> nonNullList = NonNullList.withSize(craftingInput.size(), ItemStack.EMPTY);
 
 		for (int i = 0; i < nonNullList.size(); i++) {
-			ItemStack itemStack = input.getItem(i);
+			ItemStack itemStack = craftingInput.getItem(i);
 			if (!itemStack.isEmpty()) {
-				if (itemStack.getItem().hasCraftingRemainingItem()) {
-					nonNullList.set(i, new ItemStack(itemStack.getItem().getCraftingRemainingItem()));
+				ItemStack itemStack2 = itemStack.getItem().getCraftingRemainder();
+				if (!itemStack2.isEmpty()) {
+					nonNullList.set(i, itemStack2);
 				} else if (!itemStack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers().isEmpty()) {
 					nonNullList.set(i, itemStack.copyWithCount(1));
 				}
@@ -88,12 +94,7 @@ public class BannerDuplicateRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<BannerDuplicateRecipe> getSerializer() {
 		return RecipeSerializer.BANNER_DUPLICATE;
-	}
-
-	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= 2;
 	}
 }

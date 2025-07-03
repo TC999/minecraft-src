@@ -11,7 +11,7 @@ public interface DefaultedRegistry<T> extends Registry<T> {
 
 	@NotNull
 	@Override
-	T get(@Nullable ResourceLocation name);
+	T getValue(@Nullable ResourceLocation resourceLocation);
 
 	@NotNull
 	@Override

@@ -1,7 +1,5 @@
 package net.minecraft.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -19,7 +17,6 @@ public class BookModel extends Model {
 	private static final String RIGHT_PAGES = "right_pages";
 	private static final String FLIP_PAGE_1 = "flip_page1";
 	private static final String FLIP_PAGE_2 = "flip_page2";
-	private final ModelPart root;
 	private final ModelPart leftLid;
 	private final ModelPart rightLid;
 	private final ModelPart leftPages;
@@ -28,8 +25,7 @@ public class BookModel extends Model {
 	private final ModelPart flipPage2;
 
 	public BookModel(ModelPart root) {
-		super(RenderType::entitySolid);
-		this.root = root;
+		super(root, RenderType::entitySolid);
 		this.leftLid = root.getChild("left_lid");
 		this.rightLid = root.getChild("right_lid");
 		this.leftPages = root.getChild("left_pages");
@@ -56,15 +52,6 @@ public class BookModel extends Model {
 		partDefinition.addOrReplaceChild("flip_page1", cubeListBuilder, PartPose.ZERO);
 		partDefinition.addOrReplaceChild("flip_page2", cubeListBuilder, PartPose.ZERO);
 		return LayerDefinition.create(meshDefinition, 64, 32);
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		this.render(poseStack, buffer, packedLight, packedOverlay, color);
-	}
-
-	public void render(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		this.root.render(poseStack, buffer, packedLight, packedOverlay, color);
 	}
 
 	public void setupAnim(float time, float rightPageFlipAmount, float leftPageFlipAmount, float bookOpenAmount) {

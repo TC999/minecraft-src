@@ -12,11 +12,11 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityAttachments;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -33,16 +33,16 @@ public class ZombieHorse extends AbstractHorse {
 		super(entityType, level);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return createBaseHorseAttributes().add(Attributes.MAX_HEALTH, 15.0).add(Attributes.MOVEMENT_SPEED, 0.2F);
 	}
 
 	public static boolean checkZombieHorseSpawnRules(
-		EntityType<? extends Animal> animal, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random
+		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
 	) {
-		return !MobSpawnType.isSpawner(spawnType)
-			? Animal.checkAnimalSpawnRules(animal, level, spawnType, pos, random)
-			: MobSpawnType.ignoresLightRequirements(spawnType) || isBrightEnoughToSpawn(level, pos);
+		return !EntitySpawnReason.isSpawner(entitySpawnReason)
+			? Animal.checkAnimalSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource)
+			: EntitySpawnReason.ignoresLightRequirements(entitySpawnReason) || isBrightEnoughToSpawn(levelAccessor, blockPos);
 	}
 
 	@Override
@@ -68,12 +68,12 @@ public class ZombieHorse extends AbstractHorse {
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.ZOMBIE_HORSE.create(level);
+		return EntityType.ZOMBIE_HORSE.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
-		return !this.isTamed() ? InteractionResult.PASS : super.mobInteract(player, hand);
+		return (InteractionResult)(!this.isTamed() ? InteractionResult.PASS : super.mobInteract(player, hand));
 	}
 
 	@Override

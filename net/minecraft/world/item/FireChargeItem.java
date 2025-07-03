@@ -9,6 +9,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -49,7 +50,7 @@ public class FireChargeItem extends Item implements ProjectileItem {
 
 		if (bl) {
 			context.getItemInHand().shrink(1);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.FAIL;
 		}
@@ -63,9 +64,9 @@ public class FireChargeItem extends Item implements ProjectileItem {
 	@Override
 	public Projectile asProjectile(Level level, Position pos, ItemStack stack, Direction direction) {
 		RandomSource randomSource = level.getRandom();
-		double d = randomSource.triangle(direction.getStepX(), 0.11485000000000001);
-		double e = randomSource.triangle(direction.getStepY(), 0.11485000000000001);
-		double f = randomSource.triangle(direction.getStepZ(), 0.11485000000000001);
+		double d = randomSource.triangle((double)direction.getStepX(), 0.11485000000000001);
+		double e = randomSource.triangle((double)direction.getStepY(), 0.11485000000000001);
+		double f = randomSource.triangle((double)direction.getStepZ(), 0.11485000000000001);
 		Vec3 vec3 = new Vec3(d, e, f);
 		SmallFireball smallFireball = new SmallFireball(level, pos.x(), pos.y(), pos.z(), vec3.normalize());
 		smallFireball.setItem(stack);
@@ -77,8 +78,8 @@ public class FireChargeItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public ProjectileItem.DispenseConfig createDispenseConfig() {
-		return ProjectileItem.DispenseConfig.builder()
+	public DispenseConfig createDispenseConfig() {
+		return DispenseConfig.builder()
 			.positionFunction((blockSource, direction) -> DispenserBlock.getDispensePosition(blockSource, 1.0, Vec3.ZERO))
 			.uncertainty(6.6666665F)
 			.power(1.0F)

@@ -38,13 +38,13 @@ public interface ContainerEntity extends Container, MenuProvider {
 	AABB getBoundingBox();
 
 	@Nullable
-	ResourceKey<LootTable> getLootTable();
+	ResourceKey<LootTable> getContainerLootTable();
 
-	void setLootTable(@Nullable ResourceKey<LootTable> lootTable);
+	void setContainerLootTable(@Nullable ResourceKey<LootTable> resourceKey);
 
-	long getLootTableSeed();
+	long getContainerLootTableSeed();
 
-	void setLootTableSeed(long lootTableSeed);
+	void setContainerLootTableSeed(long l);
 
 	NonNullList<ItemStack> getItemStacks();
 
@@ -60,10 +60,10 @@ public interface ContainerEntity extends Container, MenuProvider {
 	}
 
 	default void addChestVehicleSaveData(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		if (this.getLootTable() != null) {
-			tag.putString("LootTable", this.getLootTable().location().toString());
-			if (this.getLootTableSeed() != 0L) {
-				tag.putLong("LootTableSeed", this.getLootTableSeed());
+		if (this.getContainerLootTable() != null) {
+			tag.putString("LootTable", this.getContainerLootTable().location().toString());
+			if (this.getContainerLootTableSeed() != 0L) {
+				tag.putLong("LootTableSeed", this.getContainerLootTableSeed());
 			}
 		} else {
 			ContainerHelper.saveAllItems(tag, this.getItemStacks(), levelRegistry);
@@ -73,45 +73,43 @@ public interface ContainerEntity extends Container, MenuProvider {
 	default void readChestVehicleSaveData(CompoundTag tag, HolderLookup.Provider levelRegistry) {
 		this.clearItemStacks();
 		if (tag.contains("LootTable", 8)) {
-			this.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(tag.getString("LootTable"))));
-			this.setLootTableSeed(tag.getLong("LootTableSeed"));
+			this.setContainerLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(tag.getString("LootTable"))));
+			this.setContainerLootTableSeed(tag.getLong("LootTableSeed"));
 		} else {
 			ContainerHelper.loadAllItems(tag, this.getItemStacks(), levelRegistry);
 		}
 	}
 
-	default void chestVehicleDestroyed(DamageSource damageSource, Level level, Entity entity) {
-		if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-			Containers.dropContents(level, entity, this);
-			if (!level.isClientSide) {
-				Entity entity2 = damageSource.getDirectEntity();
-				if (entity2 != null && entity2.getType() == EntityType.PLAYER) {
-					PiglinAi.angerNearbyPiglins((Player)entity2, true);
-				}
+	default void chestVehicleDestroyed(DamageSource damageSource, ServerLevel serverLevel, Entity entity) {
+		if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+			Containers.dropContents(serverLevel, entity, this);
+			Entity entity2 = damageSource.getDirectEntity();
+			if (entity2 != null && entity2.getType() == EntityType.PLAYER) {
+				PiglinAi.angerNearbyPiglins(serverLevel, (Player)entity2, true);
 			}
 		}
 	}
 
 	default InteractionResult interactWithContainerVehicle(Player player) {
 		player.openMenu(this);
-		return !player.level().isClientSide ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 	default void unpackChestVehicleLootTable(@Nullable Player player) {
 		MinecraftServer minecraftServer = this.level().getServer();
-		if (this.getLootTable() != null && minecraftServer != null) {
-			LootTable lootTable = minecraftServer.reloadableRegistries().getLootTable(this.getLootTable());
+		if (this.getContainerLootTable() != null && minecraftServer != null) {
+			LootTable lootTable = minecraftServer.reloadableRegistries().getLootTable(this.getContainerLootTable());
 			if (player != null) {
-				CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, this.getLootTable());
+				CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, this.getContainerLootTable());
 			}
 
-			this.setLootTable(null);
+			this.setContainerLootTable(null);
 			LootParams.Builder builder = new LootParams.Builder((ServerLevel)this.level()).withParameter(LootContextParams.ORIGIN, this.position());
 			if (player != null) {
 				builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
 			}
 
-			lootTable.fill(this, builder.create(LootContextParamSets.CHEST), this.getLootTableSeed());
+			lootTable.fill(this, builder.create(LootContextParamSets.CHEST), this.getContainerLootTableSeed());
 		}
 	}
 

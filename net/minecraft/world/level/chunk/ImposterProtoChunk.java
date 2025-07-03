@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -43,7 +42,7 @@ public class ImposterProtoChunk extends ProtoChunk {
 			wrapped.getPos(),
 			UpgradeData.EMPTY,
 			wrapped.levelHeightAccessor,
-			wrapped.getLevel().registryAccess().registryOrThrow(Registries.BIOME),
+			wrapped.getLevel().registryAccess().lookupOrThrow(Registries.BIOME),
 			wrapped.getBlendingData()
 		);
 		this.wrapped = wrapped;
@@ -64,11 +63,6 @@ public class ImposterProtoChunk extends ProtoChunk {
 	@Override
 	public FluidState getFluidState(BlockPos pos) {
 		return this.wrapped.getFluidState(pos);
-	}
-
-	@Override
-	public int getMaxLightLevel() {
-		return this.wrapped.getMaxLightLevel();
 	}
 
 	@Override
@@ -178,8 +172,18 @@ public class ImposterProtoChunk extends ProtoChunk {
 	}
 
 	@Override
-	public void setUnsaved(boolean unsaved) {
-		this.wrapped.setUnsaved(unsaved);
+	public void markUnsaved() {
+		this.wrapped.markUnsaved();
+	}
+
+	@Override
+	public boolean canBeSerialized() {
+		return false;
+	}
+
+	@Override
+	public boolean tryMarkSaved() {
+		return false;
 	}
 
 	@Override
@@ -232,8 +236,8 @@ public class ImposterProtoChunk extends ProtoChunk {
 	}
 
 	@Override
-	public ChunkAccess.TicksToSave getTicksForSerialization() {
-		return this.wrapped.getTicksForSerialization();
+	public ChunkAccess.PackedTicks getTicksForSerialization(long l) {
+		return this.wrapped.getTicksForSerialization(l);
 	}
 
 	@Nullable
@@ -243,23 +247,18 @@ public class ImposterProtoChunk extends ProtoChunk {
 	}
 
 	@Override
-	public void setBlendingData(BlendingData blendingData) {
-		this.wrapped.setBlendingData(blendingData);
-	}
-
-	@Override
-	public CarvingMask getCarvingMask(GenerationStep.Carving step) {
+	public CarvingMask getCarvingMask() {
 		if (this.allowWrites) {
-			return super.getCarvingMask(step);
+			return super.getCarvingMask();
 		} else {
 			throw (UnsupportedOperationException)Util.pauseInIde(new UnsupportedOperationException("Meaningless in this context"));
 		}
 	}
 
 	@Override
-	public CarvingMask getOrCreateCarvingMask(GenerationStep.Carving step) {
+	public CarvingMask getOrCreateCarvingMask() {
 		if (this.allowWrites) {
-			return super.getOrCreateCarvingMask(step);
+			return super.getOrCreateCarvingMask();
 		} else {
 			throw (UnsupportedOperationException)Util.pauseInIde(new UnsupportedOperationException("Meaningless in this context"));
 		}

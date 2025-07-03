@@ -13,6 +13,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.AABB;
 
 public class LeadItem extends Item {
@@ -28,13 +29,11 @@ public class LeadItem extends Item {
 		if (blockState.is(BlockTags.FENCES)) {
 			Player player = context.getPlayer();
 			if (!level.isClientSide && player != null) {
-				bindPlayerMobs(player, level, blockPos);
+				return bindPlayerMobs(player, level, blockPos);
 			}
-
-			return InteractionResult.sidedSuccess(level.isClientSide);
-		} else {
-			return InteractionResult.PASS;
 		}
+
+		return InteractionResult.PASS;
 	}
 
 	public static InteractionResult bindPlayerMobs(Player player, Level level, BlockPos pos) {
@@ -51,8 +50,8 @@ public class LeadItem extends Item {
 		}
 
 		if (!list.isEmpty()) {
-			level.gameEvent(GameEvent.BLOCK_ATTACH, pos, GameEvent.Context.of(player));
-			return InteractionResult.SUCCESS;
+			level.gameEvent(GameEvent.BLOCK_ATTACH, pos, Context.of(player));
+			return InteractionResult.SUCCESS_SERVER;
 		} else {
 			return InteractionResult.PASS;
 		}

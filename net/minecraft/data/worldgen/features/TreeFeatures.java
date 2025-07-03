@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.HugeMushroomFeatureConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder;
 import net.minecraft.world.level.levelgen.feature.featuresize.ThreeLayersFeatureSize;
 import net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.AcaciaFoliagePlacer;
@@ -50,7 +50,9 @@ import net.minecraft.world.level.levelgen.feature.treedecorators.AlterGroundDeco
 import net.minecraft.world.level.levelgen.feature.treedecorators.AttachedToLeavesDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.BeehiveDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.CocoaDecorator;
+import net.minecraft.world.level.levelgen.feature.treedecorators.CreakingHeartDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.LeaveVineDecorator;
+import net.minecraft.world.level.levelgen.feature.treedecorators.PaleMossDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TrunkVineDecorator;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.BendingTrunkPlacer;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.CherryTrunkPlacer;
@@ -71,6 +73,8 @@ public class TreeFeatures {
 	public static final ResourceKey<ConfiguredFeature<?, ?>> HUGE_RED_MUSHROOM = FeatureUtils.createKey("huge_red_mushroom");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> OAK = FeatureUtils.createKey("oak");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> DARK_OAK = FeatureUtils.createKey("dark_oak");
+	public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK = FeatureUtils.createKey("pale_oak");
+	public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK_CREAKING = FeatureUtils.createKey("pale_oak_creaking");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> BIRCH = FeatureUtils.createKey("birch");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> ACACIA = FeatureUtils.createKey("acacia");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> SPRUCE = FeatureUtils.createKey("spruce");
@@ -101,10 +105,8 @@ public class TreeFeatures {
 	public static final ResourceKey<ConfiguredFeature<?, ?>> FANCY_OAK_BEES = FeatureUtils.createKey("fancy_oak_bees");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> CHERRY_BEES_005 = FeatureUtils.createKey("cherry_bees_005");
 
-	private static TreeConfiguration.TreeConfigurationBuilder createStraightBlobTree(
-		Block logBlock, Block leavesBlock, int baseHeight, int heightRandA, int heightRandB, int radius
-	) {
-		return new TreeConfiguration.TreeConfigurationBuilder(
+	private static TreeConfigurationBuilder createStraightBlobTree(Block logBlock, Block leavesBlock, int baseHeight, int heightRandA, int heightRandB, int radius) {
+		return new TreeConfigurationBuilder(
 			BlockStateProvider.simple(logBlock),
 			new StraightTrunkPlacer(baseHeight, heightRandA, heightRandB),
 			BlockStateProvider.simple(leavesBlock),
@@ -113,24 +115,24 @@ public class TreeFeatures {
 		);
 	}
 
-	private static TreeConfiguration.TreeConfigurationBuilder createOak() {
+	private static TreeConfigurationBuilder createOak() {
 		return createStraightBlobTree(Blocks.OAK_LOG, Blocks.OAK_LEAVES, 4, 2, 0, 2).ignoreVines();
 	}
 
-	private static TreeConfiguration.TreeConfigurationBuilder createBirch() {
+	private static TreeConfigurationBuilder createBirch() {
 		return createStraightBlobTree(Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, 5, 2, 0, 2).ignoreVines();
 	}
 
-	private static TreeConfiguration.TreeConfigurationBuilder createSuperBirch() {
+	private static TreeConfigurationBuilder createSuperBirch() {
 		return createStraightBlobTree(Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, 5, 2, 6, 2).ignoreVines();
 	}
 
-	private static TreeConfiguration.TreeConfigurationBuilder createJungleTree() {
+	private static TreeConfigurationBuilder createJungleTree() {
 		return createStraightBlobTree(Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, 4, 8, 0, 2);
 	}
 
-	private static TreeConfiguration.TreeConfigurationBuilder createFancyOak() {
-		return new TreeConfiguration.TreeConfigurationBuilder(
+	private static TreeConfigurationBuilder createFancyOak() {
+		return new TreeConfigurationBuilder(
 				BlockStateProvider.simple(Blocks.OAK_LOG),
 				new FancyTrunkPlacer(3, 11, 0),
 				BlockStateProvider.simple(Blocks.OAK_LEAVES),
@@ -140,8 +142,8 @@ public class TreeFeatures {
 			.ignoreVines();
 	}
 
-	private static TreeConfiguration.TreeConfigurationBuilder cherry() {
-		return new TreeConfiguration.TreeConfigurationBuilder(
+	private static TreeConfigurationBuilder cherry() {
+		return new TreeConfigurationBuilder(
 				BlockStateProvider.simple(Blocks.CHERRY_LOG),
 				new CherryTrunkPlacer(
 					7,
@@ -169,6 +171,7 @@ public class TreeFeatures {
 			Blocks.ACACIA_SAPLING,
 			Blocks.CHERRY_SAPLING,
 			Blocks.DARK_OAK_SAPLING,
+			Blocks.PALE_OAK_SAPLING,
 			Blocks.MANGROVE_PROPAGULE,
 			Blocks.DANDELION,
 			Blocks.TORCHFLOWER,
@@ -302,7 +305,7 @@ public class TreeFeatures {
 			context,
 			DARK_OAK,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.DARK_OAK_LOG),
 					new DarkOakTrunkPlacer(6, 2, 1),
 					BlockStateProvider.simple(Blocks.DARK_OAK_LEAVES),
@@ -312,12 +315,42 @@ public class TreeFeatures {
 				.ignoreVines()
 				.build()
 		);
+		FeatureUtils.register(
+			context,
+			PALE_OAK,
+			Feature.TREE,
+			new TreeConfigurationBuilder(
+					BlockStateProvider.simple(Blocks.PALE_OAK_LOG),
+					new DarkOakTrunkPlacer(6, 2, 1),
+					BlockStateProvider.simple(Blocks.PALE_OAK_LEAVES),
+					new DarkOakFoliagePlacer(ConstantInt.of(0), ConstantInt.of(0)),
+					new ThreeLayersFeatureSize(1, 1, 0, 1, 2, OptionalInt.empty())
+				)
+				.decorators(ImmutableList.of(new PaleMossDecorator(0.15F, 0.4F, 0.8F)))
+				.ignoreVines()
+				.build()
+		);
+		FeatureUtils.register(
+			context,
+			PALE_OAK_CREAKING,
+			Feature.TREE,
+			new TreeConfigurationBuilder(
+					BlockStateProvider.simple(Blocks.PALE_OAK_LOG),
+					new DarkOakTrunkPlacer(6, 2, 1),
+					BlockStateProvider.simple(Blocks.PALE_OAK_LEAVES),
+					new DarkOakFoliagePlacer(ConstantInt.of(0), ConstantInt.of(0)),
+					new ThreeLayersFeatureSize(1, 1, 0, 1, 2, OptionalInt.empty())
+				)
+				.decorators(ImmutableList.of(new PaleMossDecorator(0.15F, 0.4F, 0.8F), new CreakingHeartDecorator(1.0F)))
+				.ignoreVines()
+				.build()
+		);
 		FeatureUtils.register(context, BIRCH, Feature.TREE, createBirch().build());
 		FeatureUtils.register(
 			context,
 			ACACIA,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.ACACIA_LOG),
 					new ForkingTrunkPlacer(5, 2, 2),
 					BlockStateProvider.simple(Blocks.ACACIA_LEAVES),
@@ -333,7 +366,7 @@ public class TreeFeatures {
 			context,
 			SPRUCE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.SPRUCE_LOG),
 					new StraightTrunkPlacer(5, 2, 1),
 					BlockStateProvider.simple(Blocks.SPRUCE_LEAVES),
@@ -347,7 +380,7 @@ public class TreeFeatures {
 			context,
 			PINE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.SPRUCE_LOG),
 					new StraightTrunkPlacer(6, 4, 0),
 					BlockStateProvider.simple(Blocks.SPRUCE_LEAVES),
@@ -369,7 +402,7 @@ public class TreeFeatures {
 			context,
 			MEGA_JUNGLE_TREE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.JUNGLE_LOG),
 					new MegaJungleTrunkPlacer(10, 2, 19),
 					BlockStateProvider.simple(Blocks.JUNGLE_LEAVES),
@@ -383,7 +416,7 @@ public class TreeFeatures {
 			context,
 			MEGA_SPRUCE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.SPRUCE_LOG),
 					new GiantTrunkPlacer(13, 2, 14),
 					BlockStateProvider.simple(Blocks.SPRUCE_LEAVES),
@@ -397,7 +430,7 @@ public class TreeFeatures {
 			context,
 			MEGA_PINE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.SPRUCE_LOG),
 					new GiantTrunkPlacer(13, 2, 14),
 					BlockStateProvider.simple(Blocks.SPRUCE_LEAVES),
@@ -419,7 +452,7 @@ public class TreeFeatures {
 			context,
 			JUNGLE_BUSH,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.JUNGLE_LOG),
 					new StraightTrunkPlacer(1, 0, 0),
 					BlockStateProvider.simple(Blocks.OAK_LEAVES),
@@ -432,7 +465,7 @@ public class TreeFeatures {
 			context,
 			AZALEA_TREE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.OAK_LOG),
 					new BendingTrunkPlacer(4, 2, 0, 3, UniformInt.of(1, 2)),
 					new WeightedStateProvider(
@@ -451,7 +484,7 @@ public class TreeFeatures {
 			context,
 			MANGROVE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.MANGROVE_LOG),
 					new UpwardsBranchingTrunkPlacer(2, 1, 4, UniformInt.of(1, 4), 0.5F, UniformInt.of(0, 1), holderGetter.getOrThrow(BlockTags.MANGROVE_LOGS_CAN_GROW_THROUGH)),
 					BlockStateProvider.simple(Blocks.MANGROVE_LEAVES),
@@ -498,7 +531,7 @@ public class TreeFeatures {
 			context,
 			TALL_MANGROVE,
 			Feature.TREE,
-			new TreeConfiguration.TreeConfigurationBuilder(
+			new TreeConfigurationBuilder(
 					BlockStateProvider.simple(Blocks.MANGROVE_LOG),
 					new UpwardsBranchingTrunkPlacer(4, 1, 9, UniformInt.of(1, 6), 0.5F, UniformInt.of(0, 1), holderGetter.getOrThrow(BlockTags.MANGROVE_LOGS_CAN_GROW_THROUGH)),
 					BlockStateProvider.simple(Blocks.MANGROVE_LEAVES),

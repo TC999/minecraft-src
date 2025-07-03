@@ -1,20 +1,31 @@
 package net.minecraft.world.item.crafting;
 
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
 
 public class SmokingRecipe extends AbstractCookingRecipe {
 	public SmokingRecipe(String group, CookingBookCategory category, Ingredient ingredient, ItemStack result, float experience, int cookingTime) {
-		super(RecipeType.SMOKING, group, category, ingredient, result, experience, cookingTime);
+		super(group, category, ingredient, result, experience, cookingTime);
 	}
 
 	@Override
-	public ItemStack getToastSymbol() {
-		return new ItemStack(Blocks.SMOKER);
+	protected Item furnaceIcon() {
+		return Items.SMOKER;
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeType<SmokingRecipe> getType() {
+		return RecipeType.SMOKING;
+	}
+
+	@Override
+	public RecipeSerializer<SmokingRecipe> getSerializer() {
 		return RecipeSerializer.SMOKING_RECIPE;
+	}
+
+	@Override
+	public RecipeBookCategory recipeBookCategory() {
+		return RecipeBookCategories.SMOKER_FOOD;
 	}
 }

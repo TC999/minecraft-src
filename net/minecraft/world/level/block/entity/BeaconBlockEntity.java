@@ -11,8 +11,8 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -23,7 +23,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.LockCode;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.Nameable;
@@ -165,12 +165,12 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 					if (n == beaconBeamSection.color) {
 						beaconBeamSection.increaseHeight();
 					} else {
-						beaconBeamSection = new BeaconBlockEntity.BeaconBeamSection(FastColor.ARGB32.average(beaconBeamSection.color, n));
+						beaconBeamSection = new BeaconBlockEntity.BeaconBeamSection(ARGB.average(beaconBeamSection.color, n));
 						blockEntity.checkingBeamSections.add(beaconBeamSection);
 					}
 				}
 			} else {
-				if (beaconBeamSection == null || blockState.getLightBlock(level, blockPos) >= 15 && !blockState.is(Blocks.BEDROCK)) {
+				if (beaconBeamSection == null || blockState.getLightBlock() >= 15 && !blockState.is(Blocks.BEDROCK)) {
 					blockEntity.checkingBeamSections.clear();
 					blockEntity.lastCheckY = l;
 					break;
@@ -196,7 +196,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 		}
 
 		if (blockEntity.lastCheckY >= l) {
-			blockEntity.lastCheckY = level.getMinBuildHeight() - 1;
+			blockEntity.lastCheckY = level.getMinY() - 1;
 			boolean bl = m > 0;
 			blockEntity.beamSections = blockEntity.checkingBeamSections;
 			if (!level.isClientSide) {
@@ -219,7 +219,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 
 		for (int j = 1; j <= 4; i = j++) {
 			int k = y - j;
-			if (k < level.getMinBuildHeight()) {
+			if (k < level.getMinY()) {
 				break;
 			}
 
@@ -301,7 +301,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	private static Holder<MobEffect> loadEffect(CompoundTag tag, String key) {
 		if (tag.contains(key, 8)) {
 			ResourceLocation resourceLocation = ResourceLocation.tryParse(tag.getString(key));
-			return resourceLocation == null ? null : (Holder)BuiltInRegistries.MOB_EFFECT.getHolder(resourceLocation).map(BeaconBlockEntity::filterEffect).orElse(null);
+			return resourceLocation == null ? null : (Holder)BuiltInRegistries.MOB_EFFECT.get(resourceLocation).map(BeaconBlockEntity::filterEffect).orElse(null);
 		} else {
 			return null;
 		}
@@ -316,7 +316,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 			this.name = parseCustomNameSafe(tag.getString("CustomName"), registries);
 		}
 
-		this.lockKey = LockCode.fromTag(tag);
+		this.lockKey = LockCode.fromTag(tag, registries);
 	}
 
 	@Override
@@ -329,7 +329,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 			tag.putString("CustomName", Component.Serializer.toJson(this.name, registries));
 		}
 
-		this.lockKey.addToTag(tag);
+		this.lockKey.addToTag(tag, registries);
 	}
 
 	/**
@@ -371,7 +371,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	}
 
 	@Override
-	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+	protected void collectImplicitComponents(Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.CUSTOM_NAME, this.name);
 		if (!this.lockKey.equals(LockCode.NO_LOCK)) {
@@ -382,13 +382,13 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	@Override
 	public void removeComponentsFromTag(CompoundTag tag) {
 		tag.remove("CustomName");
-		tag.remove("Lock");
+		tag.remove("lock");
 	}
 
 	@Override
 	public void setLevel(Level level) {
 		super.setLevel(level);
-		this.lastCheckY = level.getMinBuildHeight() - 1;
+		this.lastCheckY = level.getMinY() - 1;
 	}
 
 	public static class BeaconBeamSection {

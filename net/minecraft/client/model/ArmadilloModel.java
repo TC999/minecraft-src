@@ -9,13 +9,14 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.ArmadilloRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.armadillo.Armadillo;
 
 @Environment(EnvType.CLIENT)
-public class ArmadilloModel extends AgeableHierarchicalModel<Armadillo> {
-	private static final float BABY_Y_OFFSET = 16.02F;
+public class ArmadilloModel extends EntityModel<ArmadilloRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.6F);
 	private static final float MAX_DOWN_HEAD_ROTATION_EXTENT = 25.0F;
 	private static final float MAX_UP_HEAD_ROTATION_EXTENT = 22.5F;
 	private static final float MAX_WALK_ANIMATION_SPEED = 16.5F;
@@ -23,7 +24,6 @@ public class ArmadilloModel extends AgeableHierarchicalModel<Armadillo> {
 	private static final String HEAD_CUBE = "head_cube";
 	private static final String RIGHT_EAR_CUBE = "right_ear_cube";
 	private static final String LEFT_EAR_CUBE = "left_ear_cube";
-	private final ModelPart root;
 	private final ModelPart body;
 	private final ModelPart rightHindLeg;
 	private final ModelPart leftHindLeg;
@@ -32,8 +32,7 @@ public class ArmadilloModel extends AgeableHierarchicalModel<Armadillo> {
 	private final ModelPart tail;
 
 	public ArmadilloModel(ModelPart root) {
-		super(0.6F, 16.02F);
-		this.root = root;
+		super(root);
 		this.body = root.getChild("body");
 		this.rightHindLeg = root.getChild("right_hind_leg");
 		this.leftHindLeg = root.getChild("left_hind_leg");
@@ -105,17 +104,9 @@ public class ArmadilloModel extends AgeableHierarchicalModel<Armadillo> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(Armadillo entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.root().getAllParts().forEach(ModelPart::resetPose);
-		if (entity.shouldHideInShell()) {
+	public void setupAnim(ArmadilloRenderState armadilloRenderState) {
+		super.setupAnim(armadilloRenderState);
+		if (armadilloRenderState.isHidingInShell) {
 			this.body.skipDraw = true;
 			this.leftHindLeg.visible = false;
 			this.rightHindLeg.visible = false;
@@ -127,13 +118,13 @@ public class ArmadilloModel extends AgeableHierarchicalModel<Armadillo> {
 			this.rightHindLeg.visible = true;
 			this.tail.visible = true;
 			this.cube.visible = false;
-			this.head.xRot = Mth.clamp(headPitch, -22.5F, 25.0F) * (float) (Math.PI / 180.0);
-			this.head.yRot = Mth.clamp(netHeadYaw, -32.5F, 32.5F) * (float) (Math.PI / 180.0);
+			this.head.xRot = Mth.clamp(armadilloRenderState.xRot, -22.5F, 25.0F) * (float) (Math.PI / 180.0);
+			this.head.yRot = Mth.clamp(armadilloRenderState.yRot, -32.5F, 32.5F) * (float) (Math.PI / 180.0);
 		}
 
-		this.animateWalk(ArmadilloAnimation.ARMADILLO_WALK, limbSwing, limbSwingAmount, 16.5F, 2.5F);
-		this.animate(entity.rollOutAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_OUT, ageInTicks, 1.0F);
-		this.animate(entity.rollUpAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_UP, ageInTicks, 1.0F);
-		this.animate(entity.peekAnimationState, ArmadilloAnimation.ARMADILLO_PEEK, ageInTicks, 1.0F);
+		this.animateWalk(ArmadilloAnimation.ARMADILLO_WALK, armadilloRenderState.walkAnimationPos, armadilloRenderState.walkAnimationSpeed, 16.5F, 2.5F);
+		this.animate(armadilloRenderState.rollOutAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_OUT, armadilloRenderState.ageInTicks, 1.0F);
+		this.animate(armadilloRenderState.rollUpAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_UP, armadilloRenderState.ageInTicks, 1.0F);
+		this.animate(armadilloRenderState.peekAnimationState, ArmadilloAnimation.ARMADILLO_PEEK, armadilloRenderState.ageInTicks, 1.0F);
 	}
 }

@@ -19,13 +19,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
-	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
 	protected AbstractFurnaceBlock(BlockBehaviour.Properties properties) {
@@ -38,12 +38,11 @@ public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
+		if (!level.isClientSide) {
 			this.openContainer(level, pos, player);
-			return InteractionResult.CONSUME;
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	/**
@@ -110,6 +109,14 @@ public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
 	protected static <T extends BlockEntity> BlockEntityTicker<T> createFurnaceTicker(
 		Level level, BlockEntityType<T> serverType, BlockEntityType<? extends AbstractFurnaceBlockEntity> clientType
 	) {
-		return level.isClientSide ? null : createTickerHelper(serverType, clientType, AbstractFurnaceBlockEntity::serverTick);
+		return level instanceof ServerLevel serverLevel
+			? createTickerHelper(
+				serverType,
+				clientType,
+				(levelx, blockPos, blockState, abstractFurnaceBlockEntity) -> AbstractFurnaceBlockEntity.serverTick(
+					serverLevel, blockPos, blockState, abstractFurnaceBlockEntity
+				)
+			)
+			: null;
 	}
 }

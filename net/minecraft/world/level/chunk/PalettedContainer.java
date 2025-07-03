@@ -22,6 +22,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.SimpleBitStorage;
 import net.minecraft.util.ThreadingDetector;
 import net.minecraft.util.ZeroBitStorage;
+import net.minecraft.util.SimpleBitStorage.InitializationException;
+import net.minecraft.world.level.chunk.PalettedContainer.Strategy.1;
+import net.minecraft.world.level.chunk.PalettedContainer.Strategy.2;
 import org.jetbrains.annotations.Nullable;
 
 public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainerRO<T> {
@@ -76,6 +79,12 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 		this.registry = registry;
 		this.strategy = strategy;
 		this.data = data;
+	}
+
+	private PalettedContainer(PalettedContainer<T> palettedContainer) {
+		this.registry = palettedContainer.registry;
+		this.strategy = palettedContainer.strategy;
+		this.data = palettedContainer.data.copy(this);
 	}
 
 	public PalettedContainer(IdMap<T> registry, T palette, PalettedContainer.Strategy strategy) {
@@ -209,7 +218,7 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 				} else {
 					bitStorage = new SimpleBitStorage(configuration.bits(), i, ls);
 				}
-			} catch (SimpleBitStorage.InitializationException var13) {
+			} catch (InitializationException var13) {
 				return DataResult.error(() -> "Failed to read PalettedContainer: " + var13.getMessage());
 			}
 		}
@@ -270,8 +279,9 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 		return this.data.palette.maybeHas(filter);
 	}
 
+	@Override
 	public PalettedContainer<T> copy() {
-		return new PalettedContainer<>(this.registry, this.strategy, this.data.copy());
+		return new PalettedContainer<>(this);
 	}
 
 	@Override
@@ -322,8 +332,8 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 			buffer.writeLongArray(this.storage.getRaw());
 		}
 
-		public PalettedContainer.Data<T> copy() {
-			return new PalettedContainer.Data<>(this.configuration, this.storage.copy(), this.palette.copy());
+		public PalettedContainer.Data<T> copy(PaletteResize<T> paletteResize) {
+			return new PalettedContainer.Data<>(this.configuration, this.storage.copy(), this.palette.copy(paletteResize));
 		}
 	}
 
@@ -332,27 +342,8 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 		public static final Palette.Factory LINEAR_PALETTE_FACTORY = LinearPalette::create;
 		public static final Palette.Factory HASHMAP_PALETTE_FACTORY = HashMapPalette::create;
 		static final Palette.Factory GLOBAL_PALETTE_FACTORY = GlobalPalette::create;
-		public static final PalettedContainer.Strategy SECTION_STATES = new PalettedContainer.Strategy(4) {
-			@Override
-			public <A> PalettedContainer.Configuration<A> getConfiguration(IdMap<A> registry, int size) {
-				return switch (size) {
-					case 0 -> new PalettedContainer.Configuration(SINGLE_VALUE_PALETTE_FACTORY, size);
-					case 1, 2, 3, 4 -> new PalettedContainer.Configuration(LINEAR_PALETTE_FACTORY, 4);
-					case 5, 6, 7, 8 -> new PalettedContainer.Configuration(HASHMAP_PALETTE_FACTORY, size);
-					default -> new PalettedContainer.Configuration(PalettedContainer.Strategy.GLOBAL_PALETTE_FACTORY, Mth.ceillog2(registry.size()));
-				};
-			}
-		};
-		public static final PalettedContainer.Strategy SECTION_BIOMES = new PalettedContainer.Strategy(2) {
-			@Override
-			public <A> PalettedContainer.Configuration<A> getConfiguration(IdMap<A> registry, int size) {
-				return switch (size) {
-					case 0 -> new PalettedContainer.Configuration(SINGLE_VALUE_PALETTE_FACTORY, size);
-					case 1, 2, 3 -> new PalettedContainer.Configuration(LINEAR_PALETTE_FACTORY, size);
-					default -> new PalettedContainer.Configuration(PalettedContainer.Strategy.GLOBAL_PALETTE_FACTORY, Mth.ceillog2(registry.size()));
-				};
-			}
-		};
+		public static final PalettedContainer.Strategy SECTION_STATES = new 1(4);
+		public static final PalettedContainer.Strategy SECTION_BIOMES = new 2(2);
 		private final int sizeBits;
 
 		Strategy(int sizeBits) {

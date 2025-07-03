@@ -24,9 +24,12 @@ import net.minecraft.world.level.gameevent.BlockPositionSource;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.gameevent.GameEventListener.DeliveryMode;
+import net.minecraft.world.level.gameevent.GameEventListener.Provider;
 import net.minecraft.world.phys.Vec3;
 
-public class SculkCatalystBlockEntity extends BlockEntity implements GameEventListener.Provider<SculkCatalystBlockEntity.CatalystListener> {
+public class SculkCatalystBlockEntity extends BlockEntity implements Provider<SculkCatalystBlockEntity.CatalystListener> {
 	private final SculkCatalystBlockEntity.CatalystListener catalystListener;
 
 	public SculkCatalystBlockEntity(BlockPos pos, BlockState blockState) {
@@ -77,12 +80,12 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
 		}
 
 		@Override
-		public GameEventListener.DeliveryMode getDeliveryMode() {
-			return GameEventListener.DeliveryMode.BY_DISTANCE;
+		public DeliveryMode getDeliveryMode() {
+			return DeliveryMode.BY_DISTANCE;
 		}
 
 		@Override
-		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos) {
+		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, Context context, Vec3 pos) {
 			if (gameEvent.is(GameEvent.ENTITY_DIE) && context.sourceEntity() instanceof LivingEntity livingEntity) {
 				if (!livingEntity.wasExperienceConsumed()) {
 					DamageSource damageSource = livingEntity.getLastDamageSource();

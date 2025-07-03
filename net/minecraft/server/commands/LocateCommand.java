@@ -15,6 +15,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
+import net.minecraft.commands.arguments.ResourceOrTagKeyArgument.Result;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -88,14 +89,12 @@ public class LocateCommand {
 		);
 	}
 
-	private static Optional<? extends HolderSet.ListBacked<Structure>> getHolders(
-		ResourceOrTagKeyArgument.Result<Structure> structure, Registry<Structure> structureRegistry
-	) {
-		return structure.unwrap().map(resourceKey -> structureRegistry.getHolder(resourceKey).map(holder -> HolderSet.direct(holder)), structureRegistry::getTag);
+	private static Optional<? extends HolderSet.ListBacked<Structure>> getHolders(Result<Structure> structure, Registry<Structure> structureRegistry) {
+		return structure.unwrap().map(resourceKey -> structureRegistry.get(resourceKey).map(holder -> HolderSet.direct(holder)), structureRegistry::get);
 	}
 
-	private static int locateStructure(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> structure) throws CommandSyntaxException {
-		Registry<Structure> registry = source.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
+	private static int locateStructure(CommandSourceStack source, Result<Structure> structure) throws CommandSyntaxException {
+		Registry<Structure> registry = source.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE);
 		HolderSet<Structure> holderSet = (HolderSet<Structure>)getHolders(structure, registry)
 			.orElseThrow(() -> ERROR_STRUCTURE_INVALID.create(structure.asPrintable()));
 		BlockPos blockPos = BlockPos.containing(source.getPosition());
@@ -110,7 +109,7 @@ public class LocateCommand {
 		}
 	}
 
-	private static int locateBiome(CommandSourceStack source, ResourceOrTagArgument.Result<Biome> biome) throws CommandSyntaxException {
+	private static int locateBiome(CommandSourceStack source, net.minecraft.commands.arguments.ResourceOrTagArgument.Result<Biome> biome) throws CommandSyntaxException {
 		BlockPos blockPos = BlockPos.containing(source.getPosition());
 		Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
 		Pair<BlockPos, Holder<Biome>> pair = source.getLevel().findClosestBiome3d(biome, blockPos, 6400, 32, 64);
@@ -122,7 +121,7 @@ public class LocateCommand {
 		}
 	}
 
-	private static int locatePoi(CommandSourceStack source, ResourceOrTagArgument.Result<PoiType> poiType) throws CommandSyntaxException {
+	private static int locatePoi(CommandSourceStack source, net.minecraft.commands.arguments.ResourceOrTagArgument.Result<PoiType> poiType) throws CommandSyntaxException {
 		BlockPos blockPos = BlockPos.containing(source.getPosition());
 		ServerLevel serverLevel = source.getLevel();
 		Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
@@ -137,7 +136,7 @@ public class LocateCommand {
 
 	public static int showLocateResult(
 		CommandSourceStack source,
-		ResourceOrTagArgument.Result<?> result,
+		net.minecraft.commands.arguments.ResourceOrTagArgument.Result<?> result,
 		BlockPos sourcePosition,
 		Pair<BlockPos, ? extends Holder<?>> resultWithPosition,
 		String translationKey,
@@ -151,7 +150,7 @@ public class LocateCommand {
 
 	public static int showLocateResult(
 		CommandSourceStack source,
-		ResourceOrTagKeyArgument.Result<?> result,
+		Result<?> result,
 		BlockPos sourcePosition,
 		Pair<BlockPos, ? extends Holder<?>> resultWithPosition,
 		String translationKey,

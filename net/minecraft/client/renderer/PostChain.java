@@ -1,366 +1,159 @@
 package net.minecraft.client.renderer;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonSyntaxException;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Sets;
+import com.google.common.collect.ImmutableList.Builder;
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
-import java.io.IOException;
-import java.io.Reader;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.resource.RenderTargetDescriptor;
+import com.mojang.blaze3d.resource.ResourceHandle;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.Map.Entry;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.PostChain.TargetBundle.1;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.ChainedJsonException;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceProvider;
-import net.minecraft.util.GsonHelper;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
-public class PostChain implements AutoCloseable {
-	private static final String MAIN_RENDER_TARGET = "minecraft:main";
-	private final RenderTarget screenTarget;
-	private final ResourceProvider resourceProvider;
-	private final String name;
-	private final List<PostPass> passes = Lists.<PostPass>newArrayList();
-	private final Map<String, RenderTarget> customRenderTargets = Maps.<String, RenderTarget>newHashMap();
-	private final List<RenderTarget> fullSizedTargets = Lists.<RenderTarget>newArrayList();
-	private Matrix4f shaderOrthoMatrix;
-	private int screenWidth;
-	private int screenHeight;
-	private float time;
-	private float lastStamp;
+public class PostChain {
+	public static final ResourceLocation MAIN_TARGET_ID = ResourceLocation.withDefaultNamespace("main");
+	private final List<PostPass> passes;
+	private final Map<ResourceLocation, PostChainConfig.InternalTarget> internalTargets;
+	private final Set<ResourceLocation> externalTargets;
 
-	public PostChain(TextureManager textureManager, ResourceProvider resourceProvider, RenderTarget screenTarget, ResourceLocation resourceLocation) throws IOException, JsonSyntaxException {
-		this.resourceProvider = resourceProvider;
-		this.screenTarget = screenTarget;
-		this.time = 0.0F;
-		this.lastStamp = 0.0F;
-		this.screenWidth = screenTarget.viewWidth;
-		this.screenHeight = screenTarget.viewHeight;
-		this.name = resourceLocation.toString();
-		this.updateOrthoMatrix();
-		this.load(textureManager, resourceLocation);
+	private PostChain(List<PostPass> list, Map<ResourceLocation, PostChainConfig.InternalTarget> map, Set<ResourceLocation> set) {
+		this.passes = list;
+		this.internalTargets = map;
+		this.externalTargets = set;
 	}
 
-	private void load(TextureManager textureManager, ResourceLocation resourceLocation) throws IOException, JsonSyntaxException {
-		Resource resource = this.resourceProvider.getResourceOrThrow(resourceLocation);
+	public static PostChain load(PostChainConfig postChainConfig, TextureManager textureManager, ShaderManager shaderManager, Set<ResourceLocation> set) throws ShaderManager.CompilationException {
+		Stream<ResourceLocation> stream = postChainConfig.passes()
+			.stream()
+			.flatMap(passx -> passx.inputs().stream())
+			.flatMap(input -> input.referencedTargets().stream());
+		Set<ResourceLocation> set2 = (Set<ResourceLocation>)stream.filter(resourceLocation -> !postChainConfig.internalTargets().containsKey(resourceLocation))
+			.collect(Collectors.toSet());
+		Set<ResourceLocation> set3 = Sets.<ResourceLocation>difference(set2, set);
+		if (!set3.isEmpty()) {
+			throw new ShaderManager.CompilationException("Referenced external targets are not available in this context: " + set3);
+		} else {
+			Builder<PostPass> builder = ImmutableList.builder();
 
-		try {
-			Reader reader = resource.openAsReader();
-
-			try {
-				JsonObject jsonObject = GsonHelper.parse(reader);
-				if (GsonHelper.isArrayNode(jsonObject, "targets")) {
-					JsonArray jsonArray = jsonObject.getAsJsonArray("targets");
-					int i = 0;
-
-					for (JsonElement jsonElement : jsonArray) {
-						try {
-							this.parseTargetNode(jsonElement);
-						} catch (Exception var14) {
-							ChainedJsonException chainedJsonException = ChainedJsonException.forException(var14);
-							chainedJsonException.prependJsonKey("targets[" + i + "]");
-							throw chainedJsonException;
-						}
-
-						i++;
-					}
-				}
-
-				if (GsonHelper.isArrayNode(jsonObject, "passes")) {
-					JsonArray jsonArray = jsonObject.getAsJsonArray("passes");
-					int i = 0;
-
-					for (JsonElement jsonElement : jsonArray) {
-						try {
-							this.parsePassNode(textureManager, jsonElement);
-						} catch (Exception var13) {
-							ChainedJsonException chainedJsonException = ChainedJsonException.forException(var13);
-							chainedJsonException.prependJsonKey("passes[" + i + "]");
-							throw chainedJsonException;
-						}
-
-						i++;
-					}
-				}
-			} catch (Throwable var15) {
-				if (reader != null) {
-					try {
-						reader.close();
-					} catch (Throwable var12) {
-						var15.addSuppressed(var12);
-					}
-				}
-
-				throw var15;
+			for (PostChainConfig.Pass pass : postChainConfig.passes()) {
+				builder.add(createPass(textureManager, shaderManager, pass));
 			}
 
-			if (reader != null) {
-				reader.close();
-			}
-		} catch (Exception var16) {
-			ChainedJsonException chainedJsonException2 = ChainedJsonException.forException(var16);
-			chainedJsonException2.setFilenameAndFlush(resourceLocation.getPath() + " (" + resource.sourcePackId() + ")");
-			throw chainedJsonException2;
+			return new PostChain(builder.build(), postChainConfig.internalTargets(), set2);
 		}
 	}
 
-	private void parseTargetNode(JsonElement json) throws ChainedJsonException {
-		if (GsonHelper.isStringValue(json)) {
-			this.addTempTarget(json.getAsString(), this.screenWidth, this.screenHeight);
-		} else {
-			JsonObject jsonObject = GsonHelper.convertToJsonObject(json, "target");
-			String string = GsonHelper.getAsString(jsonObject, "name");
-			int i = GsonHelper.getAsInt(jsonObject, "width", this.screenWidth);
-			int j = GsonHelper.getAsInt(jsonObject, "height", this.screenHeight);
-			if (this.customRenderTargets.containsKey(string)) {
-				throw new ChainedJsonException(string + " is already defined");
-			}
+	private static PostPass createPass(TextureManager textureManager, ShaderManager shaderManager, PostChainConfig.Pass pass) throws ShaderManager.CompilationException {
+		ResourceLocation resourceLocation = pass.program();
+		CompiledShaderProgram compiledShaderProgram = shaderManager.getProgramForLoading(
+			new ShaderProgram(resourceLocation, DefaultVertexFormat.POSITION, ShaderDefines.EMPTY)
+		);
 
-			this.addTempTarget(string, i, j);
-		}
-	}
-
-	private void parsePassNode(TextureManager textureManager, JsonElement json) throws IOException {
-		JsonObject jsonObject = GsonHelper.convertToJsonObject(json, "pass");
-		String string = GsonHelper.getAsString(jsonObject, "name");
-		String string2 = GsonHelper.getAsString(jsonObject, "intarget");
-		String string3 = GsonHelper.getAsString(jsonObject, "outtarget");
-		RenderTarget renderTarget = this.getRenderTarget(string2);
-		RenderTarget renderTarget2 = this.getRenderTarget(string3);
-		boolean bl = GsonHelper.getAsBoolean(jsonObject, "use_linear_filter", false);
-		if (renderTarget == null) {
-			throw new ChainedJsonException("Input target '" + string2 + "' does not exist");
-		} else if (renderTarget2 == null) {
-			throw new ChainedJsonException("Output target '" + string3 + "' does not exist");
-		} else {
-			PostPass postPass = this.addPass(string, renderTarget, renderTarget2, bl);
-			JsonArray jsonArray = GsonHelper.getAsJsonArray(jsonObject, "auxtargets", null);
-			if (jsonArray != null) {
-				int i = 0;
-
-				for (JsonElement jsonElement : jsonArray) {
-					try {
-						JsonObject jsonObject2 = GsonHelper.convertToJsonObject(jsonElement, "auxtarget");
-						String string4 = GsonHelper.getAsString(jsonObject2, "name");
-						String string5 = GsonHelper.getAsString(jsonObject2, "id");
-						boolean bl2;
-						String string6;
-						if (string5.endsWith(":depth")) {
-							bl2 = true;
-							string6 = string5.substring(0, string5.lastIndexOf(58));
-						} else {
-							bl2 = false;
-							string6 = string5;
-						}
-
-						RenderTarget renderTarget3 = this.getRenderTarget(string6);
-						if (renderTarget3 == null) {
-							if (bl2) {
-								throw new ChainedJsonException("Render target '" + string6 + "' can't be used as depth buffer");
-							}
-
-							ResourceLocation resourceLocation = ResourceLocation.withDefaultNamespace("textures/effect/" + string6 + ".png");
-							this.resourceProvider
-								.getResource(resourceLocation)
-								.orElseThrow(() -> new ChainedJsonException("Render target or texture '" + string6 + "' does not exist"));
-							RenderSystem.setShaderTexture(0, resourceLocation);
-							textureManager.bindForSetup(resourceLocation);
-							AbstractTexture abstractTexture = textureManager.getTexture(resourceLocation);
-							int j = GsonHelper.getAsInt(jsonObject2, "width");
-							int k = GsonHelper.getAsInt(jsonObject2, "height");
-							boolean bl3 = GsonHelper.getAsBoolean(jsonObject2, "bilinear");
-							if (bl3) {
-								RenderSystem.texParameter(3553, 10241, 9729);
-								RenderSystem.texParameter(3553, 10240, 9729);
-							} else {
-								RenderSystem.texParameter(3553, 10241, 9728);
-								RenderSystem.texParameter(3553, 10240, 9728);
-							}
-
-							postPass.addAuxAsset(string4, abstractTexture::getId, j, k);
-						} else if (bl2) {
-							postPass.addAuxAsset(string4, renderTarget3::getDepthTextureId, renderTarget3.width, renderTarget3.height);
-						} else {
-							postPass.addAuxAsset(string4, renderTarget3::getColorTextureId, renderTarget3.width, renderTarget3.height);
-						}
-					} catch (Exception var27) {
-						ChainedJsonException chainedJsonException = ChainedJsonException.forException(var27);
-						chainedJsonException.prependJsonKey("auxtargets[" + i + "]");
-						throw chainedJsonException;
-					}
-
-					i++;
-				}
-			}
-
-			JsonArray jsonArray2 = GsonHelper.getAsJsonArray(jsonObject, "uniforms", null);
-			if (jsonArray2 != null) {
-				int l = 0;
-
-				for (JsonElement jsonElement2 : jsonArray2) {
-					try {
-						this.parseUniformNode(jsonElement2);
-					} catch (Exception var26) {
-						ChainedJsonException chainedJsonException2 = ChainedJsonException.forException(var26);
-						chainedJsonException2.prependJsonKey("uniforms[" + l + "]");
-						throw chainedJsonException2;
-					}
-
-					l++;
-				}
+		for (PostChainConfig.Uniform uniform : pass.uniforms()) {
+			String string = uniform.name();
+			if (compiledShaderProgram.getUniform(string) == null) {
+				throw new ShaderManager.CompilationException("Uniform '" + string + "' does not exist for " + resourceLocation);
 			}
 		}
-	}
 
-	private void parseUniformNode(JsonElement json) throws ChainedJsonException {
-		JsonObject jsonObject = GsonHelper.convertToJsonObject(json, "uniform");
-		String string = GsonHelper.getAsString(jsonObject, "name");
-		Uniform uniform = ((PostPass)this.passes.get(this.passes.size() - 1)).getEffect().getUniform(string);
-		if (uniform == null) {
-			throw new ChainedJsonException("Uniform '" + string + "' does not exist");
-		} else {
-			float[] fs = new float[4];
-			int i = 0;
+		String string2 = resourceLocation.toString();
+		PostPass postPass = new PostPass(string2, compiledShaderProgram, pass.outputTarget(), pass.uniforms());
 
-			for (JsonElement jsonElement : GsonHelper.getAsJsonArray(jsonObject, "values")) {
-				try {
-					fs[i] = GsonHelper.convertToFloat(jsonElement, "value");
-				} catch (Exception var12) {
-					ChainedJsonException chainedJsonException = ChainedJsonException.forException(var12);
-					chainedJsonException.prependJsonKey("values[" + i + "]");
-					throw chainedJsonException;
-				}
-
-				i++;
-			}
-
-			switch (i) {
-				case 0:
+		for (PostChainConfig.Input input : pass.inputs()) {
+			switch (input) {
+				case PostChainConfig.TextureInput(String var35, ResourceLocation var36, int var37, int var38, boolean var39):
+					AbstractTexture abstractTexture = textureManager.getTexture(var36.withPath((UnaryOperator<String>)(stringx -> "textures/effect/" + stringx + ".png")));
+					abstractTexture.setFilter(var39, false);
+					postPass.addInput(new PostPass.TextureInput(var35, abstractTexture, var37, var38));
+					break;
+				case PostChainConfig.TargetInput(String var22, ResourceLocation var41, boolean var42, boolean var43):
+					postPass.addInput(new PostPass.TargetInput(var22, var41, var42, var43));
+					break;
 				default:
-					break;
-				case 1:
-					uniform.set(fs[0]);
-					break;
-				case 2:
-					uniform.set(fs[0], fs[1]);
-					break;
-				case 3:
-					uniform.set(fs[0], fs[1], fs[2]);
-					break;
-				case 4:
-					uniform.set(fs[0], fs[1], fs[2], fs[3]);
+					throw new MatchException(null, null);
 			}
 		}
-	}
 
-	public RenderTarget getTempTarget(String attributeName) {
-		return (RenderTarget)this.customRenderTargets.get(attributeName);
-	}
-
-	public void addTempTarget(String name, int width, int height) {
-		RenderTarget renderTarget = new TextureTarget(width, height, true, Minecraft.ON_OSX);
-		renderTarget.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
-		this.customRenderTargets.put(name, renderTarget);
-		if (width == this.screenWidth && height == this.screenHeight) {
-			this.fullSizedTargets.add(renderTarget);
-		}
-	}
-
-	public void close() {
-		for (RenderTarget renderTarget : this.customRenderTargets.values()) {
-			renderTarget.destroyBuffers();
-		}
-
-		for (PostPass postPass : this.passes) {
-			postPass.close();
-		}
-
-		this.passes.clear();
-	}
-
-	public PostPass addPass(String name, RenderTarget inTarget, RenderTarget outTarget, boolean useLinearFilter) throws IOException {
-		PostPass postPass = new PostPass(this.resourceProvider, name, inTarget, outTarget, useLinearFilter);
-		this.passes.add(this.passes.size(), postPass);
 		return postPass;
 	}
 
-	private void updateOrthoMatrix() {
-		this.shaderOrthoMatrix = new Matrix4f().setOrtho(0.0F, this.screenTarget.width, 0.0F, this.screenTarget.height, 0.1F, 1000.0F);
-	}
+	public void addToFrame(FrameGraphBuilder frameGraphBuilder, int i, int j, PostChain.TargetBundle targetBundle) {
+		Matrix4f matrix4f = new Matrix4f().setOrtho(0.0F, i, 0.0F, j, 0.1F, 1000.0F);
+		Map<ResourceLocation, ResourceHandle<RenderTarget>> map = new HashMap(this.internalTargets.size() + this.externalTargets.size());
 
-	public void resize(int width, int height) {
-		this.screenWidth = this.screenTarget.width;
-		this.screenHeight = this.screenTarget.height;
-		this.updateOrthoMatrix();
+		for (ResourceLocation resourceLocation : this.externalTargets) {
+			map.put(resourceLocation, targetBundle.getOrThrow(resourceLocation));
+		}
+
+		for (Entry<ResourceLocation, PostChainConfig.InternalTarget> entry : this.internalTargets.entrySet()) {
+			ResourceLocation resourceLocation2 = (ResourceLocation)entry.getKey();
+
+			RenderTargetDescriptor renderTargetDescriptor = switch ((PostChainConfig.InternalTarget)entry.getValue()) {
+				case PostChainConfig.FixedSizedTarget(int var25, int var26) -> new RenderTargetDescriptor(var25, var26, true);
+				case PostChainConfig.FullScreenTarget var16 -> new RenderTargetDescriptor(i, j, true);
+				default -> throw new MatchException(null, null);
+			};
+			map.put(resourceLocation2, frameGraphBuilder.createInternal(resourceLocation2.toString(), renderTargetDescriptor));
+		}
 
 		for (PostPass postPass : this.passes) {
-			postPass.setOrthoMatrix(this.shaderOrthoMatrix);
+			postPass.addToFrame(frameGraphBuilder, map, matrix4f);
 		}
 
-		for (RenderTarget renderTarget : this.fullSizedTargets) {
-			renderTarget.resize(width, height, Minecraft.ON_OSX);
-		}
-	}
-
-	private void setFilterMode(int filterMode) {
-		this.screenTarget.setFilterMode(filterMode);
-
-		for (RenderTarget renderTarget : this.customRenderTargets.values()) {
-			renderTarget.setFilterMode(filterMode);
+		for (ResourceLocation resourceLocation : this.externalTargets) {
+			targetBundle.replace(resourceLocation, (ResourceHandle<RenderTarget>)map.get(resourceLocation));
 		}
 	}
 
-	public void process(float partialTicks) {
-		this.time += partialTicks;
-
-		while (this.time > 20.0F) {
-			this.time -= 20.0F;
-		}
-
-		int i = 9728;
-
-		for (PostPass postPass : this.passes) {
-			int j = postPass.getFilterMode();
-			if (i != j) {
-				this.setFilterMode(j);
-				i = j;
-			}
-
-			postPass.process(this.time / 20.0F);
-		}
-
-		this.setFilterMode(9728);
+	@Deprecated
+	public void process(RenderTarget renderTarget, GraphicsResourceAllocator graphicsResourceAllocator) {
+		FrameGraphBuilder frameGraphBuilder = new FrameGraphBuilder();
+		PostChain.TargetBundle targetBundle = PostChain.TargetBundle.of(MAIN_TARGET_ID, frameGraphBuilder.importExternal("main", renderTarget));
+		this.addToFrame(frameGraphBuilder, renderTarget.width, renderTarget.height, targetBundle);
+		frameGraphBuilder.execute(graphicsResourceAllocator);
 	}
 
 	public void setUniform(String name, float backgroundBlurriness) {
 		for (PostPass postPass : this.passes) {
-			postPass.getEffect().safeGetUniform(name).set(backgroundBlurriness);
+			postPass.getShader().safeGetUniform(name).set(backgroundBlurriness);
 		}
 	}
 
-	public final String getName() {
-		return this.name;
-	}
+	@Environment(EnvType.CLIENT)
+	public interface TargetBundle {
+		static PostChain.TargetBundle of(ResourceLocation resourceLocation, ResourceHandle<RenderTarget> resourceHandle) {
+			return new 1(resourceHandle, resourceLocation);
+		}
 
-	@Nullable
-	private RenderTarget getRenderTarget(@Nullable String target) {
-		if (target == null) {
-			return null;
-		} else {
-			return target.equals("minecraft:main") ? this.screenTarget : (RenderTarget)this.customRenderTargets.get(target);
+		void replace(ResourceLocation resourceLocation, ResourceHandle<RenderTarget> resourceHandle);
+
+		@Nullable
+		ResourceHandle<RenderTarget> get(ResourceLocation resourceLocation);
+
+		default ResourceHandle<RenderTarget> getOrThrow(ResourceLocation resourceLocation) {
+			ResourceHandle<RenderTarget> resourceHandle = this.get(resourceLocation);
+			if (resourceHandle == null) {
+				throw new IllegalArgumentException("Missing target with id " + resourceLocation);
+			} else {
+				return resourceHandle;
+			}
 		}
 	}
 }

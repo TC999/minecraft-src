@@ -83,22 +83,22 @@ public class PlayerSkinWidget extends AbstractWidget {
 	}
 
 	@Environment(EnvType.CLIENT)
-	record Model(PlayerModel<?> wideModel, PlayerModel<?> slimModel) {
+	record Model(PlayerModel wideModel, PlayerModel slimModel) {
 		public static PlayerSkinWidget.Model bake(EntityModelSet model) {
-			PlayerModel<?> playerModel = new PlayerModel(model.bakeLayer(ModelLayers.PLAYER), false);
-			PlayerModel<?> playerModel2 = new PlayerModel(model.bakeLayer(ModelLayers.PLAYER_SLIM), true);
-			playerModel.young = false;
-			playerModel2.young = false;
+			PlayerModel playerModel = new PlayerModel(model.bakeLayer(ModelLayers.PLAYER), false);
+			PlayerModel playerModel2 = new PlayerModel(model.bakeLayer(ModelLayers.PLAYER_SLIM), true);
 			return new PlayerSkinWidget.Model(playerModel, playerModel2);
 		}
 
 		public void render(GuiGraphics guiGraphics, PlayerSkin skin) {
 			guiGraphics.pose().pushPose();
 			guiGraphics.pose().scale(1.0F, 1.0F, -1.0F);
-			guiGraphics.pose().translate(0.0F, -1.5F, 0.0F);
-			PlayerModel<?> playerModel = skin.model() == PlayerSkin.Model.SLIM ? this.slimModel : this.wideModel;
+			guiGraphics.pose().translate(0.0F, -1.501F, 0.0F);
+			PlayerModel playerModel = skin.model() == PlayerSkin.Model.SLIM ? this.slimModel : this.wideModel;
 			RenderType renderType = playerModel.renderType(skin.texture());
-			playerModel.renderToBuffer(guiGraphics.pose(), guiGraphics.bufferSource().getBuffer(renderType), 15728880, OverlayTexture.NO_OVERLAY);
+			guiGraphics.drawSpecial(
+				multiBufferSource -> playerModel.renderToBuffer(guiGraphics.pose(), multiBufferSource.getBuffer(renderType), 15728880, OverlayTexture.NO_OVERLAY)
+			);
 			guiGraphics.pose().popPose();
 		}
 	}

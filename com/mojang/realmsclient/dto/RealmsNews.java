@@ -6,22 +6,23 @@ import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.util.JsonUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class RealmsNews extends ValueObject {
 	private static final Logger LOGGER = LogUtils.getLogger();
+	@Nullable
 	public String newsLink;
 
 	public static RealmsNews parse(String json) {
 		RealmsNews realmsNews = new RealmsNews();
 
 		try {
-			JsonParser jsonParser = new JsonParser();
-			JsonObject jsonObject = jsonParser.parse(json).getAsJsonObject();
+			JsonObject jsonObject = JsonParser.parseString(json).getAsJsonObject();
 			realmsNews.newsLink = JsonUtils.getStringOr("newsLink", jsonObject, null);
-		} catch (Exception var4) {
-			LOGGER.error("Could not parse RealmsNews: {}", var4.getMessage());
+		} catch (Exception var3) {
+			LOGGER.error("Could not parse RealmsNews: {}", var3.getMessage());
 		}
 
 		return realmsNews;

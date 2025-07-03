@@ -8,7 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -36,7 +37,7 @@ public class CoralPlantBlock extends BaseCoralPlantTypeBlock {
 
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-		this.tryScheduleDieTick(state, level, pos);
+		this.tryScheduleDieTick(state, level, level, level.random, pos);
 	}
 
 	@Override
@@ -47,16 +48,25 @@ public class CoralPlantBlock extends BaseCoralPlantTypeBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if (direction == Direction.DOWN && !state.canSurvive(level, pos)) {
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if (direction == Direction.DOWN && !blockState.canSurvive(levelReader, blockPos)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			this.tryScheduleDieTick(state, level, pos);
-			if ((Boolean)state.getValue(WATERLOGGED)) {
-				level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+			this.tryScheduleDieTick(blockState, levelReader, scheduledTickAccess, randomSource, blockPos);
+			if ((Boolean)blockState.getValue(WATERLOGGED)) {
+				scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 			}
 
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 		}
 	}
 

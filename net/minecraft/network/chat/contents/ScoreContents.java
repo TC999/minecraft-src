@@ -1,15 +1,15 @@
 package net.minecraft.network.chat.contents;
 
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.selector.EntitySelector;
-import net.minecraft.commands.arguments.selector.EntitySelectorParser;
+import net.minecraft.commands.arguments.selector.SelectorPattern;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.MutableComponent;
@@ -22,66 +22,38 @@ import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import org.jetbrains.annotations.Nullable;
 
-public class ScoreContents implements ComponentContents {
+public record ScoreContents(Either<SelectorPattern, String> name, String objective) implements ComponentContents {
 	public static final MapCodec<ScoreContents> INNER_CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
-				Codec.STRING.fieldOf("name").forGetter(ScoreContents::getName), Codec.STRING.fieldOf("objective").forGetter(ScoreContents::getObjective)
+				Codec.either(SelectorPattern.CODEC, Codec.STRING).fieldOf("name").forGetter(ScoreContents::name),
+				Codec.STRING.fieldOf("objective").forGetter(ScoreContents::objective)
 			)
 			.apply(instance, ScoreContents::new)
 	);
 	public static final MapCodec<ScoreContents> CODEC = INNER_CODEC.fieldOf("score");
 	public static final ComponentContents.Type<ScoreContents> TYPE = new ComponentContents.Type<>(CODEC, "score");
-	private final String name;
-	@Nullable
-	private final EntitySelector selector;
-	private final String objective;
-
-	@Nullable
-	private static EntitySelector parseSelector(String selector) {
-		try {
-			return new EntitySelectorParser(new StringReader(selector), true).parse();
-		} catch (CommandSyntaxException var2) {
-			return null;
-		}
-	}
-
-	public ScoreContents(String name, String objective) {
-		this.name = name;
-		this.selector = parseSelector(name);
-		this.objective = objective;
-	}
 
 	@Override
 	public ComponentContents.Type<?> type() {
 		return TYPE;
 	}
 
-	public String getName() {
-		return this.name;
-	}
-
-	@Nullable
-	public EntitySelector getSelector() {
-		return this.selector;
-	}
-
-	public String getObjective() {
-		return this.objective;
-	}
-
 	private ScoreHolder findTargetName(CommandSourceStack source) throws CommandSyntaxException {
-		if (this.selector != null) {
-			List<? extends Entity> list = this.selector.findEntities(source);
+		Optional<SelectorPattern> optional = this.name.left();
+		if (optional.isPresent()) {
+			List<? extends Entity> list = ((SelectorPattern)optional.get()).resolved().findEntities(source);
 			if (!list.isEmpty()) {
 				if (list.size() != 1) {
 					throw EntityArgument.ERROR_NOT_SINGLE_ENTITY.create();
+				} else {
+					return (ScoreHolder)list.getFirst();
 				}
-
-				return (ScoreHolder)list.get(0);
+			} else {
+				return ScoreHolder.forNameOnly(((SelectorPattern)optional.get()).pattern());
 			}
+		} else {
+			return ScoreHolder.forNameOnly((String)this.name.right().orElseThrow());
 		}
-
-		return ScoreHolder.forNameOnly(this.name);
 	}
 
 	private MutableComponent getScore(ScoreHolder scoreHolder, CommandSourceStack source) {
@@ -109,17 +81,6 @@ public class ScoreContents implements ComponentContents {
 			ScoreHolder scoreHolder2 = (ScoreHolder)(entity != null && scoreHolder.equals(ScoreHolder.WILDCARD) ? entity : scoreHolder);
 			return this.getScore(scoreHolder2, nbtPathPattern);
 		}
-	}
-
-	public boolean equals(Object object) {
-		return this == object
-			? true
-			: object instanceof ScoreContents scoreContents && this.name.equals(scoreContents.name) && this.objective.equals(scoreContents.objective);
-	}
-
-	public int hashCode() {
-		int i = this.name.hashCode();
-		return 31 * i + this.objective.hashCode();
 	}
 
 	public String toString() {

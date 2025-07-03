@@ -30,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.structures.NbtToSnbt;
+import net.minecraft.gametest.framework.TestFinder.Builder;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.ClickEvent;
@@ -56,6 +57,8 @@ import org.slf4j.Logger;
 public class TestCommand {
 	public static final int STRUCTURE_BLOCK_NEARBY_SEARCH_RADIUS = 15;
 	public static final int STRUCTURE_BLOCK_FULL_SEARCH_RADIUS = 200;
+	public static final int VERIFY_TEST_GRID_AXIS_SIZE = 10;
+	public static final int VERIFY_TEST_BATCH_SIZE = 100;
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int DEFAULT_CLEAR_RADIUS = 200;
 	private static final int MAX_CLEAR_RADIUS = 1024;
@@ -65,7 +68,7 @@ public class TestCommand {
 	private static final int DEFAULT_Y_SIZE = 5;
 	private static final int DEFAULT_Z_SIZE = 5;
 	private static final String STRUCTURE_BLOCK_ENTITY_COULD_NOT_BE_FOUND = "Structure block entity could not be found";
-	private static final TestFinder.Builder<TestCommand.Runner> testFinder = new TestFinder.Builder<>(TestCommand.Runner::new);
+	private static final Builder<TestCommand.Runner> testFinder = new Builder<>(TestCommand.Runner::new);
 
 	private static ArgumentBuilder<CommandSourceStack, ?> runWithRetryOptions(
 		ArgumentBuilder<CommandSourceStack, ?> argumentBuilder,
@@ -550,7 +553,6 @@ public class TestCommand {
 					TestCommand.toGameTestInfo(commandSourceStack, RetryOptions.noRetries(), this.finder, 0)
 				)
 				.toList();
-			int i = 10;
 			GameTestRunner.clearMarkers(serverLevel);
 			GameTestRegistry.forgetFailedTests();
 			Collection<GameTestBatch> collection2 = new ArrayList();
@@ -559,7 +561,7 @@ public class TestCommand {
 				for (Rotation rotation : Rotation.values()) {
 					Collection<GameTestInfo> collection3 = new ArrayList();
 
-					for (int j = 0; j < 100; j++) {
+					for (int i = 0; i < 100; i++) {
 						GameTestInfo gameTestInfo2 = new GameTestInfo(gameTestInfo.getTestFunction(), rotation, serverLevel, new RetryOptions(1, true));
 						collection3.add(gameTestInfo2);
 					}
@@ -570,7 +572,7 @@ public class TestCommand {
 			}
 
 			StructureGridSpawner structureGridSpawner = new StructureGridSpawner(blockPos, 10, true);
-			GameTestRunner gameTestRunner = GameTestRunner.Builder.fromBatches(collection2, serverLevel)
+			GameTestRunner gameTestRunner = net.minecraft.gametest.framework.GameTestRunner.Builder.fromBatches(collection2, serverLevel)
 				.batcher(GameTestBatchFactory.fromGameTestInfo(100))
 				.newStructureSpawner(structureGridSpawner)
 				.existingStructureSpawner(structureGridSpawner)
@@ -596,7 +598,7 @@ public class TestCommand {
 				GameTestRunner.clearMarkers(serverLevel);
 				GameTestRegistry.forgetFailedTests();
 				TestCommand.say(commandSourceStack, "Running " + collection.size() + " tests...");
-				GameTestRunner gameTestRunner = GameTestRunner.Builder.fromInfo(collection, serverLevel)
+				GameTestRunner gameTestRunner = net.minecraft.gametest.framework.GameTestRunner.Builder.fromInfo(collection, serverLevel)
 					.newStructureSpawner(new StructureGridSpawner(blockPos, testsPerRow, false))
 					.build();
 				return TestCommand.trackAndStartRunner(commandSourceStack, serverLevel, gameTestRunner);

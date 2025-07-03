@@ -71,7 +71,7 @@ public class PrepareRamNearestTarget<E extends PathfinderMob> extends Behavior<E
 	protected void start(ServerLevel level, PathfinderMob entity, long gameTime) {
 		Brain<?> brain = entity.getBrain();
 		brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
-			.flatMap(nearestVisibleLivingEntities -> nearestVisibleLivingEntities.findClosest(livingEntity -> this.ramTargeting.test(entity, livingEntity)))
+			.flatMap(nearestVisibleLivingEntities -> nearestVisibleLivingEntities.findClosest(livingEntity -> this.ramTargeting.test(level, entity, livingEntity)))
 			.ifPresent(livingEntity -> this.chooseRamPosition(entity, livingEntity));
 	}
 

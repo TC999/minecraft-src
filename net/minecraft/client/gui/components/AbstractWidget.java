@@ -14,6 +14,7 @@ import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -200,7 +201,11 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 	}
 
 	public void playDownSound(SoundManager handler) {
-		handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		playButtonClickSound(handler);
+	}
+
+	public static void playButtonClickSound(SoundManager soundManager) {
+		soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 	}
 
 	@Override
@@ -252,11 +257,11 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 	}
 
 	@Override
-	public NarratableEntry.NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority() {
 		if (this.isFocused()) {
-			return NarratableEntry.NarrationPriority.FOCUSED;
+			return NarrationPriority.FOCUSED;
 		} else {
-			return this.isHovered ? NarratableEntry.NarrationPriority.HOVERED : NarratableEntry.NarrationPriority.NONE;
+			return this.isHovered ? NarrationPriority.HOVERED : NarrationPriority.NONE;
 		}
 	}
 

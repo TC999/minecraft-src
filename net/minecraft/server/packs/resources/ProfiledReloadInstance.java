@@ -9,8 +9,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.Util;
 import net.minecraft.util.Unit;
-import net.minecraft.util.profiling.ActiveProfiler;
-import net.minecraft.util.profiling.ProfileResults;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import org.slf4j.Logger;
 
 public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadInstance.State> {
@@ -32,33 +32,32 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 			(preparationBarrier, resourceManagerx, preparableReloadListener, executor2, executor3) -> {
 				AtomicLong atomicLong = new AtomicLong();
 				AtomicLong atomicLong2 = new AtomicLong();
-				ActiveProfiler activeProfiler = new ActiveProfiler(Util.timeSource, () -> 0, false);
-				ActiveProfiler activeProfiler2 = new ActiveProfiler(Util.timeSource, () -> 0, false);
 				CompletableFuture<Void> completableFuture = preparableReloadListener.reload(
-					preparationBarrier, resourceManagerx, activeProfiler, activeProfiler2, runnable -> executor2.execute(() -> {
-						long l = Util.getNanos();
-						runnable.run();
-						atomicLong.addAndGet(Util.getNanos() - l);
-					}), runnable -> executor3.execute(() -> {
-						long l = Util.getNanos();
-						runnable.run();
-						atomicLong2.addAndGet(Util.getNanos() - l);
-					})
+					preparationBarrier,
+					resourceManagerx,
+					profiledExecutor(executor2, atomicLong, preparableReloadListener.getName()),
+					profiledExecutor(executor3, atomicLong2, preparableReloadListener.getName())
 				);
-				return completableFuture.thenApplyAsync(
-					void_ -> {
-						LOGGER.debug("Finished reloading " + preparableReloadListener.getName());
-						return new ProfiledReloadInstance.State(
-							preparableReloadListener.getName(), activeProfiler.getResults(), activeProfiler2.getResults(), atomicLong, atomicLong2
-						);
-					},
-					gameExecutor
-				);
+				return completableFuture.thenApplyAsync(void_ -> {
+					LOGGER.debug("Finished reloading {}", preparableReloadListener.getName());
+					return new ProfiledReloadInstance.State(preparableReloadListener.getName(), atomicLong, atomicLong2);
+				}, gameExecutor);
 			},
 			alsoWaitedFor
 		);
 		this.total.start();
 		this.allDone = this.allDone.thenApplyAsync(this::finish, gameExecutor);
+	}
+
+	private static Executor profiledExecutor(Executor executor, AtomicLong atomicLong, String string) {
+		return runnable -> executor.execute(() -> {
+			ProfilerFiller profilerFiller = Profiler.get();
+			profilerFiller.push(string);
+			long l = Util.getNanos();
+			runnable.run();
+			atomicLong.addAndGet(Util.getNanos() - l);
+			profilerFiller.pop();
+		});
 	}
 
 	private List<ProfiledReloadInstance.State> finish(List<ProfiledReloadInstance.State> datapoints) {
@@ -67,8 +66,6 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 		LOGGER.info("Resource reload finished after {} ms", this.total.elapsed(TimeUnit.MILLISECONDS));
 
 		for (ProfiledReloadInstance.State state : datapoints) {
-			ProfileResults profileResults = state.preparationResult;
-			ProfileResults profileResults2 = state.reloadResult;
 			long m = TimeUnit.NANOSECONDS.toMillis(state.preparationNanos.get());
 			long n = TimeUnit.NANOSECONDS.toMillis(state.reloadNanos.get());
 			long o = m + n;
@@ -81,19 +78,6 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 		return datapoints;
 	}
 
-	public static class State {
-		final String name;
-		final ProfileResults preparationResult;
-		final ProfileResults reloadResult;
-		final AtomicLong preparationNanos;
-		final AtomicLong reloadNanos;
-
-		State(String name, ProfileResults preperationResult, ProfileResults reloadResult, AtomicLong preperationNanos, AtomicLong reloadNanos) {
-			this.name = name;
-			this.preparationResult = preperationResult;
-			this.reloadResult = reloadResult;
-			this.preparationNanos = preperationNanos;
-			this.reloadNanos = reloadNanos;
-		}
+	public record State(String name, AtomicLong preparationNanos, AtomicLong reloadNanos) {
 	}
 }

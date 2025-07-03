@@ -26,7 +26,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -40,24 +39,6 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 
 	public TextureManager(ResourceManager resourceManager) {
 		this.resourceManager = resourceManager;
-	}
-
-	public void bindForSetup(ResourceLocation path) {
-		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(() -> this._bind(path));
-		} else {
-			this._bind(path);
-		}
-	}
-
-	private void _bind(ResourceLocation path) {
-		AbstractTexture abstractTexture = (AbstractTexture)this.byPath.get(path);
-		if (abstractTexture == null) {
-			abstractTexture = new SimpleTexture(path);
-			this.register(path, abstractTexture);
-		}
-
-		abstractTexture.bind();
 	}
 
 	public void register(ResourceLocation path, AbstractTexture texture) {
@@ -172,15 +153,10 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier,
-		ResourceManager resourceManager,
-		ProfilerFiller preparationsProfiler,
-		ProfilerFiller reloadProfiler,
-		Executor backgroundExecutor,
-		Executor gameExecutor
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
 	) {
 		CompletableFuture<Void> completableFuture = new CompletableFuture();
-		TitleScreen.preloadResources(this, backgroundExecutor).thenCompose(preparationBarrier::wait).thenAcceptAsync(void_ -> {
+		TitleScreen.preloadResources(this, executor).thenCompose(preparationBarrier::wait).thenAcceptAsync(void_ -> {
 			MissingTextureAtlasSprite.getTexture();
 			AddRealmPopupScreen.updateCarouselImages(this.resourceManager);
 			Iterator<Entry<ResourceLocation, AbstractTexture>> iterator = this.byPath.entrySet().iterator();
@@ -192,11 +168,11 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 				if (abstractTexture == MissingTextureAtlasSprite.getTexture() && !resourceLocation.equals(MissingTextureAtlasSprite.getLocation())) {
 					iterator.remove();
 				} else {
-					abstractTexture.reset(this, resourceManager, resourceLocation, gameExecutor);
+					abstractTexture.reset(this, resourceManager, resourceLocation, executor2);
 				}
 			}
 
-			Minecraft.getInstance().tell(() -> completableFuture.complete(null));
+			Minecraft.getInstance().schedule(() -> completableFuture.complete(null));
 		}, runnable -> RenderSystem.recordRenderCall(runnable::run));
 		return completableFuture;
 	}

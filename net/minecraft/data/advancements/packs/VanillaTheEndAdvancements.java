@@ -1,21 +1,16 @@
 package net.minecraft.data.advancements.packs;
 
 import java.util.function.Consumer;
-import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.AdvancementType;
-import net.minecraft.advancements.critereon.ChangeDimensionTrigger;
+import net.minecraft.advancements.Advancement.Builder;
 import net.minecraft.advancements.critereon.DistancePredicate;
-import net.minecraft.advancements.critereon.EnterBlockTrigger;
 import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.KilledTrigger;
-import net.minecraft.advancements.critereon.LevitationTrigger;
-import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.PlayerTrigger;
-import net.minecraft.advancements.critereon.SummonedEntityTrigger;
+import net.minecraft.advancements.critereon.ChangeDimensionTrigger.TriggerInstance;
+import net.minecraft.advancements.critereon.MinMaxBounds.Doubles;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.advancements.AdvancementSubProvider;
@@ -30,7 +25,8 @@ import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 	@Override
 	public void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> writer) {
-		AdvancementHolder advancementHolder = Advancement.Builder.advancement()
+		HolderGetter<EntityType<?>> holderGetter = registries.lookupOrThrow(Registries.ENTITY_TYPE);
+		AdvancementHolder advancementHolder = Builder.advancement()
 			.display(
 				Blocks.END_STONE,
 				Component.translatable("advancements.end.root.title"),
@@ -41,9 +37,9 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				false,
 				false
 			)
-			.addCriterion("entered_end", ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Level.END))
+			.addCriterion("entered_end", TriggerInstance.changedDimensionTo(Level.END))
 			.save(writer, "end/root");
-		AdvancementHolder advancementHolder2 = Advancement.Builder.advancement()
+		AdvancementHolder advancementHolder2 = Builder.advancement()
 			.parent(advancementHolder)
 			.display(
 				Blocks.DRAGON_HEAD,
@@ -55,9 +51,14 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("killed_dragon", KilledTrigger.TriggerInstance.playerKilledEntity(EntityPredicate.Builder.entity().of(EntityType.ENDER_DRAGON)))
+			.addCriterion(
+				"killed_dragon",
+				net.minecraft.advancements.critereon.KilledTrigger.TriggerInstance.playerKilledEntity(
+					EntityPredicate.Builder.entity().of(holderGetter, EntityType.ENDER_DRAGON)
+				)
+			)
 			.save(writer, "end/kill_dragon");
-		AdvancementHolder advancementHolder3 = Advancement.Builder.advancement()
+		AdvancementHolder advancementHolder3 = Builder.advancement()
 			.parent(advancementHolder2)
 			.display(
 				Items.ENDER_PEARL,
@@ -69,9 +70,9 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("entered_end_gateway", EnterBlockTrigger.TriggerInstance.entersBlock(Blocks.END_GATEWAY))
+			.addCriterion("entered_end_gateway", net.minecraft.advancements.critereon.EnterBlockTrigger.TriggerInstance.entersBlock(Blocks.END_GATEWAY))
 			.save(writer, "end/enter_end_gateway");
-		Advancement.Builder.advancement()
+		Builder.advancement()
 			.parent(advancementHolder2)
 			.display(
 				Items.END_CRYSTAL,
@@ -83,9 +84,14 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("summoned_dragon", SummonedEntityTrigger.TriggerInstance.summonedEntity(EntityPredicate.Builder.entity().of(EntityType.ENDER_DRAGON)))
+			.addCriterion(
+				"summoned_dragon",
+				net.minecraft.advancements.critereon.SummonedEntityTrigger.TriggerInstance.summonedEntity(
+					EntityPredicate.Builder.entity().of(holderGetter, EntityType.ENDER_DRAGON)
+				)
+			)
 			.save(writer, "end/respawn_dragon");
-		AdvancementHolder advancementHolder4 = Advancement.Builder.advancement()
+		AdvancementHolder advancementHolder4 = Builder.advancement()
 			.parent(advancementHolder3)
 			.display(
 				Blocks.PURPUR_BLOCK,
@@ -100,11 +106,13 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 			.addCriterion(
 				"in_city",
 				PlayerTrigger.TriggerInstance.located(
-					LocationPredicate.Builder.inStructure(registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.END_CITY))
+					net.minecraft.advancements.critereon.LocationPredicate.Builder.inStructure(
+						registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.END_CITY)
+					)
 				)
 			)
 			.save(writer, "end/find_end_city");
-		Advancement.Builder.advancement()
+		Builder.advancement()
 			.parent(advancementHolder2)
 			.display(
 				Items.DRAGON_BREATH,
@@ -116,9 +124,9 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("dragon_breath", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DRAGON_BREATH))
+			.addCriterion("dragon_breath", net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.hasItems(Items.DRAGON_BREATH))
 			.save(writer, "end/dragon_breath");
-		Advancement.Builder.advancement()
+		Builder.advancement()
 			.parent(advancementHolder4)
 			.display(
 				Items.SHULKER_SHELL,
@@ -131,9 +139,11 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.rewards(AdvancementRewards.Builder.experience(50))
-			.addCriterion("levitated", LevitationTrigger.TriggerInstance.levitated(DistancePredicate.vertical(MinMaxBounds.Doubles.atLeast(50.0))))
+			.addCriterion(
+				"levitated", net.minecraft.advancements.critereon.LevitationTrigger.TriggerInstance.levitated(DistancePredicate.vertical(Doubles.atLeast(50.0)))
+			)
 			.save(writer, "end/levitate");
-		Advancement.Builder.advancement()
+		Builder.advancement()
 			.parent(advancementHolder4)
 			.display(
 				Items.ELYTRA,
@@ -145,9 +155,9 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("elytra", InventoryChangeTrigger.TriggerInstance.hasItems(Items.ELYTRA))
+			.addCriterion("elytra", net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.hasItems(Items.ELYTRA))
 			.save(writer, "end/elytra");
-		Advancement.Builder.advancement()
+		Builder.advancement()
 			.parent(advancementHolder2)
 			.display(
 				Blocks.DRAGON_EGG,
@@ -159,7 +169,7 @@ public class VanillaTheEndAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("dragon_egg", InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.DRAGON_EGG))
+			.addCriterion("dragon_egg", net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.hasItems(Blocks.DRAGON_EGG))
 			.save(writer, "end/dragon_egg");
 	}
 }

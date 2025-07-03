@@ -7,12 +7,13 @@ import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
+import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
@@ -25,11 +26,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public class Inventory implements Container, Nameable {
 	public static final int POP_TIME_DURATION = 5;
 	public static final int INVENTORY_SIZE = 36;
-	private static final int SELECTION_SIZE = 9;
+	public static final int SELECTION_SIZE = 9;
 	public static final int SLOT_OFFHAND = 40;
 	public static final int NOT_FOUND_INDEX = -1;
-	public static final int[] ALL_ARMOR_SLOTS = new int[]{0, 1, 2, 3};
-	public static final int[] HELMET_SLOT_ONLY = new int[]{3};
 	public final NonNullList<ItemStack> items = NonNullList.withSize(36, ItemStack.EMPTY);
 	public final NonNullList<ItemStack> armor = NonNullList.withSize(4, ItemStack.EMPTY);
 	public final NonNullList<ItemStack> offhand = NonNullList.withSize(1, ItemStack.EMPTY);
@@ -121,14 +120,14 @@ public class Inventory implements Container, Nameable {
 		return -1;
 	}
 
-	public int findSlotMatchingUnusedItem(ItemStack stack) {
+	public static boolean isUsableForCrafting(ItemStack itemStack) {
+		return !itemStack.isDamaged() && !itemStack.isEnchanted() && !itemStack.has(DataComponents.CUSTOM_NAME);
+	}
+
+	public int findSlotMatchingCraftingIngredient(Holder<Item> holder) {
 		for (int i = 0; i < this.items.size(); i++) {
 			ItemStack itemStack = this.items.get(i);
-			if (!itemStack.isEmpty()
-				&& ItemStack.isSameItemSameComponents(stack, itemStack)
-				&& !itemStack.isDamaged()
-				&& !itemStack.isEnchanted()
-				&& !itemStack.has(DataComponents.CUSTOM_NAME)) {
+			if (!itemStack.isEmpty() && itemStack.is(holder) && isUsableForCrafting(itemStack)) {
 				return i;
 			}
 		}
@@ -154,20 +153,8 @@ public class Inventory implements Container, Nameable {
 		return this.selected;
 	}
 
-	/**
-	 * Change the selected item in the hotbar after a mouse scroll. Select the slot to the left if {@code direction} is positive, or to the right if negative.
-	 */
-	public void swapPaint(double direction) {
-		int i = (int)Math.signum(direction);
-		this.selected -= i;
-
-		while (this.selected < 0) {
-			this.selected += 9;
-		}
-
-		while (this.selected >= 9) {
-			this.selected -= 9;
-		}
+	public void setSelectedHotbarSlot(int i) {
+		this.selected = i;
 	}
 
 	public int clearOrCountMatchingItems(Predicate<ItemStack> stackPredicate, int maxCount, Container inventory) {
@@ -324,10 +311,14 @@ public class Inventory implements Container, Nameable {
 			}
 
 			int j = stack.getMaxStackSize() - this.getItem(i).getCount();
-			if (this.add(i, stack.split(j)) && sendPacket && this.player instanceof ServerPlayer) {
-				((ServerPlayer)this.player).connection.send(new ClientboundContainerSetSlotPacket(-2, 0, i, this.getItem(i)));
+			if (this.add(i, stack.split(j)) && sendPacket && this.player instanceof ServerPlayer serverPlayer) {
+				serverPlayer.connection.send(this.createInventoryUpdatePacket(i));
 			}
 		}
+	}
+
+	public ClientboundSetPlayerInventoryPacket createInventoryUpdatePacket(int i) {
+		return new ClientboundSetPlayerInventoryPacket(i, this.getItem(i).copy());
 	}
 
 	@Override
@@ -596,9 +587,9 @@ public class Inventory implements Container, Nameable {
 		}
 	}
 
-	public void fillStackedContents(StackedContents stackedContent) {
+	public void fillStackedContents(StackedItemContents stackedItemContents) {
 		for (ItemStack itemStack : this.items) {
-			stackedContent.accountSimpleStack(itemStack);
+			stackedItemContents.accountSimpleStack(itemStack);
 		}
 	}
 

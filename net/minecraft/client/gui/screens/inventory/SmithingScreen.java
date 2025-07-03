@@ -5,6 +5,8 @@ import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -12,9 +14,9 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.SmithingMenu;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SmithingTemplateItem;
+import net.minecraft.world.item.equipment.Equippable;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -113,17 +115,14 @@ public class SmithingScreen extends ItemCombinerScreen<SmithingMenu> {
 
 	private void updateArmorStandPreview(ItemStack stack) {
 		if (this.armorStandPreview != null) {
-			for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+			for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 				this.armorStandPreview.setItemSlot(equipmentSlot, ItemStack.EMPTY);
 			}
 
 			if (!stack.isEmpty()) {
-				ItemStack itemStack = stack.copy();
-				if (stack.getItem() instanceof ArmorItem armorItem) {
-					this.armorStandPreview.setItemSlot(armorItem.getEquipmentSlot(), itemStack);
-				} else {
-					this.armorStandPreview.setItemSlot(EquipmentSlot.OFFHAND, itemStack);
-				}
+				Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+				EquipmentSlot equipmentSlot = equippable != null ? equippable.slot() : EquipmentSlot.OFFHAND;
+				this.armorStandPreview.setItemSlot(equipmentSlot, stack.copy());
 			}
 		}
 	}
@@ -131,7 +130,7 @@ public class SmithingScreen extends ItemCombinerScreen<SmithingMenu> {
 	@Override
 	protected void renderErrorIcon(GuiGraphics guiGraphics, int x, int y) {
 		if (this.hasRecipeError()) {
-			guiGraphics.blitSprite(ERROR_SPRITE, x + 65, y + 46, 28, 21);
+			guiGraphics.blitSprite(RenderType::guiTextured, ERROR_SPRITE, x + 65, y + 46, 28, 21);
 		}
 	}
 
@@ -161,9 +160,6 @@ public class SmithingScreen extends ItemCombinerScreen<SmithingMenu> {
 	}
 
 	private boolean hasRecipeError() {
-		return this.menu.getSlot(0).hasItem()
-			&& this.menu.getSlot(1).hasItem()
-			&& this.menu.getSlot(2).hasItem()
-			&& !this.menu.getSlot(this.menu.getResultSlot()).hasItem();
+		return this.menu.hasRecipeError();
 	}
 }

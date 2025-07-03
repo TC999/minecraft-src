@@ -38,14 +38,21 @@ public class DiskFeature extends Feature<DiskConfiguration> {
 
 	protected boolean placeColumn(DiskConfiguration config, WorldGenLevel level, RandomSource random, int maxY, int minY, BlockPos.MutableBlockPos pos) {
 		boolean bl = false;
+		boolean bl2 = false;
 
 		for (int i = maxY; i > minY; i--) {
 			pos.setY(i);
 			if (config.target().test(level, pos)) {
 				BlockState blockState = config.stateProvider().getState(level, random, pos);
 				level.setBlock(pos, blockState, 2);
-				this.markAboveForPostProcessing(level, pos);
+				if (!bl2) {
+					this.markAboveForPostProcessing(level, pos);
+				}
+
 				bl = true;
+				bl2 = true;
+			} else {
+				bl2 = false;
 			}
 		}
 

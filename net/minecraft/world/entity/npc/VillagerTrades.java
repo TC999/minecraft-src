@@ -33,7 +33,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -1384,7 +1383,7 @@ public class VillagerTrades {
 		public MerchantOffer getOffer(Entity trader, RandomSource random) {
 			Optional<Holder<Enchantment>> optional = trader.level()
 				.registryAccess()
-				.registryOrThrow(Registries.ENCHANTMENT)
+				.lookupOrThrow(Registries.ENCHANTMENT)
 				.getRandomElementOf(this.tradeableEnchantments, random);
 			int l;
 			ItemStack itemStack;
@@ -1394,7 +1393,7 @@ public class VillagerTrades {
 				int i = Math.max(enchantment.getMinLevel(), this.minLevel);
 				int j = Math.min(enchantment.getMaxLevel(), this.maxLevel);
 				int k = Mth.nextInt(random, i, j);
-				itemStack = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(holder, k));
+				itemStack = EnchantmentHelper.createBook(new EnchantmentInstance(holder, k));
 				l = 2 + random.nextInt(5 + k * 10) + 3 * k;
 				if (holder.is(EnchantmentTags.DOUBLE_TRADE_PRICE)) {
 					l *= 2;
@@ -1435,7 +1434,7 @@ public class VillagerTrades {
 		public MerchantOffer getOffer(Entity trader, RandomSource random) {
 			int i = 5 + random.nextInt(15);
 			RegistryAccess registryAccess = trader.level().registryAccess();
-			Optional<HolderSet.Named<Enchantment>> optional = registryAccess.registryOrThrow(Registries.ENCHANTMENT).getTag(EnchantmentTags.ON_TRADED_EQUIPMENT);
+			Optional<HolderSet.Named<Enchantment>> optional = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.ON_TRADED_EQUIPMENT);
 			ItemStack itemStack = EnchantmentHelper.enchantItem(random, new ItemStack(this.itemStack.getItem()), i, registryAccess, optional);
 			int j = Math.min(this.baseEmeraldCost + i, 64);
 			ItemCost itemCost = new ItemCost(Items.EMERALD, j);
@@ -1655,7 +1654,7 @@ public class VillagerTrades {
 		public MerchantOffer getOffer(Entity trader, RandomSource random) {
 			ItemCost itemCost = new ItemCost(Items.EMERALD, this.emeraldCost);
 			List<Holder<Potion>> list = (List<Holder<Potion>>)BuiltInRegistries.POTION
-				.holders()
+				.listElements()
 				.filter(reference -> !((Potion)reference.value()).getEffects().isEmpty() && trader.level().potionBrewing().isBrewablePotion(reference))
 				.collect(Collectors.toList());
 			Holder<Potion> holder = Util.getRandom(list, random);

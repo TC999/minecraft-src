@@ -119,6 +119,11 @@ public final class PatchedDataComponentMap implements DataComponentMap {
 		this.patch.putAll(patch.map);
 	}
 
+	public void clearPatch() {
+		this.ensureMapOwnership();
+		this.patch.clear();
+	}
+
 	public void setAll(DataComponentMap map) {
 		for (TypedDataComponent<?> typedDataComponent : map) {
 			typedDataComponent.applyTo(this);

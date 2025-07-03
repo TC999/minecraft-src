@@ -27,14 +27,8 @@ public class Selector {
 	private final MultiVariant variant;
 
 	public Selector(Condition condition, MultiVariant variant) {
-		if (condition == null) {
-			throw new IllegalArgumentException("Missing condition for selector");
-		} else if (variant == null) {
-			throw new IllegalArgumentException("Missing variant for selector");
-		} else {
-			this.condition = condition;
-			this.variant = variant;
-		}
+		this.condition = condition;
+		this.variant = variant;
 	}
 
 	public MultiVariant getVariant() {
@@ -43,14 +37,6 @@ public class Selector {
 
 	public Predicate<BlockState> getPredicate(StateDefinition<Block, BlockState> definition) {
 		return this.condition.getPredicate(definition);
-	}
-
-	public boolean equals(Object object) {
-		return this == object;
-	}
-
-	public int hashCode() {
-		return System.identityHashCode(this);
 	}
 
 	@Environment(EnvType.CLIENT)

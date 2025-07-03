@@ -12,10 +12,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public final class ProjectileUtil {
@@ -25,10 +28,10 @@ public final class ProjectileUtil {
 		Vec3 vec3 = projectile.getDeltaMovement();
 		Level level = projectile.level();
 		Vec3 vec32 = projectile.position();
-		return getHitResult(vec32, projectile, filter, vec3, level, 0.3F, ClipContext.Block.COLLIDER);
+		return getHitResult(vec32, projectile, filter, vec3, level, 0.3F, Block.COLLIDER);
 	}
 
-	public static HitResult getHitResultOnMoveVector(Entity projectile, Predicate<Entity> filter, ClipContext.Block clipContext) {
+	public static HitResult getHitResultOnMoveVector(Entity projectile, Predicate<Entity> filter, Block clipContext) {
 		Vec3 vec3 = projectile.getDeltaMovement();
 		Level level = projectile.level();
 		Vec3 vec32 = projectile.position();
@@ -39,15 +42,13 @@ public final class ProjectileUtil {
 		Vec3 vec3 = projectile.getViewVector(0.0F).scale(scale);
 		Level level = projectile.level();
 		Vec3 vec32 = projectile.getEyePosition();
-		return getHitResult(vec32, projectile, filter, vec3, level, 0.0F, ClipContext.Block.COLLIDER);
+		return getHitResult(vec32, projectile, filter, vec3, level, 0.0F, Block.COLLIDER);
 	}
 
-	private static HitResult getHitResult(
-		Vec3 pos, Entity projectile, Predicate<Entity> filter, Vec3 deltaMovement, Level level, float margin, ClipContext.Block clipContext
-	) {
+	private static HitResult getHitResult(Vec3 pos, Entity projectile, Predicate<Entity> filter, Vec3 deltaMovement, Level level, float margin, Block clipContext) {
 		Vec3 vec3 = pos.add(deltaMovement);
-		HitResult hitResult = level.clip(new ClipContext(pos, vec3, clipContext, ClipContext.Fluid.NONE, projectile));
-		if (hitResult.getType() != HitResult.Type.MISS) {
+		HitResult hitResult = level.clipIncludingBorder(new ClipContext(pos, vec3, clipContext, Fluid.NONE, projectile));
+		if (hitResult.getType() != Type.MISS) {
 			vec3 = hitResult.getLocation();
 		}
 
@@ -115,21 +116,23 @@ public final class ProjectileUtil {
 		Level level, Entity projectile, Vec3 startVec, Vec3 endVec, AABB boundingBox, Predicate<Entity> filter, float inflationAmount
 	) {
 		double d = Double.MAX_VALUE;
+		Optional<Vec3> optional = Optional.empty();
 		Entity entity = null;
 
 		for (Entity entity2 : level.getEntities(projectile, boundingBox, filter)) {
 			AABB aABB = entity2.getBoundingBox().inflate(inflationAmount);
-			Optional<Vec3> optional = aABB.clip(startVec, endVec);
-			if (optional.isPresent()) {
-				double e = startVec.distanceToSqr((Vec3)optional.get());
+			Optional<Vec3> optional2 = aABB.clip(startVec, endVec);
+			if (optional2.isPresent()) {
+				double e = startVec.distanceToSqr((Vec3)optional2.get());
 				if (e < d) {
 					entity = entity2;
 					d = e;
+					optional = optional2;
 				}
 			}
 		}
 
-		return entity == null ? null : new EntityHitResult(entity);
+		return entity == null ? null : new EntityHitResult(entity, (Vec3)optional.get());
 	}
 
 	public static void rotateTowardsMovement(Entity projectile, float rotationSpeed) {

@@ -10,8 +10,6 @@ public class ClientboundContainerSetSlotPacket implements Packet<ClientGamePacke
 	public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundContainerSetSlotPacket> STREAM_CODEC = Packet.codec(
 		ClientboundContainerSetSlotPacket::write, ClientboundContainerSetSlotPacket::new
 	);
-	public static final int CARRIED_ITEM = -1;
-	public static final int PLAYER_INVENTORY = -2;
 	private final int containerId;
 	private final int stateId;
 	private final int slot;
@@ -25,14 +23,14 @@ public class ClientboundContainerSetSlotPacket implements Packet<ClientGamePacke
 	}
 
 	private ClientboundContainerSetSlotPacket(RegistryFriendlyByteBuf buffer) {
-		this.containerId = buffer.readByte();
+		this.containerId = buffer.readContainerId();
 		this.stateId = buffer.readVarInt();
 		this.slot = buffer.readShort();
 		this.itemStack = ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer);
 	}
 
 	private void write(RegistryFriendlyByteBuf buffer) {
-		buffer.writeByte(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		buffer.writeVarInt(this.stateId);
 		buffer.writeShort(this.slot);
 		ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, this.itemStack);

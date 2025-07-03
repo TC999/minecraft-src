@@ -5,6 +5,7 @@ import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.Subscription;
+import com.mojang.realmsclient.dto.Subscription.SubscriptionType;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import java.text.DateFormat;
 import java.util.Calendar;
@@ -42,7 +43,7 @@ public class RealmsSubscriptionInfoScreen extends RealmsScreen {
 	private Component daysLeft = UNKNOWN;
 	private Component startDate = UNKNOWN;
 	@Nullable
-	private Subscription.SubscriptionType type;
+	private SubscriptionType type;
 
 	public RealmsSubscriptionInfoScreen(Screen lastScreen, RealmsServer serverData, Screen mainScreen) {
 		super(GameNarrator.NO_TITLE);
@@ -140,9 +141,9 @@ public class RealmsSubscriptionInfoScreen extends RealmsScreen {
 		guiGraphics.drawCenteredString(this.font, SUBSCRIPTION_TITLE, this.width / 2, 17, -1);
 		guiGraphics.drawString(this.font, SUBSCRIPTION_START_LABEL, i, row(0), -6250336, false);
 		guiGraphics.drawString(this.font, this.startDate, i, row(1), -1, false);
-		if (this.type == Subscription.SubscriptionType.NORMAL) {
+		if (this.type == SubscriptionType.NORMAL) {
 			guiGraphics.drawString(this.font, TIME_LEFT_LABEL, i, row(3), -6250336, false);
-		} else if (this.type == Subscription.SubscriptionType.RECURRING) {
+		} else if (this.type == SubscriptionType.RECURRING) {
 			guiGraphics.drawString(this.font, DAYS_LEFT_LABEL, i, row(3), -6250336, false);
 		}
 

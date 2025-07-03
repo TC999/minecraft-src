@@ -168,7 +168,9 @@ public class GameProfileCache {
 			if (completableFuture != null) {
 				return completableFuture;
 			} else {
-				CompletableFuture<Optional<GameProfile>> completableFuture2 = CompletableFuture.supplyAsync(() -> this.get(name), Util.backgroundExecutor())
+				CompletableFuture<Optional<GameProfile>> completableFuture2 = CompletableFuture.supplyAsync(
+						() -> this.get(name), Util.backgroundExecutor().forName("getProfile")
+					)
 					.whenCompleteAsync((optional, throwable) -> this.requests.remove(name), this.executor);
 				this.requests.put(name, completableFuture2);
 				return completableFuture2;

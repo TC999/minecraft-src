@@ -10,8 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -1480,11 +1480,11 @@ public class OceanMonumentPieces {
 		protected void spawnElder(WorldGenLevel level, BoundingBox box, int x, int y, int z) {
 			BlockPos blockPos = this.getWorldPos(x, y, z);
 			if (box.isInside(blockPos)) {
-				ElderGuardian elderGuardian = EntityType.ELDER_GUARDIAN.create(level.getLevel());
+				ElderGuardian elderGuardian = EntityType.ELDER_GUARDIAN.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 				if (elderGuardian != null) {
 					elderGuardian.heal(elderGuardian.getMaxHealth());
 					elderGuardian.moveTo(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, 0.0F, 0.0F);
-					elderGuardian.finalizeSpawn(level, level.getCurrentDifficultyAt(elderGuardian.blockPosition()), MobSpawnType.STRUCTURE, null);
+					elderGuardian.finalizeSpawn(level, level.getCurrentDifficultyAt(elderGuardian.blockPosition()), EntitySpawnReason.STRUCTURE, null);
 					level.addFreshEntityWithPassengers(elderGuardian);
 				}
 			}

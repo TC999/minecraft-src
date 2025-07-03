@@ -23,6 +23,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.jetbrains.annotations.Nullable;
@@ -45,7 +46,7 @@ public class WorldCreationUiState {
 	private WorldCreationUiState.WorldTypeEntry worldType;
 	private final List<WorldCreationUiState.WorldTypeEntry> normalPresetList = new ArrayList();
 	private final List<WorldCreationUiState.WorldTypeEntry> altPresetList = new ArrayList();
-	private GameRules gameRules = new GameRules();
+	private GameRules gameRules;
 
 	public WorldCreationUiState(Path savesFolder, WorldCreationContext settings, Optional<ResourceKey<WorldPreset>> preset, OptionalLong seed) {
 		this.savesFolder = savesFolder;
@@ -56,6 +57,13 @@ public class WorldCreationUiState {
 		this.generateStructures = settings.options().generateStructures();
 		this.bonusChest = settings.options().generateBonusChest();
 		this.targetFolder = this.findResultFolder(this.name);
+		this.gameMode = settings.initialWorldCreationOptions().selectedGameMode();
+		this.gameRules = new GameRules(settings.dataConfiguration().enabledFeatures());
+		settings.initialWorldCreationOptions().disabledGameRules().forEach(key -> this.gameRules.<GameRules.BooleanValue>getRule(key).set(false, null));
+		Optional.ofNullable(settings.initialWorldCreationOptions().flatLevelPreset())
+			.flatMap(resourceKey -> settings.worldgenLoadContext().lookup(Registries.FLAT_LEVEL_GENERATOR_PRESET).flatMap(registry -> registry.get(resourceKey)))
+			.map(reference -> ((FlatLevelGeneratorPreset)reference.value()).settings())
+			.ifPresent(flatLevelGeneratorSettings -> this.updateDimensions(PresetEditor.flatWorldConfigurator(flatLevelGeneratorSettings)));
 	}
 
 	public void addListener(Consumer<WorldCreationUiState> listener) {
@@ -196,7 +204,8 @@ public class WorldCreationUiState {
 				this.settings.selectedDimensions(),
 				this.settings.worldgenRegistries(),
 				this.settings.dataPackResources(),
-				worldDataConfiguration
+				worldDataConfiguration,
+				this.settings.initialWorldCreationOptions()
 			);
 			return true;
 		} else {
@@ -235,28 +244,35 @@ public class WorldCreationUiState {
 	}
 
 	private void updatePresetLists() {
-		Registry<WorldPreset> registry = this.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET);
+		Registry<WorldPreset> registry = this.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET);
 		this.normalPresetList.clear();
 		this.normalPresetList
 			.addAll(
-				(Collection)getNonEmptyList(registry, WorldPresetTags.NORMAL).orElseGet(() -> registry.holders().map(WorldCreationUiState.WorldTypeEntry::new).toList())
+				(Collection)getNonEmptyList(registry, WorldPresetTags.NORMAL)
+					.orElseGet(() -> registry.listElements().map(WorldCreationUiState.WorldTypeEntry::new).toList())
 			);
 		this.altPresetList.clear();
 		this.altPresetList.addAll((Collection)getNonEmptyList(registry, WorldPresetTags.EXTENDED).orElse(this.normalPresetList));
 		Holder<WorldPreset> holder = this.worldType.preset();
 		if (holder != null) {
-			this.worldType = (WorldCreationUiState.WorldTypeEntry)findPreset(this.getSettings(), holder.unwrapKey())
+			WorldCreationUiState.WorldTypeEntry worldTypeEntry = (WorldCreationUiState.WorldTypeEntry)findPreset(this.getSettings(), holder.unwrapKey())
 				.map(WorldCreationUiState.WorldTypeEntry::new)
-				.orElse((WorldCreationUiState.WorldTypeEntry)this.normalPresetList.get(0));
+				.orElse((WorldCreationUiState.WorldTypeEntry)this.normalPresetList.getFirst());
+			boolean bl = PresetEditor.EDITORS.get(holder.unwrapKey()) != null;
+			if (bl) {
+				this.worldType = worldTypeEntry;
+			} else {
+				this.setWorldType(worldTypeEntry);
+			}
 		}
 	}
 
 	private static Optional<Holder<WorldPreset>> findPreset(WorldCreationContext context, Optional<ResourceKey<WorldPreset>> preset) {
-		return preset.flatMap(resourceKey -> context.worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET).getHolder(resourceKey));
+		return preset.flatMap(resourceKey -> context.worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).get(resourceKey));
 	}
 
 	private static Optional<List<WorldCreationUiState.WorldTypeEntry>> getNonEmptyList(Registry<WorldPreset> registry, TagKey<WorldPreset> key) {
-		return registry.getTag(key).map(named -> named.stream().map(WorldCreationUiState.WorldTypeEntry::new).toList()).filter(list -> !list.isEmpty());
+		return registry.get(key).map(named -> named.stream().map(WorldCreationUiState.WorldTypeEntry::new).toList()).filter(list -> !list.isEmpty());
 	}
 
 	public void setGameRules(GameRules gameRules) {

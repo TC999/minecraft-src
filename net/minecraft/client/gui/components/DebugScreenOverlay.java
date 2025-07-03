@@ -32,9 +32,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.debugchart.BandwidthDebugChart;
 import net.minecraft.client.gui.components.debugchart.FpsDebugChart;
 import net.minecraft.client.gui.components.debugchart.PingDebugChart;
+import net.minecraft.client.gui.components.debugchart.ProfilerPieChart;
 import net.minecraft.client.gui.components.debugchart.TpsDebugChart;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,6 +42,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.Connection;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +50,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.debugchart.LocalSampleLogger;
 import net.minecraft.util.debugchart.RemoteDebugSampleType;
 import net.minecraft.util.debugchart.TpsDebugDimensions;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.util.profiling.Zone;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
@@ -70,6 +74,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -110,6 +115,7 @@ public class DebugScreenOverlay {
 	private final TpsDebugChart tpsChart;
 	private final PingDebugChart pingChart;
 	private final BandwidthDebugChart bandwidthChart;
+	private final ProfilerPieChart profilerPieChart;
 
 	public DebugScreenOverlay(Minecraft minecraft) {
 		this.minecraft = minecraft;
@@ -119,6 +125,7 @@ public class DebugScreenOverlay {
 		this.tpsChart = new TpsDebugChart(this.font, this.tickTimeLogger, () -> minecraft.level.tickRateManager().millisecondsPerTick());
 		this.pingChart = new PingDebugChart(this.font, this.pingLogger);
 		this.bandwidthChart = new BandwidthDebugChart(this.font, this.bandwidthLogger);
+		this.profilerPieChart = new ProfilerPieChart(this.font);
 	}
 
 	public void clearChunkCache() {
@@ -127,35 +134,43 @@ public class DebugScreenOverlay {
 	}
 
 	public void render(GuiGraphics guiGraphics) {
-		this.minecraft.getProfiler().push("debug");
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("debug");
 		Entity entity = this.minecraft.getCameraEntity();
 		this.block = entity.pick(20.0, 0.0F, false);
 		this.liquid = entity.pick(20.0, 0.0F, true);
-		guiGraphics.drawManaged(() -> {
-			this.drawGameInformation(guiGraphics);
-			this.drawSystemInformation(guiGraphics);
-			if (this.renderFpsCharts) {
-				int i = guiGraphics.guiWidth();
-				int j = i / 2;
-				this.fpsChart.drawChart(guiGraphics, 0, this.fpsChart.getWidth(j));
-				if (this.tickTimeLogger.size() > 0) {
-					int k = this.tpsChart.getWidth(j);
-					this.tpsChart.drawChart(guiGraphics, i - k, k);
-				}
+		this.drawGameInformation(guiGraphics);
+		this.drawSystemInformation(guiGraphics);
+		this.profilerPieChart.setBottomOffset(10);
+		if (this.renderFpsCharts) {
+			int i = guiGraphics.guiWidth();
+			int j = i / 2;
+			this.fpsChart.drawChart(guiGraphics, 0, this.fpsChart.getWidth(j));
+			if (this.tickTimeLogger.size() > 0) {
+				int k = this.tpsChart.getWidth(j);
+				this.tpsChart.drawChart(guiGraphics, i - k, k);
 			}
 
-			if (this.renderNetworkCharts) {
-				int i = guiGraphics.guiWidth();
-				int j = i / 2;
-				if (!this.minecraft.isLocalServer()) {
-					this.bandwidthChart.drawChart(guiGraphics, 0, this.bandwidthChart.getWidth(j));
-				}
+			this.profilerPieChart.setBottomOffset(this.tpsChart.getFullHeight());
+		}
 
-				int k = this.pingChart.getWidth(j);
-				this.pingChart.drawChart(guiGraphics, i - k, k);
+		if (this.renderNetworkCharts) {
+			int i = guiGraphics.guiWidth();
+			int j = i / 2;
+			if (!this.minecraft.isLocalServer()) {
+				this.bandwidthChart.drawChart(guiGraphics, 0, this.bandwidthChart.getWidth(j));
 			}
-		});
-		this.minecraft.getProfiler().pop();
+
+			int k = this.pingChart.getWidth(j);
+			this.pingChart.drawChart(guiGraphics, i - k, k);
+			this.profilerPieChart.setBottomOffset(this.pingChart.getFullHeight());
+		}
+
+		try (Zone zone = profilerFiller.zone("profilerPie")) {
+			this.profilerPieChart.render(guiGraphics);
+		}
+
+		profilerFiller.pop();
 	}
 
 	protected void drawGameInformation(GuiGraphics guiGraphics) {
@@ -368,7 +383,7 @@ public class DebugScreenOverlay {
 				}
 
 				list.add(stringBuilder.toString());
-				if (blockPos.getY() >= this.minecraft.level.getMinBuildHeight() && blockPos.getY() < this.minecraft.level.getMaxBuildHeight()) {
+				if (this.minecraft.level.isInsideBuildHeight(blockPos.getY())) {
 					list.add("Biome: " + printBiome(this.minecraft.level.getBiome(blockPos)));
 					if (levelChunk2 != null) {
 						float h = level.getMoonBrightness();
@@ -419,9 +434,9 @@ public class DebugScreenOverlay {
 				}
 			}
 
-			PostChain postChain = this.minecraft.gameRenderer.currentEffect();
-			if (postChain != null) {
-				list.add("Shader: " + postChain.getName());
+			ResourceLocation resourceLocation = this.minecraft.gameRenderer.currentPostEffect();
+			if (resourceLocation != null) {
+				list.add("Post: " + resourceLocation);
 			}
 
 			list.add(
@@ -501,7 +516,7 @@ public class DebugScreenOverlay {
 		if (this.minecraft.showOnlyReducedInfo()) {
 			return list;
 		} else {
-			if (this.block.getType() == HitResult.Type.BLOCK) {
+			if (this.block.getType() == Type.BLOCK) {
 				BlockPos blockPos = ((BlockHitResult)this.block).getBlockPos();
 				BlockState blockState = this.minecraft.level.getBlockState(blockPos);
 				list.add("");
@@ -515,7 +530,7 @@ public class DebugScreenOverlay {
 				blockState.getTags().map(tagKey -> "#" + tagKey.location()).forEach(list::add);
 			}
 
-			if (this.liquid.getType() == HitResult.Type.BLOCK) {
+			if (this.liquid.getType() == Type.BLOCK) {
 				BlockPos blockPos = ((BlockHitResult)this.liquid).getBlockPos();
 				FluidState fluidState = this.minecraft.level.getFluidState(blockPos);
 				list.add("");
@@ -614,6 +629,10 @@ public class DebugScreenOverlay {
 
 	public LocalSampleLogger getBandwidthLogger() {
 		return this.bandwidthLogger;
+	}
+
+	public ProfilerPieChart getProfilerPieChart() {
+		return this.profilerPieChart;
 	}
 
 	public void logRemoteSample(long[] sample, RemoteDebugSampleType sampleType) {

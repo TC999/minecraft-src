@@ -1,6 +1,5 @@
 package net.minecraft.client.model;
 
-import com.google.common.collect.ImmutableList;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -9,13 +8,14 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.BeeRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.Bee;
 
 @Environment(EnvType.CLIENT)
-public class BeeModel<T extends Bee> extends AgeableListModel<T> {
-	private static final float BEE_Y_BASE = 19.0F;
+public class BeeModel extends EntityModel<BeeRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
 	private static final String BONE = "bone";
 	private static final String STINGER = "stinger";
 	private static final String LEFT_ANTENNA = "left_antenna";
@@ -35,7 +35,7 @@ public class BeeModel<T extends Bee> extends AgeableListModel<T> {
 	private float rollAmount;
 
 	public BeeModel(ModelPart root) {
-		super(false, 24.0F, 0.0F);
+		super(root);
 		this.bone = root.getChild("bone");
 		ModelPart modelPart = this.bone.getChild("body");
 		this.stinger = modelPart.getChild("stinger");
@@ -85,32 +85,12 @@ public class BeeModel<T extends Bee> extends AgeableListModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
-		this.rollAmount = entity.getRollAmount(partialTick);
-		this.stinger.visible = !entity.hasStung();
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.rightWing.xRot = 0.0F;
-		this.leftAntenna.xRot = 0.0F;
-		this.rightAntenna.xRot = 0.0F;
-		this.bone.xRot = 0.0F;
-		boolean bl = entity.onGround() && entity.getDeltaMovement().lengthSqr() < 1.0E-7;
-		if (bl) {
-			this.rightWing.yRot = -0.2618F;
-			this.rightWing.zRot = 0.0F;
-			this.leftWing.xRot = 0.0F;
-			this.leftWing.yRot = 0.2618F;
-			this.leftWing.zRot = 0.0F;
-			this.frontLeg.xRot = 0.0F;
-			this.midLeg.xRot = 0.0F;
-			this.backLeg.xRot = 0.0F;
-		} else {
-			float f = ageInTicks * 120.32113F * (float) (Math.PI / 180.0);
+	public void setupAnim(BeeRenderState beeRenderState) {
+		super.setupAnim(beeRenderState);
+		this.rollAmount = beeRenderState.rollAmount;
+		this.stinger.visible = beeRenderState.hasStinger;
+		if (!beeRenderState.isOnGround) {
+			float f = beeRenderState.ageInTicks * 120.32113F * (float) (Math.PI / 180.0);
 			this.rightWing.yRot = 0.0F;
 			this.rightWing.zRot = Mth.cos(f) * (float) Math.PI * 0.15F;
 			this.leftWing.xRot = this.rightWing.xRot;
@@ -119,38 +99,20 @@ public class BeeModel<T extends Bee> extends AgeableListModel<T> {
 			this.frontLeg.xRot = (float) (Math.PI / 4);
 			this.midLeg.xRot = (float) (Math.PI / 4);
 			this.backLeg.xRot = (float) (Math.PI / 4);
-			this.bone.xRot = 0.0F;
-			this.bone.yRot = 0.0F;
-			this.bone.zRot = 0.0F;
 		}
 
-		if (!entity.isAngry()) {
-			this.bone.xRot = 0.0F;
-			this.bone.yRot = 0.0F;
-			this.bone.zRot = 0.0F;
-			if (!bl) {
-				float f = Mth.cos(ageInTicks * 0.18F);
-				this.bone.xRot = 0.1F + f * (float) Math.PI * 0.025F;
-				this.leftAntenna.xRot = f * (float) Math.PI * 0.03F;
-				this.rightAntenna.xRot = f * (float) Math.PI * 0.03F;
-				this.frontLeg.xRot = -f * (float) Math.PI * 0.1F + (float) (Math.PI / 8);
-				this.backLeg.xRot = -f * (float) Math.PI * 0.05F + (float) (Math.PI / 4);
-				this.bone.y = 19.0F - Mth.cos(ageInTicks * 0.18F) * 0.9F;
-			}
+		if (!beeRenderState.isAngry && !beeRenderState.isOnGround) {
+			float f = Mth.cos(beeRenderState.ageInTicks * 0.18F);
+			this.bone.xRot = 0.1F + f * (float) Math.PI * 0.025F;
+			this.leftAntenna.xRot = f * (float) Math.PI * 0.03F;
+			this.rightAntenna.xRot = f * (float) Math.PI * 0.03F;
+			this.frontLeg.xRot = -f * (float) Math.PI * 0.1F + (float) (Math.PI / 8);
+			this.backLeg.xRot = -f * (float) Math.PI * 0.05F + (float) (Math.PI / 4);
+			this.bone.y = this.bone.y - Mth.cos(beeRenderState.ageInTicks * 0.18F) * 0.9F;
 		}
 
 		if (this.rollAmount > 0.0F) {
-			this.bone.xRot = ModelUtils.rotlerpRad(this.bone.xRot, 3.0915928F, this.rollAmount);
+			this.bone.xRot = Mth.rotLerpRad(this.rollAmount, this.bone.xRot, 3.0915928F);
 		}
-	}
-
-	@Override
-	protected Iterable<ModelPart> headParts() {
-		return ImmutableList.<ModelPart>of();
-	}
-
-	@Override
-	protected Iterable<ModelPart> bodyParts() {
-		return ImmutableList.<ModelPart>of(this.bone);
 	}
 }

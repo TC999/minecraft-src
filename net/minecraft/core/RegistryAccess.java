@@ -2,7 +2,6 @@ package net.minecraft.core;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.Lifecycle;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,35 +18,24 @@ public interface RegistryAccess extends HolderLookup.Provider {
 	Logger LOGGER = LogUtils.getLogger();
 	RegistryAccess.Frozen EMPTY = new RegistryAccess.ImmutableRegistryAccess(Map.of()).freeze();
 
-	/**
-	 * Get the registry owned by this registry access by the given key. If it doesn't exist, the default registry of registries is queried instead, which contains static registries such as blocks.
-	 * The returned registry can not guarantee that it is writable here, so the return type is widened to {@code Registry<E>} instead.
-	 */
-	<E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> registryKey);
-
 	@Override
-	default <T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
-		return this.registry(registryKey).map(Registry::asLookup);
-	}
+	<E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> registryKey);
 
-	/**
-	 * A variant of {@link #registry(ResourceKey)} that throws if the registry does not exist.
-	 */
-	default <E> Registry<E> registryOrThrow(ResourceKey<? extends Registry<? extends E>> registryKey) {
-		return (Registry<E>)this.registry(registryKey).orElseThrow(() -> new IllegalStateException("Missing registry: " + registryKey));
+	default <E> Registry<E> lookupOrThrow(ResourceKey<? extends Registry<? extends E>> resourceKey) {
+		return (Registry<E>)this.lookup(resourceKey).orElseThrow(() -> new IllegalStateException("Missing registry: " + resourceKey));
 	}
 
 	Stream<RegistryAccess.RegistryEntry<?>> registries();
 
 	@Override
-	default Stream<ResourceKey<? extends Registry<?>>> listRegistries() {
-		return this.registries().map(RegistryAccess.RegistryEntry::key);
+	default Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys() {
+		return this.registries().map(registryEntry -> registryEntry.key);
 	}
 
 	static RegistryAccess.Frozen fromRegistryOfRegistries(Registry<? extends Registry<?>> registryOfRegistries) {
 		return new RegistryAccess.Frozen() {
 			@Override
-			public <T> Optional<Registry<T>> registry(ResourceKey<? extends Registry<? extends T>> registryKey) {
+			public <T> Optional<Registry<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
 				Registry<Registry<T>> registry = (Registry<Registry<T>>)registryOfRegistries;
 				return registry.getOptional((ResourceKey<Registry<T>>)registryKey);
 			}
@@ -74,10 +62,6 @@ public interface RegistryAccess extends HolderLookup.Provider {
 		return new FrozenAccess(this.registries().map(RegistryAccess.RegistryEntry::freeze));
 	}
 
-	default Lifecycle allRegistriesLifecycle() {
-		return (Lifecycle)this.registries().map(registryEntry -> registryEntry.value.registryLifecycle()).reduce(Lifecycle.stable(), Lifecycle::add);
-	}
-
 	public interface Frozen extends RegistryAccess {
 	}
 
@@ -100,7 +84,7 @@ public interface RegistryAccess extends HolderLookup.Provider {
 		}
 
 		@Override
-		public <E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> registryKey) {
+		public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> registryKey) {
 			return Optional.ofNullable((Registry)this.registries.get(registryKey)).map(registry -> registry);
 		}
 

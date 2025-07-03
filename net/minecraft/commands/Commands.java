@@ -26,13 +26,14 @@ import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
+import net.minecraft.commands.Commands.1.1;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderLookup.RegistryLookup.Delegate;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.gametest.framework.TestCommand;
 import net.minecraft.network.chat.ClickEvent;
@@ -96,6 +97,7 @@ import net.minecraft.server.commands.RecipeCommand;
 import net.minecraft.server.commands.ReloadCommand;
 import net.minecraft.server.commands.ReturnCommand;
 import net.minecraft.server.commands.RideCommand;
+import net.minecraft.server.commands.RotateCommand;
 import net.minecraft.server.commands.SaveAllCommand;
 import net.minecraft.server.commands.SaveOffCommand;
 import net.minecraft.server.commands.SaveOnCommand;
@@ -130,8 +132,10 @@ import net.minecraft.server.commands.WhitelistCommand;
 import net.minecraft.server.commands.WorldBorderCommand;
 import net.minecraft.server.commands.data.DataCommands;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.jfr.JvmProfiler;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.GameRules;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -168,7 +172,7 @@ public class Commands {
 		ForceLoadCommand.register(this.dispatcher);
 		FunctionCommand.register(this.dispatcher);
 		GameModeCommand.register(this.dispatcher);
-		GameRuleCommand.register(this.dispatcher);
+		GameRuleCommand.register(this.dispatcher, context);
 		GiveCommand.register(this.dispatcher, context);
 		HelpCommand.register(this.dispatcher);
 		ItemCommands.register(this.dispatcher, context);
@@ -186,6 +190,7 @@ public class Commands {
 		RecipeCommand.register(this.dispatcher);
 		ReturnCommand.register(this.dispatcher);
 		RideCommand.register(this.dispatcher);
+		RotateCommand.register(this.dispatcher);
 		SayCommand.register(this.dispatcher);
 		ScheduleCommand.register(this.dispatcher);
 		ScoreboardCommand.register(this.dispatcher, context);
@@ -263,7 +268,7 @@ public class Commands {
 
 	public void performCommand(ParseResults<CommandSourceStack> parseResults, String command) {
 		CommandSourceStack commandSourceStack = parseResults.getContext().getSource();
-		commandSourceStack.getServer().getProfiler().push((Supplier<String>)(() -> "/" + command));
+		Profiler.get().push((Supplier<String>)(() -> "/" + command));
 		ContextChain<CommandSourceStack> contextChain = finishParsing(parseResults, command, commandSourceStack);
 
 		try {
@@ -297,7 +302,7 @@ public class Commands {
 				LOGGER.error("'/{}' threw an exception", command, var12);
 			}
 		} finally {
-			commandSourceStack.getServer().getProfiler().pop();
+			Profiler.get().pop();
 		}
 	}
 
@@ -340,7 +345,7 @@ public class Commands {
 			int i = Math.max(1, minecraftServer.getGameRules().getInt(GameRules.RULE_MAX_COMMAND_CHAIN_LENGTH));
 			int j = minecraftServer.getGameRules().getInt(GameRules.RULE_MAX_COMMAND_FORK_COUNT);
 
-			try (ExecutionContext<CommandSourceStack> executionContext2 = new ExecutionContext<>(i, j, minecraftServer.getProfiler())) {
+			try (ExecutionContext<CommandSourceStack> executionContext2 = new ExecutionContext<>(i, j, Profiler.get())) {
 				CURRENT_EXECUTION_CONTEXT.set(executionContext2);
 				contextConsumer.accept(executionContext2);
 				executionContext2.runCommandQueue();
@@ -445,8 +450,13 @@ public class Commands {
 	public static CommandBuildContext createValidationContext(HolderLookup.Provider provider) {
 		return new CommandBuildContext() {
 			@Override
-			public Stream<ResourceKey<? extends Registry<?>>> listRegistries() {
-				return provider.listRegistries();
+			public FeatureFlagSet enabledFeatures() {
+				return FeatureFlags.REGISTRY.allFlags();
+			}
+
+			@Override
+			public Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys() {
+				return provider.listRegistryKeys();
 			}
 
 			@Override
@@ -454,24 +464,8 @@ public class Commands {
 				return provider.lookup(registryKey).map(this::createLookup);
 			}
 
-			private <T> HolderLookup.RegistryLookup.Delegate<T> createLookup(HolderLookup.RegistryLookup<T> registryLookup) {
-				return new HolderLookup.RegistryLookup.Delegate<T>() {
-					@Override
-					public HolderLookup.RegistryLookup<T> parent() {
-						return registryLookup;
-					}
-
-					@Override
-					public Optional<HolderSet.Named<T>> get(TagKey<T> tagKey) {
-						return Optional.of(this.getOrThrow(tagKey));
-					}
-
-					@Override
-					public HolderSet.Named<T> getOrThrow(TagKey<T> tagKey) {
-						Optional<HolderSet.Named<T>> optional = this.parent().get(tagKey);
-						return (HolderSet.Named<T>)optional.orElseGet(() -> HolderSet.emptyNamed(this.parent(), tagKey));
-					}
-				};
+			private <T> Delegate<T> createLookup(HolderLookup.RegistryLookup<T> registryLookup) {
+				return new 1(this, registryLookup);
 			}
 		};
 	}

@@ -7,10 +7,12 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.lighting.LayerLightEventListener.DummyLightLayerEventListener;
 import org.jetbrains.annotations.Nullable;
 
 public class LevelLightEngine implements LightEventListener {
 	public static final int LIGHT_SECTION_PADDING = 1;
+	public static final LevelLightEngine EMPTY = new LevelLightEngine();
 	protected final LevelHeightAccessor levelHeightAccessor;
 	@Nullable
 	private final LightEngine<?, ?> blockEngine;
@@ -21,6 +23,12 @@ public class LevelLightEngine implements LightEventListener {
 		this.levelHeightAccessor = lightChunkGetter.getLevel();
 		this.blockEngine = blockLight ? new BlockLightEngine(lightChunkGetter) : null;
 		this.skyEngine = skyLight ? new SkyLightEngine(lightChunkGetter) : null;
+	}
+
+	private LevelLightEngine() {
+		this.levelHeightAccessor = LevelHeightAccessor.create(0, 0);
+		this.blockEngine = null;
+		this.skyEngine = null;
 	}
 
 	@Override
@@ -88,9 +96,9 @@ public class LevelLightEngine implements LightEventListener {
 
 	public LayerLightEventListener getLayerListener(LightLayer type) {
 		if (type == LightLayer.BLOCK) {
-			return (LayerLightEventListener)(this.blockEngine == null ? LayerLightEventListener.DummyLightLayerEventListener.INSTANCE : this.blockEngine);
+			return (LayerLightEventListener)(this.blockEngine == null ? DummyLightLayerEventListener.INSTANCE : this.blockEngine);
 		} else {
-			return (LayerLightEventListener)(this.skyEngine == null ? LayerLightEventListener.DummyLightLayerEventListener.INSTANCE : this.skyEngine);
+			return (LayerLightEventListener)(this.skyEngine == null ? DummyLightLayerEventListener.INSTANCE : this.skyEngine);
 		}
 	}
 
@@ -144,9 +152,8 @@ public class LevelLightEngine implements LightEventListener {
 		return Math.max(j, i);
 	}
 
-	public boolean lightOnInSection(SectionPos sectionPos) {
-		long l = sectionPos.asLong();
-		return this.blockEngine == null || this.blockEngine.storage.lightOnInSection(l) && (this.skyEngine == null || this.skyEngine.storage.lightOnInSection(l));
+	public boolean lightOnInColumn(long l) {
+		return this.blockEngine == null || this.blockEngine.storage.lightOnInColumn(l) && (this.skyEngine == null || this.skyEngine.storage.lightOnInColumn(l));
 	}
 
 	public int getLightSectionCount() {
@@ -154,7 +161,7 @@ public class LevelLightEngine implements LightEventListener {
 	}
 
 	public int getMinLightSection() {
-		return this.levelHeightAccessor.getMinSection() - 1;
+		return this.levelHeightAccessor.getMinSectionY() - 1;
 	}
 
 	public int getMaxLightSection() {

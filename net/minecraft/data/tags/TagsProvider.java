@@ -17,6 +17,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagBuilder;
@@ -25,7 +26,7 @@ import net.minecraft.tags.TagFile;
 import net.minecraft.tags.TagKey;
 
 public abstract class TagsProvider<T> implements DataProvider {
-	protected final PackOutput.PathProvider pathProvider;
+	protected final PathProvider pathProvider;
 	private final CompletableFuture<HolderLookup.Provider> lookupProvider;
 	private final CompletableFuture<Void> contentsDone = new CompletableFuture();
 	private final CompletableFuture<TagsProvider.TagLookup<T>> parentProvider;

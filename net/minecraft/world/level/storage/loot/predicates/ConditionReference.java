@@ -34,7 +34,7 @@ public record ConditionReference(ResourceKey<LootItemCondition> name) implements
 		} else {
 			LootItemCondition.super.validate(context);
 			context.resolver()
-				.get(Registries.PREDICATE, this.name)
+				.get(this.name)
 				.ifPresentOrElse(
 					reference -> ((LootItemCondition)reference.value()).validate(context.enterElement(".{" + this.name.location() + "}", this.name)),
 					() -> context.reportProblem("Unknown condition table called " + this.name.location())
@@ -43,7 +43,7 @@ public record ConditionReference(ResourceKey<LootItemCondition> name) implements
 	}
 
 	public boolean test(LootContext context) {
-		LootItemCondition lootItemCondition = (LootItemCondition)context.getResolver().get(Registries.PREDICATE, this.name).map(Holder.Reference::value).orElse(null);
+		LootItemCondition lootItemCondition = (LootItemCondition)context.getResolver().get(this.name).map(Holder.Reference::value).orElse(null);
 		if (lootItemCondition == null) {
 			LOGGER.warn("Tried using unknown condition table called {}", this.name.location());
 			return false;

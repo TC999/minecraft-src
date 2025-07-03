@@ -55,13 +55,15 @@ public class GameConfig {
 		public final String versionType;
 		public final boolean disableMultiplayer;
 		public final boolean disableChat;
+		public final boolean captureTracyImages;
 
-		public GameData(boolean demo, String launchVersion, String versionType, boolean disableMultiplayer, boolean disableChat) {
-			this.demo = demo;
-			this.launchVersion = launchVersion;
-			this.versionType = versionType;
-			this.disableMultiplayer = disableMultiplayer;
-			this.disableChat = disableChat;
+		public GameData(boolean bl, String string, String string2, boolean bl2, boolean bl3, boolean bl4) {
+			this.demo = bl;
+			this.launchVersion = string;
+			this.versionType = string2;
+			this.disableMultiplayer = bl2;
+			this.disableChat = bl3;
+			this.captureTracyImages = bl4;
 		}
 	}
 

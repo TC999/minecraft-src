@@ -8,17 +8,16 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class PufferfishBigModel<T extends Entity> extends HierarchicalModel<T> {
-	private final ModelPart root;
+public class PufferfishBigModel extends EntityModel<EntityRenderState> {
 	private final ModelPart leftBlueFin;
 	private final ModelPart rightBlueFin;
 
 	public PufferfishBigModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.leftBlueFin = root.getChild("left_blue_fin");
 		this.rightBlueFin = root.getChild("right_blue_fin");
 	}
@@ -86,13 +85,9 @@ public class PufferfishBigModel<T extends Entity> extends HierarchicalModel<T> {
 	}
 
 	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.rightBlueFin.zRot = -0.2F + 0.4F * Mth.sin(ageInTicks * 0.2F);
-		this.leftBlueFin.zRot = 0.2F - 0.4F * Mth.sin(ageInTicks * 0.2F);
+	public void setupAnim(EntityRenderState entityRenderState) {
+		super.setupAnim(entityRenderState);
+		this.rightBlueFin.zRot = -0.2F + 0.4F * Mth.sin(entityRenderState.ageInTicks * 0.2F);
+		this.leftBlueFin.zRot = 0.2F - 0.4F * Mth.sin(entityRenderState.ageInTicks * 0.2F);
 	}
 }

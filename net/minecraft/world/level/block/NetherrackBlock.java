@@ -7,6 +7,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BonemealableBlock.Type;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -24,7 +25,7 @@ public class NetherrackBlock extends Block implements BonemealableBlock {
 
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-		if (!level.getBlockState(pos.above()).propagatesSkylightDown(level, pos)) {
+		if (!level.getBlockState(pos.above()).propagatesSkylightDown()) {
 			return false;
 		} else {
 			for (BlockPos blockPos : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
@@ -72,7 +73,7 @@ public class NetherrackBlock extends Block implements BonemealableBlock {
 	}
 
 	@Override
-	public BonemealableBlock.Type getType() {
-		return BonemealableBlock.Type.NEIGHBOR_SPREADER;
+	public Type getType() {
+		return Type.NEIGHBOR_SPREADER;
 	}
 }

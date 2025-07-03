@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -63,7 +64,7 @@ public class Arrow extends AbstractArrow {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(ID_EFFECT_COLOR, -1);
 	}
@@ -72,14 +73,14 @@ public class Arrow extends AbstractArrow {
 	public void tick() {
 		super.tick();
 		if (this.level().isClientSide) {
-			if (this.inGround) {
+			if (this.isInGround()) {
 				if (this.inGroundTime % 5 == 0) {
 					this.makeParticle(1);
 				}
 			} else {
 				this.makeParticle(2);
 			}
-		} else if (this.inGround && this.inGroundTime != 0 && !this.getPotionContents().equals(PotionContents.EMPTY) && this.inGroundTime >= 600) {
+		} else if (this.isInGround() && this.inGroundTime != 0 && !this.getPotionContents().equals(PotionContents.EMPTY) && this.inGroundTime >= 600) {
 			this.level().broadcastEntityEvent(this, (byte)0);
 			this.setPickupItemStack(new ItemStack(Items.ARROW));
 		}

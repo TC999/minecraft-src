@@ -1,5 +1,6 @@
 package net.minecraft.world.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -9,9 +10,9 @@ class HungerMobEffect extends MobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
+	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
 		if (livingEntity instanceof Player player) {
-			player.causeFoodExhaustion(0.005F * (amplifier + 1));
+			player.causeFoodExhaustion(0.005F * (i + 1));
 		}
 
 		return true;

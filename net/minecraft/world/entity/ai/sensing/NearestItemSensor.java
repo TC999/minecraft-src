@@ -26,7 +26,7 @@ public class NearestItemSensor extends Sensor<Mob> {
 		List<ItemEntity> list = level.getEntitiesOfClass(ItemEntity.class, entity.getBoundingBox().inflate(32.0, 16.0, 32.0), itemEntity -> true);
 		list.sort(Comparator.comparingDouble(entity::distanceToSqr));
 		Optional<ItemEntity> optional = list.stream()
-			.filter(itemEntity -> entity.wantsToPickUp(itemEntity.getItem()))
+			.filter(itemEntity -> entity.wantsToPickUp(level, itemEntity.getItem()))
 			.filter(itemEntity -> itemEntity.closerThan(entity, 32.0))
 			.filter(entity::hasLineOfSight)
 			.findFirst();

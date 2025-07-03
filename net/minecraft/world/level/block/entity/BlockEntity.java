@@ -12,6 +12,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.PatchedDataComponentMap;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -141,6 +142,7 @@ public abstract class BlockEntity {
 	public void saveToItem(ItemStack stack, HolderLookup.Provider registries) {
 		CompoundTag compoundTag = this.saveCustomOnly(registries);
 		this.removeComponentsFromTag(compoundTag);
+		stack.clearComponents();
 		BlockItem.setBlockEntityData(stack, this.getType(), compoundTag);
 		stack.applyComponents(this.collectComponents());
 	}
@@ -289,7 +291,7 @@ public abstract class BlockEntity {
 		this.components = dataComponentPatch.split().added();
 	}
 
-	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+	protected void collectImplicitComponents(Builder components) {
 	}
 
 	@Deprecated
@@ -297,7 +299,7 @@ public abstract class BlockEntity {
 	}
 
 	public final DataComponentMap collectComponents() {
-		DataComponentMap.Builder builder = DataComponentMap.builder();
+		Builder builder = DataComponentMap.builder();
 		builder.addAll(this.components);
 		this.collectImplicitComponents(builder);
 		return builder.build();

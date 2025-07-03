@@ -11,6 +11,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.progress.StoringChunkProgressListener;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
@@ -96,22 +97,20 @@ public class LevelLoadingScreen extends Screen {
 		int q = y - o / 2;
 		int r = m / 2 + 1;
 		int s = -16772609;
-		guiGraphics.drawManaged(() -> {
-			if (j != 0) {
-				guiGraphics.fill(x - r, y - r, x - r + 1, y + r, -16772609);
-				guiGraphics.fill(x + r - 1, y - r, x + r, y + r, -16772609);
-				guiGraphics.fill(x - r, y - r, x + r, y - r + 1, -16772609);
-				guiGraphics.fill(x - r, y + r - 1, x + r, y + r, -16772609);
-			}
+		if (j != 0) {
+			guiGraphics.fill(x - r, y - r, x - r + 1, y + r, -16772609);
+			guiGraphics.fill(x + r - 1, y - r, x + r, y + r, -16772609);
+			guiGraphics.fill(x - r, y - r, x + r, y - r + 1, -16772609);
+			guiGraphics.fill(x - r, y + r - 1, x + r, y + r, -16772609);
+		}
 
-			for (int rx = 0; rx < n; rx++) {
-				for (int sx = 0; sx < n; sx++) {
-					ChunkStatus chunkStatus = progressListener.getStatus(rx, sx);
-					int t = p + rx * k;
-					int u = q + sx * k;
-					guiGraphics.fill(t, u, t + i, u + i, COLORS.getInt(chunkStatus) | 0xFF000000);
-				}
+		for (int t = 0; t < n; t++) {
+			for (int u = 0; u < n; u++) {
+				ChunkStatus chunkStatus = progressListener.getStatus(t, u);
+				int v = p + t * k;
+				int w = q + u * k;
+				guiGraphics.fill(v, w, v + i, w + i, ARGB.opaque(COLORS.getInt(chunkStatus)));
 			}
-		});
+		}
 	}
 }

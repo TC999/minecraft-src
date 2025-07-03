@@ -5,70 +5,41 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.model.ArrowModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 
 @Environment(EnvType.CLIENT)
-public abstract class ArrowRenderer<T extends AbstractArrow> extends EntityRenderer<T> {
+public abstract class ArrowRenderer<T extends AbstractArrow, S extends ArrowRenderState> extends EntityRenderer<T, S> {
+	private final ArrowModel model;
+
 	public ArrowRenderer(EntityRendererProvider.Context context) {
 		super(context);
+		this.model = new ArrowModel(context.bakeLayer(ModelLayers.ARROW));
 	}
 
-	public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+	public void render(S arrowRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
-		poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) - 90.0F));
-		poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot())));
-		int i = 0;
-		float f = 0.0F;
-		float g = 0.5F;
-		float h = 0.0F;
-		float j = 0.15625F;
-		float k = 0.0F;
-		float l = 0.15625F;
-		float m = 0.15625F;
-		float n = 0.3125F;
-		float o = 0.05625F;
-		float p = entity.shakeTime - partialTicks;
-		if (p > 0.0F) {
-			float q = -Mth.sin(p * 3.0F) * p;
-			poseStack.mulPose(Axis.ZP.rotationDegrees(q));
-		}
-
-		poseStack.mulPose(Axis.XP.rotationDegrees(45.0F));
-		poseStack.scale(0.05625F, 0.05625F, 0.05625F);
-		poseStack.translate(-4.0F, 0.0F, 0.0F);
-		VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.entityCutout(this.getTextureLocation(entity)));
-		PoseStack.Pose pose = poseStack.last();
-		this.vertex(pose, vertexConsumer, -7, -2, -2, 0.0F, 0.15625F, -1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, -2, 2, 0.15625F, 0.15625F, -1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, 2, 2, 0.15625F, 0.3125F, -1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, 2, -2, 0.0F, 0.3125F, -1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, 2, -2, 0.0F, 0.15625F, 1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, 2, 2, 0.15625F, 0.15625F, 1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, -2, 2, 0.15625F, 0.3125F, 1, 0, 0, packedLight);
-		this.vertex(pose, vertexConsumer, -7, -2, -2, 0.0F, 0.3125F, 1, 0, 0, packedLight);
-
-		for (int r = 0; r < 4; r++) {
-			poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-			this.vertex(pose, vertexConsumer, -8, -2, 0, 0.0F, 0.0F, 0, 1, 0, packedLight);
-			this.vertex(pose, vertexConsumer, 8, -2, 0, 0.5F, 0.0F, 0, 1, 0, packedLight);
-			this.vertex(pose, vertexConsumer, 8, 2, 0, 0.5F, 0.15625F, 0, 1, 0, packedLight);
-			this.vertex(pose, vertexConsumer, -8, 2, 0, 0.0F, 0.15625F, 0, 1, 0, packedLight);
-		}
-
+		poseStack.mulPose(Axis.YP.rotationDegrees(arrowRenderState.yRot - 90.0F));
+		poseStack.mulPose(Axis.ZP.rotationDegrees(arrowRenderState.xRot));
+		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entityCutout(this.getTextureLocation(arrowRenderState)));
+		this.model.setupAnim(arrowRenderState);
+		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.render(arrowRenderState, poseStack, multiBufferSource, i);
 	}
 
-	public void vertex(PoseStack.Pose pose, VertexConsumer consumer, int x, int y, int z, float u, float v, int normalX, int normalY, int normalZ, int packedLight) {
-		consumer.addVertex(pose, (float)x, (float)y, (float)z)
-			.setColor(-1)
-			.setUv(u, v)
-			.setOverlay(OverlayTexture.NO_OVERLAY)
-			.setLight(packedLight)
-			.setNormal(pose, normalX, normalZ, normalY);
+	protected abstract ResourceLocation getTextureLocation(S arrowRenderState);
+
+	public void extractRenderState(T abstractArrow, S arrowRenderState, float f) {
+		super.extractRenderState(abstractArrow, arrowRenderState, f);
+		arrowRenderState.xRot = abstractArrow.getXRot(f);
+		arrowRenderState.yRot = abstractArrow.getYRot(f);
+		arrowRenderState.shake = abstractArrow.shakeTime - f;
 	}
 }

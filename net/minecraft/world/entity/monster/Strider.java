@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -25,19 +26,18 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ItemBasedSteering;
 import net.minecraft.world.entity.ItemSteerable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -94,14 +94,16 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 		this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
 	}
 
-	public static boolean checkStriderSpawnRules(EntityType<Strider> strider, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
+	public static boolean checkStriderSpawnRules(
+		EntityType<Strider> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+	) {
+		BlockPos.MutableBlockPos mutableBlockPos = blockPos.mutable();
 
 		do {
 			mutableBlockPos.move(Direction.UP);
-		} while (level.getFluidState(mutableBlockPos).is(FluidTags.LAVA));
+		} while (levelAccessor.getFluidState(mutableBlockPos).is(FluidTags.LAVA));
 
-		return level.getBlockState(mutableBlockPos).isAir();
+		return levelAccessor.getBlockState(mutableBlockPos).isAir();
 	}
 
 	@Override
@@ -114,7 +116,7 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BOOST_TIME, 0);
 		builder.define(DATA_SUFFOCATING, false);
@@ -285,7 +287,6 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 
 	@Override
 	protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
-		this.checkInsideBlocks();
 		if (this.isInLava()) {
 			this.resetFallDistance();
 		} else {
@@ -311,7 +312,6 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 
 		super.tick();
 		this.floatStrider();
-		this.checkInsideBlocks();
 	}
 
 	private boolean isBeingTempted() {
@@ -335,8 +335,8 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 		}
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.175F).add(Attributes.FOLLOW_RANGE, 16.0);
+	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+		return Animal.createAnimalAttributes().add(Attributes.MOVEMENT_SPEED, 0.175F);
 	}
 
 	@Override
@@ -385,7 +385,7 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 
 	@Nullable
 	public Strider getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.STRIDER.create(level);
+		return EntityType.STRIDER.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
@@ -394,10 +394,10 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	protected void dropEquipment() {
-		super.dropEquipment();
+	protected void dropEquipment(ServerLevel serverLevel) {
+		super.dropEquipment(serverLevel);
 		if (this.isSaddled()) {
-			this.spawnAtLocation(Items.SADDLE);
+			this.spawnAtLocation(serverLevel, Items.SADDLE);
 		}
 	}
 
@@ -409,12 +409,12 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 				player.startRiding(this);
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			InteractionResult interactionResult = super.mobInteract(player, hand);
 			if (!interactionResult.consumesAction()) {
 				ItemStack itemStack = player.getItemInHand(hand);
-				return itemStack.is(Items.SADDLE) ? itemStack.interactLivingEntity(player, this, hand) : InteractionResult.PASS;
+				return (InteractionResult)(itemStack.is(Items.SADDLE) ? itemStack.interactLivingEntity(player, this, hand) : InteractionResult.PASS);
 			} else {
 				if (bl && !this.isSilent()) {
 					this.level()
@@ -442,35 +442,37 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
 		if (this.isBaby()) {
-			return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+			return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 		} else {
-			RandomSource randomSource = level.getRandom();
+			RandomSource randomSource = serverLevelAccessor.getRandom();
 			if (randomSource.nextInt(30) == 0) {
-				Mob mob = EntityType.ZOMBIFIED_PIGLIN.create(level.getLevel());
+				Mob mob = EntityType.ZOMBIFIED_PIGLIN.create(serverLevelAccessor.getLevel(), EntitySpawnReason.JOCKEY);
 				if (mob != null) {
-					spawnGroupData = this.spawnJockey(level, difficulty, mob, new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(randomSource), false));
+					spawnGroupData = this.spawnJockey(serverLevelAccessor, difficultyInstance, mob, new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(randomSource), false));
 					mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.WARPED_FUNGUS_ON_A_STICK));
 					this.equipSaddle(new ItemStack(Items.SADDLE), null);
 				}
 			} else if (randomSource.nextInt(10) == 0) {
-				AgeableMob ageableMob = EntityType.STRIDER.create(level.getLevel());
+				AgeableMob ageableMob = EntityType.STRIDER.create(serverLevelAccessor.getLevel(), EntitySpawnReason.JOCKEY);
 				if (ageableMob != null) {
 					ageableMob.setAge(-24000);
-					spawnGroupData = this.spawnJockey(level, difficulty, ageableMob, null);
+					spawnGroupData = this.spawnJockey(serverLevelAccessor, difficultyInstance, ageableMob, null);
 				}
 			} else {
 				spawnGroupData = new AgeableMob.AgeableMobGroupData(0.5F);
 			}
 
-			return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+			return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 		}
 	}
 
 	private SpawnGroupData spawnJockey(ServerLevelAccessor serverLevel, DifficultyInstance difficulty, Mob jockey, @Nullable SpawnGroupData spawnData) {
 		jockey.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
-		jockey.finalizeSpawn(serverLevel, difficulty, MobSpawnType.JOCKEY, spawnData);
+		jockey.finalizeSpawn(serverLevel, difficulty, EntitySpawnReason.JOCKEY, spawnData);
 		jockey.startRiding(this, true);
 		return new AgeableMob.AgeableMobGroupData(0.0F);
 	}

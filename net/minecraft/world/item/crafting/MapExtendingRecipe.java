@@ -49,7 +49,7 @@ public class MapExtendingRecipe extends ShapedRecipe {
 	private static ItemStack findFilledMap(CraftingInput input) {
 		for (int i = 0; i < input.size(); i++) {
 			ItemStack itemStack = input.getItem(i);
-			if (itemStack.is(Items.FILLED_MAP)) {
+			if (itemStack.has(DataComponents.MAP_ID)) {
 				return itemStack;
 			}
 		}
@@ -63,7 +63,7 @@ public class MapExtendingRecipe extends ShapedRecipe {
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<MapExtendingRecipe> getSerializer() {
 		return RecipeSerializer.MAP_EXTENDING;
 	}
 }

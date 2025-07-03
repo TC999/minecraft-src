@@ -4,7 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 
 @Environment(EnvType.CLIENT)
@@ -15,9 +15,9 @@ public class WhiteAshParticle extends BaseAshSmokeParticle {
 		ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, float quadSizeMultiplier, SpriteSet sprites
 	) {
 		super(level, x, y, z, 0.1F, -0.1F, 0.1F, xSpeed, ySpeed, zSpeed, quadSizeMultiplier, sprites, 0.0F, 20, 0.0125F, false);
-		this.rCol = FastColor.ARGB32.red(12235202) / 255.0F;
-		this.gCol = FastColor.ARGB32.green(12235202) / 255.0F;
-		this.bCol = FastColor.ARGB32.blue(12235202) / 255.0F;
+		this.rCol = ARGB.red(12235202) / 255.0F;
+		this.gCol = ARGB.green(12235202) / 255.0F;
+		this.bCol = ARGB.blue(12235202) / 255.0F;
 	}
 
 	@Environment(EnvType.CLIENT)

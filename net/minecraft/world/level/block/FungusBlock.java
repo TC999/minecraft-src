@@ -56,7 +56,7 @@ public class FungusBlock extends BushBlock implements BonemealableBlock {
 	}
 
 	private Optional<? extends Holder<ConfiguredFeature<?, ?>>> getFeature(LevelReader level) {
-		return level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(this.feature);
+		return level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE).get(this.feature);
 	}
 
 	@Override

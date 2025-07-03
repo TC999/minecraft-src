@@ -41,11 +41,6 @@ public abstract class ProjectileWeaponItem extends Item {
 		}
 	}
 
-	@Override
-	public int getEnchantmentValue() {
-		return 1;
-	}
-
 	public abstract int getDefaultProjectileRange();
 
 	protected void shoot(
@@ -69,9 +64,13 @@ public abstract class ProjectileWeaponItem extends Item {
 			if (!itemStack.isEmpty()) {
 				float k = h + i * ((j + 1) / 2) * g;
 				i = -i;
-				Projectile projectile = this.createProjectile(level, shooter, weapon, itemStack, isCrit);
-				this.shootProjectile(shooter, projectile, j, velocity, inaccuracy, k, target);
-				level.addFreshEntity(projectile);
+				int l = j;
+				Projectile.spawnProjectile(
+					this.createProjectile(level, shooter, weapon, itemStack, isCrit),
+					level,
+					itemStack,
+					projectile -> this.shootProjectile(shooter, projectile, l, velocity, inaccuracy, k, target)
+				);
 				weapon.hurtAndBreak(this.getDurabilityUse(itemStack), shooter, LivingEntity.getSlotForHand(hand));
 				if (weapon.isEmpty()) {
 					break;

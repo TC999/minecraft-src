@@ -32,6 +32,10 @@ public class WorldOptions {
 		return new WorldOptions(randomSeed(), true, false);
 	}
 
+	public static WorldOptions testWorldWithRandomSeed() {
+		return new WorldOptions(randomSeed(), false, false);
+	}
+
 	private WorldOptions(long seed, boolean generateStructures, boolean generateBonusChest, Optional<String> legacyCustomOptions) {
 		this.seed = seed;
 		this.generateStructures = generateStructures;

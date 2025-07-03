@@ -16,6 +16,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
@@ -110,9 +111,7 @@ public record FireworkExplosion(FireworkExplosion.Shape shape, IntList colors, I
 		CREEPER(3, "creeper"),
 		BURST(4, "burst");
 
-		private static final IntFunction<FireworkExplosion.Shape> BY_ID = ByIdMap.continuous(
-			FireworkExplosion.Shape::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO
-		);
+		private static final IntFunction<FireworkExplosion.Shape> BY_ID = ByIdMap.continuous(FireworkExplosion.Shape::getId, values(), OutOfBoundsStrategy.ZERO);
 		public static final StreamCodec<ByteBuf, FireworkExplosion.Shape> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, FireworkExplosion.Shape::getId);
 		public static final Codec<FireworkExplosion.Shape> CODEC = StringRepresentable.fromValues(FireworkExplosion.Shape::values);
 		private final int id;

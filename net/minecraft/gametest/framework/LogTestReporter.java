@@ -9,7 +9,7 @@ public class LogTestReporter implements TestReporter {
 
 	@Override
 	public void onTestFailed(GameTestInfo testInfo) {
-		String string = testInfo.getStructureBlockPos().toShortString();
+		String string = testInfo.getTestOrigin().toShortString();
 		if (testInfo.isRequired()) {
 			LOGGER.error("{} failed at {}! {}", testInfo.getTestName(), string, Util.describeError(testInfo.getError()));
 		} else {

@@ -5,13 +5,14 @@ import java.util.function.IntFunction;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.OptionEnum;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum HumanoidArm implements OptionEnum, StringRepresentable {
 	LEFT(0, "left", "options.mainHand.left"),
 	RIGHT(1, "right", "options.mainHand.right");
 
 	public static final Codec<HumanoidArm> CODEC = StringRepresentable.fromEnum(HumanoidArm::values);
-	public static final IntFunction<HumanoidArm> BY_ID = ByIdMap.continuous(HumanoidArm::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+	public static final IntFunction<HumanoidArm> BY_ID = ByIdMap.continuous(HumanoidArm::getId, values(), OutOfBoundsStrategy.ZERO);
 	private final int id;
 	private final String name;
 	private final String translationKey;

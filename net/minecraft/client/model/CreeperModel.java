@@ -9,12 +9,11 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.CreeperRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class CreeperModel<T extends Entity> extends HierarchicalModel<T> {
-	private final ModelPart root;
+public class CreeperModel extends EntityModel<CreeperRenderState> {
 	private final ModelPart head;
 	private final ModelPart rightHindLeg;
 	private final ModelPart leftHindLeg;
@@ -23,7 +22,7 @@ public class CreeperModel<T extends Entity> extends HierarchicalModel<T> {
 	private static final int Y_OFFSET = 6;
 
 	public CreeperModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.head = root.getChild("head");
 		this.leftHindLeg = root.getChild("right_hind_leg");
 		this.rightHindLeg = root.getChild("left_hind_leg");
@@ -48,18 +47,15 @@ public class CreeperModel<T extends Entity> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.head.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		this.head.xRot = headPitch * (float) (Math.PI / 180.0);
-		this.rightHindLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
-		this.leftHindLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;
-		this.rightFrontLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;
-		this.leftFrontLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
+	public void setupAnim(CreeperRenderState creeperRenderState) {
+		super.setupAnim(creeperRenderState);
+		this.head.yRot = creeperRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = creeperRenderState.xRot * (float) (Math.PI / 180.0);
+		float f = creeperRenderState.walkAnimationSpeed;
+		float g = creeperRenderState.walkAnimationPos;
+		this.rightHindLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
+		this.leftHindLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
+		this.rightFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
+		this.leftFrontLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
 	}
 }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
+import net.minecraft.util.ARGB;
 
 @Environment(EnvType.CLIENT)
 public class MipmapGenerator {
@@ -36,14 +37,14 @@ public class MipmapGenerator {
 
 					for (int l = 0; l < j; l++) {
 						for (int m = 0; m < k; m++) {
-							nativeImage2.setPixelRGBA(
+							nativeImage2.setPixel(
 								l,
 								m,
 								alphaBlend(
-									nativeImage.getPixelRGBA(l * 2 + 0, m * 2 + 0),
-									nativeImage.getPixelRGBA(l * 2 + 1, m * 2 + 0),
-									nativeImage.getPixelRGBA(l * 2 + 0, m * 2 + 1),
-									nativeImage.getPixelRGBA(l * 2 + 1, m * 2 + 1),
+									nativeImage.getPixel(l * 2 + 0, m * 2 + 0),
+									nativeImage.getPixel(l * 2 + 1, m * 2 + 0),
+									nativeImage.getPixel(l * 2 + 0, m * 2 + 1),
+									nativeImage.getPixel(l * 2 + 1, m * 2 + 1),
 									bl
 								)
 							);
@@ -61,7 +62,7 @@ public class MipmapGenerator {
 	private static boolean hasTransparentPixel(NativeImage image) {
 		for (int i = 0; i < image.getWidth(); i++) {
 			for (int j = 0; j < image.getHeight(); j++) {
-				if (image.getPixelRGBA(i, j) >> 24 == 0) {
+				if (ARGB.alpha(image.getPixel(i, j)) == 0) {
 					return true;
 				}
 			}
@@ -116,13 +117,13 @@ public class MipmapGenerator {
 				j = 0;
 			}
 
-			return j << 24 | k << 16 | l << 8 | m;
+			return ARGB.color(j, k, l, m);
 		} else {
 			int n = gammaBlend(col0, col1, col2, col3, 24);
 			int o = gammaBlend(col0, col1, col2, col3, 16);
 			int p = gammaBlend(col0, col1, col2, col3, 8);
 			int q = gammaBlend(col0, col1, col2, col3, 0);
-			return n << 24 | o << 16 | p << 8 | q;
+			return ARGB.color(n, o, p, q);
 		}
 	}
 

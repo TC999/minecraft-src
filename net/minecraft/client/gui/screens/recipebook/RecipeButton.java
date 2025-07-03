@@ -1,6 +1,6 @@
 package net.minecraft.client.gui.screens.recipebook;
 
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -10,14 +10,14 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.stats.RecipeBook;
-import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 
 @Environment(EnvType.CLIENT)
 public class RecipeButton extends AbstractWidget {
@@ -27,31 +27,27 @@ public class RecipeButton extends AbstractWidget {
 	private static final ResourceLocation SLOT_UNCRAFTABLE_SPRITE = ResourceLocation.withDefaultNamespace("recipe_book/slot_uncraftable");
 	private static final float ANIMATION_TIME = 15.0F;
 	private static final int BACKGROUND_SIZE = 25;
-	public static final int TICKS_TO_SWAP = 30;
 	private static final Component MORE_RECIPES_TOOLTIP = Component.translatable("gui.recipebook.moreRecipes");
-	private RecipeBookMenu<?, ?> menu;
-	private RecipeBook book;
 	private RecipeCollection collection;
-	private float time;
+	private List<RecipeButton.ResolvedEntry> selectedEntries = List.of();
+	private final SlotSelectTime slotSelectTime;
 	private float animationTime;
-	private int currentIndex;
 
-	public RecipeButton() {
+	public RecipeButton(SlotSelectTime slotSelectTime) {
 		super(0, 0, 25, 25, CommonComponents.EMPTY);
+		this.slotSelectTime = slotSelectTime;
 	}
 
-	public void init(RecipeCollection collection, RecipeBookPage recipeBookPage) {
-		this.collection = collection;
-		this.menu = (RecipeBookMenu<?, ?>)recipeBookPage.getMinecraft().player.containerMenu;
-		this.book = recipeBookPage.getRecipeBook();
-		List<RecipeHolder<?>> list = collection.getRecipes(this.book.isFiltering(this.menu));
-
-		for (RecipeHolder<?> recipeHolder : list) {
-			if (this.book.willHighlight(recipeHolder)) {
-				recipeBookPage.recipesShown(list);
-				this.animationTime = 15.0F;
-				break;
-			}
+	public void init(RecipeCollection recipeCollection, boolean bl, RecipeBookPage recipeBookPage, ContextMap contextMap) {
+		this.collection = recipeCollection;
+		List<RecipeDisplayEntry> list = recipeCollection.getSelectedRecipes(bl ? RecipeCollection.CraftableStatus.CRAFTABLE : RecipeCollection.CraftableStatus.ANY);
+		this.selectedEntries = list.stream()
+			.map(recipeDisplayEntry -> new RecipeButton.ResolvedEntry(recipeDisplayEntry.id(), recipeDisplayEntry.resultItems(contextMap)))
+			.toList();
+		List<RecipeDisplayId> list2 = list.stream().map(RecipeDisplayEntry::id).filter(recipeBookPage.getRecipeBook()::willHighlight).toList();
+		if (!list2.isEmpty()) {
+			list2.forEach(recipeBookPage::recipeShown);
+			this.animationTime = 15.0F;
 		}
 	}
 
@@ -61,18 +57,14 @@ public class RecipeButton extends AbstractWidget {
 
 	@Override
 	public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		if (!Screen.hasControlDown()) {
-			this.time += partialTick;
-		}
-
 		ResourceLocation resourceLocation;
 		if (this.collection.hasCraftable()) {
-			if (this.collection.getRecipes(this.book.isFiltering(this.menu)).size() > 1) {
+			if (this.hasMultipleRecipes()) {
 				resourceLocation = SLOT_MANY_CRAFTABLE_SPRITE;
 			} else {
 				resourceLocation = SLOT_CRAFTABLE_SPRITE;
 			}
-		} else if (this.collection.getRecipes(this.book.isFiltering(this.menu)).size() > 1) {
+		} else if (this.hasMultipleRecipes()) {
 			resourceLocation = SLOT_MANY_UNCRAFTABLE_SPRITE;
 		} else {
 			resourceLocation = SLOT_UNCRAFTABLE_SPRITE;
@@ -88,12 +80,10 @@ public class RecipeButton extends AbstractWidget {
 			this.animationTime -= partialTick;
 		}
 
-		guiGraphics.blitSprite(resourceLocation, this.getX(), this.getY(), this.width, this.height);
-		List<RecipeHolder<?>> list = this.getOrderedRecipes();
-		this.currentIndex = Mth.floor(this.time / 30.0F) % list.size();
-		ItemStack itemStack = ((RecipeHolder)list.get(this.currentIndex)).value().getResultItem(this.collection.registryAccess());
+		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, this.getX(), this.getY(), this.width, this.height);
+		ItemStack itemStack = this.getDisplayStack();
 		int i = 4;
-		if (this.collection.hasSingleResultItem() && this.getOrderedRecipes().size() > 1) {
+		if (this.collection.hasSingleResultItem() && this.hasMultipleRecipes()) {
 			guiGraphics.renderItem(itemStack, this.getX() + i + 1, this.getY() + i + 1, 0, 10);
 			i--;
 		}
@@ -104,28 +94,30 @@ public class RecipeButton extends AbstractWidget {
 		}
 	}
 
-	private List<RecipeHolder<?>> getOrderedRecipes() {
-		List<RecipeHolder<?>> list = this.collection.getDisplayRecipes(true);
-		if (!this.book.isFiltering(this.menu)) {
-			list.addAll(this.collection.getDisplayRecipes(false));
-		}
-
-		return list;
+	private boolean hasMultipleRecipes() {
+		return this.selectedEntries.size() > 1;
 	}
 
 	public boolean isOnlyOption() {
-		return this.getOrderedRecipes().size() == 1;
+		return this.selectedEntries.size() == 1;
 	}
 
-	public RecipeHolder<?> getRecipe() {
-		List<RecipeHolder<?>> list = this.getOrderedRecipes();
-		return (RecipeHolder<?>)list.get(this.currentIndex);
+	public RecipeDisplayId getCurrentRecipe() {
+		int i = this.slotSelectTime.currentIndex() % this.selectedEntries.size();
+		return ((RecipeButton.ResolvedEntry)this.selectedEntries.get(i)).id;
 	}
 
-	public List<Component> getTooltipText() {
-		ItemStack itemStack = ((RecipeHolder)this.getOrderedRecipes().get(this.currentIndex)).value().getResultItem(this.collection.registryAccess());
-		List<Component> list = Lists.<Component>newArrayList(Screen.getTooltipFromItem(Minecraft.getInstance(), itemStack));
-		if (this.collection.getRecipes(this.book.isFiltering(this.menu)).size() > 1) {
+	public ItemStack getDisplayStack() {
+		int i = this.slotSelectTime.currentIndex();
+		int j = this.selectedEntries.size();
+		int k = i / j;
+		int l = i - j * k;
+		return ((RecipeButton.ResolvedEntry)this.selectedEntries.get(l)).selectItem(k);
+	}
+
+	public List<Component> getTooltipText(ItemStack itemStack) {
+		List<Component> list = new ArrayList(Screen.getTooltipFromItem(Minecraft.getInstance(), itemStack));
+		if (this.hasMultipleRecipes()) {
 			list.add(MORE_RECIPES_TOOLTIP);
 		}
 
@@ -134,9 +126,8 @@ public class RecipeButton extends AbstractWidget {
 
 	@Override
 	public void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
-		ItemStack itemStack = ((RecipeHolder)this.getOrderedRecipes().get(this.currentIndex)).value().getResultItem(this.collection.registryAccess());
-		narrationElementOutput.add(NarratedElementType.TITLE, Component.translatable("narration.recipe", itemStack.getHoverName()));
-		if (this.collection.getRecipes(this.book.isFiltering(this.menu)).size() > 1) {
+		narrationElementOutput.add(NarratedElementType.TITLE, Component.translatable("narration.recipe", this.getDisplayStack().getHoverName()));
+		if (this.hasMultipleRecipes()) {
 			narrationElementOutput.add(
 				NarratedElementType.USAGE, Component.translatable("narration.button.usage.hovered"), Component.translatable("narration.recipe.usage.more")
 			);
@@ -153,5 +144,18 @@ public class RecipeButton extends AbstractWidget {
 	@Override
 	protected boolean isValidClickButton(int button) {
 		return button == 0 || button == 1;
+	}
+
+	@Environment(EnvType.CLIENT)
+	record ResolvedEntry(RecipeDisplayId id, List<ItemStack> displayItems) {
+
+		public ItemStack selectItem(int i) {
+			if (this.displayItems.isEmpty()) {
+				return ItemStack.EMPTY;
+			} else {
+				int j = i % this.displayItems.size();
+				return (ItemStack)this.displayItems.get(j);
+			}
+		}
 	}
 }

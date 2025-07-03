@@ -42,10 +42,10 @@ import net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket;
 import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
 import net.minecraft.network.protocol.login.ClientLoginPacketListener;
 import net.minecraft.network.protocol.login.ClientboundCustomQueryPacket;
-import net.minecraft.network.protocol.login.ClientboundGameProfilePacket;
 import net.minecraft.network.protocol.login.ClientboundHelloPacket;
 import net.minecraft.network.protocol.login.ClientboundLoginCompressionPacket;
 import net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket;
+import net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket;
 import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
 import net.minecraft.network.protocol.login.ServerboundKeyPacket;
 import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
@@ -129,7 +129,7 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 		}
 
 		if (packet.shouldAuthenticate()) {
-			Util.ioPool().submit(() -> {
+			Util.ioPool().execute(() -> {
 				Component component = this.authenticateServer(string);
 				if (component != null) {
 					if (this.serverData == null || !this.serverData.isLan()) {
@@ -175,9 +175,9 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 	}
 
 	@Override
-	public void handleGameProfile(ClientboundGameProfilePacket packet) {
+	public void handleLoginFinished(ClientboundLoginFinishedPacket clientboundLoginFinishedPacket) {
 		this.switchState(ClientHandshakePacketListenerImpl.State.JOINING);
-		GameProfile gameProfile = packet.gameProfile();
+		GameProfile gameProfile = clientboundLoginFinishedPacket.gameProfile();
 		this.connection
 			.setupInboundProtocol(
 				ConfigurationProtocols.CLIENTBOUND,
@@ -194,7 +194,6 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 						this.parent,
 						this.cookies,
 						null,
-						packet.strictErrorHandling(),
 						Map.of(),
 						ServerLinks.EMPTY
 					)
@@ -252,6 +251,7 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 	public void fillListenerSpecificCrashDetails(CrashReport crashReport, CrashReportCategory category) {
 		category.setDetail("Server type", (CrashReportDetail<String>)(() -> this.serverData != null ? this.serverData.type().toString() : "<unknown>"));
 		category.setDetail("Login phase", (CrashReportDetail<String>)(() -> ((ClientHandshakePacketListenerImpl.State)this.state.get()).toString()));
+		category.setDetail("Is Local", (CrashReportDetail<String>)(() -> String.valueOf(this.connection.isMemoryConnection())));
 	}
 
 	@Environment(EnvType.CLIENT)

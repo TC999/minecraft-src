@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -24,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class PathNavigationRegion implements BlockGetter, CollisionGetter {
+public class PathNavigationRegion implements CollisionGetter {
 	protected final int centerX;
 	protected final int centerZ;
 	protected final ChunkAccess[][] chunks;
@@ -34,7 +33,7 @@ public class PathNavigationRegion implements BlockGetter, CollisionGetter {
 
 	public PathNavigationRegion(Level level, BlockPos centerPos, BlockPos offsetPos) {
 		this.level = level;
-		this.plains = Suppliers.memoize(() -> level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS));
+		this.plains = Suppliers.memoize(() -> level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS));
 		this.centerX = SectionPos.blockToSectionCoord(centerPos.getX());
 		this.centerZ = SectionPos.blockToSectionCoord(centerPos.getZ());
 		int i = SectionPos.blockToSectionCoord(offsetPos.getX());
@@ -118,16 +117,12 @@ public class PathNavigationRegion implements BlockGetter, CollisionGetter {
 	}
 
 	@Override
-	public int getMinBuildHeight() {
-		return this.level.getMinBuildHeight();
+	public int getMinY() {
+		return this.level.getMinY();
 	}
 
 	@Override
 	public int getHeight() {
 		return this.level.getHeight();
-	}
-
-	public ProfilerFiller getProfiler() {
-		return this.level.getProfiler();
 	}
 }

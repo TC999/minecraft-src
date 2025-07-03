@@ -3,7 +3,7 @@ package net.minecraft.world.entity.projectile;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -41,7 +41,7 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 	}
 
 	public void setOwner(@Nullable LivingEntity owner) {
@@ -124,7 +124,7 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 				}
 
 				DamageSource damageSource = this.damageSources().indirectMagic(this, livingEntity);
-				if (target.hurt(damageSource, 6.0F) && this.level() instanceof ServerLevel serverLevel) {
+				if (this.level() instanceof ServerLevel serverLevel && target.hurtServer(serverLevel, damageSource, 6.0F)) {
 					EnchantmentHelper.doPostAttackEffects(serverLevel, target, damageSource);
 				}
 			}
@@ -152,5 +152,10 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 			int i = this.lifeTicks - 2;
 			return i <= 0 ? 1.0F : 1.0F - (i - partialTicks) / 20.0F;
 		}
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		return false;
 	}
 }

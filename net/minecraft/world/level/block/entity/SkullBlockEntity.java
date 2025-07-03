@@ -15,8 +15,8 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -103,7 +103,7 @@ public class SkullBlockEntity extends BlockEntity {
 				ProfileResult profileResult = services.sessionService().fetchProfile(id, true);
 				return Optional.ofNullable(profileResult).map(ProfileResult::profile);
 			}
-		}, Util.backgroundExecutor());
+		}, Util.backgroundExecutor().forName("fetchProfile"));
 	}
 
 	public static void clear() {
@@ -221,7 +221,7 @@ public class SkullBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+	protected void collectImplicitComponents(Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.PROFILE, this.owner);
 		components.set(DataComponents.NOTE_BLOCK_SOUND, this.noteBlockSound);

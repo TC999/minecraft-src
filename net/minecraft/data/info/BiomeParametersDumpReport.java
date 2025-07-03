@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
@@ -32,7 +33,7 @@ public class BiomeParametersDumpReport implements DataProvider {
 	private static final Codec<Climate.ParameterList<ResourceKey<Biome>>> CODEC = Climate.ParameterList.codec(ENTRY_CODEC).fieldOf("biomes").codec();
 
 	public BiomeParametersDumpReport(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-		this.topPath = output.getOutputFolder(PackOutput.Target.REPORTS).resolve("biome_parameters");
+		this.topPath = output.getOutputFolder(Target.REPORTS).resolve("biome_parameters");
 		this.registries = registries;
 	}
 

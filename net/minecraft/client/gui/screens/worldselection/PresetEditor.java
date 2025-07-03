@@ -52,7 +52,7 @@ public interface PresetEditor {
 
 	Screen createEditScreen(CreateWorldScreen createWorldScreen, WorldCreationContext worldCreationContext);
 
-	private static WorldCreationContext.DimensionsUpdater flatWorldConfigurator(FlatLevelGeneratorSettings settings) {
+	static WorldCreationContext.DimensionsUpdater flatWorldConfigurator(FlatLevelGeneratorSettings settings) {
 		return (frozen, worldDimensions) -> {
 			ChunkGenerator chunkGenerator = new FlatLevelSource(settings);
 			return worldDimensions.replaceOverworldGenerator(frozen, chunkGenerator);
@@ -61,8 +61,8 @@ public interface PresetEditor {
 
 	private static WorldCreationContext.DimensionsUpdater fixedBiomeConfigurator(Holder<Biome> biome) {
 		return (frozen, worldDimensions) -> {
-			Registry<NoiseGeneratorSettings> registry = frozen.registryOrThrow(Registries.NOISE_SETTINGS);
-			Holder<NoiseGeneratorSettings> holder2 = registry.getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+			Registry<NoiseGeneratorSettings> registry = frozen.lookupOrThrow(Registries.NOISE_SETTINGS);
+			Holder<NoiseGeneratorSettings> holder2 = registry.getOrThrow(NoiseGeneratorSettings.OVERWORLD);
 			BiomeSource biomeSource = new FixedBiomeSource(biome);
 			ChunkGenerator chunkGenerator = new NoiseBasedChunkGenerator(biomeSource, holder2);
 			return worldDimensions.replaceOverworldGenerator(frozen, chunkGenerator);

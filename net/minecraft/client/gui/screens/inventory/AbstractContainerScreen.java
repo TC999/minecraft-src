@@ -2,8 +2,8 @@ package net.minecraft.client.gui.screens.inventory;
 
 import com.google.common.collect.Sets;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.api.EnvType;
@@ -11,10 +11,14 @@ import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.ItemSlotMouseAction;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -31,6 +35,10 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 	 * The location of the inventory background texture
 	 */
 	public static final ResourceLocation INVENTORY_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+	private static final ResourceLocation SLOT_HIGHLIGHT_BACK_SPRITE = ResourceLocation.withDefaultNamespace("container/slot_highlight_back");
+	private static final ResourceLocation SLOT_HIGHLIGHT_FRONT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot_highlight_front");
+	protected static final int BACKGROUND_TEXTURE_WIDTH = 256;
+	protected static final int BACKGROUND_TEXTURE_HEIGHT = 256;
 	private static final float SNAPBACK_SPEED = 100.0F;
 	private static final int QUICKDROP_DELAY = 500;
 	public static final int SLOT_ITEM_BLIT_OFFSET = 100;
@@ -47,6 +55,7 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 	protected int titleLabelY;
 	protected int inventoryLabelX;
 	protected int inventoryLabelY;
+	private final List<ItemSlotMouseAction> itemSlotMouseActions;
 	/**
 	 * A list of the players inventory slots
 	 */
@@ -112,12 +121,19 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		this.titleLabelY = 6;
 		this.inventoryLabelX = 8;
 		this.inventoryLabelY = this.imageHeight - 94;
+		this.itemSlotMouseActions = new ArrayList();
 	}
 
 	@Override
 	protected void init() {
 		this.leftPos = (this.width - this.imageWidth) / 2;
 		this.topPos = (this.height - this.imageHeight) / 2;
+		this.itemSlotMouseActions.clear();
+		this.addItemSlotMouseAction(new BundleMouseActions(this.minecraft));
+	}
+
+	protected void addItemSlotMouseAction(ItemSlotMouseAction itemSlotMouseAction) {
+		this.itemSlotMouseActions.add(itemSlotMouseAction);
 	}
 
 	@Override
@@ -125,31 +141,21 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		int i = this.leftPos;
 		int j = this.topPos;
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		RenderSystem.disableDepthTest();
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate((float)i, (float)j, 0.0F);
-		this.hoveredSlot = null;
-
-		for (int k = 0; k < this.menu.slots.size(); k++) {
-			Slot slot = this.menu.slots.get(k);
-			if (slot.isActive()) {
-				this.renderSlot(guiGraphics, slot);
-			}
-
-			if (this.isHovering(slot, mouseX, mouseY) && slot.isActive()) {
-				this.hoveredSlot = slot;
-				int l = slot.x;
-				int m = slot.y;
-				if (this.hoveredSlot.isHighlightable()) {
-					renderSlotHighlight(guiGraphics, l, m, 0);
-				}
-			}
+		Slot slot = this.hoveredSlot;
+		this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
+		this.renderSlotHighlightBack(guiGraphics);
+		this.renderSlots(guiGraphics);
+		this.renderSlotHighlightFront(guiGraphics);
+		if (slot != null && slot != this.hoveredSlot) {
+			this.onStopHovering(slot);
 		}
 
 		this.renderLabels(guiGraphics, mouseX, mouseY);
 		ItemStack itemStack = this.draggingItem.isEmpty() ? this.menu.getCarried() : this.draggingItem;
 		if (!itemStack.isEmpty()) {
-			int n = 8;
+			int k = 8;
 			int l = this.draggingItem.isEmpty() ? 8 : 16;
 			String string = null;
 			if (!this.draggingItem.isEmpty() && this.isSplittingStack) {
@@ -173,13 +179,20 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 
 			int l = this.snapbackEnd.x - this.snapbackStartX;
 			int m = this.snapbackEnd.y - this.snapbackStartY;
-			int o = this.snapbackStartX + (int)(l * f);
-			int p = this.snapbackStartY + (int)(m * f);
-			this.renderFloatingItem(guiGraphics, this.snapbackItem, o, p, null);
+			int n = this.snapbackStartX + (int)(l * f);
+			int o = this.snapbackStartY + (int)(m * f);
+			this.renderFloatingItem(guiGraphics, this.snapbackItem, n, o, null);
 		}
 
 		guiGraphics.pose().popPose();
-		RenderSystem.enableDepthTest();
+	}
+
+	protected void renderSlots(GuiGraphics guiGraphics) {
+		for (Slot slot : this.menu.slots) {
+			if (slot.isActive()) {
+				this.renderSlot(guiGraphics, slot);
+			}
+		}
 	}
 
 	@Override
@@ -188,22 +201,52 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		this.renderBg(guiGraphics, partialTick, mouseX, mouseY);
 	}
 
-	public static void renderSlotHighlight(GuiGraphics guiGraphics, int x, int y, int blitOffset) {
-		guiGraphics.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, -2130706433, -2130706433, blitOffset);
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
+			for (ItemSlotMouseAction itemSlotMouseAction : this.itemSlotMouseActions) {
+				if (itemSlotMouseAction.matches(this.hoveredSlot)
+					&& itemSlotMouseAction.onMouseScrolled(scrollX, scrollY, this.hoveredSlot.index, this.hoveredSlot.getItem())) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private void renderSlotHighlightBack(GuiGraphics guiGraphics) {
+		if (this.hoveredSlot != null && this.hoveredSlot.isHighlightable()) {
+			guiGraphics.blitSprite(RenderType::guiTextured, SLOT_HIGHLIGHT_BACK_SPRITE, this.hoveredSlot.x - 4, this.hoveredSlot.y - 4, 24, 24);
+		}
+	}
+
+	private void renderSlotHighlightFront(GuiGraphics guiGraphics) {
+		if (this.hoveredSlot != null && this.hoveredSlot.isHighlightable()) {
+			guiGraphics.blitSprite(RenderType::guiTexturedOverlay, SLOT_HIGHLIGHT_FRONT_SPRITE, this.hoveredSlot.x - 4, this.hoveredSlot.y - 4, 24, 24);
+		}
 	}
 
 	protected void renderTooltip(GuiGraphics guiGraphics, int x, int y) {
-		if (this.menu.getCarried().isEmpty() && this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
+		if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
 			ItemStack itemStack = this.hoveredSlot.getItem();
-			guiGraphics.renderTooltip(this.font, this.getTooltipFromContainerItem(itemStack), itemStack.getTooltipImage(), x, y);
+			if (this.menu.getCarried().isEmpty() || this.showTooltipWithItemInHand(itemStack)) {
+				guiGraphics.renderTooltip(
+					this.font, this.getTooltipFromContainerItem(itemStack), itemStack.getTooltipImage(), x, y, itemStack.get(DataComponents.TOOLTIP_STYLE)
+				);
+			}
 		}
+	}
+
+	private boolean showTooltipWithItemInHand(ItemStack itemStack) {
+		return (Boolean)itemStack.getTooltipImage().map(ClientTooltipComponent::create).map(ClientTooltipComponent::showTooltipWithItemInHand).orElse(false);
 	}
 
 	protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
 		return getTooltipFromItem(this.minecraft, stack);
 	}
 
-	private void renderFloatingItem(GuiGraphics guiGraphics, ItemStack stack, int x, int y, String text) {
+	private void renderFloatingItem(GuiGraphics guiGraphics, ItemStack stack, int x, int y, @Nullable String text) {
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate(0.0F, 0.0F, 232.0F);
 		guiGraphics.renderItem(stack, x, y);
@@ -256,7 +299,7 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 			Pair<ResourceLocation, ResourceLocation> pair = slot.getNoItemIcon();
 			if (pair != null) {
 				TextureAtlasSprite textureAtlasSprite = (TextureAtlasSprite)this.minecraft.getTextureAtlas(pair.getFirst()).apply(pair.getSecond());
-				guiGraphics.blit(i, j, 0, 16, 16, textureAtlasSprite);
+				guiGraphics.blitSprite(RenderType::guiTextured, textureAtlasSprite, i, j, 16, 16);
 				bl2 = true;
 			}
 		}
@@ -299,10 +342,9 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 	}
 
 	@Nullable
-	private Slot findSlot(double mouseX, double mouseY) {
-		for (int i = 0; i < this.menu.slots.size(); i++) {
-			Slot slot = this.menu.slots.get(i);
-			if (this.isHovering(slot, mouseX, mouseY) && slot.isActive()) {
+	private Slot getHoveredSlot(double d, double e) {
+		for (Slot slot : this.menu.slots) {
+			if (slot.isActive() && this.isHovering(slot, d, e)) {
 				return slot;
 			}
 		}
@@ -316,7 +358,7 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 			return true;
 		} else {
 			boolean bl = this.minecraft.options.keyPickItem.matchesMouse(button) && this.minecraft.gameMode.hasInfiniteItems();
-			Slot slot = this.findSlot(mouseX, mouseY);
+			Slot slot = this.getHoveredSlot(mouseX, mouseY);
 			long l = Util.getMillis();
 			this.doubleclick = this.lastClickSlot == slot && l - this.lastClickTime < 250L && this.lastClickButton == button;
 			this.skipNextRelease = false;
@@ -415,7 +457,7 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-		Slot slot = this.findSlot(mouseX, mouseY);
+		Slot slot = this.getHoveredSlot(mouseX, mouseY);
 		ItemStack itemStack = this.menu.getCarried();
 		if (this.clickedSlot != null && this.minecraft.options.touchscreen().get()) {
 			if (button == 0 || button == 1) {
@@ -455,7 +497,7 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 
 	@Override
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
-		Slot slot = this.findSlot(mouseX, mouseY);
+		Slot slot = this.getHoveredSlot(mouseX, mouseY);
 		int i = this.leftPos;
 		int j = this.topPos;
 		boolean bl = this.hasClickedOutside(mouseX, mouseY, i, j, button);
@@ -581,6 +623,16 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		return mouseX >= x - 1 && mouseX < x + width + 1 && mouseY >= y - 1 && mouseY < y + height + 1;
 	}
 
+	private void onStopHovering(Slot slot) {
+		if (slot.hasItem()) {
+			for (ItemSlotMouseAction itemSlotMouseAction : this.itemSlotMouseActions) {
+				if (itemSlotMouseAction.matches(slot)) {
+					itemSlotMouseAction.onStopHovering(slot);
+				}
+			}
+		}
+	}
+
 	/**
 	 * Called when the mouse is clicked over a slot or outside the gui.
 	 */
@@ -589,7 +641,18 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 			slotId = slot.index;
 		}
 
+		this.onMouseClickAction(slot, type);
 		this.minecraft.gameMode.handleInventoryMouseClick(this.menu.containerId, slotId, mouseButton, type, this.minecraft.player);
+	}
+
+	void onMouseClickAction(@Nullable Slot slot, ClickType clickType) {
+		if (slot != null && slot.hasItem()) {
+			for (ItemSlotMouseAction itemSlotMouseAction : this.itemSlotMouseActions) {
+				if (itemSlotMouseAction.matches(slot)) {
+					itemSlotMouseAction.onSlotClicked(slot, clickType);
+				}
+			}
+		}
 	}
 
 	protected void handleSlotStateChanged(int slotId, int containerId, boolean newState) {
@@ -668,6 +731,10 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 	@Override
 	public void onClose() {
 		this.minecraft.player.closeContainer();
+		if (this.hoveredSlot != null) {
+			this.onStopHovering(this.hoveredSlot);
+		}
+
 		super.onClose();
 	}
 }

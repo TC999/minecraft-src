@@ -29,6 +29,7 @@ public class DamageSources {
 	private final DamageSource starve;
 	private final DamageSource cactus;
 	private final DamageSource fall;
+	private final DamageSource enderPearl;
 	private final DamageSource flyIntoWall;
 	private final DamageSource fellOutOfWorld;
 	private final DamageSource generic;
@@ -43,7 +44,7 @@ public class DamageSources {
 	private final DamageSource genericKill;
 
 	public DamageSources(RegistryAccess registry) {
-		this.damageTypes = registry.registryOrThrow(Registries.DAMAGE_TYPE);
+		this.damageTypes = registry.lookupOrThrow(Registries.DAMAGE_TYPE);
 		this.inFire = this.source(DamageTypes.IN_FIRE);
 		this.campfire = this.source(DamageTypes.CAMPFIRE);
 		this.lightningBolt = this.source(DamageTypes.LIGHTNING_BOLT);
@@ -56,6 +57,7 @@ public class DamageSources {
 		this.starve = this.source(DamageTypes.STARVE);
 		this.cactus = this.source(DamageTypes.CACTUS);
 		this.fall = this.source(DamageTypes.FALL);
+		this.enderPearl = this.source(DamageTypes.ENDER_PEARL);
 		this.flyIntoWall = this.source(DamageTypes.FLY_INTO_WALL);
 		this.fellOutOfWorld = this.source(DamageTypes.FELL_OUT_OF_WORLD);
 		this.generic = this.source(DamageTypes.GENERIC);
@@ -71,15 +73,15 @@ public class DamageSources {
 	}
 
 	private DamageSource source(ResourceKey<DamageType> damageTypeKey) {
-		return new DamageSource(this.damageTypes.getHolderOrThrow(damageTypeKey));
+		return new DamageSource(this.damageTypes.getOrThrow(damageTypeKey));
 	}
 
 	private DamageSource source(ResourceKey<DamageType> damageTypeKey, @Nullable Entity entity) {
-		return new DamageSource(this.damageTypes.getHolderOrThrow(damageTypeKey), entity);
+		return new DamageSource(this.damageTypes.getOrThrow(damageTypeKey), entity);
 	}
 
 	private DamageSource source(ResourceKey<DamageType> damageTypeKey, @Nullable Entity causingEntity, @Nullable Entity directEntity) {
-		return new DamageSource(this.damageTypes.getHolderOrThrow(damageTypeKey), causingEntity, directEntity);
+		return new DamageSource(this.damageTypes.getOrThrow(damageTypeKey), causingEntity, directEntity);
 	}
 
 	public DamageSource inFire() {
@@ -128,6 +130,10 @@ public class DamageSources {
 
 	public DamageSource fall() {
 		return this.fall;
+	}
+
+	public DamageSource enderPearl() {
+		return this.enderPearl;
 	}
 
 	public DamageSource flyIntoWall() {
@@ -255,7 +261,7 @@ public class DamageSources {
 	}
 
 	public DamageSource badRespawnPointExplosion(Vec3 position) {
-		return new DamageSource(this.damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position);
+		return new DamageSource(this.damageTypes.getOrThrow(DamageTypes.BAD_RESPAWN_POINT), position);
 	}
 
 	public DamageSource outOfBorder() {
@@ -264,5 +270,9 @@ public class DamageSources {
 
 	public DamageSource genericKill() {
 		return this.genericKill;
+	}
+
+	public DamageSource mace(Entity entity) {
+		return this.source(DamageTypes.MACE_SMASH, entity);
 	}
 }

@@ -6,6 +6,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.NewMinecartBehavior;
 
 @Environment(EnvType.CLIENT)
 public class MinecartSoundInstance extends AbstractTickableSoundInstance {
@@ -47,7 +48,8 @@ public class MinecartSoundInstance extends AbstractTickableSoundInstance {
 			this.y = (float)this.minecart.getY();
 			this.z = (float)this.minecart.getZ();
 			float f = (float)this.minecart.getDeltaMovement().horizontalDistance();
-			if (f >= 0.01F && this.minecart.level().tickRateManager().runsNormally()) {
+			boolean bl = !this.minecart.isOnRails() && this.minecart.getBehavior() instanceof NewMinecartBehavior;
+			if (f >= 0.01F && this.minecart.level().tickRateManager().runsNormally() && !bl) {
 				this.pitch = Mth.clamp(this.pitch + 0.0025F, 0.0F, 1.0F);
 				this.volume = Mth.lerp(Mth.clamp(f, 0.0F, 0.5F), 0.0F, 0.7F);
 			} else {

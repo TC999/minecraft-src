@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.util.StaticCache2D;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.Zone;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkDependencies;
@@ -109,13 +111,16 @@ public class ChunkGenerationTask {
 	}
 
 	private void scheduleLayer(ChunkStatus status, boolean needsGeneration) {
-		int i = this.getRadiusForLayer(status, needsGeneration);
+		try (Zone zone = Profiler.get().zone("scheduleLayer")) {
+			zone.addText(status::getName);
+			int i = this.getRadiusForLayer(status, needsGeneration);
 
-		for (int j = this.pos.x - i; j <= this.pos.x + i; j++) {
-			for (int k = this.pos.z - i; k <= this.pos.z + i; k++) {
-				GenerationChunkHolder generationChunkHolder = this.cache.get(j, k);
-				if (this.markedForCancellation || !this.scheduleChunkInLayer(status, needsGeneration, generationChunkHolder)) {
-					return;
+			for (int j = this.pos.x - i; j <= this.pos.x + i; j++) {
+				for (int k = this.pos.z - i; k <= this.pos.z + i; k++) {
+					GenerationChunkHolder generationChunkHolder = this.cache.get(j, k);
+					if (this.markedForCancellation || !this.scheduleChunkInLayer(status, needsGeneration, generationChunkHolder)) {
+						return;
+					}
 				}
 			}
 		}

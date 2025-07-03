@@ -8,9 +8,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -27,7 +30,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_SPELL_CASTING_ID, (byte)0);
 	}
@@ -67,8 +70,8 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		super.customServerAiStep(serverLevel);
 		if (this.spellCastingTickCount > 0) {
 			this.spellCastingTickCount--;
 		}
@@ -109,7 +112,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 		BLINDNESS(5, 0.1, 0.1, 0.2);
 
 		private static final IntFunction<SpellcasterIllager.IllagerSpell> BY_ID = ByIdMap.continuous(
-			illagerSpell -> illagerSpell.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
+			illagerSpell -> illagerSpell.id, values(), OutOfBoundsStrategy.ZERO
 		);
 		final int id;
 		final double[] spellColor;

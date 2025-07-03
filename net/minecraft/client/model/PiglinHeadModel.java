@@ -1,7 +1,5 @@
 package net.minecraft.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -15,6 +13,7 @@ public class PiglinHeadModel extends SkullModelBase {
 	private final ModelPart rightEar;
 
 	public PiglinHeadModel(ModelPart root) {
+		super(root);
 		this.head = root.getChild("head");
 		this.leftEar = this.head.getChild("left_ear");
 		this.rightEar = this.head.getChild("right_ear");
@@ -33,10 +32,5 @@ public class PiglinHeadModel extends SkullModelBase {
 		float f = 1.2F;
 		this.leftEar.zRot = (float)(-(Math.cos(mouthAnimation * (float) Math.PI * 0.2F * 1.2F) + 2.5)) * 0.2F;
 		this.rightEar.zRot = (float)(Math.cos(mouthAnimation * (float) Math.PI * 0.2F) + 2.5) * 0.2F;
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		this.head.render(poseStack, buffer, packedLight, packedOverlay, color);
 	}
 }

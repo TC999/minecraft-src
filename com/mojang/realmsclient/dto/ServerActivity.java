@@ -4,9 +4,11 @@ import com.google.gson.JsonObject;
 import com.mojang.realmsclient.util.JsonUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class ServerActivity extends ValueObject {
+	@Nullable
 	public String profileUuid;
 	public long joinTime;
 	public long leaveTime;

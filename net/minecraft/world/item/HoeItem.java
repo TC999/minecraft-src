@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class HoeItem extends DiggerItem {
 	protected static final Map<Block, Pair<Predicate<UseOnContext>, Consumer<UseOnContext>>> TILLABLES = Maps.<Block, Pair<Predicate<UseOnContext>, Consumer<UseOnContext>>>newHashMap(
@@ -38,8 +39,8 @@ public class HoeItem extends DiggerItem {
 		)
 	);
 
-	public HoeItem(Tier tier, Item.Properties properties) {
-		super(tier, BlockTags.MINEABLE_WITH_HOE, properties);
+	public HoeItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
+		super(toolMaterial, BlockTags.MINEABLE_WITH_HOE, f, g, properties);
 	}
 
 	@Override
@@ -64,7 +65,7 @@ public class HoeItem extends DiggerItem {
 					}
 				}
 
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return InteractionResult.SUCCESS;
 			} else {
 				return InteractionResult.PASS;
 			}
@@ -74,14 +75,14 @@ public class HoeItem extends DiggerItem {
 	public static Consumer<UseOnContext> changeIntoState(BlockState state) {
 		return useOnContext -> {
 			useOnContext.getLevel().setBlock(useOnContext.getClickedPos(), state, 11);
-			useOnContext.getLevel().gameEvent(GameEvent.BLOCK_CHANGE, useOnContext.getClickedPos(), GameEvent.Context.of(useOnContext.getPlayer(), state));
+			useOnContext.getLevel().gameEvent(GameEvent.BLOCK_CHANGE, useOnContext.getClickedPos(), Context.of(useOnContext.getPlayer(), state));
 		};
 	}
 
 	public static Consumer<UseOnContext> changeIntoStateAndDropItem(BlockState state, ItemLike itemToDrop) {
 		return useOnContext -> {
 			useOnContext.getLevel().setBlock(useOnContext.getClickedPos(), state, 11);
-			useOnContext.getLevel().gameEvent(GameEvent.BLOCK_CHANGE, useOnContext.getClickedPos(), GameEvent.Context.of(useOnContext.getPlayer(), state));
+			useOnContext.getLevel().gameEvent(GameEvent.BLOCK_CHANGE, useOnContext.getClickedPos(), Context.of(useOnContext.getPlayer(), state));
 			Block.popResourceFromFace(useOnContext.getLevel(), useOnContext.getClickedPos(), useOnContext.getClickedFace(), new ItemStack(itemToDrop));
 		};
 	}

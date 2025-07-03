@@ -164,8 +164,8 @@ public class CropBlock extends BushBlock implements BonemealableBlock {
 
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-		if (entity instanceof Ravager && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
-			level.destroyBlock(pos, true, entity);
+		if (level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+			serverLevel.destroyBlock(pos, true, entity);
 		}
 
 		super.entityInside(state, level, pos, entity);

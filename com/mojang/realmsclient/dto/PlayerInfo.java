@@ -4,10 +4,12 @@ import com.google.gson.annotations.SerializedName;
 import java.util.UUID;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class PlayerInfo extends ValueObject implements ReflectionBasedSerialization {
 	@SerializedName("name")
+	@Nullable
 	private String name;
 	@SerializedName("uuid")
 	private UUID uuid;
@@ -19,7 +21,7 @@ public class PlayerInfo extends ValueObject implements ReflectionBasedSerializat
 	private boolean online;
 
 	public String getName() {
-		return this.name;
+		return this.name == null ? "" : this.name;
 	}
 
 	public void setName(String name) {

@@ -72,7 +72,6 @@ public class ItemPickupParticle extends Particle {
 				h - vec3.x(),
 				i - vec3.y(),
 				j - vec3.z(),
-				this.itemEntity.getYRot(),
 				partialTicks,
 				new PoseStack(),
 				bufferSource,

@@ -5,10 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import org.jetbrains.annotations.Nullable;
@@ -35,12 +37,14 @@ public record EntityEquipmentPredicate(
 			.apply(instance, EntityEquipmentPredicate::new)
 	);
 
-	public static EntityEquipmentPredicate captainPredicate(HolderGetter<BannerPattern> patternRegistry) {
+	public static EntityEquipmentPredicate captainPredicate(HolderGetter<Item> holderGetter, HolderGetter<BannerPattern> holderGetter2) {
 		return EntityEquipmentPredicate.Builder.equipment()
 			.head(
 				ItemPredicate.Builder.item()
-					.of(Items.WHITE_BANNER)
-					.hasComponents(DataComponentPredicate.allOf(Raid.getLeaderBannerInstance(patternRegistry).getComponents()))
+					.of(holderGetter, Items.WHITE_BANNER)
+					.hasComponents(
+						DataComponentPredicate.someOf(Raid.getOminousBannerInstance(holderGetter2).getComponents(), DataComponents.BANNER_PATTERNS, DataComponents.ITEM_NAME)
+					)
 			)
 			.build();
 	}

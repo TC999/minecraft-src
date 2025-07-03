@@ -7,6 +7,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,12 +35,12 @@ public class EntityCollisionContext implements CollisionContext {
 	}
 
 	@Deprecated
-	protected EntityCollisionContext(Entity entity) {
+	protected EntityCollisionContext(Entity entity, boolean bl) {
 		this(
 			entity.isDescending(),
 			entity.getY(),
 			entity instanceof LivingEntity ? ((LivingEntity)entity).getMainHandItem() : ItemStack.EMPTY,
-			entity instanceof LivingEntity ? ((LivingEntity)entity)::canStandOnFluid : fluidState -> false,
+			bl ? fluidState -> true : (entity instanceof LivingEntity ? ((LivingEntity)entity)::canStandOnFluid : fluidState -> false),
 			entity
 		);
 	}
@@ -51,6 +53,11 @@ public class EntityCollisionContext implements CollisionContext {
 	@Override
 	public boolean canStandOnFluid(FluidState fluid1, FluidState fluid2) {
 		return this.canStandOnFluid.test(fluid2) && !fluid1.getType().isSame(fluid2.getType());
+	}
+
+	@Override
+	public VoxelShape getCollisionShape(BlockState blockState, CollisionGetter collisionGetter, BlockPos blockPos) {
+		return blockState.getCollisionShape(collisionGetter, blockPos, this);
 	}
 
 	@Override

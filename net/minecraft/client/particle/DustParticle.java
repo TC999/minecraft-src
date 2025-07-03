@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class DustParticle extends DustParticleBase<DustParticleOptions> {
@@ -12,9 +13,10 @@ public class DustParticle extends DustParticleBase<DustParticleOptions> {
 	) {
 		super(level, x, y, z, xSpeed, ySpeed, zSpeed, options, sprites);
 		float f = this.random.nextFloat() * 0.4F + 0.6F;
-		this.rCol = this.randomizeColor(options.getColor().x(), f);
-		this.gCol = this.randomizeColor(options.getColor().y(), f);
-		this.bCol = this.randomizeColor(options.getColor().z(), f);
+		Vector3f vector3f = options.getColor();
+		this.rCol = this.randomizeColor(vector3f.x(), f);
+		this.gCol = this.randomizeColor(vector3f.y(), f);
+		this.bCol = this.randomizeColor(vector3f.z(), f);
 	}
 
 	@Environment(EnvType.CLIENT)

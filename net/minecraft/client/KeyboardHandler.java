@@ -5,6 +5,7 @@ import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.ClipboardManager;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.platform.InputConstants.Key;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.Locale;
@@ -17,13 +18,13 @@ import net.minecraft.ReportedException;
 import net.minecraft.Util;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,9 +67,31 @@ public class KeyboardHandler {
 				this.minecraft.sectionPath = !this.minecraft.sectionPath;
 				this.debugFeedback("SectionPath: {0}", this.minecraft.sectionPath ? "shown" : "hidden");
 				return true;
+			case 70:
+				boolean bl2 = FogRenderer.toggleFog();
+				this.debugFeedback("Fog: {0}", bl2 ? "enabled" : "disabled");
+				return true;
+			case 71:
+			case 72:
+			case 73:
+			case 74:
+			case 75:
+			case 77:
+			case 78:
+			case 80:
+			case 81:
+			case 82:
+			case 83:
+			case 84:
+			default:
+				return false;
 			case 76:
 				this.minecraft.smartCull = !this.minecraft.smartCull;
 				this.debugFeedback("SmartCull: {0}", this.minecraft.smartCull ? "enabled" : "disabled");
+				return true;
+			case 79:
+				boolean bl = this.minecraft.debugRenderer.toggleRenderOctree();
+				this.debugFeedback("Frustum culling Octree: {0}", bl ? "enabled" : "disabled");
 				return true;
 			case 85:
 				if (Screen.hasShiftDown()) {
@@ -88,8 +111,6 @@ public class KeyboardHandler {
 				this.minecraft.wireframe = !this.minecraft.wireframe;
 				this.debugFeedback("WireFrame: {0}", this.minecraft.wireframe ? "enabled" : "disabled");
 				return true;
-			default:
-				return false;
 		}
 	}
 
@@ -330,6 +351,7 @@ public class KeyboardHandler {
 
 	public void keyPress(long windowPointer, int key, int scanCode, int action, int modifiers) {
 		if (windowPointer == this.minecraft.getWindow().getWindow()) {
+			this.minecraft.getFramerateLimitTracker().onInputReceived();
 			boolean bl = InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 292);
 			if (this.debugCrashKeyTime > 0L) {
 				if (!InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 67) || !bl) {
@@ -397,21 +419,29 @@ public class KeyboardHandler {
 			}
 
 			if (screen != null) {
-				boolean[] bls = new boolean[]{false};
-				Screen.wrapScreenError(() -> {
-					if (action == 1 || action == 2) {
+				try {
+					if (action != 1 && action != 2) {
+						if (action == 0 && screen.keyReleased(key, scanCode, modifiers)) {
+							return;
+						}
+					} else {
 						screen.afterKeyboardAction();
-						bls[0] = screen.keyPressed(key, scanCode, modifiers);
-					} else if (action == 0) {
-						bls[0] = screen.keyReleased(key, scanCode, modifiers);
+						if (screen.keyPressed(key, scanCode, modifiers)) {
+							return;
+						}
 					}
-				}, "keyPressed event handler", screen.getClass().getCanonicalName());
-				if (bls[0]) {
-					return;
+				} catch (Throwable var14) {
+					CrashReport crashReport = CrashReport.forThrowable(var14, "keyPressed event handler");
+					screen.fillCrashDetails(crashReport);
+					CrashReportCategory crashReportCategory = crashReport.addCategory("Key");
+					crashReportCategory.setDetail("Key", key);
+					crashReportCategory.setDetail("Scancode", scanCode);
+					crashReportCategory.setDetail("Mods", modifiers);
+					throw new ReportedException(crashReport);
 				}
 			}
 
-			InputConstants.Key key2 = InputConstants.getKey(key, scanCode);
+			Key key2 = InputConstants.getKey(key, scanCode);
 			boolean bl3 = this.minecraft.screen == null;
 			boolean bl4 = bl3 || this.minecraft.screen instanceof PauseScreen pauseScreen && !pauseScreen.showsPauseMenu();
 			if (action == 0) {
@@ -442,7 +472,7 @@ public class KeyboardHandler {
 					}
 
 					if (this.minecraft.getDebugOverlay().showProfilerChart() && !bl && key >= 48 && key <= 57) {
-						this.minecraft.debugFpsMeterKeyPress(key - 48);
+						this.minecraft.getDebugOverlay().getProfilerPieChart().profilerPieChartKeyPress(key - 48);
 					}
 				}
 
@@ -460,16 +490,22 @@ public class KeyboardHandler {
 
 	private void charTyped(long windowPointer, int codePoint, int modifiers) {
 		if (windowPointer == this.minecraft.getWindow().getWindow()) {
-			GuiEventListener guiEventListener = this.minecraft.screen;
-			if (guiEventListener != null && this.minecraft.getOverlay() == null) {
-				if (Character.charCount(codePoint) == 1) {
-					Screen.wrapScreenError(
-						() -> guiEventListener.charTyped((char)codePoint, modifiers), "charTyped event handler", guiEventListener.getClass().getCanonicalName()
-					);
-				} else {
-					for (char c : Character.toChars(codePoint)) {
-						Screen.wrapScreenError(() -> guiEventListener.charTyped(c, modifiers), "charTyped event handler", guiEventListener.getClass().getCanonicalName());
+			Screen screen = this.minecraft.screen;
+			if (screen != null && this.minecraft.getOverlay() == null) {
+				try {
+					if (Character.isBmpCodePoint(codePoint)) {
+						screen.charTyped((char)codePoint, modifiers);
+					} else if (Character.isValidCodePoint(codePoint)) {
+						screen.charTyped(Character.highSurrogate(codePoint), modifiers);
+						screen.charTyped(Character.lowSurrogate(codePoint), modifiers);
 					}
+				} catch (Throwable var9) {
+					CrashReport crashReport = CrashReport.forThrowable(var9, "charTyped event handler");
+					screen.fillCrashDetails(crashReport);
+					CrashReportCategory crashReportCategory = crashReport.addCategory("Key");
+					crashReportCategory.setDetail("Codepoint", codePoint);
+					crashReportCategory.setDetail("Mods", modifiers);
+					throw new ReportedException(crashReport);
 				}
 			}
 		}

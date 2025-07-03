@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -96,11 +97,13 @@ public abstract class AbstractCandleBlock extends Block {
 	}
 
 	@Override
-	protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
-		if (explosion.canTriggerBlocks() && (Boolean)state.getValue(LIT)) {
-			extinguish(null, state, level, pos);
+	protected void onExplosionHit(
+		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
+	) {
+		if (explosion.canTriggerBlocks() && (Boolean)blockState.getValue(LIT)) {
+			extinguish(null, blockState, serverLevel, blockPos);
 		}
 
-		super.onExplosionHit(state, level, pos, explosion, dropConsumer);
+		super.onExplosionHit(blockState, serverLevel, blockPos, explosion, biConsumer);
 	}
 }

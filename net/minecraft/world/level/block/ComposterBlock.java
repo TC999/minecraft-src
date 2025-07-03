@@ -14,7 +14,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.WorldlyContainerHolder;
@@ -33,6 +32,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -75,6 +75,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		add(0.3F, Items.OAK_LEAVES);
 		add(0.3F, Items.SPRUCE_LEAVES);
 		add(0.3F, Items.DARK_OAK_LEAVES);
+		add(0.3F, Items.PALE_OAK_LEAVES);
 		add(0.3F, Items.ACACIA_LEAVES);
 		add(0.3F, Items.CHERRY_LEAVES);
 		add(0.3F, Items.BIRCH_LEAVES);
@@ -87,6 +88,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		add(0.3F, Items.ACACIA_SAPLING);
 		add(0.3F, Items.CHERRY_SAPLING);
 		add(0.3F, Items.DARK_OAK_SAPLING);
+		add(0.3F, Items.PALE_OAK_SAPLING);
 		add(0.3F, Items.MANGROVE_PROPAGULE);
 		add(0.3F, Items.BEETROOT_SEEDS);
 		add(0.3F, Items.DRIED_KELP);
@@ -99,6 +101,8 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		add(0.3F, Items.GLOW_BERRIES);
 		add(0.3F, Items.WHEAT_SEEDS);
 		add(0.3F, Items.MOSS_CARPET);
+		add(0.3F, Items.PALE_MOSS_CARPET);
+		add(0.3F, Items.PALE_HANGING_MOSS);
 		add(0.3F, Items.PINK_PETALS);
 		add(0.3F, Items.SMALL_DRIPLEAF);
 		add(0.3F, Items.HANGING_ROOTS);
@@ -158,6 +162,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		add(0.65F, Items.SPORE_BLOSSOM);
 		add(0.65F, Items.AZALEA);
 		add(0.65F, Items.MOSS_BLOCK);
+		add(0.65F, Items.PALE_MOSS_BLOCK);
 		add(0.65F, Items.BIG_DRIPLEAF);
 		add(0.85F, Items.HAY_BLOCK);
 		add(0.85F, Items.BROWN_MUSHROOM_BLOCK);
@@ -230,21 +235,21 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		int i = (Integer)state.getValue(LEVEL);
-		if (i < 8 && COMPOSTABLES.containsKey(stack.getItem())) {
+		int i = (Integer)blockState.getValue(LEVEL);
+		if (i < 8 && COMPOSTABLES.containsKey(itemStack.getItem())) {
 			if (i < 7 && !level.isClientSide) {
-				BlockState blockState = addItem(player, state, level, pos, stack);
-				level.levelEvent(1500, pos, state != blockState ? 1 : 0);
-				player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
-				stack.consume(1, player);
+				BlockState blockState2 = addItem(player, blockState, level, blockPos, itemStack);
+				level.levelEvent(1500, blockPos, blockState != blockState2 ? 1 : 0);
+				player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
+				itemStack.consume(1, player);
 			}
 
-			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
-			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+			return super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult);
 		}
 	}
 
@@ -253,7 +258,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		int i = (Integer)state.getValue(LEVEL);
 		if (i == 8) {
 			extractProduce(player, state, level, pos);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.PASS;
 		}
@@ -286,7 +291,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	static BlockState empty(@Nullable Entity entity, BlockState state, LevelAccessor level, BlockPos pos) {
 		BlockState blockState = state.setValue(LEVEL, 0);
 		level.setBlock(pos, blockState, 3);
-		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
 		return blockState;
 	}
 
@@ -299,7 +304,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 			int j = i + 1;
 			BlockState blockState = state.setValue(LEVEL, j);
 			level.setBlock(pos, blockState, 3);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
 			if (j == 7) {
 				level.scheduleTick(pos, state.getBlock(), 20);
 			}

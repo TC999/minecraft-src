@@ -1,9 +1,11 @@
 package net.minecraft.world.level;
 
+import java.util.Arrays;
 import java.util.function.IntFunction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.player.Abilities;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
@@ -16,7 +18,7 @@ public enum GameType implements StringRepresentable {
 
 	public static final GameType DEFAULT_MODE = SURVIVAL;
 	public static final StringRepresentable.EnumCodec<GameType> CODEC = StringRepresentable.fromEnum(GameType::values);
-	private static final IntFunction<GameType> BY_ID = ByIdMap.continuous(GameType::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+	private static final IntFunction<GameType> BY_ID = ByIdMap.continuous(GameType::getId, values(), OutOfBoundsStrategy.ZERO);
 	private static final int NOT_SET = -1;
 	private final int id;
 	private final String name;
@@ -129,5 +131,9 @@ public enum GameType implements StringRepresentable {
 	@Nullable
 	public static GameType byNullableId(int id) {
 		return id == -1 ? null : byId(id);
+	}
+
+	public static boolean isValidId(int i) {
+		return Arrays.stream(values()).anyMatch(gameType -> gameType.id == i);
 	}
 }

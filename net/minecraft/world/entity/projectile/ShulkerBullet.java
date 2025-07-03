@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -25,10 +25,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public class ShulkerBullet extends Projectile {
@@ -98,7 +100,7 @@ public class ShulkerBullet extends Projectile {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 	}
 
 	@Nullable
@@ -199,6 +201,7 @@ public class ShulkerBullet extends Projectile {
 	@Override
 	public void tick() {
 		super.tick();
+		HitResult hitResult = null;
 		if (!this.level().isClientSide) {
 			if (this.finalTarget == null && this.targetId != null) {
 				this.finalTarget = ((ServerLevel)this.level()).getEntity(this.targetId);
@@ -217,15 +220,20 @@ public class ShulkerBullet extends Projectile {
 				this.setDeltaMovement(vec3.add((this.targetDeltaX - vec3.x) * 0.2, (this.targetDeltaY - vec3.y) * 0.2, (this.targetDeltaZ - vec3.z) * 0.2));
 			}
 
-			HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-			if (hitResult.getType() != HitResult.Type.MISS) {
-				this.hitTargetOrDeflectSelf(hitResult);
-			}
+			hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
 		}
 
-		this.checkInsideBlocks();
 		Vec3 vec3 = this.getDeltaMovement();
-		this.setPos(this.getX() + vec3.x, this.getY() + vec3.y, this.getZ() + vec3.z);
+		this.setPos(this.position().add(vec3));
+		this.applyEffectsFromBlocks();
+		if (this.portalProcess != null && this.portalProcess.isInsidePortalThisTick()) {
+			this.handlePortal();
+		}
+
+		if (hitResult != null && this.isAlive() && hitResult.getType() != Type.MISS) {
+			this.hitTargetOrDeflectSelf(hitResult);
+		}
+
 		ProjectileUtil.rotateTowardsMovement(this, 0.5F);
 		if (this.level().isClientSide) {
 			this.level().addParticle(ParticleTypes.END_ROD, this.getX() - vec3.x, this.getY() - vec3.y + 0.15, this.getZ() - vec3.z, 0.0, 0.0, 0.0);
@@ -281,7 +289,7 @@ public class ShulkerBullet extends Projectile {
 		Entity entity2 = this.getOwner();
 		LivingEntity livingEntity = entity2 instanceof LivingEntity ? (LivingEntity)entity2 : null;
 		DamageSource damageSource = this.damageSources().mobProjectile(this, livingEntity);
-		boolean bl = entity.hurt(damageSource, 4.0F);
+		boolean bl = entity.hurtOrSimulate(damageSource, 4.0F);
 		if (bl) {
 			if (this.level() instanceof ServerLevel serverLevel) {
 				EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
@@ -302,7 +310,7 @@ public class ShulkerBullet extends Projectile {
 
 	private void destroy() {
 		this.discard();
-		this.level().gameEvent(GameEvent.ENTITY_DAMAGE, this.position(), GameEvent.Context.of(this));
+		this.level().gameEvent(GameEvent.ENTITY_DAMAGE, this.position(), Context.of(this));
 	}
 
 	@Override
@@ -317,13 +325,15 @@ public class ShulkerBullet extends Projectile {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		if (!this.level().isClientSide) {
-			this.playSound(SoundEvents.SHULKER_BULLET_HURT, 1.0F, 1.0F);
-			((ServerLevel)this.level()).sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 15, 0.2, 0.2, 0.2, 0.0);
-			this.destroy();
-		}
+	public boolean hurtClient(DamageSource damageSource) {
+		return true;
+	}
 
+	@Override
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		this.playSound(SoundEvents.SHULKER_BULLET_HURT, 1.0F, 1.0F);
+		serverLevel.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 15, 0.2, 0.2, 0.2, 0.0);
+		this.destroy();
 		return true;
 	}
 

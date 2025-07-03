@@ -14,22 +14,24 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class TripWireHookBlock extends Block {
 	public static final MapCodec<TripWireHookBlock> CODEC = simpleCodec(TripWireHookBlock::new);
-	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final BooleanProperty ATTACHED = BlockStateProperties.ATTACHED;
 	protected static final int WIRE_DIST_MIN = 1;
@@ -75,10 +77,19 @@ public class TripWireHookBlock extends Block {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		return direction.getOpposite() == state.getValue(FACING) && !state.canSurvive(level, pos)
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		return direction.getOpposite() == blockState.getValue(FACING) && !blockState.canSurvive(levelReader, blockPos)
 			? Blocks.AIR.defaultBlockState()
-			: super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Nullable
@@ -174,8 +185,9 @@ public class TripWireHookBlock extends Block {
 					BlockPos blockPos2 = pos.relative(direction, k);
 					BlockState blockState3 = blockStates[k];
 					if (blockState3 != null) {
-						level.setBlock(blockPos2, blockState3.trySetValue(ATTACHED, bl3), 3);
-						if (!level.getBlockState(blockPos2).isAir()) {
+						BlockState blockState4 = level.getBlockState(blockPos2);
+						if (blockState4.is(Blocks.TRIPWIRE) || blockState4.is(Blocks.TRIPWIRE_HOOK)) {
+							level.setBlock(blockPos2, blockState3.trySetValue(ATTACHED, bl3), 3);
 						}
 					}
 				}
@@ -205,8 +217,10 @@ public class TripWireHookBlock extends Block {
 	}
 
 	private static void notifyNeighbors(Block block, Level level, BlockPos pos, Direction direction) {
-		level.updateNeighborsAt(pos, block);
-		level.updateNeighborsAt(pos.relative(direction.getOpposite()), block);
+		Direction direction2 = direction.getOpposite();
+		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, direction2, Direction.UP);
+		level.updateNeighborsAt(pos, block, orientation);
+		level.updateNeighborsAt(pos.relative(direction2), block, orientation);
 	}
 
 	@Override
@@ -219,8 +233,7 @@ public class TripWireHookBlock extends Block {
 			}
 
 			if (bl2) {
-				level.updateNeighborsAt(pos, this);
-				level.updateNeighborsAt(pos.relative(((Direction)state.getValue(FACING)).getOpposite()), this);
+				notifyNeighbors(this, level, pos, state.getValue(FACING));
 			}
 
 			super.onRemove(state, level, pos, newState, movedByPiston);

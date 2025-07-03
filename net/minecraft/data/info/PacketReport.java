@@ -10,7 +10,8 @@ import java.util.stream.Stream;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.network.ProtocolInfo;
+import net.minecraft.data.PackOutput.Target;
+import net.minecraft.network.ProtocolInfo.Unbound;
 import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
 import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.network.protocol.handshake.HandshakeProtocols;
@@ -26,7 +27,7 @@ public class PacketReport implements DataProvider {
 
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
-		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("packets.json");
+		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("packets.json");
 		return DataProvider.saveStable(output, this.serializePackets(), path);
 	}
 
@@ -43,7 +44,7 @@ public class PacketReport implements DataProvider {
 					GameProtocols.CLIENTBOUND_TEMPLATE,
 					GameProtocols.SERVERBOUND_TEMPLATE
 				)
-				.collect(Collectors.groupingBy(ProtocolInfo.Unbound::id)))
+				.collect(Collectors.groupingBy(Unbound::id)))
 			.forEach((connectionProtocol, list) -> {
 				JsonObject jsonObject2 = new JsonObject();
 				jsonObject.add(connectionProtocol.id(), jsonObject2);

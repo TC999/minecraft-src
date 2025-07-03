@@ -2,7 +2,7 @@ package net.minecraft.world.level.portal;
 
 import java.util.Comparator;
 import java.util.Optional;
-import net.minecraft.BlockUtil;
+import net.minecraft.BlockUtil.FoundRectangle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -49,14 +49,14 @@ public class PortalForcer {
 			.min(Comparator.comparingDouble(blockPos2 -> blockPos2.distSqr(exitPos)).thenComparingInt(Vec3i::getY));
 	}
 
-	public Optional<BlockUtil.FoundRectangle> createPortal(BlockPos pos, Direction.Axis axis) {
+	public Optional<FoundRectangle> createPortal(BlockPos pos, Direction.Axis axis) {
 		Direction direction = Direction.get(Direction.AxisDirection.POSITIVE, axis);
 		double d = -1.0;
 		BlockPos blockPos = null;
 		double e = -1.0;
 		BlockPos blockPos2 = null;
 		WorldBorder worldBorder = this.level.getWorldBorder();
-		int i = Math.min(this.level.getMaxBuildHeight(), this.level.getMinBuildHeight() + this.level.getLogicalHeight()) - 1;
+		int i = Math.min(this.level.getMaxY(), this.level.getMinY() + this.level.getLogicalHeight() - 1);
 		int j = 1;
 		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
 
@@ -65,12 +65,12 @@ public class PortalForcer {
 			if (worldBorder.isWithinBounds(mutableBlockPos2) && worldBorder.isWithinBounds(mutableBlockPos2.move(direction, 1))) {
 				mutableBlockPos2.move(direction.getOpposite(), 1);
 
-				for (int l = k; l >= this.level.getMinBuildHeight(); l--) {
+				for (int l = k; l >= this.level.getMinY(); l--) {
 					mutableBlockPos2.setY(l);
 					if (this.canPortalReplaceBlock(mutableBlockPos2)) {
 						int m = l;
 
-						while (l > this.level.getMinBuildHeight() && this.canPortalReplaceBlock(mutableBlockPos2.move(Direction.DOWN))) {
+						while (l > this.level.getMinY() && this.canPortalReplaceBlock(mutableBlockPos2.move(Direction.DOWN))) {
 							l--;
 						}
 
@@ -105,7 +105,7 @@ public class PortalForcer {
 		}
 
 		if (d == -1.0) {
-			int o = Math.max(this.level.getMinBuildHeight() - -1, 70);
+			int o = Math.max(this.level.getMinY() - -1, 70);
 			int p = i - 9;
 			if (p < o) {
 				return Optional.empty();
@@ -144,7 +144,7 @@ public class PortalForcer {
 			}
 		}
 
-		return Optional.of(new BlockUtil.FoundRectangle(blockPos.immutable(), 2, 3));
+		return Optional.of(new FoundRectangle(blockPos.immutable(), 2, 3));
 	}
 
 	private boolean canPortalReplaceBlock(BlockPos.MutableBlockPos pos) {

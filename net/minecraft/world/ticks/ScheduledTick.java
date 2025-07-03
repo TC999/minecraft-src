@@ -49,4 +49,8 @@ public record ScheduledTick<T>(T type, BlockPos pos, long triggerTick, TickPrior
 	public static <T> ScheduledTick<T> probe(T type, BlockPos pos) {
 		return new ScheduledTick<>(type, pos, 0L, TickPriority.NORMAL, 0L);
 	}
+
+	public SavedTick<T> toSavedTick(long l) {
+		return new SavedTick<>(this.type, this.pos, (int)(this.triggerTick - l), this.priority);
+	}
 }

@@ -27,7 +27,7 @@ public class ClientboundMerchantOffersPacket implements Packet<ClientGamePacketL
 	}
 
 	private ClientboundMerchantOffersPacket(RegistryFriendlyByteBuf buffer) {
-		this.containerId = buffer.readVarInt();
+		this.containerId = buffer.readContainerId();
 		this.offers = MerchantOffers.STREAM_CODEC.decode(buffer);
 		this.villagerLevel = buffer.readVarInt();
 		this.villagerXp = buffer.readVarInt();
@@ -36,7 +36,7 @@ public class ClientboundMerchantOffersPacket implements Packet<ClientGamePacketL
 	}
 
 	private void write(RegistryFriendlyByteBuf buffer) {
-		buffer.writeVarInt(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		MerchantOffers.STREAM_CODEC.encode(buffer, this.offers);
 		buffer.writeVarInt(this.villagerLevel);
 		buffer.writeVarInt(this.villagerXp);

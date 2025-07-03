@@ -12,6 +12,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -54,18 +55,27 @@ public class SeagrassBlock extends BushBlock implements BonemealableBlock, Liqui
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		BlockState blockState = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
-		if (!blockState.isAir()) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		BlockState blockState3 = super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		if (!blockState3.isAir()) {
+			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 		}
 
-		return blockState;
+		return blockState3;
 	}
 
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-		return true;
+		return level.getBlockState(pos.above()).is(Blocks.WATER);
 	}
 
 	@Override
@@ -83,10 +93,8 @@ public class SeagrassBlock extends BushBlock implements BonemealableBlock, Liqui
 		BlockState blockState = Blocks.TALL_SEAGRASS.defaultBlockState();
 		BlockState blockState2 = blockState.setValue(TallSeagrassBlock.HALF, DoubleBlockHalf.UPPER);
 		BlockPos blockPos = pos.above();
-		if (level.getBlockState(blockPos).is(Blocks.WATER)) {
-			level.setBlock(pos, blockState, 2);
-			level.setBlock(blockPos, blockState2, 2);
-		}
+		level.setBlock(pos, blockState, 2);
+		level.setBlock(blockPos, blockState2, 2);
 	}
 
 	@Override

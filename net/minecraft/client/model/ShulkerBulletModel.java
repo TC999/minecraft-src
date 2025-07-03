@@ -8,16 +8,15 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.ShulkerBulletRenderState;
 
 @Environment(EnvType.CLIENT)
-public class ShulkerBulletModel<T extends Entity> extends HierarchicalModel<T> {
+public class ShulkerBulletModel extends EntityModel<ShulkerBulletRenderState> {
 	private static final String MAIN = "main";
-	private final ModelPart root;
 	private final ModelPart main;
 
 	public ShulkerBulletModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.main = root.getChild("main");
 	}
 
@@ -38,14 +37,9 @@ public class ShulkerBulletModel<T extends Entity> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.main.yRot = netHeadYaw * (float) (Math.PI / 180.0);
-		this.main.xRot = headPitch * (float) (Math.PI / 180.0);
+	public void setupAnim(ShulkerBulletRenderState shulkerBulletRenderState) {
+		super.setupAnim(shulkerBulletRenderState);
+		this.main.yRot = shulkerBulletRenderState.yRot * (float) (Math.PI / 180.0);
+		this.main.xRot = shulkerBulletRenderState.xRot * (float) (Math.PI / 180.0);
 	}
 }

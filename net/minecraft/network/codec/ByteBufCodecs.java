@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntFunction;
@@ -37,6 +38,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -60,6 +62,7 @@ public interface ByteBufCodecs {
 			byteBuf.writeByte(byte_);
 		}
 	};
+	StreamCodec<ByteBuf, Float> ROTATION_BYTE = BYTE.map(Mth::unpackDegrees, Mth::packDegrees);
 	StreamCodec<ByteBuf, Short> SHORT = new StreamCodec<ByteBuf, Short>() {
 		public Short decode(ByteBuf byteBuf) {
 			return byteBuf.readShort();
@@ -96,6 +99,18 @@ public interface ByteBufCodecs {
 			VarInt.write(byteBuf, integer);
 		}
 	};
+	StreamCodec<ByteBuf, OptionalInt> OPTIONAL_VAR_INT = VAR_INT.map(
+		integer -> integer == 0 ? OptionalInt.empty() : OptionalInt.of(integer - 1), optionalInt -> optionalInt.isPresent() ? optionalInt.getAsInt() + 1 : 0
+	);
+	StreamCodec<ByteBuf, Long> LONG = new StreamCodec<ByteBuf, Long>() {
+		public Long decode(ByteBuf byteBuf) {
+			return byteBuf.readLong();
+		}
+
+		public void encode(ByteBuf byteBuf, Long long_) {
+			byteBuf.writeLong(long_);
+		}
+	};
 	StreamCodec<ByteBuf, Long> VAR_LONG = new StreamCodec<ByteBuf, Long>() {
 		public Long decode(ByteBuf byteBuf) {
 			return VarLong.read(byteBuf);
@@ -124,12 +139,12 @@ public interface ByteBufCodecs {
 		}
 	};
 	StreamCodec<ByteBuf, byte[]> BYTE_ARRAY = new StreamCodec<ByteBuf, byte[]>() {
-		public byte[] decode(ByteBuf buffer) {
-			return FriendlyByteBuf.readByteArray(buffer);
+		public byte[] decode(ByteBuf byteBuf) {
+			return FriendlyByteBuf.readByteArray(byteBuf);
 		}
 
-		public void encode(ByteBuf buffer, byte[] value) {
-			FriendlyByteBuf.writeByteArray(buffer, value);
+		public void encode(ByteBuf byteBuf, byte[] bs) {
+			FriendlyByteBuf.writeByteArray(byteBuf, bs);
 		}
 	};
 	StreamCodec<ByteBuf, String> STRING_UTF8 = stringUtf8(32767);
@@ -162,6 +177,15 @@ public interface ByteBufCodecs {
 
 		public void encode(ByteBuf byteBuf, Quaternionf quaternionf) {
 			FriendlyByteBuf.writeQuaternion(byteBuf, quaternionf);
+		}
+	};
+	StreamCodec<ByteBuf, Integer> CONTAINER_ID = new StreamCodec<ByteBuf, Integer>() {
+		public Integer decode(ByteBuf byteBuf) {
+			return FriendlyByteBuf.readContainerId(byteBuf);
+		}
+
+		public void encode(ByteBuf byteBuf, Integer integer) {
+			FriendlyByteBuf.writeContainerId(byteBuf, integer);
 		}
 	};
 	StreamCodec<ByteBuf, PropertyMap> GAME_PROFILE_PROPERTIES = new StreamCodec<ByteBuf, PropertyMap>() {
@@ -457,18 +481,18 @@ public interface ByteBufCodecs {
 		ResourceKey<? extends Registry<T>> registryKey, Function<Registry<T>, IdMap<R>> idGetter
 	) {
 		return new StreamCodec<RegistryFriendlyByteBuf, R>() {
-			private IdMap<R> getRegistryOrThrow(RegistryFriendlyByteBuf buffer) {
-				return (IdMap<R>)idGetter.apply(buffer.registryAccess().registryOrThrow(registryKey));
+			private IdMap<R> getRegistryOrThrow(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
+				return (IdMap<R>)idGetter.apply(registryFriendlyByteBuf.registryAccess().lookupOrThrow(registryKey));
 			}
 
-			public R decode(RegistryFriendlyByteBuf buffer) {
-				int i = VarInt.read(buffer);
-				return (R)this.getRegistryOrThrow(buffer).byIdOrThrow(i);
+			public R decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
+				int i = VarInt.read(registryFriendlyByteBuf);
+				return (R)this.getRegistryOrThrow(registryFriendlyByteBuf).byIdOrThrow(i);
 			}
 
-			public void encode(RegistryFriendlyByteBuf buffer, R value) {
-				int i = this.getRegistryOrThrow(buffer).getIdOrThrow(value);
-				VarInt.write(buffer, i);
+			public void encode(RegistryFriendlyByteBuf registryFriendlyByteBuf, R object) {
+				int i = this.getRegistryOrThrow(registryFriendlyByteBuf).getIdOrThrow(object);
+				VarInt.write(registryFriendlyByteBuf, i);
 			}
 		};
 	}
@@ -487,24 +511,24 @@ public interface ByteBufCodecs {
 		return new StreamCodec<RegistryFriendlyByteBuf, Holder<T>>() {
 			private static final int DIRECT_HOLDER_ID = 0;
 
-			private IdMap<Holder<T>> getRegistryOrThrow(RegistryFriendlyByteBuf buffer) {
-				return buffer.registryAccess().registryOrThrow(registryKey).asHolderIdMap();
+			private IdMap<Holder<T>> getRegistryOrThrow(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
+				return registryFriendlyByteBuf.registryAccess().lookupOrThrow(registryKey).asHolderIdMap();
 			}
 
-			public Holder<T> decode(RegistryFriendlyByteBuf buffer) {
-				int i = VarInt.read(buffer);
-				return i == 0 ? Holder.direct(codec.decode(buffer)) : (Holder)this.getRegistryOrThrow(buffer).byIdOrThrow(i - 1);
+			public Holder<T> decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
+				int i = VarInt.read(registryFriendlyByteBuf);
+				return i == 0 ? Holder.direct(codec.decode(registryFriendlyByteBuf)) : (Holder)this.getRegistryOrThrow(registryFriendlyByteBuf).byIdOrThrow(i - 1);
 			}
 
-			public void encode(RegistryFriendlyByteBuf buffer, Holder<T> value) {
-				switch (value.kind()) {
+			public void encode(RegistryFriendlyByteBuf registryFriendlyByteBuf, Holder<T> holder) {
+				switch (holder.kind()) {
 					case REFERENCE:
-						int i = this.getRegistryOrThrow(buffer).getIdOrThrow(value);
-						VarInt.write(buffer, i + 1);
+						int i = this.getRegistryOrThrow(registryFriendlyByteBuf).getIdOrThrow(holder);
+						VarInt.write(registryFriendlyByteBuf, i + 1);
 						break;
 					case DIRECT:
-						VarInt.write(buffer, 0);
-						codec.encode(buffer, value.value());
+						VarInt.write(registryFriendlyByteBuf, 0);
+						codec.encode(registryFriendlyByteBuf, holder.value());
 				}
 			}
 		};
@@ -518,8 +542,8 @@ public interface ByteBufCodecs {
 			public HolderSet<T> decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
 				int i = VarInt.read(registryFriendlyByteBuf) - 1;
 				if (i == -1) {
-					Registry<T> registry = registryFriendlyByteBuf.registryAccess().registryOrThrow(registryKey);
-					return (HolderSet<T>)registry.getTag(TagKey.create(registryKey, ResourceLocation.STREAM_CODEC.decode(registryFriendlyByteBuf))).orElseThrow();
+					Registry<T> registry = registryFriendlyByteBuf.registryAccess().lookupOrThrow(registryKey);
+					return (HolderSet<T>)registry.get(TagKey.create(registryKey, ResourceLocation.STREAM_CODEC.decode(registryFriendlyByteBuf))).orElseThrow();
 				} else {
 					List<Holder<T>> list = new ArrayList(Math.min(i, 65536));
 

@@ -10,11 +10,10 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.client.renderer.entity.state.BatRenderState;
 
 @Environment(EnvType.CLIENT)
-public class BatModel extends HierarchicalModel<Bat> {
-	private final ModelPart root;
+public class BatModel extends EntityModel<BatRenderState> {
 	private final ModelPart head;
 	private final ModelPart body;
 	private final ModelPart rightWing;
@@ -24,8 +23,7 @@ public class BatModel extends HierarchicalModel<Bat> {
 	private final ModelPart feet;
 
 	public BatModel(ModelPart root) {
-		super(RenderType::entityCutout);
-		this.root = root;
+		super(root, RenderType::entityCutout);
 		this.body = root.getChild("body");
 		this.head = root.getChild("head");
 		this.rightWing = this.body.getChild("right_wing");
@@ -68,22 +66,14 @@ public class BatModel extends HierarchicalModel<Bat> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(Bat entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.root().getAllParts().forEach(ModelPart::resetPose);
-		if (entity.isResting()) {
-			this.applyHeadRotation(netHeadYaw);
+	public void setupAnim(BatRenderState batRenderState) {
+		super.setupAnim(batRenderState);
+		if (batRenderState.isResting) {
+			this.applyHeadRotation(batRenderState.yRot);
 		}
 
-		this.animate(entity.flyAnimationState, BatAnimation.BAT_FLYING, ageInTicks, 1.0F);
-		this.animate(entity.restAnimationState, BatAnimation.BAT_RESTING, ageInTicks, 1.0F);
+		this.animate(batRenderState.flyAnimationState, BatAnimation.BAT_FLYING, batRenderState.ageInTicks, 1.0F);
+		this.animate(batRenderState.restAnimationState, BatAnimation.BAT_RESTING, batRenderState.ageInTicks, 1.0F);
 	}
 
 	private void applyHeadRotation(float headRotation) {

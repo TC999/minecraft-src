@@ -9,20 +9,19 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class SilverfishModel<T extends Entity> extends HierarchicalModel<T> {
+public class SilverfishModel extends EntityModel<EntityRenderState> {
 	private static final int BODY_COUNT = 7;
-	private final ModelPart root;
 	private final ModelPart[] bodyParts = new ModelPart[7];
 	private final ModelPart[] bodyLayers = new ModelPart[3];
 	private static final int[][] BODY_SIZES = new int[][]{{3, 2, 2}, {4, 3, 2}, {6, 4, 3}, {3, 3, 3}, {2, 2, 3}, {2, 1, 2}, {1, 1, 2}};
 	private static final int[][] BODY_TEXS = new int[][]{{0, 0}, {0, 4}, {0, 9}, {0, 16}, {0, 22}, {11, 0}, {13, 4}};
 
 	public SilverfishModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		Arrays.setAll(this.bodyParts, i -> root.getChild(getSegmentName(i)));
 		Arrays.setAll(this.bodyLayers, i -> root.getChild(getLayerName(i)));
 	}
@@ -74,15 +73,12 @@ public class SilverfishModel<T extends Entity> extends HierarchicalModel<T> {
 	}
 
 	@Override
-	public ModelPart root() {
-		return this.root;
-	}
+	public void setupAnim(EntityRenderState entityRenderState) {
+		super.setupAnim(entityRenderState);
 
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		for (int i = 0; i < this.bodyParts.length; i++) {
-			this.bodyParts[i].yRot = Mth.cos(ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.05F * (1 + Math.abs(i - 2));
-			this.bodyParts[i].x = Mth.sin(ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.2F * Math.abs(i - 2);
+			this.bodyParts[i].yRot = Mth.cos(entityRenderState.ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.05F * (1 + Math.abs(i - 2));
+			this.bodyParts[i].x = Mth.sin(entityRenderState.ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.2F * Math.abs(i - 2);
 		}
 
 		this.bodyLayers[0].yRot = this.bodyParts[2].yRot;

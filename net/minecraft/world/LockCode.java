@@ -1,32 +1,39 @@
 package net.minecraft.world;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
-import net.minecraft.core.component.DataComponents;
+import com.mojang.serialization.DataResult;
+import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
-public record LockCode(String key) {
-	public static final LockCode NO_LOCK = new LockCode("");
-	public static final Codec<LockCode> CODEC = Codec.STRING.xmap(LockCode::new, LockCode::key);
-	public static final String TAG_LOCK = "Lock";
+public record LockCode(ItemPredicate predicate) {
+	public static final LockCode NO_LOCK = new LockCode(ItemPredicate.Builder.item().build());
+	public static final Codec<LockCode> CODEC = ItemPredicate.CODEC.xmap(LockCode::new, LockCode::predicate);
+	public static final String TAG_LOCK = "lock";
 
 	public boolean unlocksWith(ItemStack stack) {
-		if (this.key.isEmpty()) {
-			return true;
-		} else {
-			Component component = stack.get(DataComponents.CUSTOM_NAME);
-			return component != null && this.key.equals(component.getString());
+		return this.predicate.test(stack);
+	}
+
+	public void addToTag(CompoundTag compoundTag, HolderLookup.Provider provider) {
+		if (this != NO_LOCK) {
+			DataResult<Tag> dataResult = CODEC.encode(this, provider.createSerializationContext(NbtOps.INSTANCE), new CompoundTag());
+			dataResult.result().ifPresent(tag -> compoundTag.put("lock", tag));
 		}
 	}
 
-	public void addToTag(CompoundTag nbt) {
-		if (!this.key.isEmpty()) {
-			nbt.putString("Lock", this.key);
+	public static LockCode fromTag(CompoundTag compoundTag, HolderLookup.Provider provider) {
+		if (compoundTag.contains("lock", 10)) {
+			DataResult<Pair<LockCode, Tag>> dataResult = CODEC.decode(provider.createSerializationContext(NbtOps.INSTANCE), compoundTag.get("lock"));
+			if (dataResult.isSuccess()) {
+				return dataResult.getOrThrow().getFirst();
+			}
 		}
-	}
 
-	public static LockCode fromTag(CompoundTag nbt) {
-		return nbt.contains("Lock", 8) ? new LockCode(nbt.getString("Lock")) : NO_LOCK;
+		return NO_LOCK;
 	}
 }

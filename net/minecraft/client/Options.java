@@ -12,10 +12,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.VideoMode;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.platform.InputConstants.Type;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
@@ -60,12 +60,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -130,7 +131,22 @@ public class Options {
 		new OptionInstance.IntRange(1, 26).xmap(i -> i * 10, integer -> integer / 10),
 		Codec.intRange(10, 260),
 		120,
-		integer -> Minecraft.getInstance().getWindow().setFramerateLimit(integer)
+		integer -> Minecraft.getInstance().getFramerateLimitTracker().setFramerateLimit(integer)
+	);
+	private static final Component INACTIVITY_FPS_LIMIT_TOOLTIP_MINIMIZED = Component.translatable("options.inactivityFpsLimit.minimized.tooltip");
+	private static final Component INACTIVITY_FPS_LIMIT_TOOLTIP_AFK = Component.translatable("options.inactivityFpsLimit.afk.tooltip");
+	private final OptionInstance<InactivityFpsLimit> inactivityFpsLimit = new OptionInstance<>(
+		"options.inactivityFpsLimit",
+		inactivityFpsLimit -> {
+			return switch (inactivityFpsLimit) {
+				case MINIMIZED -> Tooltip.create(INACTIVITY_FPS_LIMIT_TOOLTIP_MINIMIZED);
+				case AFK -> Tooltip.create(INACTIVITY_FPS_LIMIT_TOOLTIP_AFK);
+			};
+		},
+		OptionInstance.forOptionEnum(),
+		new OptionInstance.Enum<>(Arrays.asList(InactivityFpsLimit.values()), InactivityFpsLimit.CODEC),
+		InactivityFpsLimit.AFK,
+		inactivityFpsLimit -> {}
 	);
 	private final OptionInstance<CloudStatus> cloudStatus = new OptionInstance<>(
 		"options.renderClouds",
@@ -140,14 +156,7 @@ public class Options {
 			Arrays.asList(CloudStatus.values()), Codec.withAlternative(CloudStatus.CODEC, Codec.BOOL, boolean_ -> boolean_ ? CloudStatus.FANCY : CloudStatus.OFF)
 		),
 		CloudStatus.FANCY,
-		cloudStatus -> {
-			if (Minecraft.useShaderTransparency()) {
-				RenderTarget renderTarget = Minecraft.getInstance().levelRenderer.getCloudsTarget();
-				if (renderTarget != null) {
-					renderTarget.clear(Minecraft.ON_OSX);
-				}
-			}
-		}
+		cloudStatus -> {}
 	);
 	private static final Component GRAPHICS_TOOLTIP_FAST = Component.translatable("options.graphics.fast.tooltip");
 	private static final Component GRAPHICS_TOOLTIP_FABULOUS = Component.translatable(
@@ -262,6 +271,10 @@ public class Options {
 			}
 		}
 	);
+	private static final Component HIGH_CONTRAST_BLOCK_OUTLINE_TOOLTIP = Component.translatable("options.accessibility.high_contrast_block_outline.tooltip");
+	private final OptionInstance<Boolean> highContrastBlockOutline = OptionInstance.createBoolean(
+		"options.accessibility.high_contrast_block_outline", OptionInstance.cachedConstantTooltip(HIGH_CONTRAST_BLOCK_OUTLINE_TOOLTIP), false
+	);
 	private final OptionInstance<Boolean> narratorHotkey = OptionInstance.createBoolean(
 		"options.accessibility.narrator_hotkey",
 		OptionInstance.cachedConstantTooltip(
@@ -283,7 +296,7 @@ public class Options {
 		OptionInstance.forOptionEnum(),
 		new OptionInstance.Enum<>(Arrays.asList(HumanoidArm.values()), HumanoidArm.CODEC),
 		HumanoidArm.RIGHT,
-		humanoidArm -> this.broadcastOptions()
+		humanoidArm -> {}
 	);
 	public int overrideWidth;
 	public int overrideHeight;
@@ -359,7 +372,6 @@ public class Options {
 	);
 	public TutorialSteps tutorialStep = TutorialSteps.MOVEMENT;
 	public boolean joinedFirstServer = false;
-	public boolean hideBundleTutorial = false;
 	private final OptionInstance<Integer> biomeBlendRadius = new OptionInstance<>(
 		"options.biomeBlendRadius", OptionInstance.noTooltip(), (component, integer) -> {
 			int i = integer * 2 + 1;
@@ -383,6 +395,10 @@ public class Options {
 	});
 	public int glDebugVerbosity = 1;
 	private final OptionInstance<Boolean> autoJump = OptionInstance.createBoolean("options.autoJump", false);
+	private static final Component ACCESSIBILITY_TOOLTIP_ROTATE_WITH_MINECART = Component.translatable("options.rotateWithMinecart.tooltip");
+	private final OptionInstance<Boolean> rotateWithMinecart = OptionInstance.createBoolean(
+		"options.rotateWithMinecart", OptionInstance.cachedConstantTooltip(ACCESSIBILITY_TOOLTIP_ROTATE_WITH_MINECART), false
+	);
 	private final OptionInstance<Boolean> operatorItemsTab = OptionInstance.createBoolean("options.operatorItemsTab", false);
 	private final OptionInstance<Boolean> autoSuggestions = OptionInstance.createBoolean("options.autoSuggestCommands", true);
 	private final OptionInstance<Boolean> chatColors = OptionInstance.createBoolean("options.chat.color", true);
@@ -409,7 +425,7 @@ public class Options {
 	);
 	private static final Component ALLOW_SERVER_LISTING_TOOLTIP = Component.translatable("options.allowServerListing.tooltip");
 	private final OptionInstance<Boolean> allowServerListing = OptionInstance.createBoolean(
-		"options.allowServerListing", OptionInstance.cachedConstantTooltip(ALLOW_SERVER_LISTING_TOOLTIP), true, boolean_ -> this.broadcastOptions()
+		"options.allowServerListing", OptionInstance.cachedConstantTooltip(ALLOW_SERVER_LISTING_TOOLTIP), true, boolean_ -> {}
 	);
 	private final OptionInstance<Boolean> reducedDebugInfo = OptionInstance.createBoolean("options.reducedDebugInfo", false);
 	private final Map<SoundSource, OptionInstance<Double>> soundSourceVolumes = Util.make(new EnumMap(SoundSource.class), enumMap -> {
@@ -487,9 +503,9 @@ public class Options {
 	public final KeyMapping keyInventory = new KeyMapping("key.inventory", 69, "key.categories.inventory");
 	public final KeyMapping keySwapOffhand = new KeyMapping("key.swapOffhand", 70, "key.categories.inventory");
 	public final KeyMapping keyDrop = new KeyMapping("key.drop", 81, "key.categories.inventory");
-	public final KeyMapping keyUse = new KeyMapping("key.use", InputConstants.Type.MOUSE, 1, "key.categories.gameplay");
-	public final KeyMapping keyAttack = new KeyMapping("key.attack", InputConstants.Type.MOUSE, 0, "key.categories.gameplay");
-	public final KeyMapping keyPickItem = new KeyMapping("key.pickItem", InputConstants.Type.MOUSE, 2, "key.categories.gameplay");
+	public final KeyMapping keyUse = new KeyMapping("key.use", Type.MOUSE, 1, "key.categories.gameplay");
+	public final KeyMapping keyAttack = new KeyMapping("key.attack", Type.MOUSE, 0, "key.categories.gameplay");
+	public final KeyMapping keyPickItem = new KeyMapping("key.pickItem", Type.MOUSE, 2, "key.categories.gameplay");
 	public final KeyMapping keyChat = new KeyMapping("key.chat", 84, "key.categories.multiplayer");
 	public final KeyMapping keyPlayerList = new KeyMapping("key.playerlist", 258, "key.categories.multiplayer");
 	public final KeyMapping keyCommand = new KeyMapping("key.command", 47, "key.categories.multiplayer");
@@ -739,6 +755,10 @@ public class Options {
 		return this.framerateLimit;
 	}
 
+	public OptionInstance<InactivityFpsLimit> inactivityFpsLimit() {
+		return this.inactivityFpsLimit;
+	}
+
 	public OptionInstance<CloudStatus> cloudStatus() {
 		return this.cloudStatus;
 	}
@@ -808,6 +828,10 @@ public class Options {
 		return this.highContrast;
 	}
 
+	public OptionInstance<Boolean> highContrastBlockOutline() {
+		return this.highContrastBlockOutline;
+	}
+
 	public OptionInstance<Boolean> narratorHotkey() {
 		return this.narratorHotkey;
 	}
@@ -870,6 +894,10 @@ public class Options {
 
 	public OptionInstance<Boolean> autoJump() {
 		return this.autoJump;
+	}
+
+	public OptionInstance<Boolean> rotateWithMinecart() {
+		return this.rotateWithMinecart;
 	}
 
 	public OptionInstance<Boolean> operatorItemsTab() {
@@ -1089,16 +1117,11 @@ public class Options {
 	}
 
 	public int getBackgroundColor(float opacity) {
-		return (int)(this.getBackgroundOpacity(opacity) * 255.0F) << 24 & 0xFF000000;
+		return ARGB.colorFromFloat(this.getBackgroundOpacity(opacity), 0.0F, 0.0F, 0.0F);
 	}
 
 	public int getBackgroundColor(int chatColor) {
-		return this.backgroundForChatOnly.get() ? chatColor : (int)(this.textBackgroundOpacity.get() * 255.0) << 24 & 0xFF000000;
-	}
-
-	public void setKey(KeyMapping keyBinding, InputConstants.Key input) {
-		keyBinding.setKey(input);
-		this.save();
+		return this.backgroundForChatOnly.get() ? chatColor : ARGB.colorFromFloat(this.textBackgroundOpacity.get().floatValue(), 0.0F, 0.0F, 0.0F);
 	}
 
 	private void processDumpedOptions(Options.OptionAccess optionAccess) {
@@ -1120,6 +1143,7 @@ public class Options {
 		optionAccess.process("graphicsMode", this.graphicsMode);
 		optionAccess.process("guiScale", this.guiScale);
 		optionAccess.process("maxFps", this.framerateLimit);
+		optionAccess.process("inactivityFpsLimit", this.inactivityFpsLimit);
 		optionAccess.process("mipmapLevels", this.mipmapLevels);
 		optionAccess.process("narrator", this.narrator);
 		optionAccess.process("particles", this.particles);
@@ -1134,6 +1158,7 @@ public class Options {
 	private void processOptions(Options.FieldAccess accessor) {
 		this.processDumpedOptions(accessor);
 		accessor.process("autoJump", this.autoJump);
+		accessor.process("rotateWithMinecart", this.rotateWithMinecart);
 		accessor.process("operatorItemsTab", this.operatorItemsTab);
 		accessor.process("autoSuggestions", this.autoSuggestions);
 		accessor.process("chatColors", this.chatColors);
@@ -1154,6 +1179,7 @@ public class Options {
 		accessor.process("mouseSensitivity", this.sensitivity);
 		accessor.process("damageTiltStrength", this.damageTiltStrength);
 		accessor.process("highContrast", this.highContrast);
+		accessor.process("highContrastBlockOutline", this.highContrastBlockOutline);
 		accessor.process("narratorHotkey", this.narratorHotkey);
 		this.resourcePacks = accessor.process("resourcePacks", this.resourcePacks, Options::readListOfStrings, GSON::toJson);
 		this.incompatibleResourcePacks = accessor.process("incompatibleResourcePacks", this.incompatibleResourcePacks, Options::readListOfStrings, GSON::toJson);
@@ -1185,7 +1211,6 @@ public class Options {
 		this.skipMultiplayerWarning = accessor.process("skipMultiplayerWarning", this.skipMultiplayerWarning);
 		accessor.process("hideMatchedNames", this.hideMatchedNames);
 		this.joinedFirstServer = accessor.process("joinedFirstServer", this.joinedFirstServer);
-		this.hideBundleTutorial = accessor.process("hideBundleTutorial", this.hideBundleTutorial);
 		this.syncWrites = accessor.process("syncChunkWrites", this.syncWrites);
 		accessor.process("showAutosaveIndicator", this.showAutosaveIndicator);
 		accessor.process("allowServerListing", this.allowServerListing);
@@ -1334,10 +1359,6 @@ public class Options {
 				this.fullscreenVideoModeString = compoundTag2.getString("fullscreenResolution");
 			}
 
-			if (this.minecraft.getWindow() != null) {
-				this.minecraft.getWindow().setFramerateLimit(this.framerateLimit.get());
-			}
-
 			KeyMapping.resetMapping();
 		} catch (Exception var7) {
 			LOGGER.error("Failed to load options", (Throwable)var7);
@@ -1462,7 +1483,8 @@ public class Options {
 			i,
 			this.mainHand.get(),
 			this.minecraft.isTextFilteringEnabled(),
-			this.allowServerListing.get()
+			this.allowServerListing.get(),
+			this.particles.get()
 		);
 	}
 
@@ -1471,11 +1493,11 @@ public class Options {
 	 */
 	public void broadcastOptions() {
 		if (this.minecraft.player != null) {
-			this.minecraft.player.connection.send(new ServerboundClientInformationPacket(this.buildPlayerInformation()));
+			this.minecraft.player.connection.broadcastClientInformation(this.buildPlayerInformation());
 		}
 	}
 
-	private void setModelPart(PlayerModelPart modelPart, boolean enable) {
+	public void setModelPart(PlayerModelPart modelPart, boolean enable) {
 		if (enable) {
 			this.modelParts.add(modelPart);
 		} else {
@@ -1485,11 +1507,6 @@ public class Options {
 
 	public boolean isModelPartEnabled(PlayerModelPart playerModelPart) {
 		return this.modelParts.contains(playerModelPart);
-	}
-
-	public void toggleModelPart(PlayerModelPart playerModelPart, boolean enable) {
-		this.setModelPart(playerModelPart, enable);
-		this.broadcastOptions();
 	}
 
 	public CloudStatus getCloudsType() {

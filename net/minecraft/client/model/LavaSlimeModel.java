@@ -9,17 +9,15 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.client.renderer.entity.state.SlimeRenderState;
 
 @Environment(EnvType.CLIENT)
-public class LavaSlimeModel<T extends Slime> extends HierarchicalModel<T> {
+public class LavaSlimeModel extends EntityModel<SlimeRenderState> {
 	private static final int SEGMENT_COUNT = 8;
-	private final ModelPart root;
 	private final ModelPart[] bodyCubes = new ModelPart[8];
 
 	public LavaSlimeModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		Arrays.setAll(this.bodyCubes, i -> root.getChild(getSegmentName(i)));
 	}
 
@@ -49,25 +47,12 @@ public class LavaSlimeModel<T extends Slime> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-	}
-
-	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		float f = Mth.lerp(partialTick, entity.oSquish, entity.squish);
-		if (f < 0.0F) {
-			f = 0.0F;
-		}
+	public void setupAnim(SlimeRenderState slimeRenderState) {
+		super.setupAnim(slimeRenderState);
+		float f = Math.max(0.0F, slimeRenderState.squish);
 
 		for (int i = 0; i < this.bodyCubes.length; i++) {
 			this.bodyCubes[i].y = -(4 - i) * f * 1.7F;
 		}
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }

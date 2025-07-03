@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
 import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
+import net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch;
 import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
 import org.jetbrains.annotations.Nullable;
 
@@ -53,10 +55,10 @@ public class WitherSkullBlock extends SkullBlock {
 		if (!level.isClientSide) {
 			BlockState blockState = blockEntity.getBlockState();
 			boolean bl = blockState.is(Blocks.WITHER_SKELETON_SKULL) || blockState.is(Blocks.WITHER_SKELETON_WALL_SKULL);
-			if (bl && pos.getY() >= level.getMinBuildHeight() && level.getDifficulty() != Difficulty.PEACEFUL) {
-				BlockPattern.BlockPatternMatch blockPatternMatch = getOrCreateWitherFull().find(level, pos);
+			if (bl && pos.getY() >= level.getMinY() && level.getDifficulty() != Difficulty.PEACEFUL) {
+				BlockPatternMatch blockPatternMatch = getOrCreateWitherFull().find(level, pos);
 				if (blockPatternMatch != null) {
-					WitherBoss witherBoss = EntityType.WITHER.create(level);
+					WitherBoss witherBoss = EntityType.WITHER.create(level, EntitySpawnReason.TRIGGERED);
 					if (witherBoss != null) {
 						CarvedPumpkinBlock.clearPatternBlocks(level, blockPatternMatch);
 						BlockPos blockPos = blockPatternMatch.getBlock(1, 2, 0).getPos();
@@ -79,10 +81,7 @@ public class WitherSkullBlock extends SkullBlock {
 	}
 
 	public static boolean canSpawnMob(Level level, BlockPos pos, ItemStack stack) {
-		return stack.is(Items.WITHER_SKELETON_SKULL)
-				&& pos.getY() >= level.getMinBuildHeight() + 2
-				&& level.getDifficulty() != Difficulty.PEACEFUL
-				&& !level.isClientSide
+		return stack.is(Items.WITHER_SKELETON_SKULL) && pos.getY() >= level.getMinY() + 2 && level.getDifficulty() != Difficulty.PEACEFUL && !level.isClientSide
 			? getOrCreateWitherBase().find(level, pos) != null
 			: false;
 	}

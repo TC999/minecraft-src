@@ -6,24 +6,25 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import net.minecraft.advancements.critereon.ItemSubPredicate.Type;
+import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.component.DataComponentPredicate;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
-public record ItemPredicate(
-	Optional<HolderSet<Item>> items, MinMaxBounds.Ints count, DataComponentPredicate components, Map<ItemSubPredicate.Type<?>, ItemSubPredicate> subPredicates
-) implements Predicate<ItemStack> {
+public record ItemPredicate(Optional<HolderSet<Item>> items, Ints count, DataComponentPredicate components, Map<Type<?>, ItemSubPredicate> subPredicates)
+	implements Predicate<ItemStack> {
 	public static final Codec<ItemPredicate> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				RegistryCodecs.homogeneousList(Registries.ITEM).optionalFieldOf("items").forGetter(ItemPredicate::items),
-				MinMaxBounds.Ints.CODEC.optionalFieldOf("count", MinMaxBounds.Ints.ANY).forGetter(ItemPredicate::count),
+				Ints.CODEC.optionalFieldOf("count", Ints.ANY).forGetter(ItemPredicate::count),
 				DataComponentPredicate.CODEC.optionalFieldOf("components", DataComponentPredicate.EMPTY).forGetter(ItemPredicate::components),
 				ItemSubPredicate.CODEC.optionalFieldOf("predicates", Map.of()).forGetter(ItemPredicate::subPredicates)
 			)
@@ -50,9 +51,9 @@ public record ItemPredicate(
 
 	public static class Builder {
 		private Optional<HolderSet<Item>> items = Optional.empty();
-		private MinMaxBounds.Ints count = MinMaxBounds.Ints.ANY;
+		private Ints count = Ints.ANY;
 		private DataComponentPredicate components = DataComponentPredicate.EMPTY;
-		private final ImmutableMap.Builder<ItemSubPredicate.Type<?>, ItemSubPredicate> subPredicates = ImmutableMap.builder();
+		private final ImmutableMap.Builder<Type<?>, ItemSubPredicate> subPredicates = ImmutableMap.builder();
 
 		private Builder() {
 		}
@@ -61,22 +62,22 @@ public record ItemPredicate(
 			return new ItemPredicate.Builder();
 		}
 
-		public ItemPredicate.Builder of(ItemLike... items) {
-			this.items = Optional.of(HolderSet.direct(itemLike -> itemLike.asItem().builtInRegistryHolder(), items));
+		public ItemPredicate.Builder of(HolderGetter<Item> holderGetter, ItemLike... itemLikes) {
+			this.items = Optional.of(HolderSet.direct(itemLike -> itemLike.asItem().builtInRegistryHolder(), itemLikes));
 			return this;
 		}
 
-		public ItemPredicate.Builder of(TagKey<Item> tag) {
-			this.items = Optional.of(BuiltInRegistries.ITEM.getOrCreateTag(tag));
+		public ItemPredicate.Builder of(HolderGetter<Item> holderGetter, TagKey<Item> tagKey) {
+			this.items = Optional.of(holderGetter.getOrThrow(tagKey));
 			return this;
 		}
 
-		public ItemPredicate.Builder withCount(MinMaxBounds.Ints count) {
+		public ItemPredicate.Builder withCount(Ints count) {
 			this.count = count;
 			return this;
 		}
 
-		public <T extends ItemSubPredicate> ItemPredicate.Builder withSubPredicate(ItemSubPredicate.Type<T> type, T itemSubPredicate) {
+		public <T extends ItemSubPredicate> ItemPredicate.Builder withSubPredicate(Type<T> type, T itemSubPredicate) {
 			this.subPredicates.put(type, itemSubPredicate);
 			return this;
 		}

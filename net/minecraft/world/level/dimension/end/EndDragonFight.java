@@ -32,10 +32,12 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
-import net.minecraft.world.BossEvent;
+import net.minecraft.world.BossEvent.BossBarColor;
+import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -47,6 +49,7 @@ import net.minecraft.world.level.block.entity.TheEndPortalBlockEntity;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
 import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
+import net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch;
 import net.minecraft.world.level.block.state.predicate.BlockPredicate;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -72,7 +75,7 @@ public class EndDragonFight {
 	public static final int DRAGON_SPAWN_Y = 128;
 	private final Predicate<Entity> validPlayer;
 	private final ServerBossEvent dragonEvent = (ServerBossEvent)new ServerBossEvent(
-			Component.translatable("entity.minecraft.ender_dragon"), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS
+			Component.translatable("entity.minecraft.ender_dragon"), BossBarColor.PINK, BossBarOverlay.PROGRESS
 		)
 		.setPlayBossMusic(true)
 		.setCreateWorldFog(true);
@@ -270,7 +273,7 @@ public class EndDragonFight {
 	}
 
 	@Nullable
-	private BlockPattern.BlockPatternMatch findExitPortal() {
+	private BlockPatternMatch findExitPortal() {
 		ChunkPos chunkPos = new ChunkPos(this.origin);
 
 		for (int i = -8 + chunkPos.x; i <= 8 + chunkPos.x; i++) {
@@ -279,7 +282,7 @@ public class EndDragonFight {
 
 				for (BlockEntity blockEntity : levelChunk.getBlockEntities().values()) {
 					if (blockEntity instanceof TheEndPortalBlockEntity) {
-						BlockPattern.BlockPatternMatch blockPatternMatch = this.exitPortalPattern.find(this.level, blockEntity.getBlockPos());
+						BlockPatternMatch blockPatternMatch = this.exitPortalPattern.find(this.level, blockEntity.getBlockPos());
 						if (blockPatternMatch != null) {
 							BlockPos blockPos = blockPatternMatch.getBlock(3, 3, 3).getPos();
 							if (this.portalLocation == null) {
@@ -296,8 +299,8 @@ public class EndDragonFight {
 		BlockPos blockPos2 = EndPodiumFeature.getLocation(this.origin);
 		int j = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos2).getY();
 
-		for (int k = j; k >= this.level.getMinBuildHeight(); k--) {
-			BlockPattern.BlockPatternMatch blockPatternMatch2 = this.exitPortalPattern.find(this.level, new BlockPos(blockPos2.getX(), k, blockPos2.getZ()));
+		for (int k = j; k >= this.level.getMinY(); k--) {
+			BlockPatternMatch blockPatternMatch2 = this.exitPortalPattern.find(this.level, new BlockPos(blockPos2.getX(), k, blockPos2.getZ()));
 			if (blockPatternMatch2 != null) {
 				if (this.portalLocation == null) {
 					this.portalLocation = blockPatternMatch2.getBlock(3, 3, 3).getPos();
@@ -398,8 +401,8 @@ public class EndDragonFight {
 		this.level.levelEvent(3000, pos, 0);
 		this.level
 			.registryAccess()
-			.registry(Registries.CONFIGURED_FEATURE)
-			.flatMap(registry -> registry.getHolder(EndFeatures.END_GATEWAY_DELAYED))
+			.lookup(Registries.CONFIGURED_FEATURE)
+			.flatMap(registry -> registry.get(EndFeatures.END_GATEWAY_DELAYED))
 			.ifPresent(reference -> ((ConfiguredFeature)reference.value()).place(this.level, this.level.getChunkSource().getGenerator(), RandomSource.create(), pos));
 	}
 
@@ -408,7 +411,7 @@ public class EndDragonFight {
 		if (this.portalLocation == null) {
 			this.portalLocation = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.origin)).below();
 
-			while (this.level.getBlockState(this.portalLocation).is(Blocks.BEDROCK) && this.portalLocation.getY() > this.level.getSeaLevel()) {
+			while (this.level.getBlockState(this.portalLocation).is(Blocks.BEDROCK) && this.portalLocation.getY() > 63) {
 				this.portalLocation = this.portalLocation.below();
 			}
 		}
@@ -422,7 +425,7 @@ public class EndDragonFight {
 	@Nullable
 	private EnderDragon createNewDragon() {
 		this.level.getChunkAt(new BlockPos(this.origin.getX(), 128 + this.origin.getY(), this.origin.getZ()));
-		EnderDragon enderDragon = EntityType.ENDER_DRAGON.create(this.level);
+		EnderDragon enderDragon = EntityType.ENDER_DRAGON.create(this.level, EntitySpawnReason.EVENT);
 		if (enderDragon != null) {
 			enderDragon.setDragonFight(this);
 			enderDragon.setFightOrigin(this.origin);
@@ -458,9 +461,8 @@ public class EndDragonFight {
 			this.spawnExitPortal(true);
 		} else {
 			this.updateCrystalCount();
-			Entity entity = this.level.getEntity(this.dragonUUID);
-			if (entity instanceof EnderDragon) {
-				((EnderDragon)entity).onCrystalDestroyed(crystal, crystal.blockPosition(), dmgSrc);
+			if (this.level.getEntity(this.dragonUUID) instanceof EnderDragon enderDragon) {
+				enderDragon.onCrystalDestroyed(this.level, crystal, crystal.blockPosition(), dmgSrc);
 			}
 		}
 	}
@@ -474,7 +476,7 @@ public class EndDragonFight {
 			BlockPos blockPos = this.portalLocation;
 			if (blockPos == null) {
 				LOGGER.debug("Tried to respawn, but need to find the portal first.");
-				BlockPattern.BlockPatternMatch blockPatternMatch = this.findExitPortal();
+				BlockPatternMatch blockPatternMatch = this.findExitPortal();
 				if (blockPatternMatch == null) {
 					LOGGER.debug("Couldn't find a portal, so we made one.");
 					this.spawnExitPortal(true);
@@ -504,7 +506,7 @@ public class EndDragonFight {
 
 	private void respawnDragon(List<EndCrystal> crystals) {
 		if (this.dragonKilled && this.respawnStage == null) {
-			for (BlockPattern.BlockPatternMatch blockPatternMatch = this.findExitPortal(); blockPatternMatch != null; blockPatternMatch = this.findExitPortal()) {
+			for (BlockPatternMatch blockPatternMatch = this.findExitPortal(); blockPatternMatch != null; blockPatternMatch = this.findExitPortal()) {
 				for (int i = 0; i < this.exitPortalPattern.getWidth(); i++) {
 					for (int j = 0; j < this.exitPortalPattern.getHeight(); j++) {
 						for (int k = 0; k < this.exitPortalPattern.getDepth(); k++) {

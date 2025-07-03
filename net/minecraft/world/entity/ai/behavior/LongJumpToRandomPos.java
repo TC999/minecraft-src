@@ -13,8 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.util.random.WeightedRandom;
+import net.minecraft.util.random.WeightedEntry.IntrusiveBase;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -56,7 +56,7 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
 	public static <E extends Mob> boolean defaultAcceptableLandingSpot(E mob, BlockPos pos) {
 		Level level = mob.level();
 		BlockPos blockPos = pos.below();
-		return level.getBlockState(blockPos).isSolidRender(level, blockPos) && mob.getPathfindingMalus(WalkNodeEvaluator.getPathTypeStatic(mob, pos)) == 0.0F;
+		return level.getBlockState(blockPos).isSolidRender() && mob.getPathfindingMalus(WalkNodeEvaluator.getPathTypeStatic(mob, pos)) == 0.0F;
 	}
 
 	public LongJumpToRandomPos(
@@ -200,7 +200,7 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
 		return null;
 	}
 
-	public static class PossibleJump extends WeightedEntry.IntrusiveBase {
+	public static class PossibleJump extends IntrusiveBase {
 		private final BlockPos jumpTarget;
 
 		public PossibleJump(BlockPos jumpTarget, int weight) {

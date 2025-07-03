@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -69,16 +70,16 @@ public class CrafterBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		boolean bl = level.hasNeighborSignal(pos);
-		boolean bl2 = (Boolean)state.getValue(TRIGGERED);
-		BlockEntity blockEntity = level.getBlockEntity(pos);
-		if (bl && !bl2) {
-			level.scheduleTick(pos, this, 4);
-			level.setBlock(pos, state.setValue(TRIGGERED, true), 2);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		boolean bl2 = level.hasNeighborSignal(blockPos);
+		boolean bl3 = (Boolean)blockState.getValue(TRIGGERED);
+		BlockEntity blockEntity = level.getBlockEntity(blockPos);
+		if (bl2 && !bl3) {
+			level.scheduleTick(blockPos, this, 4);
+			level.setBlock(blockPos, blockState.setValue(TRIGGERED, true), 2);
 			this.setBlockEntityTriggered(blockEntity, true);
-		} else if (!bl && bl2) {
-			level.setBlock(pos, state.setValue(TRIGGERED, false).setValue(CRAFTING, false), 2);
+		} else if (!bl2 && bl3) {
+			level.setBlock(blockPos, blockState.setValue(TRIGGERED, false).setValue(CRAFTING, false), 2);
 			this.setBlockEntityTriggered(blockEntity, false);
 		}
 	}
@@ -136,16 +137,11 @@ public class CrafterBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
-			BlockEntity blockEntity = level.getBlockEntity(pos);
-			if (blockEntity instanceof CrafterBlockEntity) {
-				player.openMenu((CrafterBlockEntity)blockEntity);
-			}
-
-			return InteractionResult.CONSUME;
+		if (!level.isClientSide && level.getBlockEntity(pos) instanceof CrafterBlockEntity crafterBlockEntity) {
+			player.openMenu(crafterBlockEntity);
 		}
+
+		return InteractionResult.SUCCESS;
 	}
 
 	protected void dispenseFrom(BlockState state, ServerLevel level, BlockPos pos) {
@@ -182,11 +178,11 @@ public class CrafterBlock extends BaseEntityBlock {
 		}
 	}
 
-	public static Optional<RecipeHolder<CraftingRecipe>> getPotentialResults(Level level, CraftingInput input) {
-		return RECIPE_CACHE.get(level, input);
+	public static Optional<RecipeHolder<CraftingRecipe>> getPotentialResults(ServerLevel serverLevel, CraftingInput craftingInput) {
+		return RECIPE_CACHE.get(serverLevel, craftingInput);
 	}
 
-	private void dispenseItem(ServerLevel level, BlockPos pos, CrafterBlockEntity crafter, ItemStack stack, BlockState state, RecipeHolder<CraftingRecipe> recipe) {
+	private void dispenseItem(ServerLevel level, BlockPos pos, CrafterBlockEntity crafter, ItemStack stack, BlockState state, RecipeHolder<?> recipe) {
 		Direction direction = ((FrontAndTop)state.getValue(ORIENTATION)).front();
 		Container container = HopperBlockEntity.getContainerAt(level, pos.relative(direction));
 		ItemStack itemStack = stack.copy();

@@ -141,7 +141,7 @@ public class BlockEntityWithoutLevelRenderer implements ResourceManagerReloadLis
 				poseStack.scale(1.0F, -1.0F, -1.0F);
 				Material material = bl ? ModelBakery.SHIELD_BASE : ModelBakery.NO_PATTERN_SHIELD;
 				VertexConsumer vertexConsumer = material.sprite()
-					.wrap(ItemRenderer.getFoilBufferDirect(buffer, this.shieldModel.renderType(material.atlasLocation()), true, stack.hasFoil()));
+					.wrap(ItemRenderer.getFoilBuffer(buffer, this.shieldModel.renderType(material.atlasLocation()), displayContext == ItemDisplayContext.GUI, stack.hasFoil()));
 				this.shieldModel.handle().render(poseStack, vertexConsumer, packedLight, packedOverlay);
 				if (bl) {
 					BannerRenderer.renderPatterns(
@@ -154,7 +154,8 @@ public class BlockEntityWithoutLevelRenderer implements ResourceManagerReloadLis
 						false,
 						(DyeColor)Objects.requireNonNullElse(dyeColor2, DyeColor.WHITE),
 						bannerPatternLayers,
-						stack.hasFoil()
+						stack.hasFoil(),
+						false
 					);
 				} else {
 					this.shieldModel.plate().render(poseStack, vertexConsumer, packedLight, packedOverlay);
@@ -164,7 +165,7 @@ public class BlockEntityWithoutLevelRenderer implements ResourceManagerReloadLis
 			} else if (stack.is(Items.TRIDENT)) {
 				poseStack.pushPose();
 				poseStack.scale(1.0F, -1.0F, -1.0F);
-				VertexConsumer vertexConsumer2 = ItemRenderer.getFoilBufferDirect(buffer, this.tridentModel.renderType(TridentModel.TEXTURE), false, stack.hasFoil());
+				VertexConsumer vertexConsumer2 = ItemRenderer.getFoilBuffer(buffer, this.tridentModel.renderType(TridentModel.TEXTURE), false, stack.hasFoil());
 				this.tridentModel.renderToBuffer(poseStack, vertexConsumer2, packedLight, packedOverlay);
 				poseStack.popPose();
 			}

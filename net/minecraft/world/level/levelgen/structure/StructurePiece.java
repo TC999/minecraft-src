@@ -54,6 +54,7 @@ public abstract class StructurePiece {
 		.add(Blocks.OAK_FENCE)
 		.add(Blocks.SPRUCE_FENCE)
 		.add(Blocks.DARK_OAK_FENCE)
+		.add(Blocks.PALE_OAK_FENCE)
 		.add(Blocks.ACACIA_FENCE)
 		.add(Blocks.BIRCH_FENCE)
 		.add(Blocks.JUNGLE_FENCE)
@@ -364,7 +365,7 @@ public abstract class StructurePiece {
 	protected void fillColumnDown(WorldGenLevel level, BlockState state, int x, int y, int z, BoundingBox box) {
 		BlockPos.MutableBlockPos mutableBlockPos = this.getWorldPos(x, y, z);
 		if (box.isInside(mutableBlockPos)) {
-			while (this.isReplaceableByStructures(level.getBlockState(mutableBlockPos)) && mutableBlockPos.getY() > level.getMinBuildHeight() + 1) {
+			while (this.isReplaceableByStructures(level.getBlockState(mutableBlockPos)) && mutableBlockPos.getY() > level.getMinY() + 1) {
 				level.setBlock(mutableBlockPos, state, 2);
 				mutableBlockPos.move(Direction.DOWN);
 			}
@@ -389,7 +390,7 @@ public abstract class StructurePiece {
 				return state;
 			}
 
-			if (blockState.isSolidRender(level, blockPos)) {
+			if (blockState.isSolidRender()) {
 				if (direction != null) {
 					direction = null;
 					break;
@@ -404,17 +405,17 @@ public abstract class StructurePiece {
 		} else {
 			Direction direction3 = state.getValue(HorizontalDirectionalBlock.FACING);
 			BlockPos blockPos2 = pos.relative(direction3);
-			if (level.getBlockState(blockPos2).isSolidRender(level, blockPos2)) {
+			if (level.getBlockState(blockPos2).isSolidRender()) {
 				direction3 = direction3.getOpposite();
 				blockPos2 = pos.relative(direction3);
 			}
 
-			if (level.getBlockState(blockPos2).isSolidRender(level, blockPos2)) {
+			if (level.getBlockState(blockPos2).isSolidRender()) {
 				direction3 = direction3.getClockWise();
 				blockPos2 = pos.relative(direction3);
 			}
 
-			if (level.getBlockState(blockPos2).isSolidRender(level, blockPos2)) {
+			if (level.getBlockState(blockPos2).isSolidRender()) {
 				direction3 = direction3.getOpposite();
 				blockPos2 = pos.relative(direction3);
 			}

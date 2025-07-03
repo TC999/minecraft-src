@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -60,7 +61,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
 			boolean bl;
 			if (this.getOwner() instanceof LivingEntity livingEntity) {
 				DamageSource damageSource = this.damageSources().witherSkull(this, livingEntity);
-				bl = var8.hurt(damageSource, 8.0F);
+				bl = var8.hurtServer(serverLevel, damageSource, 8.0F);
 				if (bl) {
 					if (var8.isAlive()) {
 						EnchantmentHelper.doPostAttackEffects(serverLevel, var8, damageSource);
@@ -69,7 +70,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
 					}
 				}
 			} else {
-				bl = var8.hurt(this.damageSources().magic(), 5.0F);
+				bl = var8.hurtServer(serverLevel, this.damageSources().magic(), 5.0F);
 			}
 
 			if (bl && var8 instanceof LivingEntity livingEntityx) {
@@ -97,12 +98,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		return false;
-	}
-
-	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_DANGEROUS, false);
 	}
 

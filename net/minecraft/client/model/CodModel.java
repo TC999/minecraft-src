@@ -8,16 +8,15 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class CodModel<T extends Entity> extends HierarchicalModel<T> {
-	private final ModelPart root;
+public class CodModel extends EntityModel<LivingEntityRenderState> {
 	private final ModelPart tailFin;
 
 	public CodModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.tailFin = root.getChild("tail_fin");
 	}
 
@@ -53,18 +52,9 @@ public class CodModel<T extends Entity> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		float f = 1.0F;
-		if (!entity.isInWater()) {
-			f = 1.5F;
-		}
-
-		this.tailFin.yRot = -f * 0.45F * Mth.sin(0.6F * ageInTicks);
+	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
+		super.setupAnim(livingEntityRenderState);
+		float f = livingEntityRenderState.isInWater ? 1.0F : 1.5F;
+		this.tailFin.yRot = -f * 0.45F * Mth.sin(0.6F * livingEntityRenderState.ageInTicks);
 	}
 }

@@ -10,9 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource;
 import org.jetbrains.annotations.Nullable;
 
-public class FixedBiomeSource extends BiomeSource implements BiomeManager.NoiseBiomeSource {
+public class FixedBiomeSource extends BiomeSource implements NoiseBiomeSource {
 	public static final MapCodec<FixedBiomeSource> CODEC = Biome.CODEC
 		.fieldOf("biome")
 		.<FixedBiomeSource>xmap(FixedBiomeSource::new, fixedBiomeSource -> fixedBiomeSource.biome)

@@ -7,22 +7,23 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.DebugPackets;
+import net.minecraft.resources.DependantName;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -30,7 +31,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -50,6 +50,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -61,6 +62,7 @@ import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase.Cache;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
@@ -69,7 +71,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -102,12 +104,13 @@ public abstract class BlockBehaviour implements FeatureElement {
 	protected final boolean dynamicShape;
 	protected final FeatureFlagSet requiredFeatures;
 	protected final BlockBehaviour.Properties properties;
-	@Nullable
-	protected ResourceKey<LootTable> drops;
+	protected final Optional<ResourceKey<LootTable>> drops;
+	protected final String descriptionId;
 
 	public BlockBehaviour(BlockBehaviour.Properties properties) {
 		this.hasCollision = properties.hasCollision;
-		this.drops = properties.drops;
+		this.drops = properties.effectiveDrops();
+		this.descriptionId = properties.effectiveDescriptionId();
 		this.explosionResistance = properties.explosionResistance;
 		this.isRandomlyTicking = properties.isRandomlyTicking;
 		this.soundType = properties.soundType;
@@ -159,21 +162,24 @@ public abstract class BlockBehaviour implements FeatureElement {
 		}
 	}
 
-	/**
-	 * Update the provided state given the provided neighbor direction and neighbor state, returning a new state.
-	 * For example, fences make their connections to the passed in state if possible, and wet concrete powder immediately returns its solidified counterpart.
-	 * Note that this method should ideally consider only the specific direction passed in.
-	 */
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		return state;
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		return blockState;
 	}
 
 	protected boolean skipRendering(BlockState state, BlockState adjacentState, Direction direction) {
 		return false;
 	}
 
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		DebugPackets.sendNeighborsUpdatePacket(level, pos);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
 	}
 
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
@@ -185,14 +191,16 @@ public abstract class BlockBehaviour implements FeatureElement {
 		}
 	}
 
-	protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
-		if (!state.isAir() && explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK) {
-			Block block = state.getBlock();
+	protected void onExplosionHit(
+		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
+	) {
+		if (!blockState.isAir() && explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK) {
+			Block block = blockState.getBlock();
 			boolean bl = explosion.getIndirectSourceEntity() instanceof Player;
-			if (block.dropFromExplosion(explosion) && level instanceof ServerLevel serverLevel) {
-				BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
+			if (block.dropFromExplosion(explosion)) {
+				BlockEntity blockEntity = blockState.hasBlockEntity() ? serverLevel.getBlockEntity(blockPos) : null;
 				LootParams.Builder builder = new LootParams.Builder(serverLevel)
-					.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+					.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos))
 					.withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
 					.withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockEntity)
 					.withOptionalParameter(LootContextParams.THIS_ENTITY, explosion.getDirectSourceEntity());
@@ -200,12 +208,12 @@ public abstract class BlockBehaviour implements FeatureElement {
 					builder.withParameter(LootContextParams.EXPLOSION_RADIUS, explosion.radius());
 				}
 
-				state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, bl);
-				state.getDrops(builder).forEach(itemStack -> dropConsumer.accept(itemStack, pos));
+				blockState.spawnAfterBreak(serverLevel, blockPos, ItemStack.EMPTY, bl);
+				blockState.getDrops(builder).forEach(itemStack -> biConsumer.accept(itemStack, blockPos));
 			}
 
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-			block.wasExploded(level, pos, explosion);
+			serverLevel.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3);
+			block.wasExploded(serverLevel, blockPos, explosion);
 		}
 	}
 
@@ -213,10 +221,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return InteractionResult.PASS;
 	}
 
-	protected ItemInteractionResult useItemOn(
-		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
+	protected InteractionResult useItemOn(
+		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
 	) {
-		return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		return InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	/**
@@ -288,13 +296,12 @@ public abstract class BlockBehaviour implements FeatureElement {
 	}
 
 	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-		ResourceKey<LootTable> resourceKey = this.getLootTable();
-		if (resourceKey == BuiltInLootTables.EMPTY) {
+		if (this.drops.isEmpty()) {
 			return Collections.emptyList();
 		} else {
 			LootParams lootParams = params.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
 			ServerLevel serverLevel = lootParams.getLevel();
-			LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(resourceKey);
+			LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable((ResourceKey<LootTable>)this.drops.get());
 			return lootTable.getRandomItems(lootParams);
 		}
 	}
@@ -306,8 +313,8 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return Mth.getSeed(pos);
 	}
 
-	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
-		return state.getShape(level, pos);
+	protected VoxelShape getOcclusionShape(BlockState blockState) {
+		return blockState.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 	}
 
 	protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
@@ -318,11 +325,11 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return Shapes.empty();
 	}
 
-	protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-		if (state.isSolidRender(level, pos)) {
-			return level.getMaxLightLevel();
+	protected int getLightBlock(BlockState blockState) {
+		if (blockState.isSolidRender()) {
+			return 15;
 		} else {
-			return state.propagatesSkylightDown(level, pos) ? 0 : 1;
+			return blockState.propagatesSkylightDown() ? 0 : 1;
 		}
 	}
 
@@ -356,10 +363,6 @@ public abstract class BlockBehaviour implements FeatureElement {
 
 	protected boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
 		return Block.isShapeFullBlock(state.getCollisionShape(level, pos));
-	}
-
-	protected boolean isOcclusionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
-		return Block.isShapeFullBlock(state.getOcclusionShape(level, pos));
 	}
 
 	protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -411,6 +414,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
 	}
 
+	protected VoxelShape getEntityInsideCollisionShape(BlockState blockState, Level level, BlockPos blockPos) {
+		return Shapes.block();
+	}
+
 	/**
 	 * Returns the direct signal this block emits in the given direction.
 	 * 
@@ -422,20 +429,19 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return 0;
 	}
 
-	public final ResourceKey<LootTable> getLootTable() {
-		if (this.drops == null) {
-			ResourceLocation resourceLocation = BuiltInRegistries.BLOCK.getKey(this.asBlock());
-			this.drops = ResourceKey.create(Registries.LOOT_TABLE, resourceLocation.withPrefix("blocks/"));
-		}
-
+	public final Optional<ResourceKey<LootTable>> getLootTable() {
 		return this.drops;
+	}
+
+	public final String getDescriptionId() {
+		return this.descriptionId;
 	}
 
 	protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
 	}
 
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-		return !Block.isShapeFullBlock(state.getShape(level, pos)) && state.getFluidState().isEmpty();
+	protected boolean propagatesSkylightDown(BlockState blockState) {
+		return !Block.isShapeFullBlock(blockState.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) && blockState.getFluidState().isEmpty();
 	}
 
 	protected boolean isRandomlyTicking(BlockState state) {
@@ -459,6 +465,13 @@ public abstract class BlockBehaviour implements FeatureElement {
 	}
 
 	public abstract static class BlockStateBase extends StateHolder<Block, BlockState> {
+		private static final Direction[] DIRECTIONS = Direction.values();
+		private static final VoxelShape[] EMPTY_OCCLUSION_SHAPES = Util.make(
+			new VoxelShape[DIRECTIONS.length], voxelShapes -> Arrays.fill(voxelShapes, Shapes.empty())
+		);
+		private static final VoxelShape[] FULL_BLOCK_OCCLUSION_SHAPES = Util.make(
+			new VoxelShape[DIRECTIONS.length], voxelShapes -> Arrays.fill(voxelShapes, Shapes.block())
+		);
 		private final int lightEmission;
 		private final boolean useShapeForLightOcclusion;
 		private final boolean isAir;
@@ -483,9 +496,14 @@ public abstract class BlockBehaviour implements FeatureElement {
 		private final NoteBlockInstrument instrument;
 		private final boolean replaceable;
 		@Nullable
-		protected BlockBehaviour.BlockStateBase.Cache cache;
+		private Cache cache;
 		private FluidState fluidState = Fluids.EMPTY.defaultFluidState();
 		private boolean isRandomlyTicking;
+		private boolean solidRender;
+		private VoxelShape occlusionShape;
+		private VoxelShape[] occlusionShapesByFace;
+		private boolean propagatesSkylightDown;
+		private int lightBlock;
 
 		protected BlockStateBase(Block owner, Reference2ObjectArrayMap<Property<?>, Comparable<?>> values, MapCodec<BlockState> propertiesCodec) {
 			super(owner, values, propertiesCodec);
@@ -533,10 +551,26 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.fluidState = this.owner.getFluidState(this.asState());
 			this.isRandomlyTicking = this.owner.isRandomlyTicking(this.asState());
 			if (!this.getBlock().hasDynamicShape()) {
-				this.cache = new BlockBehaviour.BlockStateBase.Cache(this.asState());
+				this.cache = new Cache(this.asState());
 			}
 
 			this.legacySolid = this.calculateSolid();
+			this.occlusionShape = this.canOcclude ? this.owner.getOcclusionShape(this.asState()) : Shapes.empty();
+			this.solidRender = Block.isShapeFullBlock(this.occlusionShape);
+			if (this.occlusionShape.isEmpty()) {
+				this.occlusionShapesByFace = EMPTY_OCCLUSION_SHAPES;
+			} else if (this.solidRender) {
+				this.occlusionShapesByFace = FULL_BLOCK_OCCLUSION_SHAPES;
+			} else {
+				this.occlusionShapesByFace = new VoxelShape[DIRECTIONS.length];
+
+				for (Direction direction : DIRECTIONS) {
+					this.occlusionShapesByFace[direction.ordinal()] = this.occlusionShape.getFaceShape(direction);
+				}
+			}
+
+			this.propagatesSkylightDown = this.owner.propagatesSkylightDown(this.asState());
+			this.lightBlock = this.owner.getLightBlock(this.asState());
 		}
 
 		public Block getBlock() {
@@ -562,22 +596,20 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return this.getBlock().properties.isValidSpawn.test(this.asState(), level, pos, entityType);
 		}
 
-		public boolean propagatesSkylightDown(BlockGetter level, BlockPos pos) {
-			return this.cache != null ? this.cache.propagatesSkylightDown : this.getBlock().propagatesSkylightDown(this.asState(), level, pos);
+		public boolean propagatesSkylightDown() {
+			return this.propagatesSkylightDown;
 		}
 
-		public int getLightBlock(BlockGetter level, BlockPos pos) {
-			return this.cache != null ? this.cache.lightBlock : this.getBlock().getLightBlock(this.asState(), level, pos);
+		public int getLightBlock() {
+			return this.lightBlock;
 		}
 
-		public VoxelShape getFaceOcclusionShape(BlockGetter level, BlockPos pos, Direction direction) {
-			return this.cache != null && this.cache.occlusionShapes != null
-				? this.cache.occlusionShapes[direction.ordinal()]
-				: Shapes.getFaceShape(this.getOcclusionShape(level, pos), direction);
+		public VoxelShape getFaceOcclusionShape(Direction direction) {
+			return this.occlusionShapesByFace[direction.ordinal()];
 		}
 
-		public VoxelShape getOcclusionShape(BlockGetter level, BlockPos pos) {
-			return this.getBlock().getOcclusionShape(this.asState(), level, pos);
+		public VoxelShape getOcclusionShape() {
+			return this.occlusionShape;
 		}
 
 		public boolean hasLargeCollisionShape() {
@@ -671,13 +703,8 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return this.pushReaction;
 		}
 
-		public boolean isSolidRender(BlockGetter level, BlockPos pos) {
-			if (this.cache != null) {
-				return this.cache.solidRender;
-			} else {
-				BlockState blockState = this.asState();
-				return blockState.canOcclude() ? Block.isShapeFullBlock(blockState.getOcclusionShape(level, pos)) : false;
-			}
+		public boolean isSolidRender() {
+			return this.solidRender;
 		}
 
 		public boolean canOcclude() {
@@ -727,9 +754,9 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return Block.isFaceFull(this.getCollisionShape(level, pos, CollisionContext.of(entity)), face);
 		}
 
-		public Vec3 getOffset(BlockGetter level, BlockPos pos) {
+		public Vec3 getOffset(BlockPos blockPos) {
 			BlockBehaviour.OffsetFunction offsetFunction = this.offsetFunction;
-			return offsetFunction != null ? offsetFunction.evaluate(this.asState(), level, pos) : Vec3.ZERO;
+			return offsetFunction != null ? offsetFunction.evaluate(this.asState(), blockPos) : Vec3.ZERO;
 		}
 
 		public boolean hasOffsetFunction() {
@@ -740,8 +767,9 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return this.getBlock().triggerEvent(this.asState(), level, pos, id, param);
 		}
 
-		public void handleNeighborChanged(Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
-			this.getBlock().neighborChanged(this.asState(), level, pos, block, fromPos, isMoving);
+		public void handleNeighborChanged(Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+			DebugPackets.sendNeighborsUpdatePacket(level, blockPos);
+			this.getBlock().neighborChanged(this.asState(), level, blockPos, block, orientation, bl);
 		}
 
 		public final void updateNeighbourShapes(LevelAccessor level, BlockPos pos, int flags) {
@@ -753,7 +781,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 
 			for (Direction direction : BlockBehaviour.UPDATE_SHAPE_ORDER) {
 				mutableBlockPos.setWithOffset(pos, direction);
-				level.neighborShapeChanged(direction.getOpposite(), this.asState(), mutableBlockPos, pos, flags, recursionLeft);
+				level.neighborShapeChanged(direction.getOpposite(), mutableBlockPos, pos, this.asState(), flags, recursionLeft);
 			}
 		}
 
@@ -773,8 +801,8 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.getBlock().onRemove(this.asState(), level, pos, newState, movedByPiston);
 		}
 
-		public void onExplosionHit(Level level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
-			this.getBlock().onExplosionHit(this.asState(), level, pos, explosion, dropConsumer);
+		public void onExplosionHit(ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer) {
+			this.getBlock().onExplosionHit(this.asState(), serverLevel, blockPos, explosion, biConsumer);
 		}
 
 		public void tick(ServerLevel level, BlockPos pos, RandomSource random) {
@@ -789,6 +817,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.getBlock().entityInside(this.asState(), level, pos, entity);
 		}
 
+		public VoxelShape getEntityInsideCollisionShape(Level level, BlockPos blockPos) {
+			return this.getBlock().getEntityInsideCollisionShape(this.asState(), level, blockPos);
+		}
+
 		public void spawnAfterBreak(ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience) {
 			this.getBlock().spawnAfterBreak(this.asState(), level, pos, stack, dropExperience);
 		}
@@ -797,8 +829,8 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return this.getBlock().getDrops(this.asState(), lootParams);
 		}
 
-		public ItemInteractionResult useItemOn(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hitResult) {
-			return this.getBlock().useItemOn(stack, this.asState(), level, hitResult.getBlockPos(), player, hand, hitResult);
+		public InteractionResult useItemOn(ItemStack itemStack, Level level, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
+			return this.getBlock().useItemOn(itemStack, this.asState(), level, blockHitResult.getBlockPos(), player, interactionHand, blockHitResult);
 		}
 
 		public InteractionResult useWithoutItem(Level level, Player player, BlockHitResult hitResult) {
@@ -817,8 +849,16 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return this.isViewBlocking.test(this.asState(), level, pos);
 		}
 
-		public BlockState updateShape(Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-			return this.getBlock().updateShape(this.asState(), direction, neighborState, level, pos, neighborPos);
+		public BlockState updateShape(
+			LevelReader levelReader,
+			ScheduledTickAccess scheduledTickAccess,
+			BlockPos blockPos,
+			Direction direction,
+			BlockPos blockPos2,
+			BlockState blockState,
+			RandomSource randomSource
+		) {
+			return this.getBlock().updateShape(this.asState(), levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState, randomSource);
 		}
 
 		public boolean isPathfindable(PathComputationType pathComputationType) {
@@ -932,70 +972,11 @@ public abstract class BlockBehaviour implements FeatureElement {
 		public NoteBlockInstrument instrument() {
 			return this.instrument;
 		}
-
-		static final class Cache {
-			private static final Direction[] DIRECTIONS = Direction.values();
-			private static final int SUPPORT_TYPE_COUNT = SupportType.values().length;
-			protected final boolean solidRender;
-			final boolean propagatesSkylightDown;
-			final int lightBlock;
-			@Nullable
-			final VoxelShape[] occlusionShapes;
-			protected final VoxelShape collisionShape;
-			protected final boolean largeCollisionShape;
-			private final boolean[] faceSturdy;
-			protected final boolean isCollisionShapeFullBlock;
-
-			Cache(BlockState state) {
-				Block block = state.getBlock();
-				this.solidRender = state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-				this.propagatesSkylightDown = block.propagatesSkylightDown(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-				this.lightBlock = block.getLightBlock(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-				if (!state.canOcclude()) {
-					this.occlusionShapes = null;
-				} else {
-					this.occlusionShapes = new VoxelShape[DIRECTIONS.length];
-					VoxelShape voxelShape = block.getOcclusionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-
-					for (Direction direction : DIRECTIONS) {
-						this.occlusionShapes[direction.ordinal()] = Shapes.getFaceShape(voxelShape, direction);
-					}
-				}
-
-				this.collisionShape = block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-				if (!this.collisionShape.isEmpty() && state.hasOffsetFunction()) {
-					throw new IllegalStateException(
-						String.format(
-							Locale.ROOT, "%s has a collision shape and an offset type, but is not marked as dynamicShape in its properties.", BuiltInRegistries.BLOCK.getKey(block)
-						)
-					);
-				} else {
-					this.largeCollisionShape = Arrays.stream(Direction.Axis.values())
-						.anyMatch(axis -> this.collisionShape.min(axis) < 0.0 || this.collisionShape.max(axis) > 1.0);
-					this.faceSturdy = new boolean[DIRECTIONS.length * SUPPORT_TYPE_COUNT];
-
-					for (Direction direction2 : DIRECTIONS) {
-						for (SupportType supportType : SupportType.values()) {
-							this.faceSturdy[getFaceSupportIndex(direction2, supportType)] = supportType.isSupporting(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, direction2);
-						}
-					}
-
-					this.isCollisionShapeFullBlock = Block.isShapeFullBlock(state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
-				}
-			}
-
-			public boolean isFaceSturdy(Direction direction, SupportType supportType) {
-				return this.faceSturdy[getFaceSupportIndex(direction, supportType)];
-			}
-
-			private static int getFaceSupportIndex(Direction direction, SupportType supportType) {
-				return direction.ordinal() * SUPPORT_TYPE_COUNT + supportType.ordinal();
-			}
-		}
 	}
 
+	@FunctionalInterface
 	public interface OffsetFunction {
-		Vec3 evaluate(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos);
+		Vec3 evaluate(BlockState blockState, BlockPos blockPos);
 	}
 
 	public static enum OffsetType {
@@ -1017,10 +998,12 @@ public abstract class BlockBehaviour implements FeatureElement {
 		float friction = 0.6F;
 		float speedFactor = 1.0F;
 		float jumpFactor = 1.0F;
-		/**
-		 * Sets loot table information
-		 */
-		ResourceKey<LootTable> drops;
+		@Nullable
+		private ResourceKey<Block> id;
+		private DependantName<Block, Optional<ResourceKey<LootTable>>> drops = resourceKey -> Optional.of(
+			ResourceKey.create(Registries.LOOT_TABLE, resourceKey.location().withPrefix("blocks/"))
+		);
+		private DependantName<Block, String> descriptionId = resourceKey -> Util.makeDescriptionId("block", resourceKey.location());
 		boolean canOcclude = true;
 		boolean isAir;
 		boolean ignitedByLava;
@@ -1068,6 +1051,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 			properties.isSuffocating = properties2.isSuffocating;
 			properties.isViewBlocking = properties2.isViewBlocking;
 			properties.drops = properties2.drops;
+			properties.descriptionId = properties2.descriptionId;
 			return properties;
 		}
 
@@ -1177,13 +1161,17 @@ public abstract class BlockBehaviour implements FeatureElement {
 		}
 
 		public BlockBehaviour.Properties noLootTable() {
-			this.drops = BuiltInLootTables.EMPTY;
+			this.drops = DependantName.fixed(Optional.empty());
 			return this;
 		}
 
-		public BlockBehaviour.Properties dropsLike(Block block) {
-			this.drops = block.getLootTable();
+		public BlockBehaviour.Properties overrideLootTable(Optional<ResourceKey<LootTable>> optional) {
+			this.drops = DependantName.fixed(optional);
 			return this;
+		}
+
+		protected Optional<ResourceKey<LootTable>> effectiveDrops() {
+			return this.drops.get((ResourceKey<Block>)Objects.requireNonNull(this.id, "Block id not set"));
 		}
 
 		public BlockBehaviour.Properties ignitedByLava() {
@@ -1268,7 +1256,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 		public BlockBehaviour.Properties offsetType(BlockBehaviour.OffsetType offsetType) {
 			this.offsetFunction = switch (offsetType) {
 				case NONE -> null;
-				case XZ -> (blockState, blockGetter, blockPos) -> {
+				case XZ -> (blockState, blockPos) -> {
 					Block block = blockState.getBlock();
 					long l = Mth.getSeed(blockPos.getX(), 0, blockPos.getZ());
 					float f = block.getMaxHorizontalOffset();
@@ -1276,7 +1264,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 					double e = Mth.clamp(((float)(l >> 8 & 15L) / 15.0F - 0.5) * 0.5, (double)(-f), (double)f);
 					return new Vec3(d, 0.0, e);
 				};
-				case XYZ -> (blockState, blockGetter, blockPos) -> {
+				case XYZ -> (blockState, blockPos) -> {
 					Block block = blockState.getBlock();
 					long l = Mth.getSeed(blockPos.getX(), 0, blockPos.getZ());
 					double d = ((float)(l >> 4 & 15L) / 15.0F - 1.0) * block.getMaxVerticalOffset();
@@ -1308,12 +1296,28 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.replaceable = true;
 			return this;
 		}
+
+		public BlockBehaviour.Properties setId(ResourceKey<Block> resourceKey) {
+			this.id = resourceKey;
+			return this;
+		}
+
+		public BlockBehaviour.Properties overrideDescription(String string) {
+			this.descriptionId = DependantName.fixed(string);
+			return this;
+		}
+
+		protected String effectiveDescriptionId() {
+			return this.descriptionId.get((ResourceKey<Block>)Objects.requireNonNull(this.id, "Block id not set"));
+		}
 	}
 
+	@FunctionalInterface
 	public interface StateArgumentPredicate<A> {
 		boolean test(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos, A object);
 	}
 
+	@FunctionalInterface
 	public interface StatePredicate {
 		boolean test(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos);
 	}

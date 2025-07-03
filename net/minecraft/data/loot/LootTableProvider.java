@@ -22,20 +22,21 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.ProblemReporter.Collector;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.RandomSequence;
-import net.minecraft.world.level.levelgen.RandomSupport;
+import net.minecraft.world.level.levelgen.RandomSupport.Seed128bit;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.ValidationContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSet;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import org.slf4j.Logger;
 
 public class LootTableProvider implements DataProvider {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final PackOutput.PathProvider pathProvider;
+	private final PathProvider pathProvider;
 	private final Set<ResourceKey<LootTable>> requiredTables;
 	private final List<LootTableProvider.SubProviderEntry> subProviders;
 	private final CompletableFuture<HolderLookup.Provider> registries;
@@ -59,7 +60,7 @@ public class LootTableProvider implements DataProvider {
 
 	private CompletableFuture<?> run(CachedOutput output, HolderLookup.Provider provider) {
 		WritableRegistry<LootTable> writableRegistry = new MappedRegistry<>(Registries.LOOT_TABLE, Lifecycle.experimental());
-		Map<RandomSupport.Seed128bit, ResourceLocation> map = new Object2ObjectOpenHashMap<>();
+		Map<Seed128bit, ResourceLocation> map = new Object2ObjectOpenHashMap<>();
 		this.subProviders.forEach(subProviderEntry -> ((LootTableSubProvider)subProviderEntry.provider().apply(provider)).generate((resourceKeyx, builder) -> {
 			ResourceLocation resourceLocation = sequenceIdForLootTable(resourceKeyx);
 			ResourceLocation resourceLocation2 = (ResourceLocation)map.put(RandomSequence.seedForKey(resourceLocation), resourceLocation);
@@ -72,18 +73,20 @@ public class LootTableProvider implements DataProvider {
 			writableRegistry.register(resourceKeyx, lootTable, RegistrationInfo.BUILT_IN);
 		}));
 		writableRegistry.freeze();
-		ProblemReporter.Collector collector = new ProblemReporter.Collector();
-		HolderGetter.Provider provider2 = new RegistryAccess.ImmutableRegistryAccess(List.of(writableRegistry)).freeze().asGetterLookup();
+		Collector collector = new Collector();
+		HolderGetter.Provider provider2 = new RegistryAccess.ImmutableRegistryAccess(List.of(writableRegistry)).freeze();
 		ValidationContext validationContext = new ValidationContext(collector, LootContextParamSets.ALL_PARAMS, provider2);
 
 		for (ResourceKey<LootTable> resourceKey : Sets.difference(this.requiredTables, writableRegistry.registryKeySet())) {
 			collector.report("Missing built-in table: " + resourceKey.location());
 		}
 
-		writableRegistry.holders()
+		writableRegistry.listElements()
 			.forEach(
 				reference -> ((LootTable)reference.value())
-					.validate(validationContext.setParams(((LootTable)reference.value()).getParamSet()).enterElement("{" + reference.key().location() + "}", reference.key()))
+					.validate(
+						validationContext.setContextKeySet(((LootTable)reference.value()).getParamSet()).enterElement("{" + reference.key().location() + "}", reference.key())
+					)
 			);
 		Multimap<String, String> multimap = collector.get();
 		if (!multimap.isEmpty()) {
@@ -108,6 +111,6 @@ public class LootTableProvider implements DataProvider {
 		return "Loot Tables";
 	}
 
-	public record SubProviderEntry(Function<HolderLookup.Provider, LootTableSubProvider> provider, LootContextParamSet paramSet) {
+	public record SubProviderEntry(Function<HolderLookup.Provider, LootTableSubProvider> provider, ContextKeySet paramSet) {
 	}
 }

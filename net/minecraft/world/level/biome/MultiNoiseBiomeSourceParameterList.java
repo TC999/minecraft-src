@@ -6,7 +6,6 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -19,6 +18,10 @@ import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.1;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.2;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.3;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.SourceProvider;
 
 public class MultiNoiseBiomeSourceParameterList {
 	public static final Codec<MultiNoiseBiomeSourceParameterList> DIRECT_CODEC = RecordCodecBuilder.create(
@@ -52,34 +55,18 @@ public class MultiNoiseBiomeSourceParameterList {
 			.collect(Collectors.toMap(preset -> preset, preset -> preset.provider().apply(resourceKey -> resourceKey)));
 	}
 
-	public record Preset(ResourceLocation id, MultiNoiseBiomeSourceParameterList.Preset.SourceProvider provider) {
+	public record Preset(ResourceLocation id, SourceProvider provider) {
 		public static final MultiNoiseBiomeSourceParameterList.Preset NETHER = new MultiNoiseBiomeSourceParameterList.Preset(
-			ResourceLocation.withDefaultNamespace("nether"),
-			new MultiNoiseBiomeSourceParameterList.Preset.SourceProvider() {
-				@Override
-				public <T> Climate.ParameterList<T> apply(Function<ResourceKey<Biome>, T> function) {
-					return new Climate.ParameterList<>(
-						List.of(
-							Pair.of(Climate.parameters(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F), function.apply(Biomes.NETHER_WASTES)),
-							Pair.of(Climate.parameters(0.0F, -0.5F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F), function.apply(Biomes.SOUL_SAND_VALLEY)),
-							Pair.of(Climate.parameters(0.4F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F), function.apply(Biomes.CRIMSON_FOREST)),
-							Pair.of(Climate.parameters(0.0F, 0.5F, 0.0F, 0.0F, 0.0F, 0.0F, 0.375F), function.apply(Biomes.WARPED_FOREST)),
-							Pair.of(Climate.parameters(-0.5F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.175F), function.apply(Biomes.BASALT_DELTAS))
-						)
-					);
-				}
-			}
+			ResourceLocation.withDefaultNamespace("nether"), new 1()
 		);
 		public static final MultiNoiseBiomeSourceParameterList.Preset OVERWORLD = new MultiNoiseBiomeSourceParameterList.Preset(
-			ResourceLocation.withDefaultNamespace("overworld"), new MultiNoiseBiomeSourceParameterList.Preset.SourceProvider() {
-				@Override
-				public <T> Climate.ParameterList<T> apply(Function<ResourceKey<Biome>, T> function) {
-					return MultiNoiseBiomeSourceParameterList.Preset.generateOverworldBiomes(function);
-				}
-			}
+			ResourceLocation.withDefaultNamespace("overworld"), new 2()
+		);
+		public static final MultiNoiseBiomeSourceParameterList.Preset OVERWORLD_WINTER_DROP = new MultiNoiseBiomeSourceParameterList.Preset(
+			ResourceLocation.withDefaultNamespace("overworld_winter_drop"), new 3()
 		);
 		static final Map<ResourceLocation, MultiNoiseBiomeSourceParameterList.Preset> BY_NAME = (Map<ResourceLocation, MultiNoiseBiomeSourceParameterList.Preset>)Stream.of(
-				NETHER, OVERWORLD
+				NETHER, OVERWORLD, OVERWORLD_WINTER_DROP
 			)
 			.collect(Collectors.toMap(MultiNoiseBiomeSourceParameterList.Preset::id, preset -> preset));
 		public static final Codec<MultiNoiseBiomeSourceParameterList.Preset> CODEC = ResourceLocation.CODEC
@@ -90,19 +77,14 @@ public class MultiNoiseBiomeSourceParameterList {
 				preset -> DataResult.success(preset.id)
 			);
 
-		static <T> Climate.ParameterList<T> generateOverworldBiomes(Function<ResourceKey<Biome>, T> valueGetter) {
+		static <T> Climate.ParameterList<T> generateOverworldBiomes(Function<ResourceKey<Biome>, T> function, OverworldBiomeBuilder.Modifier modifier) {
 			Builder<Pair<Climate.ParameterPoint, T>> builder = ImmutableList.builder();
-			new OverworldBiomeBuilder().addBiomes(pair -> builder.add(pair.mapSecond(valueGetter)));
+			new OverworldBiomeBuilder(modifier).addBiomes(pair -> builder.add(pair.mapSecond(function)));
 			return new Climate.ParameterList<>(builder.build());
 		}
 
 		public Stream<ResourceKey<Biome>> usedBiomes() {
 			return this.provider.apply(resourceKey -> resourceKey).values().stream().map(Pair::getSecond).distinct();
-		}
-
-		@FunctionalInterface
-		interface SourceProvider {
-			<T> Climate.ParameterList<T> apply(Function<ResourceKey<Biome>, T> function);
 		}
 	}
 }

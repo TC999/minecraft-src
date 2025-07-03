@@ -5,6 +5,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.PathfinderMob;
@@ -59,13 +60,13 @@ public class RandomPos {
 		if (!posPredicate.test(pos)) {
 			return pos;
 		} else {
-			BlockPos blockPos = pos.above();
+			BlockPos.MutableBlockPos mutableBlockPos = pos.mutable().move(Direction.UP);
 
-			while (blockPos.getY() < maxY && posPredicate.test(blockPos)) {
-				blockPos = blockPos.above();
+			while (mutableBlockPos.getY() <= maxY && posPredicate.test(mutableBlockPos)) {
+				mutableBlockPos.move(Direction.UP);
 			}
 
-			return blockPos;
+			return mutableBlockPos.immutable();
 		}
 	}
 
@@ -81,24 +82,23 @@ public class RandomPos {
 		} else if (!posPredicate.test(pos)) {
 			return pos;
 		} else {
-			BlockPos blockPos = pos.above();
+			BlockPos.MutableBlockPos mutableBlockPos = pos.mutable().move(Direction.UP);
 
-			while (blockPos.getY() < maxY && posPredicate.test(blockPos)) {
-				blockPos = blockPos.above();
+			while (mutableBlockPos.getY() <= maxY && posPredicate.test(mutableBlockPos)) {
+				mutableBlockPos.move(Direction.UP);
 			}
 
-			BlockPos blockPos2 = blockPos;
+			int i = mutableBlockPos.getY();
 
-			while (blockPos2.getY() < maxY && blockPos2.getY() - blockPos.getY() < aboveSolidAmount) {
-				BlockPos blockPos3 = blockPos2.above();
-				if (posPredicate.test(blockPos3)) {
+			while (mutableBlockPos.getY() <= maxY && mutableBlockPos.getY() - i < aboveSolidAmount) {
+				mutableBlockPos.move(Direction.UP);
+				if (posPredicate.test(mutableBlockPos)) {
+					mutableBlockPos.move(Direction.DOWN);
 					break;
 				}
-
-				blockPos2 = blockPos3;
 			}
 
-			return blockPos2;
+			return mutableBlockPos.immutable();
 		}
 	}
 

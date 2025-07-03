@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
@@ -59,7 +60,7 @@ public class Donkey extends AbstractChestedHorse {
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
 		EntityType<? extends AbstractHorse> entityType = otherParent instanceof Horse ? EntityType.MULE : EntityType.DONKEY;
-		AbstractHorse abstractHorse = entityType.create(level);
+		AbstractHorse abstractHorse = entityType.create(level, EntitySpawnReason.BREEDING);
 		if (abstractHorse != null) {
 			this.setOffspringAttributes(otherParent, abstractHorse);
 		}

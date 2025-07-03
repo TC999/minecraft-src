@@ -4,6 +4,7 @@ import java.util.function.IntFunction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import org.jetbrains.annotations.Nullable;
 
 public enum Difficulty implements StringRepresentable {
@@ -13,7 +14,7 @@ public enum Difficulty implements StringRepresentable {
 	HARD(3, "hard");
 
 	public static final StringRepresentable.EnumCodec<Difficulty> CODEC = StringRepresentable.fromEnum(Difficulty::values);
-	private static final IntFunction<Difficulty> BY_ID = ByIdMap.continuous(Difficulty::getId, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
+	private static final IntFunction<Difficulty> BY_ID = ByIdMap.continuous(Difficulty::getId, values(), OutOfBoundsStrategy.WRAP);
 	private final int id;
 	private final String key;
 

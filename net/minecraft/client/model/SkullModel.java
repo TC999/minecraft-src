@@ -1,7 +1,5 @@
 package net.minecraft.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,11 +12,10 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 
 @Environment(EnvType.CLIENT)
 public class SkullModel extends SkullModelBase {
-	private final ModelPart root;
 	protected final ModelPart head;
 
 	public SkullModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		this.head = root.getChild("head");
 	}
 
@@ -46,10 +43,5 @@ public class SkullModel extends SkullModelBase {
 	public void setupAnim(float mouthAnimation, float yRot, float xRot) {
 		this.head.yRot = yRot * (float) (Math.PI / 180.0);
 		this.head.xRot = xRot * (float) (Math.PI / 180.0);
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		this.root.render(poseStack, buffer, packedLight, packedOverlay, color);
 	}
 }

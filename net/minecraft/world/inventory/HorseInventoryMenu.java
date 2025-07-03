@@ -20,9 +20,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
 		this.horseContainer = horseContainer;
 		this.armorContainer = horse.getBodyArmorAccess();
 		this.horse = horse;
-		int i = 3;
 		horseContainer.startOpen(inventory.player);
-		int j = -18;
 		this.addSlot(new Slot(horseContainer, 0, 8, 18) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
@@ -37,7 +35,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
 		this.addSlot(new ArmorSlot(this.armorContainer, horse, EquipmentSlot.BODY, 0, 8, 36, null) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return horse.isBodyArmorItem(stack);
+				return horse.isEquippableInSlot(stack, EquipmentSlot.BODY);
 			}
 
 			@Override
@@ -46,22 +44,14 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
 			}
 		});
 		if (columns > 0) {
-			for (int k = 0; k < 3; k++) {
-				for (int l = 0; l < columns; l++) {
-					this.addSlot(new Slot(horseContainer, 1 + l + k * columns, 80 + l * 18, 18 + k * 18));
+			for (int i = 0; i < 3; i++) {
+				for (int j = 0; j < columns; j++) {
+					this.addSlot(new Slot(horseContainer, 1 + j + i * columns, 80 + j * 18, 18 + i * 18));
 				}
 			}
 		}
 
-		for (int k = 0; k < 3; k++) {
-			for (int l = 0; l < 9; l++) {
-				this.addSlot(new Slot(inventory, l + k * 9 + 9, 8 + l * 18, 102 + k * 18 + -18));
-			}
-		}
-
-		for (int k = 0; k < 9; k++) {
-			this.addSlot(new Slot(inventory, k, 8 + k * 18, 142));
-		}
+		this.addStandardInventorySlots(inventory, 8, 84);
 	}
 
 	@Override

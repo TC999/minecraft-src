@@ -12,8 +12,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -311,11 +311,11 @@ public class OceanRuinPieces {
 						.setLootTable(this.isLarge ? BuiltInLootTables.UNDERWATER_RUIN_BIG : BuiltInLootTables.UNDERWATER_RUIN_SMALL, random.nextLong());
 				}
 			} else if ("drowned".equals(name)) {
-				Drowned drowned = EntityType.DROWNED.create(level.getLevel());
+				Drowned drowned = EntityType.DROWNED.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 				if (drowned != null) {
 					drowned.setPersistenceRequired();
 					drowned.moveTo(pos, 0.0F, 0.0F);
-					drowned.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+					drowned.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
 					level.addFreshEntityWithPassengers(drowned);
 					if (pos.getY() > level.getSeaLevel()) {
 						level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
@@ -354,7 +354,7 @@ public class OceanRuinPieces {
 				BlockState blockState = level.getBlockState(mutableBlockPos);
 
 				for (FluidState fluidState = level.getFluidState(mutableBlockPos);
-					(blockState.isAir() || fluidState.is(FluidTags.WATER) || blockState.is(BlockTags.ICE)) && o > level.getMinBuildHeight() + 1;
+					(blockState.isAir() || fluidState.is(FluidTags.WATER) || blockState.is(BlockTags.ICE)) && o > level.getMinY() + 1;
 					fluidState = level.getFluidState(mutableBlockPos)
 				) {
 					mutableBlockPos.set(m, --o, n);

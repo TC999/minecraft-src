@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -21,7 +22,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -80,7 +82,7 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if (level.isClientSide) {
-			return InteractionResult.CONSUME;
+			return InteractionResult.SUCCESS_SERVER;
 		} else {
 			if (state.getValue(PART) != BedPart.HEAD) {
 				pos = pos.relative(state.getValue(FACING));
@@ -99,20 +101,20 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 
 				Vec3 vec3 = pos.getCenter();
 				level.explode(null, level.damageSources().badRespawnPointExplosion(vec3), null, vec3, 5.0F, true, Level.ExplosionInteraction.BLOCK);
-				return InteractionResult.SUCCESS;
+				return InteractionResult.SUCCESS_SERVER;
 			} else if ((Boolean)state.getValue(OCCUPIED)) {
 				if (!this.kickVillagerOutOfBed(level, pos)) {
 					player.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
 				}
 
-				return InteractionResult.SUCCESS;
+				return InteractionResult.SUCCESS_SERVER;
 			} else {
 				player.startSleepInBed(pos).ifLeft(bedSleepingProblem -> {
 					if (bedSleepingProblem.getMessage() != null) {
 						player.displayClientMessage(bedSleepingProblem.getMessage(), true);
 					}
 				});
-				return InteractionResult.SUCCESS;
+				return InteractionResult.SUCCESS_SERVER;
 			}
 		}
 	}
@@ -137,9 +139,9 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	}
 
 	@Override
-	public void updateEntityAfterFallOn(BlockGetter level, Entity entity) {
+	public void updateEntityMovementAfterFallOn(BlockGetter blockGetter, Entity entity) {
 		if (entity.isSuppressingBounce()) {
-			super.updateEntityAfterFallOn(level, entity);
+			super.updateEntityMovementAfterFallOn(blockGetter, entity);
 		} else {
 			this.bounceUp(entity);
 		}
@@ -154,13 +156,22 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if (direction == getNeighbourDirection(state.getValue(PART), state.getValue(FACING))) {
-			return neighborState.is(this) && neighborState.getValue(PART) != state.getValue(PART)
-				? state.setValue(OCCUPIED, (Boolean)neighborState.getValue(OCCUPIED))
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if (direction == getNeighbourDirection(blockState.getValue(PART), blockState.getValue(FACING))) {
+			return blockState2.is(this) && blockState2.getValue(PART) != blockState.getValue(PART)
+				? blockState.setValue(OCCUPIED, (Boolean)blockState2.getValue(OCCUPIED))
 				: Blocks.AIR.defaultBlockState();
 		} else {
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 		}
 	}
 

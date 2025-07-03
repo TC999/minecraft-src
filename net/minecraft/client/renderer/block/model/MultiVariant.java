@@ -7,10 +7,8 @@ import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import java.lang.reflect.Type;
-import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -20,61 +18,44 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.client.resources.model.WeightedBakedModel;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.SimpleWeightedRandomList.Builder;
+import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
-public class MultiVariant implements UnbakedModel {
-	private final List<Variant> variants;
-
+public record MultiVariant(List<Variant> variants) implements UnbakedBlockStateModel {
 	public MultiVariant(List<Variant> variants) {
-		this.variants = variants;
-	}
-
-	public List<Variant> getVariants() {
-		return this.variants;
-	}
-
-	public boolean equals(Object object) {
-		if (this == object) {
-			return true;
+		if (variants.isEmpty()) {
+			throw new IllegalArgumentException("Variant list must contain at least one element");
 		} else {
-			return object instanceof MultiVariant multiVariant ? this.variants.equals(multiVariant.variants) : false;
+			this.variants = variants;
 		}
 	}
 
-	public int hashCode() {
-		return this.variants.hashCode();
+	@Override
+	public Object visualEqualityGroup(BlockState blockState) {
+		return this;
 	}
 
 	@Override
-	public Collection<ResourceLocation> getDependencies() {
-		return (Collection<ResourceLocation>)this.getVariants().stream().map(Variant::getModelLocation).collect(Collectors.toSet());
+	public void resolveDependencies(UnbakedModel.Resolver resolver) {
+		this.variants.forEach(variant -> resolver.resolve(variant.getModelLocation()));
 	}
 
-	@Override
-	public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) {
-		this.getVariants()
-			.stream()
-			.map(Variant::getModelLocation)
-			.distinct()
-			.forEach(resourceLocation -> ((UnbakedModel)resolver.apply(resourceLocation)).resolveParents(resolver));
-	}
-
-	@Nullable
 	@Override
 	public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state) {
-		if (this.getVariants().isEmpty()) {
-			return null;
+		if (this.variants.size() == 1) {
+			Variant variant = (Variant)this.variants.getFirst();
+			return baker.bake(variant.getModelLocation(), variant);
 		} else {
-			WeightedBakedModel.Builder builder = new WeightedBakedModel.Builder();
+			Builder<BakedModel> builder = SimpleWeightedRandomList.builder();
 
-			for (Variant variant : this.getVariants()) {
-				BakedModel bakedModel = baker.bake(variant.getModelLocation(), variant);
-				builder.add(bakedModel, variant.getWeight());
+			for (Variant variant2 : this.variants) {
+				BakedModel bakedModel = baker.bake(variant2.getModelLocation(), variant2);
+				builder.add(bakedModel, variant2.getWeight());
 			}
 
-			return builder.build();
+			return new WeightedBakedModel(builder.build());
 		}
 	}
 
@@ -84,7 +65,7 @@ public class MultiVariant implements UnbakedModel {
 			List<Variant> list = Lists.<Variant>newArrayList();
 			if (json.isJsonArray()) {
 				JsonArray jsonArray = json.getAsJsonArray();
-				if (jsonArray.size() == 0) {
+				if (jsonArray.isEmpty()) {
 					throw new JsonParseException("Empty variant array");
 				}
 

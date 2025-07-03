@@ -1,7 +1,5 @@
 package net.minecraft.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,13 +16,11 @@ public class ShieldModel extends Model {
 	private static final String HANDLE = "handle";
 	private static final int SHIELD_WIDTH = 10;
 	private static final int SHIELD_HEIGHT = 20;
-	private final ModelPart root;
 	private final ModelPart plate;
 	private final ModelPart handle;
 
 	public ShieldModel(ModelPart root) {
-		super(RenderType::entitySolid);
-		this.root = root;
+		super(root, RenderType::entitySolid);
 		this.plate = root.getChild("plate");
 		this.handle = root.getChild("handle");
 	}
@@ -43,10 +39,5 @@ public class ShieldModel extends Model {
 
 	public ModelPart handle() {
 		return this.handle;
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		this.root.render(poseStack, buffer, packedLight, packedOverlay, color);
 	}
 }

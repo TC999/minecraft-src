@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ambient.Bat;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -69,10 +71,8 @@ public class TurtleEggBlock extends Block {
 	}
 
 	private void destroyEgg(Level level, BlockState state, BlockPos pos, Entity entity, int chance) {
-		if (this.canDestroyEgg(level, entity)) {
-			if (!level.isClientSide && level.random.nextInt(chance) == 0 && state.is(Blocks.TURTLE_EGG)) {
-				this.decreaseEggs(level, pos, state);
-			}
+		if (state.is(Blocks.TURTLE_EGG) && level instanceof ServerLevel serverLevel && this.canDestroyEgg(serverLevel, entity) && level.random.nextInt(chance) == 0) {
+			this.decreaseEggs(serverLevel, pos, state);
 		}
 	}
 
@@ -83,7 +83,7 @@ public class TurtleEggBlock extends Block {
 			level.destroyBlock(pos, false);
 		} else {
 			level.setBlock(pos, state.setValue(EGGS, i - 1), 2);
-			level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
+			level.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(state));
 			level.levelEvent(2001, pos, Block.getId(state));
 		}
 	}
@@ -95,15 +95,15 @@ public class TurtleEggBlock extends Block {
 			if (i < 2) {
 				level.playSound(null, pos, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
 				level.setBlock(pos, state.setValue(HATCH, i + 1), 2);
-				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(state));
+				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(state));
 			} else {
 				level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
 				level.removeBlock(pos, false);
-				level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
+				level.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(state));
 
 				for (int j = 0; j < state.getValue(EGGS); j++) {
 					level.levelEvent(2001, pos, Block.getId(state));
-					Turtle turtle = EntityType.TURTLE.create(level);
+					Turtle turtle = EntityType.TURTLE.create(level, EntitySpawnReason.BREEDING);
 					if (turtle != null) {
 						turtle.setAge(-24000);
 						turtle.setHomePos(pos);
@@ -165,11 +165,11 @@ public class TurtleEggBlock extends Block {
 		builder.add(HATCH, EGGS);
 	}
 
-	private boolean canDestroyEgg(Level level, Entity entity) {
+	private boolean canDestroyEgg(ServerLevel serverLevel, Entity entity) {
 		if (entity instanceof Turtle || entity instanceof Bat) {
 			return false;
 		} else {
-			return !(entity instanceof LivingEntity) ? false : entity instanceof Player || level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+			return !(entity instanceof LivingEntity) ? false : entity instanceof Player || serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 		}
 	}
 }

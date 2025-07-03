@@ -291,7 +291,7 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
 	@Override
 	public PathType getPathType(PathfindingContext context, int x, int y, int z) {
 		PathType pathType = context.getPathTypeFromState(x, y, z);
-		if (pathType == PathType.OPEN && y >= context.level().getMinBuildHeight() + 1) {
+		if (pathType == PathType.OPEN && y >= context.level().getMinY() + 1) {
 			BlockPos blockPos = new BlockPos(x, y - 1, z);
 			PathType pathType2 = context.getPathTypeFromState(blockPos.getX(), blockPos.getY(), blockPos.getZ());
 			if (pathType2 == PathType.DAMAGE_FIRE || pathType2 == PathType.LAVA) {

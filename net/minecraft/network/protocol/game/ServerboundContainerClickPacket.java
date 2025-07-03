@@ -52,7 +52,7 @@ public class ServerboundContainerClickPacket implements Packet<ServerGamePacketL
 	}
 
 	private ServerboundContainerClickPacket(RegistryFriendlyByteBuf buffer) {
-		this.containerId = buffer.readByte();
+		this.containerId = buffer.readContainerId();
 		this.stateId = buffer.readVarInt();
 		this.slotNum = buffer.readShort();
 		this.buttonNum = buffer.readByte();
@@ -62,7 +62,7 @@ public class ServerboundContainerClickPacket implements Packet<ServerGamePacketL
 	}
 
 	private void write(RegistryFriendlyByteBuf buffer) {
-		buffer.writeByte(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		buffer.writeVarInt(this.stateId);
 		buffer.writeShort(this.slotNum);
 		buffer.writeByte(this.buttonNum);

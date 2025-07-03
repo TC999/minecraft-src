@@ -25,7 +25,7 @@ public record DamageEntity(LevelBasedValue minDamage, LevelBasedValue maxDamage,
 	@Override
 	public void apply(ServerLevel level, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 origin) {
 		float f = Mth.randomBetween(entity.getRandom(), this.minDamage.calculate(enchantmentLevel), this.maxDamage.calculate(enchantmentLevel));
-		entity.hurt(new DamageSource(this.damageType, item.owner()), f);
+		entity.hurtServer(level, new DamageSource(this.damageType, item.owner()), f);
 	}
 
 	@Override

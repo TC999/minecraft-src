@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -51,8 +52,7 @@ public class CelebrateVillagersSurvivedRaid extends Behavior<Villager> {
 			DyeColor dyeColor = Util.getRandom(DyeColor.values(), randomSource);
 			int i = randomSource.nextInt(3);
 			ItemStack itemStack = this.getFirework(dyeColor, i);
-			FireworkRocketEntity fireworkRocketEntity = new FireworkRocketEntity(owner.level(), owner, owner.getX(), owner.getEyeY(), owner.getZ(), itemStack);
-			owner.level().addFreshEntity(fireworkRocketEntity);
+			Projectile.spawnProjectile(new FireworkRocketEntity(owner.level(), owner, owner.getX(), owner.getEyeY(), owner.getZ(), itemStack), level, itemStack);
 		}
 	}
 

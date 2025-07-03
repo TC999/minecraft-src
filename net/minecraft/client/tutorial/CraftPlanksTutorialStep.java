@@ -12,6 +12,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class CraftPlanksTutorialStep implements TutorialStepInstance {
@@ -19,6 +20,7 @@ public class CraftPlanksTutorialStep implements TutorialStepInstance {
 	private static final Component CRAFT_TITLE = Component.translatable("tutorial.craft_planks.title");
 	private static final Component CRAFT_DESCRIPTION = Component.translatable("tutorial.craft_planks.description");
 	private final Tutorial tutorial;
+	@Nullable
 	private TutorialToast toast;
 	private int timeWaiting;
 
@@ -49,7 +51,7 @@ public class CraftPlanksTutorialStep implements TutorialStepInstance {
 
 			if (this.timeWaiting >= 1200 && this.toast == null) {
 				this.toast = new TutorialToast(TutorialToast.Icons.WOODEN_PLANKS, CRAFT_TITLE, CRAFT_DESCRIPTION, false);
-				this.tutorial.getMinecraft().getToasts().addToast(this.toast);
+				this.tutorial.getMinecraft().getToastManager().addToast(this.toast);
 			}
 		}
 	}

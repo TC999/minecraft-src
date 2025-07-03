@@ -6,13 +6,14 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.MinecartTntRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.vehicle.MinecartTNT;
 import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
-public class TntMinecartRenderer extends MinecartRenderer<MinecartTNT> {
+public class TntMinecartRenderer extends AbstractMinecartRenderer<MinecartTNT, MinecartTntRenderState> {
 	private final BlockRenderDispatcher blockRenderer;
 
 	public TntMinecartRenderer(EntityRendererProvider.Context context) {
@@ -20,18 +21,20 @@ public class TntMinecartRenderer extends MinecartRenderer<MinecartTNT> {
 		this.blockRenderer = context.getBlockRenderDispatcher();
 	}
 
-	protected void renderMinecartContents(MinecartTNT entity, float partialTicks, BlockState state, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-		int i = entity.getFuse();
-		if (i > -1 && i - partialTicks + 1.0F < 10.0F) {
-			float f = 1.0F - (i - partialTicks + 1.0F) / 10.0F;
-			f = Mth.clamp(f, 0.0F, 1.0F);
-			f *= f;
-			f *= f;
-			float g = 1.0F + f * 0.3F;
-			poseStack.scale(g, g, g);
+	protected void renderMinecartContents(
+		MinecartTntRenderState minecartTntRenderState, BlockState blockState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i
+	) {
+		float f = minecartTntRenderState.fuseRemainingInTicks;
+		if (f > -1.0F && f < 10.0F) {
+			float g = 1.0F - f / 10.0F;
+			g = Mth.clamp(g, 0.0F, 1.0F);
+			g *= g;
+			g *= g;
+			float h = 1.0F + g * 0.3F;
+			poseStack.scale(h, h, h);
 		}
 
-		renderWhiteSolidBlock(this.blockRenderer, state, poseStack, buffer, packedLight, i > -1 && i / 5 % 2 == 0);
+		renderWhiteSolidBlock(this.blockRenderer, blockState, poseStack, multiBufferSource, i, f > -1.0F && (int)f / 5 % 2 == 0);
 	}
 
 	public static void renderWhiteSolidBlock(
@@ -45,5 +48,14 @@ public class TntMinecartRenderer extends MinecartRenderer<MinecartTNT> {
 		}
 
 		blockRenderDispatcher.renderSingleBlock(state, poseStack, buffer, packedLight, i);
+	}
+
+	public MinecartTntRenderState createRenderState() {
+		return new MinecartTntRenderState();
+	}
+
+	public void extractRenderState(MinecartTNT minecartTNT, MinecartTntRenderState minecartTntRenderState, float f) {
+		super.extractRenderState(minecartTNT, minecartTntRenderState, f);
+		minecartTntRenderState.fuseRemainingInTicks = minecartTNT.getFuse() > -1 ? minecartTNT.getFuse() - f + 1.0F : -1.0F;
 	}
 }

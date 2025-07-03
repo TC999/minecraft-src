@@ -1,17 +1,16 @@
 package net.minecraft.world.level.block.state.properties;
 
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Sets;
-import java.util.Collection;
+import it.unimi.dsi.fastutil.ints.IntImmutableList;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import java.util.stream.IntStream;
 
-public class IntegerProperty extends Property<Integer> {
-	private final ImmutableSet<Integer> values;
+public final class IntegerProperty extends Property<Integer> {
+	private final IntImmutableList values;
 	private final int min;
 	private final int max;
 
-	protected IntegerProperty(String name, int min, int max) {
+	private IntegerProperty(String name, int min, int max) {
 		super(name, Integer.class);
 		if (min < 0) {
 			throw new IllegalArgumentException("Min value of " + name + " must be 0 or greater");
@@ -20,18 +19,12 @@ public class IntegerProperty extends Property<Integer> {
 		} else {
 			this.min = min;
 			this.max = max;
-			Set<Integer> set = Sets.<Integer>newHashSet();
-
-			for (int i = min; i <= max; i++) {
-				set.add(i);
-			}
-
-			this.values = ImmutableSet.copyOf(set);
+			this.values = IntImmutableList.toList(IntStream.range(min, max + 1));
 		}
 	}
 
 	@Override
-	public Collection<Integer> getPossibleValues() {
+	public List<Integer> getPossibleValues() {
 		return this.values;
 	}
 
@@ -56,8 +49,8 @@ public class IntegerProperty extends Property<Integer> {
 	@Override
 	public Optional<Integer> getValue(String value) {
 		try {
-			Integer integer = Integer.valueOf(value);
-			return integer >= this.min && integer <= this.max ? Optional.of(integer) : Optional.empty();
+			int i = Integer.parseInt(value);
+			return i >= this.min && i <= this.max ? Optional.of(i) : Optional.empty();
 		} catch (NumberFormatException var3) {
 			return Optional.empty();
 		}
@@ -68,5 +61,9 @@ public class IntegerProperty extends Property<Integer> {
 	 */
 	public String getName(Integer value) {
 		return value.toString();
+	}
+
+	public int getInternalIndex(Integer integer) {
+		return integer <= this.max ? integer - this.min : -1;
 	}
 }

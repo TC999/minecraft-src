@@ -96,9 +96,33 @@ public class StructureUtils {
 		StructureBlockEntity structureBlockEntity = (StructureBlockEntity)serverLevel.getBlockEntity(pos);
 		structureBlockEntity.setIgnoreEntities(false);
 		structureBlockEntity.setStructureName(ResourceLocation.parse(structureName));
+		structureBlockEntity.setMetaData(structureName);
 		structureBlockEntity.setStructureSize(size);
 		structureBlockEntity.setMode(StructureMode.SAVE);
 		structureBlockEntity.setShowBoundingBox(true);
+	}
+
+	public static BlockPos getStartCorner(GameTestInfo gameTestInfo, BlockPos blockPos, Rotation rotation, ServerLevel serverLevel) {
+		Vec3i vec3i = ((StructureTemplate)serverLevel.getStructureManager()
+				.get(ResourceLocation.parse(gameTestInfo.getStructureName()))
+				.orElseThrow(() -> new IllegalStateException("Missing test structure: " + gameTestInfo.getStructureName())))
+			.getSize();
+		BlockPos blockPos2;
+		if (rotation == Rotation.NONE) {
+			blockPos2 = blockPos;
+		} else if (rotation == Rotation.CLOCKWISE_90) {
+			blockPos2 = blockPos.offset(vec3i.getZ() - 1, 0, 0);
+		} else if (rotation == Rotation.CLOCKWISE_180) {
+			blockPos2 = blockPos.offset(vec3i.getX() - 1, 0, vec3i.getZ() - 1);
+		} else {
+			if (rotation != Rotation.COUNTERCLOCKWISE_90) {
+				throw new IllegalArgumentException("Invalid rotation: " + rotation);
+			}
+
+			blockPos2 = blockPos.offset(0, 0, vec3i.getX() - 1);
+		}
+
+		return blockPos2;
 	}
 
 	public static StructureBlockEntity prepareTestStructure(GameTestInfo gameTestInfo, BlockPos pos, Rotation rotation, ServerLevel level) {
@@ -107,21 +131,7 @@ public class StructureUtils {
 				.orElseThrow(() -> new IllegalStateException("Missing test structure: " + gameTestInfo.getStructureName())))
 			.getSize();
 		BoundingBox boundingBox = getStructureBoundingBox(pos, vec3i, rotation);
-		BlockPos blockPos;
-		if (rotation == Rotation.NONE) {
-			blockPos = pos;
-		} else if (rotation == Rotation.CLOCKWISE_90) {
-			blockPos = pos.offset(vec3i.getZ() - 1, 0, 0);
-		} else if (rotation == Rotation.CLOCKWISE_180) {
-			blockPos = pos.offset(vec3i.getX() - 1, 0, vec3i.getZ() - 1);
-		} else {
-			if (rotation != Rotation.COUNTERCLOCKWISE_90) {
-				throw new IllegalArgumentException("Invalid rotation: " + rotation);
-			}
-
-			blockPos = pos.offset(0, 0, vec3i.getX() - 1);
-		}
-
+		BlockPos blockPos = getStartCorner(gameTestInfo, pos, rotation, level);
 		forceLoadChunks(boundingBox, level);
 		clearSpaceForStructure(boundingBox, level);
 		return createStructureBlock(gameTestInfo, blockPos.below(), rotation, level);

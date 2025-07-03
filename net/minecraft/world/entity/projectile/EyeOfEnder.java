@@ -6,8 +6,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -17,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class EyeOfEnder extends Entity implements ItemSupplier {
+	private static final float MIN_CAMERA_DISTANCE_SQUARED = 12.25F;
 	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(EyeOfEnder.class, EntityDataSerializers.ITEM_STACK);
 	private double tx;
 	private double ty;
@@ -47,19 +51,23 @@ public class EyeOfEnder extends Entity implements ItemSupplier {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_ITEM_STACK, this.getDefaultItem());
 	}
 
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		double d = this.getBoundingBox().getSize() * 4.0;
-		if (Double.isNaN(d)) {
-			d = 4.0;
-		}
+		if (this.tickCount < 2 && distance < 12.25) {
+			return false;
+		} else {
+			double d = this.getBoundingBox().getSize() * 4.0;
+			if (Double.isNaN(d)) {
+				d = 4.0;
+			}
 
-		d *= 64.0;
-		return distance < d * d;
+			d *= 64.0;
+			return distance < d * d;
+		}
 	}
 
 	public void signalTo(BlockPos pos) {
@@ -182,6 +190,11 @@ public class EyeOfEnder extends Entity implements ItemSupplier {
 
 	@Override
 	public boolean isAttackable() {
+		return false;
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
 		return false;
 	}
 }

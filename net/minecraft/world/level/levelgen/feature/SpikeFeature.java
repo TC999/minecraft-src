@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -71,7 +72,7 @@ public class SpikeFeature extends Feature<SpikeConfiguration> {
 		int i = spike.getRadius();
 
 		for (BlockPos blockPos : BlockPos.betweenClosed(
-			new BlockPos(spike.getCenterX() - i, level.getMinBuildHeight(), spike.getCenterZ() - i),
+			new BlockPos(spike.getCenterX() - i, level.getMinY(), spike.getCenterZ() - i),
 			new BlockPos(spike.getCenterX() + i, spike.getHeight() + 10, spike.getCenterZ() + i)
 		)) {
 			if (blockPos.distToLowCornerSqr(spike.getCenterX(), blockPos.getY(), spike.getCenterZ()) <= i * i + 1 && blockPos.getY() < spike.getHeight()) {
@@ -109,7 +110,7 @@ public class SpikeFeature extends Feature<SpikeConfiguration> {
 			}
 		}
 
-		EndCrystal endCrystal = EntityType.END_CRYSTAL.create(level.getLevel());
+		EndCrystal endCrystal = EntityType.END_CRYSTAL.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 		if (endCrystal != null) {
 			endCrystal.setBeamTarget(config.getCrystalBeamTarget());
 			endCrystal.setInvulnerable(config.isCrystalInvulnerable());

@@ -16,9 +16,8 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList.CategoryEntry.1;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.apache.commons.lang3.ArrayUtils;
@@ -96,17 +95,7 @@ public class KeyBindsList extends ContainerObjectSelectionList<KeyBindsList.Entr
 
 		@Override
 		public List<? extends NarratableEntry> narratables() {
-			return ImmutableList.of(new NarratableEntry() {
-				@Override
-				public NarratableEntry.NarrationPriority narrationPriority() {
-					return NarratableEntry.NarrationPriority.HOVERED;
-				}
-
-				@Override
-				public void updateNarration(NarrationElementOutput narrationElementOutput) {
-					narrationElementOutput.add(NarratedElementType.TITLE, CategoryEntry.this.name);
-				}
-			});
+			return ImmutableList.of(new 1(this));
 		}
 
 		@Override
@@ -144,7 +133,7 @@ public class KeyBindsList extends ContainerObjectSelectionList<KeyBindsList.Entr
 				)
 				.build();
 			this.resetButton = Button.builder(RESET_BUTTON_TITLE, button -> {
-				KeyBindsList.this.minecraft.options.setKey(key, key.getDefaultKey());
+				key.setKey(key.getDefaultKey());
 				KeyBindsList.this.resetMappingAndUpdateButtons();
 			}).bounds(0, 0, 50, 20).createNarration(supplier -> Component.translatable("narrator.controls.reset", name)).build();
 			this.refreshEntry();

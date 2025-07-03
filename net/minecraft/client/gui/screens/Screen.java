@@ -3,7 +3,6 @@ package net.minecraft.client.gui.screens;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import java.io.File;
 import java.net.URI;
@@ -18,7 +17,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
-import net.minecraft.ReportedException;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
@@ -35,13 +33,18 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.ScreenNarrationCollector;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.InitialFocus;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.TabNavigation;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.CubeMap;
 import net.minecraft.client.renderer.PanoramaRenderer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -51,7 +54,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.TooltipFlag.Default;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -144,7 +147,7 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 			});
 			if (focusNavigationEvent != null) {
 				ComponentPath componentPath = super.nextFocusPath(focusNavigationEvent);
-				if (componentPath == null && focusNavigationEvent instanceof FocusNavigationEvent.TabNavigation) {
+				if (componentPath == null && focusNavigationEvent instanceof TabNavigation) {
 					this.clearFocus();
 					componentPath = super.nextFocusPath(focusNavigationEvent);
 				}
@@ -158,18 +161,18 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 		}
 	}
 
-	private FocusNavigationEvent.TabNavigation createTabEvent() {
+	private TabNavigation createTabEvent() {
 		boolean bl = !hasShiftDown();
-		return new FocusNavigationEvent.TabNavigation(bl);
+		return new TabNavigation(bl);
 	}
 
-	private FocusNavigationEvent.ArrowNavigation createArrowEvent(ScreenDirection direction) {
-		return new FocusNavigationEvent.ArrowNavigation(direction);
+	private ArrowNavigation createArrowEvent(ScreenDirection direction) {
+		return new ArrowNavigation(direction);
 	}
 
 	protected void setInitialFocus() {
 		if (this.minecraft.getLastInputType().isKeyboard()) {
-			FocusNavigationEvent.TabNavigation tabNavigation = new FocusNavigationEvent.TabNavigation(true);
+			TabNavigation tabNavigation = new TabNavigation(true);
 			ComponentPath componentPath = super.nextFocusPath(tabNavigation);
 			if (componentPath != null) {
 				this.changeFocus(componentPath);
@@ -178,7 +181,7 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 	}
 
 	protected void setInitialFocus(GuiEventListener listener) {
-		ComponentPath componentPath = ComponentPath.path(this, listener.nextFocusPath(new FocusNavigationEvent.InitialFocus()));
+		ComponentPath componentPath = ComponentPath.path(this, listener.nextFocusPath(new InitialFocus()));
 		if (componentPath != null) {
 			this.changeFocus(componentPath);
 		}
@@ -241,9 +244,7 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 
 	public static List<Component> getTooltipFromItem(Minecraft minecraft, ItemStack item) {
 		return item.getTooltipLines(
-			Item.TooltipContext.of(minecraft.level),
-			minecraft.player,
-			minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL
+			Item.TooltipContext.of(minecraft.level), minecraft.player, minecraft.options.advancedItemTooltips ? Default.ADVANCED : Default.NORMAL
 		);
 	}
 
@@ -353,12 +354,12 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 			this.renderPanorama(guiGraphics, partialTick);
 		}
 
-		this.renderBlurredBackground(partialTick);
+		this.renderBlurredBackground();
 		this.renderMenuBackground(guiGraphics);
 	}
 
-	protected void renderBlurredBackground(float partialTick) {
-		this.minecraft.gameRenderer.processBlurEffect(partialTick);
+	protected void renderBlurredBackground() {
+		this.minecraft.gameRenderer.processBlurEffect();
 		this.minecraft.getMainRenderTarget().bindWrite(false);
 	}
 
@@ -378,9 +379,7 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 		GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, float uOffset, float vOffset, int width, int height
 	) {
 		int i = 32;
-		RenderSystem.enableBlend();
-		guiGraphics.blit(texture, x, y, 0, uOffset, vOffset, width, height, 32, 32);
-		RenderSystem.disableBlend();
+		guiGraphics.blit(RenderType::guiTextured, texture, x, y, uOffset, vOffset, width, height, 32, 32);
 	}
 
 	public void renderTransparentBackground(GuiGraphics guiGraphics) {
@@ -435,15 +434,9 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 		this.repositionElements();
 	}
 
-	public static void wrapScreenError(Runnable action, String errorDesc, String screenName) {
-		try {
-			action.run();
-		} catch (Throwable var6) {
-			CrashReport crashReport = CrashReport.forThrowable(var6, errorDesc);
-			CrashReportCategory crashReportCategory = crashReport.addCategory("Affected screen");
-			crashReportCategory.setDetail("Screen name", (CrashReportDetail<String>)(() -> screenName));
-			throw new ReportedException(crashReport);
-		}
+	public void fillCrashDetails(CrashReport crashReport) {
+		CrashReportCategory crashReportCategory = crashReport.addCategory("Affected screen", 1);
+		crashReportCategory.setDetail("Screen name", (CrashReportDetail<String>)(() -> this.getClass().getCanonicalName()));
 	}
 
 	protected boolean isValidCharacterForName(String text, char charTyped, int cursorPos) {
@@ -544,7 +537,7 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 
 			if (list.size() > 1) {
 				narrationElementOutput.add(NarratedElementType.POSITION, Component.translatable("narrator.position.screen", narratableSearchResult.index + 1, list.size()));
-				if (narratableSearchResult.priority == NarratableEntry.NarrationPriority.FOCUSED) {
+				if (narratableSearchResult.priority == NarrationPriority.FOCUSED) {
 					narrationElementOutput.add(NarratedElementType.USAGE, this.getUsageNarration());
 				}
 			}
@@ -565,14 +558,14 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 
 		for (int j = entries.size(); i < j; i++) {
 			NarratableEntry narratableEntry = (NarratableEntry)entries.get(i);
-			NarratableEntry.NarrationPriority narrationPriority = narratableEntry.narrationPriority();
+			NarrationPriority narrationPriority = narratableEntry.narrationPriority();
 			if (narrationPriority.isTerminal()) {
 				if (narratableEntry != target) {
 					return new Screen.NarratableSearchResult(narratableEntry, i, narrationPriority);
 				}
 
 				narratableSearchResult2 = new Screen.NarratableSearchResult(narratableEntry, i, narrationPriority);
-			} else if (narrationPriority.compareTo(narratableSearchResult != null ? narratableSearchResult.priority : NarratableEntry.NarrationPriority.NONE) > 0) {
+			} else if (narrationPriority.compareTo(narratableSearchResult != null ? narratableSearchResult.priority : NarrationPriority.NONE) > 0) {
 				narratableSearchResult = new Screen.NarratableSearchResult(narratableEntry, i, narrationPriority);
 			}
 		}
@@ -612,6 +605,14 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 		this.setTooltipForNextRenderPass(tooltip.toCharSequence(this.minecraft), positioner, override);
 	}
 
+	public Font getFont() {
+		return this.font;
+	}
+
+	public boolean showsActiveEffects() {
+		return false;
+	}
+
 	@Override
 	public ScreenRectangle getRectangle() {
 		return new ScreenRectangle(0, 0, this.width, this.height);
@@ -630,9 +631,9 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 	public static class NarratableSearchResult {
 		public final NarratableEntry entry;
 		public final int index;
-		public final NarratableEntry.NarrationPriority priority;
+		public final NarrationPriority priority;
 
-		public NarratableSearchResult(NarratableEntry entry, int index, NarratableEntry.NarrationPriority priority) {
+		public NarratableSearchResult(NarratableEntry entry, int index, NarrationPriority priority) {
 			this.entry = entry;
 			this.index = index;
 			this.priority = priority;

@@ -24,8 +24,8 @@ public class ChunkSkyLightSources {
 	private final BlockPos.MutableBlockPos mutablePos2 = new BlockPos.MutableBlockPos();
 
 	public ChunkSkyLightSources(LevelHeightAccessor level) {
-		this.minY = level.getMinBuildHeight() - 1;
-		int i = level.getMaxBuildHeight();
+		this.minY = level.getMinY() - 1;
+		int i = level.getMaxY() + 1;
 		int j = Mth.ceillog2(i - this.minY + 1);
 		this.heightmap = new SimpleBitStorage(j, 256);
 	}
@@ -60,7 +60,7 @@ public class ChunkSkyLightSources {
 			} else {
 				for (int k = 15; k >= 0; k--) {
 					BlockState blockState2 = levelChunkSection.getBlockState(x, k, z);
-					if (isEdgeOccluded(chunk, mutableBlockPos, blockState, mutableBlockPos2, blockState2)) {
+					if (isEdgeOccluded(blockState, blockState2)) {
 						return mutableBlockPos.getY();
 					}
 
@@ -97,7 +97,7 @@ public class ChunkSkyLightSources {
 
 	private boolean updateEdge(BlockGetter level, int index, int minY, BlockPos pos1, BlockState state1, BlockPos pos2, BlockState state2) {
 		int i = pos1.getY();
-		if (isEdgeOccluded(level, pos1, state1, pos2, state2)) {
+		if (isEdgeOccluded(state1, state2)) {
 			if (i > minY) {
 				this.set(index, i);
 				return true;
@@ -117,7 +117,7 @@ public class ChunkSkyLightSources {
 
 		while (mutableBlockPos2.getY() >= this.minY) {
 			BlockState blockState2 = level.getBlockState(mutableBlockPos2);
-			if (isEdgeOccluded(level, mutableBlockPos, blockState, mutableBlockPos2, blockState2)) {
+			if (isEdgeOccluded(blockState, blockState2)) {
 				return mutableBlockPos.getY();
 			}
 
@@ -129,12 +129,12 @@ public class ChunkSkyLightSources {
 		return this.minY;
 	}
 
-	private static boolean isEdgeOccluded(BlockGetter level, BlockPos pos1, BlockState state1, BlockPos pos2, BlockState state2) {
-		if (state2.getLightBlock(level, pos2) != 0) {
+	private static boolean isEdgeOccluded(BlockState blockState, BlockState blockState2) {
+		if (blockState2.getLightBlock() != 0) {
 			return true;
 		} else {
-			VoxelShape voxelShape = LightEngine.getOcclusionShape(level, pos1, state1, Direction.DOWN);
-			VoxelShape voxelShape2 = LightEngine.getOcclusionShape(level, pos2, state2, Direction.UP);
+			VoxelShape voxelShape = LightEngine.getOcclusionShape(blockState, Direction.DOWN);
+			VoxelShape voxelShape2 = LightEngine.getOcclusionShape(blockState2, Direction.UP);
 			return Shapes.faceShapeOccludes(voxelShape, voxelShape2);
 		}
 	}

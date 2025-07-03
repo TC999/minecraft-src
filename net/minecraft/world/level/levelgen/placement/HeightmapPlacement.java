@@ -27,7 +27,7 @@ public class HeightmapPlacement extends PlacementModifier {
 		int i = pos.getX();
 		int j = pos.getZ();
 		int k = context.getHeight(this.heightmap, i, j);
-		return k > context.getMinBuildHeight() ? Stream.of(new BlockPos(i, k, j)) : Stream.of();
+		return k > context.getMinY() ? Stream.of(new BlockPos(i, k, j)) : Stream.of();
 	}
 
 	@Override

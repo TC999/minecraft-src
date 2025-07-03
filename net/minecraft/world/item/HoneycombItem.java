@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class HoneycombItem extends Item implements SignApplicator {
 	public static final Supplier<BiMap<Block, Block>> WAXABLES = Suppliers.memoize(
@@ -74,15 +75,15 @@ public class HoneycombItem extends Item implements SignApplicator {
 		return (InteractionResult)getWaxed(blockState).map(blockStatex -> {
 			Player player = context.getPlayer();
 			ItemStack itemStack = context.getItemInHand();
-			if (player instanceof ServerPlayer) {
-				CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger((ServerPlayer)player, blockPos, itemStack);
+			if (player instanceof ServerPlayer serverPlayer) {
+				CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, blockPos, itemStack);
 			}
 
 			itemStack.shrink(1);
 			level.setBlock(blockPos, blockStatex, 11);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(player, blockStatex));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(player, blockStatex));
 			level.levelEvent(player, 3003, blockPos, 0);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}).orElse(InteractionResult.PASS);
 	}
 

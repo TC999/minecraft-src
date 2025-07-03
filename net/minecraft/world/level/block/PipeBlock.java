@@ -79,7 +79,7 @@ public abstract class PipeBlock extends Block {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	protected boolean propagatesSkylightDown(BlockState blockState) {
 		return false;
 	}
 

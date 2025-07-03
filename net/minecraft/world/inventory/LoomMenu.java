@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatternLayers.Builder;
 
 public class LoomMenu extends AbstractContainerMenu {
 	private static final int PATTERN_NOT_SET = -1;
@@ -103,17 +104,7 @@ public class LoomMenu extends AbstractContainerMenu {
 				super.onTake(player, stack);
 			}
 		});
-
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 9; j++) {
-				this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-
-		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
-		}
-
+		this.addStandardInventorySlots(playerInventory, 8, 84);
 		this.addDataSlot(this.selectedBannerPatternIndex);
 		this.patternGetter = playerInventory.player.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
 	}
@@ -280,9 +271,7 @@ public class LoomMenu extends AbstractContainerMenu {
 			itemStack3 = itemStack.copyWithCount(1);
 			DyeColor dyeColor = ((DyeItem)itemStack2.getItem()).getDyeColor();
 			itemStack3.update(
-				DataComponents.BANNER_PATTERNS,
-				BannerPatternLayers.EMPTY,
-				bannerPatternLayers -> new BannerPatternLayers.Builder().addAll(bannerPatternLayers).add(pattern, dyeColor).build()
+				DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY, bannerPatternLayers -> new Builder().addAll(bannerPatternLayers).add(pattern, dyeColor).build()
 			);
 		}
 

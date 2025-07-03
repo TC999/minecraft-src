@@ -1,17 +1,15 @@
 package net.minecraft.world.entity.ai.goal.target;
 
-import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.raid.Raider;
 import org.jetbrains.annotations.Nullable;
 
 public class NearestAttackableWitchTargetGoal<T extends LivingEntity> extends NearestAttackableTargetGoal<T> {
 	private boolean canAttack = true;
 
-	public NearestAttackableWitchTargetGoal(
-		Raider mob, Class<T> targetType, int randomInterval, boolean mustSee, boolean mustReach, @Nullable Predicate<LivingEntity> targetPredicate
-	) {
-		super(mob, targetType, randomInterval, mustSee, mustReach, targetPredicate);
+	public NearestAttackableWitchTargetGoal(Raider raider, Class<T> class_, int i, boolean bl, boolean bl2, @Nullable TargetingConditions.Selector selector) {
+		super(raider, class_, i, bl, bl2, selector);
 	}
 
 	public void setCanAttack(boolean active) {

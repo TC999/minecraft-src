@@ -8,9 +8,10 @@ import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.ByIdMap;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.level.material.MapColor;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +34,7 @@ public enum DyeColor implements StringRepresentable {
 	RED(14, "red", 11546150, MapColor.COLOR_RED, 11743532, 16711680),
 	BLACK(15, "black", 1908001, MapColor.COLOR_BLACK, 1973019, 0);
 
-	private static final IntFunction<DyeColor> BY_ID = ByIdMap.continuous(DyeColor::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+	private static final IntFunction<DyeColor> BY_ID = ByIdMap.continuous(DyeColor::getId, values(), OutOfBoundsStrategy.ZERO);
 	private static final Int2ObjectOpenHashMap<DyeColor> BY_FIREWORK_COLOR = new Int2ObjectOpenHashMap<>(
 		(Map<? extends Integer, ? extends DyeColor>)Arrays.stream(values()).collect(Collectors.toMap(dyeColor -> dyeColor.fireworkColor, dyeColor -> dyeColor))
 	);
@@ -51,7 +52,7 @@ public enum DyeColor implements StringRepresentable {
 		this.name = name;
 		this.mapColor = mapColor;
 		this.textColor = textColor;
-		this.textureDiffuseColor = FastColor.ARGB32.opaque(textureDefuseColor);
+		this.textureDiffuseColor = ARGB.opaque(textureDefuseColor);
 		this.fireworkColor = fireworkColor;
 	}
 

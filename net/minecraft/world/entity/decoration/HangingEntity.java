@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -83,9 +84,9 @@ public abstract class HangingEntity extends BlockAttachedEntity {
 	public abstract void playPlacementSound();
 
 	@Override
-	public ItemEntity spawnAtLocation(ItemStack stack, float offsetY) {
+	public ItemEntity spawnAtLocation(ServerLevel serverLevel, ItemStack itemStack, float f) {
 		ItemEntity itemEntity = new ItemEntity(
-			this.level(), this.getX() + this.direction.getStepX() * 0.15F, this.getY() + offsetY, this.getZ() + this.direction.getStepZ() * 0.15F, stack
+			this.level(), this.getX() + this.direction.getStepX() * 0.15F, this.getY() + f, this.getZ() + this.direction.getStepZ() * 0.15F, itemStack
 		);
 		itemEntity.setDefaultPickUpDelay();
 		this.level().addFreshEntity(itemEntity);

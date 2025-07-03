@@ -4,11 +4,12 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -17,8 +18,10 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBlock {
 	protected static final VoxelShape FLAT_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
@@ -49,7 +52,7 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		RailShape railShape = state.is(this) ? state.getValue(this.getShapeProperty()) : null;
-		return railShape != null && railShape.isAscending() ? HALF_BLOCK_AABB : FLAT_AABB;
+		return railShape != null && railShape.isSlope() ? HALF_BLOCK_AABB : FLAT_AABB;
 	}
 
 	@Override
@@ -67,21 +70,21 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 	protected BlockState updateState(BlockState state, Level level, BlockPos pos, boolean movedByPiston) {
 		state = this.updateDir(level, pos, state, true);
 		if (this.isStraight) {
-			level.neighborChanged(state, pos, this, pos, movedByPiston);
+			level.neighborChanged(state, pos, this, null, movedByPiston);
 		}
 
 		return state;
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		if (!level.isClientSide && level.getBlockState(pos).is(this)) {
-			RailShape railShape = state.getValue(this.getShapeProperty());
-			if (shouldBeRemoved(pos, level, railShape)) {
-				dropResources(state, level, pos);
-				level.removeBlock(pos, movedByPiston);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		if (!level.isClientSide && level.getBlockState(blockPos).is(this)) {
+			RailShape railShape = blockState.getValue(this.getShapeProperty());
+			if (shouldBeRemoved(blockPos, level, railShape)) {
+				dropResources(blockState, level, blockPos);
+				level.removeBlock(blockPos, bl);
 			} else {
-				this.updateState(state, level, pos, neighborBlock);
+				this.updateState(blockState, level, blockPos, block);
 			}
 		}
 	}
@@ -121,7 +124,7 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
 		if (!movedByPiston) {
 			super.onRemove(state, level, pos, newState, movedByPiston);
-			if (((RailShape)state.getValue(this.getShapeProperty())).isAscending()) {
+			if (((RailShape)state.getValue(this.getShapeProperty())).isSlope()) {
 				level.updateNeighborsAt(pos.above(), this);
 			}
 
@@ -145,12 +148,21 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 	public abstract Property<RailShape> getShapeProperty();
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if ((Boolean)state.getValue(WATERLOGGED)) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if ((Boolean)blockState.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 		}
 
-		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Override

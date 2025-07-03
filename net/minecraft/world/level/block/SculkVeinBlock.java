@@ -14,6 +14,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.MultifaceSpreader.DefaultSpreaderConfig;
+import net.minecraft.world.level.block.MultifaceSpreader.SpreadType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -26,9 +30,7 @@ public class SculkVeinBlock extends MultifaceBlock implements SculkBehaviour, Si
 	public static final MapCodec<SculkVeinBlock> CODEC = simpleCodec(SculkVeinBlock::new);
 	private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	private final MultifaceSpreader veinSpreader = new MultifaceSpreader(new SculkVeinBlock.SculkVeinSpreaderConfig(MultifaceSpreader.DEFAULT_SPREAD_ORDER));
-	private final MultifaceSpreader sameSpaceSpreader = new MultifaceSpreader(
-		new SculkVeinBlock.SculkVeinSpreaderConfig(MultifaceSpreader.SpreadType.SAME_POSITION)
-	);
+	private final MultifaceSpreader sameSpaceSpreader = new MultifaceSpreader(new SculkVeinBlock.SculkVeinSpreaderConfig(SpreadType.SAME_POSITION));
 
 	@Override
 	public MapCodec<SculkVeinBlock> codec() {
@@ -153,12 +155,21 @@ public class SculkVeinBlock extends MultifaceBlock implements SculkBehaviour, Si
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if ((Boolean)state.getValue(WATERLOGGED)) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if ((Boolean)blockState.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 		}
 
-		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
 	}
 
 	@Override
@@ -177,10 +188,10 @@ public class SculkVeinBlock extends MultifaceBlock implements SculkBehaviour, Si
 		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
-	class SculkVeinSpreaderConfig extends MultifaceSpreader.DefaultSpreaderConfig {
-		private final MultifaceSpreader.SpreadType[] spreadTypes;
+	class SculkVeinSpreaderConfig extends DefaultSpreaderConfig {
+		private final SpreadType[] spreadTypes;
 
-		public SculkVeinSpreaderConfig(final MultifaceSpreader.SpreadType... spreadTypes) {
+		public SculkVeinSpreaderConfig(final SpreadType... spreadTypes) {
 			super(SculkVeinBlock.this);
 			this.spreadTypes = spreadTypes;
 		}
@@ -208,7 +219,7 @@ public class SculkVeinBlock extends MultifaceBlock implements SculkBehaviour, Si
 		}
 
 		@Override
-		public MultifaceSpreader.SpreadType[] getSpreadTypes() {
+		public SpreadType[] getSpreadTypes() {
 			return this.spreadTypes;
 		}
 

@@ -13,6 +13,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -70,22 +72,31 @@ public class LeavesBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
+	protected int getLightBlock(BlockState blockState) {
 		return 1;
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-		if ((Boolean)state.getValue(WATERLOGGED)) {
-			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+	protected BlockState updateShape(
+		BlockState blockState,
+		LevelReader levelReader,
+		ScheduledTickAccess scheduledTickAccess,
+		BlockPos blockPos,
+		Direction direction,
+		BlockPos blockPos2,
+		BlockState blockState2,
+		RandomSource randomSource
+	) {
+		if ((Boolean)blockState.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
 		}
 
-		int i = getDistanceAt(neighborState) + 1;
-		if (i != 1 || (Integer)state.getValue(DISTANCE) != i) {
-			level.scheduleTick(pos, this, 1);
+		int i = getDistanceAt(blockState2) + 1;
+		if (i != 1 || (Integer)blockState.getValue(DISTANCE) != i) {
+			scheduledTickAccess.scheduleTick(blockPos, this, 1);
 		}
 
-		return state;
+		return blockState;
 	}
 
 	private static BlockState updateDistance(BlockState state, LevelAccessor level, BlockPos pos) {

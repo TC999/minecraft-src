@@ -4,8 +4,8 @@ import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.FastColor;
 
 public class ColorParticleOption implements ParticleOptions {
 	private final ParticleType<ColorParticleOption> type;
@@ -32,19 +32,19 @@ public class ColorParticleOption implements ParticleOptions {
 	}
 
 	public float getRed() {
-		return FastColor.ARGB32.red(this.color) / 255.0F;
+		return ARGB.red(this.color) / 255.0F;
 	}
 
 	public float getGreen() {
-		return FastColor.ARGB32.green(this.color) / 255.0F;
+		return ARGB.green(this.color) / 255.0F;
 	}
 
 	public float getBlue() {
-		return FastColor.ARGB32.blue(this.color) / 255.0F;
+		return ARGB.blue(this.color) / 255.0F;
 	}
 
 	public float getAlpha() {
-		return FastColor.ARGB32.alpha(this.color) / 255.0F;
+		return ARGB.alpha(this.color) / 255.0F;
 	}
 
 	public static ColorParticleOption create(ParticleType<ColorParticleOption> type, int color) {
@@ -52,6 +52,6 @@ public class ColorParticleOption implements ParticleOptions {
 	}
 
 	public static ColorParticleOption create(ParticleType<ColorParticleOption> type, float red, float green, float blue) {
-		return create(type, FastColor.ARGB32.colorFromFloat(1.0F, red, green, blue));
+		return create(type, ARGB.colorFromFloat(1.0F, red, green, blue));
 	}
 }

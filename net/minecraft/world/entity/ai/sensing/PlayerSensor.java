@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 
@@ -24,14 +25,18 @@ public class PlayerSensor extends Sensor<LivingEntity> {
 		List<Player> list = (List<Player>)level.players()
 			.stream()
 			.filter(EntitySelector.NO_SPECTATORS)
-			.filter(serverPlayer -> entity.closerThan(serverPlayer, 16.0))
+			.filter(serverPlayer -> entity.closerThan(serverPlayer, this.getFollowDistance(entity)))
 			.sorted(Comparator.comparingDouble(entity::distanceToSqr))
 			.collect(Collectors.toList());
 		Brain<?> brain = entity.getBrain();
 		brain.setMemory(MemoryModuleType.NEAREST_PLAYERS, list);
-		List<Player> list2 = (List<Player>)list.stream().filter(player -> isEntityTargetable(entity, player)).collect(Collectors.toList());
+		List<Player> list2 = (List<Player>)list.stream().filter(player -> isEntityTargetable(level, entity, player)).collect(Collectors.toList());
 		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_PLAYER, list2.isEmpty() ? null : (Player)list2.get(0));
-		Optional<Player> optional = list2.stream().filter(player -> isEntityAttackable(entity, player)).findFirst();
+		Optional<Player> optional = list2.stream().filter(player -> isEntityAttackable(level, entity, player)).findFirst();
 		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, optional);
+	}
+
+	protected double getFollowDistance(LivingEntity livingEntity) {
+		return livingEntity.getAttributeValue(Attributes.FOLLOW_RANGE);
 	}
 }

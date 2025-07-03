@@ -1,7 +1,5 @@
 package net.minecraft.client.model.dragon;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.SkullModelBase;
@@ -18,6 +16,7 @@ public class DragonHeadModel extends SkullModelBase {
 	private final ModelPart jaw;
 
 	public DragonHeadModel(ModelPart root) {
+		super(root);
 		this.head = root.getChild("head");
 		this.jaw = this.head.getChild("jaw");
 	}
@@ -37,7 +36,7 @@ public class DragonHeadModel extends SkullModelBase {
 				.mirror(false)
 				.addBox("scale", 3.0F, -12.0F, -4.0F, 2, 4, 6, 0, 0)
 				.addBox("nostril", 3.0F, -3.0F, -22.0F, 2, 2, 4, 112, 0),
-			PartPose.ZERO
+			PartPose.offset(0.0F, -7.986666F, 0.0F).scaled(0.75F)
 		);
 		partDefinition2.addOrReplaceChild(
 			"jaw", CubeListBuilder.create().texOffs(176, 65).addBox("jaw", -6.0F, 0.0F, -16.0F, 12.0F, 4.0F, 16.0F), PartPose.offset(0.0F, 4.0F, -8.0F)
@@ -50,14 +49,5 @@ public class DragonHeadModel extends SkullModelBase {
 		this.jaw.xRot = (float)(Math.sin(mouthAnimation * (float) Math.PI * 0.2F) + 1.0) * 0.2F;
 		this.head.yRot = yRot * (float) (Math.PI / 180.0);
 		this.head.xRot = xRot * (float) (Math.PI / 180.0);
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		poseStack.pushPose();
-		poseStack.translate(0.0F, -0.374375F, 0.0F);
-		poseStack.scale(0.75F, 0.75F, 0.75F);
-		this.head.render(poseStack, buffer, packedLight, packedOverlay, color);
-		poseStack.popPose();
 	}
 }

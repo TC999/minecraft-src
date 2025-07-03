@@ -17,9 +17,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.ticks.TickPriority;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class DiodeBlock extends HorizontalDirectionalBlock {
 	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
@@ -78,16 +81,16 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
-		if (state.canSurvive(level, pos)) {
-			this.checkTickOnNeighbor(level, pos, state);
+	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+		if (blockState.canSurvive(level, blockPos)) {
+			this.checkTickOnNeighbor(level, blockPos, blockState);
 		} else {
-			BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
-			dropResources(state, level, pos, blockEntity);
-			level.removeBlock(pos, false);
+			BlockEntity blockEntity = blockState.hasBlockEntity() ? level.getBlockEntity(blockPos) : null;
+			dropResources(blockState, level, blockPos, blockEntity);
+			level.removeBlock(blockPos, false);
 
 			for (Direction direction : Direction.values()) {
-				level.updateNeighborsAt(pos.relative(direction), this);
+				level.updateNeighborsAt(blockPos.relative(direction), this);
 			}
 		}
 	}
@@ -176,8 +179,9 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
 	protected void updateNeighborsInFront(Level level, BlockPos pos, BlockState state) {
 		Direction direction = state.getValue(FACING);
 		BlockPos blockPos = pos.relative(direction.getOpposite());
-		level.neighborChanged(blockPos, this, pos);
-		level.updateNeighborsAtExceptFromFacing(blockPos, this, direction);
+		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, direction.getOpposite(), Direction.UP);
+		level.neighborChanged(blockPos, this, orientation);
+		level.updateNeighborsAtExceptFromFacing(blockPos, this, direction, orientation);
 	}
 
 	protected boolean sideInputDiodesOnly() {

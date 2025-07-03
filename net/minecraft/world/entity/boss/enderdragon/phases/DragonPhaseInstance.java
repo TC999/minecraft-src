@@ -1,6 +1,7 @@
 package net.minecraft.world.entity.boss.enderdragon.phases;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
@@ -16,11 +17,7 @@ public interface DragonPhaseInstance {
 	 */
 	void doClientTick();
 
-	/**
-	 * Gives the phase a chance to update its status.
-	 * Called by dragon's onLivingUpdate. Only used when !worldObj.isRemote.
-	 */
-	void doServerTick();
+	void doServerTick(ServerLevel serverLevel);
 
 	void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, DamageSource damageSource, @Nullable Player player);
 

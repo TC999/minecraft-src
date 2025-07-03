@@ -7,16 +7,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -32,6 +35,7 @@ public class PiglinBrute extends AbstractPiglin {
 	private static final int MAX_HEALTH = 50;
 	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.35F;
 	private static final int ATTACK_DAMAGE = 7;
+	private static final double TARGETING_RANGE = 12.0;
 	protected static final ImmutableList<SensorType<? extends Sensor<? super PiglinBrute>>> SENSOR_TYPES = ImmutableList.of(
 		SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS, SensorType.NEAREST_ITEMS, SensorType.HURT_BY, SensorType.PIGLIN_BRUTE_SPECIFIC_SENSOR
 	);
@@ -62,16 +66,22 @@ public class PiglinBrute extends AbstractPiglin {
 		this.xpReward = 20;
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
-		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 50.0).add(Attributes.MOVEMENT_SPEED, 0.35F).add(Attributes.ATTACK_DAMAGE, 7.0);
+	public static Builder createAttributes() {
+		return Monster.createMonsterAttributes()
+			.add(Attributes.MAX_HEALTH, 50.0)
+			.add(Attributes.MOVEMENT_SPEED, 0.35F)
+			.add(Attributes.ATTACK_DAMAGE, 7.0)
+			.add(Attributes.FOLLOW_RANGE, 12.0);
 	}
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+	public SpawnGroupData finalizeSpawn(
+		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+	) {
 		PiglinBruteAi.initMemories(this);
-		this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
-		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+		this.populateDefaultEquipmentSlots(serverLevelAccessor.getRandom(), difficultyInstance);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -80,7 +90,7 @@ public class PiglinBrute extends AbstractPiglin {
 	}
 
 	@Override
-	protected Brain.Provider<PiglinBrute> brainProvider() {
+	protected Provider<PiglinBrute> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -100,18 +110,19 @@ public class PiglinBrute extends AbstractPiglin {
 	}
 
 	@Override
-	public boolean wantsToPickUp(ItemStack stack) {
-		return stack.is(Items.GOLDEN_AXE) ? super.wantsToPickUp(stack) : false;
+	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
+		return itemStack.is(Items.GOLDEN_AXE) ? super.wantsToPickUp(serverLevel, itemStack) : false;
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		this.level().getProfiler().push("piglinBruteBrain");
-		this.getBrain().tick((ServerLevel)this.level(), this);
-		this.level().getProfiler().pop();
+	protected void customServerAiStep(ServerLevel serverLevel) {
+		ProfilerFiller profilerFiller = Profiler.get();
+		profilerFiller.push("piglinBruteBrain");
+		this.getBrain().tick(serverLevel, this);
+		profilerFiller.pop();
 		PiglinBruteAi.updateActivity(this);
 		PiglinBruteAi.maybePlayActivitySound(this);
-		super.customServerAiStep();
+		super.customServerAiStep(serverLevel);
 	}
 
 	@Override
@@ -120,17 +131,13 @@ public class PiglinBrute extends AbstractPiglin {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		boolean bl = super.hurt(source, amount);
-		if (this.level().isClientSide) {
-			return false;
-		} else {
-			if (bl && source.getEntity() instanceof LivingEntity) {
-				PiglinBruteAi.wasHurtBy(this, (LivingEntity)source.getEntity());
-			}
-
-			return bl;
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+		if (bl && damageSource.getEntity() instanceof LivingEntity livingEntity) {
+			PiglinBruteAi.wasHurtBy(serverLevel, this, livingEntity);
 		}
+
+		return bl;
 	}
 
 	@Override

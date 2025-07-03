@@ -19,9 +19,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PowerableMob;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -41,7 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.Nullable;
 
-public class Creeper extends Monster implements PowerableMob {
+public class Creeper extends Monster {
 	private static final EntityDataAccessor<Integer> DATA_SWELL_DIR = SynchedEntityData.defineId(Creeper.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_IS_POWERED = SynchedEntityData.defineId(Creeper.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_IS_IGNITED = SynchedEntityData.defineId(Creeper.class, EntityDataSerializers.BOOLEAN);
@@ -69,7 +68,7 @@ public class Creeper extends Monster implements PowerableMob {
 		this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25);
 	}
 
@@ -90,7 +89,7 @@ public class Creeper extends Monster implements PowerableMob {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_SWELL_DIR, -1);
 		builder.define(DATA_IS_POWERED, false);
@@ -155,9 +154,9 @@ public class Creeper extends Monster implements PowerableMob {
 	}
 
 	@Override
-	public void setTarget(@Nullable LivingEntity target) {
-		if (!(target instanceof Goat)) {
-			super.setTarget(target);
+	public void setTarget(@Nullable LivingEntity livingEntity) {
+		if (!(livingEntity instanceof Goat)) {
+			super.setTarget(livingEntity);
 		}
 	}
 
@@ -177,16 +176,15 @@ public class Creeper extends Monster implements PowerableMob {
 		Entity entity = damageSource.getEntity();
 		if (entity != this && entity instanceof Creeper creeper && creeper.canDropMobsSkull()) {
 			creeper.increaseDroppedSkulls();
-			this.spawnAtLocation(Items.CREEPER_HEAD);
+			this.spawnAtLocation(level, Items.CREEPER_HEAD);
 		}
 	}
 
 	@Override
-	public boolean doHurtTarget(Entity target) {
+	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
 		return true;
 	}
 
-	@Override
 	public boolean isPowered() {
 		return this.entityData.get(DATA_IS_POWERED);
 	}
@@ -233,7 +231,7 @@ public class Creeper extends Monster implements PowerableMob {
 				}
 			}
 
-			return InteractionResult.sidedSuccess(this.level().isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return super.mobInteract(player, hand);
 		}
@@ -243,12 +241,12 @@ public class Creeper extends Monster implements PowerableMob {
 	 * Creates an explosion as determined by this creeper's power and explosion radius.
 	 */
 	private void explodeCreeper() {
-		if (!this.level().isClientSide) {
+		if (this.level() instanceof ServerLevel serverLevel) {
 			float f = this.isPowered() ? 2.0F : 1.0F;
 			this.dead = true;
-			this.level().explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+			serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, Level.ExplosionInteraction.MOB);
 			this.spawnLingeringCloud();
-			this.triggerOnDeathMobEffects(Entity.RemovalReason.KILLED);
+			this.triggerOnDeathMobEffects(serverLevel, Entity.RemovalReason.KILLED);
 			this.discard();
 		}
 	}

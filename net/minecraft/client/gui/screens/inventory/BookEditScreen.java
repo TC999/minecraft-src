@@ -18,6 +18,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.font.TextFieldHelper;
+import net.minecraft.client.gui.font.TextFieldHelper.CursorStep;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.RenderType;
@@ -44,6 +45,8 @@ public class BookEditScreen extends Screen {
 	private static final int TEXT_HEIGHT = 128;
 	private static final int IMAGE_WIDTH = 192;
 	private static final int IMAGE_HEIGHT = 192;
+	private static final int BACKGROUND_TEXTURE_WIDTH = 256;
+	private static final int BACKGROUND_TEXTURE_HEIGHT = 256;
 	private static final Component EDIT_TITLE_LABEL = Component.translatable("book.editTitle");
 	private static final Component FINALIZE_WARNING_LABEL = Component.translatable("book.finalizeWarning");
 	private static final FormattedCharSequence BLACK_CURSOR = FormattedCharSequence.forward("_", Style.EMPTY.withColor(ChatFormatting.BLACK));
@@ -92,21 +95,17 @@ public class BookEditScreen extends Screen {
 	private Component pageMsg = CommonComponents.EMPTY;
 	private final Component ownerText;
 
-	public BookEditScreen(Player owner, ItemStack book, InteractionHand hand) {
+	public BookEditScreen(Player player, ItemStack itemStack, InteractionHand interactionHand, WritableBookContent writableBookContent) {
 		super(GameNarrator.NO_TITLE);
-		this.owner = owner;
-		this.book = book;
-		this.hand = hand;
-		WritableBookContent writableBookContent = book.get(DataComponents.WRITABLE_BOOK_CONTENT);
-		if (writableBookContent != null) {
-			writableBookContent.getPages(Minecraft.getInstance().isTextFilteringEnabled()).forEach(this.pages::add);
-		}
-
+		this.owner = player;
+		this.book = itemStack;
+		this.hand = interactionHand;
+		writableBookContent.getPages(Minecraft.getInstance().isTextFilteringEnabled()).forEach(this.pages::add);
 		if (this.pages.isEmpty()) {
 			this.pages.add("");
 		}
 
-		this.ownerText = Component.translatable("book.byAuthor", owner.getName()).withStyle(ChatFormatting.DARK_GRAY);
+		this.ownerText = Component.translatable("book.byAuthor", player.getName()).withStyle(ChatFormatting.DARK_GRAY);
 	}
 
 	private void setClipboard(String clipboardValue) {
@@ -292,7 +291,7 @@ public class BookEditScreen extends Screen {
 			this.pageEdit.cut();
 			return true;
 		} else {
-			TextFieldHelper.CursorStep cursorStep = Screen.hasControlDown() ? TextFieldHelper.CursorStep.WORD : TextFieldHelper.CursorStep.CHARACTER;
+			CursorStep cursorStep = Screen.hasControlDown() ? CursorStep.WORD : CursorStep.CHARACTER;
 			switch (keyCode) {
 				case 257:
 				case 335:
@@ -442,7 +441,7 @@ public class BookEditScreen extends Screen {
 	@Override
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		this.renderTransparentBackground(guiGraphics);
-		guiGraphics.blit(BookViewScreen.BOOK_LOCATION, (this.width - 192) / 2, 2, 0, 0, 192, 192);
+		guiGraphics.blit(RenderType::guiTextured, BookViewScreen.BOOK_LOCATION, (this.width - 192) / 2, 2, 0.0F, 0.0F, 192, 192, 256, 256);
 	}
 
 	private void renderCursor(GuiGraphics guiGraphics, BookEditScreen.Pos2i cursorPos, boolean isEndOfText) {

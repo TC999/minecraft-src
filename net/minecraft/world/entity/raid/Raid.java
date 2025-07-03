@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -35,39 +34,41 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.BossEvent.BossBarColor;
+import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
+import net.minecraft.world.level.block.entity.BannerPatternLayers.Builder;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class Raid {
+	public static final SpawnPlacementType RAVAGER_SPAWN_PLACEMENT_TYPE = SpawnPlacements.getPlacementType(EntityType.RAVAGER);
+	private static final int ALLOW_SPAWNING_WITHIN_VILLAGE_SECONDS_THRESHOLD = 7;
 	private static final int SECTION_RADIUS_FOR_FINDING_NEW_VILLAGE_CENTER = 2;
-	private static final int ATTEMPT_RAID_FARTHEST = 0;
-	private static final int ATTEMPT_RAID_CLOSE = 1;
-	private static final int ATTEMPT_RAID_INSIDE = 2;
 	private static final int VILLAGE_SEARCH_RADIUS = 32;
 	private static final int RAID_TIMEOUT_TICKS = 48000;
-	private static final int NUM_SPAWN_ATTEMPTS = 3;
-	private static final Component OMINOUS_BANNER_PATTERN_NAME = Component.translatable("block.minecraft.ominous_banner").withStyle(ChatFormatting.GOLD);
+	private static final int NUM_SPAWN_ATTEMPTS = 5;
+	private static final Component OMINOUS_BANNER_PATTERN_NAME = Component.translatable("block.minecraft.ominous_banner");
 	private static final String RAIDERS_REMAINING = "event.minecraft.raid.raiders_remaining";
 	public static final int VILLAGE_RADIUS_BUFFER = 16;
 	private static final int POST_RAID_TICK_LIMIT = 40;
@@ -82,6 +83,7 @@ public class Raid {
 	private static final Component RAID_BAR_VICTORY_COMPONENT = Component.translatable("event.minecraft.raid.victory.full");
 	private static final Component RAID_BAR_DEFEAT_COMPONENT = Component.translatable("event.minecraft.raid.defeat.full");
 	private static final int HERO_OF_THE_VILLAGE_DURATION = 48000;
+	private static final int VALID_RAID_RADIUS = 96;
 	public static final int VALID_RAID_RADIUS_SQR = 9216;
 	public static final int RAID_REMOVAL_THRESHOLD_SQR = 12544;
 	private final Map<Integer, Raider> groupToLeaderMap = Maps.<Integer, Raider>newHashMap();
@@ -96,7 +98,7 @@ public class Raid {
 	private int raidOmenLevel;
 	private boolean active;
 	private int groupsSpawned;
-	private final ServerBossEvent raidEvent = new ServerBossEvent(RAID_NAME_COMPONENT, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+	private final ServerBossEvent raidEvent = new ServerBossEvent(RAID_NAME_COMPONENT, BossBarColor.RED, BossBarOverlay.NOTCHED_10);
 	private int postRaidTicks;
 	private int raidCooldownTicks;
 	private final RandomSource random = RandomSource.create();
@@ -298,14 +300,7 @@ public class Raid {
 						}
 
 						if (bl3) {
-							int j = 0;
-							if (this.raidCooldownTicks < 100) {
-								j = 1;
-							} else if (this.raidCooldownTicks < 40) {
-								j = 2;
-							}
-
-							this.waveSpawnPos = this.getValidSpawnPos(j);
+							this.waveSpawnPos = this.getValidSpawnPos();
 						}
 
 						if (this.raidCooldownTicks == 300 || this.raidCooldownTicks % 20 == 0) {
@@ -332,10 +327,10 @@ public class Raid {
 				}
 
 				boolean bl2x = false;
-				int k = 0;
+				int j = 0;
 
 				while (this.shouldSpawnGroup()) {
-					BlockPos blockPos = this.waveSpawnPos.isPresent() ? (BlockPos)this.waveSpawnPos.get() : this.findRandomSpawnPos(k, 20);
+					BlockPos blockPos = (BlockPos)this.waveSpawnPos.orElseGet(() -> this.findRandomSpawnPos(20));
 					if (blockPos != null) {
 						this.started = true;
 						this.spawnGroup(blockPos);
@@ -344,10 +339,10 @@ public class Raid {
 							bl2x = true;
 						}
 					} else {
-						k++;
+						j++;
 					}
 
-					if (k > 3) {
+					if (j > 5) {
 						this.stop();
 						break;
 					}
@@ -402,15 +397,9 @@ public class Raid {
 			.ifPresent(this::setCenter);
 	}
 
-	private Optional<BlockPos> getValidSpawnPos(int offsetMultiplier) {
-		for (int i = 0; i < 3; i++) {
-			BlockPos blockPos = this.findRandomSpawnPos(offsetMultiplier, 1);
-			if (blockPos != null) {
-				return Optional.of(blockPos);
-			}
-		}
-
-		return Optional.empty();
+	private Optional<BlockPos> getValidSpawnPos() {
+		BlockPos blockPos = this.findRandomSpawnPos(8);
+		return blockPos != null ? Optional.of(blockPos) : Optional.empty();
 	}
 
 	private boolean hasMoreWaves() {
@@ -462,6 +451,9 @@ public class Raid {
 
 		for (Raider raider2 : set) {
 			this.removeFromRaid(raider2, true);
+			if (raider2.isPatrolLeader()) {
+				this.removeLeader(raider2.getWave());
+			}
 		}
 	}
 
@@ -495,7 +487,7 @@ public class Raid {
 			int k = 0;
 
 			for (int l = 0; l < j; l++) {
-				Raider raider = raiderType.entityType.create(this.level);
+				Raider raider = raiderType.entityType.create(this.level, EntitySpawnReason.EVENT);
 				if (raider == null) {
 					break;
 				}
@@ -510,12 +502,12 @@ public class Raid {
 				if (raiderType.entityType == EntityType.RAVAGER) {
 					Raider raider2 = null;
 					if (i == this.getNumGroups(Difficulty.NORMAL)) {
-						raider2 = EntityType.PILLAGER.create(this.level);
+						raider2 = EntityType.PILLAGER.create(this.level, EntitySpawnReason.EVENT);
 					} else if (i >= this.getNumGroups(Difficulty.HARD)) {
 						if (k == 0) {
-							raider2 = EntityType.EVOKER.create(this.level);
+							raider2 = EntityType.EVOKER.create(this.level, EntitySpawnReason.EVENT);
 						} else {
-							raider2 = EntityType.VINDICATOR.create(this.level);
+							raider2 = EntityType.VINDICATOR.create(this.level, EntitySpawnReason.EVENT);
 						}
 					}
 
@@ -544,7 +536,7 @@ public class Raid {
 			raider.setTicksOutsideRaid(0);
 			if (!isRecruited && pos != null) {
 				raider.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
-				raider.finalizeSpawn(this.level, this.level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+				raider.finalizeSpawn(this.level, this.level.getCurrentDifficultyAt(pos), EntitySpawnReason.EVENT, null);
 				raider.applyRaidBuffs(this.level, wave, false);
 				raider.setOnGround(true);
 				this.level.addFreshEntityWithPassengers(raider);
@@ -596,21 +588,22 @@ public class Raid {
 		this.level.getRaids().setDirty();
 	}
 
-	public static ItemStack getLeaderBannerInstance(HolderGetter<BannerPattern> patternRegistry) {
+	public static ItemStack getOminousBannerInstance(HolderGetter<BannerPattern> holderGetter) {
 		ItemStack itemStack = new ItemStack(Items.WHITE_BANNER);
-		BannerPatternLayers bannerPatternLayers = new BannerPatternLayers.Builder()
-			.addIfRegistered(patternRegistry, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.CYAN)
-			.addIfRegistered(patternRegistry, BannerPatterns.STRIPE_BOTTOM, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(patternRegistry, BannerPatterns.STRIPE_CENTER, DyeColor.GRAY)
-			.addIfRegistered(patternRegistry, BannerPatterns.BORDER, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(patternRegistry, BannerPatterns.STRIPE_MIDDLE, DyeColor.BLACK)
-			.addIfRegistered(patternRegistry, BannerPatterns.HALF_HORIZONTAL, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(patternRegistry, BannerPatterns.CIRCLE_MIDDLE, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(patternRegistry, BannerPatterns.BORDER, DyeColor.BLACK)
+		BannerPatternLayers bannerPatternLayers = new Builder()
+			.addIfRegistered(holderGetter, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.CYAN)
+			.addIfRegistered(holderGetter, BannerPatterns.STRIPE_BOTTOM, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(holderGetter, BannerPatterns.STRIPE_CENTER, DyeColor.GRAY)
+			.addIfRegistered(holderGetter, BannerPatterns.BORDER, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(holderGetter, BannerPatterns.STRIPE_MIDDLE, DyeColor.BLACK)
+			.addIfRegistered(holderGetter, BannerPatterns.HALF_HORIZONTAL, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(holderGetter, BannerPatterns.CIRCLE_MIDDLE, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(holderGetter, BannerPatterns.BORDER, DyeColor.BLACK)
 			.build();
 		itemStack.set(DataComponents.BANNER_PATTERNS, bannerPatternLayers);
 		itemStack.set(DataComponents.HIDE_ADDITIONAL_TOOLTIP, Unit.INSTANCE);
 		itemStack.set(DataComponents.ITEM_NAME, OMINOUS_BANNER_PATTERN_NAME);
+		itemStack.set(DataComponents.RARITY, Rarity.UNCOMMON);
 		return itemStack;
 	}
 
@@ -620,26 +613,29 @@ public class Raid {
 	}
 
 	@Nullable
-	private BlockPos findRandomSpawnPos(int offsetMultiplier, int maxTry) {
-		int i = offsetMultiplier == 0 ? 2 : 2 - offsetMultiplier;
+	private BlockPos findRandomSpawnPos(int i) {
+		int j = this.raidCooldownTicks / 20;
+		float f = 0.22F * j - 0.24F;
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-		SpawnPlacementType spawnPlacementType = SpawnPlacements.getPlacementType(EntityType.RAVAGER);
+		float g = this.level.random.nextFloat() * (float) (Math.PI * 2);
 
-		for (int j = 0; j < maxTry; j++) {
-			float f = this.level.random.nextFloat() * (float) (Math.PI * 2);
-			int k = this.center.getX() + Mth.floor(Mth.cos(f) * 32.0F * i) + this.level.random.nextInt(5);
-			int l = this.center.getZ() + Mth.floor(Mth.sin(f) * 32.0F * i) + this.level.random.nextInt(5);
-			int m = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, k, l);
-			mutableBlockPos.set(k, m, l);
-			if (!this.level.isVillage(mutableBlockPos) || offsetMultiplier >= 2) {
-				int n = 10;
-				if (this.level.hasChunksAt(mutableBlockPos.getX() - 10, mutableBlockPos.getZ() - 10, mutableBlockPos.getX() + 10, mutableBlockPos.getZ() + 10)
-					&& this.level.isPositionEntityTicking(mutableBlockPos)
-					&& (
-						spawnPlacementType.isSpawnPositionOk(this.level, mutableBlockPos, EntityType.RAVAGER)
-							|| this.level.getBlockState(mutableBlockPos.below()).is(Blocks.SNOW) && this.level.getBlockState(mutableBlockPos).isAir()
-					)) {
-					return mutableBlockPos;
+		for (int k = 0; k < i; k++) {
+			float h = g + (float) Math.PI * k / 8.0F;
+			int l = this.center.getX() + Mth.floor(Mth.cos(h) * 32.0F * f) + this.level.random.nextInt(3) * Mth.floor(f);
+			int m = this.center.getZ() + Mth.floor(Mth.sin(h) * 32.0F * f) + this.level.random.nextInt(3) * Mth.floor(f);
+			int n = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, l, m);
+			if (Mth.abs(n - this.center.getY()) <= 96) {
+				mutableBlockPos.set(l, n, m);
+				if (!this.level.isVillage(mutableBlockPos) || j <= 7) {
+					int o = 10;
+					if (this.level.hasChunksAt(mutableBlockPos.getX() - 10, mutableBlockPos.getZ() - 10, mutableBlockPos.getX() + 10, mutableBlockPos.getZ() + 10)
+						&& this.level.isPositionEntityTicking(mutableBlockPos)
+						&& (
+							RAVAGER_SPAWN_PLACEMENT_TYPE.isSpawnPositionOk(this.level, mutableBlockPos, EntityType.RAVAGER)
+								|| this.level.getBlockState(mutableBlockPos.below()).is(Blocks.SNOW) && this.level.getBlockState(mutableBlockPos).isAir()
+						)) {
+						return mutableBlockPos;
+					}
 				}
 			}
 		}
@@ -680,7 +676,7 @@ public class Raid {
 
 	public void setLeader(int wave, Raider raider) {
 		this.groupToLeaderMap.put(wave, raider);
-		raider.setItemSlot(EquipmentSlot.HEAD, getLeaderBannerInstance(raider.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN)));
+		raider.setItemSlot(EquipmentSlot.HEAD, getOminousBannerInstance(raider.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN)));
 		raider.setDropChance(EquipmentSlot.HEAD, 2.0F);
 	}
 

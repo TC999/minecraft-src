@@ -70,21 +70,20 @@ public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
 		BlockEntity blockEntity = level.getBlockEntity(pos);
 		if (blockEntity instanceof JigsawBlockEntity && player.canUseGameMasterBlocks()) {
 			player.openJigsawBlock((JigsawBlockEntity)blockEntity);
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.PASS;
 		}
 	}
 
-	public static boolean canAttach(StructureTemplate.StructureBlockInfo info, StructureTemplate.StructureBlockInfo info2) {
-		Direction direction = getFrontFacing(info.state());
-		Direction direction2 = getFrontFacing(info2.state());
-		Direction direction3 = getTopFacing(info.state());
-		Direction direction4 = getTopFacing(info2.state());
-		JigsawBlockEntity.JointType jointType = (JigsawBlockEntity.JointType)JigsawBlockEntity.JointType.byName(info.nbt().getString("joint"))
-			.orElseGet(() -> direction.getAxis().isHorizontal() ? JigsawBlockEntity.JointType.ALIGNED : JigsawBlockEntity.JointType.ROLLABLE);
+	public static boolean canAttach(StructureTemplate.JigsawBlockInfo jigsawBlockInfo, StructureTemplate.JigsawBlockInfo jigsawBlockInfo2) {
+		Direction direction = getFrontFacing(jigsawBlockInfo.info().state());
+		Direction direction2 = getFrontFacing(jigsawBlockInfo2.info().state());
+		Direction direction3 = getTopFacing(jigsawBlockInfo.info().state());
+		Direction direction4 = getTopFacing(jigsawBlockInfo2.info().state());
+		JigsawBlockEntity.JointType jointType = jigsawBlockInfo.jointType();
 		boolean bl = jointType == JigsawBlockEntity.JointType.ROLLABLE;
-		return direction == direction2.getOpposite() && (bl || direction3 == direction4) && info.nbt().getString("target").equals(info2.nbt().getString("name"));
+		return direction == direction2.getOpposite() && (bl || direction3 == direction4) && jigsawBlockInfo.target().equals(jigsawBlockInfo2.name());
 	}
 
 	/**

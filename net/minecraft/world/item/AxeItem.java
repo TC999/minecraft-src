@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import org.jetbrains.annotations.Nullable;
 
 public class AxeItem extends DiggerItem {
@@ -31,6 +32,8 @@ public class AxeItem extends DiggerItem {
 		.put(Blocks.OAK_LOG, Blocks.STRIPPED_OAK_LOG)
 		.put(Blocks.DARK_OAK_WOOD, Blocks.STRIPPED_DARK_OAK_WOOD)
 		.put(Blocks.DARK_OAK_LOG, Blocks.STRIPPED_DARK_OAK_LOG)
+		.put(Blocks.PALE_OAK_WOOD, Blocks.STRIPPED_PALE_OAK_WOOD)
+		.put(Blocks.PALE_OAK_LOG, Blocks.STRIPPED_PALE_OAK_LOG)
 		.put(Blocks.ACACIA_WOOD, Blocks.STRIPPED_ACACIA_WOOD)
 		.put(Blocks.ACACIA_LOG, Blocks.STRIPPED_ACACIA_LOG)
 		.put(Blocks.CHERRY_WOOD, Blocks.STRIPPED_CHERRY_WOOD)
@@ -50,8 +53,8 @@ public class AxeItem extends DiggerItem {
 		.put(Blocks.BAMBOO_BLOCK, Blocks.STRIPPED_BAMBOO_BLOCK)
 		.build();
 
-	public AxeItem(Tier tier, Item.Properties properties) {
-		super(tier, BlockTags.MINEABLE_WITH_AXE, properties);
+	public AxeItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
+		super(toolMaterial, BlockTags.MINEABLE_WITH_AXE, f, g, properties);
 	}
 
 	@Override
@@ -72,12 +75,12 @@ public class AxeItem extends DiggerItem {
 				}
 
 				level.setBlock(blockPos, (BlockState)optional.get(), 11);
-				level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(player, (BlockState)optional.get()));
+				level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(player, (BlockState)optional.get()));
 				if (player != null) {
 					itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 				}
 
-				return InteractionResult.sidedSuccess(level.isClientSide);
+				return InteractionResult.SUCCESS;
 			}
 		}
 	}

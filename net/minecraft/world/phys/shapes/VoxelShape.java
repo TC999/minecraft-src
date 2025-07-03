@@ -72,6 +72,10 @@ public abstract class VoxelShape {
 		return this.shape.isEmpty();
 	}
 
+	public VoxelShape move(Vec3 vec3) {
+		return this.move(vec3.x, vec3.y, vec3.z);
+	}
+
 	public VoxelShape move(double xOffset, double yOffset, double zOffset) {
 		return (VoxelShape)(this.isEmpty()
 			? Shapes.empty()
@@ -161,7 +165,7 @@ public abstract class VoxelShape {
 							this.findIndex(Direction.Axis.Y, vec32.y - pos.getY()),
 							this.findIndex(Direction.Axis.Z, vec32.z - pos.getZ())
 						)
-					? new BlockHitResult(vec32, Direction.getNearest(vec3.x, vec3.y, vec3.z).getOpposite(), pos, true)
+					? new BlockHitResult(vec32, Direction.getApproximateNearest(vec3.x, vec3.y, vec3.z).getOpposite(), pos, true)
 					: AABB.clip(this.toAabbs(), startVec, endVec, pos);
 			}
 		}
@@ -208,14 +212,33 @@ public abstract class VoxelShape {
 
 	private VoxelShape calculateFace(Direction side) {
 		Direction.Axis axis = side.getAxis();
-		DoubleList doubleList = this.getCoords(axis);
-		if (doubleList.size() == 2 && DoubleMath.fuzzyEquals(doubleList.getDouble(0), 0.0, 1.0E-7) && DoubleMath.fuzzyEquals(doubleList.getDouble(1), 1.0, 1.0E-7)) {
+		if (this.isCubeLikeAlong(axis)) {
 			return this;
 		} else {
 			Direction.AxisDirection axisDirection = side.getAxisDirection();
 			int i = this.findIndex(axis, axisDirection == Direction.AxisDirection.POSITIVE ? 0.9999999 : 1.0E-7);
-			return new SliceShape(this, axis, i);
+			SliceShape sliceShape = new SliceShape(this, axis, i);
+			if (sliceShape.isEmpty()) {
+				return Shapes.empty();
+			} else {
+				return (VoxelShape)(sliceShape.isCubeLike() ? Shapes.block() : sliceShape);
+			}
 		}
+	}
+
+	protected boolean isCubeLike() {
+		for (Direction.Axis axis : Direction.Axis.VALUES) {
+			if (!this.isCubeLikeAlong(axis)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private boolean isCubeLikeAlong(Direction.Axis axis) {
+		DoubleList doubleList = this.getCoords(axis);
+		return doubleList.size() == 2 && DoubleMath.fuzzyEquals(doubleList.getDouble(0), 0.0, 1.0E-7) && DoubleMath.fuzzyEquals(doubleList.getDouble(1), 1.0, 1.0E-7);
 	}
 
 	public double collide(Direction.Axis movementAxis, AABB collisionBox, double desiredOffset) {

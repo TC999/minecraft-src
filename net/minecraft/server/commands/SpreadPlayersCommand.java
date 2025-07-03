@@ -63,7 +63,7 @@ public class SpreadPlayersCommand {
 																Vec2Argument.getVec2(commandContext, "center"),
 																FloatArgumentType.getFloat(commandContext, "spreadDistance"),
 																FloatArgumentType.getFloat(commandContext, "maxRange"),
-																commandContext.getSource().getLevel().getMaxBuildHeight(),
+																commandContext.getSource().getLevel().getMaxY() + 1,
 																BoolArgumentType.getBool(commandContext, "respectTeams"),
 																EntityArgument.getEntities(commandContext, "targets")
 															)
@@ -103,7 +103,7 @@ public class SpreadPlayersCommand {
 		CommandSourceStack source, Vec2 center, float spreadDistance, float maxRange, int maxHeight, boolean respectTeams, Collection<? extends Entity> targets
 	) throws CommandSyntaxException {
 		ServerLevel serverLevel = source.getLevel();
-		int i = serverLevel.getMinBuildHeight();
+		int i = serverLevel.getMinY();
 		if (maxHeight < i) {
 			throw ERROR_INVALID_MAX_HEIGHT.create(maxHeight, i);
 		} else {
@@ -244,7 +244,7 @@ public class SpreadPlayersCommand {
 			}
 
 			entity.teleportTo(
-				level, Mth.floor(position.x) + 0.5, position.getSpawnY(level, maxHeight), Mth.floor(position.z) + 0.5, Set.of(), entity.getYRot(), entity.getXRot()
+				level, Mth.floor(position.x) + 0.5, position.getSpawnY(level, maxHeight), Mth.floor(position.z) + 0.5, Set.of(), entity.getYRot(), entity.getXRot(), true
 			);
 			double e = Double.MAX_VALUE;
 
@@ -325,7 +325,7 @@ public class SpreadPlayersCommand {
 			mutableBlockPos.move(Direction.DOWN);
 			boolean bl2 = level.getBlockState(mutableBlockPos).isAir();
 
-			while (mutableBlockPos.getY() > level.getMinBuildHeight()) {
+			while (mutableBlockPos.getY() > level.getMinY()) {
 				mutableBlockPos.move(Direction.DOWN);
 				boolean bl3 = level.getBlockState(mutableBlockPos).isAir();
 				if (!bl3 && bl2 && bl) {

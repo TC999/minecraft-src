@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.WorldlyContainer;
@@ -94,7 +95,7 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
 
 	public static void serverTick(Level level, BlockPos pos, BlockState state, BrewingStandBlockEntity blockEntity) {
 		ItemStack itemStack = blockEntity.items.get(4);
-		if (blockEntity.fuel <= 0 && itemStack.is(Items.BLAZE_POWDER)) {
+		if (blockEntity.fuel <= 0 && itemStack.is(ItemTags.BREWING_FUEL)) {
 			blockEntity.fuel = 20;
 			itemStack.shrink(1);
 			setChanged(level, pos, state);
@@ -178,8 +179,8 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
 		}
 
 		itemStack.shrink(1);
-		if (itemStack.getItem().hasCraftingRemainingItem()) {
-			ItemStack itemStack2 = new ItemStack(itemStack.getItem().getCraftingRemainingItem());
+		ItemStack itemStack2 = itemStack.getItem().getCraftingRemainder();
+		if (!itemStack2.isEmpty()) {
 			if (itemStack.isEmpty()) {
 				itemStack = itemStack2;
 			} else {
@@ -219,7 +220,7 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
 			return potionBrewing.isIngredient(stack);
 		} else {
 			return slot == 4
-				? stack.is(Items.BLAZE_POWDER)
+				? stack.is(ItemTags.BREWING_FUEL)
 				: (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION) || stack.is(Items.GLASS_BOTTLE))
 					&& this.getItem(slot).isEmpty();
 		}

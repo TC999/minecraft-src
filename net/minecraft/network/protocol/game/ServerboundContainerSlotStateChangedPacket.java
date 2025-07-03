@@ -11,12 +11,12 @@ public record ServerboundContainerSlotStateChangedPacket(int slotId, int contain
 	);
 
 	private ServerboundContainerSlotStateChangedPacket(FriendlyByteBuf buffer) {
-		this(buffer.readVarInt(), buffer.readVarInt(), buffer.readBoolean());
+		this(buffer.readVarInt(), buffer.readContainerId(), buffer.readBoolean());
 	}
 
 	private void write(FriendlyByteBuf buffer) {
 		buffer.writeVarInt(this.slotId);
-		buffer.writeVarInt(this.containerId);
+		buffer.writeContainerId(this.containerId);
 		buffer.writeBoolean(this.newState);
 	}
 

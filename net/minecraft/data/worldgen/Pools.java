@@ -11,12 +11,16 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public class Pools {
 	public static final ResourceKey<StructureTemplatePool> EMPTY = createKey("empty");
 
+	public static ResourceKey<StructureTemplatePool> createKey(ResourceLocation resourceLocation) {
+		return ResourceKey.create(Registries.TEMPLATE_POOL, resourceLocation);
+	}
+
 	public static ResourceKey<StructureTemplatePool> createKey(String name) {
-		return ResourceKey.create(Registries.TEMPLATE_POOL, ResourceLocation.withDefaultNamespace(name));
+		return createKey(ResourceLocation.withDefaultNamespace(name));
 	}
 
 	public static ResourceKey<StructureTemplatePool> parseKey(String key) {
-		return ResourceKey.create(Registries.TEMPLATE_POOL, ResourceLocation.parse(key));
+		return createKey(ResourceLocation.parse(key));
 	}
 
 	public static void register(BootstrapContext<StructureTemplatePool> context, String name, StructureTemplatePool pool) {

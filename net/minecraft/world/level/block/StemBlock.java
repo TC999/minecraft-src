@@ -90,7 +90,7 @@ public class StemBlock extends BushBlock implements BonemealableBlock {
 					BlockPos blockPos = pos.relative(direction);
 					BlockState blockState = level.getBlockState(blockPos.below());
 					if (level.getBlockState(blockPos).isAir() && (blockState.is(Blocks.FARMLAND) || blockState.is(BlockTags.DIRT))) {
-						Registry<Block> registry = level.registryAccess().registryOrThrow(Registries.BLOCK);
+						Registry<Block> registry = level.registryAccess().lookupOrThrow(Registries.BLOCK);
 						Optional<Block> optional = registry.getOptional(this.fruit);
 						Optional<Block> optional2 = registry.getOptional(this.attachedStem);
 						if (optional.isPresent() && optional2.isPresent()) {
@@ -105,7 +105,7 @@ public class StemBlock extends BushBlock implements BonemealableBlock {
 
 	@Override
 	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-		return new ItemStack(DataFixUtils.orElse(level.registryAccess().registryOrThrow(Registries.ITEM).getOptional(this.seed), this));
+		return new ItemStack(DataFixUtils.orElse(level.registryAccess().lookupOrThrow(Registries.ITEM).getOptional(this.seed), this));
 	}
 
 	@Override

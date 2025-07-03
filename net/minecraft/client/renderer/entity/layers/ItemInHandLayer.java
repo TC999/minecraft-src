@@ -6,69 +6,67 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public class ItemInHandLayer<T extends LivingEntity, M extends EntityModel<T> & ArmedModel> extends RenderLayer<T, M> {
-	private final ItemInHandRenderer itemInHandRenderer;
+public class ItemInHandLayer<S extends LivingEntityRenderState, M extends EntityModel<S> & ArmedModel> extends RenderLayer<S, M> {
+	private final ItemRenderer itemRenderer;
 
-	public ItemInHandLayer(RenderLayerParent<T, M> renderer, ItemInHandRenderer itemInHandRenderer) {
-		super(renderer);
-		this.itemInHandRenderer = itemInHandRenderer;
+	public ItemInHandLayer(RenderLayerParent<S, M> renderLayerParent, ItemRenderer itemRenderer) {
+		super(renderLayerParent);
+		this.itemRenderer = itemRenderer;
 	}
 
-	public void render(
-		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight,
-		T livingEntity,
-		float limbSwing,
-		float limbSwingAmount,
-		float partialTicks,
-		float ageInTicks,
-		float netHeadYaw,
-		float headPitch
-	) {
-		boolean bl = livingEntity.getMainArm() == HumanoidArm.RIGHT;
-		ItemStack itemStack = bl ? livingEntity.getOffhandItem() : livingEntity.getMainHandItem();
-		ItemStack itemStack2 = bl ? livingEntity.getMainHandItem() : livingEntity.getOffhandItem();
-		if (!itemStack.isEmpty() || !itemStack2.isEmpty()) {
-			poseStack.pushPose();
-			if (this.getParentModel().young) {
-				float f = 0.5F;
-				poseStack.translate(0.0F, 0.75F, 0.0F);
-				poseStack.scale(0.5F, 0.5F, 0.5F);
-			}
-
-			this.renderArmWithItem(livingEntity, itemStack2, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, HumanoidArm.RIGHT, poseStack, buffer, packedLight);
-			this.renderArmWithItem(livingEntity, itemStack, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, HumanoidArm.LEFT, poseStack, buffer, packedLight);
-			poseStack.popPose();
-		}
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
+		this.renderArmWithItem(
+			livingEntityRenderState,
+			livingEntityRenderState.rightHandItemModel,
+			livingEntityRenderState.rightHandItem,
+			ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+			HumanoidArm.RIGHT,
+			poseStack,
+			multiBufferSource,
+			i
+		);
+		this.renderArmWithItem(
+			livingEntityRenderState,
+			livingEntityRenderState.leftHandItemModel,
+			livingEntityRenderState.leftHandItem,
+			ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+			HumanoidArm.LEFT,
+			poseStack,
+			multiBufferSource,
+			i
+		);
 	}
 
 	protected void renderArmWithItem(
-		LivingEntity livingEntity,
+		S livingEntityRenderState,
+		@Nullable BakedModel bakedModel,
 		ItemStack itemStack,
-		ItemDisplayContext displayContext,
-		HumanoidArm arm,
+		ItemDisplayContext itemDisplayContext,
+		HumanoidArm humanoidArm,
 		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight
+		MultiBufferSource multiBufferSource,
+		int i
 	) {
-		if (!itemStack.isEmpty()) {
+		if (bakedModel != null && !itemStack.isEmpty()) {
 			poseStack.pushPose();
-			this.getParentModel().translateToHand(arm, poseStack);
+			this.getParentModel().translateToHand(humanoidArm, poseStack);
 			poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-			boolean bl = arm == HumanoidArm.LEFT;
+			boolean bl = humanoidArm == HumanoidArm.LEFT;
 			poseStack.translate((bl ? -1 : 1) / 16.0F, 0.125F, -0.625F);
-			this.itemInHandRenderer.renderItem(livingEntity, itemStack, displayContext, bl, poseStack, buffer, packedLight);
+			this.itemRenderer.render(itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, bakedModel);
 			poseStack.popPose();
 		}
 	}

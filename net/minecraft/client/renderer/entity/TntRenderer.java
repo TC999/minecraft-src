@@ -6,13 +6,12 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.TntRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.PrimedTnt;
 
 @Environment(EnvType.CLIENT)
-public class TntRenderer extends EntityRenderer<PrimedTnt> {
+public class TntRenderer extends EntityRenderer<PrimedTnt, TntRenderState> {
 	private final BlockRenderDispatcher blockRenderer;
 
 	public TntRenderer(EntityRendererProvider.Context context) {
@@ -21,31 +20,37 @@ public class TntRenderer extends EntityRenderer<PrimedTnt> {
 		this.blockRenderer = context.getBlockRenderDispatcher();
 	}
 
-	public void render(PrimedTnt entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+	public void render(TntRenderState tntRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
 		poseStack.translate(0.0F, 0.5F, 0.0F);
-		int i = entity.getFuse();
-		if (i - partialTicks + 1.0F < 10.0F) {
-			float f = 1.0F - (i - partialTicks + 1.0F) / 10.0F;
-			f = Mth.clamp(f, 0.0F, 1.0F);
-			f *= f;
-			f *= f;
-			float g = 1.0F + f * 0.3F;
-			poseStack.scale(g, g, g);
+		float f = tntRenderState.fuseRemainingInTicks;
+		if (tntRenderState.fuseRemainingInTicks < 10.0F) {
+			float g = 1.0F - tntRenderState.fuseRemainingInTicks / 10.0F;
+			g = Mth.clamp(g, 0.0F, 1.0F);
+			g *= g;
+			g *= g;
+			float h = 1.0F + g * 0.3F;
+			poseStack.scale(h, h, h);
 		}
 
 		poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
 		poseStack.translate(-0.5F, -0.5F, 0.5F);
 		poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
-		TntMinecartRenderer.renderWhiteSolidBlock(this.blockRenderer, entity.getBlockState(), poseStack, buffer, packedLight, i / 5 % 2 == 0);
+		if (tntRenderState.blockState != null) {
+			TntMinecartRenderer.renderWhiteSolidBlock(this.blockRenderer, tntRenderState.blockState, poseStack, multiBufferSource, i, (int)f / 5 % 2 == 0);
+		}
+
 		poseStack.popPose();
-		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+		super.render(tntRenderState, poseStack, multiBufferSource, i);
 	}
 
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	public ResourceLocation getTextureLocation(PrimedTnt entity) {
-		return TextureAtlas.LOCATION_BLOCKS;
+	public TntRenderState createRenderState() {
+		return new TntRenderState();
+	}
+
+	public void extractRenderState(PrimedTnt primedTnt, TntRenderState tntRenderState, float f) {
+		super.extractRenderState(primedTnt, tntRenderState, f);
+		tntRenderState.fuseRemainingInTicks = primedTnt.getFuse() - f + 1.0F;
+		tntRenderState.blockState = primedTnt.getBlockState();
 	}
 }

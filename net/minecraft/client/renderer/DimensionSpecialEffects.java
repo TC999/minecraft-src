@@ -6,11 +6,11 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public abstract class DimensionSpecialEffects {
@@ -21,7 +21,6 @@ public abstract class DimensionSpecialEffects {
 		object2ObjectArrayMap.put(BuiltinDimensionTypes.NETHER_EFFECTS, new DimensionSpecialEffects.NetherEffects());
 		object2ObjectArrayMap.put(BuiltinDimensionTypes.END_EFFECTS, new DimensionSpecialEffects.EndEffects());
 	});
-	private final float[] sunriseCol = new float[4];
 	private final float cloudLevel;
 	private final boolean hasGround;
 	private final DimensionSpecialEffects.SkyType skyType;
@@ -42,23 +41,12 @@ public abstract class DimensionSpecialEffects {
 		return EFFECTS.get(dimensionType.effectsLocation());
 	}
 
-	@Nullable
-	public float[] getSunriseColor(float timeOfDay, float partialTicks) {
-		float f = 0.4F;
-		float g = Mth.cos(timeOfDay * (float) (Math.PI * 2)) - 0.0F;
-		float h = -0.0F;
-		if (g >= -0.4F && g <= 0.4F) {
-			float i = (g - -0.0F) / 0.4F * 0.5F + 0.5F;
-			float j = 1.0F - (1.0F - Mth.sin(i * (float) Math.PI)) * 0.99F;
-			j *= j;
-			this.sunriseCol[0] = i * 0.3F + 0.7F;
-			this.sunriseCol[1] = i * i * 0.7F + 0.2F;
-			this.sunriseCol[2] = i * i * 0.0F + 0.2F;
-			this.sunriseCol[3] = j;
-			return this.sunriseCol;
-		} else {
-			return null;
-		}
+	public boolean isSunriseOrSunset(float f) {
+		return false;
+	}
+
+	public int getSunriseOrSunsetColor(float f) {
+		return 0;
 	}
 
 	public float getCloudHeight() {
@@ -100,12 +88,6 @@ public abstract class DimensionSpecialEffects {
 		public boolean isFoggyAt(int x, int y) {
 			return false;
 		}
-
-		@Nullable
-		@Override
-		public float[] getSunriseColor(float timeOfDay, float partialTicks) {
-			return null;
-		}
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -128,9 +110,24 @@ public abstract class DimensionSpecialEffects {
 	@Environment(EnvType.CLIENT)
 	public static class OverworldEffects extends DimensionSpecialEffects {
 		public static final int CLOUD_LEVEL = 192;
+		private static final float SUNRISE_AND_SUNSET_TIMESPAN = 0.4F;
 
 		public OverworldEffects() {
-			super(192.0F, true, DimensionSpecialEffects.SkyType.NORMAL, false, false);
+			super(192.0F, true, DimensionSpecialEffects.SkyType.OVERWORLD, false, false);
+		}
+
+		@Override
+		public boolean isSunriseOrSunset(float f) {
+			float g = Mth.cos(f * (float) (Math.PI * 2));
+			return g >= -0.4F && g <= 0.4F;
+		}
+
+		@Override
+		public int getSunriseOrSunsetColor(float f) {
+			float g = Mth.cos(f * (float) (Math.PI * 2));
+			float h = g / 0.4F * 0.5F + 0.5F;
+			float i = Mth.square(1.0F - (1.0F - Mth.sin(h * (float) Math.PI)) * 0.99F);
+			return ARGB.colorFromFloat(i, h * 0.3F + 0.7F, h * h * 0.7F + 0.2F, 0.2F);
 		}
 
 		@Override
@@ -147,7 +144,7 @@ public abstract class DimensionSpecialEffects {
 	@Environment(EnvType.CLIENT)
 	public static enum SkyType {
 		NONE,
-		NORMAL,
+		OVERWORLD,
 		END;
 	}
 }

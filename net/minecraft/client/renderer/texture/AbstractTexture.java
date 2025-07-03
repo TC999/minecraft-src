@@ -14,16 +14,13 @@ import net.minecraft.server.packs.resources.ResourceManager;
 public abstract class AbstractTexture implements AutoCloseable {
 	public static final int NOT_ASSIGNED = -1;
 	protected int id = -1;
-	protected boolean blur;
-	protected boolean mipmap;
+	protected boolean defaultBlur;
 
 	/**
 	 * @param mipmap {@code true} if a mipmap is being used (mip level is greater than 0)
 	 */
 	public void setFilter(boolean blur, boolean mipmap) {
 		RenderSystem.assertOnRenderThreadOrInit();
-		this.blur = blur;
-		this.mipmap = mipmap;
 		int i;
 		int j;
 		if (blur) {
@@ -60,6 +57,10 @@ public abstract class AbstractTexture implements AutoCloseable {
 			TextureUtil.releaseTextureId(this.id);
 			this.id = -1;
 		}
+	}
+
+	public boolean getDefaultBlur() {
+		return this.defaultBlur;
 	}
 
 	public abstract void load(ResourceManager resourceManager) throws IOException;

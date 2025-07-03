@@ -17,6 +17,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.PathProvider;
+import net.minecraft.data.PackOutput.Target;
 import net.minecraft.data.models.blockstates.BlockStateGenerator;
 import net.minecraft.data.models.model.DelegatedModel;
 import net.minecraft.data.models.model.ModelLocationUtils;
@@ -25,12 +27,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
 public class ModelProvider implements DataProvider {
-	private final PackOutput.PathProvider blockStatePathProvider;
-	private final PackOutput.PathProvider modelPathProvider;
+	private final PathProvider blockStatePathProvider;
+	private final PathProvider modelPathProvider;
 
 	public ModelProvider(PackOutput output) {
-		this.blockStatePathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "blockstates");
-		this.modelPathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "models");
+		this.blockStatePathProvider = output.createPathProvider(Target.RESOURCE_PACK, "blockstates");
+		this.modelPathProvider = output.createPathProvider(Target.RESOURCE_PACK, "models");
 	}
 
 	@Override

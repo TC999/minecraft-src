@@ -8,14 +8,13 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.PhantomRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.monster.Phantom;
 
 @Environment(EnvType.CLIENT)
-public class PhantomModel<T extends Phantom> extends HierarchicalModel<T> {
+public class PhantomModel extends EntityModel<PhantomRenderState> {
 	private static final String TAIL_BASE = "tail_base";
 	private static final String TAIL_TIP = "tail_tip";
-	private final ModelPart root;
 	private final ModelPart leftWingBase;
 	private final ModelPart leftWingTip;
 	private final ModelPart rightWingBase;
@@ -24,7 +23,7 @@ public class PhantomModel<T extends Phantom> extends HierarchicalModel<T> {
 	private final ModelPart tailTip;
 
 	public PhantomModel(ModelPart root) {
-		this.root = root;
+		super(root);
 		ModelPart modelPart = root.getChild("body");
 		this.tailBase = modelPart.getChild("tail_base");
 		this.tailTip = this.tailBase.getChild("tail_tip");
@@ -74,16 +73,9 @@ public class PhantomModel<T extends Phantom> extends HierarchicalModel<T> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	@Override
-	public ModelPart root() {
-		return this.root;
-	}
-
-	/**
-	 * Sets this entity's model rotation angles
-	 */
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		float f = (entity.getUniqueFlapTickOffset() + ageInTicks) * 7.448451F * (float) (Math.PI / 180.0);
+	public void setupAnim(PhantomRenderState phantomRenderState) {
+		super.setupAnim(phantomRenderState);
+		float f = phantomRenderState.flapTime * 7.448451F * (float) (Math.PI / 180.0);
 		float g = 16.0F;
 		this.leftWingBase.zRot = Mth.cos(f) * 16.0F * (float) (Math.PI / 180.0);
 		this.leftWingTip.zRot = Mth.cos(f) * 16.0F * (float) (Math.PI / 180.0);

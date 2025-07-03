@@ -1,20 +1,31 @@
 package net.minecraft.world.item.crafting;
 
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
 
 public class CampfireCookingRecipe extends AbstractCookingRecipe {
 	public CampfireCookingRecipe(String group, CookingBookCategory category, Ingredient ingredient, ItemStack result, float experience, int cookingTime) {
-		super(RecipeType.CAMPFIRE_COOKING, group, category, ingredient, result, experience, cookingTime);
+		super(group, category, ingredient, result, experience, cookingTime);
 	}
 
 	@Override
-	public ItemStack getToastSymbol() {
-		return new ItemStack(Blocks.CAMPFIRE);
+	protected Item furnaceIcon() {
+		return Items.CAMPFIRE;
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<CampfireCookingRecipe> getSerializer() {
 		return RecipeSerializer.CAMPFIRE_COOKING_RECIPE;
+	}
+
+	@Override
+	public RecipeType<CampfireCookingRecipe> getType() {
+		return RecipeType.CAMPFIRE_COOKING;
+	}
+
+	@Override
+	public RecipeBookCategory recipeBookCategory() {
+		return RecipeBookCategories.CAMPFIRE;
 	}
 }

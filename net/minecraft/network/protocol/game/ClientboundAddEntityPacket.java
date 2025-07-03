@@ -78,9 +78,9 @@ public class ClientboundAddEntityPacket implements Packet<ClientGamePacketListen
 		this.x = x;
 		this.y = y;
 		this.z = z;
-		this.xRot = (byte)Mth.floor(xRot * 256.0F / 360.0F);
-		this.yRot = (byte)Mth.floor(yRot * 256.0F / 360.0F);
-		this.yHeadRot = (byte)Mth.floor(yHeadRot * 256.0 / 360.0);
+		this.xRot = Mth.packDegrees(xRot);
+		this.yRot = Mth.packDegrees(yRot);
+		this.yHeadRot = Mth.packDegrees((float)yHeadRot);
 		this.type = type;
 		this.data = data;
 		this.xa = (int)(Mth.clamp(deltaMovement.x, -3.9, 3.9) * 8000.0);
@@ -169,15 +169,15 @@ public class ClientboundAddEntityPacket implements Packet<ClientGamePacketListen
 	}
 
 	public float getXRot() {
-		return this.xRot * 360 / 256.0F;
+		return Mth.unpackDegrees(this.xRot);
 	}
 
 	public float getYRot() {
-		return this.yRot * 360 / 256.0F;
+		return Mth.unpackDegrees(this.yRot);
 	}
 
 	public float getYHeadRot() {
-		return this.yHeadRot * 360 / 256.0F;
+		return Mth.unpackDegrees(this.yHeadRot);
 	}
 
 	public int getData() {

@@ -19,7 +19,7 @@ public record Repairable(HolderSet<Item> items) {
 		ByteBufCodecs.holderSet(Registries.ITEM), Repairable::items, Repairable::new
 	);
 
-	public boolean isValidRepairItem(ItemStack itemStack) {
-		return itemStack.is(this.items);
+	public boolean isValidRepairItem(ItemStack stack) {
+		return stack.is(this.items);
 	}
 }

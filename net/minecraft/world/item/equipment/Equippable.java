@@ -66,43 +66,43 @@ public record Equippable(
 		Equippable::new
 	);
 
-	public static Equippable llamaSwag(DyeColor dyeColor) {
+	public static Equippable llamaSwag(DyeColor color) {
 		return builder(EquipmentSlot.BODY)
 			.setEquipSound(SoundEvents.LLAMA_SWAG)
-			.setModel((ResourceLocation)EquipmentModels.CARPETS.get(dyeColor))
+			.setModel((ResourceLocation)EquipmentModels.CARPETS.get(color))
 			.setAllowedEntities(EntityType.LLAMA, EntityType.TRADER_LLAMA)
 			.build();
 	}
 
-	public static Equippable.Builder builder(EquipmentSlot equipmentSlot) {
-		return new Equippable.Builder(equipmentSlot);
+	public static Equippable.Builder builder(EquipmentSlot slot) {
+		return new Equippable.Builder(slot);
 	}
 
-	public InteractionResult swapWithEquipmentSlot(ItemStack itemStack, Player player) {
+	public InteractionResult swapWithEquipmentSlot(ItemStack stack, Player player) {
 		if (!player.canUseSlot(this.slot)) {
 			return InteractionResult.PASS;
 		} else {
-			ItemStack itemStack2 = player.getItemBySlot(this.slot);
-			if ((!EnchantmentHelper.has(itemStack2, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE) || player.isCreative())
-				&& !ItemStack.isSameItemSameComponents(itemStack, itemStack2)) {
+			ItemStack itemStack = player.getItemBySlot(this.slot);
+			if ((!EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE) || player.isCreative())
+				&& !ItemStack.isSameItemSameComponents(stack, itemStack)) {
 				if (!player.level().isClientSide()) {
-					player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
+					player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
 				}
 
-				if (itemStack.getCount() <= 1) {
-					ItemStack itemStack3 = itemStack2.isEmpty() ? itemStack : itemStack2.copyAndClear();
-					ItemStack itemStack4 = player.isCreative() ? itemStack.copy() : itemStack.copyAndClear();
-					player.setItemSlot(this.slot, itemStack4);
-					return InteractionResult.SUCCESS.heldItemTransformedTo(itemStack3);
+				if (stack.getCount() <= 1) {
+					ItemStack itemStack2 = itemStack.isEmpty() ? stack : itemStack.copyAndClear();
+					ItemStack itemStack3 = player.isCreative() ? stack.copy() : stack.copyAndClear();
+					player.setItemSlot(this.slot, itemStack3);
+					return InteractionResult.SUCCESS.heldItemTransformedTo(itemStack2);
 				} else {
-					ItemStack itemStack3 = itemStack2.copyAndClear();
-					ItemStack itemStack4 = itemStack.consumeAndReturn(1, player);
-					player.setItemSlot(this.slot, itemStack4);
-					if (!player.getInventory().add(itemStack3)) {
-						player.drop(itemStack3, false);
+					ItemStack itemStack2 = itemStack.copyAndClear();
+					ItemStack itemStack3 = stack.consumeAndReturn(1, player);
+					player.setItemSlot(this.slot, itemStack3);
+					if (!player.getInventory().add(itemStack2)) {
+						player.drop(itemStack2, false);
 					}
 
-					return InteractionResult.SUCCESS.heldItemTransformedTo(itemStack);
+					return InteractionResult.SUCCESS.heldItemTransformedTo(stack);
 				}
 			} else {
 				return InteractionResult.FAIL;
@@ -124,46 +124,46 @@ public record Equippable(
 		private boolean swappable = true;
 		private boolean damageOnHurt = true;
 
-		Builder(EquipmentSlot equipmentSlot) {
-			this.slot = equipmentSlot;
+		Builder(EquipmentSlot slot) {
+			this.slot = slot;
 		}
 
-		public Equippable.Builder setEquipSound(Holder<SoundEvent> holder) {
-			this.equipSound = holder;
+		public Equippable.Builder setEquipSound(Holder<SoundEvent> equipSound) {
+			this.equipSound = equipSound;
 			return this;
 		}
 
-		public Equippable.Builder setModel(ResourceLocation resourceLocation) {
-			this.model = Optional.of(resourceLocation);
+		public Equippable.Builder setModel(ResourceLocation model) {
+			this.model = Optional.of(model);
 			return this;
 		}
 
-		public Equippable.Builder setCameraOverlay(ResourceLocation resourceLocation) {
-			this.cameraOverlay = Optional.of(resourceLocation);
+		public Equippable.Builder setCameraOverlay(ResourceLocation cameraOverlay) {
+			this.cameraOverlay = Optional.of(cameraOverlay);
 			return this;
 		}
 
-		public Equippable.Builder setAllowedEntities(EntityType<?>... entityTypes) {
-			return this.setAllowedEntities(HolderSet.direct(EntityType::builtInRegistryHolder, entityTypes));
+		public Equippable.Builder setAllowedEntities(EntityType<?>... allowedEntities) {
+			return this.setAllowedEntities(HolderSet.direct(EntityType::builtInRegistryHolder, allowedEntities));
 		}
 
-		public Equippable.Builder setAllowedEntities(HolderSet<EntityType<?>> holderSet) {
-			this.allowedEntities = Optional.of(holderSet);
+		public Equippable.Builder setAllowedEntities(HolderSet<EntityType<?>> allowedEntities) {
+			this.allowedEntities = Optional.of(allowedEntities);
 			return this;
 		}
 
-		public Equippable.Builder setDispensable(boolean bl) {
-			this.dispensable = bl;
+		public Equippable.Builder setDispensable(boolean dispensable) {
+			this.dispensable = dispensable;
 			return this;
 		}
 
-		public Equippable.Builder setSwappable(boolean bl) {
-			this.swappable = bl;
+		public Equippable.Builder setSwappable(boolean swappable) {
+			this.swappable = swappable;
 			return this;
 		}
 
-		public Equippable.Builder setDamageOnHurt(boolean bl) {
-			this.damageOnHurt = bl;
+		public Equippable.Builder setDamageOnHurt(boolean damageOnHurt) {
+			this.damageOnHurt = damageOnHurt;
 			return this;
 		}
 

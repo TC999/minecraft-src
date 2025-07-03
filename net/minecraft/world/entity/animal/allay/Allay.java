@@ -197,7 +197,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (damageSource.getEntity() instanceof Player player) {
 			Optional<UUID> optional = this.getBrain().getMemory(MemoryModuleType.LIKED_PLAYER);
 			if (optional.isPresent() && player.getUUID().equals(optional.get())) {
@@ -205,7 +205,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 			}
 		}
 
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Override
@@ -237,15 +237,15 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("allayBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		profilerFiller.push("allayActivityUpdate");
 		AllayAi.updateActivity(this);
 		profilerFiller.pop();
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -307,7 +307,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	protected boolean canDispenserEquipIntoSlot(EquipmentSlot equipmentSlot) {
+	protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
 		return false;
 	}
 
@@ -372,12 +372,12 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
-		ItemStack itemStack2 = this.getItemInHand(InteractionHand.MAIN_HAND);
-		return !itemStack2.isEmpty()
-			&& serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
-			&& this.inventory.canAddItem(itemStack)
-			&& this.allayConsidersItemEqual(itemStack2, itemStack);
+	public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
+		ItemStack itemStack = this.getItemInHand(InteractionHand.MAIN_HAND);
+		return !itemStack.isEmpty()
+			&& level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+			&& this.inventory.canAddItem(stack)
+			&& this.allayConsidersItemEqual(itemStack, stack);
 	}
 
 	private boolean allayConsidersItemEqual(ItemStack first, ItemStack second) {
@@ -391,8 +391,8 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
-		InventoryCarrier.pickUpItem(serverLevel, this, this, itemEntity);
+	protected void pickUpItem(ServerLevel level, ItemEntity entity) {
+		InventoryCarrier.pickUpItem(level, this, this, entity);
 	}
 
 	@Override
@@ -449,12 +449,12 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	protected void dropEquipment(ServerLevel serverLevel) {
-		super.dropEquipment(serverLevel);
-		this.inventory.removeAllItems().forEach(itemStackx -> this.spawnAtLocation(serverLevel, itemStackx));
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
+		this.inventory.removeAllItems().forEach(itemStackx -> this.spawnAtLocation(level, itemStackx));
 		ItemStack itemStack = this.getItemBySlot(EquipmentSlot.MAINHAND);
 		if (!itemStack.isEmpty() && !EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
-			this.spawnAtLocation(serverLevel, itemStack);
+			this.spawnAtLocation(level, itemStack);
 			this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
 		}
 	}
@@ -465,32 +465,32 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.writeInventoryToTag(compound, this.registryAccess());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.writeInventoryToTag(tag, this.registryAccess());
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 		Data.CODEC
 			.encodeStart(registryOps, this.vibrationData)
 			.resultOrPartial(string -> LOGGER.error("Failed to encode vibration listener for Allay: '{}'", string))
-			.ifPresent(tag -> compound.put("listener", tag));
-		compound.putLong("DuplicationCooldown", this.duplicationCooldown);
-		compound.putBoolean("CanDuplicate", this.canDuplicate());
+			.ifPresent(tagx -> tag.put("listener", tagx));
+		tag.putLong("DuplicationCooldown", this.duplicationCooldown);
+		tag.putBoolean("CanDuplicate", this.canDuplicate());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.readInventoryFromTag(compound, this.registryAccess());
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.readInventoryFromTag(tag, this.registryAccess());
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		if (compound.contains("listener", 10)) {
+		if (tag.contains("listener", 10)) {
 			Data.CODEC
-				.parse(registryOps, compound.getCompound("listener"))
+				.parse(registryOps, tag.getCompound("listener"))
 				.resultOrPartial(string -> LOGGER.error("Failed to parse vibration listener for Allay: '{}'", string))
 				.ifPresent(data -> this.vibrationData = data);
 		}
 
-		this.duplicationCooldown = compound.getInt("DuplicationCooldown");
-		this.entityData.set(DATA_CAN_DUPLICATE, compound.getBoolean("CanDuplicate"));
+		this.duplicationCooldown = tag.getInt("DuplicationCooldown");
+		this.entityData.set(DATA_CAN_DUPLICATE, tag.getBoolean("CanDuplicate"));
 	}
 
 	@Override

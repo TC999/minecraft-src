@@ -22,8 +22,8 @@ public class VillagerHostilesSensor extends NearestVisibleLivingEntitySensor {
 		.build();
 
 	@Override
-	protected boolean isMatchingEntity(ServerLevel serverLevel, LivingEntity livingEntity, LivingEntity livingEntity2) {
-		return this.isHostile(livingEntity2) && this.isClose(livingEntity, livingEntity2);
+	protected boolean isMatchingEntity(ServerLevel level, LivingEntity entity, LivingEntity target) {
+		return this.isHostile(target) && this.isClose(entity, target);
 	}
 
 	private boolean isClose(LivingEntity attacker, LivingEntity target) {

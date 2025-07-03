@@ -28,23 +28,23 @@ public class TransmuteRecipe implements CraftingRecipe {
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public TransmuteRecipe(String string, CraftingBookCategory craftingBookCategory, Ingredient ingredient, Ingredient ingredient2, Holder<Item> holder) {
-		this.group = string;
-		this.category = craftingBookCategory;
-		this.input = ingredient;
-		this.material = ingredient2;
-		this.result = holder;
+	public TransmuteRecipe(String group, CraftingBookCategory category, Ingredient input, Ingredient material, Holder<Item> result) {
+		this.group = group;
+		this.category = category;
+		this.input = input;
+		this.material = material;
+		this.result = result;
 	}
 
-	public boolean matches(CraftingInput craftingInput, Level level) {
-		if (craftingInput.ingredientCount() != 2) {
+	public boolean matches(CraftingInput input, Level level) {
+		if (input.ingredientCount() != 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < craftingInput.size(); i++) {
-				ItemStack itemStack = craftingInput.getItem(i);
+			for (int i = 0; i < input.size(); i++) {
+				ItemStack itemStack = input.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (!bl && this.input.test(itemStack) && itemStack.getItem() != this.result.value()) {
 						bl = true;
@@ -62,11 +62,11 @@ public class TransmuteRecipe implements CraftingRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
 		ItemStack itemStack = ItemStack.EMPTY;
 
-		for (int i = 0; i < craftingInput.size(); i++) {
-			ItemStack itemStack2 = craftingInput.getItem(i);
+		for (int i = 0; i < input.size(); i++) {
+			ItemStack itemStack2 = input.getItem(i);
 			if (!itemStack2.isEmpty() && this.input.test(itemStack2) && itemStack2.getItem() != this.result.value()) {
 				itemStack = itemStack2;
 			}

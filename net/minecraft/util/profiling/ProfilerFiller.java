@@ -26,22 +26,22 @@ public interface ProfilerFiller {
 
 	void popPush(Supplier<String> nameSupplier);
 
-	default void addZoneText(String string) {
+	default void addZoneText(String text) {
 	}
 
-	default void addZoneValue(long l) {
+	default void addZoneValue(long value) {
 	}
 
-	default void setZoneColor(int i) {
+	default void setZoneColor(int color) {
 	}
 
-	default Zone zone(String string) {
-		this.push(string);
+	default Zone zone(String name) {
+		this.push(name);
 		return new Zone(this);
 	}
 
-	default Zone zone(Supplier<String> supplier) {
-		this.push(supplier);
+	default Zone zone(Supplier<String> name) {
+		this.push(name);
 		return new Zone(this);
 	}
 
@@ -59,13 +59,11 @@ public interface ProfilerFiller {
 
 	void incrementCounter(Supplier<String> counterNameSupplier, int increment);
 
-	static ProfilerFiller combine(ProfilerFiller profilerFiller, ProfilerFiller profilerFiller2) {
-		if (profilerFiller == InactiveProfiler.INSTANCE) {
-			return profilerFiller2;
+	static ProfilerFiller combine(ProfilerFiller first, ProfilerFiller second) {
+		if (first == InactiveProfiler.INSTANCE) {
+			return second;
 		} else {
-			return (ProfilerFiller)(profilerFiller2 == InactiveProfiler.INSTANCE
-				? profilerFiller
-				: new ProfilerFiller.CombinedProfileFiller(profilerFiller, profilerFiller2));
+			return (ProfilerFiller)(second == InactiveProfiler.INSTANCE ? first : new ProfilerFiller.CombinedProfileFiller(first, second));
 		}
 	}
 
@@ -73,9 +71,9 @@ public interface ProfilerFiller {
 		private final ProfilerFiller first;
 		private final ProfilerFiller second;
 
-		public CombinedProfileFiller(ProfilerFiller profilerFiller, ProfilerFiller profilerFiller2) {
-			this.first = profilerFiller;
-			this.second = profilerFiller2;
+		public CombinedProfileFiller(ProfilerFiller first, ProfilerFiller second) {
+			this.first = first;
+			this.second = second;
 		}
 
 		@Override
@@ -139,21 +137,21 @@ public interface ProfilerFiller {
 		}
 
 		@Override
-		public void addZoneText(String string) {
-			this.first.addZoneText(string);
-			this.second.addZoneText(string);
+		public void addZoneText(String text) {
+			this.first.addZoneText(text);
+			this.second.addZoneText(text);
 		}
 
 		@Override
-		public void addZoneValue(long l) {
-			this.first.addZoneValue(l);
-			this.second.addZoneValue(l);
+		public void addZoneValue(long value) {
+			this.first.addZoneValue(value);
+			this.second.addZoneValue(value);
 		}
 
 		@Override
-		public void setZoneColor(int i) {
-			this.first.setZoneColor(i);
-			this.second.setZoneColor(i);
+		public void setZoneColor(int color) {
+			this.first.setZoneColor(color);
+			this.second.setZoneColor(color);
 		}
 	}
 }

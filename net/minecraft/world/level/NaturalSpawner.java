@@ -98,13 +98,15 @@ public final class NaturalSpawner {
 		return chunk.getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ())).value();
 	}
 
-	public static List<MobCategory> getFilteredSpawningCategories(NaturalSpawner.SpawnState spawnState, boolean bl, boolean bl2, boolean bl3) {
+	public static List<MobCategory> getFilteredSpawningCategories(
+		NaturalSpawner.SpawnState spawnState, boolean spawnFriendlies, boolean spawnEnemies, boolean spawnPassives
+	) {
 		List<MobCategory> list = new ArrayList(SPAWNING_CATEGORIES.length);
 
 		for (MobCategory mobCategory : SPAWNING_CATEGORIES) {
-			if ((bl || !mobCategory.isFriendly())
-				&& (bl2 || mobCategory.isFriendly())
-				&& (bl3 || !mobCategory.isPersistent())
+			if ((spawnFriendlies || !mobCategory.isFriendly())
+				&& (spawnEnemies || mobCategory.isFriendly())
+				&& (spawnPassives || !mobCategory.isPersistent())
 				&& spawnState.canSpawnForCategoryGlobal(mobCategory)) {
 				list.add(mobCategory);
 			}
@@ -113,13 +115,13 @@ public final class NaturalSpawner {
 		return list;
 	}
 
-	public static void spawnForChunk(ServerLevel serverLevel, LevelChunk levelChunk, NaturalSpawner.SpawnState spawnState, List<MobCategory> list) {
+	public static void spawnForChunk(ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnState spawnState, List<MobCategory> categories) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("spawner");
 
-		for (MobCategory mobCategory : list) {
-			if (spawnState.canSpawnForCategoryLocal(mobCategory, levelChunk.getPos())) {
-				spawnCategoryForChunk(mobCategory, serverLevel, levelChunk, spawnState::canSpawn, spawnState::afterSpawn);
+		for (MobCategory mobCategory : categories) {
+			if (spawnState.canSpawnForCategoryLocal(mobCategory, chunk.getPos())) {
+				spawnCategoryForChunk(mobCategory, level, chunk, spawnState::canSpawn, spawnState::afterSpawn);
 			}
 		}
 
@@ -487,13 +489,13 @@ public final class NaturalSpawner {
 			return this.unmodifiableMobCategoryCounts;
 		}
 
-		boolean canSpawnForCategoryGlobal(MobCategory mobCategory) {
-			int i = mobCategory.getMaxInstancesPerChunk() * this.spawnableChunkCount / NaturalSpawner.MAGIC_NUMBER;
-			return this.mobCategoryCounts.getInt(mobCategory) < i;
+		boolean canSpawnForCategoryGlobal(MobCategory category) {
+			int i = category.getMaxInstancesPerChunk() * this.spawnableChunkCount / NaturalSpawner.MAGIC_NUMBER;
+			return this.mobCategoryCounts.getInt(category) < i;
 		}
 
-		boolean canSpawnForCategoryLocal(MobCategory mobCategory, ChunkPos chunkPos) {
-			return this.localMobCapCalculator.canSpawn(mobCategory, chunkPos);
+		boolean canSpawnForCategoryLocal(MobCategory category, ChunkPos chunkPos) {
+			return this.localMobCapCalculator.canSpawn(category, chunkPos);
 		}
 	}
 }

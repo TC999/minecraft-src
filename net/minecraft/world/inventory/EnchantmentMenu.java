@@ -7,9 +7,9 @@ import net.minecraft.Util;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.IdMap;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -185,11 +185,11 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 
 	private List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
 		this.random.setSeed(this.enchantmentSeed.get() + slot);
-		Optional<HolderSet.Named<Enchantment>> optional = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE);
+		Optional<Named<Enchantment>> optional = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE);
 		if (optional.isEmpty()) {
 			return List.of();
 		} else {
-			List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(this.random, stack, cost, ((HolderSet.Named)optional.get()).stream());
+			List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(this.random, stack, cost, ((Named)optional.get()).stream());
 			if (stack.is(Items.BOOK) && list.size() > 1) {
 				list.remove(this.random.nextInt(list.size()));
 			}

@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
@@ -104,14 +105,14 @@ public class Vex extends Monster implements TraceableEntity {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("BoundX")) {
-			this.boundOrigin = new BlockPos(compound.getInt("BoundX"), compound.getInt("BoundY"), compound.getInt("BoundZ"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("BoundX")) {
+			this.boundOrigin = new BlockPos(tag.getInt("BoundX"), tag.getInt("BoundY"), tag.getInt("BoundZ"));
 		}
 
-		if (compound.contains("LifeTicks")) {
-			this.setLimitedLife(compound.getInt("LifeTicks"));
+		if (tag.contains("LifeTicks")) {
+			this.setLimitedLife(tag.getInt("LifeTicks"));
 		}
 	}
 
@@ -124,16 +125,16 @@ public class Vex extends Monster implements TraceableEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.boundOrigin != null) {
-			compound.putInt("BoundX", this.boundOrigin.getX());
-			compound.putInt("BoundY", this.boundOrigin.getY());
-			compound.putInt("BoundZ", this.boundOrigin.getZ());
+			tag.putInt("BoundX", this.boundOrigin.getX());
+			tag.putInt("BoundY", this.boundOrigin.getY());
+			tag.putInt("BoundZ", this.boundOrigin.getZ());
 		}
 
 		if (this.hasLimitedLife) {
-			compound.putInt("LifeTicks", this.limitedLifeTicks);
+			tag.putInt("LifeTicks", this.limitedLifeTicks);
 		}
 	}
 
@@ -207,12 +208,12 @@ public class Vex extends Monster implements TraceableEntity {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		RandomSource randomSource = serverLevelAccessor.getRandom();
-		this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-		this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		RandomSource randomSource = level.getRandom();
+		this.populateDefaultEquipmentSlots(randomSource, difficulty);
+		this.populateDefaultEquipmentEnchantments(level, randomSource, difficulty);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -223,7 +224,7 @@ public class Vex extends Monster implements TraceableEntity {
 
 	class VexChargeAttackGoal extends Goal {
 		public VexChargeAttackGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -330,7 +331,7 @@ public class Vex extends Monster implements TraceableEntity {
 
 	class VexRandomMoveGoal extends Goal {
 		public VexRandomMoveGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

@@ -23,9 +23,9 @@ public class FurnaceRecipeBookComponent extends RecipeBookComponent<AbstractFurn
 	);
 	private final Component recipeFilterName;
 
-	public FurnaceRecipeBookComponent(AbstractFurnaceMenu abstractFurnaceMenu, Component component, List<RecipeBookComponent.TabInfo> list) {
-		super(abstractFurnaceMenu, list);
-		this.recipeFilterName = component;
+	public FurnaceRecipeBookComponent(AbstractFurnaceMenu menu, Component recipeFilterName, List<RecipeBookComponent.TabInfo> tabInfos) {
+		super(menu, tabInfos);
+		this.recipeFilterName = recipeFilterName;
 	}
 
 	@Override
@@ -59,7 +59,7 @@ public class FurnaceRecipeBookComponent extends RecipeBookComponent<AbstractFurn
 	}
 
 	@Override
-	protected void selectMatchingRecipes(RecipeCollection recipeCollection, StackedItemContents stackedItemContents) {
-		recipeCollection.selectRecipes(stackedItemContents, recipeDisplay -> recipeDisplay instanceof FurnaceRecipeDisplay);
+	protected void selectMatchingRecipes(RecipeCollection possibleRecipes, StackedItemContents stackedItemContents) {
+		possibleRecipes.selectRecipes(stackedItemContents, recipeDisplay -> recipeDisplay instanceof FurnaceRecipeDisplay);
 	}
 }

@@ -34,16 +34,16 @@ import net.minecraft.world.level.block.state.StateDefinition;
 public class MultiPart implements UnbakedBlockStateModel {
 	private final List<MultiPart.InstantiatedSelector> selectors;
 
-	MultiPart(List<MultiPart.InstantiatedSelector> list) {
-		this.selectors = list;
+	MultiPart(List<MultiPart.InstantiatedSelector> selectors) {
+		this.selectors = selectors;
 	}
 
 	@Override
-	public Object visualEqualityGroup(BlockState blockState) {
+	public Object visualEqualityGroup(BlockState state) {
 		IntList intList = new IntArrayList();
 
 		for (int i = 0; i < this.selectors.size(); i++) {
-			if (((MultiPart.InstantiatedSelector)this.selectors.get(i)).predicate.test(blockState)) {
+			if (((MultiPart.InstantiatedSelector)this.selectors.get(i)).predicate.test(state)) {
 				intList.add(i);
 			}
 		}

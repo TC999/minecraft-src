@@ -44,12 +44,19 @@ import net.minecraft.client.particle.CampfireSmokeParticle.CosyProvider;
 import net.minecraft.client.particle.CampfireSmokeParticle.SignalProvider;
 import net.minecraft.client.particle.CritParticle.DamageIndicatorProvider;
 import net.minecraft.client.particle.CritParticle.MagicProvider;
+import net.minecraft.client.particle.FireworkParticles.FlashProvider;
+import net.minecraft.client.particle.FireworkParticles.SparkProvider;
 import net.minecraft.client.particle.FlameParticle.SmallFlameProvider;
+import net.minecraft.client.particle.FlyStraightTowardsParticle.OminousSpawnProvider;
+import net.minecraft.client.particle.FlyTowardsPositionParticle.EnchantProvider;
+import net.minecraft.client.particle.FlyTowardsPositionParticle.NautilusProvider;
+import net.minecraft.client.particle.FlyTowardsPositionParticle.VaultConnectionProvider;
 import net.minecraft.client.particle.GlowParticle.ElectricSparkProvider;
 import net.minecraft.client.particle.GlowParticle.GlowSquidProvider;
 import net.minecraft.client.particle.GlowParticle.ScrapeProvider;
 import net.minecraft.client.particle.GlowParticle.WaxOffProvider;
 import net.minecraft.client.particle.GlowParticle.WaxOnProvider;
+import net.minecraft.client.particle.GustParticle.SmallProvider;
 import net.minecraft.client.particle.HeartParticle.AngryVillagerProvider;
 import net.minecraft.client.particle.ParticleProvider.Sprite;
 import net.minecraft.client.particle.PlayerCloudParticle.SneezeProvider;
@@ -58,6 +65,7 @@ import net.minecraft.client.particle.SoulParticle.EmissiveProvider;
 import net.minecraft.client.particle.SpellParticle.InstantProvider;
 import net.minecraft.client.particle.SpellParticle.MobEffectProvider;
 import net.minecraft.client.particle.SpellParticle.WitchProvider;
+import net.minecraft.client.particle.SquidInkParticle.GlowInkProvider;
 import net.minecraft.client.particle.SuspendedParticle.CrimsonSporeProvider;
 import net.minecraft.client.particle.SuspendedParticle.SporeBlossomAirProvider;
 import net.minecraft.client.particle.SuspendedParticle.UnderwaterProvider;
@@ -66,6 +74,8 @@ import net.minecraft.client.particle.SuspendedTownParticle.ComposterFillProvider
 import net.minecraft.client.particle.SuspendedTownParticle.DolphinSpeedProvider;
 import net.minecraft.client.particle.SuspendedTownParticle.EggCrackProvider;
 import net.minecraft.client.particle.SuspendedTownParticle.HappyVillagerProvider;
+import net.minecraft.client.particle.TerrainParticle.CrumblingProvider;
+import net.minecraft.client.particle.TerrainParticle.DustPillarProvider;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -128,7 +138,7 @@ public class ParticleEngine implements PreparableReloadListener {
 	private void registerProviders() {
 		this.register(ParticleTypes.ANGRY_VILLAGER, AngryVillagerProvider::new);
 		this.register(ParticleTypes.BLOCK_MARKER, new Provider());
-		this.register(ParticleTypes.BLOCK, new TerrainParticle.Provider());
+		this.register(ParticleTypes.BLOCK, new net.minecraft.client.particle.TerrainParticle.Provider());
 		this.register(ParticleTypes.BUBBLE, net.minecraft.client.particle.BubbleParticle.Provider::new);
 		this.register(ParticleTypes.BUBBLE_COLUMN_UP, net.minecraft.client.particle.BubbleColumnUpParticle.Provider::new);
 		this.register(ParticleTypes.BUBBLE_POP, net.minecraft.client.particle.BubblePopParticle.Provider::new);
@@ -146,23 +156,23 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.LANDING_LAVA, DripParticle::createLavaLandParticle);
 		this.register(ParticleTypes.DRIPPING_WATER, DripParticle::createWaterHangParticle);
 		this.register(ParticleTypes.FALLING_WATER, DripParticle::createWaterFallParticle);
-		this.register(ParticleTypes.DUST, DustParticle.Provider::new);
+		this.register(ParticleTypes.DUST, net.minecraft.client.particle.DustParticle.Provider::new);
 		this.register(ParticleTypes.DUST_COLOR_TRANSITION, net.minecraft.client.particle.DustColorTransitionParticle.Provider::new);
 		this.register(ParticleTypes.EFFECT, net.minecraft.client.particle.SpellParticle.Provider::new);
-		this.register(ParticleTypes.ELDER_GUARDIAN, new MobAppearanceParticle.Provider());
+		this.register(ParticleTypes.ELDER_GUARDIAN, new net.minecraft.client.particle.MobAppearanceParticle.Provider());
 		this.register(ParticleTypes.ENCHANTED_HIT, MagicProvider::new);
-		this.register(ParticleTypes.ENCHANT, FlyTowardsPositionParticle.EnchantProvider::new);
+		this.register(ParticleTypes.ENCHANT, EnchantProvider::new);
 		this.register(ParticleTypes.END_ROD, net.minecraft.client.particle.EndRodParticle.Provider::new);
 		this.register(ParticleTypes.ENTITY_EFFECT, MobEffectProvider::new);
 		this.register(ParticleTypes.EXPLOSION_EMITTER, new net.minecraft.client.particle.HugeExplosionSeedParticle.Provider());
-		this.register(ParticleTypes.EXPLOSION, HugeExplosionParticle.Provider::new);
-		this.register(ParticleTypes.SONIC_BOOM, SonicBoomParticle.Provider::new);
+		this.register(ParticleTypes.EXPLOSION, net.minecraft.client.particle.HugeExplosionParticle.Provider::new);
+		this.register(ParticleTypes.SONIC_BOOM, net.minecraft.client.particle.SonicBoomParticle.Provider::new);
 		this.register(ParticleTypes.FALLING_DUST, net.minecraft.client.particle.FallingDustParticle.Provider::new);
-		this.register(ParticleTypes.GUST, GustParticle.Provider::new);
-		this.register(ParticleTypes.SMALL_GUST, GustParticle.SmallProvider::new);
+		this.register(ParticleTypes.GUST, net.minecraft.client.particle.GustParticle.Provider::new);
+		this.register(ParticleTypes.SMALL_GUST, SmallProvider::new);
 		this.register(ParticleTypes.GUST_EMITTER_LARGE, new net.minecraft.client.particle.GustSeedParticle.Provider(3.0, 7, 0));
 		this.register(ParticleTypes.GUST_EMITTER_SMALL, new net.minecraft.client.particle.GustSeedParticle.Provider(1.0, 3, 2));
-		this.register(ParticleTypes.FIREWORK, FireworkParticles.SparkProvider::new);
+		this.register(ParticleTypes.FIREWORK, SparkProvider::new);
 		this.register(ParticleTypes.FISHING, net.minecraft.client.particle.WakeParticle.Provider::new);
 		this.register(ParticleTypes.FLAME, net.minecraft.client.particle.FlameParticle.Provider::new);
 		this.register(ParticleTypes.INFESTED, net.minecraft.client.particle.SpellParticle.Provider::new);
@@ -171,7 +181,7 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.SCULK_CHARGE_POP, net.minecraft.client.particle.SculkChargePopParticle.Provider::new);
 		this.register(ParticleTypes.SOUL, net.minecraft.client.particle.SoulParticle.Provider::new);
 		this.register(ParticleTypes.SOUL_FIRE_FLAME, net.minecraft.client.particle.FlameParticle.Provider::new);
-		this.register(ParticleTypes.FLASH, FireworkParticles.FlashProvider::new);
+		this.register(ParticleTypes.FLASH, FlashProvider::new);
 		this.register(ParticleTypes.HAPPY_VILLAGER, HappyVillagerProvider::new);
 		this.register(ParticleTypes.HEART, net.minecraft.client.particle.HeartParticle.Provider::new);
 		this.register(ParticleTypes.INSTANT_EFFECT, InstantProvider::new);
@@ -182,7 +192,7 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.LARGE_SMOKE, net.minecraft.client.particle.LargeSmokeParticle.Provider::new);
 		this.register(ParticleTypes.LAVA, net.minecraft.client.particle.LavaParticle.Provider::new);
 		this.register(ParticleTypes.MYCELIUM, net.minecraft.client.particle.SuspendedTownParticle.Provider::new);
-		this.register(ParticleTypes.NAUTILUS, FlyTowardsPositionParticle.NautilusProvider::new);
+		this.register(ParticleTypes.NAUTILUS, NautilusProvider::new);
 		this.register(ParticleTypes.NOTE, net.minecraft.client.particle.NoteParticle.Provider::new);
 		this.register(ParticleTypes.POOF, net.minecraft.client.particle.ExplodeParticle.Provider::new);
 		this.register(ParticleTypes.PORTAL, net.minecraft.client.particle.PortalParticle.Provider::new);
@@ -192,9 +202,9 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.SNEEZE, SneezeProvider::new);
 		this.register(ParticleTypes.SNOWFLAKE, net.minecraft.client.particle.SnowflakeParticle.Provider::new);
 		this.register(ParticleTypes.SPIT, net.minecraft.client.particle.SpitParticle.Provider::new);
-		this.register(ParticleTypes.SWEEP_ATTACK, AttackSweepParticle.Provider::new);
+		this.register(ParticleTypes.SWEEP_ATTACK, net.minecraft.client.particle.AttackSweepParticle.Provider::new);
 		this.register(ParticleTypes.TOTEM_OF_UNDYING, net.minecraft.client.particle.TotemParticle.Provider::new);
-		this.register(ParticleTypes.SQUID_INK, SquidInkParticle.Provider::new);
+		this.register(ParticleTypes.SQUID_INK, net.minecraft.client.particle.SquidInkParticle.Provider::new);
 		this.register(ParticleTypes.UNDERWATER, UnderwaterProvider::new);
 		this.register(ParticleTypes.SPLASH, net.minecraft.client.particle.SplashParticle.Provider::new);
 		this.register(ParticleTypes.WITCH, WitchProvider::new);
@@ -211,7 +221,7 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.FALLING_OBSIDIAN_TEAR, DripParticle::createObsidianTearFallParticle);
 		this.register(ParticleTypes.LANDING_OBSIDIAN_TEAR, DripParticle::createObsidianTearLandParticle);
 		this.register(ParticleTypes.REVERSE_PORTAL, ReversePortalProvider::new);
-		this.register(ParticleTypes.WHITE_ASH, WhiteAshParticle.Provider::new);
+		this.register(ParticleTypes.WHITE_ASH, net.minecraft.client.particle.WhiteAshParticle.Provider::new);
 		this.register(ParticleTypes.SMALL_FLAME, SmallFlameProvider::new);
 		this.register(ParticleTypes.DRIPPING_DRIPSTONE_WATER, DripParticle::createDripstoneWaterHangParticle);
 		this.register(ParticleTypes.FALLING_DRIPSTONE_WATER, DripParticle::createDripstoneWaterFallParticle);
@@ -222,7 +232,7 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.FALLING_DRIPSTONE_LAVA, DripParticle::createDripstoneLavaFallParticle);
 		this.register(ParticleTypes.VIBRATION, net.minecraft.client.particle.VibrationSignalParticle.Provider::new);
 		this.register(ParticleTypes.TRAIL, TrailParticle.Provider::new);
-		this.register(ParticleTypes.GLOW_SQUID_INK, SquidInkParticle.GlowInkProvider::new);
+		this.register(ParticleTypes.GLOW_SQUID_INK, GlowInkProvider::new);
 		this.register(ParticleTypes.GLOW, GlowSquidProvider::new);
 		this.register(ParticleTypes.WAX_ON, WaxOnProvider::new);
 		this.register(ParticleTypes.WAX_OFF, WaxOffProvider::new);
@@ -230,15 +240,15 @@ public class ParticleEngine implements PreparableReloadListener {
 		this.register(ParticleTypes.SCRAPE, ScrapeProvider::new);
 		this.register(ParticleTypes.SHRIEK, net.minecraft.client.particle.ShriekParticle.Provider::new);
 		this.register(ParticleTypes.EGG_CRACK, EggCrackProvider::new);
-		this.register(ParticleTypes.DUST_PLUME, DustPlumeParticle.Provider::new);
+		this.register(ParticleTypes.DUST_PLUME, net.minecraft.client.particle.DustPlumeParticle.Provider::new);
 		this.register(ParticleTypes.TRIAL_SPAWNER_DETECTED_PLAYER, net.minecraft.client.particle.TrialSpawnerDetectionParticle.Provider::new);
 		this.register(ParticleTypes.TRIAL_SPAWNER_DETECTED_PLAYER_OMINOUS, net.minecraft.client.particle.TrialSpawnerDetectionParticle.Provider::new);
-		this.register(ParticleTypes.VAULT_CONNECTION, FlyTowardsPositionParticle.VaultConnectionProvider::new);
-		this.register(ParticleTypes.DUST_PILLAR, new TerrainParticle.DustPillarProvider());
+		this.register(ParticleTypes.VAULT_CONNECTION, VaultConnectionProvider::new);
+		this.register(ParticleTypes.DUST_PILLAR, new DustPillarProvider());
 		this.register(ParticleTypes.RAID_OMEN, net.minecraft.client.particle.SpellParticle.Provider::new);
 		this.register(ParticleTypes.TRIAL_OMEN, net.minecraft.client.particle.SpellParticle.Provider::new);
-		this.register(ParticleTypes.OMINOUS_SPAWNING, FlyStraightTowardsParticle.OminousSpawnProvider::new);
-		this.register(ParticleTypes.BLOCK_CRUMBLE, new TerrainParticle.CrumblingProvider());
+		this.register(ParticleTypes.OMINOUS_SPAWNING, OminousSpawnProvider::new);
+		this.register(ParticleTypes.BLOCK_CRUMBLE, new CrumblingProvider());
 	}
 
 	private <T extends ParticleOptions> void register(ParticleType<T> particleType, ParticleProvider<T> particleFactory) {
@@ -264,14 +274,14 @@ public class ParticleEngine implements PreparableReloadListener {
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
 	) {
 		@Environment(EnvType.CLIENT)
 		record ParticleDefinition(ResourceLocation id, Optional<List<ResourceLocation>> sprites) {
 		}
 
 		CompletableFuture<List<ParticleDefinition>> completableFuture = CompletableFuture.supplyAsync(
-				() -> PARTICLE_LISTER.listMatchingResources(resourceManager), executor
+				() -> PARTICLE_LISTER.listMatchingResources(manager), backgroundExecutor
 			)
 			.thenCompose(
 				map -> {
@@ -280,7 +290,9 @@ public class ParticleEngine implements PreparableReloadListener {
 						(resourceLocation, resource) -> {
 							ResourceLocation resourceLocation2 = PARTICLE_LISTER.fileToId(resourceLocation);
 							list.add(
-								CompletableFuture.supplyAsync(() -> new ParticleDefinition(resourceLocation2, this.loadParticleDescription(resourceLocation2, resource)), executor)
+								CompletableFuture.supplyAsync(
+									() -> new ParticleDefinition(resourceLocation2, this.loadParticleDescription(resourceLocation2, resource)), backgroundExecutor
+								)
 							);
 						}
 					);
@@ -288,9 +300,9 @@ public class ParticleEngine implements PreparableReloadListener {
 				}
 			);
 		CompletableFuture<Preparations> completableFuture2 = SpriteLoader.create(this.textureAtlas)
-			.loadAndStitch(resourceManager, PARTICLES_ATLAS_INFO, 0, executor)
+			.loadAndStitch(manager, PARTICLES_ATLAS_INFO, 0, backgroundExecutor)
 			.thenCompose(Preparations::waitForUpload);
-		return CompletableFuture.allOf(completableFuture2, completableFuture).thenCompose(preparationBarrier::wait).thenAcceptAsync(void_ -> {
+		return CompletableFuture.allOf(completableFuture2, completableFuture).thenCompose(barrier::wait).thenAcceptAsync(void_ -> {
 			this.clearParticles();
 			ProfilerFiller profilerFiller = Profiler.get();
 			profilerFiller.push("upload");
@@ -326,7 +338,7 @@ public class ParticleEngine implements PreparableReloadListener {
 			}
 
 			profilerFiller.pop();
-		}, executor2);
+		}, gameExecutor);
 	}
 
 	public void close() {

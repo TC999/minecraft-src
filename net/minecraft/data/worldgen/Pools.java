@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public class Pools {
 	public static final ResourceKey<StructureTemplatePool> EMPTY = createKey("empty");
 
-	public static ResourceKey<StructureTemplatePool> createKey(ResourceLocation resourceLocation) {
-		return ResourceKey.create(Registries.TEMPLATE_POOL, resourceLocation);
+	public static ResourceKey<StructureTemplatePool> createKey(ResourceLocation location) {
+		return ResourceKey.create(Registries.TEMPLATE_POOL, location);
 	}
 
 	public static ResourceKey<StructureTemplatePool> createKey(String name) {

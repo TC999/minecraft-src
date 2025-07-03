@@ -37,45 +37,45 @@ public class LevelTargetBundle implements PostChain.TargetBundle {
 	public ResourceHandle<RenderTarget> entityOutline;
 
 	@Override
-	public void replace(ResourceLocation resourceLocation, ResourceHandle<RenderTarget> resourceHandle) {
-		if (resourceLocation.equals(MAIN_TARGET_ID)) {
-			this.main = resourceHandle;
-		} else if (resourceLocation.equals(TRANSLUCENT_TARGET_ID)) {
-			this.translucent = resourceHandle;
-		} else if (resourceLocation.equals(ITEM_ENTITY_TARGET_ID)) {
-			this.itemEntity = resourceHandle;
-		} else if (resourceLocation.equals(PARTICLES_TARGET_ID)) {
-			this.particles = resourceHandle;
-		} else if (resourceLocation.equals(WEATHER_TARGET_ID)) {
-			this.weather = resourceHandle;
-		} else if (resourceLocation.equals(CLOUDS_TARGET_ID)) {
-			this.clouds = resourceHandle;
+	public void replace(ResourceLocation id, ResourceHandle<RenderTarget> handle) {
+		if (id.equals(MAIN_TARGET_ID)) {
+			this.main = handle;
+		} else if (id.equals(TRANSLUCENT_TARGET_ID)) {
+			this.translucent = handle;
+		} else if (id.equals(ITEM_ENTITY_TARGET_ID)) {
+			this.itemEntity = handle;
+		} else if (id.equals(PARTICLES_TARGET_ID)) {
+			this.particles = handle;
+		} else if (id.equals(WEATHER_TARGET_ID)) {
+			this.weather = handle;
+		} else if (id.equals(CLOUDS_TARGET_ID)) {
+			this.clouds = handle;
 		} else {
-			if (!resourceLocation.equals(ENTITY_OUTLINE_TARGET_ID)) {
-				throw new IllegalArgumentException("No target with id " + resourceLocation);
+			if (!id.equals(ENTITY_OUTLINE_TARGET_ID)) {
+				throw new IllegalArgumentException("No target with id " + id);
 			}
 
-			this.entityOutline = resourceHandle;
+			this.entityOutline = handle;
 		}
 	}
 
 	@Nullable
 	@Override
-	public ResourceHandle<RenderTarget> get(ResourceLocation resourceLocation) {
-		if (resourceLocation.equals(MAIN_TARGET_ID)) {
+	public ResourceHandle<RenderTarget> get(ResourceLocation id) {
+		if (id.equals(MAIN_TARGET_ID)) {
 			return this.main;
-		} else if (resourceLocation.equals(TRANSLUCENT_TARGET_ID)) {
+		} else if (id.equals(TRANSLUCENT_TARGET_ID)) {
 			return this.translucent;
-		} else if (resourceLocation.equals(ITEM_ENTITY_TARGET_ID)) {
+		} else if (id.equals(ITEM_ENTITY_TARGET_ID)) {
 			return this.itemEntity;
-		} else if (resourceLocation.equals(PARTICLES_TARGET_ID)) {
+		} else if (id.equals(PARTICLES_TARGET_ID)) {
 			return this.particles;
-		} else if (resourceLocation.equals(WEATHER_TARGET_ID)) {
+		} else if (id.equals(WEATHER_TARGET_ID)) {
 			return this.weather;
-		} else if (resourceLocation.equals(CLOUDS_TARGET_ID)) {
+		} else if (id.equals(CLOUDS_TARGET_ID)) {
 			return this.clouds;
 		} else {
-			return resourceLocation.equals(ENTITY_OUTLINE_TARGET_ID) ? this.entityOutline : null;
+			return id.equals(ENTITY_OUTLINE_TARGET_ID) ? this.entityOutline : null;
 		}
 	}
 

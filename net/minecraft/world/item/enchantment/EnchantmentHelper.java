@@ -36,6 +36,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
 import net.minecraft.world.item.enchantment.providers.EnchantmentProvider;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,13 +53,13 @@ public class EnchantmentHelper {
 		return itemEnchantments.getLevel(enchantment);
 	}
 
-	public static ItemEnchantments updateEnchantments(ItemStack stack, Consumer<ItemEnchantments.Mutable> updater) {
+	public static ItemEnchantments updateEnchantments(ItemStack stack, Consumer<Mutable> updater) {
 		DataComponentType<ItemEnchantments> dataComponentType = getComponentType(stack);
 		ItemEnchantments itemEnchantments = stack.get(dataComponentType);
 		if (itemEnchantments == null) {
 			return ItemEnchantments.EMPTY;
 		} else {
-			ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(itemEnchantments);
+			Mutable mutable = new Mutable(itemEnchantments);
 			updater.accept(mutable);
 			ItemEnchantments itemEnchantments2 = mutable.toImmutable();
 			stack.set(dataComponentType, itemEnchantments2);
@@ -117,9 +118,9 @@ public class EnchantmentHelper {
 		}
 	}
 
-	public static ItemStack createBook(EnchantmentInstance enchantmentInstance) {
+	public static ItemStack createBook(EnchantmentInstance enchantmant) {
 		ItemStack itemStack = new ItemStack(Items.ENCHANTED_BOOK);
-		itemStack.enchant(enchantmentInstance.enchantment, enchantmentInstance.level);
+		itemStack.enchant(enchantmant.enchantment, enchantmant.level);
 		return itemStack;
 	}
 
@@ -208,28 +209,25 @@ public class EnchantmentHelper {
 	}
 
 	public static void doPostAttackEffectsWithItemSourceOnBreak(
-		ServerLevel serverLevel, Entity entity, DamageSource damageSource, @Nullable ItemStack itemStack, @Nullable Consumer<Item> consumer
+		ServerLevel level, Entity entity, DamageSource damageSource, @Nullable ItemStack itemSource, @Nullable Consumer<Item> onBreak
 	) {
 		if (entity instanceof LivingEntity livingEntity) {
 			runIterationOnEquipment(
-				livingEntity,
-				(holder, i, enchantedItemInUse) -> holder.value().doPostAttack(serverLevel, i, enchantedItemInUse, EnchantmentTarget.VICTIM, entity, damageSource)
+				livingEntity, (holder, i, enchantedItemInUse) -> holder.value().doPostAttack(level, i, enchantedItemInUse, EnchantmentTarget.VICTIM, entity, damageSource)
 			);
 		}
 
-		if (itemStack != null) {
+		if (itemSource != null) {
 			if (damageSource.getEntity() instanceof LivingEntity livingEntity) {
 				runIterationOnItem(
-					itemStack,
+					itemSource,
 					EquipmentSlot.MAINHAND,
 					livingEntity,
-					(holder, i, enchantedItemInUse) -> holder.value().doPostAttack(serverLevel, i, enchantedItemInUse, EnchantmentTarget.ATTACKER, entity, damageSource)
+					(holder, i, enchantedItemInUse) -> holder.value().doPostAttack(level, i, enchantedItemInUse, EnchantmentTarget.ATTACKER, entity, damageSource)
 				);
-			} else if (consumer != null) {
-				EnchantedItemInUse enchantedItemInUse = new EnchantedItemInUse(itemStack, null, null, consumer);
-				runIterationOnItem(
-					itemStack, (holder, i) -> holder.value().doPostAttack(serverLevel, i, enchantedItemInUse, EnchantmentTarget.ATTACKER, entity, damageSource)
-				);
+			} else if (onBreak != null) {
+				EnchantedItemInUse enchantedItemInUse = new EnchantedItemInUse(itemSource, null, null, onBreak);
+				runIterationOnItem(itemSource, (holder, i) -> holder.value().doPostAttack(level, i, enchantedItemInUse, EnchantmentTarget.ATTACKER, entity, damageSource));
 			}
 		}
 	}
@@ -286,10 +284,10 @@ public class EnchantmentHelper {
 		return Math.max(0, mutableFloat.intValue());
 	}
 
-	public static void onProjectileSpawned(ServerLevel serverLevel, ItemStack itemStack, Projectile projectile, Consumer<Item> consumer) {
+	public static void onProjectileSpawned(ServerLevel level, ItemStack firedFiredFromWeapon, Projectile projectile, Consumer<Item> onBreak) {
 		LivingEntity livingEntity2 = projectile.getOwner() instanceof LivingEntity livingEntity ? livingEntity : null;
-		EnchantedItemInUse enchantedItemInUse = new EnchantedItemInUse(itemStack, null, livingEntity2, consumer);
-		runIterationOnItem(itemStack, (holder, i) -> holder.value().onProjectileSpawned(serverLevel, i, enchantedItemInUse, projectile));
+		EnchantedItemInUse enchantedItemInUse = new EnchantedItemInUse(firedFiredFromWeapon, null, livingEntity2, onBreak);
+		runIterationOnItem(firedFiredFromWeapon, (holder, i) -> holder.value().onProjectileSpawned(level, i, enchantedItemInUse, projectile));
 	}
 
 	public static void onHitBlock(

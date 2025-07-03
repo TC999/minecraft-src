@@ -50,13 +50,13 @@ public class BlockModelDefinition {
 		return GsonHelper.fromJson(GSON, reader, BlockModelDefinition.class);
 	}
 
-	public static BlockModelDefinition fromJsonElement(JsonElement jsonElement) {
-		return GSON.fromJson(jsonElement, BlockModelDefinition.class);
+	public static BlockModelDefinition fromJsonElement(JsonElement json) {
+		return GSON.fromJson(json, BlockModelDefinition.class);
 	}
 
-	public BlockModelDefinition(Map<String, MultiVariant> map, @Nullable MultiPart.Definition definition) {
-		this.multiPart = definition;
-		this.variants = map;
+	public BlockModelDefinition(Map<String, MultiVariant> variants, @Nullable MultiPart.Definition multiPart) {
+		this.multiPart = multiPart;
+		this.variants = variants;
 	}
 
 	@VisibleForTesting
@@ -98,7 +98,7 @@ public class BlockModelDefinition {
 		return this.multiPart;
 	}
 
-	public Map<BlockState, UnbakedBlockStateModel> instantiate(StateDefinition<Block, BlockState> stateDefinition, String string) {
+	public Map<BlockState, UnbakedBlockStateModel> instantiate(StateDefinition<Block, BlockState> stateDefinition, String name) {
 		Map<BlockState, UnbakedBlockStateModel> map = new IdentityHashMap();
 		List<BlockState> list = stateDefinition.getPossibleStates();
 		MultiPart multiPart;
@@ -114,12 +114,12 @@ public class BlockModelDefinition {
 				list.stream().filter(VariantSelector.predicate(stateDefinition, string2)).forEach(blockState -> {
 					UnbakedModel unbakedModel = (UnbakedModel)map.put(blockState, multiVariant);
 					if (unbakedModel != null && unbakedModel != multiPart) {
-						String stringxx = (String)((Entry)this.variants.entrySet().stream().filter(entry -> entry.getValue() == unbakedModel).findFirst().get()).getKey();
-						throw new RuntimeException("Overlapping definition with: " + stringxx);
+						String stringx = (String)((Entry)this.variants.entrySet().stream().filter(entry -> entry.getValue() == unbakedModel).findFirst().get()).getKey();
+						throw new RuntimeException("Overlapping definition with: " + stringx);
 					}
 				});
 			} catch (Exception var9) {
-				LOGGER.warn("Exception loading blockstate definition: '{}' for variant: '{}': {}", string, string2, var9.getMessage());
+				LOGGER.warn("Exception loading blockstate definition: '{}' for variant: '{}': {}", name, string2, var9.getMessage());
 			}
 		});
 		return map;
@@ -152,12 +152,12 @@ public class BlockModelDefinition {
 		}
 
 		@Nullable
-		protected MultiPart.Definition getMultiPart(JsonDeserializationContext jsonDeserializationContext, JsonObject jsonObject) {
-			if (!jsonObject.has("multipart")) {
+		protected MultiPart.Definition getMultiPart(JsonDeserializationContext context, JsonObject json) {
+			if (!json.has("multipart")) {
 				return null;
 			} else {
-				JsonArray jsonArray = GsonHelper.getAsJsonArray(jsonObject, "multipart");
-				return jsonDeserializationContext.deserialize(jsonArray, MultiPart.Definition.class);
+				JsonArray jsonArray = GsonHelper.getAsJsonArray(json, "multipart");
+				return context.deserialize(jsonArray, MultiPart.Definition.class);
 			}
 		}
 	}

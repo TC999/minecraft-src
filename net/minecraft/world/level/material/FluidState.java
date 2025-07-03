@@ -73,8 +73,8 @@ public final class FluidState extends StateHolder<Fluid, FluidState> {
 		return false;
 	}
 
-	public void tick(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState) {
-		this.getType().tick(serverLevel, blockPos, blockState, this);
+	public void tick(ServerLevel level, BlockPos pos, BlockState state) {
+		this.getType().tick(level, pos, state, this);
 	}
 
 	public void animateTick(Level level, BlockPos pos, RandomSource random) {
@@ -85,8 +85,8 @@ public final class FluidState extends StateHolder<Fluid, FluidState> {
 		return this.getType().isRandomlyTicking();
 	}
 
-	public void randomTick(ServerLevel serverLevel, BlockPos blockPos, RandomSource randomSource) {
-		this.getType().randomTick(serverLevel, blockPos, this, randomSource);
+	public void randomTick(ServerLevel level, BlockPos pos, RandomSource random) {
+		this.getType().randomTick(level, pos, this, random);
 	}
 
 	public Vec3 getFlow(BlockGetter level, BlockPos pos) {

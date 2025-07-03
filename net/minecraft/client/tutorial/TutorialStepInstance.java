@@ -17,7 +17,7 @@ public interface TutorialStepInstance {
 	default void tick() {
 	}
 
-	default void onInput(ClientInput clientInput) {
+	default void onInput(ClientInput input) {
 	}
 
 	default void onMouse(double velocityX, double velocityY) {

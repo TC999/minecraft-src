@@ -17,7 +17,7 @@ public class TadpoleRenderer extends MobRenderer<Tadpole, LivingEntityRenderStat
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return TADPOLE_TEXTURE;
 	}
 

@@ -436,8 +436,8 @@ public class JigsawPlacement {
 			}
 		}
 
-		private static ResourceKey<StructureTemplatePool> readPoolKey(StructureTemplate.JigsawBlockInfo jigsawBlockInfo, PoolAliasLookup poolAliasLookup) {
-			return poolAliasLookup.lookup(Pools.createKey(jigsawBlockInfo.pool()));
+		private static ResourceKey<StructureTemplatePool> readPoolKey(StructureTemplate.JigsawBlockInfo jigsawBlockInfo, PoolAliasLookup aliasLookup) {
+			return aliasLookup.lookup(Pools.createKey(jigsawBlockInfo.pool()));
 		}
 	}
 }

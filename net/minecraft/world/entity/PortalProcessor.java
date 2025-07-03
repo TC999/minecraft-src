@@ -29,8 +29,8 @@ public class PortalProcessor {
 	}
 
 	@Nullable
-	public TeleportTransition getPortalDestination(ServerLevel serverLevel, Entity entity) {
-		return this.portal.getPortalDestination(serverLevel, entity, this.entryPosition);
+	public TeleportTransition getPortalDestination(ServerLevel level, Entity entity) {
+		return this.portal.getPortalDestination(level, entity, this.entryPosition);
 	}
 
 	public Portal.Transition getPortalLocalTransition() {

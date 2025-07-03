@@ -33,7 +33,7 @@ public record MultiVariant(List<Variant> variants) implements UnbakedBlockStateM
 	}
 
 	@Override
-	public Object visualEqualityGroup(BlockState blockState) {
+	public Object visualEqualityGroup(BlockState state) {
 		return this;
 	}
 

@@ -290,8 +290,8 @@ public final class Window implements AutoCloseable {
 		}
 	}
 
-	private void onIconify(long l, boolean bl) {
-		this.iconified = bl;
+	private void onIconify(long window, boolean iconified) {
+		this.iconified = iconified;
 	}
 
 	public void updateDisplay(@Nullable TracyFrameCapture tracyFrameCapture) {
@@ -371,13 +371,13 @@ public final class Window implements AutoCloseable {
 		this.setMode();
 	}
 
-	private void updateFullscreen(boolean bl, @Nullable TracyFrameCapture tracyFrameCapture) {
+	private void updateFullscreen(boolean vsyncEnabled, @Nullable TracyFrameCapture tracyFrameCapture) {
 		RenderSystem.assertOnRenderThread();
 
 		try {
 			this.setMode();
 			this.eventHandler.resizeDisplay();
-			this.updateVsync(bl);
+			this.updateVsync(vsyncEnabled);
 			this.updateDisplay(tracyFrameCapture);
 		} catch (Exception var4) {
 			LOGGER.error("Couldn't toggle fullscreen", (Throwable)var4);
@@ -484,8 +484,8 @@ public final class Window implements AutoCloseable {
 		InputConstants.updateRawMouseInput(this.window, enableRawMouseMotion);
 	}
 
-	public void setWindowCloseCallback(Runnable runnable) {
-		GLFWWindowCloseCallback gLFWWindowCloseCallback = GLFW.glfwSetWindowCloseCallback(this.window, l -> runnable.run());
+	public void setWindowCloseCallback(Runnable windowCloseCallback) {
+		GLFWWindowCloseCallback gLFWWindowCloseCallback = GLFW.glfwSetWindowCloseCallback(this.window, l -> windowCloseCallback.run());
 		if (gLFWWindowCloseCallback != null) {
 			gLFWWindowCloseCallback.free();
 		}

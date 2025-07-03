@@ -20,14 +20,14 @@ public abstract class ThrowableItemProjectile extends ThrowableProjectile implem
 		super(entityType, level);
 	}
 
-	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, double d, double e, double f, Level level, ItemStack itemStack) {
-		super(entityType, d, e, f, level);
-		this.setItem(itemStack);
+	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, double x, double y, double z, Level level, ItemStack item) {
+		super(entityType, x, y, z, level);
+		this.setItem(item);
 	}
 
-	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, LivingEntity livingEntity, Level level, ItemStack itemStack) {
-		this(entityType, livingEntity.getX(), livingEntity.getEyeY() - 0.1F, livingEntity.getZ(), level, itemStack);
-		this.setOwner(livingEntity);
+	public ThrowableItemProjectile(EntityType<? extends ThrowableItemProjectile> entityType, LivingEntity owner, Level level, ItemStack item) {
+		this(entityType, owner.getX(), owner.getEyeY() - 0.1F, owner.getZ(), level, item);
+		this.setOwner(owner);
 	}
 
 	public void setItem(ItemStack stack) {
@@ -47,16 +47,16 @@ public abstract class ThrowableItemProjectile extends ThrowableProjectile implem
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.put("Item", this.getItem().save(this.registryAccess()));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.put("Item", this.getItem().save(this.registryAccess()));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("Item", 10)) {
-			this.setItem((ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("Item")).orElseGet(() -> new ItemStack(this.getDefaultItem())));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("Item", 10)) {
+			this.setItem((ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("Item")).orElseGet(() -> new ItemStack(this.getDefaultItem())));
 		} else {
 			this.setItem(new ItemStack(this.getDefaultItem()));
 		}

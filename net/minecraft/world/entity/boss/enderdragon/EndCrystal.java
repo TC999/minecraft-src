@@ -63,19 +63,19 @@ public class EndCrystal extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
+	protected void addAdditionalSaveData(CompoundTag tag) {
 		if (this.getBeamTarget() != null) {
-			compound.put("beam_target", NbtUtils.writeBlockPos(this.getBeamTarget()));
+			tag.put("beam_target", NbtUtils.writeBlockPos(this.getBeamTarget()));
 		}
 
-		compound.putBoolean("ShowBottom", this.showsBottom());
+		tag.putBoolean("ShowBottom", this.showsBottom());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		NbtUtils.readBlockPos(compound, "beam_target").ifPresent(this::setBeamTarget);
-		if (compound.contains("ShowBottom", 1)) {
-			this.setShowBottom(compound.getBoolean("ShowBottom"));
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		NbtUtils.readBlockPos(tag, "beam_target").ifPresent(this::setBeamTarget);
+		if (tag.contains("ShowBottom", 1)) {
+			this.setShowBottom(tag.getBoolean("ShowBottom"));
 		}
 	}
 
@@ -90,7 +90,7 @@ public class EndCrystal extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
 		} else if (damageSource.getEntity() instanceof EnderDragon) {
@@ -100,10 +100,10 @@ public class EndCrystal extends Entity {
 				this.remove(Entity.RemovalReason.KILLED);
 				if (!damageSource.is(DamageTypeTags.IS_EXPLOSION)) {
 					DamageSource damageSource2 = damageSource.getEntity() != null ? this.damageSources().explosion(this, damageSource.getEntity()) : null;
-					serverLevel.explode(this, damageSource2, null, this.getX(), this.getY(), this.getZ(), 6.0F, false, Level.ExplosionInteraction.BLOCK);
+					level.explode(this, damageSource2, null, this.getX(), this.getY(), this.getZ(), 6.0F, false, Level.ExplosionInteraction.BLOCK);
 				}
 
-				this.onDestroyedBy(serverLevel, damageSource);
+				this.onDestroyedBy(level, damageSource);
 			}
 
 			return true;
@@ -111,13 +111,13 @@ public class EndCrystal extends Entity {
 	}
 
 	@Override
-	public void kill(ServerLevel serverLevel) {
-		this.onDestroyedBy(serverLevel, this.damageSources().generic());
-		super.kill(serverLevel);
+	public void kill(ServerLevel level) {
+		this.onDestroyedBy(level, this.damageSources().generic());
+		super.kill(level);
 	}
 
-	private void onDestroyedBy(ServerLevel serverLevel, DamageSource damageSource) {
-		EndDragonFight endDragonFight = serverLevel.getDragonFight();
+	private void onDestroyedBy(ServerLevel level, DamageSource damageSource) {
+		EndDragonFight endDragonFight = level.getDragonFight();
 		if (endDragonFight != null) {
 			endDragonFight.onCrystalDestroyed(this, damageSource);
 		}

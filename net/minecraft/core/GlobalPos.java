@@ -29,7 +29,7 @@ public record GlobalPos(ResourceKey<Level> dimension, BlockPos pos) {
 		return this.dimension + " " + this.pos;
 	}
 
-	public boolean isCloseEnough(ResourceKey<Level> resourceKey, BlockPos blockPos, int i) {
-		return this.dimension.equals(resourceKey) && this.pos.distChessboard(blockPos) <= i;
+	public boolean isCloseEnough(ResourceKey<Level> dimension, BlockPos pos, int maxDistance) {
+		return this.dimension.equals(dimension) && this.pos.distChessboard(pos) <= maxDistance;
 	}
 }

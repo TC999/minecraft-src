@@ -11,7 +11,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
@@ -32,11 +32,9 @@ public abstract class BaseCoralPlantTypeBlock extends Block implements SimpleWat
 	@Override
 	protected abstract MapCodec<? extends BaseCoralPlantTypeBlock> codec();
 
-	protected void tryScheduleDieTick(
-		BlockState blockState, BlockGetter blockGetter, ScheduledTickAccess scheduledTickAccess, RandomSource randomSource, BlockPos blockPos
-	) {
-		if (!scanForWater(blockState, blockGetter, blockPos)) {
-			scheduledTickAccess.scheduleTick(blockPos, this, 60 + randomSource.nextInt(40));
+	protected void tryScheduleDieTick(BlockState state, BlockGetter level, ScheduledTickAccess scheduledTickAccess, RandomSource random, BlockPos pos) {
+		if (!scanForWater(state, level, pos)) {
+			scheduledTickAccess.scheduleTick(pos, this, 60 + random.nextInt(40));
 		}
 	}
 
@@ -68,22 +66,22 @@ public abstract class BaseCoralPlantTypeBlock extends Block implements SimpleWat
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
-		return direction == Direction.DOWN && !this.canSurvive(blockState, levelReader, blockPos)
+		return direction == Direction.DOWN && !this.canSurvive(state, level, pos)
 			? Blocks.AIR.defaultBlockState()
-			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			: super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override
@@ -93,7 +91,7 @@ public abstract class BaseCoralPlantTypeBlock extends Block implements SimpleWat
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(WATERLOGGED);
 	}
 

@@ -24,11 +24,11 @@ public class WindChargeRenderer extends EntityRenderer<AbstractWindCharge, Entit
 	}
 
 	@Override
-	public void render(EntityRenderState entityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.breezeWind(TEXTURE_LOCATION, this.xOffset(entityRenderState.ageInTicks) % 1.0F, 0.0F));
-		this.model.setupAnim(entityRenderState);
-		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
-		super.render(entityRenderState, poseStack, multiBufferSource, i);
+	public void render(EntityRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.breezeWind(TEXTURE_LOCATION, this.xOffset(renderState.ageInTicks) % 1.0F, 0.0F));
+		this.model.setupAnim(renderState);
+		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
 	protected float xOffset(float tickCount) {

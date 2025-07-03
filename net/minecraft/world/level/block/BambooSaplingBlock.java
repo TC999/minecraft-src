@@ -55,21 +55,21 @@ public class BambooSaplingBlock extends Block implements BonemealableBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (!blockState.canSurvive(levelReader, blockPos)) {
+		if (!state.canSurvive(level, pos)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			return direction == Direction.UP && blockState2.is(Blocks.BAMBOO)
+			return direction == Direction.UP && neighborState.is(Blocks.BAMBOO)
 				? Blocks.BAMBOO.defaultBlockState()
-				: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+				: super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		}
 	}
 

@@ -80,8 +80,8 @@ public class RegistrySynchronization {
 		return Stream.concat(stream2, stream);
 	}
 
-	public static boolean isNetworkable(ResourceKey<? extends Registry<?>> resourceKey) {
-		return NETWORKABLE_REGISTRIES.contains(resourceKey);
+	public static boolean isNetworkable(ResourceKey<? extends Registry<?>> registryKey) {
+		return NETWORKABLE_REGISTRIES.contains(registryKey);
 	}
 
 	public record PackedRegistryEntry(ResourceLocation id, Optional<Tag> data) {

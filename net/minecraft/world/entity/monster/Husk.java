@@ -22,10 +22,9 @@ public class Husk extends Zombie {
 	}
 
 	public static boolean checkHuskSpawnRules(
-		EntityType<Husk> entityType, ServerLevelAccessor serverLevelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Husk> entityType, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return checkMonsterSpawnRules(entityType, serverLevelAccessor, entitySpawnReason, blockPos, randomSource)
-			&& (EntitySpawnReason.isSpawner(entitySpawnReason) || serverLevelAccessor.canSeeSky(blockPos));
+		return checkMonsterSpawnRules(entityType, level, spawnReason, pos, random) && (EntitySpawnReason.isSpawner(spawnReason) || level.canSeeSky(pos));
 	}
 
 	@Override
@@ -54,11 +53,11 @@ public class Husk extends Zombie {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		boolean bl = super.doHurtTarget(serverLevel, entity);
-		if (bl && this.getMainHandItem().isEmpty() && entity instanceof LivingEntity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		boolean bl = super.doHurtTarget(level, source);
+		if (bl && this.getMainHandItem().isEmpty() && source instanceof LivingEntity) {
 			float f = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-			((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)f), this);
+			((LivingEntity)source).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)f), this);
 		}
 
 		return bl;

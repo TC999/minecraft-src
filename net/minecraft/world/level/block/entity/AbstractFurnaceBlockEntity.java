@@ -138,96 +138,96 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		tag.put("RecipesUsed", compoundTag);
 	}
 
-	public static void serverTick(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity abstractFurnaceBlockEntity) {
-		boolean bl = abstractFurnaceBlockEntity.isLit();
+	public static void serverTick(ServerLevel level, BlockPos pos, BlockState state, AbstractFurnaceBlockEntity furnace) {
+		boolean bl = furnace.isLit();
 		boolean bl2 = false;
-		if (abstractFurnaceBlockEntity.isLit()) {
-			abstractFurnaceBlockEntity.litTime--;
+		if (furnace.isLit()) {
+			furnace.litTime--;
 		}
 
-		ItemStack itemStack = abstractFurnaceBlockEntity.items.get(1);
-		ItemStack itemStack2 = abstractFurnaceBlockEntity.items.get(0);
+		ItemStack itemStack = furnace.items.get(1);
+		ItemStack itemStack2 = furnace.items.get(0);
 		boolean bl3 = !itemStack2.isEmpty();
 		boolean bl4 = !itemStack.isEmpty();
-		if (abstractFurnaceBlockEntity.litDuration == 0) {
-			abstractFurnaceBlockEntity.litDuration = abstractFurnaceBlockEntity.getBurnDuration(serverLevel.fuelValues(), itemStack);
+		if (furnace.litDuration == 0) {
+			furnace.litDuration = furnace.getBurnDuration(level.fuelValues(), itemStack);
 		}
 
-		if (abstractFurnaceBlockEntity.isLit() || bl4 && bl3) {
+		if (furnace.isLit() || bl4 && bl3) {
 			SingleRecipeInput singleRecipeInput = new SingleRecipeInput(itemStack2);
 			RecipeHolder<? extends AbstractCookingRecipe> recipeHolder;
 			if (bl3) {
-				recipeHolder = (RecipeHolder<? extends AbstractCookingRecipe>)abstractFurnaceBlockEntity.quickCheck
-					.getRecipeFor(singleRecipeInput, serverLevel)
-					.orElse(null);
+				recipeHolder = (RecipeHolder<? extends AbstractCookingRecipe>)furnace.quickCheck.getRecipeFor(singleRecipeInput, level).orElse(null);
 			} else {
 				recipeHolder = null;
 			}
 
-			int i = abstractFurnaceBlockEntity.getMaxStackSize();
-			if (!abstractFurnaceBlockEntity.isLit() && canBurn(serverLevel.registryAccess(), recipeHolder, singleRecipeInput, abstractFurnaceBlockEntity.items, i)) {
-				abstractFurnaceBlockEntity.litTime = abstractFurnaceBlockEntity.getBurnDuration(serverLevel.fuelValues(), itemStack);
-				abstractFurnaceBlockEntity.litDuration = abstractFurnaceBlockEntity.litTime;
-				if (abstractFurnaceBlockEntity.isLit()) {
+			int i = furnace.getMaxStackSize();
+			if (!furnace.isLit() && canBurn(level.registryAccess(), recipeHolder, singleRecipeInput, furnace.items, i)) {
+				furnace.litTime = furnace.getBurnDuration(level.fuelValues(), itemStack);
+				furnace.litDuration = furnace.litTime;
+				if (furnace.isLit()) {
 					bl2 = true;
 					if (bl4) {
 						Item item = itemStack.getItem();
 						itemStack.shrink(1);
 						if (itemStack.isEmpty()) {
-							abstractFurnaceBlockEntity.items.set(1, item.getCraftingRemainder());
+							furnace.items.set(1, item.getCraftingRemainder());
 						}
 					}
 				}
 			}
 
-			if (abstractFurnaceBlockEntity.isLit() && canBurn(serverLevel.registryAccess(), recipeHolder, singleRecipeInput, abstractFurnaceBlockEntity.items, i)) {
-				abstractFurnaceBlockEntity.cookingProgress++;
-				if (abstractFurnaceBlockEntity.cookingProgress == abstractFurnaceBlockEntity.cookingTotalTime) {
-					abstractFurnaceBlockEntity.cookingProgress = 0;
-					abstractFurnaceBlockEntity.cookingTotalTime = getTotalCookTime(serverLevel, abstractFurnaceBlockEntity);
-					if (burn(serverLevel.registryAccess(), recipeHolder, singleRecipeInput, abstractFurnaceBlockEntity.items, i)) {
-						abstractFurnaceBlockEntity.setRecipeUsed(recipeHolder);
+			if (furnace.isLit() && canBurn(level.registryAccess(), recipeHolder, singleRecipeInput, furnace.items, i)) {
+				furnace.cookingProgress++;
+				if (furnace.cookingProgress == furnace.cookingTotalTime) {
+					furnace.cookingProgress = 0;
+					furnace.cookingTotalTime = getTotalCookTime(level, furnace);
+					if (burn(level.registryAccess(), recipeHolder, singleRecipeInput, furnace.items, i)) {
+						furnace.setRecipeUsed(recipeHolder);
 					}
 
 					bl2 = true;
 				}
 			} else {
-				abstractFurnaceBlockEntity.cookingProgress = 0;
+				furnace.cookingProgress = 0;
 			}
-		} else if (!abstractFurnaceBlockEntity.isLit() && abstractFurnaceBlockEntity.cookingProgress > 0) {
-			abstractFurnaceBlockEntity.cookingProgress = Mth.clamp(abstractFurnaceBlockEntity.cookingProgress - 2, 0, abstractFurnaceBlockEntity.cookingTotalTime);
+		} else if (!furnace.isLit() && furnace.cookingProgress > 0) {
+			furnace.cookingProgress = Mth.clamp(furnace.cookingProgress - 2, 0, furnace.cookingTotalTime);
 		}
 
-		if (bl != abstractFurnaceBlockEntity.isLit()) {
+		if (bl != furnace.isLit()) {
 			bl2 = true;
-			blockState = blockState.setValue(AbstractFurnaceBlock.LIT, abstractFurnaceBlockEntity.isLit());
-			serverLevel.setBlock(blockPos, blockState, 3);
+			state = state.setValue(AbstractFurnaceBlock.LIT, furnace.isLit());
+			level.setBlock(pos, state, 3);
 		}
 
 		if (bl2) {
-			setChanged(serverLevel, blockPos, blockState);
+			setChanged(level, pos, state);
 		}
 	}
 
 	private static boolean canBurn(
 		RegistryAccess registryAccess,
-		@Nullable RecipeHolder<? extends AbstractCookingRecipe> recipeHolder,
-		SingleRecipeInput singleRecipeInput,
-		NonNullList<ItemStack> nonNullList,
-		int i
+		@Nullable RecipeHolder<? extends AbstractCookingRecipe> recipe,
+		SingleRecipeInput recipeInput,
+		NonNullList<ItemStack> items,
+		int maxStackSize
 	) {
-		if (!nonNullList.get(0).isEmpty() && recipeHolder != null) {
-			ItemStack itemStack = recipeHolder.value().assemble(singleRecipeInput, registryAccess);
+		if (!items.get(0).isEmpty() && recipe != null) {
+			ItemStack itemStack = recipe.value().assemble(recipeInput, registryAccess);
 			if (itemStack.isEmpty()) {
 				return false;
 			} else {
-				ItemStack itemStack2 = nonNullList.get(2);
+				ItemStack itemStack2 = items.get(2);
 				if (itemStack2.isEmpty()) {
 					return true;
 				} else if (!ItemStack.isSameItemSameComponents(itemStack2, itemStack)) {
 					return false;
 				} else {
-					return itemStack2.getCount() < i && itemStack2.getCount() < itemStack2.getMaxStackSize() ? true : itemStack2.getCount() < itemStack.getMaxStackSize();
+					return itemStack2.getCount() < maxStackSize && itemStack2.getCount() < itemStack2.getMaxStackSize()
+						? true
+						: itemStack2.getCount() < itemStack.getMaxStackSize();
 				}
 			}
 		} else {
@@ -237,23 +237,23 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 
 	private static boolean burn(
 		RegistryAccess registryAccess,
-		@Nullable RecipeHolder<? extends AbstractCookingRecipe> recipeHolder,
-		SingleRecipeInput singleRecipeInput,
-		NonNullList<ItemStack> nonNullList,
-		int i
+		@Nullable RecipeHolder<? extends AbstractCookingRecipe> recipe,
+		SingleRecipeInput recipeInput,
+		NonNullList<ItemStack> items,
+		int maxStackSize
 	) {
-		if (recipeHolder != null && canBurn(registryAccess, recipeHolder, singleRecipeInput, nonNullList, i)) {
-			ItemStack itemStack = nonNullList.get(0);
-			ItemStack itemStack2 = recipeHolder.value().assemble(singleRecipeInput, registryAccess);
-			ItemStack itemStack3 = nonNullList.get(2);
+		if (recipe != null && canBurn(registryAccess, recipe, recipeInput, items, maxStackSize)) {
+			ItemStack itemStack = items.get(0);
+			ItemStack itemStack2 = recipe.value().assemble(recipeInput, registryAccess);
+			ItemStack itemStack3 = items.get(2);
 			if (itemStack3.isEmpty()) {
-				nonNullList.set(2, itemStack2.copy());
+				items.set(2, itemStack2.copy());
 			} else if (ItemStack.isSameItemSameComponents(itemStack3, itemStack2)) {
 				itemStack3.grow(1);
 			}
 
-			if (itemStack.is(Blocks.WET_SPONGE.asItem()) && !nonNullList.get(1).isEmpty() && nonNullList.get(1).is(Items.BUCKET)) {
-				nonNullList.set(1, new ItemStack(Items.WATER_BUCKET));
+			if (itemStack.is(Blocks.WET_SPONGE.asItem()) && !items.get(1).isEmpty() && items.get(1).is(Items.BUCKET)) {
+				items.set(1, new ItemStack(Items.WATER_BUCKET));
 			}
 
 			itemStack.shrink(1);
@@ -263,14 +263,14 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 		}
 	}
 
-	protected int getBurnDuration(FuelValues fuelValues, ItemStack itemStack) {
-		return fuelValues.burnDuration(itemStack);
+	protected int getBurnDuration(FuelValues fuelValues, ItemStack stack) {
+		return fuelValues.burnDuration(stack);
 	}
 
-	private static int getTotalCookTime(ServerLevel serverLevel, AbstractFurnaceBlockEntity abstractFurnaceBlockEntity) {
-		SingleRecipeInput singleRecipeInput = new SingleRecipeInput(abstractFurnaceBlockEntity.getItem(0));
-		return (Integer)abstractFurnaceBlockEntity.quickCheck
-			.getRecipeFor(singleRecipeInput, serverLevel)
+	private static int getTotalCookTime(ServerLevel level, AbstractFurnaceBlockEntity furnace) {
+		SingleRecipeInput singleRecipeInput = new SingleRecipeInput(furnace.getItem(0));
+		return (Integer)furnace.quickCheck
+			.getRecipeFor(singleRecipeInput, level)
 			.map(recipeHolder -> ((AbstractCookingRecipe)recipeHolder.value()).cookingTime())
 			.orElse(200);
 	}

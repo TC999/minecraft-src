@@ -17,8 +17,8 @@ import net.minecraft.world.item.DyeColor;
 public class WolfCollarLayer extends RenderLayer<WolfRenderState, WolfModel> {
 	private static final ResourceLocation WOLF_COLLAR_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wolf/wolf_collar.png");
 
-	public WolfCollarLayer(RenderLayerParent<WolfRenderState, WolfModel> renderer) {
-		super(renderer);
+	public WolfCollarLayer(RenderLayerParent<WolfRenderState, WolfModel> renderLayerParent) {
+		super(renderLayerParent);
 	}
 
 	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, WolfRenderState wolfRenderState, float f, float g) {

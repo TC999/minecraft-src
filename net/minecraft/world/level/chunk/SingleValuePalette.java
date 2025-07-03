@@ -84,7 +84,7 @@ public class SingleValuePalette<T> implements Palette<T> {
 	}
 
 	@Override
-	public Palette<T> copy(PaletteResize<T> paletteResize) {
+	public Palette<T> copy(PaletteResize<T> resizeHandler) {
 		if (this.value == null) {
 			throw new IllegalStateException("Use of an uninitialized palette");
 		} else {

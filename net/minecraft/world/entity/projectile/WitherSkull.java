@@ -122,14 +122,14 @@ public class WitherSkull extends AbstractHurtingProjectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("dangerous", this.isDangerous());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("dangerous", this.isDangerous());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setDangerous(compound.getBoolean("dangerous"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setDangerous(tag.getBoolean("dangerous"));
 	}
 }

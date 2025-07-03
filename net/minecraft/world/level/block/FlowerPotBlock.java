@@ -54,21 +54,21 @@ public class FlowerPotBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		BlockState blockState2 = (itemStack.getItem() instanceof BlockItem blockItem
+		BlockState blockState = (stack.getItem() instanceof BlockItem blockItem
 				? (Block)POTTED_BY_CONTENT.getOrDefault(blockItem.getBlock(), Blocks.AIR)
 				: Blocks.AIR)
 			.defaultBlockState();
-		if (blockState2.isAir()) {
+		if (blockState.isAir()) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		} else if (!this.isEmpty()) {
 			return InteractionResult.CONSUME;
 		} else {
-			level.setBlock(blockPos, blockState2, 3);
-			level.gameEvent(player, GameEvent.BLOCK_CHANGE, blockPos);
+			level.setBlock(pos, blockState, 3);
+			level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
 			player.awardStat(Stats.POT_FLOWER);
-			itemStack.consume(1, player);
+			stack.consume(1, player);
 			return InteractionResult.SUCCESS;
 		}
 	}
@@ -100,18 +100,18 @@ public class FlowerPotBlock extends Block {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		return direction == Direction.DOWN && !blockState.canSurvive(levelReader, blockPos)
+		return direction == Direction.DOWN && !state.canSurvive(level, pos)
 			? Blocks.AIR.defaultBlockState()
-			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			: super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	public Block getPotted() {

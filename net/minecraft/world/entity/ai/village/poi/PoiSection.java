@@ -151,8 +151,8 @@ public class PoiSection {
 				.apply(instance, PoiSection.Packed::new)
 		);
 
-		public PoiSection unpack(Runnable runnable) {
-			return new PoiSection(runnable, this.isValid, this.records.stream().map(packed -> packed.unpack(runnable)).toList());
+		public PoiSection unpack(Runnable setDirty) {
+			return new PoiSection(setDirty, this.isValid, this.records.stream().map(packed -> packed.unpack(setDirty)).toList());
 		}
 	}
 }

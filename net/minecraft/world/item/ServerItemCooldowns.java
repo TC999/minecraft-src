@@ -12,14 +12,14 @@ public class ServerItemCooldowns extends ItemCooldowns {
 	}
 
 	@Override
-	protected void onCooldownStarted(ResourceLocation resourceLocation, int i) {
-		super.onCooldownStarted(resourceLocation, i);
-		this.player.connection.send(new ClientboundCooldownPacket(resourceLocation, i));
+	protected void onCooldownStarted(ResourceLocation group, int cooldown) {
+		super.onCooldownStarted(group, cooldown);
+		this.player.connection.send(new ClientboundCooldownPacket(group, cooldown));
 	}
 
 	@Override
-	protected void onCooldownEnded(ResourceLocation resourceLocation) {
-		super.onCooldownEnded(resourceLocation);
-		this.player.connection.send(new ClientboundCooldownPacket(resourceLocation, 0));
+	protected void onCooldownEnded(ResourceLocation group) {
+		super.onCooldownEnded(group);
+		this.player.connection.send(new ClientboundCooldownPacket(group, 0));
 	}
 }

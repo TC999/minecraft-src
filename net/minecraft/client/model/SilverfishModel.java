@@ -73,12 +73,12 @@ public class SilverfishModel extends EntityModel<EntityRenderState> {
 	}
 
 	@Override
-	public void setupAnim(EntityRenderState entityRenderState) {
-		super.setupAnim(entityRenderState);
+	public void setupAnim(EntityRenderState renderState) {
+		super.setupAnim(renderState);
 
 		for (int i = 0; i < this.bodyParts.length; i++) {
-			this.bodyParts[i].yRot = Mth.cos(entityRenderState.ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.05F * (1 + Math.abs(i - 2));
-			this.bodyParts[i].x = Mth.sin(entityRenderState.ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.2F * Math.abs(i - 2);
+			this.bodyParts[i].yRot = Mth.cos(renderState.ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.05F * (1 + Math.abs(i - 2));
+			this.bodyParts[i].x = Mth.sin(renderState.ageInTicks * 0.9F + i * 0.15F * (float) Math.PI) * (float) Math.PI * 0.2F * Math.abs(i - 2);
 		}
 
 		this.bodyLayers[0].yRot = this.bodyParts[2].yRot;

@@ -74,14 +74,14 @@ public class Frustum {
 		return this.cubeInFrustum(boundingBox.minX(), boundingBox.minY(), boundingBox.minZ(), boundingBox.maxX() + 1, boundingBox.maxY() + 1, boundingBox.maxZ() + 1);
 	}
 
-	private int cubeInFrustum(double d, double e, double f, double g, double h, double i) {
-		float j = (float)(d - this.camX);
-		float k = (float)(e - this.camY);
-		float l = (float)(f - this.camZ);
-		float m = (float)(g - this.camX);
-		float n = (float)(h - this.camY);
-		float o = (float)(i - this.camZ);
-		return this.intersection.intersectAab(j, k, l, m, n, o);
+	private int cubeInFrustum(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+		float f = (float)(minX - this.camX);
+		float g = (float)(minY - this.camY);
+		float h = (float)(minZ - this.camZ);
+		float i = (float)(maxX - this.camX);
+		float j = (float)(maxY - this.camY);
+		float k = (float)(maxZ - this.camZ);
+		return this.intersection.intersectAab(f, g, h, i, j, k);
 	}
 
 	public Vector4f[] getFrustumPoints() {

@@ -8,9 +8,9 @@ import org.jetbrains.annotations.Nullable;
 public class NonTameRandomTargetGoal<T extends LivingEntity> extends NearestAttackableTargetGoal<T> {
 	private final TamableAnimal tamableMob;
 
-	public NonTameRandomTargetGoal(TamableAnimal tamableAnimal, Class<T> class_, boolean bl, @Nullable TargetingConditions.Selector selector) {
-		super(tamableAnimal, class_, 10, bl, false, selector);
-		this.tamableMob = tamableAnimal;
+	public NonTameRandomTargetGoal(TamableAnimal tamableMob, Class<T> targetType, boolean mustSee, @Nullable TargetingConditions.Selector selector) {
+		super(tamableMob, targetType, 10, mustSee, false, selector);
+		this.tamableMob = tamableMob;
 	}
 
 	@Override

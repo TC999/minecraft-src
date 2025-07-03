@@ -18,10 +18,10 @@ public class ChestModel extends Model {
 	private final ModelPart lid;
 	private final ModelPart lock;
 
-	public ChestModel(ModelPart modelPart) {
-		super(modelPart, RenderType::entitySolid);
-		this.lid = modelPart.getChild("lid");
-		this.lock = modelPart.getChild("lock");
+	public ChestModel(ModelPart root) {
+		super(root, RenderType::entitySolid);
+		this.lid = root.getChild("lid");
+		this.lock = root.getChild("lock");
 	}
 
 	public static LayerDefinition createSingleBodyLayer() {
@@ -63,8 +63,8 @@ public class ChestModel extends Model {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(float f) {
-		this.lid.xRot = -(f * (float) (Math.PI / 2));
+	public void setupAnim(float openness) {
+		this.lid.xRot = -(openness * (float) (Math.PI / 2));
 		this.lock.xRot = this.lid.xRot;
 	}
 }

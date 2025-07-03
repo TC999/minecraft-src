@@ -61,73 +61,66 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 		return new Vec3(d, e, f);
 	}
 
-	public void render(GuardianRenderState guardianRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		super.render(guardianRenderState, poseStack, multiBufferSource, i);
-		Vec3 vec3 = guardianRenderState.attackTargetPosition;
+	public void render(GuardianRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		super.render(renderState, poseStack, bufferSource, packedLight);
+		Vec3 vec3 = renderState.attackTargetPosition;
 		if (vec3 != null) {
-			float f = guardianRenderState.attackTime * 0.5F % 1.0F;
+			float f = renderState.attackTime * 0.5F % 1.0F;
 			poseStack.pushPose();
-			poseStack.translate(0.0F, guardianRenderState.eyeHeight, 0.0F);
-			renderBeam(
-				poseStack,
-				multiBufferSource.getBuffer(BEAM_RENDER_TYPE),
-				vec3.subtract(guardianRenderState.eyePosition),
-				guardianRenderState.attackTime,
-				guardianRenderState.attackScale,
-				f
-			);
+			poseStack.translate(0.0F, renderState.eyeHeight, 0.0F);
+			renderBeam(poseStack, bufferSource.getBuffer(BEAM_RENDER_TYPE), vec3.subtract(renderState.eyePosition), renderState.attackTime, renderState.attackScale, f);
 			poseStack.popPose();
 		}
 	}
 
-	private static void renderBeam(PoseStack poseStack, VertexConsumer vertexConsumer, Vec3 vec3, float f, float g, float h) {
-		float i = (float)(vec3.length() + 1.0);
-		vec3 = vec3.normalize();
-		float j = (float)Math.acos(vec3.y);
-		float k = (float) (Math.PI / 2) - (float)Math.atan2(vec3.z, vec3.x);
-		poseStack.mulPose(Axis.YP.rotationDegrees(k * (180.0F / (float)Math.PI)));
-		poseStack.mulPose(Axis.XP.rotationDegrees(j * (180.0F / (float)Math.PI)));
-		float l = f * 0.05F * -1.5F;
-		float m = g * g;
-		int n = 64 + (int)(m * 191.0F);
-		int o = 32 + (int)(m * 191.0F);
-		int p = 128 - (int)(m * 64.0F);
-		float q = 0.2F;
-		float r = 0.282F;
-		float s = Mth.cos(l + (float) (Math.PI * 3.0 / 4.0)) * 0.282F;
-		float t = Mth.sin(l + (float) (Math.PI * 3.0 / 4.0)) * 0.282F;
-		float u = Mth.cos(l + (float) (Math.PI / 4)) * 0.282F;
-		float v = Mth.sin(l + (float) (Math.PI / 4)) * 0.282F;
-		float w = Mth.cos(l + ((float) Math.PI * 5.0F / 4.0F)) * 0.282F;
-		float x = Mth.sin(l + ((float) Math.PI * 5.0F / 4.0F)) * 0.282F;
-		float y = Mth.cos(l + ((float) Math.PI * 7.0F / 4.0F)) * 0.282F;
-		float z = Mth.sin(l + ((float) Math.PI * 7.0F / 4.0F)) * 0.282F;
-		float aa = Mth.cos(l + (float) Math.PI) * 0.2F;
-		float ab = Mth.sin(l + (float) Math.PI) * 0.2F;
-		float ac = Mth.cos(l + 0.0F) * 0.2F;
-		float ad = Mth.sin(l + 0.0F) * 0.2F;
-		float ae = Mth.cos(l + (float) (Math.PI / 2)) * 0.2F;
-		float af = Mth.sin(l + (float) (Math.PI / 2)) * 0.2F;
-		float ag = Mth.cos(l + (float) (Math.PI * 3.0 / 2.0)) * 0.2F;
-		float ah = Mth.sin(l + (float) (Math.PI * 3.0 / 2.0)) * 0.2F;
-		float aj = 0.0F;
-		float ak = 0.4999F;
-		float al = -1.0F + h;
-		float am = al + i * 2.5F;
+	private static void renderBeam(PoseStack poseStack, VertexConsumer buffer, Vec3 beamVector, float attackTime, float scale, float animationTime) {
+		float f = (float)(beamVector.length() + 1.0);
+		beamVector = beamVector.normalize();
+		float g = (float)Math.acos(beamVector.y);
+		float h = (float) (Math.PI / 2) - (float)Math.atan2(beamVector.z, beamVector.x);
+		poseStack.mulPose(Axis.YP.rotationDegrees(h * (180.0F / (float)Math.PI)));
+		poseStack.mulPose(Axis.XP.rotationDegrees(g * (180.0F / (float)Math.PI)));
+		float i = attackTime * 0.05F * -1.5F;
+		float j = scale * scale;
+		int k = 64 + (int)(j * 191.0F);
+		int l = 32 + (int)(j * 191.0F);
+		int m = 128 - (int)(j * 64.0F);
+		float n = 0.2F;
+		float o = 0.282F;
+		float p = Mth.cos(i + (float) (Math.PI * 3.0 / 4.0)) * 0.282F;
+		float q = Mth.sin(i + (float) (Math.PI * 3.0 / 4.0)) * 0.282F;
+		float r = Mth.cos(i + (float) (Math.PI / 4)) * 0.282F;
+		float s = Mth.sin(i + (float) (Math.PI / 4)) * 0.282F;
+		float t = Mth.cos(i + ((float) Math.PI * 5.0F / 4.0F)) * 0.282F;
+		float u = Mth.sin(i + ((float) Math.PI * 5.0F / 4.0F)) * 0.282F;
+		float v = Mth.cos(i + ((float) Math.PI * 7.0F / 4.0F)) * 0.282F;
+		float w = Mth.sin(i + ((float) Math.PI * 7.0F / 4.0F)) * 0.282F;
+		float x = Mth.cos(i + (float) Math.PI) * 0.2F;
+		float y = Mth.sin(i + (float) Math.PI) * 0.2F;
+		float z = Mth.cos(i + 0.0F) * 0.2F;
+		float aa = Mth.sin(i + 0.0F) * 0.2F;
+		float ab = Mth.cos(i + (float) (Math.PI / 2)) * 0.2F;
+		float ac = Mth.sin(i + (float) (Math.PI / 2)) * 0.2F;
+		float ad = Mth.cos(i + (float) (Math.PI * 3.0 / 2.0)) * 0.2F;
+		float ae = Mth.sin(i + (float) (Math.PI * 3.0 / 2.0)) * 0.2F;
+		float ag = 0.0F;
+		float ah = 0.4999F;
+		float ai = -1.0F + animationTime;
+		float aj = ai + f * 2.5F;
 		PoseStack.Pose pose = poseStack.last();
-		vertex(vertexConsumer, pose, aa, i, ab, n, o, p, 0.4999F, am);
-		vertex(vertexConsumer, pose, aa, 0.0F, ab, n, o, p, 0.4999F, al);
-		vertex(vertexConsumer, pose, ac, 0.0F, ad, n, o, p, 0.0F, al);
-		vertex(vertexConsumer, pose, ac, i, ad, n, o, p, 0.0F, am);
-		vertex(vertexConsumer, pose, ae, i, af, n, o, p, 0.4999F, am);
-		vertex(vertexConsumer, pose, ae, 0.0F, af, n, o, p, 0.4999F, al);
-		vertex(vertexConsumer, pose, ag, 0.0F, ah, n, o, p, 0.0F, al);
-		vertex(vertexConsumer, pose, ag, i, ah, n, o, p, 0.0F, am);
-		float an = Mth.floor(f) % 2 == 0 ? 0.5F : 0.0F;
-		vertex(vertexConsumer, pose, s, i, t, n, o, p, 0.5F, an + 0.5F);
-		vertex(vertexConsumer, pose, u, i, v, n, o, p, 1.0F, an + 0.5F);
-		vertex(vertexConsumer, pose, y, i, z, n, o, p, 1.0F, an);
-		vertex(vertexConsumer, pose, w, i, x, n, o, p, 0.5F, an);
+		vertex(buffer, pose, x, f, y, k, l, m, 0.4999F, aj);
+		vertex(buffer, pose, x, 0.0F, y, k, l, m, 0.4999F, ai);
+		vertex(buffer, pose, z, 0.0F, aa, k, l, m, 0.0F, ai);
+		vertex(buffer, pose, z, f, aa, k, l, m, 0.0F, aj);
+		vertex(buffer, pose, ab, f, ac, k, l, m, 0.4999F, aj);
+		vertex(buffer, pose, ab, 0.0F, ac, k, l, m, 0.4999F, ai);
+		vertex(buffer, pose, ad, 0.0F, ae, k, l, m, 0.0F, ai);
+		vertex(buffer, pose, ad, f, ae, k, l, m, 0.0F, aj);
+		float ak = Mth.floor(attackTime) % 2 == 0 ? 0.5F : 0.0F;
+		vertex(buffer, pose, p, f, q, k, l, m, 0.5F, ak + 0.5F);
+		vertex(buffer, pose, r, f, s, k, l, m, 1.0F, ak + 0.5F);
+		vertex(buffer, pose, v, f, w, k, l, m, 1.0F, ak);
+		vertex(buffer, pose, t, f, u, k, l, m, 0.5F, ak);
 	}
 
 	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z, int red, int green, int blue, float u, float v) {
@@ -139,7 +132,7 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 			.setNormal(pose, 0.0F, 1.0F, 0.0F);
 	}
 
-	public ResourceLocation getTextureLocation(GuardianRenderState guardianRenderState) {
+	public ResourceLocation getTextureLocation(GuardianRenderState renderState) {
 		return GUARDIAN_LOCATION;
 	}
 
@@ -147,27 +140,27 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 		return new GuardianRenderState();
 	}
 
-	public void extractRenderState(Guardian guardian, GuardianRenderState guardianRenderState, float f) {
-		super.extractRenderState(guardian, guardianRenderState, f);
-		guardianRenderState.spikesAnimation = guardian.getSpikesAnimation(f);
-		guardianRenderState.tailAnimation = guardian.getTailAnimation(f);
-		guardianRenderState.eyePosition = guardian.getEyePosition(f);
-		Entity entity = getEntityToLookAt(guardian);
-		if (entity != null) {
-			guardianRenderState.lookDirection = guardian.getViewVector(f);
-			guardianRenderState.lookAtPosition = entity.getEyePosition(f);
+	public void extractRenderState(Guardian entity, GuardianRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.spikesAnimation = entity.getSpikesAnimation(partialTick);
+		reusedState.tailAnimation = entity.getTailAnimation(partialTick);
+		reusedState.eyePosition = entity.getEyePosition(partialTick);
+		Entity entity2 = getEntityToLookAt(entity);
+		if (entity2 != null) {
+			reusedState.lookDirection = entity.getViewVector(partialTick);
+			reusedState.lookAtPosition = entity2.getEyePosition(partialTick);
 		} else {
-			guardianRenderState.lookDirection = null;
-			guardianRenderState.lookAtPosition = null;
+			reusedState.lookDirection = null;
+			reusedState.lookAtPosition = null;
 		}
 
-		LivingEntity livingEntity = guardian.getActiveAttackTarget();
+		LivingEntity livingEntity = entity.getActiveAttackTarget();
 		if (livingEntity != null) {
-			guardianRenderState.attackScale = guardian.getAttackAnimationScale(f);
-			guardianRenderState.attackTime = guardian.getClientSideAttackTime() + f;
-			guardianRenderState.attackTargetPosition = this.getPosition(livingEntity, livingEntity.getBbHeight() * 0.5, f);
+			reusedState.attackScale = entity.getAttackAnimationScale(partialTick);
+			reusedState.attackTime = entity.getClientSideAttackTime() + partialTick;
+			reusedState.attackTargetPosition = this.getPosition(livingEntity, livingEntity.getBbHeight() * 0.5, partialTick);
 		} else {
-			guardianRenderState.attackTargetPosition = null;
+			reusedState.attackTargetPosition = null;
 		}
 	}
 

@@ -18,24 +18,24 @@ public final class EnumProperty<T extends Enum<T> & StringRepresentable> extends
 	private final Map<String, T> names;
 	private final int[] ordinalToIndex;
 
-	private EnumProperty(String string, Class<T> class_, List<T> list) {
-		super(string, class_);
-		if (list.isEmpty()) {
-			throw new IllegalArgumentException("Trying to make empty EnumProperty '" + string + "'");
+	private EnumProperty(String name, Class<T> clazz, List<T> values) {
+		super(name, clazz);
+		if (values.isEmpty()) {
+			throw new IllegalArgumentException("Trying to make empty EnumProperty '" + name + "'");
 		} else {
-			this.values = List.copyOf(list);
-			T[] enums = (T[])class_.getEnumConstants();
+			this.values = List.copyOf(values);
+			T[] enums = (T[])clazz.getEnumConstants();
 			this.ordinalToIndex = new int[enums.length];
 
 			for (T enum_ : enums) {
-				this.ordinalToIndex[enum_.ordinal()] = list.indexOf(enum_);
+				this.ordinalToIndex[enum_.ordinal()] = values.indexOf(enum_);
 			}
 
 			Builder<String, T> builder = ImmutableMap.builder();
 
-			for (T enum2 : list) {
-				String string2 = enum2.getSerializedName();
-				builder.put(string2, enum2);
+			for (T enum2 : values) {
+				String string = enum2.getSerializedName();
+				builder.put(string, enum2);
 			}
 
 			this.names = builder.buildOrThrow();
@@ -59,8 +59,8 @@ public final class EnumProperty<T extends Enum<T> & StringRepresentable> extends
 		return value.getSerializedName();
 	}
 
-	public int getInternalIndex(T enum_) {
-		return this.ordinalToIndex[enum_.ordinal()];
+	public int getInternalIndex(T value) {
+		return this.ordinalToIndex[value.ordinal()];
 	}
 
 	@Override
@@ -100,7 +100,7 @@ public final class EnumProperty<T extends Enum<T> & StringRepresentable> extends
 		return create(name, clazz, List.of(values));
 	}
 
-	public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String string, Class<T> class_, List<T> list) {
-		return new EnumProperty<>(string, class_, list);
+	public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String name, Class<T> clazz, List<T> values) {
+		return new EnumProperty<>(name, clazz, values);
 	}
 }

@@ -13,8 +13,8 @@ import net.minecraft.util.datafix.ComponentDataFixUtils;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 public class OminousBannerRarityFix extends DataFix {
-	public OminousBannerRarityFix(Schema schema) {
-		super(schema, false);
+	public OminousBannerRarityFix(Schema outputSchema) {
+		super(outputSchema, false);
 	}
 
 	@Override
@@ -34,10 +34,10 @@ public class OminousBannerRarityFix extends DataFix {
 		}));
 	}
 
-	private Typed<?> fix(Typed<?> typed, OpticFinder<?> opticFinder) {
-		return typed.updateTyped(
-			opticFinder,
-			typedx -> typedx.update(
+	private Typed<?> fix(Typed<?> data, OpticFinder<?> componentField) {
+		return data.updateTyped(
+			componentField,
+			typed -> typed.update(
 				DSL.remainderFinder(),
 				dynamic -> {
 					boolean bl = dynamic.get("minecraft:item_name")

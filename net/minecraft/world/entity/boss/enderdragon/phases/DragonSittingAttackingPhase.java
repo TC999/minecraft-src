@@ -29,7 +29,7 @@ public class DragonSittingAttackingPhase extends AbstractDragonSittingPhase {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		if (this.attackingTicks++ >= 40) {
 			this.dragon.getPhaseManager().setPhase(EnderDragonPhase.SITTING_FLAMING);
 		}

@@ -72,15 +72,15 @@ public class Ocelot extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("Trusting", this.isTrusting());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("Trusting", this.isTrusting());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setTrusting(compound.getBoolean("Trusting"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setTrusting(tag.getBoolean("Trusting"));
 	}
 
 	@Override
@@ -104,7 +104,7 @@ public class Ocelot extends Animal {
 	}
 
 	@Override
-	public void customServerAiStep(ServerLevel serverLevel) {
+	public void customServerAiStep(ServerLevel level) {
 		if (this.getMoveControl().hasWanted()) {
 			double d = this.getMoveControl().getSpeedModifier();
 			if (d == 0.6) {
@@ -222,9 +222,9 @@ public class Ocelot extends Animal {
 	}
 
 	public static boolean checkOcelotSpawnRules(
-		EntityType<Ocelot> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Ocelot> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return randomSource.nextInt(3) != 0;
+		return random.nextInt(3) != 0;
 	}
 
 	@Override
@@ -247,13 +247,13 @@ public class Ocelot extends Animal {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(1.0F);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override

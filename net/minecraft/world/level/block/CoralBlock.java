@@ -43,20 +43,20 @@ public class CoralBlock extends Block {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (!this.scanForWater(levelReader, blockPos)) {
-			scheduledTickAccess.scheduleTick(blockPos, this, 60 + randomSource.nextInt(40));
+		if (!this.scanForWater(level, pos)) {
+			scheduledTickAccess.scheduleTick(pos, this, 60 + random.nextInt(40));
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	protected boolean scanForWater(BlockGetter level, BlockPos pos) {

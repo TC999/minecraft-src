@@ -15,8 +15,8 @@ public interface Explosion {
 	}
 
 	@Nullable
-	static LivingEntity getIndirectSourceEntity(@Nullable Entity entity) {
-		return switch (entity) {
+	static LivingEntity getIndirectSourceEntity(@Nullable Entity source) {
+		return switch (source) {
 			case PrimedTnt primedTnt -> primedTnt.getOwner();
 			case LivingEntity livingEntity -> livingEntity;
 			case Projectile projectile when projectile.getOwner() instanceof LivingEntity livingEntity2 -> livingEntity2;
@@ -53,8 +53,8 @@ public interface Explosion {
 
 		private final boolean shouldAffectBlocklikeEntities;
 
-		private BlockInteraction(final boolean bl) {
-			this.shouldAffectBlocklikeEntities = bl;
+		private BlockInteraction(final boolean shouldAffectBlocklikeEntities) {
+			this.shouldAffectBlocklikeEntities = shouldAffectBlocklikeEntities;
 		}
 
 		public boolean shouldAffectBlocklikeEntities() {

@@ -32,13 +32,13 @@ public record SavedTick<T>(T type, BlockPos pos, int delay, TickPriority priorit
 		}
 	};
 
-	public static <T> List<SavedTick<T>> loadTickList(ListTag listTag, Function<String, Optional<T>> function, ChunkPos chunkPos) {
-		List<SavedTick<T>> list = new ArrayList(listTag.size());
+	public static <T> List<SavedTick<T>> loadTickList(ListTag tickList, Function<String, Optional<T>> idParser, ChunkPos chunkPos) {
+		List<SavedTick<T>> list = new ArrayList(tickList.size());
 		long l = chunkPos.toLong();
 
-		for (int i = 0; i < listTag.size(); i++) {
-			CompoundTag compoundTag = listTag.getCompound(i);
-			loadTick(compoundTag, function).ifPresent(savedTick -> {
+		for (int i = 0; i < tickList.size(); i++) {
+			CompoundTag compoundTag = tickList.getCompound(i);
+			loadTick(compoundTag, idParser).ifPresent(savedTick -> {
 				if (ChunkPos.asLong(savedTick.pos()) == l) {
 					list.add(savedTick);
 				}

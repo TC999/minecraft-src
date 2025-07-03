@@ -10,13 +10,15 @@ import net.minecraft.world.item.equipment.ArmorMaterial;
 public class AnimalArmorItem extends Item {
 	private final AnimalArmorItem.BodyType bodyType;
 
-	public AnimalArmorItem(ArmorMaterial armorMaterial, AnimalArmorItem.BodyType bodyType, Item.Properties properties) {
-		super(armorMaterial.animalProperties(properties, bodyType.allowedEntities));
+	public AnimalArmorItem(ArmorMaterial material, AnimalArmorItem.BodyType bodyType, Item.Properties properties) {
+		super(material.animalProperties(properties, bodyType.allowedEntities));
 		this.bodyType = bodyType;
 	}
 
-	public AnimalArmorItem(ArmorMaterial armorMaterial, AnimalArmorItem.BodyType bodyType, Holder<SoundEvent> holder, boolean bl, Item.Properties properties) {
-		super(armorMaterial.animalProperties(properties, holder, bl, bodyType.allowedEntities));
+	public AnimalArmorItem(
+		ArmorMaterial material, AnimalArmorItem.BodyType bodyType, Holder<SoundEvent> equipSound, boolean damageOnHurt, Item.Properties properties
+	) {
+		super(material.animalProperties(properties, equipSound, damageOnHurt, bodyType.allowedEntities));
 		this.bodyType = bodyType;
 	}
 
@@ -32,9 +34,9 @@ public class AnimalArmorItem extends Item {
 		final SoundEvent breakingSound;
 		final HolderSet<EntityType<?>> allowedEntities;
 
-		private BodyType(final SoundEvent soundEvent, final EntityType<?>... entityTypes) {
-			this.breakingSound = soundEvent;
-			this.allowedEntities = HolderSet.direct(EntityType::builtInRegistryHolder, entityTypes);
+		private BodyType(final SoundEvent breakingSound, final EntityType<?>... allowedEntities) {
+			this.breakingSound = breakingSound;
+			this.allowedEntities = HolderSet.direct(EntityType::builtInRegistryHolder, allowedEntities);
 		}
 	}
 }

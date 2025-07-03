@@ -35,9 +35,9 @@ public record SuspiciousStewEffects(List<SuspiciousStewEffects.Entry> effects) i
 	}
 
 	@Override
-	public void onConsume(Level level, LivingEntity livingEntity, ItemStack itemStack, Consumable consumable) {
+	public void onConsume(Level level, LivingEntity entity, ItemStack stack, Consumable consumable) {
 		for (SuspiciousStewEffects.Entry entry : this.effects) {
-			livingEntity.addEffect(entry.createEffectInstance());
+			entity.addEffect(entry.createEffectInstance());
 		}
 	}
 

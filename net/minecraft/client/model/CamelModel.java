@@ -117,33 +117,33 @@ public class CamelModel extends EntityModel<CamelRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	public void setupAnim(CamelRenderState camelRenderState) {
-		super.setupAnim(camelRenderState);
-		this.applyHeadRotation(camelRenderState, camelRenderState.yRot, camelRenderState.xRot);
-		this.toggleInvisibleParts(camelRenderState);
-		this.animateWalk(CamelAnimation.CAMEL_WALK, camelRenderState.walkAnimationPos, camelRenderState.walkAnimationSpeed, 2.0F, 2.5F);
-		this.animate(camelRenderState.sitAnimationState, CamelAnimation.CAMEL_SIT, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.sitPoseAnimationState, CamelAnimation.CAMEL_SIT_POSE, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.sitUpAnimationState, CamelAnimation.CAMEL_STANDUP, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.idleAnimationState, CamelAnimation.CAMEL_IDLE, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.dashAnimationState, CamelAnimation.CAMEL_DASH, camelRenderState.ageInTicks, 1.0F);
+	public void setupAnim(CamelRenderState renderState) {
+		super.setupAnim(renderState);
+		this.applyHeadRotation(renderState, renderState.yRot, renderState.xRot);
+		this.toggleInvisibleParts(renderState);
+		this.animateWalk(CamelAnimation.CAMEL_WALK, renderState.walkAnimationPos, renderState.walkAnimationSpeed, 2.0F, 2.5F);
+		this.animate(renderState.sitAnimationState, CamelAnimation.CAMEL_SIT, renderState.ageInTicks, 1.0F);
+		this.animate(renderState.sitPoseAnimationState, CamelAnimation.CAMEL_SIT_POSE, renderState.ageInTicks, 1.0F);
+		this.animate(renderState.sitUpAnimationState, CamelAnimation.CAMEL_STANDUP, renderState.ageInTicks, 1.0F);
+		this.animate(renderState.idleAnimationState, CamelAnimation.CAMEL_IDLE, renderState.ageInTicks, 1.0F);
+		this.animate(renderState.dashAnimationState, CamelAnimation.CAMEL_DASH, renderState.ageInTicks, 1.0F);
 	}
 
-	private void applyHeadRotation(CamelRenderState camelRenderState, float f, float g) {
-		f = Mth.clamp(f, -30.0F, 30.0F);
-		g = Mth.clamp(g, -25.0F, 45.0F);
-		if (camelRenderState.jumpCooldown > 0.0F) {
-			float h = 45.0F * camelRenderState.jumpCooldown / 55.0F;
-			g = Mth.clamp(g + h, -25.0F, 70.0F);
+	private void applyHeadRotation(CamelRenderState renderState, float yRot, float xRot) {
+		yRot = Mth.clamp(yRot, -30.0F, 30.0F);
+		xRot = Mth.clamp(xRot, -25.0F, 45.0F);
+		if (renderState.jumpCooldown > 0.0F) {
+			float f = 45.0F * renderState.jumpCooldown / 55.0F;
+			xRot = Mth.clamp(xRot + f, -25.0F, 70.0F);
 		}
 
-		this.head.yRot = f * (float) (Math.PI / 180.0);
-		this.head.xRot = g * (float) (Math.PI / 180.0);
+		this.head.yRot = yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = xRot * (float) (Math.PI / 180.0);
 	}
 
-	private void toggleInvisibleParts(CamelRenderState camelRenderState) {
-		boolean bl = camelRenderState.isSaddled;
-		boolean bl2 = camelRenderState.isRidden;
+	private void toggleInvisibleParts(CamelRenderState renderState) {
+		boolean bl = renderState.isSaddled;
+		boolean bl2 = renderState.isRidden;
 
 		for (ModelPart modelPart : this.saddleParts) {
 			modelPart.visible = bl;

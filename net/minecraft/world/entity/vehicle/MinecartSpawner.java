@@ -48,15 +48,15 @@ public class MinecartSpawner extends AbstractMinecart {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.spawner.load(this.level(), this.blockPosition(), compound);
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.spawner.load(this.level(), this.blockPosition(), tag);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.spawner.save(compound);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.spawner.save(tag);
 	}
 
 	@Override

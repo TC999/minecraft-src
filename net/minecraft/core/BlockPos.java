@@ -395,9 +395,9 @@ public class BlockPos extends Vec3i {
 		return StreamSupport.stream(withinManhattan(pos, xSize, ySize, zSize).spliterator(), false);
 	}
 
-	public static Iterable<BlockPos> betweenClosed(AABB aABB) {
-		BlockPos blockPos = containing(aABB.minX, aABB.minY, aABB.minZ);
-		BlockPos blockPos2 = containing(aABB.maxX, aABB.maxY, aABB.maxZ);
+	public static Iterable<BlockPos> betweenClosed(AABB box) {
+		BlockPos blockPos = containing(box.minX, box.minY, box.minZ);
+		BlockPos blockPos2 = containing(box.maxX, box.maxY, box.maxZ);
 		return betweenClosed(blockPos, blockPos2);
 	}
 

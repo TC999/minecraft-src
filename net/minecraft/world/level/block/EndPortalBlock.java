@@ -50,8 +50,8 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 	}
 
 	@Override
-	protected VoxelShape getEntityInsideCollisionShape(BlockState blockState, Level level, BlockPos blockPos) {
-		return blockState.getShape(level, blockPos);
+	protected VoxelShape getEntityInsideCollisionShape(BlockState state, Level level, BlockPos pos) {
+		return state.getShape(level, pos);
 	}
 
 	@Override
@@ -66,19 +66,19 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 	}
 
 	@Override
-	public TeleportTransition getPortalDestination(ServerLevel serverLevel, Entity entity, BlockPos blockPos) {
-		ResourceKey<Level> resourceKey = serverLevel.dimension() == Level.END ? Level.OVERWORLD : Level.END;
-		ServerLevel serverLevel2 = serverLevel.getServer().getLevel(resourceKey);
-		if (serverLevel2 == null) {
+	public TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
+		ResourceKey<Level> resourceKey = level.dimension() == Level.END ? Level.OVERWORLD : Level.END;
+		ServerLevel serverLevel = level.getServer().getLevel(resourceKey);
+		if (serverLevel == null) {
 			return null;
 		} else {
 			boolean bl = resourceKey == Level.END;
-			BlockPos blockPos2 = bl ? ServerLevel.END_SPAWN_POINT : serverLevel2.getSharedSpawnPos();
-			Vec3 vec3 = blockPos2.getBottomCenter();
+			BlockPos blockPos = bl ? ServerLevel.END_SPAWN_POINT : serverLevel.getSharedSpawnPos();
+			Vec3 vec3 = blockPos.getBottomCenter();
 			float f;
 			Set<Relative> set;
 			if (bl) {
-				EndPlatformFeature.createEndPlatform(serverLevel2, BlockPos.containing(vec3).below(), true);
+				EndPlatformFeature.createEndPlatform(serverLevel, BlockPos.containing(vec3).below(), true);
 				f = Direction.WEST.toYRot();
 				set = Relative.union(Relative.DELTA, Set.of(Relative.X_ROT));
 				if (entity instanceof ServerPlayer) {
@@ -91,10 +91,10 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 					return serverPlayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
 				}
 
-				vec3 = entity.adjustSpawnLocation(serverLevel2, blockPos2).getBottomCenter();
+				vec3 = entity.adjustSpawnLocation(serverLevel, blockPos).getBottomCenter();
 			}
 
-			return new TeleportTransition(serverLevel2, vec3, Vec3.ZERO, f, 0.0F, set, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+			return new TeleportTransition(serverLevel, vec3, Vec3.ZERO, f, 0.0F, set, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
 		}
 	}
 

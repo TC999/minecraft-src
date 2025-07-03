@@ -19,7 +19,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -116,14 +116,12 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
 	}
 
 	@Override
-	protected void onExplosionHit(
-		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
-	) {
-		if (explosion.canTriggerBlocks() && this.type.canOpenByWindCharge() && !(Boolean)blockState.getValue(POWERED)) {
-			this.toggle(blockState, serverLevel, blockPos, null);
+	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
+		if (explosion.canTriggerBlocks() && this.type.canOpenByWindCharge() && !(Boolean)state.getValue(POWERED)) {
+			this.toggle(state, level, pos, null);
 		}
 
-		super.onExplosionHit(blockState, serverLevel, blockPos, explosion, biConsumer);
+		super.onExplosionHit(state, level, pos, explosion, dropConsumer);
 	}
 
 	private void toggle(BlockState state, Level level, BlockPos pos, @Nullable Player player) {
@@ -144,18 +142,18 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
 		if (!level.isClientSide) {
-			boolean bl2 = level.hasNeighborSignal(blockPos);
-			if (bl2 != (Boolean)blockState.getValue(POWERED)) {
-				if ((Boolean)blockState.getValue(OPEN) != bl2) {
-					blockState = blockState.setValue(OPEN, bl2);
-					this.playSound(null, level, blockPos, bl2);
+			boolean bl = level.hasNeighborSignal(pos);
+			if (bl != (Boolean)state.getValue(POWERED)) {
+				if ((Boolean)state.getValue(OPEN) != bl) {
+					state = state.setValue(OPEN, bl);
+					this.playSound(null, level, pos, bl);
 				}
 
-				level.setBlock(blockPos, blockState.setValue(POWERED, bl2), 2);
-				if ((Boolean)blockState.getValue(WATERLOGGED)) {
-					level.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+				level.setBlock(pos, state.setValue(POWERED, bl), 2);
+				if ((Boolean)state.getValue(WATERLOGGED)) {
+					level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 				}
 			}
 		}
@@ -181,7 +179,7 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, OPEN, HALF, POWERED, WATERLOGGED);
 	}
 
@@ -192,20 +190,20 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	protected BlockSetType getType() {

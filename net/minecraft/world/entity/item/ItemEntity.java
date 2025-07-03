@@ -202,9 +202,9 @@ public class ItemEntity extends Entity implements TraceableEntity {
 		this.setFluidMovement(0.95F);
 	}
 
-	private void setFluidMovement(double d) {
+	private void setFluidMovement(double multiplier) {
 		Vec3 vec3 = this.getDeltaMovement();
-		this.setDeltaMovement(vec3.x * d, vec3.y + (vec3.y < 0.06F ? 5.0E-4F : 0.0F), vec3.z * d);
+		this.setDeltaMovement(vec3.x * multiplier, vec3.y + (vec3.y < 0.06F ? 5.0E-4F : 0.0F), vec3.z * multiplier);
 	}
 
 	/**
@@ -284,16 +284,16 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
-		} else if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
+		} else if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
 			return false;
 		} else if (!this.getItem().canBeHurtBy(damageSource)) {
 			return false;
 		} else {
 			this.markHurt();
-			this.health = (int)(this.health - f);
+			this.health = (int)(this.health - amount);
 			this.gameEvent(GameEvent.ENTITY_DAMAGE, damageSource.getEntity());
 			if (this.health <= 0) {
 				this.getItem().onDestroyed(this);
@@ -310,42 +310,42 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		compound.putShort("Health", (short)this.health);
-		compound.putShort("Age", (short)this.age);
-		compound.putShort("PickupDelay", (short)this.pickupDelay);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		tag.putShort("Health", (short)this.health);
+		tag.putShort("Age", (short)this.age);
+		tag.putShort("PickupDelay", (short)this.pickupDelay);
 		if (this.thrower != null) {
-			compound.putUUID("Thrower", this.thrower);
+			tag.putUUID("Thrower", this.thrower);
 		}
 
 		if (this.target != null) {
-			compound.putUUID("Owner", this.target);
+			tag.putUUID("Owner", this.target);
 		}
 
 		if (!this.getItem().isEmpty()) {
-			compound.put("Item", this.getItem().save(this.registryAccess()));
+			tag.put("Item", this.getItem().save(this.registryAccess()));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		this.health = compound.getShort("Health");
-		this.age = compound.getShort("Age");
-		if (compound.contains("PickupDelay")) {
-			this.pickupDelay = compound.getShort("PickupDelay");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		this.health = tag.getShort("Health");
+		this.age = tag.getShort("Age");
+		if (tag.contains("PickupDelay")) {
+			this.pickupDelay = tag.getShort("PickupDelay");
 		}
 
-		if (compound.hasUUID("Owner")) {
-			this.target = compound.getUUID("Owner");
+		if (tag.hasUUID("Owner")) {
+			this.target = tag.getUUID("Owner");
 		}
 
-		if (compound.hasUUID("Thrower")) {
-			this.thrower = compound.getUUID("Thrower");
+		if (tag.hasUUID("Thrower")) {
+			this.thrower = tag.getUUID("Thrower");
 			this.cachedThrower = null;
 		}
 
-		if (compound.contains("Item", 10)) {
-			CompoundTag compoundTag = compound.getCompound("Item");
+		if (tag.contains("Item", 10)) {
+			CompoundTag compoundTag = tag.getCompound("Item");
 			this.setItem((ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY));
 		} else {
 			this.setItem(ItemStack.EMPTY);
@@ -465,8 +465,8 @@ public class ItemEntity extends Entity implements TraceableEntity {
 		this.age = 5999;
 	}
 
-	public static float getSpin(float f, float g) {
-		return f / 20.0F + g;
+	public static float getSpin(float age, float bobOffset) {
+		return age / 20.0F + bobOffset;
 	}
 
 	public ItemEntity copy() {

@@ -27,13 +27,13 @@ public class BottleItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		List<AreaEffectCloud> list = level.getEntitiesOfClass(
 			AreaEffectCloud.class,
 			player.getBoundingBox().inflate(2.0),
 			areaEffectCloud -> areaEffectCloud != null && areaEffectCloud.isAlive() && areaEffectCloud.getOwner() instanceof EnderDragon
 		);
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+		ItemStack itemStack = player.getItemInHand(hand);
 		if (!list.isEmpty()) {
 			AreaEffectCloud areaEffectCloud = (AreaEffectCloud)list.get(0);
 			areaEffectCloud.setRadius(areaEffectCloud.getRadius() - 0.5F);

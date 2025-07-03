@@ -14,10 +14,10 @@ public class AttributesRenameFix extends DataFix {
 	private final String name;
 	private final UnaryOperator<String> renames;
 
-	public AttributesRenameFix(Schema schema, String string, UnaryOperator<String> unaryOperator) {
-		super(schema, false);
-		this.name = string;
-		this.renames = unaryOperator;
+	public AttributesRenameFix(Schema outputSchema, String name, UnaryOperator<String> renames) {
+		super(outputSchema, false);
+		this.name = name;
+		this.renames = renames;
 	}
 
 	@Override
@@ -29,8 +29,8 @@ public class AttributesRenameFix extends DataFix {
 		);
 	}
 
-	private Typed<?> fixDataComponents(Typed<?> typed) {
-		return typed.update(
+	private Typed<?> fixDataComponents(Typed<?> dataComponents) {
+		return dataComponents.update(
 			DSL.remainderFinder(),
 			dynamic -> dynamic.update(
 				"minecraft:attribute_modifiers",
@@ -42,8 +42,8 @@ public class AttributesRenameFix extends DataFix {
 		);
 	}
 
-	private Typed<?> fixEntity(Typed<?> typed) {
-		return typed.update(
+	private Typed<?> fixEntity(Typed<?> data) {
+		return data.update(
 			DSL.remainderFinder(),
 			dynamic -> dynamic.update(
 				"attributes",
@@ -52,11 +52,11 @@ public class AttributesRenameFix extends DataFix {
 		);
 	}
 
-	private Dynamic<?> fixIdField(Dynamic<?> dynamic) {
-		return ExtraDataFixUtils.fixStringField(dynamic, "id", this.renames);
+	private Dynamic<?> fixIdField(Dynamic<?> data) {
+		return ExtraDataFixUtils.fixStringField(data, "id", this.renames);
 	}
 
-	private Dynamic<?> fixTypeField(Dynamic<?> dynamic) {
-		return ExtraDataFixUtils.fixStringField(dynamic, "type", this.renames);
+	private Dynamic<?> fixTypeField(Dynamic<?> data) {
+		return ExtraDataFixUtils.fixStringField(data, "type", this.renames);
 	}
 }

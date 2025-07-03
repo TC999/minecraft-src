@@ -13,7 +13,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -52,7 +52,7 @@ public class HangingMossBlock extends Block implements BonemealableBlock {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState blockState) {
+	protected boolean propagatesSkylightDown(BlockState state) {
 		return true;
 	}
 
@@ -61,28 +61,28 @@ public class HangingMossBlock extends Block implements BonemealableBlock {
 		return this.canStayAtPosition(level, pos);
 	}
 
-	private boolean canStayAtPosition(BlockGetter blockGetter, BlockPos blockPos) {
-		BlockPos blockPos2 = blockPos.relative(Direction.UP);
-		BlockState blockState = blockGetter.getBlockState(blockPos2);
-		return MultifaceBlock.canAttachTo(blockGetter, Direction.UP, blockPos2, blockState) || blockState.is(Blocks.PALE_HANGING_MOSS);
+	private boolean canStayAtPosition(BlockGetter level, BlockPos pos) {
+		BlockPos blockPos = pos.relative(Direction.UP);
+		BlockState blockState = level.getBlockState(blockPos);
+		return MultifaceBlock.canAttachTo(level, Direction.UP, blockPos, blockState) || blockState.is(Blocks.PALE_HANGING_MOSS);
 	}
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (!this.canStayAtPosition(levelReader, blockPos)) {
-			scheduledTickAccess.scheduleTick(blockPos, this, 1);
+		if (!this.canStayAtPosition(level, pos)) {
+			scheduledTickAccess.scheduleTick(pos, this, 1);
 		}
 
-		return blockState.setValue(TIP, !levelReader.getBlockState(blockPos.below()).is(this));
+		return state.setValue(TIP, !level.getBlockState(pos.below()).is(this));
 	}
 
 	@Override
@@ -93,7 +93,7 @@ public class HangingMossBlock extends Block implements BonemealableBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(TIP);
 	}
 
@@ -102,17 +102,17 @@ public class HangingMossBlock extends Block implements BonemealableBlock {
 		return this.canGrowInto(level.getBlockState(this.getTip(level, pos).below()));
 	}
 
-	private boolean canGrowInto(BlockState blockState) {
-		return blockState.isAir();
+	private boolean canGrowInto(BlockState state) {
+		return state.isAir();
 	}
 
-	public BlockPos getTip(BlockGetter blockGetter, BlockPos blockPos) {
-		BlockPos.MutableBlockPos mutableBlockPos = blockPos.mutable();
+	public BlockPos getTip(BlockGetter level, BlockPos pos) {
+		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
 
 		BlockState blockState;
 		do {
 			mutableBlockPos.move(Direction.DOWN);
-			blockState = blockGetter.getBlockState(mutableBlockPos);
+			blockState = level.getBlockState(mutableBlockPos);
 		} while (blockState.is(this));
 
 		return mutableBlockPos.relative(Direction.UP).immutable();

@@ -71,8 +71,8 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	@Nullable
-	protected Entity findOwner(UUID uUID) {
-		return this.level() instanceof ServerLevel serverLevel ? serverLevel.getEntity(uUID) : null;
+	protected Entity findOwner(UUID entityUuid) {
+		return this.level() instanceof ServerLevel serverLevel ? serverLevel.getEntity(entityUuid) : null;
 	}
 
 	public Entity getEffectSource() {
@@ -80,16 +80,16 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
+	protected void addAdditionalSaveData(CompoundTag tag) {
 		if (this.ownerUUID != null) {
-			compound.putUUID("Owner", this.ownerUUID);
+			tag.putUUID("Owner", this.ownerUUID);
 		}
 
 		if (this.leftOwner) {
-			compound.putBoolean("LeftOwner", true);
+			tag.putBoolean("LeftOwner", true);
 		}
 
-		compound.putBoolean("HasBeenShot", this.hasBeenShot);
+		tag.putBoolean("HasBeenShot", this.hasBeenShot);
 	}
 
 	protected boolean ownedBy(Entity entity) {
@@ -97,19 +97,19 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		if (compound.hasUUID("Owner")) {
-			this.setOwnerThroughUUID(compound.getUUID("Owner"));
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		if (tag.hasUUID("Owner")) {
+			this.setOwnerThroughUUID(tag.getUUID("Owner"));
 		}
 
-		this.leftOwner = compound.getBoolean("LeftOwner");
-		this.hasBeenShot = compound.getBoolean("HasBeenShot");
+		this.leftOwner = tag.getBoolean("LeftOwner");
+		this.hasBeenShot = tag.getBoolean("HasBeenShot");
 	}
 
-	protected void setOwnerThroughUUID(UUID uUID) {
-		if (this.ownerUUID != uUID) {
-			this.ownerUUID = uUID;
-			this.cachedOwner = this.findOwner(uUID);
+	protected void setOwnerThroughUUID(UUID uuid) {
+		if (this.ownerUUID != uuid) {
+			this.ownerUUID = uuid;
+			this.cachedOwner = this.findOwner(uuid);
 		}
 	}
 
@@ -177,53 +177,53 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	public static <T extends Projectile> T spawnProjectileFromRotation(
-		Projectile.ProjectileFactory<T> projectileFactory, ServerLevel serverLevel, ItemStack itemStack, LivingEntity livingEntity, float f, float g, float h
+		Projectile.ProjectileFactory<T> factory, ServerLevel level, ItemStack spawnedFrom, LivingEntity owner, float z, float velocity, float innaccuracy
 	) {
 		return spawnProjectile(
-			projectileFactory.create(serverLevel, livingEntity, itemStack),
-			serverLevel,
-			itemStack,
-			projectile -> projectile.shootFromRotation(livingEntity, livingEntity.getXRot(), livingEntity.getYRot(), f, g, h)
+			factory.create(level, owner, spawnedFrom),
+			level,
+			spawnedFrom,
+			projectile -> projectile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), z, velocity, innaccuracy)
 		);
 	}
 
 	public static <T extends Projectile> T spawnProjectileUsingShoot(
-		Projectile.ProjectileFactory<T> projectileFactory,
-		ServerLevel serverLevel,
-		ItemStack itemStack,
-		LivingEntity livingEntity,
-		double d,
-		double e,
-		double f,
-		float g,
-		float h
+		Projectile.ProjectileFactory<T> factory,
+		ServerLevel level,
+		ItemStack spawnedFrom,
+		LivingEntity owner,
+		double x,
+		double y,
+		double z,
+		float velocity,
+		float inaccuracy
 	) {
-		return spawnProjectile(projectileFactory.create(serverLevel, livingEntity, itemStack), serverLevel, itemStack, projectile -> projectile.shoot(d, e, f, g, h));
+		return spawnProjectile(factory.create(level, owner, spawnedFrom), level, spawnedFrom, projectile -> projectile.shoot(x, y, z, velocity, inaccuracy));
 	}
 
 	public static <T extends Projectile> T spawnProjectileUsingShoot(
-		T projectile, ServerLevel serverLevel, ItemStack itemStack, double d, double e, double f, float g, float h
+		T projectile, ServerLevel level, ItemStack spawnedFrom, double x, double y, double z, float velocity, float inaccuracy
 	) {
-		return spawnProjectile(projectile, serverLevel, itemStack, projectile2 -> projectile.shoot(d, e, f, g, h));
+		return spawnProjectile(projectile, level, spawnedFrom, projectile2 -> projectile.shoot(x, y, z, velocity, inaccuracy));
 	}
 
-	public static <T extends Projectile> T spawnProjectile(T projectile, ServerLevel serverLevel, ItemStack itemStack) {
-		return spawnProjectile(projectile, serverLevel, itemStack, projectilex -> {});
+	public static <T extends Projectile> T spawnProjectile(T projectile, ServerLevel level, ItemStack spawnedFrom) {
+		return spawnProjectile(projectile, level, spawnedFrom, projectilex -> {});
 	}
 
-	public static <T extends Projectile> T spawnProjectile(T projectile, ServerLevel serverLevel, ItemStack itemStack, Consumer<T> consumer) {
-		consumer.accept(projectile);
-		serverLevel.addFreshEntity(projectile);
-		projectile.applyOnProjectileSpawned(serverLevel, itemStack);
+	public static <T extends Projectile> T spawnProjectile(T projectile, ServerLevel level, ItemStack stack, Consumer<T> adapter) {
+		adapter.accept(projectile);
+		level.addFreshEntity(projectile);
+		projectile.applyOnProjectileSpawned(level, stack);
 		return projectile;
 	}
 
-	public void applyOnProjectileSpawned(ServerLevel serverLevel, ItemStack itemStack) {
-		EnchantmentHelper.onProjectileSpawned(serverLevel, itemStack, this, item -> {});
+	public void applyOnProjectileSpawned(ServerLevel level, ItemStack spawnedFrom) {
+		EnchantmentHelper.onProjectileSpawned(level, spawnedFrom, this, item -> {});
 		if (this instanceof AbstractArrow abstractArrow) {
-			ItemStack itemStack2 = abstractArrow.getWeaponItem();
-			if (itemStack2 != null && !itemStack2.isEmpty() && !itemStack.getItem().equals(itemStack2.getItem())) {
-				EnchantmentHelper.onProjectileSpawned(serverLevel, itemStack2, this, abstractArrow::onItemBreak);
+			ItemStack itemStack = abstractArrow.getWeaponItem();
+			if (itemStack != null && !itemStack.isEmpty() && !spawnedFrom.getItem().equals(itemStack.getItem())) {
+				EnchantmentHelper.onProjectileSpawned(level, itemStack, this, abstractArrow::onItemBreak);
 			}
 		}
 	}
@@ -362,15 +362,13 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public boolean mayInteract(ServerLevel serverLevel, BlockPos blockPos) {
+	public boolean mayInteract(ServerLevel level, BlockPos pos) {
 		Entity entity = this.getOwner();
-		return entity instanceof Player
-			? entity.mayInteract(serverLevel, blockPos)
-			: entity == null || serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+		return entity instanceof Player ? entity.mayInteract(level, pos) : entity == null || level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 	}
 
-	public boolean mayBreak(ServerLevel serverLevel) {
-		return this.getType().is(EntityTypeTags.IMPACT_PROJECTILES) && serverLevel.getGameRules().getBoolean(GameRules.RULE_PROJECTILESCANBREAKBLOCKS);
+	public boolean mayBreak(ServerLevel level) {
+		return this.getType().is(EntityTypeTags.IMPACT_PROJECTILES) && level.getGameRules().getBoolean(GameRules.RULE_PROJECTILESCANBREAKBLOCKS);
 	}
 
 	@Override
@@ -395,7 +393,7 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (!this.isInvulnerableToBase(damageSource)) {
 			this.markHurt();
 		}

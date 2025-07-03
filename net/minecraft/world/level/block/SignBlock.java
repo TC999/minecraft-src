@@ -56,20 +56,20 @@ public abstract class SignBlock extends BaseEntityBlock implements SimpleWaterlo
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override
@@ -89,19 +89,19 @@ public abstract class SignBlock extends BaseEntityBlock implements SimpleWaterlo
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		if (level.getBlockEntity(blockPos) instanceof SignBlockEntity signBlockEntity) {
-			SignApplicator signApplicator2 = itemStack.getItem() instanceof SignApplicator signApplicator ? signApplicator : null;
+		if (level.getBlockEntity(pos) instanceof SignBlockEntity signBlockEntity) {
+			SignApplicator signApplicator2 = stack.getItem() instanceof SignApplicator signApplicator ? signApplicator : null;
 			boolean bl = signApplicator2 != null && player.mayBuild();
 			if (!level.isClientSide) {
 				if (bl && !signBlockEntity.isWaxed() && !this.otherPlayerIsEditingSign(player, signBlockEntity)) {
 					boolean bl2 = signBlockEntity.isFacingFrontText(player);
 					if (signApplicator2.canApplyToSign(signBlockEntity.getText(bl2), player) && signApplicator2.tryApplyToSign(level, signBlockEntity, bl2, player)) {
-						signBlockEntity.executeClickCommandsIfPresent(player, level, blockPos, bl2);
-						player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
+						signBlockEntity.executeClickCommandsIfPresent(player, level, pos, bl2);
+						player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
 						level.gameEvent(GameEvent.BLOCK_CHANGE, signBlockEntity.getBlockPos(), Context.of(player, signBlockEntity.getBlockState()));
-						itemStack.consume(1, player);
+						stack.consume(1, player);
 						return InteractionResult.SUCCESS;
 					} else {
 						return InteractionResult.TRY_WITH_EMPTY_HAND;

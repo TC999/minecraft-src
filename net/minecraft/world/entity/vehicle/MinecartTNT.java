@@ -58,20 +58,20 @@ public class MinecartTNT extends AbstractMinecart {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (damageSource.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.isOnFire()) {
 			DamageSource damageSource2 = this.damageSources().explosion(this, damageSource.getEntity());
 			this.explode(damageSource2, abstractArrow.getDeltaMovement().lengthSqr());
 		}
 
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Override
-	public void destroy(ServerLevel serverLevel, DamageSource damageSource) {
+	public void destroy(ServerLevel level, DamageSource damageSource) {
 		double d = this.getDeltaMovement().horizontalDistanceSqr();
 		if (!damageSourceIgnitesTnt(damageSource) && !(d >= 0.01F)) {
-			this.destroy(serverLevel, this.getDropItem());
+			this.destroy(level, this.getDropItem());
 		} else {
 			if (this.fuse < 0) {
 				this.primeFuse();
@@ -185,23 +185,23 @@ public class MinecartTNT extends AbstractMinecart {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("TNTFuse", 99)) {
-			this.fuse = compound.getInt("TNTFuse");
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("TNTFuse", 99)) {
+			this.fuse = tag.getInt("TNTFuse");
 		}
 
-		if (compound.contains("explosion_power", 99)) {
-			this.explosionPowerBase = Mth.clamp(compound.getFloat("explosion_power"), 0.0F, 128.0F);
+		if (tag.contains("explosion_power", 99)) {
+			this.explosionPowerBase = Mth.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
 		}
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("TNTFuse", this.fuse);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("TNTFuse", this.fuse);
 		if (this.explosionPowerBase != 4.0F) {
-			compound.putFloat("explosion_power", this.explosionPowerBase);
+			tag.putFloat("explosion_power", this.explosionPowerBase);
 		}
 	}
 

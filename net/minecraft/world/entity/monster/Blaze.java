@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
@@ -116,7 +117,7 @@ public class Blaze extends Monster {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		this.nextHeightOffsetChangeTick--;
 		if (this.nextHeightOffsetChangeTick <= 0) {
 			this.nextHeightOffsetChangeTick = 100;
@@ -130,7 +131,7 @@ public class Blaze extends Monster {
 			this.hasImpulse = true;
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -161,7 +162,7 @@ public class Blaze extends Monster {
 
 		public BlazeAttackGoal(Blaze blaze) {
 			this.blaze = blaze;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override

@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 public abstract class DelegateBakedModel implements BakedModel {
 	protected final BakedModel parent;
 
-	public DelegateBakedModel(BakedModel bakedModel) {
-		this.parent = bakedModel;
+	public DelegateBakedModel(BakedModel parent) {
+		this.parent = parent;
 	}
 
 	@Override

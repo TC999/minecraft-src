@@ -14,17 +14,17 @@ public class ItemCooldowns {
 	private final Map<ResourceLocation, ItemCooldowns.CooldownInstance> cooldowns = Maps.<ResourceLocation, ItemCooldowns.CooldownInstance>newHashMap();
 	private int tickCount;
 
-	public boolean isOnCooldown(ItemStack itemStack) {
-		return this.getCooldownPercent(itemStack, 0.0F) > 0.0F;
+	public boolean isOnCooldown(ItemStack stack) {
+		return this.getCooldownPercent(stack, 0.0F) > 0.0F;
 	}
 
-	public float getCooldownPercent(ItemStack itemStack, float f) {
-		ResourceLocation resourceLocation = this.getCooldownGroup(itemStack);
+	public float getCooldownPercent(ItemStack stack, float partialTick) {
+		ResourceLocation resourceLocation = this.getCooldownGroup(stack);
 		ItemCooldowns.CooldownInstance cooldownInstance = (ItemCooldowns.CooldownInstance)this.cooldowns.get(resourceLocation);
 		if (cooldownInstance != null) {
-			float g = cooldownInstance.endTime - cooldownInstance.startTime;
-			float h = cooldownInstance.endTime - (this.tickCount + f);
-			return Mth.clamp(h / g, 0.0F, 1.0F);
+			float f = cooldownInstance.endTime - cooldownInstance.startTime;
+			float g = cooldownInstance.endTime - (this.tickCount + partialTick);
+			return Mth.clamp(g / f, 0.0F, 1.0F);
 		} else {
 			return 0.0F;
 		}
@@ -45,30 +45,30 @@ public class ItemCooldowns {
 		}
 	}
 
-	public ResourceLocation getCooldownGroup(ItemStack itemStack) {
-		UseCooldown useCooldown = itemStack.get(DataComponents.USE_COOLDOWN);
-		ResourceLocation resourceLocation = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
+	public ResourceLocation getCooldownGroup(ItemStack stack) {
+		UseCooldown useCooldown = stack.get(DataComponents.USE_COOLDOWN);
+		ResourceLocation resourceLocation = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		return useCooldown == null ? resourceLocation : (ResourceLocation)useCooldown.cooldownGroup().orElse(resourceLocation);
 	}
 
-	public void addCooldown(ItemStack itemStack, int i) {
-		this.addCooldown(this.getCooldownGroup(itemStack), i);
+	public void addCooldown(ItemStack stack, int cooldown) {
+		this.addCooldown(this.getCooldownGroup(stack), cooldown);
 	}
 
-	public void addCooldown(ResourceLocation resourceLocation, int i) {
-		this.cooldowns.put(resourceLocation, new ItemCooldowns.CooldownInstance(this.tickCount, this.tickCount + i));
-		this.onCooldownStarted(resourceLocation, i);
+	public void addCooldown(ResourceLocation group, int cooldown) {
+		this.cooldowns.put(group, new ItemCooldowns.CooldownInstance(this.tickCount, this.tickCount + cooldown));
+		this.onCooldownStarted(group, cooldown);
 	}
 
-	public void removeCooldown(ResourceLocation resourceLocation) {
-		this.cooldowns.remove(resourceLocation);
-		this.onCooldownEnded(resourceLocation);
+	public void removeCooldown(ResourceLocation group) {
+		this.cooldowns.remove(group);
+		this.onCooldownEnded(group);
 	}
 
-	protected void onCooldownStarted(ResourceLocation resourceLocation, int i) {
+	protected void onCooldownStarted(ResourceLocation group, int cooldown) {
 	}
 
-	protected void onCooldownEnded(ResourceLocation resourceLocation) {
+	protected void onCooldownEnded(ResourceLocation group) {
 	}
 
 	record CooldownInstance(int startTime, int endTime) {

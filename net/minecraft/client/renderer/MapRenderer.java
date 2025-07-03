@@ -8,6 +8,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.state.MapRenderState;
+import net.minecraft.client.renderer.state.MapRenderState.MapDecorationRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.MapDecorationTextureManager;
 import net.minecraft.client.resources.MapTextureManager;
@@ -27,22 +28,22 @@ public class MapRenderer {
 	private final MapTextureManager mapTextureManager;
 	private final MapDecorationTextureManager decorationTextures;
 
-	public MapRenderer(MapDecorationTextureManager mapDecorationTextureManager, MapTextureManager mapTextureManager) {
-		this.decorationTextures = mapDecorationTextureManager;
+	public MapRenderer(MapDecorationTextureManager decorationTextures, MapTextureManager mapTextureManager) {
+		this.decorationTextures = decorationTextures;
 		this.mapTextureManager = mapTextureManager;
 	}
 
-	public void render(MapRenderState mapRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, boolean bl, int i) {
+	public void render(MapRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, boolean active, int packedLight) {
 		Matrix4f matrix4f = poseStack.last().pose();
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.text(mapRenderState.texture));
-		vertexConsumer.addVertex(matrix4f, 0.0F, 128.0F, -0.01F).setColor(-1).setUv(0.0F, 1.0F).setLight(i);
-		vertexConsumer.addVertex(matrix4f, 128.0F, 128.0F, -0.01F).setColor(-1).setUv(1.0F, 1.0F).setLight(i);
-		vertexConsumer.addVertex(matrix4f, 128.0F, 0.0F, -0.01F).setColor(-1).setUv(1.0F, 0.0F).setLight(i);
-		vertexConsumer.addVertex(matrix4f, 0.0F, 0.0F, -0.01F).setColor(-1).setUv(0.0F, 0.0F).setLight(i);
-		int j = 0;
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.text(renderState.texture));
+		vertexConsumer.addVertex(matrix4f, 0.0F, 128.0F, -0.01F).setColor(-1).setUv(0.0F, 1.0F).setLight(packedLight);
+		vertexConsumer.addVertex(matrix4f, 128.0F, 128.0F, -0.01F).setColor(-1).setUv(1.0F, 1.0F).setLight(packedLight);
+		vertexConsumer.addVertex(matrix4f, 128.0F, 0.0F, -0.01F).setColor(-1).setUv(1.0F, 0.0F).setLight(packedLight);
+		vertexConsumer.addVertex(matrix4f, 0.0F, 0.0F, -0.01F).setColor(-1).setUv(0.0F, 0.0F).setLight(packedLight);
+		int i = 0;
 
-		for (MapRenderState.MapDecorationRenderState mapDecorationRenderState : mapRenderState.decorations) {
-			if (!bl || mapDecorationRenderState.renderOnFrame) {
+		for (MapDecorationRenderState mapDecorationRenderState : renderState.decorations) {
+			if (!active || mapDecorationRenderState.renderOnFrame) {
 				poseStack.pushPose();
 				poseStack.translate(mapDecorationRenderState.x / 2.0F + 64.0F, mapDecorationRenderState.y / 2.0F + 64.0F, -0.02F);
 				poseStack.mulPose(Axis.ZP.rotationDegrees(mapDecorationRenderState.rot * 360 / 16.0F));
@@ -51,11 +52,23 @@ public class MapRenderer {
 				Matrix4f matrix4f2 = poseStack.last().pose();
 				TextureAtlasSprite textureAtlasSprite = mapDecorationRenderState.atlasSprite;
 				if (textureAtlasSprite != null) {
-					VertexConsumer vertexConsumer2 = multiBufferSource.getBuffer(RenderType.text(textureAtlasSprite.atlasLocation()));
-					vertexConsumer2.addVertex(matrix4f2, -1.0F, 1.0F, j * -0.001F).setColor(-1).setUv(textureAtlasSprite.getU0(), textureAtlasSprite.getV0()).setLight(i);
-					vertexConsumer2.addVertex(matrix4f2, 1.0F, 1.0F, j * -0.001F).setColor(-1).setUv(textureAtlasSprite.getU1(), textureAtlasSprite.getV0()).setLight(i);
-					vertexConsumer2.addVertex(matrix4f2, 1.0F, -1.0F, j * -0.001F).setColor(-1).setUv(textureAtlasSprite.getU1(), textureAtlasSprite.getV1()).setLight(i);
-					vertexConsumer2.addVertex(matrix4f2, -1.0F, -1.0F, j * -0.001F).setColor(-1).setUv(textureAtlasSprite.getU0(), textureAtlasSprite.getV1()).setLight(i);
+					VertexConsumer vertexConsumer2 = bufferSource.getBuffer(RenderType.text(textureAtlasSprite.atlasLocation()));
+					vertexConsumer2.addVertex(matrix4f2, -1.0F, 1.0F, i * -0.001F)
+						.setColor(-1)
+						.setUv(textureAtlasSprite.getU0(), textureAtlasSprite.getV0())
+						.setLight(packedLight);
+					vertexConsumer2.addVertex(matrix4f2, 1.0F, 1.0F, i * -0.001F)
+						.setColor(-1)
+						.setUv(textureAtlasSprite.getU1(), textureAtlasSprite.getV0())
+						.setLight(packedLight);
+					vertexConsumer2.addVertex(matrix4f2, 1.0F, -1.0F, i * -0.001F)
+						.setColor(-1)
+						.setUv(textureAtlasSprite.getU1(), textureAtlasSprite.getV1())
+						.setLight(packedLight);
+					vertexConsumer2.addVertex(matrix4f2, -1.0F, -1.0F, i * -0.001F)
+						.setColor(-1)
+						.setUv(textureAtlasSprite.getU0(), textureAtlasSprite.getV1())
+						.setLight(packedLight);
 					poseStack.popPose();
 				}
 
@@ -68,33 +81,43 @@ public class MapRenderer {
 					poseStack.scale(g, g, 1.0F);
 					poseStack.translate(0.0F, 0.0F, -0.1F);
 					font.drawInBatch(
-						mapDecorationRenderState.name, 0.0F, 0.0F, -1, false, poseStack.last().pose(), multiBufferSource, Font.DisplayMode.NORMAL, Integer.MIN_VALUE, i, false
+						mapDecorationRenderState.name,
+						0.0F,
+						0.0F,
+						-1,
+						false,
+						poseStack.last().pose(),
+						bufferSource,
+						Font.DisplayMode.NORMAL,
+						Integer.MIN_VALUE,
+						packedLight,
+						false
 					);
 					poseStack.popPose();
 				}
 
-				j++;
+				i++;
 			}
 		}
 	}
 
-	public void extractRenderState(MapId mapId, MapItemSavedData mapItemSavedData, MapRenderState mapRenderState) {
-		mapRenderState.texture = this.mapTextureManager.prepareMapTexture(mapId, mapItemSavedData);
-		mapRenderState.decorations.clear();
+	public void extractRenderState(MapId id, MapItemSavedData savedData, MapRenderState renderState) {
+		renderState.texture = this.mapTextureManager.prepareMapTexture(id, savedData);
+		renderState.decorations.clear();
 
-		for (MapDecoration mapDecoration : mapItemSavedData.getDecorations()) {
-			mapRenderState.decorations.add(this.extractDecorationRenderState(mapDecoration));
+		for (MapDecoration mapDecoration : savedData.getDecorations()) {
+			renderState.decorations.add(this.extractDecorationRenderState(mapDecoration));
 		}
 	}
 
-	private MapRenderState.MapDecorationRenderState extractDecorationRenderState(MapDecoration mapDecoration) {
-		MapRenderState.MapDecorationRenderState mapDecorationRenderState = new MapRenderState.MapDecorationRenderState();
-		mapDecorationRenderState.atlasSprite = this.decorationTextures.get(mapDecoration);
-		mapDecorationRenderState.x = mapDecoration.x();
-		mapDecorationRenderState.y = mapDecoration.y();
-		mapDecorationRenderState.rot = mapDecoration.rot();
-		mapDecorationRenderState.name = (Component)mapDecoration.name().orElse(null);
-		mapDecorationRenderState.renderOnFrame = mapDecoration.renderOnFrame();
+	private MapDecorationRenderState extractDecorationRenderState(MapDecoration decoration) {
+		MapDecorationRenderState mapDecorationRenderState = new MapDecorationRenderState();
+		mapDecorationRenderState.atlasSprite = this.decorationTextures.get(decoration);
+		mapDecorationRenderState.x = decoration.x();
+		mapDecorationRenderState.y = decoration.y();
+		mapDecorationRenderState.rot = decoration.rot();
+		mapDecorationRenderState.name = (Component)decoration.name().orElse(null);
+		mapDecorationRenderState.renderOnFrame = decoration.renderOnFrame();
 		return mapDecorationRenderState;
 	}
 }

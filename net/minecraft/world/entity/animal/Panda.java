@@ -51,6 +51,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -107,8 +108,8 @@ public class Panda extends Animal {
 	}
 
 	@Override
-	protected boolean canDispenserEquipIntoSlot(EquipmentSlot equipmentSlot) {
-		return equipmentSlot == EquipmentSlot.MAINHAND && this.canPickUpLoot();
+	protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
+		return slot == EquipmentSlot.MAINHAND && this.canPickUpLoot();
 	}
 
 	public int getUnhappyCounter() {
@@ -227,17 +228,17 @@ public class Panda extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putString("MainGene", this.getMainGene().getSerializedName());
-		compound.putString("HiddenGene", this.getHiddenGene().getSerializedName());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putString("MainGene", this.getMainGene().getSerializedName());
+		tag.putString("HiddenGene", this.getHiddenGene().getSerializedName());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setMainGene(Panda.Gene.byName(compound.getString("MainGene")));
-		this.setHiddenGene(Panda.Gene.byName(compound.getString("HiddenGene")));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setMainGene(Panda.Gene.byName(tag.getString("MainGene")));
+		this.setHiddenGene(Panda.Gene.byName(tag.getString("HiddenGene")));
 	}
 
 	@Nullable
@@ -315,12 +316,12 @@ public class Panda extends Animal {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
 		if (!this.isAggressive()) {
 			this.didBite = true;
 		}
 
-		return super.doHurtTarget(serverLevel, entity);
+		return super.doHurtTarget(level, source);
 	}
 
 	@Override
@@ -521,29 +522,29 @@ public class Panda extends Animal {
 	}
 
 	@Override
-	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
-		if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && canPickUpAndEat(itemEntity)) {
-			this.onItemPickup(itemEntity);
-			ItemStack itemStack = itemEntity.getItem();
+	protected void pickUpItem(ServerLevel level, ItemEntity entity) {
+		if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && canPickUpAndEat(entity)) {
+			this.onItemPickup(entity);
+			ItemStack itemStack = entity.getItem();
 			this.setItemSlot(EquipmentSlot.MAINHAND, itemStack);
 			this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
-			this.take(itemEntity, itemStack.getCount());
-			itemEntity.discard();
+			this.take(entity, itemStack.getCount());
+			entity.discard();
 		}
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		this.sit(false);
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		RandomSource randomSource = serverLevelAccessor.getRandom();
+		RandomSource randomSource = level.getRandom();
 		this.setMainGene(Panda.Gene.getRandom(randomSource));
 		this.setHiddenGene(Panda.Gene.getRandom(randomSource));
 		this.setAttributes();
@@ -551,7 +552,7 @@ public class Panda extends Animal {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(0.2F);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public void setGeneFromParents(Panda father, @Nullable Panda mother) {
@@ -984,7 +985,7 @@ public class Panda extends Animal {
 
 		public PandaRollGoal(Panda panda) {
 			this.panda = panda;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
 		}
 
 		@Override
@@ -1029,7 +1030,7 @@ public class Panda extends Animal {
 		private int cooldown;
 
 		public PandaSitGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

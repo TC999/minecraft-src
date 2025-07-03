@@ -6,18 +6,19 @@ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.util.ARGB;
 
 @Environment(EnvType.CLIENT)
 public class OutlineBufferSource implements MultiBufferSource {
-	private final MultiBufferSource.BufferSource bufferSource;
-	private final MultiBufferSource.BufferSource outlineBufferSource = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
+	private final BufferSource bufferSource;
+	private final BufferSource outlineBufferSource = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
 	private int teamR = 255;
 	private int teamG = 255;
 	private int teamB = 255;
 	private int teamA = 255;
 
-	public OutlineBufferSource(MultiBufferSource.BufferSource bufferSource) {
+	public OutlineBufferSource(BufferSource bufferSource) {
 		this.bufferSource = bufferSource;
 	}
 

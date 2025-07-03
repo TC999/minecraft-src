@@ -11,8 +11,8 @@ public interface DataComponentHolder {
 		return this.getComponents().get(component);
 	}
 
-	default <T> Stream<T> getAllOfType(Class<? extends T> class_) {
-		return this.getComponents().stream().map(TypedDataComponent::value).filter(object -> class_.isAssignableFrom(object.getClass())).map(object -> object);
+	default <T> Stream<T> getAllOfType(Class<? extends T> type) {
+		return this.getComponents().stream().map(TypedDataComponent::value).filter(object -> type.isAssignableFrom(object.getClass())).map(object -> object);
 	}
 
 	default <T> T getOrDefault(DataComponentType<? extends T> component, T defaultValue) {

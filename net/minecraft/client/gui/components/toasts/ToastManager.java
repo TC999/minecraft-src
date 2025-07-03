@@ -61,15 +61,15 @@ public class ToastManager {
 		}
 	}
 
-	private int findFreeSlotsIndex(int i) {
-		if (this.freeSlotCount() >= i) {
-			int j = 0;
+	private int findFreeSlotsIndex(int slots) {
+		if (this.freeSlotCount() >= slots) {
+			int i = 0;
 
-			for (int k = 0; k < 5; k++) {
-				if (this.occupiedSlots.get(k)) {
-					j = 0;
-				} else if (++j == i) {
-					return k + 1 - j;
+			for (int j = 0; j < 5; j++) {
+				if (this.occupiedSlots.get(j)) {
+					i = 0;
+				} else if (++i == slots) {
+					return j + 1 - i;
 				}
 			}
 		}
@@ -82,15 +82,15 @@ public class ToastManager {
 	}
 
 	@Nullable
-	public <T extends Toast> T getToast(Class<? extends T> class_, Object object) {
+	public <T extends Toast> T getToast(Class<? extends T> toastClass, Object token) {
 		for (ToastManager.ToastInstance<?> toastInstance : this.visibleToasts) {
-			if (toastInstance != null && class_.isAssignableFrom(toastInstance.getToast().getClass()) && toastInstance.getToast().getToken().equals(object)) {
+			if (toastInstance != null && toastClass.isAssignableFrom(toastInstance.getToast().getClass()) && toastInstance.getToast().getToken().equals(token)) {
 				return (T)toastInstance.getToast();
 			}
 		}
 
 		for (Toast toast : this.queued) {
-			if (class_.isAssignableFrom(toast.getClass()) && toast.getToken().equals(object)) {
+			if (toastClass.isAssignableFrom(toast.getClass()) && toast.getToken().equals(token)) {
 				return (T)toast;
 			}
 		}
@@ -129,10 +129,10 @@ public class ToastManager {
 		private float visiblePortion;
 		private boolean hasFinishedRendering;
 
-		ToastInstance(final T toast, final int i, final int j) {
+		ToastInstance(final T toast, final int firstSlotIndex, final int occupiedSlotCount) {
 			this.toast = toast;
-			this.firstSlotIndex = i;
-			this.occupiedSlotCount = j;
+			this.firstSlotIndex = firstSlotIndex;
+			this.occupiedSlotCount = occupiedSlotCount;
 		}
 
 		public T getToast() {
@@ -143,8 +143,8 @@ public class ToastManager {
 			return this.hasFinishedRendering;
 		}
 
-		private void calculateVisiblePortion(long l) {
-			float f = Mth.clamp((float)(l - this.animationStartTime) / 600.0F, 0.0F, 1.0F);
+		private void calculateVisiblePortion(long visibilityTime) {
+			float f = Mth.clamp((float)(visibilityTime - this.animationStartTime) / 600.0F, 0.0F, 1.0F);
 			f *= f;
 			if (this.visibility == Toast.Visibility.HIDE) {
 				this.visiblePortion = 1.0F - f;
@@ -177,9 +177,9 @@ public class ToastManager {
 			this.hasFinishedRendering = this.visibility == Toast.Visibility.HIDE && l - this.animationStartTime > 600L;
 		}
 
-		public void render(GuiGraphics guiGraphics, int i) {
+		public void render(GuiGraphics guiGraphics, int guiWidth) {
 			guiGraphics.pose().pushPose();
-			guiGraphics.pose().translate(i - this.toast.width() * this.visiblePortion, (float)(this.firstSlotIndex * 32), 800.0F);
+			guiGraphics.pose().translate(guiWidth - this.toast.width() * this.visiblePortion, (float)(this.firstSlotIndex * 32), 800.0F);
 			this.toast.render(guiGraphics, ToastManager.this.minecraft.font, this.fullyVisibleFor);
 			guiGraphics.pose().popPose();
 		}

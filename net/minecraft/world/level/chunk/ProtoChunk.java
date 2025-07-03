@@ -81,8 +81,8 @@ public class ProtoChunk extends ChunkAccess {
 	}
 
 	@Override
-	public ChunkAccess.PackedTicks getTicksForSerialization(long l) {
-		return new ChunkAccess.PackedTicks(this.blockTicks.pack(l), this.fluidTicks.pack(l));
+	public ChunkAccess.PackedTicks getTicksForSerialization(long gametime) {
+		return new ChunkAccess.PackedTicks(this.blockTicks.pack(gametime), this.fluidTicks.pack(gametime));
 	}
 
 	@Override
@@ -259,8 +259,8 @@ public class ProtoChunk extends ChunkAccess {
 	}
 
 	@Override
-	public void addPackedPostProcess(ShortList shortList, int i) {
-		ChunkAccess.getOrCreateOffsetList(this.postProcessing, i).addAll(shortList);
+	public void addPackedPostProcess(ShortList offsets, int index) {
+		ChunkAccess.getOrCreateOffsetList(this.postProcessing, index).addAll(offsets);
 	}
 
 	public Map<BlockPos, CompoundTag> getBlockEntityNbts() {

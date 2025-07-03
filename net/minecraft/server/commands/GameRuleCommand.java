@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameRules;
 
 public class GameRuleCommand {
-	public static void register(CommandDispatcher<CommandSourceStack> commandDispatcher, CommandBuildContext commandBuildContext) {
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext) {
 		final LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("gamerule")
 			.requires(commandSourceStack -> commandSourceStack.hasPermission(2));
 		new GameRules(commandBuildContext.enabledFeatures())
@@ -26,7 +26,7 @@ public class GameRuleCommand {
 					}
 				}
 			);
-		commandDispatcher.register(literalArgumentBuilder);
+		dispatcher.register(literalArgumentBuilder);
 	}
 
 	static <T extends GameRules.Value<T>> int setRule(CommandContext<CommandSourceStack> source, GameRules.Key<T> gameRule) {

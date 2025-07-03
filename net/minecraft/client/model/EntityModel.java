@@ -12,15 +12,15 @@ import net.minecraft.resources.ResourceLocation;
 public abstract class EntityModel<T extends EntityRenderState> extends Model {
 	public static final float MODEL_Y_OFFSET = -1.501F;
 
-	protected EntityModel(ModelPart modelPart) {
-		this(modelPart, RenderType::entityCutoutNoCull);
+	protected EntityModel(ModelPart root) {
+		this(root, RenderType::entityCutoutNoCull);
 	}
 
-	protected EntityModel(ModelPart modelPart, Function<ResourceLocation, RenderType> function) {
-		super(modelPart, function);
+	protected EntityModel(ModelPart root, Function<ResourceLocation, RenderType> renderType) {
+		super(root, renderType);
 	}
 
-	public void setupAnim(T entityRenderState) {
+	public void setupAnim(T renderState) {
 		this.resetPose();
 	}
 }

@@ -33,8 +33,8 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	private ResourceKey<LootTable> lootTable;
 	private long lootTableSeed;
 
-	public AbstractChestBoat(EntityType<? extends AbstractChestBoat> entityType, Level level, Supplier<Item> supplier) {
-		super(entityType, level, supplier);
+	public AbstractChestBoat(EntityType<? extends AbstractChestBoat> entityType, Level level, Supplier<Item> dropItem) {
+		super(entityType, level, dropItem);
 	}
 
 	@Override
@@ -48,21 +48,21 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.addChestVehicleSaveData(compound, this.registryAccess());
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.addChestVehicleSaveData(tag, this.registryAccess());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.readChestVehicleSaveData(compound, this.registryAccess());
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.readChestVehicleSaveData(tag, this.registryAccess());
 	}
 
 	@Override
-	public void destroy(ServerLevel serverLevel, DamageSource damageSource) {
-		this.destroy(serverLevel, this.getDropItem());
-		this.chestVehicleDestroyed(damageSource, serverLevel, this);
+	public void destroy(ServerLevel level, DamageSource damageSource) {
+		this.destroy(level, this.getDropItem());
+		this.chestVehicleDestroyed(damageSource, level, this);
 	}
 
 	@Override
@@ -171,8 +171,8 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	}
 
 	@Override
-	public void setContainerLootTable(@Nullable ResourceKey<LootTable> resourceKey) {
-		this.lootTable = resourceKey;
+	public void setContainerLootTable(@Nullable ResourceKey<LootTable> lootTable) {
+		this.lootTable = lootTable;
 	}
 
 	@Override
@@ -181,8 +181,8 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	}
 
 	@Override
-	public void setContainerLootTableSeed(long l) {
-		this.lootTableSeed = l;
+	public void setContainerLootTableSeed(long lootTableSeed) {
+		this.lootTableSeed = lootTableSeed;
 	}
 
 	@Override

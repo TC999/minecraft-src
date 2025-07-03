@@ -29,10 +29,10 @@ public class GhostSlots {
 		this.ingredients.clear();
 	}
 
-	private void setSlot(Slot slot, ContextMap contextMap, SlotDisplay slotDisplay, boolean bl) {
+	private void setSlot(Slot slot, ContextMap contextMap, SlotDisplay slotDisplay, boolean isResultSlot) {
 		List<ItemStack> list = slotDisplay.resolveForStacks(contextMap);
 		if (!list.isEmpty()) {
-			this.ingredients.put(slot, new GhostSlots.GhostSlot(list, bl));
+			this.ingredients.put(slot, new GhostSlots.GhostSlot(list, isResultSlot));
 		}
 	}
 
@@ -44,11 +44,11 @@ public class GhostSlots {
 		this.setSlot(slot, contextMap, slotDisplay, true);
 	}
 
-	public void render(GuiGraphics guiGraphics, Minecraft minecraft, boolean bl) {
+	public void render(GuiGraphics guiGraphics, Minecraft minecraft, boolean isBiggerResultSlot) {
 		this.ingredients.forEach((slot, ghostSlot) -> {
 			int i = slot.x;
 			int j = slot.y;
-			if (ghostSlot.isResultSlot && bl) {
+			if (ghostSlot.isResultSlot && isBiggerResultSlot) {
 				guiGraphics.fill(i - 4, j - 4, i + 20, j + 20, 822018048);
 			} else {
 				guiGraphics.fill(i, j, i + 16, j + 16, 822018048);
@@ -63,12 +63,14 @@ public class GhostSlots {
 		});
 	}
 
-	public void renderTooltip(GuiGraphics guiGraphics, Minecraft minecraft, int i, int j, @Nullable Slot slot) {
+	public void renderTooltip(GuiGraphics guiGraphics, Minecraft minecraft, int mouseX, int mouseY, @Nullable Slot slot) {
 		if (slot != null) {
 			GhostSlots.GhostSlot ghostSlot = this.ingredients.get(slot);
 			if (ghostSlot != null) {
 				ItemStack itemStack = ghostSlot.getItem(this.slotSelectTime.currentIndex());
-				guiGraphics.renderComponentTooltip(minecraft.font, Screen.getTooltipFromItem(minecraft, itemStack), i, j, itemStack.get(DataComponents.TOOLTIP_STYLE));
+				guiGraphics.renderComponentTooltip(
+					minecraft.font, Screen.getTooltipFromItem(minecraft, itemStack), mouseX, mouseY, itemStack.get(DataComponents.TOOLTIP_STYLE)
+				);
 			}
 		}
 	}
@@ -76,9 +78,9 @@ public class GhostSlots {
 	@Environment(EnvType.CLIENT)
 	record GhostSlot(List<ItemStack> items, boolean isResultSlot) {
 
-		public ItemStack getItem(int i) {
-			int j = this.items.size();
-			return j == 0 ? ItemStack.EMPTY : (ItemStack)this.items.get(i % j);
+		public ItemStack getItem(int index) {
+			int i = this.items.size();
+			return i == 0 ? ItemStack.EMPTY : (ItemStack)this.items.get(index % i);
 		}
 	}
 }

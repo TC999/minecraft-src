@@ -27,14 +27,14 @@ public class CapeLayer extends RenderLayer<PlayerRenderState, PlayerModel> {
 	private final HumanoidModel<PlayerRenderState> model;
 	private final EquipmentModelSet equipmentModels;
 
-	public CapeLayer(RenderLayerParent<PlayerRenderState, PlayerModel> renderLayerParent, EntityModelSet entityModelSet, EquipmentModelSet equipmentModelSet) {
-		super(renderLayerParent);
-		this.model = new PlayerCapeModel<>(entityModelSet.bakeLayer(ModelLayers.PLAYER_CAPE));
-		this.equipmentModels = equipmentModelSet;
+	public CapeLayer(RenderLayerParent<PlayerRenderState, PlayerModel> renderer, EntityModelSet entityModels, EquipmentModelSet equipmentModels) {
+		super(renderer);
+		this.model = new PlayerCapeModel<>(entityModels.bakeLayer(ModelLayers.PLAYER_CAPE));
+		this.equipmentModels = equipmentModels;
 	}
 
-	private boolean hasLayer(ItemStack itemStack, EquipmentModel.LayerType layerType) {
-		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
+	private boolean hasLayer(ItemStack stack, EquipmentModel.LayerType layerType) {
+		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable != null && !equippable.model().isEmpty()) {
 			EquipmentModel equipmentModel = this.equipmentModels.get((ResourceLocation)equippable.model().get());
 			return !equipmentModel.getLayers(layerType).isEmpty();
@@ -43,20 +43,20 @@ public class CapeLayer extends RenderLayer<PlayerRenderState, PlayerModel> {
 		}
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
-		if (!playerRenderState.isInvisible && playerRenderState.showCape) {
-			PlayerSkin playerSkin = playerRenderState.skin;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
+		if (!renderState.isInvisible && renderState.showCape) {
+			PlayerSkin playerSkin = renderState.skin;
 			if (playerSkin.capeTexture() != null) {
-				if (!this.hasLayer(playerRenderState.chestItem, EquipmentModel.LayerType.WINGS)) {
+				if (!this.hasLayer(renderState.chestItem, EquipmentModel.LayerType.WINGS)) {
 					poseStack.pushPose();
-					if (this.hasLayer(playerRenderState.chestItem, EquipmentModel.LayerType.HUMANOID)) {
+					if (this.hasLayer(renderState.chestItem, EquipmentModel.LayerType.HUMANOID)) {
 						poseStack.translate(0.0F, -0.053125F, 0.06875F);
 					}
 
-					VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entitySolid(playerSkin.capeTexture()));
+					VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entitySolid(playerSkin.capeTexture()));
 					this.getParentModel().copyPropertiesTo(this.model);
-					this.model.setupAnim(playerRenderState);
-					this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+					this.model.setupAnim(renderState);
+					this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 					poseStack.popPose();
 				}
 			}

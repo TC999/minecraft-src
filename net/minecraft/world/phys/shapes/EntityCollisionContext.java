@@ -35,12 +35,12 @@ public class EntityCollisionContext implements CollisionContext {
 	}
 
 	@Deprecated
-	protected EntityCollisionContext(Entity entity, boolean bl) {
+	protected EntityCollisionContext(Entity entity, boolean canStandOnFluid) {
 		this(
 			entity.isDescending(),
 			entity.getY(),
 			entity instanceof LivingEntity ? ((LivingEntity)entity).getMainHandItem() : ItemStack.EMPTY,
-			bl ? fluidState -> true : (entity instanceof LivingEntity ? ((LivingEntity)entity)::canStandOnFluid : fluidState -> false),
+			canStandOnFluid ? fluidState -> true : (entity instanceof LivingEntity ? ((LivingEntity)entity)::canStandOnFluid : fluidState -> false),
 			entity
 		);
 	}
@@ -56,8 +56,8 @@ public class EntityCollisionContext implements CollisionContext {
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState blockState, CollisionGetter collisionGetter, BlockPos blockPos) {
-		return blockState.getCollisionShape(collisionGetter, blockPos, this);
+	public VoxelShape getCollisionShape(BlockState state, CollisionGetter collisionGetter, BlockPos pos) {
+		return state.getCollisionShape(collisionGetter, pos, this);
 	}
 
 	@Override

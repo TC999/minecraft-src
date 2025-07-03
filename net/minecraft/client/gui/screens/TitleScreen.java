@@ -158,22 +158,22 @@ public class TitleScreen extends Screen {
 		}
 	}
 
-	private int createTestWorldButton(int i, int j) {
+	private int createTestWorldButton(int y, int rowHeight) {
 		if (SharedConstants.IS_RUNNING_IN_IDE) {
 			this.addRenderableWidget(
 				Button.builder(Component.literal("Create Test World"), button -> CreateWorldScreen.testWorld(this.minecraft, this))
-					.bounds(this.width / 2 - 100, i += j, 200, 20)
+					.bounds(this.width / 2 - 100, y += rowHeight, 200, 20)
 					.build()
 			);
 		}
 
-		return i;
+		return y;
 	}
 
-	private int createNormalMenuOptions(int i, int j) {
+	private int createNormalMenuOptions(int y, int rowHeight) {
 		this.addRenderableWidget(
 			Button.builder(Component.translatable("menu.singleplayer"), button -> this.minecraft.setScreen(new SelectWorldScreen(this)))
-				.bounds(this.width / 2 - 100, i, 200, 20)
+				.bounds(this.width / 2 - 100, y, 200, 20)
 				.build()
 		);
 		Component component = this.getMultiplayerDisabledReason();
@@ -183,15 +183,15 @@ public class TitleScreen extends Screen {
 		this.addRenderableWidget(Button.builder(Component.translatable("menu.multiplayer"), button -> {
 			Screen screen = (Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
 			this.minecraft.setScreen(screen);
-		}).bounds(this.width / 2 - 100, var6 = i + j, 200, 20).tooltip(tooltip).build()).active = bl;
+		}).bounds(this.width / 2 - 100, var6 = y + rowHeight, 200, 20).tooltip(tooltip).build()).active = bl;
 		this.addRenderableWidget(
 				Button.builder(Component.translatable("menu.online"), button -> this.minecraft.setScreen(new RealmsMainScreen(this)))
-					.bounds(this.width / 2 - 100, i = var6 + j, 200, 20)
+					.bounds(this.width / 2 - 100, y = var6 + rowHeight, 200, 20)
 					.tooltip(tooltip)
 					.build()
 			)
 			.active = bl;
-		return i;
+		return y;
 	}
 
 	@Nullable
@@ -212,7 +212,7 @@ public class TitleScreen extends Screen {
 		}
 	}
 
-	private int createDemoMenuOptions(int i, int j) {
+	private int createDemoMenuOptions(int y, int rowHeight) {
 		boolean bl = this.checkDemoWorldPresence();
 		this.addRenderableWidget(
 			Button.builder(
@@ -227,7 +227,7 @@ public class TitleScreen extends Screen {
 						}
 					}
 				)
-				.bounds(this.width / 2 - 100, i, 200, 20)
+				.bounds(this.width / 2 - 100, y, 200, 20)
 				.build()
 		);
 		int var4;
@@ -256,7 +256,7 @@ public class TitleScreen extends Screen {
 						}
 					}
 				)
-				.bounds(this.width / 2 - 100, var4 = i + j, 200, 20)
+				.bounds(this.width / 2 - 100, var4 = y + rowHeight, 200, 20)
 				.build()
 		);
 		this.resetDemoButton.active = bl;

@@ -32,17 +32,17 @@ public final class RecipeBookSettings {
 		this(new EnumMap(RecipeBookType.class));
 	}
 
-	private RecipeBookSettings.TypeSettings getSettings(RecipeBookType recipeBookType) {
-		return (RecipeBookSettings.TypeSettings)this.states.getOrDefault(recipeBookType, RecipeBookSettings.TypeSettings.DEFAULT);
+	private RecipeBookSettings.TypeSettings getSettings(RecipeBookType type) {
+		return (RecipeBookSettings.TypeSettings)this.states.getOrDefault(type, RecipeBookSettings.TypeSettings.DEFAULT);
 	}
 
-	private void updateSettings(RecipeBookType recipeBookType, UnaryOperator<RecipeBookSettings.TypeSettings> unaryOperator) {
-		this.states.compute(recipeBookType, (recipeBookTypex, typeSettings) -> {
+	private void updateSettings(RecipeBookType type, UnaryOperator<RecipeBookSettings.TypeSettings> updater) {
+		this.states.compute(type, (recipeBookType, typeSettings) -> {
 			if (typeSettings == null) {
 				typeSettings = RecipeBookSettings.TypeSettings.DEFAULT;
 			}
 
-			typeSettings = (RecipeBookSettings.TypeSettings)unaryOperator.apply(typeSettings);
+			typeSettings = (RecipeBookSettings.TypeSettings)updater.apply(typeSettings);
 			if (typeSettings.equals(RecipeBookSettings.TypeSettings.DEFAULT)) {
 				typeSettings = null;
 			}
@@ -137,12 +137,12 @@ public final class RecipeBookSettings {
 			return "[open=" + this.open + ", filtering=" + this.filtering + "]";
 		}
 
-		public RecipeBookSettings.TypeSettings setOpen(boolean bl) {
-			return new RecipeBookSettings.TypeSettings(bl, this.filtering);
+		public RecipeBookSettings.TypeSettings setOpen(boolean open) {
+			return new RecipeBookSettings.TypeSettings(open, this.filtering);
 		}
 
-		public RecipeBookSettings.TypeSettings setFiltering(boolean bl) {
-			return new RecipeBookSettings.TypeSettings(this.open, bl);
+		public RecipeBookSettings.TypeSettings setFiltering(boolean filtering) {
+			return new RecipeBookSettings.TypeSettings(this.open, filtering);
 		}
 	}
 }

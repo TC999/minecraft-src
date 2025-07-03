@@ -49,20 +49,20 @@ public interface CollisionGetter extends BlockGetter {
 		return this.noCollision(entity, collisionBox, false);
 	}
 
-	default boolean noCollision(@Nullable Entity entity, AABB aABB, boolean bl) {
-		for (VoxelShape voxelShape : bl ? this.getBlockAndLiquidCollisions(entity, aABB) : this.getBlockCollisions(entity, aABB)) {
+	default boolean noCollision(@Nullable Entity entity, AABB collisionBox, boolean checkLiquid) {
+		for (VoxelShape voxelShape : checkLiquid ? this.getBlockAndLiquidCollisions(entity, collisionBox) : this.getBlockCollisions(entity, collisionBox)) {
 			if (!voxelShape.isEmpty()) {
 				return false;
 			}
 		}
 
-		if (!this.getEntityCollisions(entity, aABB).isEmpty()) {
+		if (!this.getEntityCollisions(entity, collisionBox).isEmpty()) {
 			return false;
 		} else if (entity == null) {
 			return true;
 		} else {
-			VoxelShape voxelShape2 = this.borderCollision(entity, aABB);
-			return voxelShape2 == null || !Shapes.joinIsNotEmpty(voxelShape2, Shapes.create(aABB), BooleanOp.AND);
+			VoxelShape voxelShape2 = this.borderCollision(entity, collisionBox);
+			return voxelShape2 == null || !Shapes.joinIsNotEmpty(voxelShape2, Shapes.create(collisionBox), BooleanOp.AND);
 		}
 	}
 
@@ -88,8 +88,8 @@ public interface CollisionGetter extends BlockGetter {
 		return () -> new BlockCollisions(this, entity, collisionBox, false, (mutableBlockPos, voxelShape) -> voxelShape);
 	}
 
-	default Iterable<VoxelShape> getBlockAndLiquidCollisions(@Nullable Entity entity, AABB aABB) {
-		return () -> new BlockCollisions(this, CollisionContext.of(entity, true), aABB, false, (mutableBlockPos, voxelShape) -> voxelShape);
+	default Iterable<VoxelShape> getBlockAndLiquidCollisions(@Nullable Entity entity, AABB collisionBox) {
+		return () -> new BlockCollisions(this, CollisionContext.of(entity, true), collisionBox, false, (mutableBlockPos, voxelShape) -> voxelShape);
 	}
 
 	@Nullable

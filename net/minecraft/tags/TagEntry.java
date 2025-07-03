@@ -111,9 +111,9 @@ public class TagEntry {
 
 	public interface Lookup<T> {
 		@Nullable
-		T element(ResourceLocation resourceLocation, boolean bl);
+		T element(ResourceLocation id, boolean required);
 
 		@Nullable
-		Collection<T> tag(ResourceLocation tagLocation);
+		Collection<T> tag(ResourceLocation id);
 	}
 }

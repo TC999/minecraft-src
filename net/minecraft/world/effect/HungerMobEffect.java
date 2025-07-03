@@ -10,9 +10,9 @@ class HungerMobEffect extends MobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		if (livingEntity instanceof Player player) {
-			player.causeFoodExhaustion(0.005F * (i + 1));
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		if (entity instanceof Player player) {
+			player.causeFoodExhaustion(0.005F * (amplifier + 1));
 		}
 
 		return true;

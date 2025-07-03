@@ -167,12 +167,12 @@ public class WorldUpgrader implements AutoCloseable {
 		protected CompletableFuture<Void> previousWriteFuture;
 		protected final DataFixTypes dataFixType;
 
-		AbstractUpgrader(final DataFixTypes dataFixTypes, final String string, final String string2, final Component component, final Component component2) {
-			this.dataFixType = dataFixTypes;
-			this.type = string;
-			this.folderName = string2;
-			this.upgradingStatus = component;
-			this.finishedStatus = component2;
+		AbstractUpgrader(final DataFixTypes dataFixType, final String type, final String folderName, final Component upgradingStatus, final Component finishedStatus) {
+			this.dataFixType = dataFixType;
+			this.type = type;
+			this.folderName = folderName;
+			this.upgradingStatus = upgradingStatus;
+			this.finishedStatus = finishedStatus;
 		}
 
 		public void upgrade() {
@@ -434,8 +434,8 @@ public class WorldUpgrader implements AutoCloseable {
 	}
 
 	abstract class SimpleRegionStorageUpgrader extends WorldUpgrader.AbstractUpgrader<SimpleRegionStorage> {
-		SimpleRegionStorageUpgrader(final DataFixTypes dataFixTypes, final String string, final Component component, final Component component2) {
-			super(dataFixTypes, string, string, component, component2);
+		SimpleRegionStorageUpgrader(final DataFixTypes dataFixType, final String type, final Component upgradingStatus, final Component finishedStatus) {
+			super(dataFixType, type, type, upgradingStatus, finishedStatus);
 		}
 
 		protected SimpleRegionStorage createStorage(RegionStorageInfo regionStorageInfo, Path path) {

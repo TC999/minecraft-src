@@ -160,8 +160,8 @@ public class Warden extends Monster implements VibrationSystem {
 	}
 
 	@Override
-	public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource damageSource) {
-		return this.isDiggingOrEmerging() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? true : super.isInvulnerableTo(serverLevel, damageSource);
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+		return this.isDiggingOrEmerging() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? true : super.isInvulnerableTo(level, damageSource);
 	}
 
 	boolean isDiggingOrEmerging() {
@@ -225,11 +225,11 @@ public class Warden extends Monster implements VibrationSystem {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		serverLevel.broadcastEntityEvent(this, (byte)4);
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		level.broadcastEntityEvent(this, (byte)4);
 		this.playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 10.0F, this.getVoicePitch());
 		SonicBoom.setCooldown(this, 40);
-		return super.doHurtTarget(serverLevel, entity);
+		return super.doHurtTarget(level, source);
 	}
 
 	@Override
@@ -285,18 +285,18 @@ public class Warden extends Monster implements VibrationSystem {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("wardenBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 		if ((this.tickCount + this.getId()) % 120 == 0) {
-			applyDarknessAround(serverLevel, this.position(), this, 20);
+			applyDarknessAround(level, this.position(), this, 20);
 		}
 
 		if (this.tickCount % 20 == 0) {
-			this.angerManagement.tick(serverLevel, this::canTargetEntity);
+			this.angerManagement.tick(level, this::canTargetEntity);
 			this.syncClientAngerLevel();
 		}
 
@@ -413,34 +413,34 @@ public class Warden extends Monster implements VibrationSystem {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 		AngerManagement.codec(this::canTargetEntity)
 			.encodeStart(registryOps, this.angerManagement)
 			.resultOrPartial(string -> LOGGER.error("Failed to encode anger state for Warden: '{}'", string))
-			.ifPresent(tag -> compound.put("anger", tag));
+			.ifPresent(tagx -> tag.put("anger", tagx));
 		Data.CODEC
 			.encodeStart(registryOps, this.vibrationData)
 			.resultOrPartial(string -> LOGGER.error("Failed to encode vibration listener for Warden: '{}'", string))
-			.ifPresent(tag -> compound.put("listener", tag));
+			.ifPresent(tagx -> tag.put("listener", tagx));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		if (compound.contains("anger")) {
+		if (tag.contains("anger")) {
 			AngerManagement.codec(this::canTargetEntity)
-				.parse(registryOps, compound.get("anger"))
+				.parse(registryOps, tag.get("anger"))
 				.resultOrPartial(string -> LOGGER.error("Failed to parse anger state for Warden: '{}'", string))
 				.ifPresent(angerManagement -> this.angerManagement = angerManagement);
 			this.syncClientAngerLevel();
 		}
 
-		if (compound.contains("listener", 10)) {
+		if (tag.contains("listener", 10)) {
 			Data.CODEC
-				.parse(registryOps, compound.getCompound("listener"))
+				.parse(registryOps, tag.getCompound("listener"))
 				.resultOrPartial(string -> LOGGER.error("Failed to parse vibration listener for Warden: '{}'", string))
 				.ifPresent(data -> this.vibrationData = data);
 		}
@@ -502,21 +502,21 @@ public class Warden extends Monster implements VibrationSystem {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		this.getBrain().setMemoryWithExpiry(MemoryModuleType.DIG_COOLDOWN, Unit.INSTANCE, 1200L);
-		if (entitySpawnReason == EntitySpawnReason.TRIGGERED) {
+		if (spawnReason == EntitySpawnReason.TRIGGERED) {
 			this.setPose(Pose.EMERGING);
 			this.getBrain().setMemoryWithExpiry(MemoryModuleType.IS_EMERGING, Unit.INSTANCE, WardenAi.EMERGE_DURATION);
 			this.playSound(SoundEvents.WARDEN_AGITATED, 5.0F, 1.0F);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (!this.isNoAi() && !this.isDiggingOrEmerging()) {
 			Entity entity = damageSource.getEntity();
 			this.increaseAngerAt(entity, AngerLevel.ANGRY.getMinimumAnger() + 20, false);

@@ -232,7 +232,7 @@ public abstract class GenerationChunkHolder {
 		return chunkStatus == null || status.isAfter(chunkStatus);
 	}
 
-	protected abstract void addSaveDependency(CompletableFuture<?> completableFuture);
+	protected abstract void addSaveDependency(CompletableFuture<?> saveDependency);
 
 	public void increaseGenerationRefCount() {
 		if (this.generationRefCount.getAndIncrement() == 0) {

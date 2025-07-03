@@ -16,8 +16,8 @@ public interface EntityDataSerializer<T> {
 
 	T copy(T value);
 
-	static <T> EntityDataSerializer<T> forValueType(StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec) {
-		return () -> streamCodec;
+	static <T> EntityDataSerializer<T> forValueType(StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+		return () -> codec;
 	}
 
 	public interface ForValueType<T> extends EntityDataSerializer<T> {

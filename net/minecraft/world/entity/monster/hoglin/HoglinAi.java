@@ -164,7 +164,7 @@ public class HoglinAi {
 		hoglin.getBrain().setMemoryWithExpiry(MemoryModuleType.AVOID_TARGET, target, RETREAT_DURATION.sample(hoglin.level().random));
 	}
 
-	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel serverLevel, Hoglin hoglin) {
+	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel level, Hoglin hoglin) {
 		return !isPacified(hoglin) && !isBreeding(hoglin) ? hoglin.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER) : Optional.empty();
 	}
 
@@ -187,24 +187,24 @@ public class HoglinAi {
 		}
 	}
 
-	protected static void wasHurtBy(ServerLevel serverLevel, Hoglin hoglin, LivingEntity livingEntity) {
+	protected static void wasHurtBy(ServerLevel level, Hoglin hoglin, LivingEntity entity) {
 		Brain<Hoglin> brain = hoglin.getBrain();
 		brain.eraseMemory(MemoryModuleType.PACIFIED);
 		brain.eraseMemory(MemoryModuleType.BREED_TARGET);
 		if (hoglin.isBaby()) {
-			retreatFromNearestTarget(hoglin, livingEntity);
+			retreatFromNearestTarget(hoglin, entity);
 		} else {
-			maybeRetaliate(serverLevel, hoglin, livingEntity);
+			maybeRetaliate(level, hoglin, entity);
 		}
 	}
 
-	private static void maybeRetaliate(ServerLevel serverLevel, Hoglin hoglin, LivingEntity livingEntity) {
-		if (!hoglin.getBrain().isActive(Activity.AVOID) || livingEntity.getType() != EntityType.PIGLIN) {
-			if (livingEntity.getType() != EntityType.HOGLIN) {
-				if (!BehaviorUtils.isOtherTargetMuchFurtherAwayThanCurrentAttackTarget(hoglin, livingEntity, 4.0)) {
-					if (Sensor.isEntityAttackable(serverLevel, hoglin, livingEntity)) {
-						setAttackTarget(hoglin, livingEntity);
-						broadcastAttackTarget(hoglin, livingEntity);
+	private static void maybeRetaliate(ServerLevel level, Hoglin hoglin, LivingEntity entity) {
+		if (!hoglin.getBrain().isActive(Activity.AVOID) || entity.getType() != EntityType.PIGLIN) {
+			if (entity.getType() != EntityType.HOGLIN) {
+				if (!BehaviorUtils.isOtherTargetMuchFurtherAwayThanCurrentAttackTarget(hoglin, entity, 4.0)) {
+					if (Sensor.isEntityAttackable(level, hoglin, entity)) {
+						setAttackTarget(hoglin, entity);
+						broadcastAttackTarget(hoglin, entity);
 					}
 				}
 			}

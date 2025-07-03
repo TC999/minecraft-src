@@ -204,36 +204,36 @@ public final class NativeImage implements AutoCloseable {
 		return this.format;
 	}
 
-	private int getPixelABGR(int i, int j) {
+	private int getPixelABGR(int x, int y) {
 		if (this.format != NativeImage.Format.RGBA) {
 			throw new IllegalArgumentException(String.format(Locale.ROOT, "getPixelRGBA only works on RGBA images; have %s", this.format));
-		} else if (this.isOutsideBounds(i, j)) {
-			throw new IllegalArgumentException(String.format(Locale.ROOT, "(%s, %s) outside of image bounds (%s, %s)", i, j, this.width, this.height));
+		} else if (this.isOutsideBounds(x, y)) {
+			throw new IllegalArgumentException(String.format(Locale.ROOT, "(%s, %s) outside of image bounds (%s, %s)", x, y, this.width, this.height));
 		} else {
 			this.checkAllocated();
-			long l = (i + (long)j * this.width) * 4L;
+			long l = (x + (long)y * this.width) * 4L;
 			return MemoryUtil.memGetInt(this.pixels + l);
 		}
 	}
 
-	public int getPixel(int i, int j) {
-		return ARGB.fromABGR(this.getPixelABGR(i, j));
+	public int getPixel(int x, int y) {
+		return ARGB.fromABGR(this.getPixelABGR(x, y));
 	}
 
-	private void setPixelABGR(int i, int j, int k) {
+	private void setPixelABGR(int x, int y, int color) {
 		if (this.format != NativeImage.Format.RGBA) {
 			throw new IllegalArgumentException(String.format(Locale.ROOT, "setPixelRGBA only works on RGBA images; have %s", this.format));
-		} else if (this.isOutsideBounds(i, j)) {
-			throw new IllegalArgumentException(String.format(Locale.ROOT, "(%s, %s) outside of image bounds (%s, %s)", i, j, this.width, this.height));
+		} else if (this.isOutsideBounds(x, y)) {
+			throw new IllegalArgumentException(String.format(Locale.ROOT, "(%s, %s) outside of image bounds (%s, %s)", x, y, this.width, this.height));
 		} else {
 			this.checkAllocated();
-			long l = (i + (long)j * this.width) * 4L;
-			MemoryUtil.memPutInt(this.pixels + l, k);
+			long l = (x + (long)y * this.width) * 4L;
+			MemoryUtil.memPutInt(this.pixels + l, color);
 		}
 	}
 
-	public void setPixel(int i, int j, int k) {
-		this.setPixelABGR(i, j, ARGB.toABGR(k));
+	public void setPixel(int x, int y, int color) {
+		this.setPixelABGR(x, y, ARGB.toABGR(color));
 	}
 
 	public NativeImage mappedCopy(IntUnaryOperator function) {

@@ -2,8 +2,8 @@ package net.minecraft.world.item.equipment.trim;
 
 import java.util.Optional;
 import net.minecraft.Util;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
@@ -34,45 +34,42 @@ public class TrimPatterns {
 	public static final ResourceKey<TrimPattern> FLOW = registryKey("flow");
 	public static final ResourceKey<TrimPattern> BOLT = registryKey("bolt");
 
-	public static void bootstrap(BootstrapContext<TrimPattern> bootstrapContext) {
-		register(bootstrapContext, Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, SENTRY);
-		register(bootstrapContext, Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, DUNE);
-		register(bootstrapContext, Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, COAST);
-		register(bootstrapContext, Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE, WILD);
-		register(bootstrapContext, Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, WARD);
-		register(bootstrapContext, Items.EYE_ARMOR_TRIM_SMITHING_TEMPLATE, EYE);
-		register(bootstrapContext, Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE, VEX);
-		register(bootstrapContext, Items.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, TIDE);
-		register(bootstrapContext, Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE, SNOUT);
-		register(bootstrapContext, Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE, RIB);
-		register(bootstrapContext, Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, SPIRE);
-		register(bootstrapContext, Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE, WAYFINDER);
-		register(bootstrapContext, Items.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE, SHAPER);
-		register(bootstrapContext, Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE, SILENCE);
-		register(bootstrapContext, Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, RAISER);
-		register(bootstrapContext, Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE, HOST);
-		register(bootstrapContext, Items.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE, FLOW);
-		register(bootstrapContext, Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, BOLT);
+	public static void bootstrap(BootstrapContext<TrimPattern> context) {
+		register(context, Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, SENTRY);
+		register(context, Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, DUNE);
+		register(context, Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, COAST);
+		register(context, Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE, WILD);
+		register(context, Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, WARD);
+		register(context, Items.EYE_ARMOR_TRIM_SMITHING_TEMPLATE, EYE);
+		register(context, Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE, VEX);
+		register(context, Items.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, TIDE);
+		register(context, Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE, SNOUT);
+		register(context, Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE, RIB);
+		register(context, Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, SPIRE);
+		register(context, Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE, WAYFINDER);
+		register(context, Items.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE, SHAPER);
+		register(context, Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE, SILENCE);
+		register(context, Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, RAISER);
+		register(context, Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE, HOST);
+		register(context, Items.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE, FLOW);
+		register(context, Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, BOLT);
 	}
 
-	public static Optional<Holder.Reference<TrimPattern>> getFromTemplate(HolderLookup.Provider provider, ItemStack itemStack) {
-		return provider.lookupOrThrow(Registries.TRIM_PATTERN)
+	public static Optional<Reference<TrimPattern>> getFromTemplate(HolderLookup.Provider registries, ItemStack stack) {
+		return registries.lookupOrThrow(Registries.TRIM_PATTERN)
 			.listElements()
-			.filter(reference -> itemStack.is(((TrimPattern)reference.value()).templateItem()))
+			.filter(reference -> stack.is(((TrimPattern)reference.value()).templateItem()))
 			.findFirst();
 	}
 
-	public static void register(BootstrapContext<TrimPattern> bootstrapContext, Item item, ResourceKey<TrimPattern> resourceKey) {
+	public static void register(BootstrapContext<TrimPattern> context, Item item, ResourceKey<TrimPattern> key) {
 		TrimPattern trimPattern = new TrimPattern(
-			resourceKey.location(),
-			BuiltInRegistries.ITEM.wrapAsHolder(item),
-			Component.translatable(Util.makeDescriptionId("trim_pattern", resourceKey.location())),
-			false
+			key.location(), BuiltInRegistries.ITEM.wrapAsHolder(item), Component.translatable(Util.makeDescriptionId("trim_pattern", key.location())), false
 		);
-		bootstrapContext.register(resourceKey, trimPattern);
+		context.register(key, trimPattern);
 	}
 
-	private static ResourceKey<TrimPattern> registryKey(String string) {
-		return ResourceKey.create(Registries.TRIM_PATTERN, ResourceLocation.withDefaultNamespace(string));
+	private static ResourceKey<TrimPattern> registryKey(String name) {
+		return ResourceKey.create(Registries.TRIM_PATTERN, ResourceLocation.withDefaultNamespace(name));
 	}
 }

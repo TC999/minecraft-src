@@ -32,20 +32,20 @@ public class RecipePropertySet {
 	public static final RecipePropertySet EMPTY = new RecipePropertySet(Set.of());
 	private final Set<Holder<Item>> items;
 
-	private RecipePropertySet(Set<Holder<Item>> set) {
-		this.items = set;
+	private RecipePropertySet(Set<Holder<Item>> items) {
+		this.items = items;
 	}
 
-	private static ResourceKey<RecipePropertySet> registerVanilla(String string) {
-		return ResourceKey.create(TYPE_KEY, ResourceLocation.withDefaultNamespace(string));
+	private static ResourceKey<RecipePropertySet> registerVanilla(String name) {
+		return ResourceKey.create(TYPE_KEY, ResourceLocation.withDefaultNamespace(name));
 	}
 
-	public boolean test(ItemStack itemStack) {
-		return this.items.contains(itemStack.getItemHolder());
+	public boolean test(ItemStack stack) {
+		return this.items.contains(stack.getItemHolder());
 	}
 
-	static RecipePropertySet create(Collection<Ingredient> collection) {
-		Set<Holder<Item>> set = (Set<Holder<Item>>)collection.stream().flatMap(ingredient -> ingredient.items().stream()).collect(Collectors.toUnmodifiableSet());
+	static RecipePropertySet create(Collection<Ingredient> ingredients) {
+		Set<Holder<Item>> set = (Set<Holder<Item>>)ingredients.stream().flatMap(ingredient -> ingredient.items().stream()).collect(Collectors.toUnmodifiableSet());
 		return new RecipePropertySet(set);
 	}
 }

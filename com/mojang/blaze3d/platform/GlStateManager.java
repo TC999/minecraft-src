@@ -864,9 +864,9 @@ public class GlStateManager {
 	static class FramebufferState {
 		public int binding;
 
-		public boolean update(int i) {
-			if (i != this.binding) {
-				this.binding = i;
+		public boolean update(int binding) {
+			if (binding != this.binding) {
+				this.binding = binding;
 				return true;
 			} else {
 				return false;

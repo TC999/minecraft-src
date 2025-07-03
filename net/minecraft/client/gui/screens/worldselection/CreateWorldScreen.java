@@ -35,6 +35,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.CycleButton.ValueListSupplier;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.tabs.GridLayoutTab;
 import net.minecraft.client.gui.components.tabs.TabManager;
@@ -54,8 +55,10 @@ import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.WorldTab.1;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.WorldTab.2;
 import net.minecraft.client.gui.screens.worldselection.SwitchGrid.Builder;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
@@ -65,6 +68,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.WorldLoader;
+import net.minecraft.server.WorldLoader.DataLoadContext;
+import net.minecraft.server.WorldLoader.DataLoadOutput;
+import net.minecraft.server.WorldLoader.InitConfig;
+import net.minecraft.server.WorldLoader.PackConfig;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.world.Difficulty;
@@ -85,6 +92,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.level.storage.PrimaryLevelData.SpecialWorldProperty;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.Nullable;
@@ -127,17 +135,17 @@ public class CreateWorldScreen extends Screen {
 		);
 	}
 
-	public static void openFresh(Minecraft minecraft, @Nullable Screen screen, CreateWorldCallback createWorldCallback) {
+	public static void openFresh(Minecraft minecraft, @Nullable Screen lastScreen, CreateWorldCallback callback) {
 		WorldCreationContextMapper worldCreationContextMapper = (reloadableServerResources, layeredRegistryAccess, dataPackReloadCookie) -> new WorldCreationContext(
 			dataPackReloadCookie.worldGenSettings(), layeredRegistryAccess, reloadableServerResources, dataPackReloadCookie.dataConfiguration()
 		);
-		Function<WorldLoader.DataLoadContext, WorldGenSettings> function = dataLoadContext -> new WorldGenSettings(
+		Function<DataLoadContext, WorldGenSettings> function = dataLoadContext -> new WorldGenSettings(
 			WorldOptions.defaultWithRandomSeed(), WorldPresets.createNormalWorldDimensions(dataLoadContext.datapackWorldgen())
 		);
-		openCreateWorldScreen(minecraft, screen, function, worldCreationContextMapper, WorldPresets.NORMAL, createWorldCallback);
+		openCreateWorldScreen(minecraft, lastScreen, function, worldCreationContextMapper, WorldPresets.NORMAL, callback);
 	}
 
-	public static void testWorld(Minecraft minecraft, @Nullable Screen screen) {
+	public static void testWorld(Minecraft minecraft, @Nullable Screen lastScreen) {
 		WorldCreationContextMapper worldCreationContextMapper = (reloadableServerResources, layeredRegistryAccess, dataPackReloadCookie) -> new WorldCreationContext(
 			dataPackReloadCookie.worldGenSettings().options(),
 			dataPackReloadCookie.worldGenSettings().dimensions(),
@@ -145,17 +153,17 @@ public class CreateWorldScreen extends Screen {
 			reloadableServerResources,
 			dataPackReloadCookie.dataConfiguration(),
 			new InitialWorldCreationOptions(
-				WorldCreationUiState.SelectedGameMode.CREATIVE,
+				SelectedGameMode.CREATIVE,
 				Set.of(GameRules.RULE_DAYLIGHT, GameRules.RULE_WEATHER_CYCLE, GameRules.RULE_DOMOBSPAWNING),
 				FlatLevelGeneratorPresets.REDSTONE_READY
 			)
 		);
-		Function<WorldLoader.DataLoadContext, WorldGenSettings> function = dataLoadContext -> new WorldGenSettings(
+		Function<DataLoadContext, WorldGenSettings> function = dataLoadContext -> new WorldGenSettings(
 			WorldOptions.testWorldWithRandomSeed(), WorldPresets.createFlatWorldDimensions(dataLoadContext.datapackWorldgen())
 		);
 		openCreateWorldScreen(
 			minecraft,
-			screen,
+			lastScreen,
 			function,
 			worldCreationContextMapper,
 			WorldPresets.FLAT,
@@ -165,42 +173,43 @@ public class CreateWorldScreen extends Screen {
 
 	private static void openCreateWorldScreen(
 		Minecraft minecraft,
-		@Nullable Screen screen,
-		Function<WorldLoader.DataLoadContext, WorldGenSettings> function,
-		WorldCreationContextMapper worldCreationContextMapper,
-		ResourceKey<WorldPreset> resourceKey,
+		@Nullable Screen lastScreen,
+		Function<DataLoadContext, WorldGenSettings> worldGenSettingsGetter,
+		WorldCreationContextMapper creationContextMapper,
+		ResourceKey<WorldPreset> preset,
 		CreateWorldCallback createWorldCallback
 	) {
 		queueLoadScreen(minecraft, PREPARING_WORLD_DATA);
 		PackRepository packRepository = new PackRepository(new ServerPacksSource(minecraft.directoryValidator()));
-		WorldLoader.InitConfig initConfig = createDefaultLoadConfig(packRepository, WorldDataConfiguration.DEFAULT);
+		InitConfig initConfig = createDefaultLoadConfig(packRepository, WorldDataConfiguration.DEFAULT);
 		CompletableFuture<WorldCreationContext> completableFuture = WorldLoader.load(
 			initConfig,
-			dataLoadContext -> new WorldLoader.DataLoadOutput<>(
-				new DataPackReloadCookie((WorldGenSettings)function.apply(dataLoadContext), dataLoadContext.dataConfiguration()), dataLoadContext.datapackDimensions()
+			dataLoadContext -> new DataLoadOutput<>(
+				new DataPackReloadCookie((WorldGenSettings)worldGenSettingsGetter.apply(dataLoadContext), dataLoadContext.dataConfiguration()),
+				dataLoadContext.datapackDimensions()
 			),
 			(closeableResourceManager, reloadableServerResources, layeredRegistryAccess, dataPackReloadCookie) -> {
 				closeableResourceManager.close();
-				return worldCreationContextMapper.apply(reloadableServerResources, layeredRegistryAccess, dataPackReloadCookie);
+				return creationContextMapper.apply(reloadableServerResources, layeredRegistryAccess, dataPackReloadCookie);
 			},
 			Util.backgroundExecutor(),
 			minecraft
 		);
 		minecraft.managedBlock(completableFuture::isDone);
 		minecraft.setScreen(
-			new CreateWorldScreen(minecraft, screen, (WorldCreationContext)completableFuture.join(), Optional.of(resourceKey), OptionalLong.empty(), createWorldCallback)
+			new CreateWorldScreen(minecraft, lastScreen, (WorldCreationContext)completableFuture.join(), Optional.of(preset), OptionalLong.empty(), createWorldCallback)
 		);
 	}
 
 	public static CreateWorldScreen createFromExisting(
-		Minecraft minecraft, @Nullable Screen lastScreen, LevelSettings levelSettings, WorldCreationContext settings, @Nullable Path tempDataPackDir
+		Minecraft minecraft, @Nullable Screen lastScreen, LevelSettings levelSettings, WorldCreationContext context, @Nullable Path tempDataPackDir
 	) {
 		CreateWorldScreen createWorldScreen = new CreateWorldScreen(
 			minecraft,
 			lastScreen,
-			settings,
-			WorldPresets.fromSettings(settings.selectedDimensions()),
-			OptionalLong.of(settings.options().seed()),
+			context,
+			WorldPresets.fromSettings(context.selectedDimensions()),
+			OptionalLong.of(context.options().seed()),
 			(createWorldScreenx, layeredRegistryAccess, primaryLevelData, path) -> createWorldScreenx.createNewWorld(layeredRegistryAccess, primaryLevelData)
 		);
 		createWorldScreen.recreated = true;
@@ -209,11 +218,11 @@ public class CreateWorldScreen extends Screen {
 		createWorldScreen.uiState.setDifficulty(levelSettings.difficulty());
 		createWorldScreen.uiState.getGameRules().assignFrom(levelSettings.gameRules(), null);
 		if (levelSettings.hardcore()) {
-			createWorldScreen.uiState.setGameMode(WorldCreationUiState.SelectedGameMode.HARDCORE);
+			createWorldScreen.uiState.setGameMode(SelectedGameMode.HARDCORE);
 		} else if (levelSettings.gameType().isSurvival()) {
-			createWorldScreen.uiState.setGameMode(WorldCreationUiState.SelectedGameMode.SURVIVAL);
+			createWorldScreen.uiState.setGameMode(SelectedGameMode.SURVIVAL);
 		} else if (levelSettings.gameType().isCreative()) {
-			createWorldScreen.uiState.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			createWorldScreen.uiState.setGameMode(SelectedGameMode.CREATIVE);
 		}
 
 		createWorldScreen.tempDataPackDir = tempDataPackDir;
@@ -222,17 +231,17 @@ public class CreateWorldScreen extends Screen {
 
 	private CreateWorldScreen(
 		Minecraft minecraft,
-		@Nullable Screen screen,
-		WorldCreationContext worldCreationContext,
-		Optional<ResourceKey<WorldPreset>> optional,
-		OptionalLong optionalLong,
+		@Nullable Screen lastScreen,
+		WorldCreationContext context,
+		Optional<ResourceKey<WorldPreset>> preset,
+		OptionalLong seed,
 		CreateWorldCallback createWorldCallback
 	) {
 		super(Component.translatable("selectWorld.create"));
-		this.lastScreen = screen;
+		this.lastScreen = lastScreen;
 		this.packValidator = minecraft.directoryValidator();
 		this.createWorldCallback = createWorldCallback;
-		this.uiState = new WorldCreationUiState(minecraft.getLevelSource().getBaseDir(), worldCreationContext, optional, optionalLong);
+		this.uiState = new WorldCreationUiState(minecraft.getLevelSource().getBaseDir(), context, preset, seed);
 	}
 
 	public WorldCreationUiState getUiState() {
@@ -287,20 +296,20 @@ public class CreateWorldScreen extends Screen {
 		Lifecycle lifecycle2 = layeredRegistryAccess.compositeAccess().allRegistriesLifecycle();
 		Lifecycle lifecycle3 = lifecycle2.add(lifecycle);
 		boolean bl = !this.recreated && lifecycle2 == Lifecycle.stable();
-		LevelSettings levelSettings = this.createLevelSettings(complete.specialWorldProperty() == PrimaryLevelData.SpecialWorldProperty.DEBUG);
+		LevelSettings levelSettings = this.createLevelSettings(complete.specialWorldProperty() == SpecialWorldProperty.DEBUG);
 		PrimaryLevelData primaryLevelData = new PrimaryLevelData(levelSettings, this.uiState.getSettings().options(), complete.specialWorldProperty(), lifecycle3);
 		WorldOpenFlows.confirmWorldCreation(this.minecraft, this, lifecycle3, () -> this.createWorldAndCleanup(layeredRegistryAccess, primaryLevelData), bl);
 	}
 
-	private void createWorldAndCleanup(LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess, PrimaryLevelData primaryLevelData) {
-		boolean bl = this.createWorldCallback.create(this, layeredRegistryAccess, primaryLevelData, this.tempDataPackDir);
+	private void createWorldAndCleanup(LayeredRegistryAccess<RegistryLayer> registryAccess, PrimaryLevelData levelData) {
+		boolean bl = this.createWorldCallback.create(this, registryAccess, levelData, this.tempDataPackDir);
 		this.removeTempDataPackDir();
 		if (!bl) {
 			this.popScreen();
 		}
 	}
 
-	private boolean createNewWorld(LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess, WorldData worldData) {
+	private boolean createNewWorld(LayeredRegistryAccess<RegistryLayer> registryAccess, WorldData worldData) {
 		String string = this.uiState.getTargetFolder();
 		WorldCreationContext worldCreationContext = this.uiState.getSettings();
 		queueLoadScreen(this.minecraft, PREPARING_WORLD_DATA);
@@ -311,9 +320,7 @@ public class CreateWorldScreen extends Screen {
 		} else {
 			this.minecraft
 				.createWorldOpenFlows()
-				.createLevelFromExistingSettings(
-					(LevelStorageSource.LevelStorageAccess)optional.get(), worldCreationContext.dataPackResources(), layeredRegistryAccess, worldData
-				);
+				.createLevelFromExistingSettings((LevelStorageSource.LevelStorageAccess)optional.get(), worldCreationContext.dataPackResources(), registryAccess, worldData);
 			return true;
 		}
 	}
@@ -421,7 +428,7 @@ public class CreateWorldScreen extends Screen {
 		}
 	}
 
-	private void tryApplyNewDataPacks(PackRepository packRepository, boolean shouldConfirm, Consumer<WorldDataConfiguration> consumer) {
+	private void tryApplyNewDataPacks(PackRepository packRepository, boolean shouldConfirm, Consumer<WorldDataConfiguration> callback) {
 		List<String> list = ImmutableList.copyOf(packRepository.getSelectedIds());
 		List<String> list2 = (List<String>)packRepository.getAvailableIds()
 			.stream()
@@ -437,20 +444,20 @@ public class CreateWorldScreen extends Screen {
 			if (FeatureFlags.isExperimental(featureFlagSet) && shouldConfirm) {
 				this.minecraft.setScreen(new ConfirmExperimentalFeaturesScreen(packRepository.getSelectedPacks(), bl -> {
 					if (bl) {
-						this.applyNewPackConfig(packRepository, worldDataConfiguration, consumer);
+						this.applyNewPackConfig(packRepository, worldDataConfiguration, callback);
 					} else {
-						consumer.accept(this.uiState.getSettings().dataConfiguration());
+						callback.accept(this.uiState.getSettings().dataConfiguration());
 					}
 				}));
 			} else {
-				this.applyNewPackConfig(packRepository, worldDataConfiguration, consumer);
+				this.applyNewPackConfig(packRepository, worldDataConfiguration, callback);
 			}
 		}
 	}
 
-	private void applyNewPackConfig(PackRepository packRepository, WorldDataConfiguration worldDataConfiguration, Consumer<WorldDataConfiguration> consumer) {
+	private void applyNewPackConfig(PackRepository packRepository, WorldDataConfiguration worldDataConfiguration, Consumer<WorldDataConfiguration> callback) {
 		this.minecraft.forceSetScreen(new GenericMessageScreen(Component.translatable("dataPack.validation.working")));
-		WorldLoader.InitConfig initConfig = createDefaultLoadConfig(packRepository, worldDataConfiguration);
+		InitConfig initConfig = createDefaultLoadConfig(packRepository, worldDataConfiguration);
 		WorldLoader.<DataPackReloadCookie, WorldCreationContext>load(
 				initConfig,
 				dataLoadContext -> {
@@ -466,9 +473,7 @@ public class CreateWorldScreen extends Screen {
 						DynamicOps<JsonElement> dynamicOps2 = dataLoadContext.datapackWorldgen().createSerializationContext(JsonOps.INSTANCE);
 						WorldGenSettings worldGenSettings = dataResult.<WorldGenSettings>flatMap(jsonElement -> WorldGenSettings.CODEC.parse(dynamicOps2, jsonElement))
 							.getOrThrow(string -> new IllegalStateException("Error parsing worldgen settings after loading data packs: " + string));
-						return new WorldLoader.DataLoadOutput<>(
-							new DataPackReloadCookie(worldGenSettings, dataLoadContext.dataConfiguration()), dataLoadContext.datapackDimensions()
-						);
+						return new DataLoadOutput<>(new DataPackReloadCookie(worldGenSettings, dataLoadContext.dataConfiguration()), dataLoadContext.datapackDimensions());
 					}
 				},
 				(closeableResourceManager, reloadableServerResources, layeredRegistryAccess, dataPackReloadCookie) -> {
@@ -494,9 +499,9 @@ public class CreateWorldScreen extends Screen {
 								new ConfirmScreen(
 									bl -> {
 										if (bl) {
-											consumer.accept(this.uiState.getSettings().dataConfiguration());
+											callback.accept(this.uiState.getSettings().dataConfiguration());
 										} else {
-											consumer.accept(WorldDataConfiguration.DEFAULT);
+											callback.accept(WorldDataConfiguration.DEFAULT);
 										}
 									},
 									Component.translatable("dataPack.validation.failed"),
@@ -515,9 +520,9 @@ public class CreateWorldScreen extends Screen {
 			);
 	}
 
-	private static WorldLoader.InitConfig createDefaultLoadConfig(PackRepository packRepository, WorldDataConfiguration initialDataConfig) {
-		WorldLoader.PackConfig packConfig = new WorldLoader.PackConfig(packRepository, initialDataConfig, false, true);
-		return new WorldLoader.InitConfig(packConfig, Commands.CommandSelection.INTEGRATED, 2);
+	private static InitConfig createDefaultLoadConfig(PackRepository packRepository, WorldDataConfiguration initialDataConfig) {
+		PackConfig packConfig = new PackConfig(packRepository, initialDataConfig, false, true);
+		return new InitConfig(packConfig, CommandSelection.INTEGRATED, 2);
 	}
 
 	private void removeTempDataPackDir() {
@@ -565,21 +570,21 @@ public class CreateWorldScreen extends Screen {
 		}
 	}
 
-	private static Optional<LevelStorageSource.LevelStorageAccess> createNewWorldDirectory(Minecraft minecraft, String string, @Nullable Path path) {
+	private static Optional<LevelStorageSource.LevelStorageAccess> createNewWorldDirectory(Minecraft minecraft, String saveName, @Nullable Path tempDataPackDir) {
 		try {
-			LevelStorageSource.LevelStorageAccess levelStorageAccess = minecraft.getLevelSource().createAccess(string);
-			if (path == null) {
+			LevelStorageSource.LevelStorageAccess levelStorageAccess = minecraft.getLevelSource().createAccess(saveName);
+			if (tempDataPackDir == null) {
 				return Optional.of(levelStorageAccess);
 			}
 
 			try {
-				Stream<Path> stream = Files.walk(path);
+				Stream<Path> stream = Files.walk(tempDataPackDir);
 
 				Optional var6;
 				try {
-					Path path2 = levelStorageAccess.getLevelPath(LevelResource.DATAPACK_DIR);
-					FileUtil.createDirectoriesSafe(path2);
-					stream.filter(path2x -> !path2x.equals(path)).forEach(path3 -> copyBetweenDirs(path, path2, path3));
+					Path path = levelStorageAccess.getLevelPath(LevelResource.DATAPACK_DIR);
+					FileUtil.createDirectoriesSafe(path);
+					stream.filter(path2 -> !path2.equals(tempDataPackDir)).forEach(path3 -> copyBetweenDirs(tempDataPackDir, path, path3));
 					var6 = Optional.of(levelStorageAccess);
 				} catch (Throwable var8) {
 					if (stream != null) {
@@ -599,11 +604,11 @@ public class CreateWorldScreen extends Screen {
 
 				return var6;
 			} catch (UncheckedIOException | IOException var9) {
-				LOGGER.warn("Failed to copy datapacks to world {}", string, var9);
+				LOGGER.warn("Failed to copy datapacks to world {}", saveName, var9);
 				levelStorageAccess.close();
 			}
 		} catch (UncheckedIOException | IOException var10) {
-			LOGGER.warn("Failed to create access for {}", string, var10);
+			LOGGER.warn("Failed to create access for {}", saveName, var10);
 		}
 
 		return Optional.empty();
@@ -699,9 +704,9 @@ public class CreateWorldScreen extends Screen {
 				CommonLayouts.labeledElement(CreateWorldScreen.this.font, this.nameEdit, CreateWorldScreen.NAME_LABEL),
 				rowHelper.newCellSettings().alignHorizontallyCenter()
 			);
-			CycleButton<WorldCreationUiState.SelectedGameMode> cycleButton = rowHelper.addChild(
-				CycleButton.<WorldCreationUiState.SelectedGameMode>builder(selectedGameMode -> selectedGameMode.displayName)
-					.withValues(WorldCreationUiState.SelectedGameMode.SURVIVAL, WorldCreationUiState.SelectedGameMode.HARDCORE, WorldCreationUiState.SelectedGameMode.CREATIVE)
+			CycleButton<SelectedGameMode> cycleButton = rowHelper.addChild(
+				CycleButton.<SelectedGameMode>builder(selectedGameMode -> selectedGameMode.displayName)
+					.withValues(SelectedGameMode.SURVIVAL, SelectedGameMode.HARDCORE, SelectedGameMode.CREATIVE)
 					.create(
 						0, 0, 210, 20, CreateWorldScreen.GAME_MODEL_LABEL, (cycleButtonx, selectedGameMode) -> CreateWorldScreen.this.uiState.setGameMode(selectedGameMode)
 					),
@@ -803,8 +808,8 @@ public class CreateWorldScreen extends Screen {
 		WorldTab() {
 			super(TITLE);
 			RowHelper rowHelper = this.layout.columnSpacing(10).rowSpacing(8).createRowHelper(2);
-			CycleButton<WorldCreationUiState.WorldTypeEntry> cycleButton = rowHelper.addChild(
-				CycleButton.<WorldCreationUiState.WorldTypeEntry>builder(WorldCreationUiState.WorldTypeEntry::describePreset)
+			CycleButton<WorldTypeEntry> cycleButton = rowHelper.addChild(
+				CycleButton.<WorldTypeEntry>builder(WorldTypeEntry::describePreset)
 					.withValues(this.createWorldTypeValueSupplier())
 					.withCustomNarration(CreateWorldScreen.WorldTab::createTypeButtonNarration)
 					.create(
@@ -818,7 +823,7 @@ public class CreateWorldScreen extends Screen {
 			);
 			cycleButton.setValue(CreateWorldScreen.this.uiState.getWorldType());
 			CreateWorldScreen.this.uiState.addListener(worldCreationUiState -> {
-				WorldCreationUiState.WorldTypeEntry worldTypeEntry = worldCreationUiState.getWorldType();
+				WorldTypeEntry worldTypeEntry = worldCreationUiState.getWorldType();
 				cycleButton.setValue(worldTypeEntry);
 				if (worldTypeEntry.isAmplified()) {
 					cycleButton.setTooltip(Tooltip.create(AMPLIFIED_HELP_TEXT));
@@ -853,11 +858,11 @@ public class CreateWorldScreen extends Screen {
 			}
 		}
 
-		private CycleButton.ValueListSupplier<WorldCreationUiState.WorldTypeEntry> createWorldTypeValueSupplier() {
+		private ValueListSupplier<WorldTypeEntry> createWorldTypeValueSupplier() {
 			return new 2(this);
 		}
 
-		private static MutableComponent createTypeButtonNarration(CycleButton<WorldCreationUiState.WorldTypeEntry> button) {
+		private static MutableComponent createTypeButtonNarration(CycleButton<WorldTypeEntry> button) {
 			return button.getValue().isAmplified()
 				? CommonComponents.joinForNarration(button.createDefaultNarrationMessage(), AMPLIFIED_HELP_TEXT)
 				: button.createDefaultNarrationMessage();

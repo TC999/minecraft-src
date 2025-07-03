@@ -80,10 +80,10 @@ public class ZombieVillagerModel<S extends ZombieVillagerRenderState> extends Hu
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(S zombieVillagerRenderState) {
-		super.setupAnim(zombieVillagerRenderState);
-		float f = zombieVillagerRenderState.attackTime;
-		AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, zombieVillagerRenderState.isAggressive, f, zombieVillagerRenderState.ageInTicks);
+	public void setupAnim(S renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.attackTime;
+		AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, renderState.isAggressive, f, renderState.ageInTicks);
 	}
 
 	@Override

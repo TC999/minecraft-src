@@ -25,7 +25,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
@@ -89,7 +89,7 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(TIP_DIRECTION, THICKNESS, WATERLOGGED);
 	}
 
@@ -100,37 +100,37 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
 		if (direction != Direction.UP && direction != Direction.DOWN) {
-			return blockState;
+			return state;
 		} else {
-			Direction direction2 = blockState.getValue(TIP_DIRECTION);
-			if (direction2 == Direction.DOWN && scheduledTickAccess.getBlockTicks().hasScheduledTick(blockPos, this)) {
-				return blockState;
-			} else if (direction == direction2.getOpposite() && !this.canSurvive(blockState, levelReader, blockPos)) {
+			Direction direction2 = state.getValue(TIP_DIRECTION);
+			if (direction2 == Direction.DOWN && scheduledTickAccess.getBlockTicks().hasScheduledTick(pos, this)) {
+				return state;
+			} else if (direction == direction2.getOpposite() && !this.canSurvive(state, level, pos)) {
 				if (direction2 == Direction.DOWN) {
-					scheduledTickAccess.scheduleTick(blockPos, this, 2);
+					scheduledTickAccess.scheduleTick(pos, this, 2);
 				} else {
-					scheduledTickAccess.scheduleTick(blockPos, this, 1);
+					scheduledTickAccess.scheduleTick(pos, this, 1);
 				}
 
-				return blockState;
+				return state;
 			} else {
-				boolean bl = blockState.getValue(THICKNESS) == DripstoneThickness.TIP_MERGE;
-				DripstoneThickness dripstoneThickness = calculateDripstoneThickness(levelReader, blockPos, direction2, bl);
-				return blockState.setValue(THICKNESS, dripstoneThickness);
+				boolean bl = state.getValue(THICKNESS) == DripstoneThickness.TIP_MERGE;
+				DripstoneThickness dripstoneThickness = calculateDripstoneThickness(level, pos, direction2, bl);
+				return state.setValue(THICKNESS, dripstoneThickness);
 			}
 		}
 	}
@@ -260,7 +260,7 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 	}
 
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState blockState) {
+	protected VoxelShape getOcclusionShape(BlockState state) {
 		return Shapes.empty();
 	}
 

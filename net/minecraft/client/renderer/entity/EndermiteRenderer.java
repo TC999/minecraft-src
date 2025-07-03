@@ -22,7 +22,7 @@ public class EndermiteRenderer extends MobRenderer<Endermite, LivingEntityRender
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return ENDERMITE_LOCATION;
 	}
 

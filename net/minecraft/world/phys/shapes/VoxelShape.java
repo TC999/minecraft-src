@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes.DoubleLineConsumer;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class VoxelShape {
@@ -72,8 +73,8 @@ public abstract class VoxelShape {
 		return this.shape.isEmpty();
 	}
 
-	public VoxelShape move(Vec3 vec3) {
-		return this.move(vec3.x, vec3.y, vec3.z);
+	public VoxelShape move(Vec3 offset) {
+		return this.move(offset.x, offset.y, offset.z);
 	}
 
 	public VoxelShape move(double xOffset, double yOffset, double zOffset) {
@@ -93,7 +94,7 @@ public abstract class VoxelShape {
 		return voxelShapes[0];
 	}
 
-	public void forAllEdges(Shapes.DoubleLineConsumer action) {
+	public void forAllEdges(DoubleLineConsumer action) {
 		this.shape
 			.forAllEdges(
 				(i, j, k, l, m, n) -> action.consume(
@@ -108,7 +109,7 @@ public abstract class VoxelShape {
 			);
 	}
 
-	public void forAllBoxes(Shapes.DoubleLineConsumer action) {
+	public void forAllBoxes(DoubleLineConsumer action) {
 		DoubleList doubleList = this.getCoords(Direction.Axis.X);
 		DoubleList doubleList2 = this.getCoords(Direction.Axis.Y);
 		DoubleList doubleList3 = this.getCoords(Direction.Axis.Z);

@@ -40,11 +40,11 @@ public interface ContainerEntity extends Container, MenuProvider {
 	@Nullable
 	ResourceKey<LootTable> getContainerLootTable();
 
-	void setContainerLootTable(@Nullable ResourceKey<LootTable> resourceKey);
+	void setContainerLootTable(@Nullable ResourceKey<LootTable> lootTable);
 
 	long getContainerLootTableSeed();
 
-	void setContainerLootTableSeed(long l);
+	void setContainerLootTableSeed(long lootTableSeed);
 
 	NonNullList<ItemStack> getItemStacks();
 
@@ -80,12 +80,12 @@ public interface ContainerEntity extends Container, MenuProvider {
 		}
 	}
 
-	default void chestVehicleDestroyed(DamageSource damageSource, ServerLevel serverLevel, Entity entity) {
-		if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-			Containers.dropContents(serverLevel, entity, this);
+	default void chestVehicleDestroyed(DamageSource damageSource, ServerLevel level, Entity entity) {
+		if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+			Containers.dropContents(level, entity, this);
 			Entity entity2 = damageSource.getDirectEntity();
 			if (entity2 != null && entity2.getType() == EntityType.PLAYER) {
-				PiglinAi.angerNearbyPiglins(serverLevel, (Player)entity2, true);
+				PiglinAi.angerNearbyPiglins(level, (Player)entity2, true);
 			}
 		}
 	}

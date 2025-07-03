@@ -111,18 +111,18 @@ public class Painting extends HangingEntity implements VariantHolder<Holder<Pain
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
+	public void addAdditionalSaveData(CompoundTag tag) {
 		VARIANT_CODEC.encodeStart(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), this.getVariant())
-			.ifSuccess(tag -> compound.merge((CompoundTag)tag));
-		compound.putByte("facing", (byte)this.direction.get2DDataValue());
-		super.addAdditionalSaveData(compound);
+			.ifSuccess(tagx -> tag.merge((CompoundTag)tagx));
+		tag.putByte("facing", (byte)this.direction.get2DDataValue());
+		super.addAdditionalSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		VARIANT_CODEC.parse(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), compound).ifSuccess(this::setVariant);
-		this.direction = Direction.from2DDataValue(compound.getByte("facing"));
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		VARIANT_CODEC.parse(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), tag).ifSuccess(this::setVariant);
+		this.direction = Direction.from2DDataValue(tag.getByte("facing"));
+		super.readAdditionalSaveData(tag);
 		this.setDirection(this.direction);
 	}
 
@@ -147,11 +147,11 @@ public class Painting extends HangingEntity implements VariantHolder<Holder<Pain
 	}
 
 	@Override
-	public void dropItem(ServerLevel serverLevel, @Nullable Entity entity) {
-		if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+	public void dropItem(ServerLevel level, @Nullable Entity entity) {
+		if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
 			this.playSound(SoundEvents.PAINTING_BREAK, 1.0F, 1.0F);
 			if (!(entity instanceof Player player && player.hasInfiniteMaterials())) {
-				this.spawnAtLocation(serverLevel, Items.PAINTING);
+				this.spawnAtLocation(level, Items.PAINTING);
 			}
 		}
 	}

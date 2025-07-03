@@ -44,14 +44,14 @@ public abstract class BlockEntity {
 		this.blockState = blockState;
 	}
 
-	private void validateBlockState(BlockState blockState) {
-		if (!this.isValidBlockState(blockState)) {
-			throw new IllegalStateException("Invalid block entity " + this.getNameForReporting() + " state at " + this.worldPosition + ", got " + blockState);
+	private void validateBlockState(BlockState state) {
+		if (!this.isValidBlockState(state)) {
+			throw new IllegalStateException("Invalid block entity " + this.getNameForReporting() + " state at " + this.worldPosition + ", got " + state);
 		}
 	}
 
-	public boolean isValidBlockState(BlockState blockState) {
-		return this.type.isValid(blockState);
+	public boolean isValidBlockState(BlockState state) {
+		return this.type.isValid(state);
 	}
 
 	public static BlockPos getPosFromTag(CompoundTag tag) {

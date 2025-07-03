@@ -100,9 +100,9 @@ public class GiveGiftToHero extends Behavior<Villager> {
 		entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
 	}
 
-	private void throwGift(ServerLevel serverLevel, Villager villager, LivingEntity livingEntity) {
+	private void throwGift(ServerLevel level, Villager villager, LivingEntity target) {
 		villager.dropFromGiftLootTable(
-			serverLevel, getLootTableToThrow(villager), (serverLevelx, itemStack) -> BehaviorUtils.throwItem(villager, itemStack, livingEntity.position())
+			level, getLootTableToThrow(villager), (serverLevel, itemStack) -> BehaviorUtils.throwItem(villager, itemStack, target.position())
 		);
 	}
 

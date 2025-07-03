@@ -10,19 +10,19 @@ import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.Level;
 
 public class BookCloningRecipe extends CustomRecipe {
-	public BookCloningRecipe(CraftingBookCategory category) {
-		super(category);
+	public BookCloningRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() < 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() < 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (itemStack.is(Items.WRITTEN_BOOK)) {
 						if (bl2) {
@@ -44,12 +44,12 @@ public class BookCloningRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
 		int i = 0;
 		ItemStack itemStack = ItemStack.EMPTY;
 
-		for (int j = 0; j < input.size(); j++) {
-			ItemStack itemStack2 = input.getItem(j);
+		for (int j = 0; j < craftingInput.size(); j++) {
+			ItemStack itemStack2 = craftingInput.getItem(j);
 			if (!itemStack2.isEmpty()) {
 				if (itemStack2.is(Items.WRITTEN_BOOK)) {
 					if (!itemStack.isEmpty()) {
@@ -83,11 +83,11 @@ public class BookCloningRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public NonNullList<ItemStack> getRemainingItems(CraftingInput craftingInput) {
-		NonNullList<ItemStack> nonNullList = NonNullList.withSize(craftingInput.size(), ItemStack.EMPTY);
+	public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+		NonNullList<ItemStack> nonNullList = NonNullList.withSize(input.size(), ItemStack.EMPTY);
 
 		for (int i = 0; i < nonNullList.size(); i++) {
-			ItemStack itemStack = craftingInput.getItem(i);
+			ItemStack itemStack = input.getItem(i);
 			ItemStack itemStack2 = itemStack.getItem().getCraftingRemainder();
 			if (!itemStack2.isEmpty()) {
 				nonNullList.set(i, itemStack2);

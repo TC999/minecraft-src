@@ -39,24 +39,24 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 	private final ModelPart[] saddleParts;
 	private final ModelPart[] ridingParts;
 
-	public AbstractEquineModel(ModelPart modelPart) {
-		super(modelPart);
-		this.body = modelPart.getChild("body");
-		this.headParts = modelPart.getChild("head_parts");
-		this.rightHindLeg = modelPart.getChild("right_hind_leg");
-		this.leftHindLeg = modelPart.getChild("left_hind_leg");
-		this.rightFrontLeg = modelPart.getChild("right_front_leg");
-		this.leftFrontLeg = modelPart.getChild("left_front_leg");
+	public AbstractEquineModel(ModelPart root) {
+		super(root);
+		this.body = root.getChild("body");
+		this.headParts = root.getChild("head_parts");
+		this.rightHindLeg = root.getChild("right_hind_leg");
+		this.leftHindLeg = root.getChild("left_hind_leg");
+		this.rightFrontLeg = root.getChild("right_front_leg");
+		this.leftFrontLeg = root.getChild("left_front_leg");
 		this.tail = this.body.getChild("tail");
-		ModelPart modelPart2 = this.body.getChild("saddle");
-		ModelPart modelPart3 = this.headParts.getChild("left_saddle_mouth");
-		ModelPart modelPart4 = this.headParts.getChild("right_saddle_mouth");
-		ModelPart modelPart5 = this.headParts.getChild("left_saddle_line");
-		ModelPart modelPart6 = this.headParts.getChild("right_saddle_line");
-		ModelPart modelPart7 = this.headParts.getChild("head_saddle");
-		ModelPart modelPart8 = this.headParts.getChild("mouth_saddle_wrap");
-		this.saddleParts = new ModelPart[]{modelPart2, modelPart3, modelPart4, modelPart7, modelPart8};
-		this.ridingParts = new ModelPart[]{modelPart5, modelPart6};
+		ModelPart modelPart = this.body.getChild("saddle");
+		ModelPart modelPart2 = this.headParts.getChild("left_saddle_mouth");
+		ModelPart modelPart3 = this.headParts.getChild("right_saddle_mouth");
+		ModelPart modelPart4 = this.headParts.getChild("left_saddle_line");
+		ModelPart modelPart5 = this.headParts.getChild("right_saddle_line");
+		ModelPart modelPart6 = this.headParts.getChild("head_saddle");
+		ModelPart modelPart7 = this.headParts.getChild("mouth_saddle_wrap");
+		this.saddleParts = new ModelPart[]{modelPart, modelPart2, modelPart3, modelPart6, modelPart7};
+		this.ridingParts = new ModelPart[]{modelPart4, modelPart5};
 	}
 
 	public static MeshDefinition createBodyMesh(CubeDeformation cubeDeformation) {
@@ -171,44 +171,44 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 		return meshDefinition;
 	}
 
-	public void setupAnim(T equineRenderState) {
-		super.setupAnim(equineRenderState);
+	public void setupAnim(T renderState) {
+		super.setupAnim(renderState);
 
 		for (ModelPart modelPart : this.saddleParts) {
-			modelPart.visible = equineRenderState.isSaddled;
+			modelPart.visible = renderState.isSaddled;
 		}
 
 		for (ModelPart modelPart : this.ridingParts) {
-			modelPart.visible = equineRenderState.isRidden && equineRenderState.isSaddled;
+			modelPart.visible = renderState.isRidden && renderState.isSaddled;
 		}
 
-		float f = Mth.clamp(equineRenderState.yRot, -20.0F, 20.0F);
-		float g = equineRenderState.xRot * (float) (Math.PI / 180.0);
-		float h = equineRenderState.walkAnimationSpeed;
-		float i = equineRenderState.walkAnimationPos;
+		float f = Mth.clamp(renderState.yRot, -20.0F, 20.0F);
+		float g = renderState.xRot * (float) (Math.PI / 180.0);
+		float h = renderState.walkAnimationSpeed;
+		float i = renderState.walkAnimationPos;
 		if (h > 0.2F) {
 			g += Mth.cos(i * 0.8F) * 0.15F * h;
 		}
 
-		float j = equineRenderState.eatAnimation;
-		float k = equineRenderState.standAnimation;
+		float j = renderState.eatAnimation;
+		float k = renderState.standAnimation;
 		float l = 1.0F - k;
-		float m = equineRenderState.feedingAnimation;
-		boolean bl = equineRenderState.animateTail;
+		float m = renderState.feedingAnimation;
+		boolean bl = renderState.animateTail;
 		this.headParts.xRot = (float) (Math.PI / 6) + g;
 		this.headParts.yRot = f * (float) (Math.PI / 180.0);
-		float n = equineRenderState.isInWater ? 0.2F : 1.0F;
+		float n = renderState.isInWater ? 0.2F : 1.0F;
 		float o = Mth.cos(n * i * 0.6662F + (float) Math.PI);
 		float p = o * 0.8F * h;
-		float q = (1.0F - Math.max(k, j)) * ((float) (Math.PI / 6) + g + m * Mth.sin(equineRenderState.ageInTicks) * 0.05F);
-		this.headParts.xRot = k * ((float) (Math.PI / 12) + g) + j * (2.1816616F + Mth.sin(equineRenderState.ageInTicks) * 0.05F) + q;
+		float q = (1.0F - Math.max(k, j)) * ((float) (Math.PI / 6) + g + m * Mth.sin(renderState.ageInTicks) * 0.05F);
+		this.headParts.xRot = k * ((float) (Math.PI / 12) + g) + j * (2.1816616F + Mth.sin(renderState.ageInTicks) * 0.05F) + q;
 		this.headParts.yRot = k * f * (float) (Math.PI / 180.0) + (1.0F - Math.max(k, j)) * this.headParts.yRot;
-		float r = equineRenderState.ageScale;
+		float r = renderState.ageScale;
 		this.headParts.y = this.headParts.y + Mth.lerp(j, Mth.lerp(k, 0.0F, -8.0F * r), 7.0F * r);
 		this.headParts.z = Mth.lerp(k, this.headParts.z, -4.0F * r);
 		this.body.xRot = k * (float) (-Math.PI / 4) + l * this.body.xRot;
 		float s = (float) (Math.PI / 12) * k;
-		float t = Mth.cos(equineRenderState.ageInTicks * 0.6F + (float) Math.PI);
+		float t = Mth.cos(renderState.ageInTicks * 0.6F + (float) Math.PI);
 		this.leftFrontLeg.y -= 12.0F * r * k;
 		this.leftFrontLeg.z += 4.0F * r * k;
 		this.rightFrontLeg.y = this.leftFrontLeg.y;
@@ -223,7 +223,7 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 		this.tail.y += h * r;
 		this.tail.z += h * 2.0F * r;
 		if (bl) {
-			this.tail.yRot = Mth.cos(equineRenderState.ageInTicks * 0.7F);
+			this.tail.yRot = Mth.cos(renderState.ageInTicks * 0.7F);
 		} else {
 			this.tail.yRot = 0.0F;
 		}

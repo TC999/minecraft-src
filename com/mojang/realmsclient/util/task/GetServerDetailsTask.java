@@ -140,9 +140,9 @@ public class GetServerDetailsTask extends LongRunningTask {
 
 	private CompletableFuture<?> scheduleResourcePackDownload(RealmsServerAddress serverAddress, UUID id) {
 		try {
-			if (serverAddress.resourcePackUrl != null) {
+			if (serverAddress.resourcePackUrl == null) {
 				return CompletableFuture.failedFuture(new IllegalStateException("resourcePackUrl was null"));
-			} else if (serverAddress.resourcePackHash != null) {
+			} else if (serverAddress.resourcePackHash == null) {
 				return CompletableFuture.failedFuture(new IllegalStateException("resourcePackHash was null"));
 			} else {
 				DownloadedPackSource downloadedPackSource = Minecraft.getInstance().getDownloadedPackSource();

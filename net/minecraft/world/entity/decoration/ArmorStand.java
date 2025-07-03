@@ -173,39 +173,39 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		ListTag listTag = new ListTag();
 
 		for (ItemStack itemStack : this.armorItems) {
 			listTag.add(itemStack.saveOptional(this.registryAccess()));
 		}
 
-		compound.put("ArmorItems", listTag);
+		tag.put("ArmorItems", listTag);
 		ListTag listTag2 = new ListTag();
 
 		for (ItemStack itemStack2 : this.handItems) {
 			listTag2.add(itemStack2.saveOptional(this.registryAccess()));
 		}
 
-		compound.put("HandItems", listTag2);
-		compound.putBoolean("Invisible", this.isInvisible());
-		compound.putBoolean("Small", this.isSmall());
-		compound.putBoolean("ShowArms", this.showArms());
-		compound.putInt("DisabledSlots", this.disabledSlots);
-		compound.putBoolean("NoBasePlate", !this.showBasePlate());
+		tag.put("HandItems", listTag2);
+		tag.putBoolean("Invisible", this.isInvisible());
+		tag.putBoolean("Small", this.isSmall());
+		tag.putBoolean("ShowArms", this.showArms());
+		tag.putInt("DisabledSlots", this.disabledSlots);
+		tag.putBoolean("NoBasePlate", !this.showBasePlate());
 		if (this.isMarker()) {
-			compound.putBoolean("Marker", this.isMarker());
+			tag.putBoolean("Marker", this.isMarker());
 		}
 
-		compound.put("Pose", this.writePose());
+		tag.put("Pose", this.writePose());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("ArmorItems", 9)) {
-			ListTag listTag = compound.getList("ArmorItems", 10);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("ArmorItems", 9)) {
+			ListTag listTag = tag.getList("ArmorItems", 10);
 
 			for (int i = 0; i < this.armorItems.size(); i++) {
 				CompoundTag compoundTag = listTag.getCompound(i);
@@ -213,8 +213,8 @@ public class ArmorStand extends LivingEntity {
 			}
 		}
 
-		if (compound.contains("HandItems", 9)) {
-			ListTag listTag = compound.getList("HandItems", 10);
+		if (tag.contains("HandItems", 9)) {
+			ListTag listTag = tag.getList("HandItems", 10);
 
 			for (int i = 0; i < this.handItems.size(); i++) {
 				CompoundTag compoundTag = listTag.getCompound(i);
@@ -222,14 +222,14 @@ public class ArmorStand extends LivingEntity {
 			}
 		}
 
-		this.setInvisible(compound.getBoolean("Invisible"));
-		this.setSmall(compound.getBoolean("Small"));
-		this.setShowArms(compound.getBoolean("ShowArms"));
-		this.disabledSlots = compound.getInt("DisabledSlots");
-		this.setNoBasePlate(compound.getBoolean("NoBasePlate"));
-		this.setMarker(compound.getBoolean("Marker"));
+		this.setInvisible(tag.getBoolean("Invisible"));
+		this.setSmall(tag.getBoolean("Small"));
+		this.setShowArms(tag.getBoolean("ShowArms"));
+		this.disabledSlots = tag.getInt("DisabledSlots");
+		this.setNoBasePlate(tag.getBoolean("NoBasePlate"));
+		this.setMarker(tag.getBoolean("Marker"));
 		this.noPhysics = !this.hasPhysics();
-		CompoundTag compoundTag2 = compound.getCompound("Pose");
+		CompoundTag compoundTag2 = tag.getCompound("Pose");
 		this.readPose(compoundTag2);
 	}
 
@@ -376,30 +376,30 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isRemoved()) {
 			return false;
-		} else if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
+		} else if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
 			return false;
 		} else if (damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			this.kill(serverLevel);
+			this.kill(level);
 			return false;
-		} else if (this.isInvulnerableTo(serverLevel, damageSource) || this.invisible || this.isMarker()) {
+		} else if (this.isInvulnerableTo(level, damageSource) || this.invisible || this.isMarker()) {
 			return false;
 		} else if (damageSource.is(DamageTypeTags.IS_EXPLOSION)) {
-			this.brokenByAnything(serverLevel, damageSource);
-			this.kill(serverLevel);
+			this.brokenByAnything(level, damageSource);
+			this.kill(level);
 			return false;
 		} else if (damageSource.is(DamageTypeTags.IGNITES_ARMOR_STANDS)) {
 			if (this.isOnFire()) {
-				this.causeDamage(serverLevel, damageSource, 0.15F);
+				this.causeDamage(level, damageSource, 0.15F);
 			} else {
 				this.igniteForSeconds(5.0F);
 			}
 
 			return false;
 		} else if (damageSource.is(DamageTypeTags.BURNS_ARMOR_STANDS) && this.getHealth() > 0.5F) {
-			this.causeDamage(serverLevel, damageSource, 4.0F);
+			this.causeDamage(level, damageSource, 4.0F);
 			return false;
 		} else {
 			boolean bl = damageSource.is(DamageTypeTags.CAN_BREAK_ARMOR_STAND);
@@ -411,18 +411,18 @@ public class ArmorStand extends LivingEntity {
 			} else if (damageSource.isCreativePlayer()) {
 				this.playBrokenSound();
 				this.showBreakingParticles();
-				this.kill(serverLevel);
+				this.kill(level);
 				return true;
 			} else {
-				long l = serverLevel.getGameTime();
+				long l = level.getGameTime();
 				if (l - this.lastHit > 5L && !bl2) {
-					serverLevel.broadcastEntityEvent(this, (byte)32);
+					level.broadcastEntityEvent(this, (byte)32);
 					this.gameEvent(GameEvent.ENTITY_DAMAGE, damageSource.getEntity());
 					this.lastHit = l;
 				} else {
-					this.brokenByPlayer(serverLevel, damageSource);
+					this.brokenByPlayer(level, damageSource);
 					this.showBreakingParticles();
-					this.kill(serverLevel);
+					this.kill(level);
 				}
 
 				return true;
@@ -591,7 +591,7 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	@Override
-	public void kill(ServerLevel serverLevel) {
+	public void kill(ServerLevel level) {
 		this.remove(Entity.RemovalReason.KILLED);
 		this.gameEvent(GameEvent.ENTITY_DIE);
 	}

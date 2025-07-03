@@ -14,15 +14,15 @@ public class ThrottlingChunkTaskDispatcher extends ChunkTaskDispatcher {
 	private final int maxChunksInExecution;
 	private final String executorSchedulerName;
 
-	public ThrottlingChunkTaskDispatcher(TaskScheduler<Runnable> taskScheduler, Executor executor, int i) {
-		super(taskScheduler, executor);
-		this.maxChunksInExecution = i;
-		this.executorSchedulerName = taskScheduler.name();
+	public ThrottlingChunkTaskDispatcher(TaskScheduler<Runnable> executor, Executor dispatcher, int maxChunksInExecution) {
+		super(executor, dispatcher);
+		this.maxChunksInExecution = maxChunksInExecution;
+		this.executorSchedulerName = executor.name();
 	}
 
 	@Override
-	protected void onRelease(long l) {
-		this.chunkPositionsInExecution.remove(l);
+	protected void onRelease(long chunkPos) {
+		this.chunkPositionsInExecution.remove(chunkPos);
 	}
 
 	@Nullable
@@ -32,9 +32,9 @@ public class ThrottlingChunkTaskDispatcher extends ChunkTaskDispatcher {
 	}
 
 	@Override
-	protected void scheduleForExecution(ChunkTaskPriorityQueue.TasksForChunk tasksForChunk) {
-		this.chunkPositionsInExecution.add(tasksForChunk.chunkPos());
-		super.scheduleForExecution(tasksForChunk);
+	protected void scheduleForExecution(ChunkTaskPriorityQueue.TasksForChunk tasks) {
+		this.chunkPositionsInExecution.add(tasks.chunkPos());
+		super.scheduleForExecution(tasks);
 	}
 
 	@VisibleForTesting

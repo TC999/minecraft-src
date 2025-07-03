@@ -47,12 +47,12 @@ public class Material {
 		return this.renderType;
 	}
 
-	public VertexConsumer buffer(MultiBufferSource buffer, Function<ResourceLocation, RenderType> renderTypeGetter) {
-		return this.sprite().wrap(buffer.getBuffer(this.renderType(renderTypeGetter)));
+	public VertexConsumer buffer(MultiBufferSource bufferSource, Function<ResourceLocation, RenderType> renderTypeGetter) {
+		return this.sprite().wrap(bufferSource.getBuffer(this.renderType(renderTypeGetter)));
 	}
 
-	public VertexConsumer buffer(MultiBufferSource multiBufferSource, Function<ResourceLocation, RenderType> function, boolean bl, boolean bl2) {
-		return this.sprite().wrap(ItemRenderer.getFoilBuffer(multiBufferSource, this.renderType(function), bl, bl2));
+	public VertexConsumer buffer(MultiBufferSource bufferSource, Function<ResourceLocation, RenderType> renderTypeGetter, boolean noEntity, boolean withGlint) {
+		return this.sprite().wrap(ItemRenderer.getFoilBuffer(bufferSource, this.renderType(renderTypeGetter), noEntity, withGlint));
 	}
 
 	public boolean equals(Object object) {

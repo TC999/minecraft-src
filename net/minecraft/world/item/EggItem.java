@@ -19,8 +19,8 @@ public class EggItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		level.playSound(
 			null, player.getX(), player.getY(), player.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
 		);

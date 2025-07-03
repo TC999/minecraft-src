@@ -20,21 +20,21 @@ public class RecipeCollection {
 	private final Set<RecipeDisplayId> craftable = new HashSet();
 	private final Set<RecipeDisplayId> selected = new HashSet();
 
-	public RecipeCollection(List<RecipeDisplayEntry> list) {
-		this.entries = list;
-		if (list.size() <= 1) {
+	public RecipeCollection(List<RecipeDisplayEntry> entries) {
+		this.entries = entries;
+		if (entries.size() <= 1) {
 			this.singleResultItem = true;
 		} else {
 			this.singleResultItem = allRecipesHaveSameResult(this.entries);
 		}
 	}
 
-	private static boolean allRecipesHaveSameResult(List<RecipeDisplayEntry> list) {
-		int i = list.size();
-		SlotDisplay slotDisplay = ((RecipeDisplayEntry)list.getFirst()).display().result();
+	private static boolean allRecipesHaveSameResult(List<RecipeDisplayEntry> recipes) {
+		int i = recipes.size();
+		SlotDisplay slotDisplay = ((RecipeDisplayEntry)recipes.getFirst()).display().result();
 
 		for (int j = 1; j < i; j++) {
-			SlotDisplay slotDisplay2 = ((RecipeDisplayEntry)list.get(j)).display().result();
+			SlotDisplay slotDisplay2 = ((RecipeDisplayEntry)recipes.get(j)).display().result();
 			if (!slotDisplay2.equals(slotDisplay)) {
 				return false;
 			}
@@ -43,9 +43,9 @@ public class RecipeCollection {
 		return true;
 	}
 
-	public void selectRecipes(StackedItemContents stackedItemContents, Predicate<RecipeDisplay> predicate) {
+	public void selectRecipes(StackedItemContents stackedItemContents, Predicate<RecipeDisplay> filter) {
 		for (RecipeDisplayEntry recipeDisplayEntry : this.entries) {
-			boolean bl = predicate.test(recipeDisplayEntry.display());
+			boolean bl = filter.test(recipeDisplayEntry.display());
 			if (bl) {
 				this.selected.add(recipeDisplayEntry.id());
 			} else {
@@ -60,8 +60,8 @@ public class RecipeCollection {
 		}
 	}
 
-	public boolean isCraftable(RecipeDisplayId recipeDisplayId) {
-		return this.craftable.contains(recipeDisplayId);
+	public boolean isCraftable(RecipeDisplayId recipe) {
+		return this.craftable.contains(recipe);
 	}
 
 	public boolean hasCraftable() {

@@ -84,8 +84,8 @@ public class Vec3 implements Position {
 		this(vector.x(), vector.y(), vector.z());
 	}
 
-	public Vec3(Vec3i vec3i) {
-		this(vec3i.getX(), vec3i.getY(), vec3i.getZ());
+	public Vec3(Vec3i vector) {
+		this(vector.getX(), vector.getY(), vector.getZ());
 	}
 
 	/**
@@ -118,16 +118,16 @@ public class Vec3 implements Position {
 		return this.subtract(vec.x, vec.y, vec.z);
 	}
 
-	public Vec3 subtract(double d) {
-		return this.subtract(d, d, d);
+	public Vec3 subtract(double amount) {
+		return this.subtract(amount, amount, amount);
 	}
 
 	public Vec3 subtract(double x, double y, double z) {
 		return this.add(-x, -y, -z);
 	}
 
-	public Vec3 add(double d) {
-		return this.add(d, d, d);
+	public Vec3 add(double amount) {
+		return this.add(amount, amount, amount);
 	}
 
 	public Vec3 add(Vec3 vec) {
@@ -345,7 +345,7 @@ public class Vec3 implements Position {
 		return new Vector3f((float)this.x, (float)this.y, (float)this.z);
 	}
 
-	public Vec3 projectedOn(Vec3 vec3) {
-		return vec3.lengthSqr() == 0.0 ? vec3 : vec3.scale(this.dot(vec3)).scale(1.0 / vec3.lengthSqr());
+	public Vec3 projectedOn(Vec3 vector) {
+		return vector.lengthSqr() == 0.0 ? vector : vector.scale(this.dot(vector)).scale(1.0 / vector.lengthSqr());
 	}
 }

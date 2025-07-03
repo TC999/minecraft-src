@@ -16,8 +16,8 @@ public class DonkeyModel extends AbstractEquineModel<DonkeyRenderState> {
 	private final ModelPart leftChest = this.body.getChild("left_chest");
 	private final ModelPart rightChest = this.body.getChild("right_chest");
 
-	public DonkeyModel(ModelPart modelPart) {
-		super(modelPart);
+	public DonkeyModel(ModelPart root) {
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -47,9 +47,9 @@ public class DonkeyModel extends AbstractEquineModel<DonkeyRenderState> {
 		);
 	}
 
-	public void setupAnim(DonkeyRenderState donkeyRenderState) {
-		super.setupAnim(donkeyRenderState);
-		this.leftChest.visible = donkeyRenderState.hasChest;
-		this.rightChest.visible = donkeyRenderState.hasChest;
+	public void setupAnim(DonkeyRenderState renderState) {
+		super.setupAnim(renderState);
+		this.leftChest.visible = renderState.hasChest;
+		this.rightChest.visible = renderState.hasChest;
 	}
 }

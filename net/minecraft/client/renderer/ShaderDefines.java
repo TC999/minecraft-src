@@ -26,18 +26,18 @@ public record ShaderDefines(Map<String, String> values, Set<String> flags) {
 		return new ShaderDefines.Builder();
 	}
 
-	public ShaderDefines withOverrides(ShaderDefines shaderDefines) {
+	public ShaderDefines withOverrides(ShaderDefines defines) {
 		if (this.isEmpty()) {
-			return shaderDefines;
-		} else if (shaderDefines.isEmpty()) {
+			return defines;
+		} else if (defines.isEmpty()) {
 			return this;
 		} else {
-			ImmutableMap.Builder<String, String> builder = ImmutableMap.builderWithExpectedSize(this.values.size() + shaderDefines.values.size());
+			ImmutableMap.Builder<String, String> builder = ImmutableMap.builderWithExpectedSize(this.values.size() + defines.values.size());
 			builder.putAll(this.values);
-			builder.putAll(shaderDefines.values);
-			ImmutableSet.Builder<String> builder2 = ImmutableSet.builderWithExpectedSize(this.flags.size() + shaderDefines.flags.size());
+			builder.putAll(defines.values);
+			ImmutableSet.Builder<String> builder2 = ImmutableSet.builderWithExpectedSize(this.flags.size() + defines.flags.size());
 			builder2.addAll(this.flags);
-			builder2.addAll(shaderDefines.flags);
+			builder2.addAll(defines.flags);
 			return new ShaderDefines(builder.buildKeepingLast(), builder2.build());
 		}
 	}
@@ -70,26 +70,26 @@ public record ShaderDefines(Map<String, String> values, Set<String> flags) {
 		Builder() {
 		}
 
-		public ShaderDefines.Builder define(String string, String string2) {
-			if (string2.isBlank()) {
+		public ShaderDefines.Builder define(String key, String value) {
+			if (value.isBlank()) {
 				throw new IllegalArgumentException("Cannot define empty string");
 			} else {
-				this.values.put(string, escapeNewLines(string2));
+				this.values.put(key, escapeNewLines(value));
 				return this;
 			}
 		}
 
-		private static String escapeNewLines(String string) {
-			return string.replaceAll("\n", "\\\\\n");
+		private static String escapeNewLines(String str) {
+			return str.replaceAll("\n", "\\\\\n");
 		}
 
-		public ShaderDefines.Builder define(String string, float f) {
-			this.values.put(string, String.valueOf(f));
+		public ShaderDefines.Builder define(String key, float value) {
+			this.values.put(key, String.valueOf(value));
 			return this;
 		}
 
-		public ShaderDefines.Builder define(String string) {
-			this.flags.add(string);
+		public ShaderDefines.Builder define(String flag) {
+			this.flags.add(flag);
 			return this;
 		}
 

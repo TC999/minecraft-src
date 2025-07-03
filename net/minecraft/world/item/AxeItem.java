@@ -53,8 +53,8 @@ public class AxeItem extends DiggerItem {
 		.put(Blocks.BAMBOO_BLOCK, Blocks.STRIPPED_BAMBOO_BLOCK)
 		.build();
 
-	public AxeItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
-		super(toolMaterial, BlockTags.MINEABLE_WITH_AXE, f, g, properties);
+	public AxeItem(ToolMaterial material, float attackDamage, float attackSpeed, Item.Properties properties) {
+		super(material, BlockTags.MINEABLE_WITH_AXE, attackDamage, attackSpeed, properties);
 	}
 
 	@Override

@@ -32,11 +32,11 @@ public class EnderDragonPart extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
+	protected void readAdditionalSaveData(CompoundTag tag) {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
+	protected void addAdditionalSaveData(CompoundTag tag) {
 	}
 
 	@Override
@@ -51,8 +51,8 @@ public class EnderDragonPart extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		return this.isInvulnerableToBase(damageSource) ? false : this.parentMob.hurt(serverLevel, this, damageSource, f);
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		return this.isInvulnerableToBase(damageSource) ? false : this.parentMob.hurt(level, this, damageSource, amount);
 	}
 
 	@Override

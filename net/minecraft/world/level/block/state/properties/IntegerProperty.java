@@ -63,7 +63,7 @@ public final class IntegerProperty extends Property<Integer> {
 		return value.toString();
 	}
 
-	public int getInternalIndex(Integer integer) {
-		return integer <= this.max ? integer - this.min : -1;
+	public int getInternalIndex(Integer value) {
+		return value <= this.max ? value - this.min : -1;
 	}
 }

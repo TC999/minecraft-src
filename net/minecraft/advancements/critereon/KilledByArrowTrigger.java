@@ -29,16 +29,16 @@ public class KilledByArrowTrigger extends SimpleCriterionTrigger<KilledByArrowTr
 		return KilledByArrowTrigger.TriggerInstance.CODEC;
 	}
 
-	public void trigger(ServerPlayer serverPlayer, Collection<Entity> collection, @Nullable ItemStack itemStack) {
+	public void trigger(ServerPlayer player, Collection<Entity> victims, @Nullable ItemStack firedFromWeapon) {
 		List<LootContext> list = Lists.<LootContext>newArrayList();
 		Set<EntityType<?>> set = Sets.<EntityType<?>>newHashSet();
 
-		for (Entity entity : collection) {
+		for (Entity entity : victims) {
 			set.add(entity.getType());
-			list.add(EntityPredicate.createContext(serverPlayer, entity));
+			list.add(EntityPredicate.createContext(player, entity));
 		}
 
-		this.trigger(serverPlayer, triggerInstance -> triggerInstance.matches(list, set.size(), itemStack));
+		this.trigger(player, triggerInstance -> triggerInstance.matches(list, set.size(), firedFromWeapon));
 	}
 
 	public record TriggerInstance(
@@ -54,28 +54,28 @@ public class KilledByArrowTrigger extends SimpleCriterionTrigger<KilledByArrowTr
 				.apply(instance, KilledByArrowTrigger.TriggerInstance::new)
 		);
 
-		public static Criterion<KilledByArrowTrigger.TriggerInstance> crossbowKilled(HolderGetter<Item> holderGetter, EntityPredicate.Builder... builders) {
+		public static Criterion<KilledByArrowTrigger.TriggerInstance> crossbowKilled(HolderGetter<Item> itemRegistry, EntityPredicate.Builder... victims) {
 			return CriteriaTriggers.KILLED_BY_ARROW
 				.createCriterion(
 					new KilledByArrowTrigger.TriggerInstance(
-						Optional.empty(), EntityPredicate.wrap(builders), Ints.ANY, Optional.of(ItemPredicate.Builder.item().of(holderGetter, Items.CROSSBOW).build())
+						Optional.empty(), EntityPredicate.wrap(victims), Ints.ANY, Optional.of(ItemPredicate.Builder.item().of(itemRegistry, Items.CROSSBOW).build())
 					)
 				);
 		}
 
-		public static Criterion<KilledByArrowTrigger.TriggerInstance> crossbowKilled(HolderGetter<Item> holderGetter, Ints ints) {
+		public static Criterion<KilledByArrowTrigger.TriggerInstance> crossbowKilled(HolderGetter<Item> itemRegistry, Ints uniqueEntityTypes) {
 			return CriteriaTriggers.KILLED_BY_ARROW
 				.createCriterion(
 					new KilledByArrowTrigger.TriggerInstance(
-						Optional.empty(), List.of(), ints, Optional.of(ItemPredicate.Builder.item().of(holderGetter, Items.CROSSBOW).build())
+						Optional.empty(), List.of(), uniqueEntityTypes, Optional.of(ItemPredicate.Builder.item().of(itemRegistry, Items.CROSSBOW).build())
 					)
 				);
 		}
 
-		public boolean matches(Collection<LootContext> collection, int i, @Nullable ItemStack itemStack) {
-			if (!this.firedFromWeapon.isPresent() || itemStack != null && ((ItemPredicate)this.firedFromWeapon.get()).test(itemStack)) {
+		public boolean matches(Collection<LootContext> context, int uniqueEntityTypes, @Nullable ItemStack firedFromWeapon) {
+			if (!this.firedFromWeapon.isPresent() || firedFromWeapon != null && ((ItemPredicate)this.firedFromWeapon.get()).test(firedFromWeapon)) {
 				if (!this.victims.isEmpty()) {
-					List<LootContext> list = Lists.<LootContext>newArrayList(collection);
+					List<LootContext> list = Lists.<LootContext>newArrayList(context);
 
 					for (ContextAwarePredicate contextAwarePredicate : this.victims) {
 						boolean bl = false;
@@ -96,7 +96,7 @@ public class KilledByArrowTrigger extends SimpleCriterionTrigger<KilledByArrowTr
 					}
 				}
 
-				return this.uniqueEntityTypes.matches(i);
+				return this.uniqueEntityTypes.matches(uniqueEntityTypes);
 			} else {
 				return false;
 			}

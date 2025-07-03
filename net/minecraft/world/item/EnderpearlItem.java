@@ -17,8 +17,8 @@ public class EnderpearlItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		level.playSound(
 			null,
 			player.getX(),

@@ -34,8 +34,8 @@ public record RecipeDisplayEntry(
 		RecipeDisplayEntry::new
 	);
 
-	public List<ItemStack> resultItems(ContextMap contextMap) {
-		return this.display.result().resolveForStacks(contextMap);
+	public List<ItemStack> resultItems(ContextMap context) {
+		return this.display.result().resolveForStacks(context);
 	}
 
 	public boolean canCraft(StackedItemContents stackedItemContents) {

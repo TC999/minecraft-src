@@ -35,9 +35,9 @@ public class MatrixUtil {
 		);
 	}
 
-	private static GivensParameters approxGivensQuat(float f, float g, float h) {
-		float i = 2.0F * (f - h);
-		return G * g * g < i * i ? GivensParameters.fromUnnormalized(g, i) : PI_4;
+	private static GivensParameters approxGivensQuat(float topCorner, float oppositeDiagonalAverage, float bottomCorner) {
+		float f = 2.0F * (topCorner - bottomCorner);
+		return G * oppositeDiagonalAverage * oppositeDiagonalAverage < f * f ? GivensParameters.fromUnnormalized(oppositeDiagonalAverage, f) : PI_4;
 	}
 
 	private static GivensParameters qrGivensQuat(float input1, float input2) {

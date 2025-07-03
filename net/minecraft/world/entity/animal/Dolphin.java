@@ -47,6 +47,7 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
@@ -82,17 +83,17 @@ public class Dolphin extends AgeableWaterCreature {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		this.setAirSupply(this.getMaxAirSupply());
 		this.setXRot(0.0F);
 		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMob.AgeableMobGroupData(0.1F));
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData2);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData2);
 	}
 
 	@Nullable
-	public Dolphin getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		return EntityType.DOLPHIN.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Dolphin getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		return EntityType.DOLPHIN.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
@@ -101,7 +102,7 @@ public class Dolphin extends AgeableWaterCreature {
 	}
 
 	@Override
-	protected void handleAirSupply(int i) {
+	protected void handleAirSupply(int airSupply) {
 	}
 
 	public void setTreasurePos(BlockPos pos) {
@@ -137,24 +138,24 @@ public class Dolphin extends AgeableWaterCreature {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("TreasurePosX", this.getTreasurePos().getX());
-		compound.putInt("TreasurePosY", this.getTreasurePos().getY());
-		compound.putInt("TreasurePosZ", this.getTreasurePos().getZ());
-		compound.putBoolean("GotFish", this.gotFish());
-		compound.putInt("Moistness", this.getMoistnessLevel());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("TreasurePosX", this.getTreasurePos().getX());
+		tag.putInt("TreasurePosY", this.getTreasurePos().getY());
+		tag.putInt("TreasurePosZ", this.getTreasurePos().getZ());
+		tag.putBoolean("GotFish", this.gotFish());
+		tag.putInt("Moistness", this.getMoistnessLevel());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		int i = compound.getInt("TreasurePosX");
-		int j = compound.getInt("TreasurePosY");
-		int k = compound.getInt("TreasurePosZ");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		int i = tag.getInt("TreasurePosX");
+		int j = tag.getInt("TreasurePosY");
+		int k = tag.getInt("TreasurePosZ");
 		this.setTreasurePos(new BlockPos(i, j, k));
-		super.readAdditionalSaveData(compound);
-		this.setGotFish(compound.getBoolean("GotFish"));
-		this.setMoisntessLevel(compound.getInt("Moistness"));
+		super.readAdditionalSaveData(tag);
+		this.setGotFish(tag.getBoolean("GotFish"));
+		this.setMoisntessLevel(tag.getInt("Moistness"));
 	}
 
 	@Override
@@ -219,20 +220,20 @@ public class Dolphin extends AgeableWaterCreature {
 	}
 
 	@Override
-	protected boolean canDispenserEquipIntoSlot(EquipmentSlot equipmentSlot) {
-		return equipmentSlot == EquipmentSlot.MAINHAND && this.canPickUpLoot();
+	protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
+		return slot == EquipmentSlot.MAINHAND && this.canPickUpLoot();
 	}
 
 	@Override
-	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
+	protected void pickUpItem(ServerLevel level, ItemEntity entity) {
 		if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
-			ItemStack itemStack = itemEntity.getItem();
+			ItemStack itemStack = entity.getItem();
 			if (this.canHoldItem(itemStack)) {
-				this.onItemPickup(itemEntity);
+				this.onItemPickup(entity);
 				this.setItemSlot(EquipmentSlot.MAINHAND, itemStack);
 				this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
-				this.take(itemEntity, itemStack.getCount());
-				itemEntity.discard();
+				this.take(entity, itemStack.getCount());
+				entity.discard();
 			}
 		}
 	}
@@ -370,7 +371,7 @@ public class Dolphin extends AgeableWaterCreature {
 
 		DolphinSwimToTreasureGoal(Dolphin dolphin) {
 			this.dolphin = dolphin;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override
@@ -456,7 +457,7 @@ public class Dolphin extends AgeableWaterCreature {
 		DolphinSwimWithPlayerGoal(Dolphin dolphin, double speedModifier) {
 			this.dolphin = dolphin;
 			this.speedModifier = speedModifier;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override

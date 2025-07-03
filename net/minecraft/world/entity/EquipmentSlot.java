@@ -30,11 +30,11 @@ public enum EquipmentSlot implements StringRepresentable {
 	private final int id;
 	private final String name;
 
-	private EquipmentSlot(final EquipmentSlot.Type type, final int index, final int countLimit, final int filterFlag, final String name) {
+	private EquipmentSlot(final EquipmentSlot.Type type, final int index, final int countLimit, final int id, final String name) {
 		this.type = type;
 		this.index = index;
 		this.countLimit = countLimit;
-		this.id = filterFlag;
+		this.id = id;
 		this.name = name;
 	}
 
@@ -62,8 +62,8 @@ public enum EquipmentSlot implements StringRepresentable {
 		return this.id;
 	}
 
-	public int getFilterBit(int i) {
-		return this.id + i;
+	public int getFilterBit(int offset) {
+		return this.id + offset;
 	}
 
 	public String getName() {

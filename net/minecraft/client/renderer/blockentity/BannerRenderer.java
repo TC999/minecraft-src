@@ -106,7 +106,7 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 	 */
 	public static void renderPatterns(
 		PoseStack poseStack,
-		MultiBufferSource buffer,
+		MultiBufferSource bufferSource,
 		int packedLight,
 		int packedOverlay,
 		ModelPart flagPart,
@@ -115,29 +115,29 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 		DyeColor baseColor,
 		BannerPatternLayers patterns
 	) {
-		renderPatterns(poseStack, buffer, packedLight, packedOverlay, flagPart, flagMaterial, banner, baseColor, patterns, false, true);
+		renderPatterns(poseStack, bufferSource, packedLight, packedOverlay, flagPart, flagMaterial, banner, baseColor, patterns, false, true);
 	}
 
 	public static void renderPatterns(
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		ModelPart modelPart,
-		Material material,
-		boolean bl,
-		DyeColor dyeColor,
-		BannerPatternLayers bannerPatternLayers,
-		boolean bl2,
-		boolean bl3
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		ModelPart flagPart,
+		Material flagMaterial,
+		boolean banner,
+		DyeColor baseColor,
+		BannerPatternLayers patterns,
+		boolean withGlint,
+		boolean noEntity
 	) {
-		modelPart.render(poseStack, material.buffer(multiBufferSource, RenderType::entitySolid, bl3, bl2), i, j);
-		renderPatternLayer(poseStack, multiBufferSource, i, j, modelPart, bl ? Sheets.BANNER_BASE : Sheets.SHIELD_BASE, dyeColor);
+		flagPart.render(poseStack, flagMaterial.buffer(bufferSource, RenderType::entitySolid, noEntity, withGlint), packedLight, packedOverlay);
+		renderPatternLayer(poseStack, bufferSource, packedLight, packedOverlay, flagPart, banner ? Sheets.BANNER_BASE : Sheets.SHIELD_BASE, baseColor);
 
-		for (int k = 0; k < 16 && k < bannerPatternLayers.layers().size(); k++) {
-			Layer layer = (Layer)bannerPatternLayers.layers().get(k);
-			Material material2 = bl ? Sheets.getBannerMaterial(layer.pattern()) : Sheets.getShieldMaterial(layer.pattern());
-			renderPatternLayer(poseStack, multiBufferSource, i, j, modelPart, material2, layer.color());
+		for (int i = 0; i < 16 && i < patterns.layers().size(); i++) {
+			Layer layer = (Layer)patterns.layers().get(i);
+			Material material = banner ? Sheets.getBannerMaterial(layer.pattern()) : Sheets.getShieldMaterial(layer.pattern());
+			renderPatternLayer(poseStack, bufferSource, packedLight, packedOverlay, flagPart, material, layer.color());
 		}
 	}
 

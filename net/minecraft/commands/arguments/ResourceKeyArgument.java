@@ -16,9 +16,10 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.SharedSuggestionProvider.ElementSuggestionType;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -70,34 +71,34 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 		return context.getSource().getServer().registryAccess().lookupOrThrow(registryKey);
 	}
 
-	private static <T> Holder.Reference<T> resolveKey(
+	private static <T> Reference<T> resolveKey(
 		CommandContext<CommandSourceStack> context, String argument, ResourceKey<Registry<T>> registryKey, DynamicCommandExceptionType exception
 	) throws CommandSyntaxException {
 		ResourceKey<T> resourceKey = getRegistryKey(context, argument, registryKey, exception);
-		return (Holder.Reference<T>)getRegistry(context, registryKey).get(resourceKey).orElseThrow(() -> exception.create(resourceKey.location()));
+		return (Reference<T>)getRegistry(context, registryKey).get(resourceKey).orElseThrow(() -> exception.create(resourceKey.location()));
 	}
 
-	public static Holder.Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return resolveKey(context, argument, Registries.CONFIGURED_FEATURE, ERROR_INVALID_FEATURE);
 	}
 
-	public static Holder.Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return resolveKey(context, argument, Registries.STRUCTURE, ERROR_INVALID_STRUCTURE);
 	}
 
-	public static Holder.Reference<StructureTemplatePool> getStructureTemplatePool(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Reference<StructureTemplatePool> getStructureTemplatePool(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return resolveKey(context, argument, Registries.TEMPLATE_POOL, ERROR_INVALID_TEMPLATE_POOL);
 	}
 
-	public static RecipeHolder<?> getRecipe(CommandContext<CommandSourceStack> commandContext, String string) throws CommandSyntaxException {
-		RecipeManager recipeManager = commandContext.getSource().getServer().getRecipeManager();
-		ResourceKey<Recipe<?>> resourceKey = getRegistryKey(commandContext, string, Registries.RECIPE, ERROR_INVALID_RECIPE);
+	public static RecipeHolder<?> getRecipe(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+		RecipeManager recipeManager = context.getSource().getServer().getRecipeManager();
+		ResourceKey<Recipe<?>> resourceKey = getRegistryKey(context, argument, Registries.RECIPE, ERROR_INVALID_RECIPE);
 		return (RecipeHolder<?>)recipeManager.byKey(resourceKey).orElseThrow(() -> ERROR_INVALID_RECIPE.create(resourceKey.location()));
 	}
 
-	public static AdvancementHolder getAdvancement(CommandContext<CommandSourceStack> commandContext, String string) throws CommandSyntaxException {
-		ResourceKey<Advancement> resourceKey = getRegistryKey(commandContext, string, Registries.ADVANCEMENT, ERROR_INVALID_ADVANCEMENT);
-		AdvancementHolder advancementHolder = commandContext.getSource().getServer().getAdvancements().get(resourceKey.location());
+	public static AdvancementHolder getAdvancement(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+		ResourceKey<Advancement> resourceKey = getRegistryKey(context, argument, Registries.ADVANCEMENT, ERROR_INVALID_ADVANCEMENT);
+		AdvancementHolder advancementHolder = context.getSource().getServer().getAdvancements().get(resourceKey.location());
 		if (advancementHolder == null) {
 			throw ERROR_INVALID_ADVANCEMENT.create(resourceKey.location());
 		} else {
@@ -113,9 +114,7 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
 		return commandContext.getSource() instanceof SharedSuggestionProvider sharedSuggestionProvider
-			? sharedSuggestionProvider.suggestRegistryElements(
-				this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext
-			)
+			? sharedSuggestionProvider.suggestRegistryElements(this.registryKey, ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext)
 			: suggestionsBuilder.buildFuture();
 	}
 

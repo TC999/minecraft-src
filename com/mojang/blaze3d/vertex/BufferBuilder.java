@@ -1,5 +1,6 @@
 package com.mojang.blaze3d.vertex;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder.Result;
 import com.mojang.blaze3d.vertex.MeshData.DrawState;
 import java.nio.ByteOrder;
 import java.util.stream.Collectors;
@@ -75,7 +76,7 @@ public class BufferBuilder implements VertexConsumer {
 		if (this.vertices == 0) {
 			return null;
 		} else {
-			ByteBufferBuilder.Result result = this.buffer.build();
+			Result result = this.buffer.build();
 			if (result == null) {
 				return null;
 			} else {

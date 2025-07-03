@@ -7,5 +7,5 @@ import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
 public interface UnbakedBlockStateModel extends UnbakedModel {
-	Object visualEqualityGroup(BlockState blockState);
+	Object visualEqualityGroup(BlockState state);
 }

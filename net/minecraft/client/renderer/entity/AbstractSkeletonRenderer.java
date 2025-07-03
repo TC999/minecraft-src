@@ -11,29 +11,29 @@ import net.minecraft.world.entity.monster.AbstractSkeleton;
 @Environment(EnvType.CLIENT)
 public abstract class AbstractSkeletonRenderer<T extends AbstractSkeleton, S extends SkeletonRenderState> extends HumanoidMobRenderer<T, S, SkeletonModel<S>> {
 	public AbstractSkeletonRenderer(
-		EntityRendererProvider.Context context, ModelLayerLocation modelLayerLocation, ModelLayerLocation modelLayerLocation2, ModelLayerLocation modelLayerLocation3
+		EntityRendererProvider.Context context, ModelLayerLocation modelLayer, ModelLayerLocation skeletonLayer, ModelLayerLocation innerModelLayer
 	) {
-		this(context, modelLayerLocation2, modelLayerLocation3, new SkeletonModel<>(context.bakeLayer(modelLayerLocation)));
+		this(context, skeletonLayer, innerModelLayer, new SkeletonModel<>(context.bakeLayer(modelLayer)));
 	}
 
 	public AbstractSkeletonRenderer(
-		EntityRendererProvider.Context context, ModelLayerLocation modelLayerLocation, ModelLayerLocation modelLayerLocation2, SkeletonModel<S> skeletonModel
+		EntityRendererProvider.Context context, ModelLayerLocation skeletonLayer, ModelLayerLocation innerModelLayer, SkeletonModel<S> model
 	) {
-		super(context, skeletonModel, 0.5F);
+		super(context, model, 0.5F);
 		this.addLayer(
 			new HumanoidArmorLayer<>(
-				this, new SkeletonModel(context.bakeLayer(modelLayerLocation)), new SkeletonModel(context.bakeLayer(modelLayerLocation2)), context.getEquipmentRenderer()
+				this, new SkeletonModel(context.bakeLayer(skeletonLayer)), new SkeletonModel(context.bakeLayer(innerModelLayer)), context.getEquipmentRenderer()
 			)
 		);
 	}
 
-	public void extractRenderState(T abstractSkeleton, S skeletonRenderState, float f) {
-		super.extractRenderState(abstractSkeleton, skeletonRenderState, f);
-		skeletonRenderState.isAggressive = abstractSkeleton.isAggressive();
-		skeletonRenderState.isShaking = abstractSkeleton.isShaking();
+	public void extractRenderState(T entity, S reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isAggressive = entity.isAggressive();
+		reusedState.isShaking = entity.isShaking();
 	}
 
-	protected boolean isShaking(S skeletonRenderState) {
-		return skeletonRenderState.isShaking;
+	protected boolean isShaking(S renderState) {
+		return renderState.isShaking;
 	}
 }

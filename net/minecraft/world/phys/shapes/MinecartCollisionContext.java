@@ -14,14 +14,14 @@ public class MinecartCollisionContext extends EntityCollisionContext {
 	@Nullable
 	private BlockPos slopeIgnore;
 
-	protected MinecartCollisionContext(AbstractMinecart abstractMinecart, boolean bl) {
-		super(abstractMinecart, bl);
-		this.setupContext(abstractMinecart);
+	protected MinecartCollisionContext(AbstractMinecart minecart, boolean canStandOnFluid) {
+		super(minecart, canStandOnFluid);
+		this.setupContext(minecart);
 	}
 
-	private void setupContext(AbstractMinecart abstractMinecart) {
-		BlockPos blockPos = abstractMinecart.getCurrentBlockPosOrRailBelow();
-		BlockState blockState = abstractMinecart.level().getBlockState(blockPos);
+	private void setupContext(AbstractMinecart minecart) {
+		BlockPos blockPos = minecart.getCurrentBlockPosOrRailBelow();
+		BlockState blockState = minecart.level().getBlockState(blockPos);
 		boolean bl = BaseRailBlock.isRail(blockState);
 		if (bl) {
 			this.ingoreBelow = blockPos.below();
@@ -39,9 +39,7 @@ public class MinecartCollisionContext extends EntityCollisionContext {
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState blockState, CollisionGetter collisionGetter, BlockPos blockPos) {
-		return !blockPos.equals(this.ingoreBelow) && !blockPos.equals(this.slopeIgnore)
-			? super.getCollisionShape(blockState, collisionGetter, blockPos)
-			: Shapes.empty();
+	public VoxelShape getCollisionShape(BlockState state, CollisionGetter collisionGetter, BlockPos pos) {
+		return !pos.equals(this.ingoreBelow) && !pos.equals(this.slopeIgnore) ? super.getCollisionShape(state, collisionGetter, pos) : Shapes.empty();
 	}
 }

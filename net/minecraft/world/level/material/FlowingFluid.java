@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -52,7 +52,7 @@ public abstract class FlowingFluid extends Fluid {
 	private final Map<FluidState, VoxelShape> shapes = Maps.<FluidState, VoxelShape>newIdentityHashMap();
 
 	@Override
-	protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
+	protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
 		builder.add(FALLING);
 	}
 
@@ -120,58 +120,58 @@ public abstract class FlowingFluid extends Fluid {
 		}
 	}
 
-	protected void spread(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState, FluidState fluidState) {
+	protected void spread(ServerLevel level, BlockPos pos, BlockState blockState, FluidState fluidState) {
 		if (!fluidState.isEmpty()) {
-			BlockPos blockPos2 = blockPos.below();
-			BlockState blockState2 = serverLevel.getBlockState(blockPos2);
+			BlockPos blockPos = pos.below();
+			BlockState blockState2 = level.getBlockState(blockPos);
 			FluidState fluidState2 = blockState2.getFluidState();
-			if (this.canMaybePassThrough(serverLevel, blockPos, blockState, Direction.DOWN, blockPos2, blockState2, fluidState2)) {
-				FluidState fluidState3 = this.getNewLiquid(serverLevel, blockPos2, blockState2);
+			if (this.canMaybePassThrough(level, pos, blockState, Direction.DOWN, blockPos, blockState2, fluidState2)) {
+				FluidState fluidState3 = this.getNewLiquid(level, blockPos, blockState2);
 				Fluid fluid = fluidState3.getType();
-				if (fluidState2.canBeReplacedWith(serverLevel, blockPos2, fluid, Direction.DOWN) && canHoldSpecificFluid(serverLevel, blockPos2, blockState2, fluid)) {
-					this.spreadTo(serverLevel, blockPos2, blockState2, Direction.DOWN, fluidState3);
-					if (this.sourceNeighborCount(serverLevel, blockPos) >= 3) {
-						this.spreadToSides(serverLevel, blockPos, fluidState, blockState);
+				if (fluidState2.canBeReplacedWith(level, blockPos, fluid, Direction.DOWN) && canHoldSpecificFluid(level, blockPos, blockState2, fluid)) {
+					this.spreadTo(level, blockPos, blockState2, Direction.DOWN, fluidState3);
+					if (this.sourceNeighborCount(level, pos) >= 3) {
+						this.spreadToSides(level, pos, fluidState, blockState);
 					}
 
 					return;
 				}
 			}
 
-			if (fluidState.isSource() || !this.isWaterHole(serverLevel, blockPos, blockState, blockPos2, blockState2)) {
-				this.spreadToSides(serverLevel, blockPos, fluidState, blockState);
+			if (fluidState.isSource() || !this.isWaterHole(level, pos, blockState, blockPos, blockState2)) {
+				this.spreadToSides(level, pos, fluidState, blockState);
 			}
 		}
 	}
 
-	private void spreadToSides(ServerLevel serverLevel, BlockPos blockPos, FluidState fluidState, BlockState blockState) {
-		int i = fluidState.getAmount() - this.getDropOff(serverLevel);
+	private void spreadToSides(ServerLevel level, BlockPos pos, FluidState fluidState, BlockState blockState) {
+		int i = fluidState.getAmount() - this.getDropOff(level);
 		if ((Boolean)fluidState.getValue(FALLING)) {
 			i = 7;
 		}
 
 		if (i > 0) {
-			Map<Direction, FluidState> map = this.getSpread(serverLevel, blockPos, blockState);
+			Map<Direction, FluidState> map = this.getSpread(level, pos, blockState);
 
 			for (Entry<Direction, FluidState> entry : map.entrySet()) {
 				Direction direction = (Direction)entry.getKey();
 				FluidState fluidState2 = (FluidState)entry.getValue();
-				BlockPos blockPos2 = blockPos.relative(direction);
-				this.spreadTo(serverLevel, blockPos2, serverLevel.getBlockState(blockPos2), direction, fluidState2);
+				BlockPos blockPos = pos.relative(direction);
+				this.spreadTo(level, blockPos, level.getBlockState(blockPos), direction, fluidState2);
 			}
 		}
 	}
 
-	protected FluidState getNewLiquid(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState) {
+	protected FluidState getNewLiquid(ServerLevel level, BlockPos pos, BlockState state) {
 		int i = 0;
 		int j = 0;
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
-			BlockPos blockPos2 = mutableBlockPos.setWithOffset(blockPos, direction);
-			BlockState blockState2 = serverLevel.getBlockState(blockPos2);
-			FluidState fluidState = blockState2.getFluidState();
-			if (fluidState.getType().isSame(this) && canPassThroughWall(direction, serverLevel, blockPos, blockState, blockPos2, blockState2)) {
+			BlockPos blockPos = mutableBlockPos.setWithOffset(pos, direction);
+			BlockState blockState = level.getBlockState(blockPos);
+			FluidState fluidState = blockState.getFluidState();
+			if (fluidState.getType().isSame(this) && canPassThroughWall(direction, level, pos, state, blockPos, blockState)) {
 				if (fluidState.isSource()) {
 					j++;
 				}
@@ -180,40 +180,38 @@ public abstract class FlowingFluid extends Fluid {
 			}
 		}
 
-		if (j >= 2 && this.canConvertToSource(serverLevel)) {
-			BlockState blockState3 = serverLevel.getBlockState(mutableBlockPos.setWithOffset(blockPos, Direction.DOWN));
-			FluidState fluidState2 = blockState3.getFluidState();
-			if (blockState3.isSolid() || this.isSourceBlockOfThisType(fluidState2)) {
+		if (j >= 2 && this.canConvertToSource(level)) {
+			BlockState blockState2 = level.getBlockState(mutableBlockPos.setWithOffset(pos, Direction.DOWN));
+			FluidState fluidState2 = blockState2.getFluidState();
+			if (blockState2.isSolid() || this.isSourceBlockOfThisType(fluidState2)) {
 				return this.getSource(false);
 			}
 		}
 
-		BlockPos blockPos3 = mutableBlockPos.setWithOffset(blockPos, Direction.UP);
-		BlockState blockState4 = serverLevel.getBlockState(blockPos3);
-		FluidState fluidState3 = blockState4.getFluidState();
-		if (!fluidState3.isEmpty()
-			&& fluidState3.getType().isSame(this)
-			&& canPassThroughWall(Direction.UP, serverLevel, blockPos, blockState, blockPos3, blockState4)) {
+		BlockPos blockPos2 = mutableBlockPos.setWithOffset(pos, Direction.UP);
+		BlockState blockState3 = level.getBlockState(blockPos2);
+		FluidState fluidState3 = blockState3.getFluidState();
+		if (!fluidState3.isEmpty() && fluidState3.getType().isSame(this) && canPassThroughWall(Direction.UP, level, pos, state, blockPos2, blockState3)) {
 			return this.getFlowing(8, true);
 		} else {
-			int k = i - this.getDropOff(serverLevel);
+			int k = i - this.getDropOff(level);
 			return k <= 0 ? Fluids.EMPTY.defaultFluidState() : this.getFlowing(k, false);
 		}
 	}
 
-	private static boolean canPassThroughWall(Direction direction2, BlockGetter direction, BlockPos level, BlockState pos, BlockPos state, BlockState spreadPos) {
-		VoxelShape voxelShape = spreadPos.getCollisionShape(direction, state);
+	private static boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos pos, BlockState state, BlockPos spreadPos, BlockState spreadState) {
+		VoxelShape voxelShape = spreadState.getCollisionShape(level, spreadPos);
 		if (voxelShape == Shapes.block()) {
 			return false;
 		} else {
-			VoxelShape voxelShape2 = pos.getCollisionShape(direction, level);
+			VoxelShape voxelShape2 = state.getCollisionShape(level, pos);
 			if (voxelShape2 == Shapes.block()) {
 				return false;
 			} else if (voxelShape2 == Shapes.empty() && voxelShape == Shapes.empty()) {
 				return true;
 			} else {
 				Object2ByteLinkedOpenHashMap<FlowingFluid.BlockStatePairKey> object2ByteLinkedOpenHashMap;
-				if (!pos.getBlock().hasDynamicShape() && !spreadPos.getBlock().hasDynamicShape()) {
+				if (!state.getBlock().hasDynamicShape() && !spreadState.getBlock().hasDynamicShape()) {
 					object2ByteLinkedOpenHashMap = (Object2ByteLinkedOpenHashMap<FlowingFluid.BlockStatePairKey>)OCCLUSION_CACHE.get();
 				} else {
 					object2ByteLinkedOpenHashMap = null;
@@ -221,7 +219,7 @@ public abstract class FlowingFluid extends Fluid {
 
 				FlowingFluid.BlockStatePairKey blockStatePairKey;
 				if (object2ByteLinkedOpenHashMap != null) {
-					blockStatePairKey = new FlowingFluid.BlockStatePairKey(pos, spreadPos, direction2);
+					blockStatePairKey = new FlowingFluid.BlockStatePairKey(state, spreadState, direction);
 					byte b = object2ByteLinkedOpenHashMap.getAndMoveToFirst(blockStatePairKey);
 					if (b != 127) {
 						return b != 0;
@@ -230,7 +228,7 @@ public abstract class FlowingFluid extends Fluid {
 					blockStatePairKey = null;
 				}
 
-				boolean bl = !Shapes.mergedFaceOccludes(voxelShape2, voxelShape, direction2);
+				boolean bl = !Shapes.mergedFaceOccludes(voxelShape2, voxelShape, direction);
 				if (object2ByteLinkedOpenHashMap != null) {
 					if (object2ByteLinkedOpenHashMap.size() == 200) {
 						object2ByteLinkedOpenHashMap.removeLastByte();
@@ -256,7 +254,7 @@ public abstract class FlowingFluid extends Fluid {
 		return this.getSource().defaultFluidState().setValue(FALLING, falling);
 	}
 
-	protected abstract boolean canConvertToSource(ServerLevel serverLevel);
+	protected abstract boolean canConvertToSource(ServerLevel level);
 
 	protected void spreadTo(LevelAccessor level, BlockPos pos, BlockState blockState, Direction direction, FluidState fluidState) {
 		if (blockState.getBlock() instanceof LiquidBlockContainer liquidBlockContainer) {
@@ -272,39 +270,37 @@ public abstract class FlowingFluid extends Fluid {
 
 	protected abstract void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state);
 
-	protected int getSlopeDistance(
-		LevelReader levelReader, BlockPos blockPos, int i, Direction direction, BlockState blockState, FlowingFluid.SpreadContext spreadContext
-	) {
-		int j = 1000;
+	protected int getSlopeDistance(LevelReader level, BlockPos pos, int depth, Direction direction, BlockState state, FlowingFluid.SpreadContext spreadContext) {
+		int i = 1000;
 
 		for (Direction direction2 : Direction.Plane.HORIZONTAL) {
 			if (direction2 != direction) {
-				BlockPos blockPos2 = blockPos.relative(direction2);
-				BlockState blockState2 = spreadContext.getBlockState(blockPos2);
-				FluidState fluidState = blockState2.getFluidState();
-				if (this.canPassThrough(levelReader, this.getFlowing(), blockPos, blockState, direction2, blockPos2, blockState2, fluidState)) {
-					if (spreadContext.isHole(blockPos2)) {
-						return i;
+				BlockPos blockPos = pos.relative(direction2);
+				BlockState blockState = spreadContext.getBlockState(blockPos);
+				FluidState fluidState = blockState.getFluidState();
+				if (this.canPassThrough(level, this.getFlowing(), pos, state, direction2, blockPos, blockState, fluidState)) {
+					if (spreadContext.isHole(blockPos)) {
+						return depth;
 					}
 
-					if (i < this.getSlopeFindDistance(levelReader)) {
-						int k = this.getSlopeDistance(levelReader, blockPos2, i + 1, direction2.getOpposite(), blockState2, spreadContext);
-						if (k < j) {
-							j = k;
+					if (depth < this.getSlopeFindDistance(level)) {
+						int j = this.getSlopeDistance(level, blockPos, depth + 1, direction2.getOpposite(), blockState, spreadContext);
+						if (j < i) {
+							i = j;
 						}
 					}
 				}
 			}
 		}
 
-		return j;
+		return i;
 	}
 
-	boolean isWaterHole(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, BlockPos blockPos2, BlockState blockState2) {
-		if (!canPassThroughWall(Direction.DOWN, blockGetter, blockPos, blockState, blockPos2, blockState2)) {
+	boolean isWaterHole(BlockGetter level, BlockPos pos, BlockState state, BlockPos belowPos, BlockState belowState) {
+		if (!canPassThroughWall(Direction.DOWN, level, pos, state, belowPos, belowState)) {
 			return false;
 		} else {
-			return blockState2.getFluidState().getType().isSame(this) ? true : canHoldFluid(blockGetter, blockPos2, blockState2, this.getFlowing());
+			return belowState.getFluidState().getType().isSame(this) ? true : canHoldFluid(level, belowPos, belowState, this.getFlowing());
 		}
 	}
 
@@ -316,11 +312,9 @@ public abstract class FlowingFluid extends Fluid {
 	}
 
 	private boolean canMaybePassThrough(
-		BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, Direction direction, BlockPos blockPos2, BlockState blockState2, FluidState fluidState
+		BlockGetter level, BlockPos pos, BlockState state, Direction direction, BlockPos spreadPos, BlockState spreadState, FluidState fluidState
 	) {
-		return !this.isSourceBlockOfThisType(fluidState)
-			&& canHoldAnyFluid(blockState2)
-			&& canPassThroughWall(direction, blockGetter, blockPos, blockState, blockPos2, blockState2);
+		return !this.isSourceBlockOfThisType(fluidState) && canHoldAnyFluid(spreadState) && canPassThroughWall(direction, level, pos, state, spreadPos, spreadState);
 	}
 
 	private boolean isSourceBlockOfThisType(FluidState state) {
@@ -346,27 +340,27 @@ public abstract class FlowingFluid extends Fluid {
 		return i;
 	}
 
-	protected Map<Direction, FluidState> getSpread(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState) {
+	protected Map<Direction, FluidState> getSpread(ServerLevel level, BlockPos pos, BlockState state) {
 		int i = 1000;
 		Map<Direction, FluidState> map = Maps.newEnumMap(Direction.class);
 		FlowingFluid.SpreadContext spreadContext = null;
 
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
-			BlockPos blockPos2 = blockPos.relative(direction);
-			BlockState blockState2 = serverLevel.getBlockState(blockPos2);
-			FluidState fluidState = blockState2.getFluidState();
-			if (this.canMaybePassThrough(serverLevel, blockPos, blockState, direction, blockPos2, blockState2, fluidState)) {
-				FluidState fluidState2 = this.getNewLiquid(serverLevel, blockPos2, blockState2);
-				if (canHoldSpecificFluid(serverLevel, blockPos2, blockState2, fluidState2.getType())) {
+			BlockPos blockPos = pos.relative(direction);
+			BlockState blockState = level.getBlockState(blockPos);
+			FluidState fluidState = blockState.getFluidState();
+			if (this.canMaybePassThrough(level, pos, state, direction, blockPos, blockState, fluidState)) {
+				FluidState fluidState2 = this.getNewLiquid(level, blockPos, blockState);
+				if (canHoldSpecificFluid(level, blockPos, blockState, fluidState2.getType())) {
 					if (spreadContext == null) {
-						spreadContext = new FlowingFluid.SpreadContext(serverLevel, blockPos);
+						spreadContext = new FlowingFluid.SpreadContext(level, pos);
 					}
 
 					int j;
-					if (spreadContext.isHole(blockPos2)) {
+					if (spreadContext.isHole(blockPos)) {
 						j = 0;
 					} else {
-						j = this.getSlopeDistance(serverLevel, blockPos2, 1, direction.getOpposite(), blockState2, spreadContext);
+						j = this.getSlopeDistance(level, blockPos, 1, direction.getOpposite(), blockState, spreadContext);
 					}
 
 					if (j < i) {
@@ -374,7 +368,7 @@ public abstract class FlowingFluid extends Fluid {
 					}
 
 					if (j <= i) {
-						if (fluidState.canBeReplacedWith(serverLevel, blockPos2, fluidState2.getType(), direction)) {
+						if (fluidState.canBeReplacedWith(level, blockPos, fluidState2.getType(), direction)) {
 							map.put(direction, fluidState2);
 						}
 
@@ -387,33 +381,31 @@ public abstract class FlowingFluid extends Fluid {
 		return map;
 	}
 
-	private static boolean canHoldAnyFluid(BlockState blockState) {
-		Block block = blockState.getBlock();
+	private static boolean canHoldAnyFluid(BlockState state) {
+		Block block = state.getBlock();
 		if (block instanceof LiquidBlockContainer) {
 			return true;
 		} else {
-			return blockState.blocksMotion()
+			return state.blocksMotion()
 				? false
 				: !(block instanceof DoorBlock)
-					&& !blockState.is(BlockTags.SIGNS)
-					&& !blockState.is(Blocks.LADDER)
-					&& !blockState.is(Blocks.SUGAR_CANE)
-					&& !blockState.is(Blocks.BUBBLE_COLUMN)
-					&& !blockState.is(Blocks.NETHER_PORTAL)
-					&& !blockState.is(Blocks.END_PORTAL)
-					&& !blockState.is(Blocks.END_GATEWAY)
-					&& !blockState.is(Blocks.STRUCTURE_VOID);
+					&& !state.is(BlockTags.SIGNS)
+					&& !state.is(Blocks.LADDER)
+					&& !state.is(Blocks.SUGAR_CANE)
+					&& !state.is(Blocks.BUBBLE_COLUMN)
+					&& !state.is(Blocks.NETHER_PORTAL)
+					&& !state.is(Blocks.END_PORTAL)
+					&& !state.is(Blocks.END_GATEWAY)
+					&& !state.is(Blocks.STRUCTURE_VOID);
 		}
 	}
 
-	private static boolean canHoldFluid(BlockGetter blockGetter, BlockPos level, BlockState pos, Fluid state) {
-		return canHoldAnyFluid(pos) && canHoldSpecificFluid(blockGetter, level, pos, state);
+	private static boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+		return canHoldAnyFluid(state) && canHoldSpecificFluid(level, pos, state, fluid);
 	}
 
-	private static boolean canHoldSpecificFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, Fluid fluid) {
-		return blockState.getBlock() instanceof LiquidBlockContainer liquidBlockContainer
-			? liquidBlockContainer.canPlaceLiquid(null, blockGetter, blockPos, blockState, fluid)
-			: true;
+	private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+		return state.getBlock() instanceof LiquidBlockContainer liquidBlockContainer ? liquidBlockContainer.canPlaceLiquid(null, level, pos, state, fluid) : true;
 	}
 
 	protected abstract int getDropOff(LevelReader level);
@@ -423,23 +415,23 @@ public abstract class FlowingFluid extends Fluid {
 	}
 
 	@Override
-	public void tick(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState, FluidState fluidState) {
+	public void tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState fluidState) {
 		if (!fluidState.isSource()) {
-			FluidState fluidState2 = this.getNewLiquid(serverLevel, blockPos, serverLevel.getBlockState(blockPos));
-			int i = this.getSpreadDelay(serverLevel, blockPos, fluidState, fluidState2);
+			FluidState fluidState2 = this.getNewLiquid(level, pos, level.getBlockState(pos));
+			int i = this.getSpreadDelay(level, pos, fluidState, fluidState2);
 			if (fluidState2.isEmpty()) {
 				fluidState = fluidState2;
 				blockState = Blocks.AIR.defaultBlockState();
-				serverLevel.setBlock(blockPos, blockState, 3);
+				level.setBlock(pos, blockState, 3);
 			} else if (!fluidState2.equals(fluidState)) {
 				fluidState = fluidState2;
 				blockState = fluidState2.createLegacyBlock();
-				serverLevel.setBlock(blockPos, blockState, 3);
-				serverLevel.scheduleTick(blockPos, fluidState2.getType(), i);
+				level.setBlock(pos, blockState, 3);
+				level.scheduleTick(pos, fluidState2.getType(), i);
 			}
 		}
 
-		this.spread(serverLevel, blockPos, blockState, fluidState);
+		this.spread(level, pos, blockState, fluidState);
 	}
 
 	protected static int getLegacyLevel(FluidState state) {
@@ -491,31 +483,31 @@ public abstract class FlowingFluid extends Fluid {
 		private final Short2ObjectMap<BlockState> stateCache = new Short2ObjectOpenHashMap<>();
 		private final Short2BooleanMap holeCache = new Short2BooleanOpenHashMap();
 
-		SpreadContext(final BlockGetter blockGetter, final BlockPos blockPos) {
-			this.level = blockGetter;
-			this.origin = blockPos;
+		SpreadContext(final BlockGetter level, final BlockPos origin) {
+			this.level = level;
+			this.origin = origin;
 		}
 
-		public BlockState getBlockState(BlockPos blockPos) {
-			return this.getBlockState(blockPos, this.getCacheKey(blockPos));
+		public BlockState getBlockState(BlockPos pos) {
+			return this.getBlockState(pos, this.getCacheKey(pos));
 		}
 
-		private BlockState getBlockState(BlockPos blockPos, short s) {
-			return this.stateCache.computeIfAbsent(s, (Short2ObjectFunction<? extends BlockState>)(sx -> this.level.getBlockState(blockPos)));
+		private BlockState getBlockState(BlockPos pos, short cacheKey) {
+			return this.stateCache.computeIfAbsent(cacheKey, (Short2ObjectFunction<? extends BlockState>)(s -> this.level.getBlockState(pos)));
 		}
 
-		public boolean isHole(BlockPos blockPos) {
-			return this.holeCache.computeIfAbsent(this.getCacheKey(blockPos), (Short2BooleanFunction)(s -> {
-				BlockState blockState = this.getBlockState(blockPos, s);
-				BlockPos blockPos2 = blockPos.below();
+		public boolean isHole(BlockPos pos) {
+			return this.holeCache.computeIfAbsent(this.getCacheKey(pos), (Short2BooleanFunction)(s -> {
+				BlockState blockState = this.getBlockState(pos, s);
+				BlockPos blockPos2 = pos.below();
 				BlockState blockState2 = this.level.getBlockState(blockPos2);
-				return FlowingFluid.this.isWaterHole(this.level, blockPos, blockState, blockPos2, blockState2);
+				return FlowingFluid.this.isWaterHole(this.level, pos, blockState, blockPos2, blockState2);
 			}));
 		}
 
-		private short getCacheKey(BlockPos blockPos) {
-			int i = blockPos.getX() - this.origin.getX();
-			int j = blockPos.getZ() - this.origin.getZ();
+		private short getCacheKey(BlockPos pos) {
+			int i = pos.getX() - this.origin.getX();
+			int j = pos.getZ() - this.origin.getZ();
 			return (short)((i + 128 & 0xFF) << 8 | j + 128 & 0xFF);
 		}
 	}

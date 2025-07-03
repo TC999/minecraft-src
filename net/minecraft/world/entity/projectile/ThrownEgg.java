@@ -21,12 +21,12 @@ public class ThrownEgg extends ThrowableItemProjectile {
 		super(entityType, level);
 	}
 
-	public ThrownEgg(Level level, LivingEntity livingEntity, ItemStack itemStack) {
-		super(EntityType.EGG, livingEntity, level, itemStack);
+	public ThrownEgg(Level level, LivingEntity owner, ItemStack item) {
+		super(EntityType.EGG, owner, level, item);
 	}
 
-	public ThrownEgg(Level level, double d, double e, double f, ItemStack itemStack) {
-		super(EntityType.EGG, d, e, f, level, itemStack);
+	public ThrownEgg(Level level, double x, double y, double z, ItemStack item) {
+		super(EntityType.EGG, x, y, z, level, item);
 	}
 
 	@Override

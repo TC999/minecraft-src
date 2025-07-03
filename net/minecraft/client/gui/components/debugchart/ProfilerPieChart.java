@@ -32,12 +32,12 @@ public class ProfilerPieChart {
 		this.font = font;
 	}
 
-	public void setPieChartResults(@Nullable ProfileResults profileResults) {
-		this.profilerPieChartResults = profileResults;
+	public void setPieChartResults(@Nullable ProfileResults pieChartResults) {
+		this.profilerPieChartResults = pieChartResults;
 	}
 
-	public void setBottomOffset(int i) {
-		this.bottomOffset = i;
+	public void setBottomOffset(int bottomOffset) {
+		this.bottomOffset = bottomOffset;
 	}
 
 	public void render(GuiGraphics guiGraphics) {
@@ -131,26 +131,26 @@ public class ProfilerPieChart {
 		}
 	}
 
-	public void profilerPieChartKeyPress(int i) {
+	public void profilerPieChartKeyPress(int index) {
 		if (this.profilerPieChartResults != null) {
 			List<ResultField> list = this.profilerPieChartResults.getTimes(this.profilerTreePath);
 			if (!list.isEmpty()) {
 				ResultField resultField = (ResultField)list.remove(0);
-				if (i == 0) {
+				if (index == 0) {
 					if (!resultField.name.isEmpty()) {
-						int j = this.profilerTreePath.lastIndexOf(30);
-						if (j >= 0) {
-							this.profilerTreePath = this.profilerTreePath.substring(0, j);
+						int i = this.profilerTreePath.lastIndexOf(30);
+						if (i >= 0) {
+							this.profilerTreePath = this.profilerTreePath.substring(0, i);
 						}
 					}
 				} else {
-					i--;
-					if (i < list.size() && !"unspecified".equals(((ResultField)list.get(i)).name)) {
+					index--;
+					if (index < list.size() && !"unspecified".equals(((ResultField)list.get(index)).name)) {
 						if (!this.profilerTreePath.isEmpty()) {
 							this.profilerTreePath = this.profilerTreePath + "\u001e";
 						}
 
-						this.profilerTreePath = this.profilerTreePath + ((ResultField)list.get(i)).name;
+						this.profilerTreePath = this.profilerTreePath + ((ResultField)list.get(index)).name;
 					}
 				}
 			}

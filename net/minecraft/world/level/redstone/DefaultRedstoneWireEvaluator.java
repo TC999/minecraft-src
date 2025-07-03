@@ -10,33 +10,33 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class DefaultRedstoneWireEvaluator extends RedstoneWireEvaluator {
-	public DefaultRedstoneWireEvaluator(RedStoneWireBlock redStoneWireBlock) {
-		super(redStoneWireBlock);
+	public DefaultRedstoneWireEvaluator(RedStoneWireBlock wireBlock) {
+		super(wireBlock);
 	}
 
 	@Override
-	public void updatePowerStrength(Level level, BlockPos blockPos, BlockState blockState, @Nullable Orientation orientation, boolean bl) {
-		int i = this.calculateTargetStrength(level, blockPos);
-		if ((Integer)blockState.getValue(RedStoneWireBlock.POWER) != i) {
-			if (level.getBlockState(blockPos) == blockState) {
-				level.setBlock(blockPos, blockState.setValue(RedStoneWireBlock.POWER, i), 2);
+	public void updatePowerStrength(Level level, BlockPos pos, BlockState state, @Nullable Orientation orientation, boolean updateShape) {
+		int i = this.calculateTargetStrength(level, pos);
+		if ((Integer)state.getValue(RedStoneWireBlock.POWER) != i) {
+			if (level.getBlockState(pos) == state) {
+				level.setBlock(pos, state.setValue(RedStoneWireBlock.POWER, i), 2);
 			}
 
 			Set<BlockPos> set = Sets.<BlockPos>newHashSet();
-			set.add(blockPos);
+			set.add(pos);
 
 			for (Direction direction : Direction.values()) {
-				set.add(blockPos.relative(direction));
+				set.add(pos.relative(direction));
 			}
 
-			for (BlockPos blockPos2 : set) {
-				level.updateNeighborsAt(blockPos2, this.wireBlock);
+			for (BlockPos blockPos : set) {
+				level.updateNeighborsAt(blockPos, this.wireBlock);
 			}
 		}
 	}
 
-	private int calculateTargetStrength(Level level, BlockPos blockPos) {
-		int i = this.getBlockSignal(level, blockPos);
-		return i == 15 ? i : Math.max(i, this.getIncomingWireSignal(level, blockPos));
+	private int calculateTargetStrength(Level level, BlockPos pos) {
+		int i = this.getBlockSignal(level, pos);
+		return i == 15 ? i : Math.max(i, this.getIncomingWireSignal(level, pos));
 	}
 }

@@ -17,7 +17,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -73,19 +73,19 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
 
 	@Override
 	public BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (isDouble((Integer)blockState.getValue(AGE))) {
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		if (isDouble((Integer)state.getValue(AGE))) {
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		} else {
-			return blockState.canSurvive(levelReader, blockPos) ? blockState : Blocks.AIR.defaultBlockState();
+			return state.canSurvive(level, pos) ? state : Blocks.AIR.defaultBlockState();
 		}
 	}
 
@@ -100,7 +100,7 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(AGE);
 		super.createBlockStateDefinition(builder);
 	}

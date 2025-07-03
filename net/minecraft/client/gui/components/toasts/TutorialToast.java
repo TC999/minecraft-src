@@ -28,12 +28,12 @@ public class TutorialToast implements Toast {
 	private final boolean progressable;
 	private final int timeToDisplayMs;
 
-	public TutorialToast(TutorialToast.Icons icons, Component component, @Nullable Component component2, boolean bl, int i) {
-		this.icon = icons;
-		this.title = component;
-		this.message = component2;
-		this.progressable = bl;
-		this.timeToDisplayMs = i;
+	public TutorialToast(TutorialToast.Icons icon, Component title, @Nullable Component message, boolean progressable, int timeToDisplayMs) {
+		this.icon = icon;
+		this.title = title;
+		this.message = message;
+		this.progressable = progressable;
+		this.timeToDisplayMs = timeToDisplayMs;
 	}
 
 	public TutorialToast(TutorialToast.Icons icon, Component title, @Nullable Component message, boolean progressable) {
@@ -46,22 +46,22 @@ public class TutorialToast implements Toast {
 	}
 
 	@Override
-	public void update(ToastManager toastManager, long l) {
+	public void update(ToastManager toastManager, long visibilityTime) {
 		if (this.timeToDisplayMs > 0) {
-			this.progress = Math.min((float)l / this.timeToDisplayMs, 1.0F);
+			this.progress = Math.min((float)visibilityTime / this.timeToDisplayMs, 1.0F);
 			this.smoothedProgress = this.progress;
-			this.lastSmoothingTime = l;
-			if (l > this.timeToDisplayMs) {
+			this.lastSmoothingTime = visibilityTime;
+			if (visibilityTime > this.timeToDisplayMs) {
 				this.hide();
 			}
 		} else if (this.progressable) {
-			this.smoothedProgress = Mth.clampedLerp(this.smoothedProgress, this.progress, (float)(l - this.lastSmoothingTime) / 100.0F);
-			this.lastSmoothingTime = l;
+			this.smoothedProgress = Mth.clampedLerp(this.smoothedProgress, this.progress, (float)(visibilityTime - this.lastSmoothingTime) / 100.0F);
+			this.lastSmoothingTime = visibilityTime;
 		}
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, Font font, long l) {
+	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
 		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
 		this.icon.render(guiGraphics, 6, 6);
 		if (this.message == null) {

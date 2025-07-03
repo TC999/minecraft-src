@@ -40,27 +40,27 @@ public record TeleportRandomlyConsumeEffect(float diameter) implements ConsumeEf
 	}
 
 	@Override
-	public boolean apply(Level level, ItemStack itemStack, LivingEntity livingEntity) {
+	public boolean apply(Level level, ItemStack stack, LivingEntity entity) {
 		boolean bl = false;
 
 		for (int i = 0; i < 16; i++) {
-			double d = livingEntity.getX() + (livingEntity.getRandom().nextDouble() - 0.5) * this.diameter;
+			double d = entity.getX() + (entity.getRandom().nextDouble() - 0.5) * this.diameter;
 			double e = Mth.clamp(
-				livingEntity.getY() + (livingEntity.getRandom().nextDouble() - 0.5) * this.diameter,
+				entity.getY() + (entity.getRandom().nextDouble() - 0.5) * this.diameter,
 				(double)level.getMinY(),
 				(double)(level.getMinY() + ((ServerLevel)level).getLogicalHeight() - 1)
 			);
-			double f = livingEntity.getZ() + (livingEntity.getRandom().nextDouble() - 0.5) * this.diameter;
-			if (livingEntity.isPassenger()) {
-				livingEntity.stopRiding();
+			double f = entity.getZ() + (entity.getRandom().nextDouble() - 0.5) * this.diameter;
+			if (entity.isPassenger()) {
+				entity.stopRiding();
 			}
 
-			Vec3 vec3 = livingEntity.position();
-			if (livingEntity.randomTeleport(d, e, f, true)) {
-				level.gameEvent(GameEvent.TELEPORT, vec3, Context.of(livingEntity));
+			Vec3 vec3 = entity.position();
+			if (entity.randomTeleport(d, e, f, true)) {
+				level.gameEvent(GameEvent.TELEPORT, vec3, Context.of(entity));
 				SoundSource soundSource;
 				SoundEvent soundEvent;
-				if (livingEntity instanceof Fox) {
+				if (entity instanceof Fox) {
 					soundEvent = SoundEvents.FOX_TELEPORT;
 					soundSource = SoundSource.NEUTRAL;
 				} else {
@@ -68,14 +68,14 @@ public record TeleportRandomlyConsumeEffect(float diameter) implements ConsumeEf
 					soundSource = SoundSource.PLAYERS;
 				}
 
-				level.playSound(null, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), soundEvent, soundSource);
-				livingEntity.resetFallDistance();
+				level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), soundEvent, soundSource);
+				entity.resetFallDistance();
 				bl = true;
 				break;
 			}
 		}
 
-		if (bl && livingEntity instanceof Player player) {
+		if (bl && entity instanceof Player player) {
 			player.resetCurrentImpulseContext();
 		}
 

@@ -24,17 +24,17 @@ public record UseCooldown(float seconds, Optional<ResourceLocation> cooldownGrou
 		ByteBufCodecs.FLOAT, UseCooldown::seconds, ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional), UseCooldown::cooldownGroup, UseCooldown::new
 	);
 
-	public UseCooldown(float f) {
-		this(f, Optional.empty());
+	public UseCooldown(float seconds) {
+		this(seconds, Optional.empty());
 	}
 
 	public int ticks() {
 		return (int)(this.seconds * 20.0F);
 	}
 
-	public void apply(ItemStack itemStack, LivingEntity livingEntity) {
-		if (livingEntity instanceof Player player) {
-			player.getCooldowns().addCooldown(itemStack, this.ticks());
+	public void apply(ItemStack stack, LivingEntity entity) {
+		if (entity instanceof Player player) {
+			player.getCooldowns().addCooldown(stack, this.ticks());
 		}
 	}
 }

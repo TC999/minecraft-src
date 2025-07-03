@@ -11,135 +11,135 @@ import net.minecraft.world.scores.Scoreboard;
 public enum ConversionType {
 	SINGLE(true) {
 		@Override
-		void convert(Mob mob, Mob mob2, ConversionParams conversionParams) {
-			Entity entity = mob.getFirstPassenger();
-			mob2.copyPosition(mob);
-			mob2.setDeltaMovement(mob.getDeltaMovement());
+		void convert(Mob oldMob, Mob newMob, ConversionParams conversionParams) {
+			Entity entity = oldMob.getFirstPassenger();
+			newMob.copyPosition(oldMob);
+			newMob.setDeltaMovement(oldMob.getDeltaMovement());
 			if (entity != null) {
 				entity.stopRiding();
 				entity.boardingCooldown = 0;
 
-				for (Entity entity2 : mob2.getPassengers()) {
+				for (Entity entity2 : newMob.getPassengers()) {
 					entity2.stopRiding();
 					entity2.remove(Entity.RemovalReason.DISCARDED);
 				}
 
-				entity.startRiding(mob2);
+				entity.startRiding(newMob);
 			}
 
-			Entity entity3 = mob.getVehicle();
+			Entity entity3 = oldMob.getVehicle();
 			if (entity3 != null) {
-				mob.stopRiding();
-				mob2.startRiding(entity3);
+				oldMob.stopRiding();
+				newMob.startRiding(entity3);
 			}
 
 			if (conversionParams.keepEquipment()) {
 				for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
-					ItemStack itemStack = mob.getItemBySlot(equipmentSlot);
+					ItemStack itemStack = oldMob.getItemBySlot(equipmentSlot);
 					if (!itemStack.isEmpty()) {
-						mob2.setItemSlot(equipmentSlot, itemStack.copyAndClear());
-						mob2.setDropChance(equipmentSlot, mob.getEquipmentDropChance(equipmentSlot));
+						newMob.setItemSlot(equipmentSlot, itemStack.copyAndClear());
+						newMob.setDropChance(equipmentSlot, oldMob.getEquipmentDropChance(equipmentSlot));
 					}
 				}
 			}
 
-			mob2.fallDistance = mob.fallDistance;
-			mob2.setSharedFlag(7, mob.isFallFlying());
-			mob2.lastHurtByPlayerTime = mob.lastHurtByPlayerTime;
-			mob2.hurtTime = mob.hurtTime;
-			mob2.yBodyRot = mob.yBodyRot;
-			mob2.setOnGround(mob.onGround());
-			mob.getSleepingPos().ifPresent(mob2::setSleepingPos);
-			Entity entity2 = mob.getLeashHolder();
+			newMob.fallDistance = oldMob.fallDistance;
+			newMob.setSharedFlag(7, oldMob.isFallFlying());
+			newMob.lastHurtByPlayerTime = oldMob.lastHurtByPlayerTime;
+			newMob.hurtTime = oldMob.hurtTime;
+			newMob.yBodyRot = oldMob.yBodyRot;
+			newMob.setOnGround(oldMob.onGround());
+			oldMob.getSleepingPos().ifPresent(newMob::setSleepingPos);
+			Entity entity2 = oldMob.getLeashHolder();
 			if (entity2 != null) {
-				mob2.setLeashedTo(entity2, true);
+				newMob.setLeashedTo(entity2, true);
 			}
 
-			this.convertCommon(mob, mob2, conversionParams);
+			this.convertCommon(oldMob, newMob, conversionParams);
 		}
 	},
 	SPLIT_ON_DEATH(false) {
 		@Override
-		void convert(Mob mob, Mob mob2, ConversionParams conversionParams) {
-			Entity entity = mob.getFirstPassenger();
+		void convert(Mob oldMob, Mob newMob, ConversionParams conversionParams) {
+			Entity entity = oldMob.getFirstPassenger();
 			if (entity != null) {
 				entity.stopRiding();
 			}
 
-			Entity entity2 = mob.getLeashHolder();
+			Entity entity2 = oldMob.getLeashHolder();
 			if (entity2 != null) {
-				mob.dropLeash(true, true);
+				oldMob.dropLeash(true, true);
 			}
 
-			this.convertCommon(mob, mob2, conversionParams);
+			this.convertCommon(oldMob, newMob, conversionParams);
 		}
 	};
 
 	private final boolean discardAfterConversion;
 
-	ConversionType(final boolean bl) {
-		this.discardAfterConversion = bl;
+	ConversionType(final boolean discardAfterConversion) {
+		this.discardAfterConversion = discardAfterConversion;
 	}
 
 	public boolean shouldDiscardAfterConversion() {
 		return this.discardAfterConversion;
 	}
 
-	abstract void convert(Mob mob, Mob mob2, ConversionParams conversionParams);
+	abstract void convert(Mob oldMob, Mob newMob, ConversionParams conversionParams);
 
-	void convertCommon(Mob mob, Mob mob2, ConversionParams conversionParams) {
-		mob2.setAbsorptionAmount(mob.getAbsorptionAmount());
+	void convertCommon(Mob oldMob, Mob newMob, ConversionParams conversionParams) {
+		newMob.setAbsorptionAmount(oldMob.getAbsorptionAmount());
 
-		for (MobEffectInstance mobEffectInstance : mob.getActiveEffects()) {
-			mob2.addEffect(new MobEffectInstance(mobEffectInstance));
+		for (MobEffectInstance mobEffectInstance : oldMob.getActiveEffects()) {
+			newMob.addEffect(new MobEffectInstance(mobEffectInstance));
 		}
 
-		if (mob.isBaby()) {
-			mob2.setBaby(true);
+		if (oldMob.isBaby()) {
+			newMob.setBaby(true);
 		}
 
-		if (mob instanceof AgeableMob ageableMob && mob2 instanceof AgeableMob ageableMob2) {
+		if (oldMob instanceof AgeableMob ageableMob && newMob instanceof AgeableMob ageableMob2) {
 			ageableMob2.setAge(ageableMob.getAge());
 			ageableMob2.forcedAge = ageableMob.forcedAge;
 			ageableMob2.forcedAgeTimer = ageableMob.forcedAgeTimer;
 		}
 
-		Brain<?> brain = mob.getBrain();
-		Brain<?> brain2 = mob2.getBrain();
+		Brain<?> brain = oldMob.getBrain();
+		Brain<?> brain2 = newMob.getBrain();
 		if (brain.checkMemory(MemoryModuleType.ANGRY_AT, MemoryStatus.REGISTERED) && brain.hasMemoryValue(MemoryModuleType.ANGRY_AT)) {
 			brain2.setMemory(MemoryModuleType.ANGRY_AT, brain.getMemory(MemoryModuleType.ANGRY_AT));
 		}
 
 		if (conversionParams.preserveCanPickUpLoot()) {
-			mob2.setCanPickUpLoot(mob.canPickUpLoot());
+			newMob.setCanPickUpLoot(oldMob.canPickUpLoot());
 		}
 
-		mob2.setLeftHanded(mob.isLeftHanded());
-		mob2.setNoAi(mob.isNoAi());
-		if (mob.isPersistenceRequired()) {
-			mob2.setPersistenceRequired();
+		newMob.setLeftHanded(oldMob.isLeftHanded());
+		newMob.setNoAi(oldMob.isNoAi());
+		if (oldMob.isPersistenceRequired()) {
+			newMob.setPersistenceRequired();
 		}
 
-		if (mob.hasCustomName()) {
-			mob2.setCustomName(mob.getCustomName());
-			mob2.setCustomNameVisible(mob.isCustomNameVisible());
+		if (oldMob.hasCustomName()) {
+			newMob.setCustomName(oldMob.getCustomName());
+			newMob.setCustomNameVisible(oldMob.isCustomNameVisible());
 		}
 
-		mob2.setSharedFlagOnFire(mob.isOnFire());
-		mob2.setInvulnerable(mob.isInvulnerable());
-		mob2.setNoGravity(mob.isNoGravity());
-		mob2.setPortalCooldown(mob.getPortalCooldown());
-		mob2.setSilent(mob.isSilent());
-		mob.getTags().forEach(mob2::addTag);
+		newMob.setSharedFlagOnFire(oldMob.isOnFire());
+		newMob.setInvulnerable(oldMob.isInvulnerable());
+		newMob.setNoGravity(oldMob.isNoGravity());
+		newMob.setPortalCooldown(oldMob.getPortalCooldown());
+		newMob.setSilent(oldMob.isSilent());
+		oldMob.getTags().forEach(newMob::addTag);
 		if (conversionParams.team() != null) {
-			Scoreboard scoreboard = mob2.level().getScoreboard();
-			scoreboard.addPlayerToTeam(mob2.getStringUUID(), conversionParams.team());
-			if (mob.getTeam() != null && mob.getTeam() == conversionParams.team()) {
-				scoreboard.removePlayerFromTeam(mob.getStringUUID(), mob.getTeam());
+			Scoreboard scoreboard = newMob.level().getScoreboard();
+			scoreboard.addPlayerToTeam(newMob.getStringUUID(), conversionParams.team());
+			if (oldMob.getTeam() != null && oldMob.getTeam() == conversionParams.team()) {
+				scoreboard.removePlayerFromTeam(oldMob.getStringUUID(), oldMob.getTeam());
 			}
 		}
 
-		if (mob instanceof Zombie zombie && zombie.canBreakDoors() && mob2 instanceof Zombie zombie2) {
+		if (oldMob instanceof Zombie zombie && zombie.canBreakDoors() && newMob instanceof Zombie zombie2) {
 			zombie2.setCanBreakDoors(true);
 		}
 	}

@@ -14,7 +14,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -172,25 +171,25 @@ public class WallBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
 		if (direction == Direction.DOWN) {
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		} else {
 			return direction == Direction.UP
-				? this.topUpdate(levelReader, blockState, blockPos2, blockState2)
-				: this.sideUpdate(levelReader, blockPos, blockState, blockPos2, blockState2, direction);
+				? this.topUpdate(level, state, neighborPos, neighborState)
+				: this.sideUpdate(level, pos, state, neighborPos, neighborState, direction);
 		}
 	}
 
@@ -290,12 +289,12 @@ public class WallBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState blockState) {
-		return !(Boolean)blockState.getValue(WATERLOGGED);
+	protected boolean propagatesSkylightDown(BlockState state) {
+		return !(Boolean)state.getValue(WATERLOGGED);
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(UP, NORTH_WALL, EAST_WALL, WEST_WALL, SOUTH_WALL, WATERLOGGED);
 	}
 

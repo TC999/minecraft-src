@@ -20,7 +20,7 @@ public interface RecipeBuilder {
 
 	Item getResult();
 
-	void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey);
+	void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey);
 
 	default void save(RecipeOutput recipeOutput) {
 		this.save(recipeOutput, ResourceKey.create(Registries.RECIPE, getDefaultRecipeId(this.getResult())));

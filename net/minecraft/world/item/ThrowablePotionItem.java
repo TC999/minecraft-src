@@ -18,8 +18,8 @@ public class ThrowablePotionItem extends PotionItem implements ProjectileItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		if (level instanceof ServerLevel serverLevel) {
 			Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemStack, player, -20.0F, 0.5F, 1.0F);
 		}

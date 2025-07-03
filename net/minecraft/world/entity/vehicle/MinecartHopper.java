@@ -91,10 +91,10 @@ public class MinecartHopper extends AbstractMinecartContainer implements Hopper 
 	}
 
 	@Override
-	protected double makeStepAlongTrack(BlockPos blockPos, RailShape railShape, double d) {
-		double e = super.makeStepAlongTrack(blockPos, railShape, d);
+	protected double makeStepAlongTrack(BlockPos pos, RailShape railShape, double speed) {
+		double d = super.makeStepAlongTrack(pos, railShape, speed);
 		this.tryConsumeItems();
-		return e;
+		return d;
 	}
 
 	private void tryConsumeItems() {
@@ -130,15 +130,15 @@ public class MinecartHopper extends AbstractMinecartContainer implements Hopper 
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("Enabled", this.enabled);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("Enabled", this.enabled);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.enabled = compound.contains("Enabled") ? compound.getBoolean("Enabled") : true;
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.enabled = tag.contains("Enabled") ? tag.getBoolean("Enabled") : true;
 	}
 
 	@Override

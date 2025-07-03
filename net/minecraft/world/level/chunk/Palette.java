@@ -20,7 +20,7 @@ public interface Palette<T> {
 
 	int getSize();
 
-	Palette<T> copy(PaletteResize<T> paletteResize);
+	Palette<T> copy(PaletteResize<T> resizeHandler);
 
 	public interface Factory {
 		<A> Palette<A> create(int i, IdMap<A> idMap, PaletteResize<A> paletteResize, List<A> list);

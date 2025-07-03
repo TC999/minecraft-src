@@ -15,7 +15,7 @@ public enum BufferType {
 
 	final int id;
 
-	private BufferType(final int j) {
-		this.id = j;
+	private BufferType(final int id) {
+		this.id = id;
 	}
 }

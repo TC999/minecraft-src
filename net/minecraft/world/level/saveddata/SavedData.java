@@ -33,9 +33,9 @@ public abstract class SavedData {
 		return this.dirty;
 	}
 
-	public CompoundTag save(HolderLookup.Provider provider) {
+	public CompoundTag save(HolderLookup.Provider registries) {
 		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.put("data", this.save(new CompoundTag(), provider));
+		compoundTag.put("data", this.save(new CompoundTag(), registries));
 		NbtUtils.addCurrentDataVersion(compoundTag);
 		this.setDirty(false);
 		return compoundTag;

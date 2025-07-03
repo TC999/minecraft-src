@@ -20,55 +20,55 @@ public abstract class HumanoidMobRenderer<T extends Mob, S extends HumanoidRende
 		this(context, model, model, shadowRadius);
 	}
 
-	public HumanoidMobRenderer(EntityRendererProvider.Context context, M humanoidModel, M humanoidModel2, float f) {
-		this(context, humanoidModel, humanoidModel2, f, CustomHeadLayer.Transforms.DEFAULT);
+	public HumanoidMobRenderer(EntityRendererProvider.Context context, M adultModel, M babyModel, float shadowRadius) {
+		this(context, adultModel, babyModel, shadowRadius, CustomHeadLayer.Transforms.DEFAULT);
 	}
 
-	public HumanoidMobRenderer(EntityRendererProvider.Context context, M humanoidModel, M humanoidModel2, float f, CustomHeadLayer.Transforms transforms) {
-		super(context, humanoidModel, humanoidModel2, f);
+	public HumanoidMobRenderer(EntityRendererProvider.Context context, M adultModel, M babyModel, float shadowRadius, CustomHeadLayer.Transforms transforms) {
+		super(context, adultModel, babyModel, shadowRadius);
 		this.addLayer(new CustomHeadLayer<>(this, context.getModelSet(), transforms, context.getItemRenderer()));
 		this.addLayer(new WingsLayer<>(this, context.getModelSet(), context.getEquipmentRenderer()));
 		this.addLayer(new ItemInHandLayer<>(this, context.getItemRenderer()));
 	}
 
-	public void extractRenderState(T mob, S humanoidRenderState, float f) {
-		super.extractRenderState(mob, humanoidRenderState, f);
-		extractHumanoidRenderState(mob, humanoidRenderState, f);
+	public void extractRenderState(T entity, S reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		extractHumanoidRenderState(entity, reusedState, partialTick);
 	}
 
-	public static void extractHumanoidRenderState(LivingEntity livingEntity, HumanoidRenderState humanoidRenderState, float f) {
-		humanoidRenderState.isCrouching = livingEntity.isCrouching();
-		humanoidRenderState.isFallFlying = livingEntity.isFallFlying();
-		humanoidRenderState.isVisuallySwimming = livingEntity.isVisuallySwimming();
-		humanoidRenderState.isPassenger = livingEntity.isPassenger();
-		humanoidRenderState.speedValue = 1.0F;
-		if (humanoidRenderState.isFallFlying) {
-			humanoidRenderState.speedValue = (float)livingEntity.getDeltaMovement().lengthSqr();
-			humanoidRenderState.speedValue /= 0.2F;
-			humanoidRenderState.speedValue = humanoidRenderState.speedValue * (humanoidRenderState.speedValue * humanoidRenderState.speedValue);
+	public static void extractHumanoidRenderState(LivingEntity entity, HumanoidRenderState reusedState, float partialTick) {
+		reusedState.isCrouching = entity.isCrouching();
+		reusedState.isFallFlying = entity.isFallFlying();
+		reusedState.isVisuallySwimming = entity.isVisuallySwimming();
+		reusedState.isPassenger = entity.isPassenger();
+		reusedState.speedValue = 1.0F;
+		if (reusedState.isFallFlying) {
+			reusedState.speedValue = (float)entity.getDeltaMovement().lengthSqr();
+			reusedState.speedValue /= 0.2F;
+			reusedState.speedValue = reusedState.speedValue * (reusedState.speedValue * reusedState.speedValue);
 		}
 
-		if (humanoidRenderState.speedValue < 1.0F) {
-			humanoidRenderState.speedValue = 1.0F;
+		if (reusedState.speedValue < 1.0F) {
+			reusedState.speedValue = 1.0F;
 		}
 
-		humanoidRenderState.attackTime = livingEntity.getAttackAnim(f);
-		humanoidRenderState.swimAmount = livingEntity.getSwimAmount(f);
-		humanoidRenderState.attackArm = getAttackArm(livingEntity);
-		humanoidRenderState.useItemHand = livingEntity.getUsedItemHand();
-		humanoidRenderState.maxCrossbowChargeDuration = CrossbowItem.getChargeDuration(livingEntity.getUseItem(), livingEntity);
-		humanoidRenderState.ticksUsingItem = livingEntity.getTicksUsingItem();
-		humanoidRenderState.isUsingItem = livingEntity.isUsingItem();
-		humanoidRenderState.elytraRotX = livingEntity.elytraAnimationState.getRotX(f);
-		humanoidRenderState.elytraRotY = livingEntity.elytraAnimationState.getRotY(f);
-		humanoidRenderState.elytraRotZ = livingEntity.elytraAnimationState.getRotZ(f);
-		humanoidRenderState.chestItem = livingEntity.getItemBySlot(EquipmentSlot.CHEST).copy();
-		humanoidRenderState.legsItem = livingEntity.getItemBySlot(EquipmentSlot.LEGS).copy();
-		humanoidRenderState.feetItem = livingEntity.getItemBySlot(EquipmentSlot.FEET).copy();
+		reusedState.attackTime = entity.getAttackAnim(partialTick);
+		reusedState.swimAmount = entity.getSwimAmount(partialTick);
+		reusedState.attackArm = getAttackArm(entity);
+		reusedState.useItemHand = entity.getUsedItemHand();
+		reusedState.maxCrossbowChargeDuration = CrossbowItem.getChargeDuration(entity.getUseItem(), entity);
+		reusedState.ticksUsingItem = entity.getTicksUsingItem();
+		reusedState.isUsingItem = entity.isUsingItem();
+		reusedState.elytraRotX = entity.elytraAnimationState.getRotX(partialTick);
+		reusedState.elytraRotY = entity.elytraAnimationState.getRotY(partialTick);
+		reusedState.elytraRotZ = entity.elytraAnimationState.getRotZ(partialTick);
+		reusedState.chestItem = entity.getItemBySlot(EquipmentSlot.CHEST).copy();
+		reusedState.legsItem = entity.getItemBySlot(EquipmentSlot.LEGS).copy();
+		reusedState.feetItem = entity.getItemBySlot(EquipmentSlot.FEET).copy();
 	}
 
-	private static HumanoidArm getAttackArm(LivingEntity livingEntity) {
-		HumanoidArm humanoidArm = livingEntity.getMainArm();
-		return livingEntity.swingingArm == InteractionHand.MAIN_HAND ? humanoidArm : humanoidArm.getOpposite();
+	private static HumanoidArm getAttackArm(LivingEntity entity) {
+		HumanoidArm humanoidArm = entity.getMainArm();
+		return entity.swingingArm == InteractionHand.MAIN_HAND ? humanoidArm : humanoidArm.getOpposite();
 	}
 }

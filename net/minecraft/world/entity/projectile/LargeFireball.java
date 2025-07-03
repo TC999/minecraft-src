@@ -48,16 +48,16 @@ public class LargeFireball extends Fireball {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putByte("ExplosionPower", (byte)this.explosionPower);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putByte("ExplosionPower", (byte)this.explosionPower);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("ExplosionPower", 99)) {
-			this.explosionPower = compound.getByte("ExplosionPower");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("ExplosionPower", 99)) {
+			this.explosionPower = tag.getByte("ExplosionPower");
 		}
 	}
 }

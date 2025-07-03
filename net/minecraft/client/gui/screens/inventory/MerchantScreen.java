@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -296,7 +297,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 	class TradeOfferButton extends Button {
 		final int index;
 
-		public TradeOfferButton(final int x, final int y, final int index, final Button.OnPress onPress) {
+		public TradeOfferButton(final int x, final int y, final int index, final OnPress onPress) {
 			super(x, y, 88, 20, CommonComponents.EMPTY, onPress, DEFAULT_NARRATION);
 			this.index = index;
 			this.visible = false;

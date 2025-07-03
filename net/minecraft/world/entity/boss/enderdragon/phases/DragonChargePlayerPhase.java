@@ -19,7 +19,7 @@ public class DragonChargePlayerPhase extends AbstractDragonPhaseInstance {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		if (this.targetLocation == null) {
 			LOGGER.warn("Aborting charge player as no target was set.");
 			this.dragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);

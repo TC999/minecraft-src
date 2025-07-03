@@ -77,11 +77,11 @@ public class PiglinBrute extends AbstractPiglin {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		PiglinBruteAi.initMemories(this);
-		this.populateDefaultEquipmentSlots(serverLevelAccessor.getRandom(), difficultyInstance);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -110,19 +110,19 @@ public class PiglinBrute extends AbstractPiglin {
 	}
 
 	@Override
-	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
-		return itemStack.is(Items.GOLDEN_AXE) ? super.wantsToPickUp(serverLevel, itemStack) : false;
+	public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
+		return stack.is(Items.GOLDEN_AXE) ? super.wantsToPickUp(level, stack) : false;
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("piglinBruteBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		PiglinBruteAi.updateActivity(this);
 		PiglinBruteAi.maybePlayActivitySound(this);
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -131,10 +131,10 @@ public class PiglinBrute extends AbstractPiglin {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl && damageSource.getEntity() instanceof LivingEntity livingEntity) {
-			PiglinBruteAi.wasHurtBy(serverLevel, this, livingEntity);
+			PiglinBruteAi.wasHurtBy(level, this, livingEntity);
 		}
 
 		return bl;

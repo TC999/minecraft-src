@@ -20,23 +20,23 @@ public class TooltipRenderUtil {
 	public static final int PADDING_BOTTOM = 3;
 	private static final int MARGIN = 9;
 
-	public static void renderTooltipBackground(GuiGraphics guiGraphics, int i, int j, int k, int l, int m, @Nullable ResourceLocation resourceLocation) {
-		int n = i - 3 - 9;
-		int o = j - 3 - 9;
-		int p = k + 3 + 3 + 18;
-		int q = l + 3 + 3 + 18;
+	public static void renderTooltipBackground(GuiGraphics guiGraphics, int x, int y, int width, int height, int z, @Nullable ResourceLocation sprite) {
+		int i = x - 3 - 9;
+		int j = y - 3 - 9;
+		int k = width + 3 + 3 + 18;
+		int l = height + 3 + 3 + 18;
 		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, (float)m);
-		guiGraphics.blitSprite(RenderType::guiTextured, getBackgroundSprite(resourceLocation), n, o, p, q);
-		guiGraphics.blitSprite(RenderType::guiTextured, getFrameSprite(resourceLocation), n, o, p, q);
+		guiGraphics.pose().translate(0.0F, 0.0F, (float)z);
+		guiGraphics.blitSprite(RenderType::guiTextured, getBackgroundSprite(sprite), i, j, k, l);
+		guiGraphics.blitSprite(RenderType::guiTextured, getFrameSprite(sprite), i, j, k, l);
 		guiGraphics.pose().popPose();
 	}
 
-	private static ResourceLocation getBackgroundSprite(@Nullable ResourceLocation resourceLocation) {
-		return resourceLocation == null ? BACKGROUND_SPRITE : resourceLocation.withPath((UnaryOperator<String>)(string -> "tooltip/" + string + "_background"));
+	private static ResourceLocation getBackgroundSprite(@Nullable ResourceLocation name) {
+		return name == null ? BACKGROUND_SPRITE : name.withPath((UnaryOperator<String>)(string -> "tooltip/" + string + "_background"));
 	}
 
-	private static ResourceLocation getFrameSprite(@Nullable ResourceLocation resourceLocation) {
-		return resourceLocation == null ? FRAME_SPRITE : resourceLocation.withPath((UnaryOperator<String>)(string -> "tooltip/" + string + "_frame"));
+	private static ResourceLocation getFrameSprite(@Nullable ResourceLocation name) {
+		return name == null ? FRAME_SPRITE : name.withPath((UnaryOperator<String>)(string -> "tooltip/" + string + "_frame"));
 	}
 }

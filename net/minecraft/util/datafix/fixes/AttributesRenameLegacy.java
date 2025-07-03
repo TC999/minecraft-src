@@ -15,10 +15,10 @@ public class AttributesRenameLegacy extends DataFix {
 	private final String name;
 	private final UnaryOperator<String> renames;
 
-	public AttributesRenameLegacy(Schema schema, String string, UnaryOperator<String> unaryOperator) {
-		super(schema, false);
-		this.name = string;
-		this.renames = unaryOperator;
+	public AttributesRenameLegacy(Schema outputSchema, String name, UnaryOperator<String> renames) {
+		super(outputSchema, false);
+		this.name = name;
+		this.renames = renames;
 	}
 
 	@Override
@@ -32,12 +32,12 @@ public class AttributesRenameLegacy extends DataFix {
 		);
 	}
 
-	private Dynamic<?> fixName(Dynamic<?> dynamic) {
-		return DataFixUtils.orElse(dynamic.asString().result().map(this.renames).map(dynamic::createString), dynamic);
+	private Dynamic<?> fixName(Dynamic<?> name) {
+		return DataFixUtils.orElse(name.asString().result().map(this.renames).map(name::createString), name);
 	}
 
-	private Typed<?> fixItemStackTag(Typed<?> typed) {
-		return typed.update(
+	private Typed<?> fixItemStackTag(Typed<?> itemStackTag) {
+		return itemStackTag.update(
 			DSL.remainderFinder(),
 			dynamic -> dynamic.update(
 				"AttributeModifiers",
@@ -49,8 +49,8 @@ public class AttributesRenameLegacy extends DataFix {
 		);
 	}
 
-	private Typed<?> fixEntity(Typed<?> typed) {
-		return typed.update(
+	private Typed<?> fixEntity(Typed<?> entityTag) {
+		return entityTag.update(
 			DSL.remainderFinder(),
 			dynamic -> dynamic.update(
 				"Attributes",

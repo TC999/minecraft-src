@@ -233,12 +233,12 @@ public class Mth {
 		return number % multiple == 0;
 	}
 
-	public static byte packDegrees(float f) {
-		return (byte)floor(f * 256.0F / 360.0F);
+	public static byte packDegrees(float degrees) {
+		return (byte)floor(degrees * 256.0F / 360.0F);
 	}
 
-	public static float unpackDegrees(byte b) {
-		return b * 360 / 256.0F;
+	public static float unpackDegrees(byte degrees) {
+		return degrees * 360 / 256.0F;
 	}
 
 	/**
@@ -257,8 +257,8 @@ public class Mth {
 		return i;
 	}
 
-	public static float wrapDegrees(long l) {
-		float f = (float)(l % 360L);
+	public static float wrapDegrees(long angle) {
+		float f = (float)(angle % 360L);
 		if (f >= 180.0F) {
 			f -= 360.0F;
 		}
@@ -645,8 +645,8 @@ public class Mth {
 		return start + delta * (end - start);
 	}
 
-	public static Vec3 lerp(double d, Vec3 vec3, Vec3 vec32) {
-		return new Vec3(lerp(d, vec3.x, vec32.x), lerp(d, vec3.y, vec32.y), lerp(d, vec3.z, vec32.z));
+	public static Vec3 lerp(double delta, Vec3 start, Vec3 end) {
+		return new Vec3(lerp(delta, start.x, end.x), lerp(delta, start.y, end.y), lerp(delta, start.z, end.z));
 	}
 
 	/**
@@ -709,18 +709,18 @@ public class Mth {
 		return start + delta * wrapDegrees(end - start);
 	}
 
-	public static float rotLerpRad(float f, float g, float h) {
-		float i = h - g;
+	public static float rotLerpRad(float delta, float start, float end) {
+		float f = end - start;
 
-		while (i < (float) -Math.PI) {
-			i += (float) (Math.PI * 2);
+		while (f < (float) -Math.PI) {
+			f += (float) (Math.PI * 2);
 		}
 
-		while (i >= (float) Math.PI) {
-			i -= (float) (Math.PI * 2);
+		while (f >= (float) Math.PI) {
+			f -= (float) (Math.PI * 2);
 		}
 
-		return g + f * i;
+		return start + delta * f;
 	}
 
 	public static float triangleWave(float input, float period) {
@@ -802,8 +802,8 @@ public class Mth {
 		return Math.sqrt(lengthSquared(xDistance, yDistance));
 	}
 
-	public static float length(float f, float g) {
-		return (float)Math.sqrt(lengthSquared(f, g));
+	public static float length(float xDistance, float yDistance) {
+		return (float)Math.sqrt(lengthSquared(xDistance, yDistance));
 	}
 
 	public static double lengthSquared(double xDistance, double yDistance, double zDistance) {
@@ -863,8 +863,8 @@ public class Mth {
 		return fraction.getNumerator() * factor / fraction.getDenominator();
 	}
 
-	public static float easeInOutSine(float f) {
-		return -(cos((float) Math.PI * f) - 1.0F) / 2.0F;
+	public static float easeInOutSine(float value) {
+		return -(cos((float) Math.PI * value) - 1.0F) / 2.0F;
 	}
 
 	static {

@@ -20,17 +20,15 @@ import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.ItemJukeboxPlayablePredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.ItemSubPredicates;
-import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
 import net.minecraft.advancements.critereon.KilledByArrowTrigger;
 import net.minecraft.advancements.critereon.LightningBoltPredicate;
-import net.minecraft.advancements.critereon.LootTableTrigger;
 import net.minecraft.advancements.critereon.PlayerPredicate;
 import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.advancements.critereon.RecipeCraftedTrigger;
 import net.minecraft.advancements.critereon.ShotCrossbowTrigger;
 import net.minecraft.advancements.critereon.TagPredicate;
 import net.minecraft.advancements.critereon.UsedTotemTrigger;
-import net.minecraft.advancements.critereon.LightningStrikeTrigger.TriggerInstance;
+import net.minecraft.advancements.critereon.LootTableTrigger.TriggerInstance;
 import net.minecraft.advancements.critereon.MinMaxBounds.Doubles;
 import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.BlockPos;
@@ -69,7 +67,6 @@ import net.minecraft.world.level.storage.loot.predicates.AllOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.LocationCheck;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 	private static final int DISTANCE_FROM_BOTTOM_TO_TOP = 384;
@@ -115,8 +112,10 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 		EntityType.ZOMBIFIED_PIGLIN
 	);
 
-	private static Criterion<TriggerInstance> fireCountAndBystander(Ints fireCount, Optional<EntityPredicate> bystander) {
-		return TriggerInstance.lightningStrike(
+	private static Criterion<net.minecraft.advancements.critereon.LightningStrikeTrigger.TriggerInstance> fireCountAndBystander(
+		Ints fireCount, Optional<EntityPredicate> bystander
+	) {
+		return net.minecraft.advancements.critereon.LightningStrikeTrigger.TriggerInstance.lightningStrike(
 			Optional.of(
 				EntityPredicate.Builder.entity()
 					.distance(DistancePredicate.absolute(Doubles.atMost(30.0)))
@@ -128,10 +127,10 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 	}
 
 	private static Criterion<net.minecraft.advancements.critereon.UsingItemTrigger.TriggerInstance> lookAtThroughItem(
-		EntityPredicate.Builder builder, ItemPredicate.Builder builder2
+		EntityPredicate.Builder builder, ItemPredicate.Builder item
 	) {
 		return net.minecraft.advancements.critereon.UsingItemTrigger.TriggerInstance.lookingAt(
-			EntityPredicate.Builder.entity().subPredicate(PlayerPredicate.Builder.player().setLookingAt(builder).build()), builder2
+			EntityPredicate.Builder.entity().subPredicate(PlayerPredicate.Builder.player().setLookingAt(builder).build()), item
 		);
 	}
 
@@ -545,7 +544,7 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"play_jukebox_in_meadows",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBiomes(HolderSet.direct(registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.MEADOW)))
 						.setBlock(BlockPredicate.Builder.block().of(holderGetter3, Blocks.JUKEBOX)),
@@ -759,7 +758,7 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"lighten_up",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBlock(
 							BlockPredicate.Builder.block()
@@ -792,7 +791,7 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"under_lock_and_key",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBlock(
 							BlockPredicate.Builder.block()
@@ -817,7 +816,7 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"revaulting",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBlock(
 							BlockPredicate.Builder.block()
@@ -920,10 +919,10 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 	}
 
 	public static AdvancementHolder createMonsterHunterAdvancement(
-		AdvancementHolder advancementHolder, Consumer<AdvancementHolder> consumer, HolderGetter<EntityType<?>> holderGetter, List<EntityType<?>> list
+		AdvancementHolder parent, Consumer<AdvancementHolder> output, HolderGetter<EntityType<?>> entityTypeRegistry, List<EntityType<?>> typesRequired
 	) {
-		AdvancementHolder advancementHolder2 = addMobsToKill(Builder.advancement(), holderGetter, list)
-			.parent(advancementHolder)
+		AdvancementHolder advancementHolder = addMobsToKill(Builder.advancement(), entityTypeRegistry, typesRequired)
+			.parent(parent)
 			.display(
 				Items.IRON_SWORD,
 				Component.translatable("advancements.adventure.kill_a_mob.title"),
@@ -935,9 +934,9 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.requirements(Strategy.OR)
-			.save(consumer, "adventure/kill_a_mob");
-		addMobsToKill(Builder.advancement(), holderGetter, list)
-			.parent(advancementHolder2)
+			.save(output, "adventure/kill_a_mob");
+		addMobsToKill(Builder.advancement(), entityTypeRegistry, typesRequired)
+			.parent(advancementHolder)
 			.display(
 				Items.DIAMOND_SWORD,
 				Component.translatable("advancements.adventure.kill_all_mobs.title"),
@@ -949,48 +948,55 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.rewards(AdvancementRewards.Builder.experience(100))
-			.save(consumer, "adventure/kill_all_mobs");
-		return advancementHolder2;
+			.save(output, "adventure/kill_all_mobs");
+		return advancementHolder;
 	}
 
-	private static Criterion<ItemUsedOnLocationTrigger.TriggerInstance> placedBlockReadByComparator(HolderGetter<Block> holderGetter, Block block) {
-		LootItemCondition.Builder[] builders = (LootItemCondition.Builder[])ComparatorBlock.FACING
+	private static Criterion<net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance> placedBlockReadByComparator(
+		HolderGetter<Block> blockRegistry, Block block
+	) {
+		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder[] builders = (net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder[])ComparatorBlock.FACING
 			.getPossibleValues()
 			.stream()
 			.map(
 				direction -> {
 					net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder builder = net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder.properties()
 						.hasProperty(ComparatorBlock.FACING, direction);
-					BlockPredicate.Builder builder2 = BlockPredicate.Builder.block().of(holderGetter, Blocks.COMPARATOR).setProperties(builder);
+					BlockPredicate.Builder builder2 = BlockPredicate.Builder.block().of(blockRegistry, Blocks.COMPARATOR).setProperties(builder);
 					return LocationCheck.checkLocation(
 						net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setBlock(builder2), new BlockPos(direction.getOpposite().getUnitVec3i())
 					);
 				}
 			)
-			.toArray(LootItemCondition.Builder[]::new);
-		return ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(
+			.toArray(net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder[]::new);
+		return net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(
 			LootItemBlockStatePropertyCondition.hasBlockStateProperties(block), AnyOfCondition.anyOf(builders)
 		);
 	}
 
-	private static Criterion<ItemUsedOnLocationTrigger.TriggerInstance> placedComparatorReadingBlock(HolderGetter<Block> holderGetter, Block block) {
-		LootItemCondition.Builder[] builders = (LootItemCondition.Builder[])ComparatorBlock.FACING
+	private static Criterion<net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance> placedComparatorReadingBlock(
+		HolderGetter<Block> blockRegistry, Block block
+	) {
+		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder[] builders = (net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder[])ComparatorBlock.FACING
 			.getPossibleValues()
 			.stream()
 			.map(
 				direction -> {
 					net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder builder = net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder.properties()
 						.hasProperty(ComparatorBlock.FACING, direction);
-					LootItemBlockStatePropertyCondition.Builder builder2 = new LootItemBlockStatePropertyCondition.Builder(Blocks.COMPARATOR).setProperties(builder);
-					LootItemCondition.Builder builder3 = LocationCheck.checkLocation(
-						net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(holderGetter, block)),
+					net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition.Builder builder2 = new net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition.Builder(
+							Blocks.COMPARATOR
+						)
+						.setProperties(builder);
+					net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder3 = LocationCheck.checkLocation(
+						net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(blockRegistry, block)),
 						new BlockPos(direction.getUnitVec3i())
 					);
 					return AllOfCondition.allOf(builder2, builder3);
 				}
 			)
-			.toArray(LootItemCondition.Builder[]::new);
-		return ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(AnyOfCondition.anyOf(builders));
+			.toArray(net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder[]::new);
+		return net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(AnyOfCondition.anyOf(builders));
 	}
 
 	private static Builder smithingWithStyle(Builder builder) {
@@ -1021,21 +1027,21 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 		return builder;
 	}
 
-	private static Builder respectingTheRemnantsCriterions(HolderGetter<Item> holderGetter, Builder builder) {
-		List<Pair<String, Criterion<LootTableTrigger.TriggerInstance>>> list = List.of(
-			Pair.of("desert_pyramid", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.DESERT_PYRAMID_ARCHAEOLOGY)),
-			Pair.of("desert_well", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.DESERT_WELL_ARCHAEOLOGY)),
-			Pair.of("ocean_ruin_cold", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.OCEAN_RUIN_COLD_ARCHAEOLOGY)),
-			Pair.of("ocean_ruin_warm", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.OCEAN_RUIN_WARM_ARCHAEOLOGY)),
-			Pair.of("trail_ruins_rare", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE)),
-			Pair.of("trail_ruins_common", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_COMMON))
+	private static Builder respectingTheRemnantsCriterions(HolderGetter<Item> itemRegistry, Builder builder) {
+		List<Pair<String, Criterion<TriggerInstance>>> list = List.of(
+			Pair.of("desert_pyramid", TriggerInstance.lootTableUsed(BuiltInLootTables.DESERT_PYRAMID_ARCHAEOLOGY)),
+			Pair.of("desert_well", TriggerInstance.lootTableUsed(BuiltInLootTables.DESERT_WELL_ARCHAEOLOGY)),
+			Pair.of("ocean_ruin_cold", TriggerInstance.lootTableUsed(BuiltInLootTables.OCEAN_RUIN_COLD_ARCHAEOLOGY)),
+			Pair.of("ocean_ruin_warm", TriggerInstance.lootTableUsed(BuiltInLootTables.OCEAN_RUIN_WARM_ARCHAEOLOGY)),
+			Pair.of("trail_ruins_rare", TriggerInstance.lootTableUsed(BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE)),
+			Pair.of("trail_ruins_common", TriggerInstance.lootTableUsed(BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_COMMON))
 		);
 		list.forEach(pair -> builder.addCriterion((String)pair.getFirst(), (Criterion<?>)pair.getSecond()));
 		String string = "has_sherd";
 		builder.addCriterion(
 			"has_sherd",
 			net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.hasItems(
-				ItemPredicate.Builder.item().of(holderGetter, ItemTags.DECORATED_POT_SHERDS)
+				ItemPredicate.Builder.item().of(itemRegistry, ItemTags.DECORATED_POT_SHERDS)
 			)
 		);
 		builder.requirements(new AdvancementRequirements(List.of(list.stream().map(Pair::getFirst).toList(), List.of("has_sherd"))));
@@ -1061,11 +1067,11 @@ public class VanillaAdventureAdvancements implements AdvancementSubProvider {
 			.save(writer, "adventure/adventuring_time");
 	}
 
-	private static Builder addMobsToKill(Builder builder, HolderGetter<EntityType<?>> holderGetter, List<EntityType<?>> list) {
-		list.forEach(
+	private static Builder addMobsToKill(Builder builder, HolderGetter<EntityType<?>> entityTypeRegistry, List<EntityType<?>> mobsToKill) {
+		mobsToKill.forEach(
 			entityType -> builder.addCriterion(
 				BuiltInRegistries.ENTITY_TYPE.getKey(entityType).toString(),
-				net.minecraft.advancements.critereon.KilledTrigger.TriggerInstance.playerKilledEntity(EntityPredicate.Builder.entity().of(holderGetter, entityType))
+				net.minecraft.advancements.critereon.KilledTrigger.TriggerInstance.playerKilledEntity(EntityPredicate.Builder.entity().of(entityTypeRegistry, entityType))
 			)
 		);
 		return builder;

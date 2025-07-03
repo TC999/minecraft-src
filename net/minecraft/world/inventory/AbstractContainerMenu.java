@@ -70,25 +70,25 @@ public abstract class AbstractContainerMenu {
 		this.containerId = containerId;
 	}
 
-	protected void addInventoryHotbarSlots(Container container, int i, int j) {
-		for (int k = 0; k < 9; k++) {
-			this.addSlot(new Slot(container, k, i + k * 18, j));
+	protected void addInventoryHotbarSlots(Container container, int x, int y) {
+		for (int i = 0; i < 9; i++) {
+			this.addSlot(new Slot(container, i, x + i * 18, y));
 		}
 	}
 
-	protected void addInventoryExtendedSlots(Container container, int i, int j) {
-		for (int k = 0; k < 3; k++) {
-			for (int l = 0; l < 9; l++) {
-				this.addSlot(new Slot(container, l + (k + 1) * 9, i + l * 18, j + k * 18));
+	protected void addInventoryExtendedSlots(Container container, int x, int y) {
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 9; j++) {
+				this.addSlot(new Slot(container, j + (i + 1) * 9, x + j * 18, y + i * 18));
 			}
 		}
 	}
 
-	protected void addStandardInventorySlots(Container container, int i, int j) {
-		this.addInventoryExtendedSlots(container, i, j);
-		int k = 4;
-		int l = 58;
-		this.addInventoryHotbarSlots(container, i, j + 58);
+	protected void addStandardInventorySlots(Container container, int x, int y) {
+		this.addInventoryExtendedSlots(container, x, y);
+		int i = 4;
+		int j = 58;
+		this.addInventoryHotbarSlots(container, x, y + 58);
 	}
 
 	protected static boolean stillValid(ContainerLevelAccess access, Player player, Block targetBlock) {
@@ -321,10 +321,10 @@ public abstract class AbstractContainerMenu {
 	 */
 	public abstract ItemStack quickMoveStack(Player player, int index);
 
-	public void setSelectedBundleItemIndex(int i, int j) {
-		if (i >= 0 && i < this.slots.size()) {
-			ItemStack itemStack = this.slots.get(i).getItem();
-			BundleItem.toggleSelectedItem(itemStack, j);
+	public void setSelectedBundleItemIndex(int slotIndex, int bundleItemIndex) {
+		if (slotIndex >= 0 && slotIndex < this.slots.size()) {
+			ItemStack itemStack = this.slots.get(slotIndex).getItem();
+			BundleItem.toggleSelectedItem(itemStack, bundleItemIndex);
 		}
 	}
 
@@ -612,13 +612,13 @@ public abstract class AbstractContainerMenu {
 		}
 	}
 
-	private static void dropOrPlaceInInventory(Player player, ItemStack itemStack) {
+	private static void dropOrPlaceInInventory(Player player, ItemStack stack) {
 		boolean bl = player.isRemoved() && player.getRemovalReason() != Entity.RemovalReason.CHANGED_DIMENSION;
 		boolean bl2 = player instanceof ServerPlayer serverPlayer && serverPlayer.hasDisconnected();
 		if (bl || bl2) {
-			player.drop(itemStack, false);
+			player.drop(stack, false);
 		} else if (player instanceof ServerPlayer) {
-			player.getInventory().placeItemBackInInventory(itemStack);
+			player.getInventory().placeItemBackInInventory(stack);
 		}
 	}
 

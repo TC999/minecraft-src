@@ -173,8 +173,8 @@ public class StructuresBecomeConfiguredFix extends DataFix {
 	}
 
 	@Nullable
-	private Dynamic<?> findUpdatedStructureType(Dynamic<?> dynamic, Dynamic<?> data) {
-		String string = dynamic.asString("UNKNOWN").toLowerCase(Locale.ROOT);
+	private Dynamic<?> findUpdatedStructureType(Dynamic<?> structureName, Dynamic<?> data) {
+		String string = structureName.asString("UNKNOWN").toLowerCase(Locale.ROOT);
 		StructuresBecomeConfiguredFix.Conversion conversion = (StructuresBecomeConfiguredFix.Conversion)CONVERSION_MAP.get(string);
 		if (conversion == null) {
 			return null;

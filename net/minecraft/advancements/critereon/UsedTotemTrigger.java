@@ -35,9 +35,9 @@ public class UsedTotemTrigger extends SimpleCriterionTrigger<UsedTotemTrigger.Tr
 			return CriteriaTriggers.USED_TOTEM.createCriterion(new UsedTotemTrigger.TriggerInstance(Optional.empty(), Optional.of(item)));
 		}
 
-		public static Criterion<UsedTotemTrigger.TriggerInstance> usedTotem(HolderGetter<Item> holderGetter, ItemLike itemLike) {
+		public static Criterion<UsedTotemTrigger.TriggerInstance> usedTotem(HolderGetter<Item> itemRegistry, ItemLike item) {
 			return CriteriaTriggers.USED_TOTEM
-				.createCriterion(new UsedTotemTrigger.TriggerInstance(Optional.empty(), Optional.of(ItemPredicate.Builder.item().of(holderGetter, itemLike).build())));
+				.createCriterion(new UsedTotemTrigger.TriggerInstance(Optional.empty(), Optional.of(ItemPredicate.Builder.item().of(itemRegistry, item).build())));
 		}
 
 		public boolean matches(ItemStack item) {

@@ -224,26 +224,26 @@ public class GameRules {
 		}
 	}
 
-	public GameRules(FeatureFlagSet featureFlagSet, DynamicLike<?> dynamicLike) {
-		this(featureFlagSet);
-		this.loadFromTag(dynamicLike);
+	public GameRules(FeatureFlagSet enabledFeatures, DynamicLike<?> tag) {
+		this(enabledFeatures);
+		this.loadFromTag(tag);
 	}
 
-	public GameRules(FeatureFlagSet featureFlagSet) {
+	public GameRules(FeatureFlagSet enabledFeatures) {
 		this(
-			(Map<GameRules.Key<?>, GameRules.Value<?>>)availableRules(featureFlagSet)
+			(Map<GameRules.Key<?>, GameRules.Value<?>>)availableRules(enabledFeatures)
 				.collect(ImmutableMap.toImmutableMap(Entry::getKey, entry -> ((GameRules.Type)entry.getValue()).createRule())),
-			featureFlagSet
+			enabledFeatures
 		);
 	}
 
-	private static Stream<Entry<GameRules.Key<?>, GameRules.Type<?>>> availableRules(FeatureFlagSet featureFlagSet) {
-		return GAME_RULE_TYPES.entrySet().stream().filter(entry -> ((GameRules.Type)entry.getValue()).requiredFeatures.isSubsetOf(featureFlagSet));
+	private static Stream<Entry<GameRules.Key<?>, GameRules.Type<?>>> availableRules(FeatureFlagSet enabledFeatures) {
+		return GAME_RULE_TYPES.entrySet().stream().filter(entry -> ((GameRules.Type)entry.getValue()).requiredFeatures.isSubsetOf(enabledFeatures));
 	}
 
-	private GameRules(Map<GameRules.Key<?>, GameRules.Value<?>> map, FeatureFlagSet featureFlagSet) {
-		this.rules = map;
-		this.enabledFeatures = featureFlagSet;
+	private GameRules(Map<GameRules.Key<?>, GameRules.Value<?>> rules, FeatureFlagSet enabledFeatures) {
+		this.rules = rules;
+		this.enabledFeatures = enabledFeatures;
 	}
 
 	public <T extends GameRules.Value<T>> T getRule(GameRules.Key<T> key) {
@@ -268,27 +268,27 @@ public class GameRules {
 		this.rules.forEach((key, value) -> dynamic.get(key.id).asString().ifSuccess(value::deserialize));
 	}
 
-	public GameRules copy(FeatureFlagSet featureFlagSet) {
+	public GameRules copy(FeatureFlagSet enabledFeatures) {
 		return new GameRules(
-			(Map<GameRules.Key<?>, GameRules.Value<?>>)availableRules(featureFlagSet)
+			(Map<GameRules.Key<?>, GameRules.Value<?>>)availableRules(enabledFeatures)
 				.collect(
 					ImmutableMap.toImmutableMap(
 						Entry::getKey,
 						entry -> this.rules.containsKey(entry.getKey()) ? (GameRules.Value)this.rules.get(entry.getKey()) : ((GameRules.Type)entry.getValue()).createRule()
 					)
 				),
-			featureFlagSet
+			enabledFeatures
 		);
 	}
 
-	public void visitGameRuleTypes(GameRules.GameRuleTypeVisitor gameRuleTypeVisitor) {
-		GAME_RULE_TYPES.forEach((key, type) -> this.callVisitorCap(gameRuleTypeVisitor, key, type));
+	public void visitGameRuleTypes(GameRules.GameRuleTypeVisitor visitor) {
+		GAME_RULE_TYPES.forEach((key, type) -> this.callVisitorCap(visitor, key, type));
 	}
 
-	private <T extends GameRules.Value<T>> void callVisitorCap(GameRules.GameRuleTypeVisitor key, GameRules.Key<?> type, GameRules.Type<?> type2) {
-		if (type2.requiredFeatures.isSubsetOf(this.enabledFeatures)) {
-			key.visit(type, type2);
-			type2.callVisitor(key, type);
+	private <T extends GameRules.Value<T>> void callVisitorCap(GameRules.GameRuleTypeVisitor visitor, GameRules.Key<?> key, GameRules.Type<?> type) {
+		if (type.requiredFeatures.isSubsetOf(this.enabledFeatures)) {
+			visitor.visit(key, type);
+			type.callVisitor(visitor, key);
 		}
 	}
 
@@ -419,14 +419,14 @@ public class GameRules {
 		}
 
 		static GameRules.Type<GameRules.IntegerValue> create(
-			int i, int j, int k, FeatureFlagSet featureFlagSet, BiConsumer<MinecraftServer, GameRules.IntegerValue> biConsumer
+			int defaultValue, int min, int max, FeatureFlagSet requiredFeatures, BiConsumer<MinecraftServer, GameRules.IntegerValue> changeListener
 		) {
 			return new GameRules.Type<>(
-				() -> IntegerArgumentType.integer(j, k),
-				type -> new GameRules.IntegerValue(type, i),
-				biConsumer,
+				() -> IntegerArgumentType.integer(min, max),
+				type -> new GameRules.IntegerValue(type, defaultValue),
+				changeListener,
 				GameRules.GameRuleTypeVisitor::visitInteger,
-				featureFlagSet
+				requiredFeatures
 			);
 		}
 
@@ -546,17 +546,17 @@ public class GameRules {
 		final FeatureFlagSet requiredFeatures;
 
 		Type(
-			Supplier<ArgumentType<?>> supplier,
-			Function<GameRules.Type<T>, T> function,
-			BiConsumer<MinecraftServer, T> biConsumer,
+			Supplier<ArgumentType<?>> argument,
+			Function<GameRules.Type<T>, T> constructor,
+			BiConsumer<MinecraftServer, T> callback,
 			GameRules.VisitorCaller<T> visitorCaller,
-			FeatureFlagSet featureFlagSet
+			FeatureFlagSet requiredFeature
 		) {
-			this.argument = supplier;
-			this.constructor = function;
-			this.callback = biConsumer;
+			this.argument = argument;
+			this.constructor = constructor;
+			this.callback = callback;
 			this.visitorCaller = visitorCaller;
-			this.requiredFeatures = featureFlagSet;
+			this.requiredFeatures = requiredFeature;
 		}
 
 		public RequiredArgumentBuilder<CommandSourceStack, ?> createArgument(String name) {

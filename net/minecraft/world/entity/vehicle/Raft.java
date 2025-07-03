@@ -12,7 +12,7 @@ public class Raft extends AbstractBoat {
 	}
 
 	@Override
-	protected double rideHeight(EntityDimensions entityDimensions) {
-		return entityDimensions.height() * 0.8888889F;
+	protected double rideHeight(EntityDimensions dimensions) {
+		return dimensions.height() * 0.8888889F;
 	}
 }

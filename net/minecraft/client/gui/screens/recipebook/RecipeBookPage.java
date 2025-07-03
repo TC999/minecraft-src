@@ -48,9 +48,9 @@ public class RecipeBookPage {
 	private RecipeCollection lastClickedRecipeCollection;
 	private boolean isFiltering;
 
-	public RecipeBookPage(RecipeBookComponent<?> recipeBookComponent, SlotSelectTime slotSelectTime, boolean bl) {
-		this.parent = recipeBookComponent;
-		this.overlay = new OverlayRecipeComponent(slotSelectTime, bl);
+	public RecipeBookPage(RecipeBookComponent<?> parent, SlotSelectTime slotSelectTime, boolean isFurnaceMenu) {
+		this.parent = parent;
+		this.overlay = new OverlayRecipeComponent(slotSelectTime, isFurnaceMenu);
 
 		for (int i = 0; i < 20; i++) {
 			this.buttons.add(new RecipeButton(slotSelectTime));
@@ -71,11 +71,11 @@ public class RecipeBookPage {
 		this.backButton.initTextureValues(PAGE_BACKWARD_SPRITES);
 	}
 
-	public void updateCollections(List<RecipeCollection> list, boolean bl, boolean bl2) {
-		this.recipeCollections = list;
-		this.isFiltering = bl2;
-		this.totalPages = (int)Math.ceil(list.size() / 20.0);
-		if (this.totalPages <= this.currentPage || bl) {
+	public void updateCollections(List<RecipeCollection> recipeCollections, boolean resetPageNumber, boolean isFiltering) {
+		this.recipeCollections = recipeCollections;
+		this.isFiltering = isFiltering;
+		this.totalPages = (int)Math.ceil(recipeCollections.size() / 20.0);
+		if (this.totalPages <= this.currentPage || resetPageNumber) {
 			this.currentPage = 0;
 		}
 
@@ -148,7 +148,7 @@ public class RecipeBookPage {
 		this.overlay.setVisible(false);
 	}
 
-	public boolean mouseClicked(double mouseX, double mouseY, int button, int i, int j, int k, int l) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button, int x, int y, int width, int height) {
 		this.lastClickedRecipe = null;
 		this.lastClickedRecipeCollection = null;
 		if (this.overlay.isVisible()) {
@@ -184,8 +184,8 @@ public class RecipeBookPage {
 								this.isFiltering,
 								recipeButton.getX(),
 								recipeButton.getY(),
-								i + k / 2,
-								j + 13 + l / 2,
+								x + width / 2,
+								y + 13 + height / 2,
 								recipeButton.getWidth()
 							);
 					}
@@ -198,8 +198,8 @@ public class RecipeBookPage {
 		}
 	}
 
-	public void recipeShown(RecipeDisplayId recipeDisplayId) {
-		this.parent.recipeShown(recipeDisplayId);
+	public void recipeShown(RecipeDisplayId recipe) {
+		this.parent.recipeShown(recipe);
 	}
 
 	public ClientRecipeBook getRecipeBook() {

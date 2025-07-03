@@ -7,5 +7,5 @@ import net.fabricmc.api.Environment;
 public interface ResourceDescriptor<T> {
 	T allocate();
 
-	void free(T object);
+	void free(T target);
 }

@@ -85,13 +85,13 @@ public class RealmsPendingInvitesScreen extends RealmsScreen {
 		this.minecraft.setScreen(this.lastScreen);
 	}
 
-	void handleInvitation(boolean bl) {
+	void handleInvitation(boolean accept) {
 		if (this.pendingInvitationSelectionList.getSelected() instanceof RealmsPendingInvitesScreen.Entry entry) {
 			String string = entry.pendingInvite.invitationId;
 			CompletableFuture.supplyAsync(() -> {
 				try {
 					RealmsClient realmsClient = RealmsClient.create();
-					if (bl) {
+					if (accept) {
 						realmsClient.acceptInvitation(string);
 					} else {
 						realmsClient.rejectInvitation(string);
@@ -107,7 +107,7 @@ public class RealmsPendingInvitesScreen extends RealmsScreen {
 					this.pendingInvitationSelectionList.removeInvitation(entry);
 					this.updateButtonStates();
 					RealmsDataFetcher realmsDataFetcher = this.minecraft.realmsDataFetcher();
-					if (bl) {
+					if (accept) {
 						realmsDataFetcher.serverListUpdateTask.reset();
 					}
 
@@ -192,8 +192,8 @@ public class RealmsPendingInvitesScreen extends RealmsScreen {
 		}
 
 		@Override
-		public void setSelectedIndex(int i) {
-			super.setSelectedIndex(i);
+		public void setSelectedIndex(int selected) {
+			super.setSelectedIndex(selected);
 			RealmsPendingInvitesScreen.this.updateButtonStates();
 		}
 

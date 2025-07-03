@@ -12,13 +12,11 @@ public class StartAttacking {
 		return create((serverLevel, mob) -> true, targetFinder);
 	}
 
-	public static <E extends Mob> BehaviorControl<E> create(
-		StartAttacking.StartAttackingCondition<E> startAttackingCondition, StartAttacking.TargetFinder<E> targetFinder
-	) {
+	public static <E extends Mob> BehaviorControl<E> create(StartAttacking.StartAttackingCondition<E> condition, StartAttacking.TargetFinder<E> targetFinder) {
 		return BehaviorBuilder.create(
 			instance -> instance.group(instance.absent(MemoryModuleType.ATTACK_TARGET), instance.registered(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE))
 				.apply(instance, (memoryAccessor, memoryAccessor2) -> (serverLevel, mob, l) -> {
-					if (!startAttackingCondition.test(serverLevel, (E)mob)) {
+					if (!condition.test(serverLevel, (E)mob)) {
 						return false;
 					} else {
 						Optional<? extends LivingEntity> optional = targetFinder.get(serverLevel, (E)mob);

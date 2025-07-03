@@ -35,13 +35,13 @@ public interface LevelAccessor extends CommonLevelAccessor, LevelTimeAccess, Sch
 	long nextSubTickCount();
 
 	@Override
-	default <T> ScheduledTick<T> createTick(BlockPos blockPos, T object, int i, TickPriority tickPriority) {
-		return new ScheduledTick<>(object, blockPos, this.getLevelData().getGameTime() + i, tickPriority, this.nextSubTickCount());
+	default <T> ScheduledTick<T> createTick(BlockPos pos, T type, int delay, TickPriority priority) {
+		return new ScheduledTick<>(type, pos, this.getLevelData().getGameTime() + delay, priority, this.nextSubTickCount());
 	}
 
 	@Override
-	default <T> ScheduledTick<T> createTick(BlockPos blockPos, T object, int i) {
-		return new ScheduledTick<>(object, blockPos, this.getLevelData().getGameTime() + i, this.nextSubTickCount());
+	default <T> ScheduledTick<T> createTick(BlockPos pos, T type, int delay) {
+		return new ScheduledTick<>(type, pos, this.getLevelData().getGameTime() + delay, this.nextSubTickCount());
 	}
 
 	/**
@@ -73,8 +73,8 @@ public interface LevelAccessor extends CommonLevelAccessor, LevelTimeAccess, Sch
 	default void blockUpdated(BlockPos pos, Block block) {
 	}
 
-	default void neighborShapeChanged(Direction direction, BlockPos blockPos, BlockPos blockPos2, BlockState blockState, int i, int j) {
-		NeighborUpdater.executeShapeUpdate(this, direction, blockPos, blockPos2, blockState, i, j - 1);
+	default void neighborShapeChanged(Direction direction, BlockPos pos, BlockPos neighborPos, BlockState neighborState, int flags, int recursionLeft) {
+		NeighborUpdater.executeShapeUpdate(this, direction, pos, neighborPos, neighborState, flags, recursionLeft - 1);
 	}
 
 	default void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source) {

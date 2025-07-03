@@ -20,8 +20,8 @@ public interface RecipeDisplay {
 
 	RecipeDisplay.Type<? extends RecipeDisplay> type();
 
-	default boolean isEnabled(FeatureFlagSet featureFlagSet) {
-		return this.result().isEnabled(featureFlagSet) && this.craftingStation().isEnabled(featureFlagSet);
+	default boolean isEnabled(FeatureFlagSet enabledFeatures) {
+		return this.result().isEnabled(enabledFeatures) && this.craftingStation().isEnabled(enabledFeatures);
 	}
 
 	public record Type<T extends RecipeDisplay>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {

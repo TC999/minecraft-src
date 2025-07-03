@@ -119,39 +119,39 @@ public class SuffixArray<T> {
 		LOGGER.debug("");
 	}
 
-	private String getString(int i) {
-		int j = this.offsets.getInt(i);
-		int k = this.wordStarts.getInt(this.suffixToT.getInt(i));
+	private String getString(int index) {
+		int i = this.offsets.getInt(index);
+		int j = this.wordStarts.getInt(this.suffixToT.getInt(index));
 		StringBuilder stringBuilder = new StringBuilder();
 
-		for (int l = 0; k + l < this.chars.size(); l++) {
-			if (l == j) {
+		for (int k = 0; j + k < this.chars.size(); k++) {
+			if (k == i) {
 				stringBuilder.append('^');
 			}
 
-			int m = this.chars.getInt(k + l);
-			if (m == -1) {
+			int l = this.chars.getInt(j + k);
+			if (l == -1) {
 				break;
 			}
 
-			stringBuilder.append((char)m);
+			stringBuilder.append((char)l);
 		}
 
 		return stringBuilder.toString();
 	}
 
-	private int compare(String string, int i) {
-		int j = this.wordStarts.getInt(this.suffixToT.getInt(i));
-		int k = this.offsets.getInt(i);
+	private int compare(String string, int index) {
+		int i = this.wordStarts.getInt(this.suffixToT.getInt(index));
+		int j = this.offsets.getInt(index);
 
-		for (int l = 0; l < string.length(); l++) {
-			int m = this.chars.getInt(j + k + l);
-			if (m == -1) {
+		for (int k = 0; k < string.length(); k++) {
+			int l = this.chars.getInt(i + j + k);
+			if (l == -1) {
 				return 1;
 			}
 
-			char c = string.charAt(l);
-			char d = (char)m;
+			char c = string.charAt(k);
+			char d = (char)l;
 			if (c < d) {
 				return -1;
 			}

@@ -83,12 +83,10 @@ public class MaceItem extends Item {
 		return true;
 	}
 
-	private Vec3 calculateImpactPosition(ServerPlayer serverPlayer) {
-		return serverPlayer.isIgnoringFallDamageFromCurrentImpulse()
-				&& serverPlayer.currentImpulseImpactPos != null
-				&& serverPlayer.currentImpulseImpactPos.y <= serverPlayer.position().y
-			? serverPlayer.currentImpulseImpactPos
-			: serverPlayer.position();
+	private Vec3 calculateImpactPosition(ServerPlayer player) {
+		return player.isIgnoringFallDamageFromCurrentImpulse() && player.currentImpulseImpactPos != null && player.currentImpulseImpactPos.y <= player.position().y
+			? player.currentImpulseImpactPos
+			: player.position();
 	}
 
 	@Override
@@ -126,11 +124,11 @@ public class MaceItem extends Item {
 		}
 	}
 
-	private static void knockback(Level level, Entity entity, Entity entity2) {
-		level.levelEvent(2013, entity2.getOnPos(), 750);
-		level.getEntitiesOfClass(LivingEntity.class, entity2.getBoundingBox().inflate(3.5), knockbackPredicate(entity, entity2)).forEach(livingEntity -> {
-			Vec3 vec3 = livingEntity.position().subtract(entity2.position());
-			double d = getKnockbackPower(entity, livingEntity, vec3);
+	private static void knockback(Level level, Entity attacker, Entity target) {
+		level.levelEvent(2013, target.getOnPos(), 750);
+		level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(3.5), knockbackPredicate(attacker, target)).forEach(livingEntity -> {
+			Vec3 vec3 = livingEntity.position().subtract(target.position());
+			double d = getKnockbackPower(attacker, livingEntity, vec3);
 			Vec3 vec32 = vec3.normalize().scale(d);
 			if (d > 0.0) {
 				livingEntity.push(vec32.x, 0.7F, vec32.z);
@@ -141,20 +139,20 @@ public class MaceItem extends Item {
 		});
 	}
 
-	private static Predicate<LivingEntity> knockbackPredicate(Entity entity, Entity entity2) {
+	private static Predicate<LivingEntity> knockbackPredicate(Entity attacker, Entity target) {
 		return livingEntity -> {
 			boolean bl = !livingEntity.isSpectator();
-			boolean bl2 = livingEntity != entity && livingEntity != entity2;
-			boolean bl3 = !entity.isAlliedTo(livingEntity);
-			boolean bl4 = !(livingEntity instanceof TamableAnimal tamableAnimal && tamableAnimal.isTame() && entity.getUUID().equals(tamableAnimal.getOwnerUUID()));
+			boolean bl2 = livingEntity != attacker && livingEntity != target;
+			boolean bl3 = !attacker.isAlliedTo(livingEntity);
+			boolean bl4 = !(livingEntity instanceof TamableAnimal tamableAnimal && tamableAnimal.isTame() && attacker.getUUID().equals(tamableAnimal.getOwnerUUID()));
 			boolean bl5 = !(livingEntity instanceof ArmorStand armorStand && armorStand.isMarker());
-			boolean bl6 = entity2.distanceToSqr(livingEntity) <= Math.pow(3.5, 2.0);
+			boolean bl6 = target.distanceToSqr(livingEntity) <= Math.pow(3.5, 2.0);
 			return bl && bl2 && bl3 && bl4 && bl5 && bl6;
 		};
 	}
 
-	private static double getKnockbackPower(Entity entity, LivingEntity livingEntity, Vec3 vec3) {
-		return (3.5 - vec3.length()) * 0.7F * (entity.fallDistance > 5.0F ? 2 : 1) * (1.0 - livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+	private static double getKnockbackPower(Entity attacker, LivingEntity entity, Vec3 offset) {
+		return (3.5 - offset.length()) * 0.7F * (attacker.fallDistance > 5.0F ? 2 : 1) * (1.0 - entity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 	}
 
 	public static boolean canSmashAttack(LivingEntity entity) {
@@ -163,7 +161,7 @@ public class MaceItem extends Item {
 
 	@Nullable
 	@Override
-	public DamageSource getDamageSource(LivingEntity livingEntity) {
-		return canSmashAttack(livingEntity) ? livingEntity.damageSources().mace(livingEntity) : super.getDamageSource(livingEntity);
+	public DamageSource getDamageSource(LivingEntity entity) {
+		return canSmashAttack(entity) ? entity.damageSources().mace(entity) : super.getDamageSource(entity);
 	}
 }

@@ -8,8 +8,8 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V4067 extends NamespacedSchema {
-	public V4067(int i, Schema schema) {
-		super(i, schema);
+	public V4067(int versionKey, Schema parent) {
+		super(versionKey, parent);
 	}
 
 	@Override
@@ -38,7 +38,7 @@ public class V4067 extends NamespacedSchema {
 		return map;
 	}
 
-	private void registerChestBoat(Map<String, Supplier<TypeTemplate>> map, String string) {
-		this.register(map, string, stringx -> DSL.optionalFields("Items", DSL.list(References.ITEM_STACK.in(this))));
+	private void registerChestBoat(Map<String, Supplier<TypeTemplate>> map, String name) {
+		this.register(map, name, string -> DSL.optionalFields("Items", DSL.list(References.ITEM_STACK.in(this))));
 	}
 }

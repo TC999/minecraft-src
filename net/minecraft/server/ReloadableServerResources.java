@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
@@ -28,19 +29,19 @@ public class ReloadableServerResources {
 	private final List<Registry.PendingTags<?>> postponedTags;
 
 	private ReloadableServerResources(
-		LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess,
-		HolderLookup.Provider provider,
-		FeatureFlagSet featureFlagSet,
-		Commands.CommandSelection commandSelection,
-		List<Registry.PendingTags<?>> list,
-		int i
+		LayeredRegistryAccess<RegistryLayer> registryAccess,
+		HolderLookup.Provider registries,
+		FeatureFlagSet enabledFeatures,
+		CommandSelection commandSelection,
+		List<Registry.PendingTags<?>> postponedTags,
+		int functionCompilationLevel
 	) {
-		this.fullRegistryHolder = new ReloadableServerRegistries.Holder(layeredRegistryAccess.compositeAccess());
-		this.postponedTags = list;
-		this.recipes = new RecipeManager(provider);
-		this.commands = new Commands(commandSelection, CommandBuildContext.simple(provider, featureFlagSet));
-		this.advancements = new ServerAdvancementManager(provider);
-		this.functionLibrary = new ServerFunctionLibrary(i, this.commands.getDispatcher());
+		this.fullRegistryHolder = new ReloadableServerRegistries.Holder(registryAccess.compositeAccess());
+		this.postponedTags = postponedTags;
+		this.recipes = new RecipeManager(registries);
+		this.commands = new Commands(commandSelection, CommandBuildContext.simple(registries, enabledFeatures));
+		this.advancements = new ServerAdvancementManager(registries);
+		this.functionLibrary = new ServerFunctionLibrary(functionCompilationLevel, this.commands.getDispatcher());
 	}
 
 	public ServerFunctionLibrary getFunctionLibrary() {
@@ -69,22 +70,22 @@ public class ReloadableServerResources {
 
 	public static CompletableFuture<ReloadableServerResources> loadResources(
 		ResourceManager resourceManager,
-		LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess,
-		List<Registry.PendingTags<?>> list,
-		FeatureFlagSet featureFlagSet,
-		Commands.CommandSelection commandSelection,
-		int i,
-		Executor executor,
-		Executor executor2
+		LayeredRegistryAccess<RegistryLayer> registryAccess,
+		List<Registry.PendingTags<?>> postponedTags,
+		FeatureFlagSet enabledFeatures,
+		CommandSelection commandSelection,
+		int functionCompilationLevel,
+		Executor backgroundExecutor,
+		Executor gameExecutor
 	) {
-		return ReloadableServerRegistries.reload(layeredRegistryAccess, list, resourceManager, executor)
+		return ReloadableServerRegistries.reload(registryAccess, postponedTags, resourceManager, backgroundExecutor)
 			.thenCompose(
 				loadResult -> {
 					ReloadableServerResources reloadableServerResources = new ReloadableServerResources(
-						loadResult.layers(), loadResult.lookupWithUpdatedTags(), featureFlagSet, commandSelection, list, i
+						loadResult.layers(), loadResult.lookupWithUpdatedTags(), enabledFeatures, commandSelection, postponedTags, functionCompilationLevel
 					);
 					return SimpleReloadInstance.create(
-							resourceManager, reloadableServerResources.listeners(), executor, executor2, DATA_RELOAD_INITIAL_TASK, LOGGER.isDebugEnabled()
+							resourceManager, reloadableServerResources.listeners(), backgroundExecutor, gameExecutor, DATA_RELOAD_INITIAL_TASK, LOGGER.isDebugEnabled()
 						)
 						.done()
 						.thenApply(object -> reloadableServerResources);

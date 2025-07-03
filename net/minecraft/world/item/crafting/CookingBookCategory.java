@@ -22,9 +22,9 @@ public enum CookingBookCategory implements StringRepresentable {
 	private final int id;
 	private final String name;
 
-	private CookingBookCategory(final int j, final String string2) {
-		this.id = j;
-		this.name = string2;
+	private CookingBookCategory(final int id, final String name) {
+		this.id = id;
+		this.name = name;
 	}
 
 	@Override

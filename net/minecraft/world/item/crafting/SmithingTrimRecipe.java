@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,27 +29,27 @@ public class SmithingTrimRecipe implements SmithingRecipe {
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public SmithingTrimRecipe(Optional<Ingredient> optional, Optional<Ingredient> optional2, Optional<Ingredient> optional3) {
-		this.template = optional;
-		this.base = optional2;
-		this.addition = optional3;
+	public SmithingTrimRecipe(Optional<Ingredient> template, Optional<Ingredient> base, Optional<Ingredient> addition) {
+		this.template = template;
+		this.base = base;
+		this.addition = addition;
 	}
 
 	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
 		return applyTrim(registries, input.base(), input.addition(), input.template());
 	}
 
-	public static ItemStack applyTrim(HolderLookup.Provider provider, ItemStack itemStack, ItemStack itemStack2, ItemStack itemStack3) {
-		Optional<Holder.Reference<TrimMaterial>> optional = TrimMaterials.getFromIngredient(provider, itemStack2);
-		Optional<Holder.Reference<TrimPattern>> optional2 = TrimPatterns.getFromTemplate(provider, itemStack3);
+	public static ItemStack applyTrim(HolderLookup.Provider registries, ItemStack base, ItemStack addition, ItemStack template) {
+		Optional<Reference<TrimMaterial>> optional = TrimMaterials.getFromIngredient(registries, addition);
+		Optional<Reference<TrimPattern>> optional2 = TrimPatterns.getFromTemplate(registries, template);
 		if (optional.isPresent() && optional2.isPresent()) {
-			ArmorTrim armorTrim = itemStack.get(DataComponents.TRIM);
+			ArmorTrim armorTrim = base.get(DataComponents.TRIM);
 			if (armorTrim != null && armorTrim.hasPatternAndMaterial((Holder<TrimPattern>)optional2.get(), (Holder<TrimMaterial>)optional.get())) {
 				return ItemStack.EMPTY;
 			} else {
-				ItemStack itemStack4 = itemStack.copyWithCount(1);
-				itemStack4.set(DataComponents.TRIM, new ArmorTrim((Holder<TrimMaterial>)optional.get(), (Holder<TrimPattern>)optional2.get()));
-				return itemStack4;
+				ItemStack itemStack = base.copyWithCount(1);
+				itemStack.set(DataComponents.TRIM, new ArmorTrim((Holder<TrimMaterial>)optional.get(), (Holder<TrimPattern>)optional2.get()));
+				return itemStack;
 			}
 		} else {
 			return ItemStack.EMPTY;

@@ -588,17 +588,17 @@ public class Raid {
 		this.level.getRaids().setDirty();
 	}
 
-	public static ItemStack getOminousBannerInstance(HolderGetter<BannerPattern> holderGetter) {
+	public static ItemStack getOminousBannerInstance(HolderGetter<BannerPattern> patternRegistry) {
 		ItemStack itemStack = new ItemStack(Items.WHITE_BANNER);
 		BannerPatternLayers bannerPatternLayers = new Builder()
-			.addIfRegistered(holderGetter, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.CYAN)
-			.addIfRegistered(holderGetter, BannerPatterns.STRIPE_BOTTOM, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(holderGetter, BannerPatterns.STRIPE_CENTER, DyeColor.GRAY)
-			.addIfRegistered(holderGetter, BannerPatterns.BORDER, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(holderGetter, BannerPatterns.STRIPE_MIDDLE, DyeColor.BLACK)
-			.addIfRegistered(holderGetter, BannerPatterns.HALF_HORIZONTAL, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(holderGetter, BannerPatterns.CIRCLE_MIDDLE, DyeColor.LIGHT_GRAY)
-			.addIfRegistered(holderGetter, BannerPatterns.BORDER, DyeColor.BLACK)
+			.addIfRegistered(patternRegistry, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.CYAN)
+			.addIfRegistered(patternRegistry, BannerPatterns.STRIPE_BOTTOM, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(patternRegistry, BannerPatterns.STRIPE_CENTER, DyeColor.GRAY)
+			.addIfRegistered(patternRegistry, BannerPatterns.BORDER, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(patternRegistry, BannerPatterns.STRIPE_MIDDLE, DyeColor.BLACK)
+			.addIfRegistered(patternRegistry, BannerPatterns.HALF_HORIZONTAL, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(patternRegistry, BannerPatterns.CIRCLE_MIDDLE, DyeColor.LIGHT_GRAY)
+			.addIfRegistered(patternRegistry, BannerPatterns.BORDER, DyeColor.BLACK)
 			.build();
 		itemStack.set(DataComponents.BANNER_PATTERNS, bannerPatternLayers);
 		itemStack.set(DataComponents.HIDE_ADDITIONAL_TOOLTIP, Unit.INSTANCE);
@@ -613,21 +613,21 @@ public class Raid {
 	}
 
 	@Nullable
-	private BlockPos findRandomSpawnPos(int i) {
-		int j = this.raidCooldownTicks / 20;
-		float f = 0.22F * j - 0.24F;
+	private BlockPos findRandomSpawnPos(int attempts) {
+		int i = this.raidCooldownTicks / 20;
+		float f = 0.22F * i - 0.24F;
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 		float g = this.level.random.nextFloat() * (float) (Math.PI * 2);
 
-		for (int k = 0; k < i; k++) {
-			float h = g + (float) Math.PI * k / 8.0F;
-			int l = this.center.getX() + Mth.floor(Mth.cos(h) * 32.0F * f) + this.level.random.nextInt(3) * Mth.floor(f);
-			int m = this.center.getZ() + Mth.floor(Mth.sin(h) * 32.0F * f) + this.level.random.nextInt(3) * Mth.floor(f);
-			int n = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, l, m);
-			if (Mth.abs(n - this.center.getY()) <= 96) {
-				mutableBlockPos.set(l, n, m);
-				if (!this.level.isVillage(mutableBlockPos) || j <= 7) {
-					int o = 10;
+		for (int j = 0; j < attempts; j++) {
+			float h = g + (float) Math.PI * j / 8.0F;
+			int k = this.center.getX() + Mth.floor(Mth.cos(h) * 32.0F * f) + this.level.random.nextInt(3) * Mth.floor(f);
+			int l = this.center.getZ() + Mth.floor(Mth.sin(h) * 32.0F * f) + this.level.random.nextInt(3) * Mth.floor(f);
+			int m = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, k, l);
+			if (Mth.abs(m - this.center.getY()) <= 96) {
+				mutableBlockPos.set(k, m, l);
+				if (!this.level.isVillage(mutableBlockPos) || i <= 7) {
+					int n = 10;
 					if (this.level.hasChunksAt(mutableBlockPos.getX() - 10, mutableBlockPos.getZ() - 10, mutableBlockPos.getX() + 10, mutableBlockPos.getZ() + 10)
 						&& this.level.isPositionEntityTicking(mutableBlockPos)
 						&& (

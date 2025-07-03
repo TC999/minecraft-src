@@ -26,18 +26,18 @@ public class DragonFireballRenderer extends EntityRenderer<DragonFireball, Entit
 	}
 
 	@Override
-	public void render(EntityRenderState entityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+	public void render(EntityRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
 		poseStack.pushPose();
 		poseStack.scale(2.0F, 2.0F, 2.0F);
 		poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
 		PoseStack.Pose pose = poseStack.last();
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RENDER_TYPE);
-		vertex(vertexConsumer, pose, i, 0.0F, 0, 0, 1);
-		vertex(vertexConsumer, pose, i, 1.0F, 0, 1, 1);
-		vertex(vertexConsumer, pose, i, 1.0F, 1, 1, 0);
-		vertex(vertexConsumer, pose, i, 0.0F, 1, 0, 0);
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RENDER_TYPE);
+		vertex(vertexConsumer, pose, packedLight, 0.0F, 0, 0, 1);
+		vertex(vertexConsumer, pose, packedLight, 1.0F, 0, 1, 1);
+		vertex(vertexConsumer, pose, packedLight, 1.0F, 1, 1, 0);
+		vertex(vertexConsumer, pose, packedLight, 0.0F, 1, 0, 0);
 		poseStack.popPose();
-		super.render(entityRenderState, poseStack, multiBufferSource, i);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
 	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, int packedLight, float x, int y, int u, int v) {

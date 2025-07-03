@@ -70,16 +70,16 @@ public abstract class BlockAttachedEntity extends Entity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
-		} else if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
+		} else if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && damageSource.getEntity() instanceof Mob) {
 			return false;
 		} else {
 			if (!this.isRemoved()) {
-				this.kill(serverLevel);
+				this.kill(level);
 				this.markHurt();
-				this.dropItem(serverLevel, damageSource.getEntity());
+				this.dropItem(level, damageSource.getEntity());
 			}
 
 			return true;
@@ -92,8 +92,8 @@ public abstract class BlockAttachedEntity extends Entity {
 	}
 
 	@Override
-	public void move(MoverType type, Vec3 pos) {
-		if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved() && pos.lengthSqr() > 0.0) {
+	public void move(MoverType type, Vec3 movement) {
+		if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved() && movement.lengthSqr() > 0.0) {
 			this.kill(serverLevel);
 			this.dropItem(serverLevel, null);
 		}
@@ -108,16 +108,16 @@ public abstract class BlockAttachedEntity extends Entity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
+	public void addAdditionalSaveData(CompoundTag tag) {
 		BlockPos blockPos = this.getPos();
-		compound.putInt("TileX", blockPos.getX());
-		compound.putInt("TileY", blockPos.getY());
-		compound.putInt("TileZ", blockPos.getZ());
+		tag.putInt("TileX", blockPos.getX());
+		tag.putInt("TileY", blockPos.getY());
+		tag.putInt("TileZ", blockPos.getZ());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		BlockPos blockPos = new BlockPos(compound.getInt("TileX"), compound.getInt("TileY"), compound.getInt("TileZ"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		BlockPos blockPos = new BlockPos(tag.getInt("TileX"), tag.getInt("TileY"), tag.getInt("TileZ"));
 		if (!blockPos.closerThan(this.blockPosition(), 16.0)) {
 			LOGGER.error("Block-attached entity at invalid position: {}", blockPos);
 		} else {
@@ -125,7 +125,7 @@ public abstract class BlockAttachedEntity extends Entity {
 		}
 	}
 
-	public abstract void dropItem(ServerLevel serverLevel, @Nullable Entity entity);
+	public abstract void dropItem(ServerLevel level, @Nullable Entity entity);
 
 	@Override
 	protected boolean repositionEntityAfterLoad() {

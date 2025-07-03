@@ -2,6 +2,7 @@ package net.minecraft.core;
 
 import com.mojang.serialization.Lifecycle;
 import java.util.Optional;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -10,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class DefaultedMappedRegistry<T> extends MappedRegistry<T> implements DefaultedRegistry<T> {
 	private final ResourceLocation defaultKey;
-	private Holder.Reference<T> defaultValue;
+	private Reference<T> defaultValue;
 
 	public DefaultedMappedRegistry(String defaultKey, ResourceKey<? extends Registry<T>> key, Lifecycle registryLifecycle, boolean hasIntrusiveHolders) {
 		super(key, registryLifecycle, hasIntrusiveHolders);
@@ -18,8 +19,8 @@ public class DefaultedMappedRegistry<T> extends MappedRegistry<T> implements Def
 	}
 
 	@Override
-	public Holder.Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo registrationInfo) {
-		Holder.Reference<T> reference = super.register(key, value, registrationInfo);
+	public Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo registrationInfo) {
+		Reference<T> reference = super.register(key, value, registrationInfo);
 		if (this.defaultKey.equals(key.location())) {
 			this.defaultValue = reference;
 		}
@@ -42,8 +43,8 @@ public class DefaultedMappedRegistry<T> extends MappedRegistry<T> implements Def
 
 	@NotNull
 	@Override
-	public T getValue(@Nullable ResourceLocation resourceLocation) {
-		T object = super.getValue(resourceLocation);
+	public T getValue(@Nullable ResourceLocation key) {
+		T object = super.getValue(key);
 		return object == null ? this.defaultValue.value() : object;
 	}
 
@@ -53,7 +54,7 @@ public class DefaultedMappedRegistry<T> extends MappedRegistry<T> implements Def
 	}
 
 	@Override
-	public Optional<Holder.Reference<T>> getAny() {
+	public Optional<Reference<T>> getAny() {
 		return Optional.ofNullable(this.defaultValue);
 	}
 
@@ -65,7 +66,7 @@ public class DefaultedMappedRegistry<T> extends MappedRegistry<T> implements Def
 	}
 
 	@Override
-	public Optional<Holder.Reference<T>> getRandom(RandomSource random) {
+	public Optional<Reference<T>> getRandom(RandomSource random) {
 		return super.getRandom(random).or(() -> Optional.of(this.defaultValue));
 	}
 

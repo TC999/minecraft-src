@@ -69,12 +69,12 @@ public class HoneyBlock extends HalfTransparentBlock {
 		super.entityInside(state, level, pos, entity);
 	}
 
-	private static double getOldDeltaY(double d) {
-		return d / 0.98F + 0.08;
+	private static double getOldDeltaY(double deltaY) {
+		return deltaY / 0.98F + 0.08;
 	}
 
-	private static double getNewDeltaY(double d) {
-		return (d - 0.08) * 0.98F;
+	private static double getNewDeltaY(double deltaY) {
+		return (deltaY - 0.08) * 0.98F;
 	}
 
 	private boolean isSlidingDown(BlockPos pos, Entity entity) {

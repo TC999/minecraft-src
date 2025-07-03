@@ -177,17 +177,17 @@ public interface BlockGetter extends LevelHeightAccessor {
 		}
 	}
 
-	static Iterable<BlockPos> boxTraverseBlocks(Vec3 vec3, Vec3 vec32, AABB aABB) {
-		Vec3 vec33 = vec32.subtract(vec3);
-		Iterable<BlockPos> iterable = BlockPos.betweenClosed(aABB);
-		if (vec33.lengthSqr() < Mth.square(0.99999F)) {
+	static Iterable<BlockPos> boxTraverseBlocks(Vec3 oldPosition, Vec3 position, AABB boundingBox) {
+		Vec3 vec3 = position.subtract(oldPosition);
+		Iterable<BlockPos> iterable = BlockPos.betweenClosed(boundingBox);
+		if (vec3.lengthSqr() < Mth.square(0.99999F)) {
 			return iterable;
 		} else {
 			Set<BlockPos> set = new ObjectLinkedOpenHashSet<>();
-			Vec3 vec34 = vec33.normalize().scale(1.0E-7);
-			Vec3 vec35 = aABB.getMinPosition().add(vec34);
-			Vec3 vec36 = aABB.getMinPosition().subtract(vec33).subtract(vec34);
-			addCollisionsAlongTravel(set, vec36, vec35, aABB);
+			Vec3 vec32 = vec3.normalize().scale(1.0E-7);
+			Vec3 vec33 = boundingBox.getMinPosition().add(vec32);
+			Vec3 vec34 = boundingBox.getMinPosition().subtract(vec3).subtract(vec32);
+			addCollisionsAlongTravel(set, vec34, vec33, boundingBox);
 
 			for (BlockPos blockPos : iterable) {
 				set.add(blockPos.immutable());
@@ -197,20 +197,20 @@ public interface BlockGetter extends LevelHeightAccessor {
 		}
 	}
 
-	private static void addCollisionsAlongTravel(Set<BlockPos> set, Vec3 vec3, Vec3 vec32, AABB aABB) {
-		Vec3 vec33 = vec32.subtract(vec3);
-		int i = Mth.floor(vec3.x);
-		int j = Mth.floor(vec3.y);
-		int k = Mth.floor(vec3.z);
-		int l = Mth.sign(vec33.x);
-		int m = Mth.sign(vec33.y);
-		int n = Mth.sign(vec33.z);
-		double d = l == 0 ? Double.MAX_VALUE : l / vec33.x;
-		double e = m == 0 ? Double.MAX_VALUE : m / vec33.y;
-		double f = n == 0 ? Double.MAX_VALUE : n / vec33.z;
-		double g = d * (l > 0 ? 1.0 - Mth.frac(vec3.x) : Mth.frac(vec3.x));
-		double h = e * (m > 0 ? 1.0 - Mth.frac(vec3.y) : Mth.frac(vec3.y));
-		double o = f * (n > 0 ? 1.0 - Mth.frac(vec3.z) : Mth.frac(vec3.z));
+	private static void addCollisionsAlongTravel(Set<BlockPos> output, Vec3 start, Vec3 end, AABB boundingBox) {
+		Vec3 vec3 = end.subtract(start);
+		int i = Mth.floor(start.x);
+		int j = Mth.floor(start.y);
+		int k = Mth.floor(start.z);
+		int l = Mth.sign(vec3.x);
+		int m = Mth.sign(vec3.y);
+		int n = Mth.sign(vec3.z);
+		double d = l == 0 ? Double.MAX_VALUE : l / vec3.x;
+		double e = m == 0 ? Double.MAX_VALUE : m / vec3.y;
+		double f = n == 0 ? Double.MAX_VALUE : n / vec3.z;
+		double g = d * (l > 0 ? 1.0 - Mth.frac(start.x) : Mth.frac(start.x));
+		double h = e * (m > 0 ? 1.0 - Mth.frac(start.y) : Mth.frac(start.y));
+		double o = f * (n > 0 ? 1.0 - Mth.frac(start.z) : Mth.frac(start.z));
 		int p = 0;
 
 		while (g <= 1.0 || h <= 1.0 || o <= 1.0) {
@@ -234,20 +234,20 @@ public interface BlockGetter extends LevelHeightAccessor {
 				break;
 			}
 
-			Optional<Vec3> optional = AABB.clip(i, j, k, i + 1, j + 1, k + 1, vec3, vec32);
+			Optional<Vec3> optional = AABB.clip(i, j, k, i + 1, j + 1, k + 1, start, end);
 			if (!optional.isEmpty()) {
-				Vec3 vec34 = (Vec3)optional.get();
-				double q = Mth.clamp(vec34.x, i + 1.0E-5F, i + 1.0 - 1.0E-5F);
-				double r = Mth.clamp(vec34.y, j + 1.0E-5F, j + 1.0 - 1.0E-5F);
-				double s = Mth.clamp(vec34.z, k + 1.0E-5F, k + 1.0 - 1.0E-5F);
-				int t = Mth.floor(q + aABB.getXsize());
-				int u = Mth.floor(r + aABB.getYsize());
-				int v = Mth.floor(s + aABB.getZsize());
+				Vec3 vec32 = (Vec3)optional.get();
+				double q = Mth.clamp(vec32.x, i + 1.0E-5F, i + 1.0 - 1.0E-5F);
+				double r = Mth.clamp(vec32.y, j + 1.0E-5F, j + 1.0 - 1.0E-5F);
+				double s = Mth.clamp(vec32.z, k + 1.0E-5F, k + 1.0 - 1.0E-5F);
+				int t = Mth.floor(q + boundingBox.getXsize());
+				int u = Mth.floor(r + boundingBox.getYsize());
+				int v = Mth.floor(s + boundingBox.getZsize());
 
 				for (int w = i; w <= t; w++) {
 					for (int x = j; x <= u; x++) {
 						for (int y = k; y <= v; y++) {
-							set.add(new BlockPos(w, x, y));
+							output.add(new BlockPos(w, x, y));
 						}
 					}
 				}

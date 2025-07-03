@@ -68,15 +68,15 @@ public class Pufferfish extends AbstractFish {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("PuffState", this.getPuffState());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("PuffState", this.getPuffState());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setPuffState(Math.min(compound.getInt("PuffState"), 2));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setPuffState(Math.min(tag.getInt("PuffState"), 2));
 	}
 
 	@Override
@@ -131,9 +131,9 @@ public class Pufferfish extends AbstractFish {
 		}
 	}
 
-	private void touch(ServerLevel serverLevel, Mob mob) {
+	private void touch(ServerLevel level, Mob mob) {
 		int i = this.getPuffState();
-		if (mob.hurtServer(serverLevel, this.damageSources().mobAttack(this), 1 + i)) {
+		if (mob.hurtServer(level, this.damageSources().mobAttack(this), 1 + i)) {
 			mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
 			this.playSound(SoundEvents.PUFFER_FISH_STING, 1.0F, 1.0F);
 		}

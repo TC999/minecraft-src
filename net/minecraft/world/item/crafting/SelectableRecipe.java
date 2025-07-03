@@ -39,12 +39,12 @@ public record SelectableRecipe<T extends Recipe<?>>(SlotDisplay optionDisplay, O
 			);
 		}
 
-		public boolean acceptsInput(ItemStack itemStack) {
-			return this.entries.stream().anyMatch(singleInputEntry -> singleInputEntry.input.test(itemStack));
+		public boolean acceptsInput(ItemStack stack) {
+			return this.entries.stream().anyMatch(singleInputEntry -> singleInputEntry.input.test(stack));
 		}
 
-		public SelectableRecipe.SingleInputSet<T> selectByInput(ItemStack itemStack) {
-			return new SelectableRecipe.SingleInputSet<>(this.entries.stream().filter(singleInputEntry -> singleInputEntry.input.test(itemStack)).toList());
+		public SelectableRecipe.SingleInputSet<T> selectByInput(ItemStack stack) {
+			return new SelectableRecipe.SingleInputSet<>(this.entries.stream().filter(singleInputEntry -> singleInputEntry.input.test(stack)).toList());
 		}
 
 		public boolean isEmpty() {

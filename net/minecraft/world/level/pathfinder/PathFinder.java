@@ -31,8 +31,8 @@ public class PathFinder {
 		this.maxVisitedNodes = maxVisitedNodes;
 	}
 
-	public void setMaxVisitedNodes(int i) {
-		this.maxVisitedNodes = i;
+	public void setMaxVisitedNodes(int maxVisitedNodes) {
+		this.maxVisitedNodes = maxVisitedNodes;
 	}
 
 	/**
@@ -54,24 +54,27 @@ public class PathFinder {
 		}
 	}
 
+	/**
+	 * Finds a path to one of the specified positions and post-processes it or returns null if no path could be found within given accuracy
+	 */
 	@Nullable
-	private Path findPath(Node node, Map<Target, BlockPos> map, float f, int i, float g) {
+	private Path findPath(Node node, Map<Target, BlockPos> targetPositions, float maxRange, int accuracy, float searchDepthMultiplier) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("find_path");
 		profilerFiller.markForCharting(MetricCategory.PATH_FINDING);
-		Set<Target> set = map.keySet();
+		Set<Target> set = targetPositions.keySet();
 		node.g = 0.0F;
 		node.h = this.getBestH(node, set);
 		node.f = node.h;
 		this.openSet.clear();
 		this.openSet.insert(node);
 		Set<Node> set2 = ImmutableSet.of();
-		int j = 0;
+		int i = 0;
 		Set<Target> set3 = Sets.<Target>newHashSetWithExpectedSize(set.size());
-		int k = (int)(this.maxVisitedNodes * g);
+		int j = (int)(this.maxVisitedNodes * searchDepthMultiplier);
 
 		while (!this.openSet.isEmpty()) {
-			if (++j >= k) {
+			if (++i >= j) {
 				break;
 			}
 
@@ -79,7 +82,7 @@ public class PathFinder {
 			node2.closed = true;
 
 			for (Target target : set) {
-				if (node2.distanceManhattan(target) <= i) {
+				if (node2.distanceManhattan(target) <= accuracy) {
 					target.setReached();
 					set3.add(target);
 				}
@@ -89,17 +92,17 @@ public class PathFinder {
 				break;
 			}
 
-			if (!(node2.distanceTo(node) >= f)) {
-				int l = this.nodeEvaluator.getNeighbors(this.neighbors, node2);
+			if (!(node2.distanceTo(node) >= maxRange)) {
+				int k = this.nodeEvaluator.getNeighbors(this.neighbors, node2);
 
-				for (int m = 0; m < l; m++) {
-					Node node3 = this.neighbors[m];
-					float h = this.distance(node2, node3);
-					node3.walkedDistance = node2.walkedDistance + h;
-					float n = node2.g + h + node3.costMalus;
-					if (node3.walkedDistance < f && (!node3.inOpenSet() || n < node3.g)) {
+				for (int l = 0; l < k; l++) {
+					Node node3 = this.neighbors[l];
+					float f = this.distance(node2, node3);
+					node3.walkedDistance = node2.walkedDistance + f;
+					float g = node2.g + f + node3.costMalus;
+					if (node3.walkedDistance < maxRange && (!node3.inOpenSet() || g < node3.g)) {
 						node3.cameFrom = node2;
-						node3.g = n;
+						node3.g = g;
 						node3.h = this.getBestH(node3, set) * 1.5F;
 						if (node3.inOpenSet()) {
 							this.openSet.changeCost(node3, node3.g + node3.h);
@@ -114,10 +117,10 @@ public class PathFinder {
 
 		Optional<Path> optional = !set3.isEmpty()
 			? set3.stream()
-				.map(targetx -> this.reconstructPath(targetx.getBestNode(), (BlockPos)map.get(targetx), true))
+				.map(targetx -> this.reconstructPath(targetx.getBestNode(), (BlockPos)targetPositions.get(targetx), true))
 				.min(Comparator.comparingInt(Path::getNodeCount))
 			: set.stream()
-				.map(targetx -> this.reconstructPath(targetx.getBestNode(), (BlockPos)map.get(targetx), false))
+				.map(targetx -> this.reconstructPath(targetx.getBestNode(), (BlockPos)targetPositions.get(targetx), false))
 				.min(Comparator.comparingDouble(Path::getDistToTarget).thenComparingInt(Path::getNodeCount));
 		profilerFiller.pop();
 		return optional.isEmpty() ? null : (Path)optional.get();

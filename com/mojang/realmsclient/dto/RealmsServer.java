@@ -20,6 +20,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerData.Type;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -185,11 +186,11 @@ public class RealmsServer extends ValueObject {
 		return map;
 	}
 
-	private static RealmsSettings parseSettings(JsonElement jsonElement) {
+	private static RealmsSettings parseSettings(JsonElement json) {
 		boolean bl = false;
-		if (jsonElement.isJsonArray()) {
-			for (JsonElement jsonElement2 : jsonElement.getAsJsonArray()) {
-				JsonObject jsonObject = jsonElement2.getAsJsonObject();
+		if (json.isJsonArray()) {
+			for (JsonElement jsonElement : json.getAsJsonArray()) {
+				JsonObject jsonObject = jsonElement.getAsJsonObject();
 				bl = readBoolean(jsonObject, "hardcore", bl);
 			}
 		}
@@ -197,9 +198,9 @@ public class RealmsServer extends ValueObject {
 		return new RealmsSettings(bl);
 	}
 
-	private static boolean readBoolean(JsonObject jsonObject, String string, boolean bl) {
-		String string2 = JsonUtils.getStringOr("name", jsonObject, null);
-		return string2 != null && string2.equals(string) ? JsonUtils.getBooleanOr("value", jsonObject, bl) : bl;
+	private static boolean readBoolean(JsonObject json, String memberName, boolean defaultValue) {
+		String string = JsonUtils.getStringOr("name", json, null);
+		return string != null && string.equals(memberName) ? JsonUtils.getBooleanOr("value", json, defaultValue) : defaultValue;
 	}
 
 	private static Map<Integer, RealmsWorldOptions> createEmptySlots() {
@@ -333,7 +334,7 @@ public class RealmsServer extends ValueObject {
 	}
 
 	public ServerData toServerData(String ip) {
-		return new ServerData((String)Objects.requireNonNullElse(this.name, "unknown server"), ip, ServerData.Type.REALM);
+		return new ServerData((String)Objects.requireNonNullElse(this.name, "unknown server"), ip, Type.REALM);
 	}
 
 	@Environment(EnvType.CLIENT)

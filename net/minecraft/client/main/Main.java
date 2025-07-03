@@ -283,16 +283,16 @@ public class Main {
 		return str != null && !str.isEmpty();
 	}
 
-	private static boolean hasValidUuid(OptionSpec<String> optionSpec, OptionSet optionSet, Logger logger) {
-		return optionSet.has(optionSpec) && isUuidValid(optionSpec, optionSet, logger);
+	private static boolean hasValidUuid(OptionSpec<String> uuidOption, OptionSet options, Logger logger) {
+		return options.has(uuidOption) && isUuidValid(uuidOption, options, logger);
 	}
 
-	private static boolean isUuidValid(OptionSpec<String> optionSpec, OptionSet optionSet, Logger logger) {
+	private static boolean isUuidValid(OptionSpec<String> uuidOption, OptionSet optionSet, Logger logger) {
 		try {
-			UndashedUuid.fromStringLenient(optionSpec.value(optionSet));
+			UndashedUuid.fromStringLenient(uuidOption.value(optionSet));
 			return true;
 		} catch (IllegalArgumentException var4) {
-			logger.warn("Invalid UUID: '{}", optionSpec.value(optionSet));
+			logger.warn("Invalid UUID: '{}", uuidOption.value(optionSet));
 			return false;
 		}
 	}

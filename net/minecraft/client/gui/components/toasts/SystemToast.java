@@ -77,33 +77,33 @@ public class SystemToast implements Toast {
 	}
 
 	@Override
-	public void update(ToastManager toastManager, long l) {
+	public void update(ToastManager toastManager, long visibilityTime) {
 		if (this.changed) {
-			this.lastChanged = l;
+			this.lastChanged = visibilityTime;
 			this.changed = false;
 		}
 
 		double d = this.id.displayTime * toastManager.getNotificationDisplayTimeMultiplier();
-		long m = l - this.lastChanged;
-		this.wantedVisibility = !this.forceHide && m < d ? Toast.Visibility.SHOW : Toast.Visibility.HIDE;
+		long l = visibilityTime - this.lastChanged;
+		this.wantedVisibility = !this.forceHide && l < d ? Toast.Visibility.SHOW : Toast.Visibility.HIDE;
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, Font font, long l) {
+	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
 		int i = this.width();
 		if (i == 160 && this.messageLines.size() <= 1) {
 			guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, i, this.height());
 		} else {
 			int j = this.height();
 			int k = 28;
-			int m = Math.min(4, j - 28);
+			int l = Math.min(4, j - 28);
 			this.renderBackgroundRow(guiGraphics, i, 0, 0, 28);
 
-			for (int n = 28; n < j - m; n += 10) {
-				this.renderBackgroundRow(guiGraphics, i, 16, n, Math.min(16, j - n - m));
+			for (int m = 28; m < j - l; m += 10) {
+				this.renderBackgroundRow(guiGraphics, i, 16, m, Math.min(16, j - m - l));
 			}
 
-			this.renderBackgroundRow(guiGraphics, i, 32 - m, j - m, m);
+			this.renderBackgroundRow(guiGraphics, i, 32 - l, j - l, l);
 		}
 
 		if (this.messageLines.isEmpty()) {
@@ -140,21 +140,21 @@ public class SystemToast implements Toast {
 		return this.id;
 	}
 
-	public static void add(ToastManager toastManager, SystemToast.SystemToastId systemToastId, Component component, @Nullable Component component2) {
-		toastManager.addToast(new SystemToast(systemToastId, component, component2));
+	public static void add(ToastManager toastManager, SystemToast.SystemToastId id, Component title, @Nullable Component message) {
+		toastManager.addToast(new SystemToast(id, title, message));
 	}
 
-	public static void addOrUpdate(ToastManager toastManager, SystemToast.SystemToastId systemToastId, Component component, @Nullable Component component2) {
-		SystemToast systemToast = toastManager.getToast(SystemToast.class, systemToastId);
+	public static void addOrUpdate(ToastManager toastManager, SystemToast.SystemToastId id, Component title, @Nullable Component message) {
+		SystemToast systemToast = toastManager.getToast(SystemToast.class, id);
 		if (systemToast == null) {
-			add(toastManager, systemToastId, component, component2);
+			add(toastManager, id, title, message);
 		} else {
-			systemToast.reset(component, component2);
+			systemToast.reset(title, message);
 		}
 	}
 
-	public static void forceHide(ToastManager toastManager, SystemToast.SystemToastId systemToastId) {
-		SystemToast systemToast = toastManager.getToast(SystemToast.class, systemToastId);
+	public static void forceHide(ToastManager toastManager, SystemToast.SystemToastId id) {
+		SystemToast systemToast = toastManager.getToast(SystemToast.class, id);
 		if (systemToast != null) {
 			systemToast.forceHide();
 		}

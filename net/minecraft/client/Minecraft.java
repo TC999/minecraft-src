@@ -105,6 +105,7 @@ import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen.Reason;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -805,16 +806,16 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
 		SystemToast.addOrUpdate(toastManager, SystemToast.SystemToastId.PACK_LOAD_FAILURE, Component.translatable("resourcePack.load_fail"), message);
 	}
 
-	public void triggerResourcePackRecovery(Exception exception) {
+	public void triggerResourcePackRecovery(Exception error) {
 		if (!this.resourcePackRepository.isAbleToClearAnyPack()) {
 			if (this.resourcePackRepository.getSelectedIds().size() <= 1) {
-				LOGGER.error(LogUtils.FATAL_MARKER, exception.getMessage(), (Throwable)exception);
-				this.emergencySaveAndCrash(new CrashReport(exception.getMessage(), exception));
+				LOGGER.error(LogUtils.FATAL_MARKER, error.getMessage(), (Throwable)error);
+				this.emergencySaveAndCrash(new CrashReport(error.getMessage(), error));
 			} else {
 				this.schedule(this::abortResourcePackRecovery);
 			}
 		} else {
-			this.clearResourcePacksOnError(exception, Component.translatable("resourcePack.runtime_failure"), null);
+			this.clearResourcePacksOnError(error, Component.translatable("resourcePack.runtime_failure"), null);
 		}
 	}
 
@@ -2021,7 +2022,7 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
 		this.pendingConnection = connection;
 	}
 
-	public void setLevel(ClientLevel level, ReceivingLevelScreen.Reason reason) {
+	public void setLevel(ClientLevel level, Reason reason) {
 		this.updateScreenAndTick(new ReceivingLevelScreen(() -> false, reason));
 		this.level = level;
 		this.updateLevelInEngines(level);

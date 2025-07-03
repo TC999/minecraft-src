@@ -16,11 +16,11 @@ public class RecipeCache {
 		this.entries = new RecipeCache.Entry[size];
 	}
 
-	public Optional<RecipeHolder<CraftingRecipe>> get(ServerLevel serverLevel, CraftingInput craftingInput) {
+	public Optional<RecipeHolder<CraftingRecipe>> get(ServerLevel level, CraftingInput craftingInput) {
 		if (craftingInput.isEmpty()) {
 			return Optional.empty();
 		} else {
-			this.validateRecipeManager(serverLevel);
+			this.validateRecipeManager(level);
 
 			for (int i = 0; i < this.entries.length; i++) {
 				RecipeCache.Entry entry = this.entries[i];
@@ -30,20 +30,20 @@ public class RecipeCache {
 				}
 			}
 
-			return this.compute(craftingInput, serverLevel);
+			return this.compute(craftingInput, level);
 		}
 	}
 
-	private void validateRecipeManager(ServerLevel serverLevel) {
-		RecipeManager recipeManager = serverLevel.recipeAccess();
+	private void validateRecipeManager(ServerLevel level) {
+		RecipeManager recipeManager = level.recipeAccess();
 		if (recipeManager != this.cachedRecipeManager.get()) {
 			this.cachedRecipeManager = new WeakReference(recipeManager);
 			Arrays.fill(this.entries, null);
 		}
 	}
 
-	private Optional<RecipeHolder<CraftingRecipe>> compute(CraftingInput craftingInput, ServerLevel serverLevel) {
-		Optional<RecipeHolder<CraftingRecipe>> optional = serverLevel.recipeAccess().getRecipeFor(RecipeType.CRAFTING, craftingInput, serverLevel);
+	private Optional<RecipeHolder<CraftingRecipe>> compute(CraftingInput craftingInput, ServerLevel level) {
+		Optional<RecipeHolder<CraftingRecipe>> optional = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, craftingInput, level);
 		this.insert(craftingInput, (RecipeHolder<CraftingRecipe>)optional.orElse(null));
 		return optional;
 	}

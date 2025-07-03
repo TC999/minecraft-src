@@ -27,37 +27,32 @@ public class PlayerItemInHandLayer<S extends PlayerRenderState, M extends Entity
 	private static final float X_ROT_MIN = (float) (-Math.PI / 6);
 	private static final float X_ROT_MAX = (float) (Math.PI / 2);
 
-	public PlayerItemInHandLayer(RenderLayerParent<S, M> renderLayerParent, ItemRenderer itemRenderer) {
-		super(renderLayerParent, itemRenderer);
+	public PlayerItemInHandLayer(RenderLayerParent<S, M> renderer, ItemRenderer itemRenderer) {
+		super(renderer, itemRenderer);
 		this.itemRenderer = itemRenderer;
 	}
 
 	protected void renderArmWithItem(
-		S playerRenderState,
-		@Nullable BakedModel bakedModel,
-		ItemStack itemStack,
-		ItemDisplayContext itemDisplayContext,
-		HumanoidArm humanoidArm,
+		S renderState,
+		@Nullable BakedModel itemModel,
+		ItemStack item,
+		ItemDisplayContext displayContext,
+		HumanoidArm arm,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i
+		MultiBufferSource bufferSource,
+		int packedLight
 	) {
-		if (bakedModel != null) {
-			InteractionHand interactionHand = humanoidArm == playerRenderState.mainArm ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
-			if (playerRenderState.isUsingItem
-				&& playerRenderState.useItemHand == interactionHand
-				&& playerRenderState.attackTime < 1.0E-5F
-				&& itemStack.is(Items.SPYGLASS)) {
-				this.renderArmWithSpyglass(bakedModel, itemStack, humanoidArm, poseStack, multiBufferSource, i);
+		if (itemModel != null) {
+			InteractionHand interactionHand = arm == renderState.mainArm ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+			if (renderState.isUsingItem && renderState.useItemHand == interactionHand && renderState.attackTime < 1.0E-5F && item.is(Items.SPYGLASS)) {
+				this.renderArmWithSpyglass(itemModel, item, arm, poseStack, bufferSource, packedLight);
 			} else {
-				super.renderArmWithItem(playerRenderState, bakedModel, itemStack, itemDisplayContext, humanoidArm, poseStack, multiBufferSource, i);
+				super.renderArmWithItem(renderState, itemModel, item, displayContext, arm, poseStack, bufferSource, packedLight);
 			}
 		}
 	}
 
-	private void renderArmWithSpyglass(
-		BakedModel bakedModel, ItemStack itemStack, HumanoidArm humanoidArm, PoseStack poseStack, MultiBufferSource multiBufferSource, int i
-	) {
+	private void renderArmWithSpyglass(BakedModel model, ItemStack item, HumanoidArm arm, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
 		poseStack.pushPose();
 		this.getParentModel().root().translateAndRotate(poseStack);
 		ModelPart modelPart = this.getParentModel().getHead();
@@ -66,9 +61,9 @@ public class PlayerItemInHandLayer<S extends PlayerRenderState, M extends Entity
 		modelPart.translateAndRotate(poseStack);
 		modelPart.xRot = f;
 		CustomHeadLayer.translateToHead(poseStack, CustomHeadLayer.Transforms.DEFAULT);
-		boolean bl = humanoidArm == HumanoidArm.LEFT;
+		boolean bl = arm == HumanoidArm.LEFT;
 		poseStack.translate((bl ? -2.5F : 2.5F) / 16.0F, -0.0625F, 0.0F);
-		this.itemRenderer.render(itemStack, ItemDisplayContext.HEAD, false, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, bakedModel);
+		this.itemRenderer.render(item, ItemDisplayContext.HEAD, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, model);
 		poseStack.popPose();
 	}
 }

@@ -37,13 +37,13 @@ public record EntityEquipmentPredicate(
 			.apply(instance, EntityEquipmentPredicate::new)
 	);
 
-	public static EntityEquipmentPredicate captainPredicate(HolderGetter<Item> holderGetter, HolderGetter<BannerPattern> holderGetter2) {
+	public static EntityEquipmentPredicate captainPredicate(HolderGetter<Item> itemRegistry, HolderGetter<BannerPattern> patternRegistry) {
 		return EntityEquipmentPredicate.Builder.equipment()
 			.head(
 				ItemPredicate.Builder.item()
-					.of(holderGetter, Items.WHITE_BANNER)
+					.of(itemRegistry, Items.WHITE_BANNER)
 					.hasComponents(
-						DataComponentPredicate.someOf(Raid.getOminousBannerInstance(holderGetter2).getComponents(), DataComponents.BANNER_PATTERNS, DataComponents.ITEM_NAME)
+						DataComponentPredicate.someOf(Raid.getOminousBannerInstance(patternRegistry).getComponents(), DataComponents.BANNER_PATTERNS, DataComponents.ITEM_NAME)
 					)
 			)
 			.build();

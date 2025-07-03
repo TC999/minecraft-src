@@ -30,17 +30,17 @@ public class PartDefinition {
 		return this.addOrReplaceChild(name, partDefinition);
 	}
 
-	public PartDefinition addOrReplaceChild(String string, PartDefinition partDefinition) {
-		PartDefinition partDefinition2 = (PartDefinition)this.children.put(string, partDefinition);
-		if (partDefinition2 != null) {
-			partDefinition.children.putAll(partDefinition2.children);
+	public PartDefinition addOrReplaceChild(String name, PartDefinition chuld) {
+		PartDefinition partDefinition = (PartDefinition)this.children.put(name, chuld);
+		if (partDefinition != null) {
+			chuld.children.putAll(partDefinition.children);
 		}
 
-		return partDefinition;
+		return chuld;
 	}
 
-	public PartDefinition clearChild(String string) {
-		return this.addOrReplaceChild(string, CubeListBuilder.create(), PartPose.ZERO);
+	public PartDefinition clearChild(String name) {
+		return this.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.ZERO);
 	}
 
 	public ModelPart bake(int texWidth, int texHeight) {
@@ -70,8 +70,8 @@ public class PartDefinition {
 		return this.children.entrySet();
 	}
 
-	public PartDefinition transformed(UnaryOperator<PartPose> unaryOperator) {
-		PartDefinition partDefinition = new PartDefinition(this.cubes, (PartPose)unaryOperator.apply(this.partPose));
+	public PartDefinition transformed(UnaryOperator<PartPose> transformer) {
+		PartDefinition partDefinition = new PartDefinition(this.cubes, (PartPose)transformer.apply(this.partPose));
 		partDefinition.children.putAll(this.children);
 		return partDefinition;
 	}

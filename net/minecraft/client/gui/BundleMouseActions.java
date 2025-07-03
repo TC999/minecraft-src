@@ -29,18 +29,18 @@ public class BundleMouseActions implements ItemSlotMouseAction {
 	}
 
 	@Override
-	public boolean onMouseScrolled(double d, double e, int i, ItemStack itemStack) {
-		int j = BundleItem.getNumberOfItemsToShow(itemStack);
-		if (j == 0) {
+	public boolean onMouseScrolled(double xOffset, double yOffset, int hoveredSlotIndex, ItemStack hoveredSlotItem) {
+		int i = BundleItem.getNumberOfItemsToShow(hoveredSlotItem);
+		if (i == 0) {
 			return false;
 		} else {
-			Vector2i vector2i = this.scrollWheelHandler.onMouseScroll(d, e);
-			int k = vector2i.y == 0 ? -vector2i.x : vector2i.y;
-			if (k != 0) {
-				int l = BundleItem.getSelectedItem(itemStack);
-				int m = ScrollWheelHandler.getNextScrollWheelSelection(k, l, j);
-				if (l != m) {
-					this.toggleSelectedBundleItem(itemStack, i, m);
+			Vector2i vector2i = this.scrollWheelHandler.onMouseScroll(xOffset, yOffset);
+			int j = vector2i.y == 0 ? -vector2i.x : vector2i.y;
+			if (j != 0) {
+				int k = BundleItem.getSelectedItem(hoveredSlotItem);
+				int l = ScrollWheelHandler.getNextScrollWheelSelection(j, k, i);
+				if (k != l) {
+					this.toggleSelectedBundleItem(hoveredSlotItem, hoveredSlotIndex, l);
 				}
 			}
 
@@ -60,15 +60,15 @@ public class BundleMouseActions implements ItemSlotMouseAction {
 		}
 	}
 
-	private void toggleSelectedBundleItem(ItemStack itemStack, int i, int j) {
-		if (this.minecraft.getConnection() != null && j < BundleItem.getNumberOfItemsToShow(itemStack)) {
+	private void toggleSelectedBundleItem(ItemStack stack, int index, int nextIndex) {
+		if (this.minecraft.getConnection() != null && nextIndex < BundleItem.getNumberOfItemsToShow(stack)) {
 			ClientPacketListener clientPacketListener = this.minecraft.getConnection();
-			BundleItem.toggleSelectedItem(itemStack, j);
-			clientPacketListener.send(new ServerboundSelectBundleItemPacket(i, j));
+			BundleItem.toggleSelectedItem(stack, nextIndex);
+			clientPacketListener.send(new ServerboundSelectBundleItemPacket(index, nextIndex));
 		}
 	}
 
-	public void unselectedBundleItem(ItemStack itemStack, int i) {
-		this.toggleSelectedBundleItem(itemStack, i, -1);
+	public void unselectedBundleItem(ItemStack bundle, int slotIndex) {
+		this.toggleSelectedBundleItem(bundle, slotIndex, -1);
 	}
 }

@@ -131,17 +131,17 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Variant", this.getVariant().getId());
-		compound.putBoolean("FromBucket", this.fromBucket());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Variant", this.getVariant().getId());
+		tag.putBoolean("FromBucket", this.fromBucket());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setVariant(Axolotl.Variant.byId(compound.getInt("Variant")));
-		this.setFromBucket(compound.getBoolean("FromBucket"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setVariant(Axolotl.Variant.byId(tag.getInt("Variant")));
+		this.setFromBucket(tag.getBoolean("FromBucket"));
 	}
 
 	@Override
@@ -153,13 +153,13 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		boolean bl = false;
-		if (entitySpawnReason == EntitySpawnReason.BUCKET) {
+		if (spawnReason == EntitySpawnReason.BUCKET) {
 			return spawnGroupData;
 		} else {
-			RandomSource randomSource = serverLevelAccessor.getRandom();
+			RandomSource randomSource = level.getRandom();
 			if (spawnGroupData instanceof Axolotl.AxolotlGroupData) {
 				if (((Axolotl.AxolotlGroupData)spawnGroupData).getGroupSize() >= 2) {
 					bl = true;
@@ -173,7 +173,7 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 				this.setAge(-24000);
 			}
 
-			return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+			return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 		}
 	}
 
@@ -301,10 +301,10 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("axolotlBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		profilerFiller.push("axolotlActivityUpdate");
 		AxolotlAi.updateActivity(this);
@@ -334,19 +334,19 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		float g = this.getHealth();
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		float f = this.getHealth();
 		if (!this.isNoAi()
 			&& this.level().random.nextInt(3) == 0
-			&& (this.level().random.nextInt(3) < f || g / this.getMaxHealth() < 0.5F)
-			&& f < g
+			&& (this.level().random.nextInt(3) < amount || f / this.getMaxHealth() < 0.5F)
+			&& amount < f
 			&& this.isInWater()
 			&& (damageSource.getEntity() != null || damageSource.getDirectEntity() != null)
 			&& !this.isPlayingDead()) {
 			this.brain.setMemory(MemoryModuleType.PLAY_DEAD_TICKS, 200);
 		}
 
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Override
@@ -405,14 +405,14 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 		return !this.isPlayingDead() && super.canBeSeenAsEnemy();
 	}
 
-	public static void onStopAttacking(ServerLevel serverLevel, Axolotl axolotl, LivingEntity livingEntity) {
-		if (livingEntity.isDeadOrDying()) {
-			DamageSource damageSource = livingEntity.getLastDamageSource();
+	public static void onStopAttacking(ServerLevel level, Axolotl axolotl, LivingEntity target) {
+		if (target.isDeadOrDying()) {
+			DamageSource damageSource = target.getLastDamageSource();
 			if (damageSource != null) {
 				Entity entity = damageSource.getEntity();
 				if (entity != null && entity.getType() == EntityType.PLAYER) {
 					Player player = (Player)entity;
-					List<Player> list = serverLevel.getEntitiesOfClass(Player.class, axolotl.getBoundingBox().inflate(20.0));
+					List<Player> list = level.getEntitiesOfClass(Player.class, axolotl.getBoundingBox().inflate(20.0));
 					if (list.contains(player)) {
 						axolotl.applySupportingEffects(player);
 					}
@@ -517,13 +517,9 @@ public class Axolotl extends Animal implements VariantHolder<Axolotl.Variant>, B
 	}
 
 	public static boolean checkAxolotlSpawnRules(
-		EntityType<? extends LivingEntity> entityType,
-		ServerLevelAccessor serverLevelAccessor,
-		EntitySpawnReason entitySpawnReason,
-		BlockPos blockPos,
-		RandomSource randomSource
+		EntityType<? extends LivingEntity> entityType, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return serverLevelAccessor.getBlockState(blockPos.below()).is(BlockTags.AXOLOTLS_SPAWNABLE_ON);
+		return level.getBlockState(pos.below()).is(BlockTags.AXOLOTLS_SPAWNABLE_ON);
 	}
 
 	public static enum AnimationState {

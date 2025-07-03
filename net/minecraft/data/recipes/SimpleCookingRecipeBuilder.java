@@ -99,9 +99,9 @@ public class SimpleCookingRecipeBuilder implements RecipeBuilder {
 	}
 
 	@Override
-	public void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey) {
+	public void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey) {
 		this.ensureValid(resourceKey);
-		Builder builder = recipeOutput.advancement()
+		Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
 			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
 			.requirements(Strategy.OR);
@@ -110,7 +110,7 @@ public class SimpleCookingRecipeBuilder implements RecipeBuilder {
 			.create(
 				(String)Objects.requireNonNullElse(this.group, ""), this.bookCategory, this.ingredient, new ItemStack(this.result), this.experience, this.cookingTime
 			);
-		recipeOutput.accept(resourceKey, abstractCookingRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
+		output.accept(resourceKey, abstractCookingRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}
 
 	private static CookingBookCategory determineSmeltingRecipeCategory(ItemLike result) {
@@ -137,9 +137,9 @@ public class SimpleCookingRecipeBuilder implements RecipeBuilder {
 		}
 	}
 
-	private void ensureValid(ResourceKey<Recipe<?>> resourceKey) {
+	private void ensureValid(ResourceKey<Recipe<?>> recipe) {
 		if (this.criteria.isEmpty()) {
-			throw new IllegalStateException("No way of obtaining recipe " + resourceKey.location());
+			throw new IllegalStateException("No way of obtaining recipe " + recipe.location());
 		}
 	}
 }

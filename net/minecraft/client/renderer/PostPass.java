@@ -5,7 +5,6 @@ import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.ResourceHandle;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -17,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.PostChainConfig.Uniform;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
@@ -26,28 +26,28 @@ public class PostPass {
 	private final String name;
 	private final CompiledShaderProgram shader;
 	private final ResourceLocation outputTargetId;
-	private final List<PostChainConfig.Uniform> uniforms;
+	private final List<Uniform> uniforms;
 	private final List<PostPass.Input> inputs = new ArrayList();
 
-	public PostPass(String string, CompiledShaderProgram compiledShaderProgram, ResourceLocation resourceLocation, List<PostChainConfig.Uniform> list) {
-		this.name = string;
-		this.shader = compiledShaderProgram;
-		this.outputTargetId = resourceLocation;
-		this.uniforms = list;
+	public PostPass(String name, CompiledShaderProgram shader, ResourceLocation outputTargetId, List<Uniform> uniforms) {
+		this.name = name;
+		this.shader = shader;
+		this.outputTargetId = outputTargetId;
+		this.uniforms = uniforms;
 	}
 
 	public void addInput(PostPass.Input input) {
 		this.inputs.add(input);
 	}
 
-	public void addToFrame(FrameGraphBuilder frameGraphBuilder, Map<ResourceLocation, ResourceHandle<RenderTarget>> map, Matrix4f matrix4f) {
+	public void addToFrame(FrameGraphBuilder frameGraphBuilder, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets, Matrix4f projectionMatrix) {
 		FramePass framePass = frameGraphBuilder.addPass(this.name);
 
 		for (PostPass.Input input : this.inputs) {
-			input.addToPass(framePass, map);
+			input.addToPass(framePass, targets);
 		}
 
-		ResourceHandle<RenderTarget> resourceHandle = (ResourceHandle<RenderTarget>)map.computeIfPresent(
+		ResourceHandle<RenderTarget> resourceHandle = (ResourceHandle<RenderTarget>)targets.computeIfPresent(
 			this.outputTargetId, (resourceLocation, resourceHandlex) -> framePass.readsAndWrites(resourceHandlex)
 		);
 		if (resourceHandle == null) {
@@ -58,13 +58,13 @@ public class PostPass {
 				RenderSystem.viewport(0, 0, renderTarget.width, renderTarget.height);
 
 				for (PostPass.Input inputx : this.inputs) {
-					inputx.bindTo(this.shader, map);
+					inputx.bindTo(this.shader, targets);
 				}
 
 				this.shader.safeGetUniform("OutSize").set((float)renderTarget.width, (float)renderTarget.height);
 
-				for (PostChainConfig.Uniform uniform : this.uniforms) {
-					Uniform uniform2 = this.shader.getUniform(uniform.name());
+				for (Uniform uniform : this.uniforms) {
+					com.mojang.blaze3d.shaders.Uniform uniform2 = this.shader.getUniform(uniform.name());
 					if (uniform2 != null) {
 						uniform2.setFromConfig(uniform.values(), uniform.values().size());
 					}
@@ -76,7 +76,7 @@ public class PostPass {
 				RenderSystem.depthFunc(519);
 				RenderSystem.setShader(this.shader);
 				RenderSystem.backupProjectionMatrix();
-				RenderSystem.setProjectionMatrix(matrix4f, ProjectionType.ORTHOGRAPHIC);
+				RenderSystem.setProjectionMatrix(projectionMatrix, ProjectionType.ORTHOGRAPHIC);
 				BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
 				bufferBuilder.addVertex(0.0F, 0.0F, 500.0F);
 				bufferBuilder.addVertex(renderTarget.width, 0.0F, 500.0F);
@@ -88,7 +88,7 @@ public class PostPass {
 				renderTarget.unbindWrite();
 
 				for (PostPass.Input input2 : this.inputs) {
-					input2.cleanup(map);
+					input2.cleanup(targets);
 				}
 
 				this.restoreDefaultUniforms();
@@ -97,10 +97,10 @@ public class PostPass {
 	}
 
 	private void restoreDefaultUniforms() {
-		for (PostChainConfig.Uniform uniform : this.uniforms) {
+		for (Uniform uniform : this.uniforms) {
 			String string = uniform.name();
-			Uniform uniform2 = this.shader.getUniform(string);
-			ShaderProgramConfig.Uniform uniform3 = this.shader.getUniformConfig(string);
+			com.mojang.blaze3d.shaders.Uniform uniform2 = this.shader.getUniform(string);
+			net.minecraft.client.renderer.ShaderProgramConfig.Uniform uniform3 = this.shader.getUniformConfig(string);
 			if (uniform2 != null && uniform3 != null && !uniform.values().equals(uniform3.values())) {
 				uniform2.setFromConfig(uniform3);
 			}
@@ -113,18 +113,18 @@ public class PostPass {
 
 	@Environment(EnvType.CLIENT)
 	public interface Input {
-		void addToPass(FramePass framePass, Map<ResourceLocation, ResourceHandle<RenderTarget>> map);
+		void addToPass(FramePass pass, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets);
 
-		void bindTo(CompiledShaderProgram compiledShaderProgram, Map<ResourceLocation, ResourceHandle<RenderTarget>> map);
+		void bindTo(CompiledShaderProgram shaderProgram, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets);
 
-		default void cleanup(Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
+		default void cleanup(Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
 	public record TargetInput(String samplerName, ResourceLocation targetId, boolean depthBuffer, boolean bilinear) implements PostPass.Input {
-		private ResourceHandle<RenderTarget> getHandle(Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
-			ResourceHandle<RenderTarget> resourceHandle = (ResourceHandle<RenderTarget>)map.get(this.targetId);
+		private ResourceHandle<RenderTarget> getHandle(Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
+			ResourceHandle<RenderTarget> resourceHandle = (ResourceHandle<RenderTarget>)targets.get(this.targetId);
 			if (resourceHandle == null) {
 				throw new IllegalStateException("Missing handle for target " + this.targetId);
 			} else {
@@ -133,23 +133,23 @@ public class PostPass {
 		}
 
 		@Override
-		public void addToPass(FramePass framePass, Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
-			framePass.reads(this.getHandle(map));
+		public void addToPass(FramePass pass, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
+			pass.reads(this.getHandle(targets));
 		}
 
 		@Override
-		public void bindTo(CompiledShaderProgram compiledShaderProgram, Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
-			ResourceHandle<RenderTarget> resourceHandle = this.getHandle(map);
+		public void bindTo(CompiledShaderProgram shaderProgram, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
+			ResourceHandle<RenderTarget> resourceHandle = this.getHandle(targets);
 			RenderTarget renderTarget = resourceHandle.get();
 			renderTarget.setFilterMode(this.bilinear ? 9729 : 9728);
-			compiledShaderProgram.bindSampler(this.samplerName + "Sampler", this.depthBuffer ? renderTarget.getDepthTextureId() : renderTarget.getColorTextureId());
-			compiledShaderProgram.safeGetUniform(this.samplerName + "Size").set((float)renderTarget.width, (float)renderTarget.height);
+			shaderProgram.bindSampler(this.samplerName + "Sampler", this.depthBuffer ? renderTarget.getDepthTextureId() : renderTarget.getColorTextureId());
+			shaderProgram.safeGetUniform(this.samplerName + "Size").set((float)renderTarget.width, (float)renderTarget.height);
 		}
 
 		@Override
-		public void cleanup(Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
+		public void cleanup(Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
 			if (this.bilinear) {
-				this.getHandle(map).get().setFilterMode(9728);
+				this.getHandle(targets).get().setFilterMode(9728);
 			}
 		}
 	}
@@ -157,13 +157,13 @@ public class PostPass {
 	@Environment(EnvType.CLIENT)
 	public record TextureInput(String samplerName, AbstractTexture texture, int width, int height) implements PostPass.Input {
 		@Override
-		public void addToPass(FramePass framePass, Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
+		public void addToPass(FramePass pass, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
 		}
 
 		@Override
-		public void bindTo(CompiledShaderProgram compiledShaderProgram, Map<ResourceLocation, ResourceHandle<RenderTarget>> map) {
-			compiledShaderProgram.bindSampler(this.samplerName + "Sampler", this.texture.getId());
-			compiledShaderProgram.safeGetUniform(this.samplerName + "Size").set((float)this.width, (float)this.height);
+		public void bindTo(CompiledShaderProgram shaderProgram, Map<ResourceLocation, ResourceHandle<RenderTarget>> targets) {
+			shaderProgram.bindSampler(this.samplerName + "Sampler", this.texture.getId());
+			shaderProgram.safeGetUniform(this.samplerName + "Size").set((float)this.width, (float)this.height);
 		}
 	}
 }

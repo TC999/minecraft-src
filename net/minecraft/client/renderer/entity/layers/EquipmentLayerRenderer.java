@@ -34,71 +34,71 @@ public class EquipmentLayerRenderer {
 	private final Function<EquipmentLayerRenderer.LayerTextureKey, ResourceLocation> layerTextureLookup;
 	private final Function<EquipmentLayerRenderer.TrimSpriteKey, TextureAtlasSprite> trimSpriteLookup;
 
-	public EquipmentLayerRenderer(EquipmentModelSet equipmentModelSet, TextureAtlas textureAtlas) {
-		this.equipmentModels = equipmentModelSet;
+	public EquipmentLayerRenderer(EquipmentModelSet equipmentModels, TextureAtlas trimsAtlas) {
+		this.equipmentModels = equipmentModels;
 		this.layerTextureLookup = Util.memoize(
 			(Function<EquipmentLayerRenderer.LayerTextureKey, ResourceLocation>)(layerTextureKey -> layerTextureKey.layer.getTextureLocation(layerTextureKey.layerType))
 		);
 		this.trimSpriteLookup = Util.memoize((Function<EquipmentLayerRenderer.TrimSpriteKey, TextureAtlasSprite>)(trimSpriteKey -> {
 			ResourceLocation resourceLocation = trimSpriteKey.trim.getTexture(trimSpriteKey.layerType, trimSpriteKey.equipmentModelId);
-			return textureAtlas.getSprite(resourceLocation);
+			return trimsAtlas.getSprite(resourceLocation);
 		}));
 	}
 
 	public void renderLayers(
 		EquipmentModel.LayerType layerType,
-		ResourceLocation resourceLocation,
-		Model model,
-		ItemStack itemStack,
+		ResourceLocation equipmentModel,
+		Model armorModel,
+		ItemStack item,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i
+		MultiBufferSource bufferSource,
+		int packedLight
 	) {
-		this.renderLayers(layerType, resourceLocation, model, itemStack, poseStack, multiBufferSource, i, null);
+		this.renderLayers(layerType, equipmentModel, armorModel, item, poseStack, bufferSource, packedLight, null);
 	}
 
 	public void renderLayers(
 		EquipmentModel.LayerType layerType,
-		ResourceLocation resourceLocation,
-		Model model,
-		ItemStack itemStack,
+		ResourceLocation equipmentModel,
+		Model armorModel,
+		ItemStack item,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		@Nullable ResourceLocation resourceLocation2
+		MultiBufferSource bufferSource,
+		int packedLight,
+		@Nullable ResourceLocation playerTexture
 	) {
-		List<EquipmentModel.Layer> list = this.equipmentModels.get(resourceLocation).getLayers(layerType);
+		List<EquipmentModel.Layer> list = this.equipmentModels.get(equipmentModel).getLayers(layerType);
 		if (!list.isEmpty()) {
-			int j = itemStack.is(ItemTags.DYEABLE) ? DyedItemColor.getOrDefault(itemStack, 0) : 0;
-			boolean bl = itemStack.hasFoil();
+			int i = item.is(ItemTags.DYEABLE) ? DyedItemColor.getOrDefault(item, 0) : 0;
+			boolean bl = item.hasFoil();
 
 			for (EquipmentModel.Layer layer : list) {
-				int k = getColorForLayer(layer, j);
-				if (k != 0) {
-					ResourceLocation resourceLocation3 = layer.usePlayerTexture() && resourceLocation2 != null
-						? resourceLocation2
+				int j = getColorForLayer(layer, i);
+				if (j != 0) {
+					ResourceLocation resourceLocation = layer.usePlayerTexture() && playerTexture != null
+						? playerTexture
 						: (ResourceLocation)this.layerTextureLookup.apply(new EquipmentLayerRenderer.LayerTextureKey(layerType, layer));
-					VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(multiBufferSource, RenderType.armorCutoutNoCull(resourceLocation3), bl);
-					model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY, k);
+					VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(bufferSource, RenderType.armorCutoutNoCull(resourceLocation), bl);
+					armorModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, j);
 					bl = false;
 				}
 			}
 
-			ArmorTrim armorTrim = itemStack.get(DataComponents.TRIM);
+			ArmorTrim armorTrim = item.get(DataComponents.TRIM);
 			if (armorTrim != null) {
 				TextureAtlasSprite textureAtlasSprite = (TextureAtlasSprite)this.trimSpriteLookup
-					.apply(new EquipmentLayerRenderer.TrimSpriteKey(armorTrim, layerType, resourceLocation));
-				VertexConsumer vertexConsumer2 = textureAtlasSprite.wrap(multiBufferSource.getBuffer(Sheets.armorTrimsSheet(armorTrim.pattern().value().decal())));
-				model.renderToBuffer(poseStack, vertexConsumer2, i, OverlayTexture.NO_OVERLAY);
+					.apply(new EquipmentLayerRenderer.TrimSpriteKey(armorTrim, layerType, equipmentModel));
+				VertexConsumer vertexConsumer2 = textureAtlasSprite.wrap(bufferSource.getBuffer(Sheets.armorTrimsSheet(armorTrim.pattern().value().decal())));
+				armorModel.renderToBuffer(poseStack, vertexConsumer2, packedLight, OverlayTexture.NO_OVERLAY);
 			}
 		}
 	}
 
-	private static int getColorForLayer(EquipmentModel.Layer layer, int i) {
+	private static int getColorForLayer(EquipmentModel.Layer layer, int color) {
 		Optional<EquipmentModel.Dyeable> optional = layer.dyeable();
 		if (optional.isPresent()) {
-			int j = (Integer)((EquipmentModel.Dyeable)optional.get()).colorWhenUndyed().map(ARGB::opaque).orElse(0);
-			return i != 0 ? i : j;
+			int i = (Integer)((EquipmentModel.Dyeable)optional.get()).colorWhenUndyed().map(ARGB::opaque).orElse(0);
+			return color != 0 ? color : i;
 		} else {
 			return -1;
 		}

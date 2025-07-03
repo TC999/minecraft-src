@@ -62,14 +62,14 @@ public class ShulkerBoxRenderer implements BlockEntityRenderer<ShulkerBoxBlockEn
 	static class ShulkerBoxModel extends Model {
 		private final ModelPart lid;
 
-		public ShulkerBoxModel(ModelPart modelPart) {
-			super(modelPart, RenderType::entityCutoutNoCull);
-			this.lid = modelPart.getChild("lid");
+		public ShulkerBoxModel(ModelPart root) {
+			super(root, RenderType::entityCutoutNoCull);
+			this.lid = root.getChild("lid");
 		}
 
-		public void animate(ShulkerBoxBlockEntity shulkerBoxBlockEntity, float f) {
-			this.lid.setPos(0.0F, 24.0F - shulkerBoxBlockEntity.getProgress(f) * 0.5F * 16.0F, 0.0F);
-			this.lid.yRot = 270.0F * shulkerBoxBlockEntity.getProgress(f) * (float) (Math.PI / 180.0);
+		public void animate(ShulkerBoxBlockEntity blockEntity, float partialTick) {
+			this.lid.setPos(0.0F, 24.0F - blockEntity.getProgress(partialTick) * 0.5F * 16.0F, 0.0F);
+			this.lid.yRot = 270.0F * blockEntity.getProgress(partialTick) * (float) (Math.PI / 180.0);
 		}
 	}
 }

@@ -26,9 +26,9 @@ public class Tutorial {
 		this.minecraft = minecraft;
 	}
 
-	public void onInput(ClientInput clientInput) {
+	public void onInput(ClientInput input) {
 		if (this.instance != null) {
-			this.instance.onInput(clientInput);
+			this.instance.onInput(input);
 		}
 	}
 

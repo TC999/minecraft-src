@@ -34,25 +34,32 @@ public record ArmorMaterial(
 			.repairable(this.repairIngredient);
 	}
 
-	public Item.Properties animalProperties(Item.Properties properties, HolderSet<EntityType<?>> holderSet) {
+	public Item.Properties animalProperties(Item.Properties properties, HolderSet<EntityType<?>> allowedEntities) {
 		return properties.durability(ArmorType.BODY.getDurability(this.durability))
 			.attributes(this.createAttributes(ArmorType.BODY))
 			.repairable(this.repairIngredient)
 			.component(
 				DataComponents.EQUIPPABLE,
-				Equippable.builder(EquipmentSlot.BODY).setEquipSound(this.equipSound).setModel(this.modelId).setAllowedEntities(holderSet).build()
+				Equippable.builder(EquipmentSlot.BODY).setEquipSound(this.equipSound).setModel(this.modelId).setAllowedEntities(allowedEntities).build()
 			);
 	}
 
-	public Item.Properties animalProperties(Item.Properties properties, Holder<SoundEvent> holder, boolean bl, HolderSet<EntityType<?>> holderSet) {
-		if (bl) {
+	public Item.Properties animalProperties(
+		Item.Properties properties, Holder<SoundEvent> equipSound, boolean damageOnHurt, HolderSet<EntityType<?>> allowedEntities
+	) {
+		if (damageOnHurt) {
 			properties = properties.durability(ArmorType.BODY.getDurability(this.durability)).repairable(this.repairIngredient);
 		}
 
 		return properties.attributes(this.createAttributes(ArmorType.BODY))
 			.component(
 				DataComponents.EQUIPPABLE,
-				Equippable.builder(EquipmentSlot.BODY).setEquipSound(holder).setModel(this.modelId).setAllowedEntities(holderSet).setDamageOnHurt(bl).build()
+				Equippable.builder(EquipmentSlot.BODY)
+					.setEquipSound(equipSound)
+					.setModel(this.modelId)
+					.setAllowedEntities(allowedEntities)
+					.setDamageOnHurt(damageOnHurt)
+					.build()
 			);
 	}
 

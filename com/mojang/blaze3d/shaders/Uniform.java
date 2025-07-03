@@ -9,7 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.ShaderProgramConfig;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -39,16 +38,16 @@ public class Uniform extends AbstractUniform implements AutoCloseable {
 	private final FloatBuffer floatValues;
 	private final String name;
 
-	public Uniform(String string, int i, int j) {
-		this.name = string;
-		this.count = j;
-		this.type = i;
-		if (i <= 3) {
-			this.intValues = MemoryUtil.memAllocInt(j);
+	public Uniform(String name, int type, int count) {
+		this.name = name;
+		this.count = count;
+		this.type = type;
+		if (type <= 3) {
+			this.intValues = MemoryUtil.memAllocInt(count);
 			this.floatValues = null;
 		} else {
 			this.intValues = null;
-			this.floatValues = MemoryUtil.memAllocFloat(j);
+			this.floatValues = MemoryUtil.memAllocFloat(count);
 		}
 
 		this.location = -1;
@@ -63,17 +62,17 @@ public class Uniform extends AbstractUniform implements AutoCloseable {
 		RenderSystem.glUniform1i(location, value);
 	}
 
-	public void setFromConfig(ShaderProgramConfig.Uniform uniform) {
+	public void setFromConfig(net.minecraft.client.renderer.ShaderProgramConfig.Uniform uniform) {
 		this.setFromConfig(uniform.values(), uniform.count());
 	}
 
-	public void setFromConfig(List<Float> list, int i) {
-		float[] fs = new float[Math.max(i, 16)];
-		if (list.size() == 1) {
-			Arrays.fill(fs, (Float)list.getFirst());
+	public void setFromConfig(List<Float> values, int count) {
+		float[] fs = new float[Math.max(count, 16)];
+		if (values.size() == 1) {
+			Arrays.fill(fs, (Float)values.getFirst());
 		} else {
-			for (int j = 0; j < list.size(); j++) {
-				fs[j] = (Float)list.get(j);
+			for (int i = 0; i < values.size(); i++) {
+				fs[i] = (Float)values.get(i);
 			}
 		}
 
@@ -82,7 +81,7 @@ public class Uniform extends AbstractUniform implements AutoCloseable {
 		} else if (this.type <= 7) {
 			this.setSafe(fs[0], fs[1], fs[2], fs[3]);
 		} else {
-			this.set(Arrays.copyOfRange(fs, 0, i));
+			this.set(Arrays.copyOfRange(fs, 0, count));
 		}
 	}
 

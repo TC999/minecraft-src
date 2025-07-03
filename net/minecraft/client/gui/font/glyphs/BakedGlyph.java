@@ -33,29 +33,29 @@ public class BakedGlyph {
 		this.down = down;
 	}
 
-	public void renderChar(BakedGlyph.GlyphInstance glyphInstance, Matrix4f matrix4f, VertexConsumer vertexConsumer, int i) {
-		Style style = glyphInstance.style();
+	public void renderChar(BakedGlyph.GlyphInstance glyph, Matrix4f pose, VertexConsumer buffer, int packedLight) {
+		Style style = glyph.style();
 		boolean bl = style.isItalic();
-		float f = glyphInstance.x();
-		float g = glyphInstance.y();
-		int j = glyphInstance.color();
-		this.render(bl, f, g, matrix4f, vertexConsumer, j, i);
+		float f = glyph.x();
+		float g = glyph.y();
+		int i = glyph.color();
+		this.render(bl, f, g, pose, buffer, i, packedLight);
 		if (style.isBold()) {
-			this.render(bl, f + glyphInstance.boldOffset(), g, matrix4f, vertexConsumer, j, i);
+			this.render(bl, f + glyph.boldOffset(), g, pose, buffer, i, packedLight);
 		}
 	}
 
-	private void render(boolean bl, float f, float g, Matrix4f matrix4f, VertexConsumer vertexConsumer, int i, int j) {
-		float h = f + this.left;
-		float k = f + this.right;
-		float l = g + this.up;
-		float m = g + this.down;
-		float n = bl ? 1.0F - 0.25F * this.up : 0.0F;
-		float o = bl ? 1.0F - 0.25F * this.down : 0.0F;
-		vertexConsumer.addVertex(matrix4f, h + n, l, 0.0F).setColor(i).setUv(this.u0, this.v0).setLight(j);
-		vertexConsumer.addVertex(matrix4f, h + o, m, 0.0F).setColor(i).setUv(this.u0, this.v1).setLight(j);
-		vertexConsumer.addVertex(matrix4f, k + o, m, 0.0F).setColor(i).setUv(this.u1, this.v1).setLight(j);
-		vertexConsumer.addVertex(matrix4f, k + n, l, 0.0F).setColor(i).setUv(this.u1, this.v0).setLight(j);
+	private void render(boolean italic, float x, float y, Matrix4f pose, VertexConsumer buffer, int color, int packedLight) {
+		float f = x + this.left;
+		float g = x + this.right;
+		float h = y + this.up;
+		float i = y + this.down;
+		float j = italic ? 1.0F - 0.25F * this.up : 0.0F;
+		float k = italic ? 1.0F - 0.25F * this.down : 0.0F;
+		buffer.addVertex(pose, f + j, h, 0.0F).setColor(color).setUv(this.u0, this.v0).setLight(packedLight);
+		buffer.addVertex(pose, f + k, i, 0.0F).setColor(color).setUv(this.u0, this.v1).setLight(packedLight);
+		buffer.addVertex(pose, g + k, i, 0.0F).setColor(color).setUv(this.u1, this.v1).setLight(packedLight);
+		buffer.addVertex(pose, g + j, h, 0.0F).setColor(color).setUv(this.u1, this.v0).setLight(packedLight);
 	}
 
 	public void renderEffect(BakedGlyph.Effect effect, Matrix4f matrix, VertexConsumer buffer, int packedLight) {

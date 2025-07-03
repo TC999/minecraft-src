@@ -40,11 +40,13 @@ public class ReportReasonSelectionScreen extends Screen {
 	final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
 	final ReportType reportType;
 
-	public ReportReasonSelectionScreen(@Nullable Screen screen, @Nullable ReportReason reportReason, ReportType reportType, Consumer<ReportReason> consumer) {
+	public ReportReasonSelectionScreen(
+		@Nullable Screen lastScreen, @Nullable ReportReason currentlySelectedReason, ReportType reportType, Consumer<ReportReason> onSelectedReason
+	) {
 		super(REASON_TITLE);
-		this.lastScreen = screen;
-		this.currentlySelectedReason = reportReason;
-		this.onSelectedReason = consumer;
+		this.lastScreen = lastScreen;
+		this.currentlySelectedReason = currentlySelectedReason;
+		this.onSelectedReason = onSelectedReason;
 		this.reportType = reportType;
 	}
 

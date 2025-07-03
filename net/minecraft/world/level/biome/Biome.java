@@ -94,34 +94,34 @@ public final class Biome {
 		return this.climateSettings.hasPrecipitation();
 	}
 
-	public Biome.Precipitation getPrecipitationAt(BlockPos blockPos, int i) {
+	public Biome.Precipitation getPrecipitationAt(BlockPos pos, int seaLevel) {
 		if (!this.hasPrecipitation()) {
 			return Biome.Precipitation.NONE;
 		} else {
-			return this.coldEnoughToSnow(blockPos, i) ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
+			return this.coldEnoughToSnow(pos, seaLevel) ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
 		}
 	}
 
-	private float getHeightAdjustedTemperature(BlockPos blockPos, int i) {
-		float f = this.climateSettings.temperatureModifier.modifyTemperature(blockPos, this.getBaseTemperature());
-		int j = i + 17;
-		if (blockPos.getY() > j) {
-			float g = (float)(TEMPERATURE_NOISE.getValue(blockPos.getX() / 8.0F, blockPos.getZ() / 8.0F, false) * 8.0);
-			return f - (g + blockPos.getY() - j) * 0.05F / 40.0F;
+	private float getHeightAdjustedTemperature(BlockPos pos, int seaLevel) {
+		float f = this.climateSettings.temperatureModifier.modifyTemperature(pos, this.getBaseTemperature());
+		int i = seaLevel + 17;
+		if (pos.getY() > i) {
+			float g = (float)(TEMPERATURE_NOISE.getValue(pos.getX() / 8.0F, pos.getZ() / 8.0F, false) * 8.0);
+			return f - (g + pos.getY() - i) * 0.05F / 40.0F;
 		} else {
 			return f;
 		}
 	}
 
 	@Deprecated
-	private float getTemperature(BlockPos blockPos, int i) {
-		long l = blockPos.asLong();
+	private float getTemperature(BlockPos pos, int seaLevel) {
+		long l = pos.asLong();
 		Long2FloatLinkedOpenHashMap long2FloatLinkedOpenHashMap = (Long2FloatLinkedOpenHashMap)this.temperatureCache.get();
 		float f = long2FloatLinkedOpenHashMap.get(l);
 		if (!Float.isNaN(f)) {
 			return f;
 		} else {
-			float g = this.getHeightAdjustedTemperature(blockPos, i);
+			float g = this.getHeightAdjustedTemperature(pos, seaLevel);
 			if (long2FloatLinkedOpenHashMap.size() == 1024) {
 				long2FloatLinkedOpenHashMap.removeFirstFloat();
 			}
@@ -158,16 +158,16 @@ public final class Biome {
 		}
 	}
 
-	public boolean coldEnoughToSnow(BlockPos blockPos, int i) {
-		return !this.warmEnoughToRain(blockPos, i);
+	public boolean coldEnoughToSnow(BlockPos pos, int seaLevel) {
+		return !this.warmEnoughToRain(pos, seaLevel);
 	}
 
-	public boolean warmEnoughToRain(BlockPos blockPos, int i) {
-		return this.getTemperature(blockPos, i) >= 0.15F;
+	public boolean warmEnoughToRain(BlockPos pos, int seaLevel) {
+		return this.getTemperature(pos, seaLevel) >= 0.15F;
 	}
 
-	public boolean shouldMeltFrozenOceanIcebergSlightly(BlockPos blockPos, int i) {
-		return this.getTemperature(blockPos, i) > 0.1F;
+	public boolean shouldMeltFrozenOceanIcebergSlightly(BlockPos pos, int seaLevel) {
+		return this.getTemperature(pos, seaLevel) > 0.1F;
 	}
 
 	public boolean shouldSnow(LevelReader level, BlockPos pos) {

@@ -46,9 +46,9 @@ public class SmithingTransformRecipeBuilder {
 		this.save(recipeOutput, ResourceKey.create(Registries.RECIPE, ResourceLocation.parse(recipeId)));
 	}
 
-	public void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey) {
+	public void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey) {
 		this.ensureValid(resourceKey);
-		Builder builder = recipeOutput.advancement()
+		Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
 			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
 			.requirements(Strategy.OR);
@@ -56,12 +56,12 @@ public class SmithingTransformRecipeBuilder {
 		SmithingTransformRecipe smithingTransformRecipe = new SmithingTransformRecipe(
 			Optional.of(this.template), Optional.of(this.base), Optional.of(this.addition), new ItemStack(this.result)
 		);
-		recipeOutput.accept(resourceKey, smithingTransformRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
+		output.accept(resourceKey, smithingTransformRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}
 
-	private void ensureValid(ResourceKey<Recipe<?>> resourceKey) {
+	private void ensureValid(ResourceKey<Recipe<?>> recipe) {
 		if (this.criteria.isEmpty()) {
-			throw new IllegalStateException("No way of obtaining recipe " + resourceKey.location());
+			throw new IllegalStateException("No way of obtaining recipe " + recipe.location());
 		}
 	}
 }

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.level.Level;
@@ -40,22 +41,22 @@ public abstract class PatrollingMonster extends Monster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.patrolTarget != null) {
-			compound.put("patrol_target", NbtUtils.writeBlockPos(this.patrolTarget));
+			tag.put("patrol_target", NbtUtils.writeBlockPos(this.patrolTarget));
 		}
 
-		compound.putBoolean("PatrolLeader", this.patrolLeader);
-		compound.putBoolean("Patrolling", this.patrolling);
+		tag.putBoolean("PatrolLeader", this.patrolLeader);
+		tag.putBoolean("Patrolling", this.patrolling);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		NbtUtils.readBlockPos(compound, "patrol_target").ifPresent(blockPos -> this.patrolTarget = blockPos);
-		this.patrolLeader = compound.getBoolean("PatrolLeader");
-		this.patrolling = compound.getBoolean("Patrolling");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		NbtUtils.readBlockPos(tag, "patrol_target").ifPresent(blockPos -> this.patrolTarget = blockPos);
+		this.patrolLeader = tag.getBoolean("PatrolLeader");
+		this.patrolling = tag.getBoolean("Patrolling");
 	}
 
 	public boolean canBeLeader() {
@@ -65,12 +66,12 @@ public abstract class PatrollingMonster extends Monster {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		if (entitySpawnReason != EntitySpawnReason.PATROL
-			&& entitySpawnReason != EntitySpawnReason.EVENT
-			&& entitySpawnReason != EntitySpawnReason.STRUCTURE
-			&& serverLevelAccessor.getRandom().nextFloat() < 0.06F
+		if (spawnReason != EntitySpawnReason.PATROL
+			&& spawnReason != EntitySpawnReason.EVENT
+			&& spawnReason != EntitySpawnReason.STRUCTURE
+			&& level.getRandom().nextFloat() < 0.06F
 			&& this.canBeLeader()) {
 			this.patrolLeader = true;
 		}
@@ -80,23 +81,17 @@ public abstract class PatrollingMonster extends Monster {
 			this.setDropChance(EquipmentSlot.HEAD, 2.0F);
 		}
 
-		if (entitySpawnReason == EntitySpawnReason.PATROL) {
+		if (spawnReason == EntitySpawnReason.PATROL) {
 			this.patrolling = true;
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public static boolean checkPatrollingMonsterSpawnRules(
-		EntityType<? extends PatrollingMonster> entityType,
-		LevelAccessor levelAccessor,
-		EntitySpawnReason entitySpawnReason,
-		BlockPos blockPos,
-		RandomSource randomSource
+		EntityType<? extends PatrollingMonster> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource randomSource
 	) {
-		return levelAccessor.getBrightness(LightLayer.BLOCK, blockPos) > 8
-			? false
-			: checkAnyLightMonsterSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+		return level.getBrightness(LightLayer.BLOCK, pos) > 8 ? false : checkAnyLightMonsterSpawnRules(entityType, level, spawnReason, pos, randomSource);
 	}
 
 	@Override
@@ -155,7 +150,7 @@ public abstract class PatrollingMonster extends Monster {
 			this.speedModifier = speedModifier;
 			this.leaderSpeedModifier = leaderSpeedModifier;
 			this.cooldownUntil = -1L;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

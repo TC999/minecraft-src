@@ -12,7 +12,7 @@ public class Boat extends AbstractBoat {
 	}
 
 	@Override
-	protected double rideHeight(EntityDimensions entityDimensions) {
-		return entityDimensions.height() / 3.0F;
+	protected double rideHeight(EntityDimensions dimensions) {
+		return dimensions.height() / 3.0F;
 	}
 }

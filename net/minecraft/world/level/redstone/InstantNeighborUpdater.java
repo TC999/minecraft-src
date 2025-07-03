@@ -20,13 +20,13 @@ public class InstantNeighborUpdater implements NeighborUpdater {
 	}
 
 	@Override
-	public void neighborChanged(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
-		BlockState blockState = this.level.getBlockState(blockPos);
-		this.neighborChanged(blockState, blockPos, block, orientation, false);
+	public void neighborChanged(BlockPos pos, Block neighborBlock, @Nullable Orientation orientation) {
+		BlockState blockState = this.level.getBlockState(pos);
+		this.neighborChanged(blockState, pos, neighborBlock, orientation, false);
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		NeighborUpdater.executeUpdate(this.level, blockState, blockPos, block, orientation, bl);
+	public void neighborChanged(BlockState state, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		NeighborUpdater.executeUpdate(this.level, state, pos, neighborBlock, orientation, movedByPiston);
 	}
 }

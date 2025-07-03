@@ -30,13 +30,13 @@ public abstract class AgeableWaterCreature extends AgeableMob {
 	}
 
 	@Override
-	public int getBaseExperienceReward(ServerLevel serverLevel) {
+	public int getBaseExperienceReward(ServerLevel level) {
 		return 1 + this.random.nextInt(3);
 	}
 
-	protected void handleAirSupply(int i) {
+	protected void handleAirSupply(int airSupply) {
 		if (this.isAlive() && !this.isInWaterOrBubble()) {
-			this.setAirSupply(i - 1);
+			this.setAirSupply(airSupply - 1);
 			if (this.getAirSupply() == -20) {
 				this.setAirSupply(0);
 				this.hurt(this.damageSources().drown(), 2.0F);
@@ -64,17 +64,10 @@ public abstract class AgeableWaterCreature extends AgeableMob {
 	}
 
 	public static boolean checkSurfaceAgeableWaterCreatureSpawnRules(
-		EntityType<? extends AgeableWaterCreature> entityType,
-		LevelAccessor levelAccessor,
-		EntitySpawnReason entitySpawnReason,
-		BlockPos blockPos,
-		RandomSource randomSource
+		EntityType<? extends AgeableWaterCreature> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		int i = levelAccessor.getSeaLevel();
+		int i = level.getSeaLevel();
 		int j = i - 13;
-		return blockPos.getY() >= j
-			&& blockPos.getY() <= i
-			&& levelAccessor.getFluidState(blockPos.below()).is(FluidTags.WATER)
-			&& levelAccessor.getBlockState(blockPos.above()).is(Blocks.WATER);
+		return pos.getY() >= j && pos.getY() <= i && level.getFluidState(pos.below()).is(FluidTags.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER);
 	}
 }

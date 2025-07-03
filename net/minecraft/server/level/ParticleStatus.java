@@ -14,9 +14,9 @@ public enum ParticleStatus implements OptionEnum {
 	private final int id;
 	private final String key;
 
-	private ParticleStatus(final int j, final String string2) {
-		this.id = j;
-		this.key = string2;
+	private ParticleStatus(final int id, final String key) {
+		this.id = id;
+		this.key = key;
 	}
 
 	@Override
@@ -29,7 +29,7 @@ public enum ParticleStatus implements OptionEnum {
 		return this.id;
 	}
 
-	public static ParticleStatus byId(int i) {
-		return (ParticleStatus)BY_ID.apply(i);
+	public static ParticleStatus byId(int id) {
+		return (ParticleStatus)BY_ID.apply(id);
 	}
 }

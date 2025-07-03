@@ -21,12 +21,12 @@ public class MapTextureManager implements AutoCloseable {
 		this.textureManager = textureManager;
 	}
 
-	public void update(MapId mapId, MapItemSavedData mapItemSavedData) {
-		this.getOrCreateMapInstance(mapId, mapItemSavedData).forceUpload();
+	public void update(MapId id, MapItemSavedData data) {
+		this.getOrCreateMapInstance(id, data).forceUpload();
 	}
 
-	public ResourceLocation prepareMapTexture(MapId mapId, MapItemSavedData mapItemSavedData) {
-		MapTextureManager.MapInstance mapInstance = this.getOrCreateMapInstance(mapId, mapItemSavedData);
+	public ResourceLocation prepareMapTexture(MapId id, MapItemSavedData data) {
+		MapTextureManager.MapInstance mapInstance = this.getOrCreateMapInstance(id, data);
 		mapInstance.updateTextureIfNeeded();
 		return mapInstance.location;
 	}
@@ -39,12 +39,12 @@ public class MapTextureManager implements AutoCloseable {
 		this.maps.clear();
 	}
 
-	private MapTextureManager.MapInstance getOrCreateMapInstance(MapId mapId, MapItemSavedData mapItemSavedData) {
-		return this.maps.compute(mapId.id(), (integer, mapInstance) -> {
+	private MapTextureManager.MapInstance getOrCreateMapInstance(MapId id, MapItemSavedData data) {
+		return this.maps.compute(id.id(), (integer, mapInstance) -> {
 			if (mapInstance == null) {
-				return new MapTextureManager.MapInstance(integer, mapItemSavedData);
+				return new MapTextureManager.MapInstance(integer, data);
 			} else {
-				mapInstance.replaceMapData(mapItemSavedData);
+				mapInstance.replaceMapData(data);
 				return mapInstance;
 			}
 		});
@@ -61,15 +61,15 @@ public class MapTextureManager implements AutoCloseable {
 		private boolean requiresUpload = true;
 		final ResourceLocation location;
 
-		MapInstance(final int i, final MapItemSavedData mapItemSavedData) {
-			this.data = mapItemSavedData;
+		MapInstance(final int id, final MapItemSavedData data) {
+			this.data = data;
 			this.texture = new DynamicTexture(128, 128, true);
-			this.location = MapTextureManager.this.textureManager.register("map/" + i, this.texture);
+			this.location = MapTextureManager.this.textureManager.register("map/" + id, this.texture);
 		}
 
-		void replaceMapData(MapItemSavedData mapItemSavedData) {
-			boolean bl = this.data != mapItemSavedData;
-			this.data = mapItemSavedData;
+		void replaceMapData(MapItemSavedData data) {
+			boolean bl = this.data != data;
+			this.data = data;
 			this.requiresUpload |= bl;
 		}
 

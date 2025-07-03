@@ -22,7 +22,7 @@ public class BlazeRenderer extends MobRenderer<Blaze, LivingEntityRenderState, B
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return BLAZE_LOCATION;
 	}
 

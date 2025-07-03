@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -93,7 +93,7 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState blockState) {
+	protected VoxelShape getOcclusionShape(BlockState state) {
 		return SHAPE_COMMON;
 	}
 
@@ -150,7 +150,7 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, POWERED, HAS_BOOK);
 	}
 
@@ -268,16 +268,14 @@ public class LecternBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		if ((Boolean)blockState.getValue(HAS_BOOK)) {
+		if ((Boolean)state.getValue(HAS_BOOK)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
-		} else if (itemStack.is(ItemTags.LECTERN_BOOKS)) {
-			return (InteractionResult)(tryPlaceBook(player, level, blockPos, blockState, itemStack) ? InteractionResult.SUCCESS : InteractionResult.PASS);
+		} else if (stack.is(ItemTags.LECTERN_BOOKS)) {
+			return (InteractionResult)(tryPlaceBook(player, level, pos, state, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS);
 		} else {
-			return (InteractionResult)(itemStack.isEmpty() && interactionHand == InteractionHand.MAIN_HAND
-				? InteractionResult.PASS
-				: InteractionResult.TRY_WITH_EMPTY_HAND);
+			return (InteractionResult)(stack.isEmpty() && hand == InteractionHand.MAIN_HAND ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND);
 		}
 	}
 

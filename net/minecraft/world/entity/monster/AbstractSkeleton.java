@@ -136,14 +136,14 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		spawnGroupData = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
-		RandomSource randomSource = serverLevelAccessor.getRandom();
-		this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-		this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
+		spawnGroupData = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
+		RandomSource randomSource = level.getRandom();
+		this.populateDefaultEquipmentSlots(randomSource, difficulty);
+		this.populateDefaultEquipmentEnchantments(level, randomSource, difficulty);
 		this.reassessWeaponGoal();
-		this.setCanPickUpLoot(randomSource.nextFloat() < 0.55F * difficultyInstance.getSpecialMultiplier());
+		this.setCanPickUpLoot(randomSource.nextFloat() < 0.55F * difficulty.getSpecialMultiplier());
 		if (this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
 			LocalDate localDate = LocalDate.now();
 			int i = localDate.get(ChronoField.DAY_OF_MONTH);
@@ -213,8 +213,8 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
 		this.reassessWeaponGoal();
 	}
 

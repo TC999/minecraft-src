@@ -28,10 +28,10 @@ public class ContextAwarePredicate {
 		return this.compositePredicates.test(context);
 	}
 
-	public void validate(ValidationContext validationContext) {
+	public void validate(ValidationContext context) {
 		for (int i = 0; i < this.conditions.size(); i++) {
 			LootItemCondition lootItemCondition = (LootItemCondition)this.conditions.get(i);
-			lootItemCondition.validate(validationContext.forChild("[" + i + "]"));
+			lootItemCondition.validate(context.forChild("[" + i + "]"));
 		}
 	}
 }

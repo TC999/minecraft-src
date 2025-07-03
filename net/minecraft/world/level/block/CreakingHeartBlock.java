@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -75,33 +75,33 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		BlockState blockState3 = super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
-		return updateState(blockState3, levelReader, blockPos);
+		BlockState blockState = super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
+		return updateState(blockState, level, pos);
 	}
 
-	private static BlockState updateState(BlockState blockState, LevelReader levelReader, BlockPos blockPos) {
-		boolean bl = hasRequiredLogs(blockState, levelReader, blockPos);
-		CreakingHeartBlock.CreakingHeartState creakingHeartState = blockState.getValue(CREAKING);
+	private static BlockState updateState(BlockState state, LevelReader level, BlockPos pos) {
+		boolean bl = hasRequiredLogs(state, level, pos);
+		CreakingHeartBlock.CreakingHeartState creakingHeartState = state.getValue(CREAKING);
 		return bl && creakingHeartState == CreakingHeartBlock.CreakingHeartState.DISABLED
-			? blockState.setValue(CREAKING, CreakingHeartBlock.CreakingHeartState.DORMANT)
-			: blockState;
+			? state.setValue(CREAKING, CreakingHeartBlock.CreakingHeartState.DORMANT)
+			: state;
 	}
 
-	public static boolean hasRequiredLogs(BlockState blockState, LevelReader levelReader, BlockPos blockPos) {
-		Direction.Axis axis = blockState.getValue(AXIS);
+	public static boolean hasRequiredLogs(BlockState state, LevelReader level, BlockPos pos) {
+		Direction.Axis axis = state.getValue(AXIS);
 
 		for (Direction direction : axis.getDirections()) {
-			BlockState blockState2 = levelReader.getBlockState(blockPos.relative(direction));
-			if (!blockState2.is(BlockTags.PALE_OAK_LOGS) || blockState2.getValue(AXIS) != axis) {
+			BlockState blockState = level.getBlockState(pos.relative(direction));
+			if (!blockState.is(BlockTags.PALE_OAK_LOGS) || blockState.getValue(AXIS) != axis) {
 				return false;
 			}
 		}
@@ -109,10 +109,10 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 		return true;
 	}
 
-	private static boolean isSurroundedByLogs(LevelAccessor levelAccessor, BlockPos blockPos) {
+	private static boolean isSurroundedByLogs(LevelAccessor level, BlockPos pos) {
 		for (Direction direction : Direction.values()) {
-			BlockPos blockPos2 = blockPos.relative(direction);
-			BlockState blockState = levelAccessor.getBlockState(blockPos2);
+			BlockPos blockPos = pos.relative(direction);
+			BlockState blockState = level.getBlockState(blockPos);
 			if (!blockState.is(BlockTags.PALE_OAK_LOGS)) {
 				return false;
 			}
@@ -138,7 +138,7 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(AXIS, CREAKING);
 	}
 
@@ -181,8 +181,8 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 
 		private final String name;
 
-		private CreakingHeartState(final String string2) {
-			this.name = string2;
+		private CreakingHeartState(final String name) {
+			this.name = name;
 		}
 
 		@Override

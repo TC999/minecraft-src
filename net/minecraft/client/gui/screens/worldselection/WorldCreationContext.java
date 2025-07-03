@@ -5,6 +5,7 @@ import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -39,25 +40,25 @@ public record WorldCreationContext(
 			worldGenRegistries,
 			dataPackResources,
 			dataConfiguration,
-			new InitialWorldCreationOptions(WorldCreationUiState.SelectedGameMode.SURVIVAL, Set.of(), null)
+			new InitialWorldCreationOptions(SelectedGameMode.SURVIVAL, Set.of(), null)
 		);
 	}
 
 	public WorldCreationContext(
 		WorldOptions worldOptions,
 		WorldDimensions worldDimensions,
-		LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess,
-		ReloadableServerResources reloadableServerResources,
-		WorldDataConfiguration worldDataConfiguration,
+		LayeredRegistryAccess<RegistryLayer> worldGenRegistries,
+		ReloadableServerResources dataPackResources,
+		WorldDataConfiguration dataConfiguration,
 		InitialWorldCreationOptions initialWorldCreationOptions
 	) {
 		this(
 			worldOptions,
-			layeredRegistryAccess.getLayer(RegistryLayer.DIMENSIONS).lookupOrThrow(Registries.LEVEL_STEM),
+			worldGenRegistries.getLayer(RegistryLayer.DIMENSIONS).lookupOrThrow(Registries.LEVEL_STEM),
 			worldDimensions,
-			layeredRegistryAccess.replaceFrom(RegistryLayer.DIMENSIONS),
-			reloadableServerResources,
-			worldDataConfiguration,
+			worldGenRegistries.replaceFrom(RegistryLayer.DIMENSIONS),
+			dataPackResources,
+			dataConfiguration,
 			initialWorldCreationOptions
 		);
 	}

@@ -26,8 +26,8 @@ public record EquipmentTable(ResourceKey<LootTable> lootTable, Map<EquipmentSlot
 			.apply(instance, EquipmentTable::new)
 	);
 
-	public EquipmentTable(ResourceKey<LootTable> resourceKey, float f) {
-		this(resourceKey, createForAllSlots(f));
+	public EquipmentTable(ResourceKey<LootTable> lootTable, float dropChance) {
+		this(lootTable, createForAllSlots(dropChance));
 	}
 
 	private static Map<EquipmentSlot, Float> createForAllSlots(float dropChance) {

@@ -16,14 +16,14 @@ public enum ArmorType implements StringRepresentable {
 	private final String name;
 	private final int unitDurability;
 
-	private ArmorType(final EquipmentSlot equipmentSlot, final int j, final String string2) {
-		this.slot = equipmentSlot;
-		this.name = string2;
-		this.unitDurability = j;
+	private ArmorType(final EquipmentSlot slot, final int unitDurability, final String name) {
+		this.slot = slot;
+		this.name = name;
+		this.unitDurability = unitDurability;
 	}
 
-	public int getDurability(int i) {
-		return this.unitDurability * i;
+	public int getDurability(int durabilityMultiplier) {
+		return this.unitDurability * durabilityMultiplier;
 	}
 
 	public EquipmentSlot getSlot() {

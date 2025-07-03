@@ -133,7 +133,7 @@ public enum GameType implements StringRepresentable {
 		return id == -1 ? null : byId(id);
 	}
 
-	public static boolean isValidId(int i) {
-		return Arrays.stream(values()).anyMatch(gameType -> gameType.id == i);
+	public static boolean isValidId(int id) {
+		return Arrays.stream(values()).anyMatch(gameType -> gameType.id == id);
 	}
 }

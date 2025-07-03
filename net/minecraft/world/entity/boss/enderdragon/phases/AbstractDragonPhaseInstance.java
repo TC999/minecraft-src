@@ -26,7 +26,7 @@ public abstract class AbstractDragonPhaseInstance implements DragonPhaseInstance
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 	}
 
 	@Override

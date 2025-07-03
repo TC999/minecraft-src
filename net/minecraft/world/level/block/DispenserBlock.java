@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.DropperBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -112,19 +112,19 @@ public class DispenserBlock extends BaseEntityBlock {
 		}
 	}
 
-	private static DispenseItemBehavior getDefaultDispenseMethod(ItemStack itemStack) {
-		return (DispenseItemBehavior)(itemStack.has(DataComponents.EQUIPPABLE) ? EquipmentDispenseItemBehavior.INSTANCE : DEFAULT_BEHAVIOR);
+	private static DispenseItemBehavior getDefaultDispenseMethod(ItemStack stack) {
+		return (DispenseItemBehavior)(stack.has(DataComponents.EQUIPPABLE) ? EquipmentDispenseItemBehavior.INSTANCE : DEFAULT_BEHAVIOR);
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		boolean bl2 = level.hasNeighborSignal(blockPos) || level.hasNeighborSignal(blockPos.above());
-		boolean bl3 = (Boolean)blockState.getValue(TRIGGERED);
-		if (bl2 && !bl3) {
-			level.scheduleTick(blockPos, this, 4);
-			level.setBlock(blockPos, blockState.setValue(TRIGGERED, true), 2);
-		} else if (!bl2 && bl3) {
-			level.setBlock(blockPos, blockState.setValue(TRIGGERED, false), 2);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		boolean bl = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.above());
+		boolean bl2 = (Boolean)state.getValue(TRIGGERED);
+		if (bl && !bl2) {
+			level.scheduleTick(pos, this, 4);
+			level.setBlock(pos, state.setValue(TRIGGERED, true), 2);
+		} else if (!bl && bl2) {
+			level.setBlock(pos, state.setValue(TRIGGERED, false), 2);
 		}
 	}
 
@@ -185,7 +185,7 @@ public class DispenserBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, TRIGGERED);
 	}
 }

@@ -5,7 +5,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 
 public interface Shearable {
-	void shear(ServerLevel serverLevel, SoundSource soundSource, ItemStack itemStack);
+	void shear(ServerLevel level, SoundSource soundSource, ItemStack shears);
 
 	boolean readyForShearing();
 }

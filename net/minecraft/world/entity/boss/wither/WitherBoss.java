@@ -37,6 +37,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
@@ -114,15 +115,15 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Invul", this.getInvulnerableTicks());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Invul", this.getInvulnerableTicks());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setInvulnerableTicks(compound.getInt("Invul"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setInvulnerableTicks(tag.getInt("Invul"));
 		if (this.hasCustomName()) {
 			this.bossEvent.setName(this.getDisplayName());
 		}
@@ -248,14 +249,14 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		if (this.getInvulnerableTicks() > 0) {
 			int i = this.getInvulnerableTicks() - 1;
 			this.bossEvent.setProgress(1.0F - i / 220.0F);
 			if (i <= 0) {
-				serverLevel.explode(this, this.getX(), this.getEyeY(), this.getZ(), 7.0F, false, Level.ExplosionInteraction.MOB);
+				level.explode(this, this.getX(), this.getEyeY(), this.getZ(), 7.0F, false, Level.ExplosionInteraction.MOB);
 				if (!this.isSilent()) {
-					serverLevel.globalLevelEvent(1023, this.blockPosition(), 0);
+					level.globalLevelEvent(1023, this.blockPosition(), 0);
 				}
 			}
 
@@ -264,12 +265,12 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 				this.heal(10.0F);
 			}
 		} else {
-			super.customServerAiStep(serverLevel);
+			super.customServerAiStep(level);
 
 			for (int ix = 1; ix < 3; ix++) {
 				if (this.tickCount >= this.nextHeadUpdate[ix - 1]) {
 					this.nextHeadUpdate[ix - 1] = this.tickCount + 10 + this.random.nextInt(10);
-					if ((serverLevel.getDifficulty() == Difficulty.NORMAL || serverLevel.getDifficulty() == Difficulty.HARD) && this.idleHeadUpdates[ix - 1]++ > 15) {
+					if ((level.getDifficulty() == Difficulty.NORMAL || level.getDifficulty() == Difficulty.HARD) && this.idleHeadUpdates[ix - 1]++ > 15) {
 						float f = 10.0F;
 						float g = 5.0F;
 						double d = Mth.nextDouble(this.random, this.getX() - 10.0, this.getX() + 10.0);
@@ -281,7 +282,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
 					int j = this.getAlternativeTarget(ix);
 					if (j > 0) {
-						LivingEntity livingEntity = (LivingEntity)serverLevel.getEntity(j);
+						LivingEntity livingEntity = (LivingEntity)level.getEntity(j);
 						if (livingEntity != null && this.canAttack(livingEntity) && !(this.distanceToSqr(livingEntity) > 900.0) && this.hasLineOfSight(livingEntity)) {
 							this.performRangedAttack(ix + 1, livingEntity);
 							this.nextHeadUpdate[ix - 1] = this.tickCount + 40 + this.random.nextInt(20);
@@ -290,7 +291,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 							this.setAlternativeTarget(ix, 0);
 						}
 					} else {
-						List<LivingEntity> list = serverLevel.getNearbyEntities(LivingEntity.class, TARGETING_CONDITIONS, this, this.getBoundingBox().inflate(20.0, 8.0, 20.0));
+						List<LivingEntity> list = level.getNearbyEntities(LivingEntity.class, TARGETING_CONDITIONS, this, this.getBoundingBox().inflate(20.0, 8.0, 20.0));
 						if (!list.isEmpty()) {
 							LivingEntity livingEntity2 = (LivingEntity)list.get(this.random.nextInt(list.size()));
 							this.setAlternativeTarget(ix, livingEntity2.getId());
@@ -307,7 +308,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
 			if (this.destroyBlocksTick > 0) {
 				this.destroyBlocksTick--;
-				if (this.destroyBlocksTick == 0 && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+				if (this.destroyBlocksTick == 0 && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
 					boolean bl = false;
 					int j = Mth.floor(this.getBbWidth() / 2.0F + 1.0F);
 					int k = Mth.floor(this.getBbHeight());
@@ -315,14 +316,14 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 					for (BlockPos blockPos : BlockPos.betweenClosed(
 						this.getBlockX() - j, this.getBlockY(), this.getBlockZ() - j, this.getBlockX() + j, this.getBlockY() + k, this.getBlockZ() + j
 					)) {
-						BlockState blockState = serverLevel.getBlockState(blockPos);
+						BlockState blockState = level.getBlockState(blockPos);
 						if (canDestroy(blockState)) {
-							bl = serverLevel.destroyBlock(blockPos, true, this) || bl;
+							bl = level.destroyBlock(blockPos, true, this) || bl;
 						}
 					}
 
 					if (bl) {
-						serverLevel.levelEvent(null, 1022, this.blockPosition(), 0);
+						level.levelEvent(null, 1022, this.blockPosition(), 0);
 					}
 				}
 			}
@@ -437,8 +438,8 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (this.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else if (damageSource.is(DamageTypeTags.WITHER_IMMUNE_TO) || damageSource.getEntity() instanceof WitherBoss) {
 			return false;
@@ -464,7 +465,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 					this.idleHeadUpdates[i] = this.idleHeadUpdates[i] + 3;
 				}
 
-				return super.hurtServer(serverLevel, damageSource, f);
+				return super.hurtServer(level, damageSource, amount);
 			}
 		}
 	}
@@ -554,7 +555,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
 	class WitherDoNothingGoal extends Goal {
 		public WitherDoNothingGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.JUMP, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
 		}
 
 		@Override

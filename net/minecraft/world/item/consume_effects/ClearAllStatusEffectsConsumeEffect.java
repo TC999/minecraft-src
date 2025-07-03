@@ -18,7 +18,7 @@ public record ClearAllStatusEffectsConsumeEffect() implements ConsumeEffect {
 	}
 
 	@Override
-	public boolean apply(Level level, ItemStack itemStack, LivingEntity livingEntity) {
-		return livingEntity.removeAllEffects();
+	public boolean apply(Level level, ItemStack stack, LivingEntity entity) {
+		return entity.removeAllEffects();
 	}
 }

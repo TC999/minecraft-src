@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
@@ -196,8 +197,8 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
 		return new DataPackConfig(list, list2);
 	}
 
-	public WorldDimensions createDimensions(HolderLookup.Provider provider) {
-		return this.worldDimensionData.create(provider);
+	public WorldDimensions createDimensions(HolderLookup.Provider registries) {
+		return this.worldDimensionData.create(registries);
 	}
 
 	record WorldDimensionData(JsonObject generatorSettings, String levelType) {
@@ -205,9 +206,9 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
 			"default", WorldPresets.NORMAL, "largebiomes", WorldPresets.LARGE_BIOMES
 		);
 
-		public WorldDimensions create(HolderLookup.Provider provider) {
-			HolderLookup<WorldPreset> holderLookup = provider.lookupOrThrow(Registries.WORLD_PRESET);
-			Holder.Reference<WorldPreset> reference = (Holder.Reference<WorldPreset>)holderLookup.get(WorldPresets.NORMAL)
+		public WorldDimensions create(HolderLookup.Provider registries) {
+			HolderLookup<WorldPreset> holderLookup = registries.lookupOrThrow(Registries.WORLD_PRESET);
+			Reference<WorldPreset> reference = (Reference<WorldPreset>)holderLookup.get(WorldPresets.NORMAL)
 				.or(() -> holderLookup.listElements().findAny())
 				.orElseThrow(() -> new IllegalStateException("Invalid datapack contents: can't find default preset"));
 			Holder<WorldPreset> holder = (Holder<WorldPreset>)Optional.ofNullable(ResourceLocation.tryParse(this.levelType))
@@ -220,12 +221,12 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
 				});
 			WorldDimensions worldDimensions = holder.value().createWorldDimensions();
 			if (holder.is(WorldPresets.FLAT)) {
-				RegistryOps<JsonElement> registryOps = provider.createSerializationContext(JsonOps.INSTANCE);
+				RegistryOps<JsonElement> registryOps = registries.createSerializationContext(JsonOps.INSTANCE);
 				Optional<FlatLevelGeneratorSettings> optional = FlatLevelGeneratorSettings.CODEC
 					.parse(new Dynamic<>(registryOps, this.generatorSettings()))
 					.resultOrPartial(DedicatedServerProperties.LOGGER::error);
 				if (optional.isPresent()) {
-					return worldDimensions.replaceOverworldGenerator(provider, new FlatLevelSource((FlatLevelGeneratorSettings)optional.get()));
+					return worldDimensions.replaceOverworldGenerator(registries, new FlatLevelSource((FlatLevelGeneratorSettings)optional.get()));
 				}
 			}
 

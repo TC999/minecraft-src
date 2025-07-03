@@ -134,16 +134,16 @@ public class Armadillo extends Animal {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("armadilloBrain");
-		((Brain<Armadillo>)this.brain).tick(serverLevel, this);
+		((Brain<Armadillo>)this.brain).tick(level, this);
 		profilerFiller.pop();
 		profilerFiller.push("armadilloActivityUpdate");
 		ArmadilloAi.updateActivity(this);
 		profilerFiller.pop();
 		if (this.isAlive() && !this.isBaby() && --this.scuteTime <= 0) {
-			if (this.dropFromGiftLootTable(serverLevel, BuiltInLootTables.ARMADILLO_SHED, this::spawnAtLocation)) {
+			if (this.dropFromGiftLootTable(level, BuiltInLootTables.ARMADILLO_SHED, this::spawnAtLocation)) {
 				this.playSound(SoundEvents.ARMADILLO_SCUTE_DROP, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
 				this.gameEvent(GameEvent.ENTITY_PLACE);
 			}
@@ -151,7 +151,7 @@ public class Armadillo extends Animal {
 			this.scuteTime = this.pickNextScuteDropTime();
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	private int pickNextScuteDropTime() {
@@ -227,9 +227,9 @@ public class Armadillo extends Animal {
 	}
 
 	public static boolean checkArmadilloSpawnRules(
-		EntityType<Armadillo> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Armadillo> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.ARMADILLO_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return level.getBlockState(pos.below()).is(BlockTags.ARMADILLO_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
 	}
 
 	public boolean isScaredBy(LivingEntity entity) {
@@ -247,18 +247,18 @@ public class Armadillo extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putString("state", this.getState().getSerializedName());
-		compound.putInt("scute_time", this.scuteTime);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putString("state", this.getState().getSerializedName());
+		tag.putInt("scute_time", this.scuteTime);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.switchToState(Armadillo.ArmadilloState.fromName(compound.getString("state")));
-		if (compound.contains("scute_time")) {
-			this.scuteTime = compound.getInt("scute_time");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.switchToState(Armadillo.ArmadilloState.fromName(tag.getString("state")));
+		if (tag.contains("scute_time")) {
+			this.scuteTime = tag.getInt("scute_time");
 		}
 	}
 
@@ -281,17 +281,17 @@ public class Armadillo extends Animal {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isScared()) {
-			f = (f - 1.0F) / 2.0F;
+			amount = (amount - 1.0F) / 2.0F;
 		}
 
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Override
-	protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		super.actuallyHurt(serverLevel, damageSource, f);
+	protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
+		super.actuallyHurt(level, damageSource, amount);
 		if (!this.isNoAi() && !this.isDeadOrDying()) {
 			if (damageSource.getEntity() instanceof LivingEntity) {
 				this.getBrain().setMemoryWithExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY, true, 80L);

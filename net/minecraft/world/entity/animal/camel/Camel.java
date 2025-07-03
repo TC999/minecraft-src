@@ -85,15 +85,15 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putLong("LastPoseTick", this.entityData.get(LAST_POSE_CHANGE_TICK));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putLong("LastPoseTick", this.entityData.get(LAST_POSE_CHANGE_TICK));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		long l = compound.getLong("LastPoseTick");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		long l = tag.getLong("LastPoseTick");
 		if (l < 0L) {
 			this.setPose(Pose.SITTING);
 		}
@@ -118,11 +118,11 @@ public class Camel extends AbstractHorse {
 
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		CamelAi.initMemories(this, serverLevelAccessor.getRandom());
-		this.resetLastPoseChangeTickToFullStand(serverLevelAccessor.getLevel().getGameTime());
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		CamelAi.initMemories(this, level.getRandom());
+		this.resetLastPoseChangeTickToFullStand(level.getLevel().getGameTime());
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -145,16 +145,16 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("camelBrain");
 		Brain<?> brain = this.getBrain();
-		((Brain<Camel>)brain).tick(serverLevel, this);
+		((Brain<Camel>)brain).tick(level, this);
 		profilerFiller.pop();
 		profilerFiller.push("camelActivityUpdate");
 		CamelAi.updateActivity(this);
 		profilerFiller.pop();
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -444,9 +444,9 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Override
-	protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
 		this.standUpInstantly();
-		super.actuallyHurt(serverLevel, damageSource, f);
+		super.actuallyHurt(level, damageSource, amount);
 	}
 
 	@Override

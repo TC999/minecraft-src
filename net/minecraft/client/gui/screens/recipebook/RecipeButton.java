@@ -38,15 +38,15 @@ public class RecipeButton extends AbstractWidget {
 		this.slotSelectTime = slotSelectTime;
 	}
 
-	public void init(RecipeCollection recipeCollection, boolean bl, RecipeBookPage recipeBookPage, ContextMap contextMap) {
-		this.collection = recipeCollection;
-		List<RecipeDisplayEntry> list = recipeCollection.getSelectedRecipes(bl ? RecipeCollection.CraftableStatus.CRAFTABLE : RecipeCollection.CraftableStatus.ANY);
+	public void init(RecipeCollection collection, boolean isFiltering, RecipeBookPage page, ContextMap contextMap) {
+		this.collection = collection;
+		List<RecipeDisplayEntry> list = collection.getSelectedRecipes(isFiltering ? RecipeCollection.CraftableStatus.CRAFTABLE : RecipeCollection.CraftableStatus.ANY);
 		this.selectedEntries = list.stream()
 			.map(recipeDisplayEntry -> new RecipeButton.ResolvedEntry(recipeDisplayEntry.id(), recipeDisplayEntry.resultItems(contextMap)))
 			.toList();
-		List<RecipeDisplayId> list2 = list.stream().map(RecipeDisplayEntry::id).filter(recipeBookPage.getRecipeBook()::willHighlight).toList();
+		List<RecipeDisplayId> list2 = list.stream().map(RecipeDisplayEntry::id).filter(page.getRecipeBook()::willHighlight).toList();
 		if (!list2.isEmpty()) {
-			list2.forEach(recipeBookPage::recipeShown);
+			list2.forEach(page::recipeShown);
 			this.animationTime = 15.0F;
 		}
 	}
@@ -115,8 +115,8 @@ public class RecipeButton extends AbstractWidget {
 		return ((RecipeButton.ResolvedEntry)this.selectedEntries.get(l)).selectItem(k);
 	}
 
-	public List<Component> getTooltipText(ItemStack itemStack) {
-		List<Component> list = new ArrayList(Screen.getTooltipFromItem(Minecraft.getInstance(), itemStack));
+	public List<Component> getTooltipText(ItemStack stack) {
+		List<Component> list = new ArrayList(Screen.getTooltipFromItem(Minecraft.getInstance(), stack));
 		if (this.hasMultipleRecipes()) {
 			list.add(MORE_RECIPES_TOOLTIP);
 		}
@@ -149,12 +149,12 @@ public class RecipeButton extends AbstractWidget {
 	@Environment(EnvType.CLIENT)
 	record ResolvedEntry(RecipeDisplayId id, List<ItemStack> displayItems) {
 
-		public ItemStack selectItem(int i) {
+		public ItemStack selectItem(int index) {
 			if (this.displayItems.isEmpty()) {
 				return ItemStack.EMPTY;
 			} else {
-				int j = i % this.displayItems.size();
-				return (ItemStack)this.displayItems.get(j);
+				int i = index % this.displayItems.size();
+				return (ItemStack)this.displayItems.get(i);
 			}
 		}
 	}

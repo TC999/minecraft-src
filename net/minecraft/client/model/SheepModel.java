@@ -35,9 +35,9 @@ public class SheepModel extends QuadrupedModel<SheepRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(SheepRenderState sheepRenderState) {
-		super.setupAnim(sheepRenderState);
-		this.head.y = this.head.y + sheepRenderState.headEatPositionScale * 9.0F * sheepRenderState.ageScale;
-		this.head.xRot = sheepRenderState.headEatAngleScale;
+	public void setupAnim(SheepRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.y = this.head.y + renderState.headEatPositionScale * 9.0F * renderState.ageScale;
+		this.head.xRot = renderState.headEatAngleScale;
 	}
 }

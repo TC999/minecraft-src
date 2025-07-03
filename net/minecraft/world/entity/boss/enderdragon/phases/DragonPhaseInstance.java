@@ -17,7 +17,7 @@ public interface DragonPhaseInstance {
 	 */
 	void doClientTick();
 
-	void doServerTick(ServerLevel serverLevel);
+	void doServerTick(ServerLevel level);
 
 	void onCrystalDestroyed(EndCrystal crystal, BlockPos pos, DamageSource damageSource, @Nullable Player player);
 

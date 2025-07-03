@@ -10,12 +10,12 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 public class StopAttackingIfTargetInvalid {
 	private static final int TIMEOUT_TO_GET_WITHIN_ATTACK_RANGE = 200;
 
-	public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.TargetErasedCallback<E> targetErasedCallback) {
-		return create((serverLevel, livingEntity) -> false, targetErasedCallback, true);
+	public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.TargetErasedCallback<E> onStopAttacking) {
+		return create((serverLevel, livingEntity) -> false, onStopAttacking, true);
 	}
 
-	public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.StopAttackCondition stopAttackCondition) {
-		return create(stopAttackCondition, (serverLevel, mob, livingEntity) -> {}, true);
+	public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.StopAttackCondition canStopAttacking) {
+		return create(canStopAttacking, (serverLevel, mob, livingEntity) -> {}, true);
 	}
 
 	public static <E extends Mob> BehaviorControl<E> create() {
@@ -23,7 +23,9 @@ public class StopAttackingIfTargetInvalid {
 	}
 
 	public static <E extends Mob> BehaviorControl<E> create(
-		StopAttackingIfTargetInvalid.StopAttackCondition stopAttackCondition, StopAttackingIfTargetInvalid.TargetErasedCallback<E> targetErasedCallback, boolean bl
+		StopAttackingIfTargetInvalid.StopAttackCondition canStopAttacking,
+		StopAttackingIfTargetInvalid.TargetErasedCallback<E> onStopAttacking,
+		boolean canGrowTiredOfTryingToReachTarget
 	) {
 		return BehaviorBuilder.create(
 			instance -> instance.group(instance.present(MemoryModuleType.ATTACK_TARGET), instance.registered(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE))
@@ -32,13 +34,13 @@ public class StopAttackingIfTargetInvalid {
 					(memoryAccessor, memoryAccessor2) -> (serverLevel, mob, l) -> {
 						LivingEntity livingEntity = instance.get(memoryAccessor);
 						if (mob.canAttack(livingEntity)
-							&& (!bl || !isTiredOfTryingToReachTarget(mob, instance.tryGet(memoryAccessor2)))
+							&& (!canGrowTiredOfTryingToReachTarget || !isTiredOfTryingToReachTarget(mob, instance.tryGet(memoryAccessor2)))
 							&& livingEntity.isAlive()
 							&& livingEntity.level() == mob.level()
-							&& !stopAttackCondition.test(serverLevel, livingEntity)) {
+							&& !canStopAttacking.test(serverLevel, livingEntity)) {
 							return true;
 						} else {
-							targetErasedCallback.accept(serverLevel, (E)mob, livingEntity);
+							onStopAttacking.accept(serverLevel, (E)mob, livingEntity);
 							memoryAccessor.erase();
 							return true;
 						}

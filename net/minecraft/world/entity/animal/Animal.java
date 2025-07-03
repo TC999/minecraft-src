@@ -51,12 +51,12 @@ public abstract class Animal extends AgeableMob {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		if (this.getAge() != 0) {
 			this.inLove = 0;
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -78,9 +78,9 @@ public abstract class Animal extends AgeableMob {
 	}
 
 	@Override
-	protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
 		this.resetLove();
-		super.actuallyHurt(serverLevel, damageSource, f);
+		super.actuallyHurt(level, damageSource, amount);
 	}
 
 	@Override
@@ -89,26 +89,26 @@ public abstract class Animal extends AgeableMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("InLove", this.inLove);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("InLove", this.inLove);
 		if (this.loveCause != null) {
-			compound.putUUID("LoveCause", this.loveCause);
+			tag.putUUID("LoveCause", this.loveCause);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.inLove = compound.getInt("InLove");
-		this.loveCause = compound.hasUUID("LoveCause") ? compound.getUUID("LoveCause") : null;
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.inLove = tag.getInt("InLove");
+		this.loveCause = tag.hasUUID("LoveCause") ? tag.getUUID("LoveCause") : null;
 	}
 
 	public static boolean checkAnimalSpawnRules(
-		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends Animal> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		boolean bl = EntitySpawnReason.ignoresLightRequirements(entitySpawnReason) || isBrightEnoughToSpawn(levelAccessor, blockPos);
-		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && bl;
+		boolean bl = EntitySpawnReason.ignoresLightRequirements(spawnReason) || isBrightEnoughToSpawn(level, pos);
+		return level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && bl;
 	}
 
 	protected static boolean isBrightEnoughToSpawn(BlockAndTintGetter level, BlockPos pos) {
@@ -126,7 +126,7 @@ public abstract class Animal extends AgeableMob {
 	}
 
 	@Override
-	protected int getBaseExperienceReward(ServerLevel serverLevel) {
+	protected int getBaseExperienceReward(ServerLevel level) {
 		return 1 + this.random.nextInt(3);
 	}
 

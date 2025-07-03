@@ -26,6 +26,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.goal.UseItemGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.monster.Illusioner;
 import net.minecraft.world.entity.monster.Pillager;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.ItemStack;
@@ -133,13 +135,13 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 		if (this.level().enabledFeatures().contains(FeatureFlags.TRADE_REBALANCE)) {
 			this.experimentalUpdateTrades();
 		} else {
-			VillagerTrades.ItemListing[] itemListings = VillagerTrades.WANDERING_TRADER_TRADES.get(1);
-			VillagerTrades.ItemListing[] itemListings2 = VillagerTrades.WANDERING_TRADER_TRADES.get(2);
+			ItemListing[] itemListings = VillagerTrades.WANDERING_TRADER_TRADES.get(1);
+			ItemListing[] itemListings2 = VillagerTrades.WANDERING_TRADER_TRADES.get(2);
 			if (itemListings != null && itemListings2 != null) {
 				MerchantOffers merchantOffers = this.getOffers();
 				this.addOffersFromItemListings(merchantOffers, itemListings, 5);
 				int i = this.random.nextInt(itemListings2.length);
-				VillagerTrades.ItemListing itemListing = itemListings2[i];
+				ItemListing itemListing = itemListings2[i];
 				MerchantOffer merchantOffer = itemListing.getOffer(this, this.random);
 				if (merchantOffer != null) {
 					merchantOffers.add(merchantOffer);
@@ -151,29 +153,29 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 	private void experimentalUpdateTrades() {
 		MerchantOffers merchantOffers = this.getOffers();
 
-		for (Pair<VillagerTrades.ItemListing[], Integer> pair : VillagerTrades.EXPERIMENTAL_WANDERING_TRADER_TRADES) {
-			VillagerTrades.ItemListing[] itemListings = pair.getLeft();
+		for (Pair<ItemListing[], Integer> pair : VillagerTrades.EXPERIMENTAL_WANDERING_TRADER_TRADES) {
+			ItemListing[] itemListings = pair.getLeft();
 			this.addOffersFromItemListings(merchantOffers, itemListings, pair.getRight());
 		}
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("DespawnDelay", this.despawnDelay);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("DespawnDelay", this.despawnDelay);
 		if (this.wanderTarget != null) {
-			compound.put("wander_target", NbtUtils.writeBlockPos(this.wanderTarget));
+			tag.put("wander_target", NbtUtils.writeBlockPos(this.wanderTarget));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("DespawnDelay", 99)) {
-			this.despawnDelay = compound.getInt("DespawnDelay");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("DespawnDelay", 99)) {
+			this.despawnDelay = tag.getInt("DespawnDelay");
 		}
 
-		NbtUtils.readBlockPos(compound, "wander_target").ifPresent(blockPos -> this.wanderTarget = blockPos);
+		NbtUtils.readBlockPos(tag, "wander_target").ifPresent(blockPos -> this.wanderTarget = blockPos);
 		this.setAge(Math.max(0, this.getAge()));
 	}
 
@@ -206,8 +208,8 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 	}
 
 	@Override
-	public SoundEvent getConsumeSound(ItemStack itemStack) {
-		return itemStack.is(Items.MILK_BUCKET) ? SoundEvents.WANDERING_TRADER_DRINK_MILK : SoundEvents.WANDERING_TRADER_DRINK_POTION;
+	public SoundEvent getConsumeSound(ItemStack stack) {
+		return stack.is(Items.MILK_BUCKET) ? SoundEvents.WANDERING_TRADER_DRINK_MILK : SoundEvents.WANDERING_TRADER_DRINK_POTION;
 	}
 
 	@Override
@@ -260,7 +262,7 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 			this.trader = trader;
 			this.stopDistance = stopDistance;
 			this.speedModifier = speedModifier;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

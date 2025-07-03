@@ -11,16 +11,16 @@ public class ClientboundSetHeldSlotPacket implements Packet<ClientGamePacketList
 	);
 	private final int slot;
 
-	public ClientboundSetHeldSlotPacket(int i) {
-		this.slot = i;
+	public ClientboundSetHeldSlotPacket(int slot) {
+		this.slot = slot;
 	}
 
-	private ClientboundSetHeldSlotPacket(FriendlyByteBuf friendlyByteBuf) {
-		this.slot = friendlyByteBuf.readByte();
+	private ClientboundSetHeldSlotPacket(FriendlyByteBuf buffer) {
+		this.slot = buffer.readByte();
 	}
 
-	private void write(FriendlyByteBuf friendlyByteBuf) {
-		friendlyByteBuf.writeByte(this.slot);
+	private void write(FriendlyByteBuf buffer) {
+		buffer.writeByte(this.slot);
 	}
 
 	@Override
@@ -28,8 +28,11 @@ public class ClientboundSetHeldSlotPacket implements Packet<ClientGamePacketList
 		return GamePacketTypes.CLIENTBOUND_SET_HELD_SLOT;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleSetHeldSlot(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleSetHeldSlot(this);
 	}
 
 	public int getSlot() {

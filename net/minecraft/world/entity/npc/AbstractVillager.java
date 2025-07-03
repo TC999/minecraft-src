@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.Merchant;
@@ -57,13 +58,13 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
 
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public int getUnhappyCounter() {
@@ -161,29 +162,29 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (!this.level().isClientSide) {
 			MerchantOffers merchantOffers = this.getOffers();
 			if (!merchantOffers.isEmpty()) {
-				compound.put("Offers", MerchantOffers.CODEC.encodeStart(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), merchantOffers).getOrThrow());
+				tag.put("Offers", MerchantOffers.CODEC.encodeStart(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), merchantOffers).getOrThrow());
 			}
 		}
 
-		this.writeInventoryToTag(compound, this.registryAccess());
+		this.writeInventoryToTag(tag, this.registryAccess());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("Offers")) {
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("Offers")) {
 			MerchantOffers.CODEC
-				.parse(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), compound.get("Offers"))
+				.parse(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), tag.get("Offers"))
 				.resultOrPartial(Util.prefix("Failed to load offers: ", LOGGER::warn))
 				.ifPresent(merchantOffers -> this.offers = merchantOffers);
 		}
 
-		this.readInventoryFromTag(compound, this.registryAccess());
+		this.readInventoryFromTag(tag, this.registryAccess());
 	}
 
 	@Nullable
@@ -233,12 +234,12 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
 	/**
 	 * Adds limited numbers of trades to the given {@link net.minecraft.world.item.trading.MerchantOffers}.
 	 */
-	protected void addOffersFromItemListings(MerchantOffers givenMerchantOffers, VillagerTrades.ItemListing[] newTrades, int maxNumbers) {
-		ArrayList<VillagerTrades.ItemListing> arrayList = Lists.newArrayList(newTrades);
+	protected void addOffersFromItemListings(MerchantOffers givenMerchantOffers, ItemListing[] newTrades, int maxNumbers) {
+		ArrayList<ItemListing> arrayList = Lists.newArrayList(newTrades);
 		int i = 0;
 
 		while (i < maxNumbers && !arrayList.isEmpty()) {
-			MerchantOffer merchantOffer = ((VillagerTrades.ItemListing)arrayList.remove(this.random.nextInt(arrayList.size()))).getOffer(this, this.random);
+			MerchantOffer merchantOffer = ((ItemListing)arrayList.remove(this.random.nextInt(arrayList.size()))).getOffer(this, this.random);
 			if (merchantOffer != null) {
 				givenMerchantOffers.add(merchantOffer);
 				i++;

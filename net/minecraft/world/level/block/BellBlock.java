@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -70,14 +70,14 @@ public class BellBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		boolean bl2 = level.hasNeighborSignal(blockPos);
-		if (bl2 != (Boolean)blockState.getValue(POWERED)) {
-			if (bl2) {
-				this.attemptToRing(level, blockPos, null);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		boolean bl = level.hasNeighborSignal(pos);
+		if (bl != (Boolean)state.getValue(POWERED)) {
+			if (bl) {
+				this.attemptToRing(level, pos, null);
 			}
 
-			level.setBlock(blockPos, blockState.setValue(POWERED, bl2), 3);
+			level.setBlock(pos, state.setValue(POWERED, bl), 3);
 		}
 	}
 
@@ -224,45 +224,43 @@ public class BellBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void onExplosionHit(
-		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
-	) {
+	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
 		if (explosion.canTriggerBlocks()) {
-			this.attemptToRing(serverLevel, blockPos, null);
+			this.attemptToRing(level, pos, null);
 		}
 
-		super.onExplosionHit(blockState, serverLevel, blockPos, explosion, biConsumer);
+		super.onExplosionHit(state, level, pos, explosion, dropConsumer);
 	}
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		BellAttachType bellAttachType = blockState.getValue(ATTACHMENT);
-		Direction direction2 = getConnectedDirection(blockState).getOpposite();
-		if (direction2 == direction && !blockState.canSurvive(levelReader, blockPos) && bellAttachType != BellAttachType.DOUBLE_WALL) {
+		BellAttachType bellAttachType = state.getValue(ATTACHMENT);
+		Direction direction2 = getConnectedDirection(state).getOpposite();
+		if (direction2 == direction && !state.canSurvive(level, pos) && bellAttachType != BellAttachType.DOUBLE_WALL) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			if (direction.getAxis() == ((Direction)blockState.getValue(FACING)).getAxis()) {
-				if (bellAttachType == BellAttachType.DOUBLE_WALL && !blockState2.isFaceSturdy(levelReader, blockPos2, direction)) {
-					return blockState.setValue(ATTACHMENT, BellAttachType.SINGLE_WALL).setValue(FACING, direction.getOpposite());
+			if (direction.getAxis() == ((Direction)state.getValue(FACING)).getAxis()) {
+				if (bellAttachType == BellAttachType.DOUBLE_WALL && !neighborState.isFaceSturdy(level, neighborPos, direction)) {
+					return state.setValue(ATTACHMENT, BellAttachType.SINGLE_WALL).setValue(FACING, direction.getOpposite());
 				}
 
 				if (bellAttachType == BellAttachType.SINGLE_WALL
 					&& direction2.getOpposite() == direction
-					&& blockState2.isFaceSturdy(levelReader, blockPos2, blockState.getValue(FACING))) {
-					return blockState.setValue(ATTACHMENT, BellAttachType.DOUBLE_WALL);
+					&& neighborState.isFaceSturdy(level, neighborPos, state.getValue(FACING))) {
+					return state.setValue(ATTACHMENT, BellAttachType.DOUBLE_WALL);
 				}
 			}
 
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		}
 	}
 
@@ -286,7 +284,7 @@ public class BellBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, ATTACHMENT, POWERED);
 	}
 

@@ -245,11 +245,11 @@ public abstract class AbstractArrow extends Projectile {
 		}
 	}
 
-	private void stepMoveAndHit(BlockHitResult blockHitResult) {
+	private void stepMoveAndHit(BlockHitResult hitResult) {
 		while (this.isAlive()) {
 			Vec3 vec3 = this.position();
-			EntityHitResult entityHitResult = this.findHitEntity(vec3, blockHitResult.getLocation());
-			Vec3 vec32 = ((HitResult)Objects.requireNonNullElse(entityHitResult, blockHitResult)).getLocation();
+			EntityHitResult entityHitResult = this.findHitEntity(vec3, hitResult.getLocation());
+			Vec3 vec32 = ((HitResult)Objects.requireNonNullElse(entityHitResult, hitResult)).getLocation();
 			this.setPos(vec32);
 			this.applyEffectsFromBlocks(vec3, vec32);
 			if (this.portalProcess != null && this.portalProcess.isInsidePortalThisTick()) {
@@ -257,8 +257,8 @@ public abstract class AbstractArrow extends Projectile {
 			}
 
 			if (entityHitResult == null) {
-				if (this.isAlive() && blockHitResult.getType() != Type.MISS) {
-					this.hitTargetOrDeflectSelf(blockHitResult);
+				if (this.isAlive() && hitResult.getType() != Type.MISS) {
+					this.hitTargetOrDeflectSelf(hitResult);
 					this.hasImpulse = true;
 				}
 				break;
@@ -283,12 +283,12 @@ public abstract class AbstractArrow extends Projectile {
 		this.setDeltaMovement(vec3.scale(f));
 	}
 
-	private void addBubbleParticles(Vec3 vec3) {
-		Vec3 vec32 = this.getDeltaMovement();
+	private void addBubbleParticles(Vec3 pos) {
+		Vec3 vec3 = this.getDeltaMovement();
 
 		for (int i = 0; i < 4; i++) {
 			float f = 0.25F;
-			this.level().addParticle(ParticleTypes.BUBBLE, vec3.x - vec32.x * 0.25, vec3.y - vec32.y * 0.25, vec3.z - vec32.z * 0.25, vec32.x, vec32.y, vec32.z);
+			this.level().addParticle(ParticleTypes.BUBBLE, pos.x - vec3.x * 0.25, pos.y - vec3.y * 0.25, pos.z - vec3.z * 0.25, vec3.x, vec3.y, vec3.z);
 		}
 	}
 
@@ -312,13 +312,13 @@ public abstract class AbstractArrow extends Projectile {
 		return this.entityData.get(IN_GROUND);
 	}
 
-	protected void setInGround(boolean bl) {
-		this.entityData.set(IN_GROUND, bl);
+	protected void setInGround(boolean inGround) {
+		this.entityData.set(IN_GROUND, inGround);
 	}
 
 	@Override
-	public void move(MoverType type, Vec3 pos) {
-		super.move(type, pos);
+	public void move(MoverType type, Vec3 movement) {
+		super.move(type, movement);
 		if (type != MoverType.SELF && this.shouldFall()) {
 			this.startFalling();
 		}
@@ -529,57 +529,57 @@ public abstract class AbstractArrow extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putShort("life", (short)this.life);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putShort("life", (short)this.life);
 		if (this.lastState != null) {
-			compound.put("inBlockState", NbtUtils.writeBlockState(this.lastState));
+			tag.put("inBlockState", NbtUtils.writeBlockState(this.lastState));
 		}
 
-		compound.putByte("shake", (byte)this.shakeTime);
-		compound.putBoolean("inGround", this.isInGround());
-		compound.putByte("pickup", (byte)this.pickup.ordinal());
-		compound.putDouble("damage", this.baseDamage);
-		compound.putBoolean("crit", this.isCritArrow());
-		compound.putByte("PierceLevel", this.getPierceLevel());
-		compound.putString("SoundEvent", BuiltInRegistries.SOUND_EVENT.getKey(this.soundEvent).toString());
-		compound.put("item", this.pickupItemStack.save(this.registryAccess()));
+		tag.putByte("shake", (byte)this.shakeTime);
+		tag.putBoolean("inGround", this.isInGround());
+		tag.putByte("pickup", (byte)this.pickup.ordinal());
+		tag.putDouble("damage", this.baseDamage);
+		tag.putBoolean("crit", this.isCritArrow());
+		tag.putByte("PierceLevel", this.getPierceLevel());
+		tag.putString("SoundEvent", BuiltInRegistries.SOUND_EVENT.getKey(this.soundEvent).toString());
+		tag.put("item", this.pickupItemStack.save(this.registryAccess()));
 		if (this.firedFromWeapon != null) {
-			compound.put("weapon", this.firedFromWeapon.save(this.registryAccess(), new CompoundTag()));
+			tag.put("weapon", this.firedFromWeapon.save(this.registryAccess(), new CompoundTag()));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.life = compound.getShort("life");
-		if (compound.contains("inBlockState", 10)) {
-			this.lastState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), compound.getCompound("inBlockState"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.life = tag.getShort("life");
+		if (tag.contains("inBlockState", 10)) {
+			this.lastState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("inBlockState"));
 		}
 
-		this.shakeTime = compound.getByte("shake") & 255;
-		this.setInGround(compound.getBoolean("inGround"));
-		if (compound.contains("damage", 99)) {
-			this.baseDamage = compound.getDouble("damage");
+		this.shakeTime = tag.getByte("shake") & 255;
+		this.setInGround(tag.getBoolean("inGround"));
+		if (tag.contains("damage", 99)) {
+			this.baseDamage = tag.getDouble("damage");
 		}
 
-		this.pickup = AbstractArrow.Pickup.byOrdinal(compound.getByte("pickup"));
-		this.setCritArrow(compound.getBoolean("crit"));
-		this.setPierceLevel(compound.getByte("PierceLevel"));
-		if (compound.contains("SoundEvent", 8)) {
+		this.pickup = AbstractArrow.Pickup.byOrdinal(tag.getByte("pickup"));
+		this.setCritArrow(tag.getBoolean("crit"));
+		this.setPierceLevel(tag.getByte("PierceLevel"));
+		if (tag.contains("SoundEvent", 8)) {
 			this.soundEvent = (SoundEvent)BuiltInRegistries.SOUND_EVENT
-				.getOptional(ResourceLocation.parse(compound.getString("SoundEvent")))
+				.getOptional(ResourceLocation.parse(tag.getString("SoundEvent")))
 				.orElse(this.getDefaultHitGroundSoundEvent());
 		}
 
-		if (compound.contains("item", 10)) {
-			this.setPickupItemStack((ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("item")).orElse(this.getDefaultPickupItem()));
+		if (tag.contains("item", 10)) {
+			this.setPickupItemStack((ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("item")).orElse(this.getDefaultPickupItem()));
 		} else {
 			this.setPickupItemStack(this.getDefaultPickupItem());
 		}
 
-		if (compound.contains("weapon", 10)) {
-			this.firedFromWeapon = (ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("weapon")).orElse(null);
+		if (tag.contains("weapon", 10)) {
+			this.firedFromWeapon = (ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("weapon")).orElse(null);
 		} else {
 			this.firedFromWeapon = null;
 		}

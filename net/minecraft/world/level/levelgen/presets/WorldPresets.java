@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
@@ -57,16 +58,16 @@ public class WorldPresets {
 		});
 	}
 
-	public static WorldDimensions createNormalWorldDimensions(HolderLookup.Provider provider) {
-		return provider.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(NORMAL).value().createWorldDimensions();
+	public static WorldDimensions createNormalWorldDimensions(HolderLookup.Provider registries) {
+		return registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(NORMAL).value().createWorldDimensions();
 	}
 
-	public static LevelStem getNormalOverworld(HolderLookup.Provider provider) {
-		return (LevelStem)provider.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(NORMAL).value().overworld().orElseThrow();
+	public static LevelStem getNormalOverworld(HolderLookup.Provider registries) {
+		return (LevelStem)registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(NORMAL).value().overworld().orElseThrow();
 	}
 
-	public static WorldDimensions createFlatWorldDimensions(HolderLookup.Provider provider) {
-		return provider.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(FLAT).value().createWorldDimensions();
+	public static WorldDimensions createFlatWorldDimensions(HolderLookup.Provider registries) {
+		return registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(FLAT).value().createWorldDimensions();
 	}
 
 	static class Bootstrap {
@@ -91,8 +92,7 @@ public class WorldPresets {
 			this.overworldDimensionType = holderGetter.getOrThrow(BuiltinDimensionTypes.OVERWORLD);
 			Holder<DimensionType> holder = holderGetter.getOrThrow(BuiltinDimensionTypes.NETHER);
 			Holder<NoiseGeneratorSettings> holder2 = this.noiseSettings.getOrThrow(NoiseGeneratorSettings.NETHER);
-			Holder.Reference<MultiNoiseBiomeSourceParameterList> reference = this.multiNoiseBiomeSourceParameterLists
-				.getOrThrow(MultiNoiseBiomeSourceParameterLists.NETHER);
+			Reference<MultiNoiseBiomeSourceParameterList> reference = this.multiNoiseBiomeSourceParameterLists.getOrThrow(MultiNoiseBiomeSourceParameterLists.NETHER);
 			this.netherStem = new LevelStem(holder, new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(reference), holder2));
 			Holder<DimensionType> holder3 = holderGetter.getOrThrow(BuiltinDimensionTypes.END);
 			Holder<NoiseGeneratorSettings> holder4 = this.noiseSettings.getOrThrow(NoiseGeneratorSettings.END);
@@ -125,11 +125,10 @@ public class WorldPresets {
 		}
 
 		public void bootstrap() {
-			Holder.Reference<MultiNoiseBiomeSourceParameterList> reference = this.multiNoiseBiomeSourceParameterLists
-				.getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+			Reference<MultiNoiseBiomeSourceParameterList> reference = this.multiNoiseBiomeSourceParameterLists.getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
 			this.registerOverworlds(MultiNoiseBiomeSource.createFromPreset(reference));
 			Holder<NoiseGeneratorSettings> holder = this.noiseSettings.getOrThrow(NoiseGeneratorSettings.OVERWORLD);
-			Holder.Reference<Biome> reference2 = this.biomes.getOrThrow(Biomes.PLAINS);
+			Reference<Biome> reference2 = this.biomes.getOrThrow(Biomes.PLAINS);
 			this.registerCustomOverworldPreset(WorldPresets.SINGLE_BIOME_SURFACE, this.makeNoiseBasedOverworld(new FixedBiomeSource(reference2), holder));
 			this.registerCustomOverworldPreset(
 				WorldPresets.FLAT, this.makeOverworld(new FlatLevelSource(FlatLevelGeneratorSettings.getDefault(this.biomes, this.structureSets, this.placedFeatures)))

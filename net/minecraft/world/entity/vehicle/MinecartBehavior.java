@@ -10,17 +10,17 @@ import net.minecraft.world.phys.Vec3;
 public abstract class MinecartBehavior {
 	protected final AbstractMinecart minecart;
 
-	protected MinecartBehavior(AbstractMinecart abstractMinecart) {
-		this.minecart = abstractMinecart;
+	protected MinecartBehavior(AbstractMinecart minecart) {
+		this.minecart = minecart;
 	}
 
 	public void cancelLerp() {
 	}
 
-	public void lerpTo(double d, double e, double f, float g, float h, int i) {
-		this.setPos(d, e, f);
-		this.setYRot(g % 360.0F);
-		this.setXRot(h % 360.0F);
+	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+		this.setPos(x, y, z);
+		this.setYRot(yRot % 360.0F);
+		this.setXRot(xRot % 360.0F);
 	}
 
 	public double lerpTargetX() {
@@ -43,8 +43,8 @@ public abstract class MinecartBehavior {
 		return this.getYRot();
 	}
 
-	public void lerpMotion(double d, double e, double f) {
-		this.setDeltaMovement(d, e, f);
+	public void lerpMotion(double x, double y, double z) {
+		this.setDeltaMovement(x, y, z);
 	}
 
 	public abstract void tick();
@@ -53,9 +53,9 @@ public abstract class MinecartBehavior {
 		return this.minecart.level();
 	}
 
-	public abstract void moveAlongTrack(ServerLevel serverLevel);
+	public abstract void moveAlongTrack(ServerLevel level);
 
-	public abstract double stepAlongTrack(BlockPos blockPos, RailShape railShape, double d);
+	public abstract double stepAlongTrack(BlockPos pos, RailShape railShape, double speed);
 
 	public abstract boolean pushAndPickupEntities();
 
@@ -63,12 +63,12 @@ public abstract class MinecartBehavior {
 		return this.minecart.getDeltaMovement();
 	}
 
-	public void setDeltaMovement(Vec3 vec3) {
-		this.minecart.setDeltaMovement(vec3);
+	public void setDeltaMovement(Vec3 deltaMovement) {
+		this.minecart.setDeltaMovement(deltaMovement);
 	}
 
-	public void setDeltaMovement(double d, double e, double f) {
-		this.minecart.setDeltaMovement(d, e, f);
+	public void setDeltaMovement(double x, double y, double z) {
+		this.minecart.setDeltaMovement(x, y, z);
 	}
 
 	public Vec3 position() {
@@ -87,39 +87,39 @@ public abstract class MinecartBehavior {
 		return this.minecart.getZ();
 	}
 
-	public void setPos(Vec3 vec3) {
-		this.minecart.setPos(vec3);
+	public void setPos(Vec3 pos) {
+		this.minecart.setPos(pos);
 	}
 
-	public void setPos(double d, double e, double f) {
-		this.minecart.setPos(d, e, f);
+	public void setPos(double x, double y, double z) {
+		this.minecart.setPos(x, y, z);
 	}
 
 	public float getXRot() {
 		return this.minecart.getXRot();
 	}
 
-	public void setXRot(float f) {
-		this.minecart.setXRot(f);
+	public void setXRot(float xRot) {
+		this.minecart.setXRot(xRot);
 	}
 
 	public float getYRot() {
 		return this.minecart.getYRot();
 	}
 
-	public void setYRot(float f) {
-		this.minecart.setYRot(f);
+	public void setYRot(float yRot) {
+		this.minecart.setYRot(yRot);
 	}
 
 	public Direction getMotionDirection() {
 		return this.minecart.getDirection();
 	}
 
-	public Vec3 getKnownMovement(Vec3 vec3) {
-		return vec3;
+	public Vec3 getKnownMovement(Vec3 movement) {
+		return movement;
 	}
 
-	public abstract double getMaxSpeed(ServerLevel serverLevel);
+	public abstract double getMaxSpeed(ServerLevel level);
 
 	public abstract double getSlowdownFactor();
 }

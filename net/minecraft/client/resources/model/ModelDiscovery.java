@@ -28,11 +28,11 @@ public class ModelDiscovery {
 	private final Map<ModelResourceLocation, UnbakedModel> topModels = new HashMap();
 	private final Map<ResourceLocation, UnbakedModel> referencedModels = new HashMap();
 
-	public ModelDiscovery(Map<ResourceLocation, UnbakedModel> map, UnbakedModel unbakedModel) {
-		this.inputModels = map;
-		this.missingModel = unbakedModel;
-		this.registerTopModel(MissingBlockModel.VARIANT, unbakedModel);
-		this.referencedModels.put(MissingBlockModel.LOCATION, unbakedModel);
+	public ModelDiscovery(Map<ResourceLocation, UnbakedModel> inputModels, UnbakedModel missingModel) {
+		this.inputModels = inputModels;
+		this.missingModel = missingModel;
+		this.registerTopModel(MissingBlockModel.VARIANT, missingModel);
+		this.referencedModels.put(MissingBlockModel.LOCATION, missingModel);
 	}
 
 	private static Set<ModelResourceLocation> listMandatoryModels() {
@@ -53,8 +53,8 @@ public class ModelDiscovery {
 		return set;
 	}
 
-	private void registerTopModel(ModelResourceLocation modelResourceLocation, UnbakedModel unbakedModel) {
-		this.topModels.put(modelResourceLocation, unbakedModel);
+	private void registerTopModel(ModelResourceLocation id, UnbakedModel model) {
+		this.topModels.put(id, model);
 	}
 
 	public void registerStandardModels(BlockStateModelLoader.LoadedModels loadedModels) {
@@ -95,14 +95,14 @@ public class ModelDiscovery {
 		return this.referencedModels;
 	}
 
-	UnbakedModel getBlockModel(ResourceLocation resourceLocation) {
-		return (UnbakedModel)this.referencedModels.computeIfAbsent(resourceLocation, this::loadBlockModel);
+	UnbakedModel getBlockModel(ResourceLocation modelLocation) {
+		return (UnbakedModel)this.referencedModels.computeIfAbsent(modelLocation, this::loadBlockModel);
 	}
 
-	private UnbakedModel loadBlockModel(ResourceLocation resourceLocation) {
-		UnbakedModel unbakedModel = (UnbakedModel)this.inputModels.get(resourceLocation);
+	private UnbakedModel loadBlockModel(ResourceLocation modelLocation) {
+		UnbakedModel unbakedModel = (UnbakedModel)this.inputModels.get(modelLocation);
 		if (unbakedModel == null) {
-			LOGGER.warn("Missing block model: '{}'", resourceLocation);
+			LOGGER.warn("Missing block model: '{}'", modelLocation);
 			return this.missingModel;
 		} else {
 			return unbakedModel;
@@ -115,16 +115,16 @@ public class ModelDiscovery {
 		private final Set<ResourceLocation> resolvedModels = new HashSet();
 
 		@Override
-		public UnbakedModel resolve(ResourceLocation resourceLocation) {
-			if (this.stack.contains(resourceLocation)) {
-				ModelDiscovery.LOGGER.warn("Detected model loading loop: {}->{}", this.stacktraceToString(), resourceLocation);
+		public UnbakedModel resolve(ResourceLocation modelLocation) {
+			if (this.stack.contains(modelLocation)) {
+				ModelDiscovery.LOGGER.warn("Detected model loading loop: {}->{}", this.stacktraceToString(), modelLocation);
 				return ModelDiscovery.this.missingModel;
 			} else {
-				UnbakedModel unbakedModel = ModelDiscovery.this.getBlockModel(resourceLocation);
-				if (this.resolvedModels.add(resourceLocation)) {
-					this.stack.add(resourceLocation);
+				UnbakedModel unbakedModel = ModelDiscovery.this.getBlockModel(modelLocation);
+				if (this.resolvedModels.add(modelLocation)) {
+					this.stack.add(modelLocation);
 					unbakedModel.resolveDependencies(this);
-					this.stack.remove(resourceLocation);
+					this.stack.remove(modelLocation);
 				}
 
 				return unbakedModel;

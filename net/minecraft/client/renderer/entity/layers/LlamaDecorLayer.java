@@ -22,30 +22,28 @@ public class LlamaDecorLayer extends RenderLayer<LlamaRenderState, LlamaModel> {
 	private final LlamaModel babyModel;
 	private final EquipmentLayerRenderer equipmentRenderer;
 
-	public LlamaDecorLayer(
-		RenderLayerParent<LlamaRenderState, LlamaModel> renderLayerParent, EntityModelSet entityModelSet, EquipmentLayerRenderer equipmentLayerRenderer
-	) {
-		super(renderLayerParent);
-		this.equipmentRenderer = equipmentLayerRenderer;
-		this.adultModel = new LlamaModel(entityModelSet.bakeLayer(ModelLayers.LLAMA_DECOR));
-		this.babyModel = new LlamaModel(entityModelSet.bakeLayer(ModelLayers.LLAMA_BABY_DECOR));
+	public LlamaDecorLayer(RenderLayerParent<LlamaRenderState, LlamaModel> renderer, EntityModelSet models, EquipmentLayerRenderer equipmentRenderer) {
+		super(renderer);
+		this.equipmentRenderer = equipmentRenderer;
+		this.adultModel = new LlamaModel(models.bakeLayer(ModelLayers.LLAMA_DECOR));
+		this.babyModel = new LlamaModel(models.bakeLayer(ModelLayers.LLAMA_BABY_DECOR));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, LlamaRenderState llamaRenderState, float f, float g) {
-		ItemStack itemStack = llamaRenderState.bodyItem;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, LlamaRenderState renderState, float yRot, float xRot) {
+		ItemStack itemStack = renderState.bodyItem;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 		if (equippable != null && equippable.model().isPresent()) {
-			this.renderEquipment(poseStack, multiBufferSource, llamaRenderState, itemStack, (ResourceLocation)equippable.model().get(), i);
-		} else if (llamaRenderState.isTraderLlama) {
-			this.renderEquipment(poseStack, multiBufferSource, llamaRenderState, ItemStack.EMPTY, EquipmentModels.TRADER_LLAMA, i);
+			this.renderEquipment(poseStack, bufferSource, renderState, itemStack, (ResourceLocation)equippable.model().get(), packedLight);
+		} else if (renderState.isTraderLlama) {
+			this.renderEquipment(poseStack, bufferSource, renderState, ItemStack.EMPTY, EquipmentModels.TRADER_LLAMA, packedLight);
 		}
 	}
 
 	private void renderEquipment(
-		PoseStack poseStack, MultiBufferSource multiBufferSource, LlamaRenderState llamaRenderState, ItemStack itemStack, ResourceLocation resourceLocation, int i
+		PoseStack poseStack, MultiBufferSource bufferSource, LlamaRenderState renderState, ItemStack item, ResourceLocation equipmentModel, int packedLight
 	) {
-		LlamaModel llamaModel = llamaRenderState.isBaby ? this.babyModel : this.adultModel;
-		llamaModel.setupAnim(llamaRenderState);
-		this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.LLAMA_BODY, resourceLocation, llamaModel, itemStack, poseStack, multiBufferSource, i);
+		LlamaModel llamaModel = renderState.isBaby ? this.babyModel : this.adultModel;
+		llamaModel.setupAnim(renderState);
+		this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.LLAMA_BODY, equipmentModel, llamaModel, item, poseStack, bufferSource, packedLight);
 	}
 }

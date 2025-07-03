@@ -41,25 +41,25 @@ public class ServerRecipeBook extends RecipeBook {
 		this.displayResolver = displayResolver;
 	}
 
-	public void add(ResourceKey<Recipe<?>> resourceKey) {
-		this.known.add(resourceKey);
+	public void add(ResourceKey<Recipe<?>> recipe) {
+		this.known.add(recipe);
 	}
 
-	public boolean contains(ResourceKey<Recipe<?>> resourceKey) {
-		return this.known.contains(resourceKey);
+	public boolean contains(ResourceKey<Recipe<?>> recipe) {
+		return this.known.contains(recipe);
 	}
 
-	public void remove(ResourceKey<Recipe<?>> resourceKey) {
-		this.known.remove(resourceKey);
-		this.highlight.remove(resourceKey);
+	public void remove(ResourceKey<Recipe<?>> recipe) {
+		this.known.remove(recipe);
+		this.highlight.remove(recipe);
 	}
 
-	public void removeHighlight(ResourceKey<Recipe<?>> resourceKey) {
-		this.highlight.remove(resourceKey);
+	public void removeHighlight(ResourceKey<Recipe<?>> recipe) {
+		this.highlight.remove(recipe);
 	}
 
-	private void addHighlight(ResourceKey<Recipe<?>> resourceKey) {
-		this.highlight.add(resourceKey);
+	private void addHighlight(ResourceKey<Recipe<?>> recipe) {
+		this.highlight.add(recipe);
 	}
 
 	public int addRecipes(Collection<RecipeHolder<?>> recipes, ServerPlayer player) {
@@ -123,24 +123,24 @@ public class ServerRecipeBook extends RecipeBook {
 		return compoundTag;
 	}
 
-	public void fromNbt(CompoundTag compoundTag, Predicate<ResourceKey<Recipe<?>>> predicate) {
-		this.setBookSettings(RecipeBookSettings.read(compoundTag));
-		ListTag listTag = compoundTag.getList("recipes", 8);
-		this.loadRecipes(listTag, this::add, predicate);
-		ListTag listTag2 = compoundTag.getList("toBeDisplayed", 8);
-		this.loadRecipes(listTag2, this::addHighlight, predicate);
+	public void fromNbt(CompoundTag tag, Predicate<ResourceKey<Recipe<?>>> isRecognized) {
+		this.setBookSettings(RecipeBookSettings.read(tag));
+		ListTag listTag = tag.getList("recipes", 8);
+		this.loadRecipes(listTag, this::add, isRecognized);
+		ListTag listTag2 = tag.getList("toBeDisplayed", 8);
+		this.loadRecipes(listTag2, this::addHighlight, isRecognized);
 	}
 
-	private void loadRecipes(ListTag listTag, Consumer<ResourceKey<Recipe<?>>> consumer, Predicate<ResourceKey<Recipe<?>>> predicate) {
-		for (int i = 0; i < listTag.size(); i++) {
-			String string = listTag.getString(i);
+	private void loadRecipes(ListTag tag, Consumer<ResourceKey<Recipe<?>>> output, Predicate<ResourceKey<Recipe<?>>> isRecognized) {
+		for (int i = 0; i < tag.size(); i++) {
+			String string = tag.getString(i);
 
 			try {
 				ResourceKey<Recipe<?>> resourceKey = ResourceKey.create(Registries.RECIPE, ResourceLocation.parse(string));
-				if (!predicate.test(resourceKey)) {
+				if (!isRecognized.test(resourceKey)) {
 					LOGGER.error("Tried to load unrecognized recipe: {} removed now.", resourceKey);
 				} else {
-					consumer.accept(resourceKey);
+					output.accept(resourceKey);
 				}
 			} catch (ResourceLocationException var7) {
 				LOGGER.error("Tried to load improperly formatted recipe: {} removed now.", string);
@@ -162,12 +162,12 @@ public class ServerRecipeBook extends RecipeBook {
 		player.connection.send(new ClientboundRecipeBookAddPacket(list, true));
 	}
 
-	public void copyOverData(ServerRecipeBook serverRecipeBook) {
+	public void copyOverData(ServerRecipeBook other) {
 		this.known.clear();
 		this.highlight.clear();
-		this.bookSettings.replaceFrom(serverRecipeBook.bookSettings);
-		this.known.addAll(serverRecipeBook.known);
-		this.highlight.addAll(serverRecipeBook.highlight);
+		this.bookSettings.replaceFrom(other.bookSettings);
+		this.known.addAll(other.known);
+		this.highlight.addAll(other.highlight);
 	}
 
 	@FunctionalInterface

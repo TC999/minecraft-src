@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 @FunctionalInterface
 public interface LookAt {
-	void perform(CommandSourceStack commandSourceStack, Entity entity);
+	void perform(CommandSourceStack source, Entity entity);
 
 	public record LookAtEntity(Entity entity, Anchor anchor) implements LookAt {
 		@Override

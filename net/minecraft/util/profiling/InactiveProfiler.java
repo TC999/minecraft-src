@@ -47,12 +47,12 @@ public class InactiveProfiler implements ProfileCollector {
 	}
 
 	@Override
-	public Zone zone(String string) {
+	public Zone zone(String name) {
 		return Zone.INACTIVE;
 	}
 
 	@Override
-	public Zone zone(Supplier<String> supplier) {
+	public Zone zone(Supplier<String> name) {
 		return Zone.INACTIVE;
 	}
 

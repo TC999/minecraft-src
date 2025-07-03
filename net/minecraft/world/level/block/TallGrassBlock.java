@@ -46,7 +46,7 @@ public class TallGrassBlock extends BushBlock implements BonemealableBlock {
 		DoublePlantBlock.placeAt(level, getGrownBlock(state).defaultBlockState(), pos, 2);
 	}
 
-	private static DoublePlantBlock getGrownBlock(BlockState blockState) {
-		return (DoublePlantBlock)(blockState.is(Blocks.FERN) ? Blocks.LARGE_FERN : Blocks.TALL_GRASS);
+	private static DoublePlantBlock getGrownBlock(BlockState state) {
+		return (DoublePlantBlock)(state.is(Blocks.FERN) ? Blocks.LARGE_FERN : Blocks.TALL_GRASS);
 	}
 }

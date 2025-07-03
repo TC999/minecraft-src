@@ -141,24 +141,24 @@ public class Chicken extends Animal {
 	}
 
 	@Override
-	protected int getBaseExperienceReward(ServerLevel serverLevel) {
-		return this.isChickenJockey() ? 10 : super.getBaseExperienceReward(serverLevel);
+	protected int getBaseExperienceReward(ServerLevel level) {
+		return this.isChickenJockey() ? 10 : super.getBaseExperienceReward(level);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.isChickenJockey = compound.getBoolean("IsChickenJockey");
-		if (compound.contains("EggLayTime")) {
-			this.eggTime = compound.getInt("EggLayTime");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.isChickenJockey = tag.getBoolean("IsChickenJockey");
+		if (tag.contains("EggLayTime")) {
+			this.eggTime = tag.getInt("EggLayTime");
 		}
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("IsChickenJockey", this.isChickenJockey);
-		compound.putInt("EggLayTime", this.eggTime);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("IsChickenJockey", this.isChickenJockey);
+		tag.putInt("EggLayTime", this.eggTime);
 	}
 
 	@Override

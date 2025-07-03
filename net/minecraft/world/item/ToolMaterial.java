@@ -30,32 +30,37 @@ public record ToolMaterial(
 		return properties.durability(this.durability).repairable(this.repairItems).enchantable(this.enchantmentValue);
 	}
 
-	public Item.Properties applyToolProperties(Item.Properties properties, TagKey<Block> tagKey, float f, float g) {
+	public Item.Properties applyToolProperties(Item.Properties properties, TagKey<Block> mineableBlocks, float attackDamage, float attackSpeed) {
 		HolderGetter<Block> holderGetter = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
 		return this.applyCommonProperties(properties)
 			.component(
 				DataComponents.TOOL,
 				new Tool(
-					List.of(Tool.Rule.deniesDrops(holderGetter.getOrThrow(this.incorrectBlocksForDrops)), Tool.Rule.minesAndDrops(holderGetter.getOrThrow(tagKey), this.speed)),
+					List.of(
+						Tool.Rule.deniesDrops(holderGetter.getOrThrow(this.incorrectBlocksForDrops)),
+						Tool.Rule.minesAndDrops(holderGetter.getOrThrow(mineableBlocks), this.speed)
+					),
 					1.0F,
 					1
 				)
 			)
-			.attributes(this.createToolAttributes(f, g));
+			.attributes(this.createToolAttributes(attackDamage, attackSpeed));
 	}
 
-	private ItemAttributeModifiers createToolAttributes(float f, float g) {
+	private ItemAttributeModifiers createToolAttributes(float attackDamage, float attackSpeed) {
 		return ItemAttributeModifiers.builder()
 			.add(
 				Attributes.ATTACK_DAMAGE,
-				new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, f + this.attackDamageBonus, AttributeModifier.Operation.ADD_VALUE),
+				new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, attackDamage + this.attackDamageBonus, AttributeModifier.Operation.ADD_VALUE),
 				EquipmentSlotGroup.MAINHAND
 			)
-			.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, g, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+			.add(
+				Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, attackSpeed, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND
+			)
 			.build();
 	}
 
-	public Item.Properties applySwordProperties(Item.Properties properties, float f, float g) {
+	public Item.Properties applySwordProperties(Item.Properties properties, float attackDamage, float attackSpeed) {
 		HolderGetter<Block> holderGetter = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
 		return this.applyCommonProperties(properties)
 			.component(
@@ -69,17 +74,19 @@ public record ToolMaterial(
 					2
 				)
 			)
-			.attributes(this.createSwordAttributes(f, g));
+			.attributes(this.createSwordAttributes(attackDamage, attackSpeed));
 	}
 
-	private ItemAttributeModifiers createSwordAttributes(float f, float g) {
+	private ItemAttributeModifiers createSwordAttributes(float attackDamage, float attackSpeed) {
 		return ItemAttributeModifiers.builder()
 			.add(
 				Attributes.ATTACK_DAMAGE,
-				new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, f + this.attackDamageBonus, AttributeModifier.Operation.ADD_VALUE),
+				new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, attackDamage + this.attackDamageBonus, AttributeModifier.Operation.ADD_VALUE),
 				EquipmentSlotGroup.MAINHAND
 			)
-			.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, g, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+			.add(
+				Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, attackSpeed, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND
+			)
 			.build();
 	}
 }

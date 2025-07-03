@@ -166,8 +166,8 @@ public class GameRenderer implements AutoCloseable {
 		}
 	}
 
-	private void setPostEffect(ResourceLocation resourceLocation) {
-		this.postEffectId = resourceLocation;
+	private void setPostEffect(ResourceLocation postEffectId) {
+		this.postEffectId = postEffectId;
 		this.effectActive = true;
 	}
 
@@ -305,28 +305,28 @@ public class GameRenderer implements AutoCloseable {
 		this.fovModifier = Mth.clamp(this.fovModifier, 0.1F, 1.5F);
 	}
 
-	private float getFov(Camera camera, float f, boolean bl) {
+	private float getFov(Camera camera, float partialTick, boolean useFovSetting) {
 		if (this.panoramicMode) {
 			return 90.0F;
 		} else {
-			float g = 70.0F;
-			if (bl) {
-				g = this.minecraft.options.fov().get().intValue();
-				g *= Mth.lerp(f, this.oldFovModifier, this.fovModifier);
+			float f = 70.0F;
+			if (useFovSetting) {
+				f = this.minecraft.options.fov().get().intValue();
+				f *= Mth.lerp(partialTick, this.oldFovModifier, this.fovModifier);
 			}
 
 			if (camera.getEntity() instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) {
-				float h = Math.min(livingEntity.deathTime + f, 20.0F);
-				g /= (1.0F - 500.0F / (h + 500.0F)) * 2.0F + 1.0F;
+				float g = Math.min(livingEntity.deathTime + partialTick, 20.0F);
+				f /= (1.0F - 500.0F / (g + 500.0F)) * 2.0F + 1.0F;
 			}
 
 			FogType fogType = camera.getFluidInCamera();
 			if (fogType == FogType.LAVA || fogType == FogType.WATER) {
-				float h = this.minecraft.options.fovEffectScale().get().floatValue();
-				g *= Mth.lerp(h, 1.0F, 0.85714287F);
+				float g = this.minecraft.options.fovEffectScale().get().floatValue();
+				f *= Mth.lerp(g, 1.0F, 0.85714287F);
 			}
 
-			return g;
+			return f;
 		}
 	}
 
@@ -412,7 +412,7 @@ public class GameRenderer implements AutoCloseable {
 		}
 	}
 
-	public Matrix4f getProjectionMatrix(float f) {
+	public Matrix4f getProjectionMatrix(float fov) {
 		Matrix4f matrix4f = new Matrix4f();
 		if (this.zoom != 1.0F) {
 			matrix4f.translate(this.zoomX, -this.zoomY, 0.0F);
@@ -420,7 +420,7 @@ public class GameRenderer implements AutoCloseable {
 		}
 
 		return matrix4f.perspective(
-			f * (float) (Math.PI / 180.0), (float)this.minecraft.getWindow().getWidth() / this.minecraft.getWindow().getHeight(), 0.05F, this.getDepthFar()
+			fov * (float) (Math.PI / 180.0), (float)this.minecraft.getWindow().getWidth() / this.minecraft.getWindow().getHeight(), 0.05F, this.getDepthFar()
 		);
 	}
 

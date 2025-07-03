@@ -37,9 +37,9 @@ public class SpongeBlock extends Block {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		this.tryAbsorbWater(level, blockPos);
-		super.neighborChanged(blockState, level, blockPos, block, orientation, bl);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		this.tryAbsorbWater(level, pos);
+		super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
 	}
 
 	protected void tryAbsorbWater(Level level, BlockPos pos) {

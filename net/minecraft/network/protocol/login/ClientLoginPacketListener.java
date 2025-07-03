@@ -14,7 +14,7 @@ public interface ClientLoginPacketListener extends ClientCookiePacketListener {
 
 	void handleHello(ClientboundHelloPacket packet);
 
-	void handleLoginFinished(ClientboundLoginFinishedPacket clientboundLoginFinishedPacket);
+	void handleLoginFinished(ClientboundLoginFinishedPacket packet);
 
 	void handleDisconnect(ClientboundLoginDisconnectPacket packet);
 

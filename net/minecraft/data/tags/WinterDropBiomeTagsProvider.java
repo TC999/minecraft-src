@@ -10,9 +10,9 @@ import net.minecraft.world.level.biome.Biome;
 
 public class WinterDropBiomeTagsProvider extends TagsProvider<Biome> {
 	public WinterDropBiomeTagsProvider(
-		PackOutput packOutput, CompletableFuture<HolderLookup.Provider> completableFuture, CompletableFuture<TagsProvider.TagLookup<Biome>> completableFuture2
+		PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, CompletableFuture<TagsProvider.TagLookup<Biome>> parentProvider
 	) {
-		super(packOutput, Registries.BIOME, completableFuture, completableFuture2);
+		super(output, Registries.BIOME, lookupProvider, parentProvider);
 	}
 
 	@Override

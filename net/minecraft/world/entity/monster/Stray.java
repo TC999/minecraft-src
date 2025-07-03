@@ -23,16 +23,15 @@ public class Stray extends AbstractSkeleton {
 	}
 
 	public static boolean checkStraySpawnRules(
-		EntityType<Stray> entityType, ServerLevelAccessor serverLevelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Stray> entityType, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		BlockPos blockPos2 = blockPos;
+		BlockPos blockPos = pos;
 
 		do {
-			blockPos2 = blockPos2.above();
-		} while (serverLevelAccessor.getBlockState(blockPos2).is(Blocks.POWDER_SNOW));
+			blockPos = blockPos.above();
+		} while (level.getBlockState(blockPos).is(Blocks.POWDER_SNOW));
 
-		return checkMonsterSpawnRules(entityType, serverLevelAccessor, entitySpawnReason, blockPos, randomSource)
-			&& (EntitySpawnReason.isSpawner(entitySpawnReason) || serverLevelAccessor.canSeeSky(blockPos2.below()));
+		return checkMonsterSpawnRules(entityType, level, spawnReason, pos, random) && (EntitySpawnReason.isSpawner(spawnReason) || level.canSeeSky(blockPos.below()));
 	}
 
 	@Override

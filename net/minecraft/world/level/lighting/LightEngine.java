@@ -38,29 +38,29 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
 		this.clearChunkCache();
 	}
 
-	public static boolean hasDifferentLightProperties(BlockState blockState, BlockState blockState2) {
-		return blockState2 == blockState
+	public static boolean hasDifferentLightProperties(BlockState state1, BlockState state2) {
+		return state2 == state1
 			? false
-			: blockState2.getLightBlock() != blockState.getLightBlock()
-				|| blockState2.getLightEmission() != blockState.getLightEmission()
-				|| blockState2.useShapeForLightOcclusion()
-				|| blockState.useShapeForLightOcclusion();
+			: state2.getLightBlock() != state1.getLightBlock()
+				|| state2.getLightEmission() != state1.getLightEmission()
+				|| state2.useShapeForLightOcclusion()
+				|| state1.useShapeForLightOcclusion();
 	}
 
-	public static int getLightBlockInto(BlockState blockState, BlockState blockState2, Direction direction, int i) {
-		boolean bl = isEmptyShape(blockState);
-		boolean bl2 = isEmptyShape(blockState2);
+	public static int getLightBlockInto(BlockState state1, BlockState state2, Direction direction, int defaultReturnValue) {
+		boolean bl = isEmptyShape(state1);
+		boolean bl2 = isEmptyShape(state2);
 		if (bl && bl2) {
-			return i;
+			return defaultReturnValue;
 		} else {
-			VoxelShape voxelShape = bl ? Shapes.empty() : blockState.getOcclusionShape();
-			VoxelShape voxelShape2 = bl2 ? Shapes.empty() : blockState2.getOcclusionShape();
-			return Shapes.mergedFaceOccludes(voxelShape, voxelShape2, direction) ? 16 : i;
+			VoxelShape voxelShape = bl ? Shapes.empty() : state1.getOcclusionShape();
+			VoxelShape voxelShape2 = bl2 ? Shapes.empty() : state2.getOcclusionShape();
+			return Shapes.mergedFaceOccludes(voxelShape, voxelShape2, direction) ? 16 : defaultReturnValue;
 		}
 	}
 
-	public static VoxelShape getOcclusionShape(BlockState blockState, Direction direction) {
-		return isEmptyShape(blockState) ? Shapes.empty() : blockState.getFaceOcclusionShape(direction);
+	public static VoxelShape getOcclusionShape(BlockState state, Direction direction) {
+		return isEmptyShape(state) ? Shapes.empty() : state.getFaceOcclusionShape(direction);
 	}
 
 	protected static boolean isEmptyShape(BlockState state) {
@@ -74,13 +74,13 @@ public abstract class LightEngine<M extends DataLayerStorageMap<M>, S extends La
 		return lightChunk == null ? Blocks.BEDROCK.defaultBlockState() : lightChunk.getBlockState(pos);
 	}
 
-	protected int getOpacity(BlockState blockState) {
-		return Math.max(1, blockState.getLightBlock());
+	protected int getOpacity(BlockState state) {
+		return Math.max(1, state.getLightBlock());
 	}
 
-	protected boolean shapeOccludes(BlockState blockState, BlockState blockState2, Direction direction) {
-		VoxelShape voxelShape = getOcclusionShape(blockState, direction);
-		VoxelShape voxelShape2 = getOcclusionShape(blockState2, direction.getOpposite());
+	protected boolean shapeOccludes(BlockState state1, BlockState state2, Direction direction) {
+		VoxelShape voxelShape = getOcclusionShape(state1, direction);
+		VoxelShape voxelShape2 = getOcclusionShape(state2, direction.getOpposite());
 		return Shapes.faceShapeOccludes(voxelShape, voxelShape2);
 	}
 

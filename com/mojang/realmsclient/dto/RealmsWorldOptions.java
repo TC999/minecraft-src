@@ -44,18 +44,28 @@ public class RealmsWorldOptions extends ValueObject {
 	private static final String DEFAULT_TEMPLATE_IMAGE = null;
 
 	public RealmsWorldOptions(
-		boolean bl, boolean bl2, int i, boolean bl3, int j, int k, boolean bl4, boolean bl5, String string, String string2, RealmsServer.Compatibility compatibility
+		boolean pvp,
+		boolean spawnMonsters,
+		int spawnProtection,
+		boolean commandBlocks,
+		int difficulty,
+		int gameMode,
+		boolean hardcore,
+		boolean forceGameMode,
+		String slotName,
+		String version,
+		RealmsServer.Compatibility compatibility
 	) {
-		this.pvp = bl;
-		this.spawnMonsters = bl2;
-		this.spawnProtection = i;
-		this.commandBlocks = bl3;
-		this.difficulty = j;
-		this.gameMode = k;
-		this.hardcore = bl4;
-		this.forceGameMode = bl5;
-		this.slotName = string;
-		this.version = string2;
+		this.pvp = pvp;
+		this.spawnMonsters = spawnMonsters;
+		this.spawnProtection = spawnProtection;
+		this.commandBlocks = commandBlocks;
+		this.difficulty = difficulty;
+		this.gameMode = gameMode;
+		this.hardcore = hardcore;
+		this.forceGameMode = forceGameMode;
+		this.slotName = slotName;
+		this.version = version;
 		this.compatibility = compatibility;
 	}
 
@@ -63,12 +73,12 @@ public class RealmsWorldOptions extends ValueObject {
 		return new RealmsWorldOptions(true, true, 0, false, 2, 0, false, false, "", "", DEFAULT_COMPATIBILITY);
 	}
 
-	public static RealmsWorldOptions createDefaultsWith(GameType gameType, Difficulty difficulty, boolean bl, String string, String string2) {
-		return new RealmsWorldOptions(true, true, 0, false, difficulty.getId(), gameType.getId(), bl, false, string2, string, DEFAULT_COMPATIBILITY);
+	public static RealmsWorldOptions createDefaultsWith(GameType gameMode, Difficulty difficulty, boolean hardcore, String version, String slotName) {
+		return new RealmsWorldOptions(true, true, 0, false, difficulty.getId(), gameMode.getId(), hardcore, false, slotName, version, DEFAULT_COMPATIBILITY);
 	}
 
-	public static RealmsWorldOptions createFromSettings(LevelSettings levelSettings, String string) {
-		return createDefaultsWith(levelSettings.gameType(), levelSettings.difficulty(), levelSettings.hardcore(), string, levelSettings.levelName());
+	public static RealmsWorldOptions createFromSettings(LevelSettings settings, String version) {
+		return createDefaultsWith(settings.gameType(), settings.difficulty(), settings.hardcore(), version, settings.levelName());
 	}
 
 	public static RealmsWorldOptions createEmptyDefaults() {
@@ -81,22 +91,22 @@ public class RealmsWorldOptions extends ValueObject {
 		this.empty = empty;
 	}
 
-	public static RealmsWorldOptions parse(JsonObject jsonObject, RealmsSettings realmsSettings) {
+	public static RealmsWorldOptions parse(JsonObject json, RealmsSettings realmsSettings) {
 		RealmsWorldOptions realmsWorldOptions = new RealmsWorldOptions(
-			JsonUtils.getBooleanOr("pvp", jsonObject, true),
-			JsonUtils.getBooleanOr("spawnMonsters", jsonObject, true),
-			JsonUtils.getIntOr("spawnProtection", jsonObject, 0),
-			JsonUtils.getBooleanOr("commandBlocks", jsonObject, false),
-			JsonUtils.getIntOr("difficulty", jsonObject, 2),
-			JsonUtils.getIntOr("gameMode", jsonObject, 0),
+			JsonUtils.getBooleanOr("pvp", json, true),
+			JsonUtils.getBooleanOr("spawnMonsters", json, true),
+			JsonUtils.getIntOr("spawnProtection", json, 0),
+			JsonUtils.getBooleanOr("commandBlocks", json, false),
+			JsonUtils.getIntOr("difficulty", json, 2),
+			JsonUtils.getIntOr("gameMode", json, 0),
 			realmsSettings.hardcore(),
-			JsonUtils.getBooleanOr("forceGameMode", jsonObject, false),
-			JsonUtils.getRequiredStringOr("slotName", jsonObject, ""),
-			JsonUtils.getRequiredStringOr("version", jsonObject, ""),
-			RealmsServer.getCompatibility(JsonUtils.getRequiredStringOr("compatibility", jsonObject, RealmsServer.Compatibility.UNVERIFIABLE.name()))
+			JsonUtils.getBooleanOr("forceGameMode", json, false),
+			JsonUtils.getRequiredStringOr("slotName", json, ""),
+			JsonUtils.getRequiredStringOr("version", json, ""),
+			RealmsServer.getCompatibility(JsonUtils.getRequiredStringOr("compatibility", json, RealmsServer.Compatibility.UNVERIFIABLE.name()))
 		);
-		realmsWorldOptions.templateId = JsonUtils.getLongOr("worldTemplateId", jsonObject, -1L);
-		realmsWorldOptions.templateImage = JsonUtils.getStringOr("worldTemplateImage", jsonObject, DEFAULT_TEMPLATE_IMAGE);
+		realmsWorldOptions.templateId = JsonUtils.getLongOr("worldTemplateId", json, -1L);
+		realmsWorldOptions.templateImage = JsonUtils.getStringOr("worldTemplateImage", json, DEFAULT_TEMPLATE_IMAGE);
 		return realmsWorldOptions;
 	}
 

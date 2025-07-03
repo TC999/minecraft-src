@@ -14,10 +14,10 @@ public class StandingAndWallBlockItem extends BlockItem {
 	protected final Block wallBlock;
 	private final Direction attachmentDirection;
 
-	public StandingAndWallBlockItem(Block block, Block block2, Direction direction, Item.Properties properties) {
+	public StandingAndWallBlockItem(Block block, Block wallBlock, Direction attachmentDirection, Item.Properties properties) {
 		super(block, properties);
-		this.wallBlock = block2;
-		this.attachmentDirection = direction;
+		this.wallBlock = wallBlock;
+		this.attachmentDirection = attachmentDirection;
 	}
 
 	protected boolean canPlace(LevelReader level, BlockState state, BlockPos pos) {

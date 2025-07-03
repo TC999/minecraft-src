@@ -5,12 +5,12 @@ import net.minecraft.resources.ResourceLocation;
 public class ContextKey<T> {
 	private final ResourceLocation name;
 
-	public ContextKey(ResourceLocation resourceLocation) {
-		this.name = resourceLocation;
+	public ContextKey(ResourceLocation name) {
+		this.name = name;
 	}
 
-	public static <T> ContextKey<T> vanilla(String string) {
-		return new ContextKey<>(ResourceLocation.withDefaultNamespace(string));
+	public static <T> ContextKey<T> vanilla(String name) {
+		return new ContextKey<>(ResourceLocation.withDefaultNamespace(name));
 	}
 
 	public ResourceLocation name() {

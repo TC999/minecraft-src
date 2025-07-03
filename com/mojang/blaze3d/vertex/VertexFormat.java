@@ -41,12 +41,12 @@ public class VertexFormat {
 		return new VertexFormat.Builder();
 	}
 
-	public void bindAttributes(int i) {
-		int j = 0;
+	public void bindAttributes(int program) {
+		int i = 0;
 
 		for (String string : this.getElementAttributeNames()) {
-			GlStateManager._glBindAttribLocation(i, j, string);
-			j++;
+			GlStateManager._glBindAttribLocation(program, i, string);
+			i++;
 		}
 	}
 

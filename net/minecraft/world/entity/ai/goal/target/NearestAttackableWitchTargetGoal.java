@@ -8,12 +8,14 @@ import org.jetbrains.annotations.Nullable;
 public class NearestAttackableWitchTargetGoal<T extends LivingEntity> extends NearestAttackableTargetGoal<T> {
 	private boolean canAttack = true;
 
-	public NearestAttackableWitchTargetGoal(Raider raider, Class<T> class_, int i, boolean bl, boolean bl2, @Nullable TargetingConditions.Selector selector) {
-		super(raider, class_, i, bl, bl2, selector);
+	public NearestAttackableWitchTargetGoal(
+		Raider raider, Class<T> targetType, int interval, boolean mustSee, boolean mustReach, @Nullable TargetingConditions.Selector selector
+	) {
+		super(raider, targetType, interval, mustSee, mustReach, selector);
 	}
 
-	public void setCanAttack(boolean active) {
-		this.canAttack = active;
+	public void setCanAttack(boolean canAttack) {
+		this.canAttack = canAttack;
 	}
 
 	@Override

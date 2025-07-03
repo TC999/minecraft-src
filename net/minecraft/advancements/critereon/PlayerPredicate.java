@@ -21,6 +21,7 @@ import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.CriterionProgress;
 import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -193,13 +194,13 @@ public record PlayerPredicate(
 			return this;
 		}
 
-		public <T> PlayerPredicate.Builder addStat(StatType<T> type, Holder.Reference<T> value, Ints range) {
+		public <T> PlayerPredicate.Builder addStat(StatType<T> type, Reference<T> value, Ints range) {
 			this.stats.add(new PlayerPredicate.StatMatcher<>(type, value, range));
 			return this;
 		}
 
-		public PlayerPredicate.Builder addRecipe(ResourceKey<Recipe<?>> resourceKey, boolean bl) {
-			this.recipes.put(resourceKey, bl);
+		public PlayerPredicate.Builder addRecipe(ResourceKey<Recipe<?>> recipe, boolean unlocked) {
+			this.recipes.put(recipe, unlocked);
 			return this;
 		}
 
@@ -223,8 +224,8 @@ public record PlayerPredicate(
 			return this;
 		}
 
-		public PlayerPredicate.Builder hasInput(InputPredicate inputPredicate) {
-			this.input = Optional.of(inputPredicate);
+		public PlayerPredicate.Builder hasInput(InputPredicate input) {
+			this.input = Optional.of(input);
 			return this;
 		}
 

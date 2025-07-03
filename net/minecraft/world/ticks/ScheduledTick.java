@@ -50,7 +50,7 @@ public record ScheduledTick<T>(T type, BlockPos pos, long triggerTick, TickPrior
 		return new ScheduledTick<>(type, pos, 0L, TickPriority.NORMAL, 0L);
 	}
 
-	public SavedTick<T> toSavedTick(long l) {
-		return new SavedTick<>(this.type, this.pos, (int)(this.triggerTick - l), this.priority);
+	public SavedTick<T> toSavedTick(long gametime) {
+		return new SavedTick<>(this.type, this.pos, (int)(this.triggerTick - gametime), this.priority);
 	}
 }

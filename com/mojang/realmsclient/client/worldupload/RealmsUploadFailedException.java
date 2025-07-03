@@ -8,12 +8,12 @@ import net.minecraft.network.chat.Component;
 public class RealmsUploadFailedException extends RealmsUploadException {
 	private final Component errorMessage;
 
-	public RealmsUploadFailedException(Component component) {
-		this.errorMessage = component;
+	public RealmsUploadFailedException(Component errorMessage) {
+		this.errorMessage = errorMessage;
 	}
 
-	public RealmsUploadFailedException(String string) {
-		this(Component.literal(string));
+	public RealmsUploadFailedException(String errorMessage) {
+		this(Component.literal(errorMessage));
 	}
 
 	@Override

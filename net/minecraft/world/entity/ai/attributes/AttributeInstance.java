@@ -110,8 +110,8 @@ public class AttributeInstance {
 		this.permanentModifiers.put(modifier.id(), modifier);
 	}
 
-	public void addPermanentModifiers(Collection<AttributeModifier> collection) {
-		for (AttributeModifier attributeModifier : collection) {
+	public void addPermanentModifiers(Collection<AttributeModifier> modifiers) {
+		for (AttributeModifier attributeModifier : modifiers) {
 			this.addPermanentModifier(attributeModifier);
 		}
 	}

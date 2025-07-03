@@ -17,17 +17,17 @@ public class EquipmentDispenseItemBehavior extends DefaultDispenseItemBehavior {
 		return dispenseEquipment(blockSource, item) ? item : super.execute(blockSource, item);
 	}
 
-	public static boolean dispenseEquipment(BlockSource blockSource, ItemStack itemStack) {
+	public static boolean dispenseEquipment(BlockSource blockSource, ItemStack item) {
 		BlockPos blockPos = blockSource.pos().relative(blockSource.state().getValue(DispenserBlock.FACING));
 		List<LivingEntity> list = blockSource.level()
-			.getEntitiesOfClass(LivingEntity.class, new AABB(blockPos), livingEntityx -> livingEntityx.canEquipWithDispenser(itemStack));
+			.getEntitiesOfClass(LivingEntity.class, new AABB(blockPos), livingEntityx -> livingEntityx.canEquipWithDispenser(item));
 		if (list.isEmpty()) {
 			return false;
 		} else {
 			LivingEntity livingEntity = (LivingEntity)list.getFirst();
-			EquipmentSlot equipmentSlot = livingEntity.getEquipmentSlotForItem(itemStack);
-			ItemStack itemStack2 = itemStack.split(1);
-			livingEntity.setItemSlot(equipmentSlot, itemStack2);
+			EquipmentSlot equipmentSlot = livingEntity.getEquipmentSlotForItem(item);
+			ItemStack itemStack = item.split(1);
+			livingEntity.setItemSlot(equipmentSlot, itemStack);
 			if (livingEntity instanceof Mob mob) {
 				mob.setDropChance(equipmentSlot, 2.0F);
 				mob.setPersistenceRequired();

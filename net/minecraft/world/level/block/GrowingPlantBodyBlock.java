@@ -32,28 +32,28 @@ public abstract class GrowingPlantBodyBlock extends GrowingPlantBlock implements
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (direction == this.growthDirection.getOpposite() && !blockState.canSurvive(levelReader, blockPos)) {
-			scheduledTickAccess.scheduleTick(blockPos, this, 1);
+		if (direction == this.growthDirection.getOpposite() && !state.canSurvive(level, pos)) {
+			scheduledTickAccess.scheduleTick(pos, this, 1);
 		}
 
 		GrowingPlantHeadBlock growingPlantHeadBlock = this.getHeadBlock();
-		if (direction == this.growthDirection && !blockState2.is(this) && !blockState2.is(growingPlantHeadBlock)) {
-			return this.updateHeadAfterConvertedFromBody(blockState, growingPlantHeadBlock.getStateForPlacement(randomSource));
+		if (direction == this.growthDirection && !neighborState.is(this) && !neighborState.is(growingPlantHeadBlock)) {
+			return this.updateHeadAfterConvertedFromBody(state, growingPlantHeadBlock.getStateForPlacement(random));
 		} else {
 			if (this.scheduleFluidTicks) {
-				scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+				scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 			}
 
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		}
 	}
 

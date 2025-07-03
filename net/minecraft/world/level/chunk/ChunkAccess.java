@@ -38,8 +38,8 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource;
+import net.minecraft.world.level.biome.Climate.Sampler;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -307,8 +307,8 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 		return this.postProcessing;
 	}
 
-	public void addPackedPostProcess(ShortList shortList, int i) {
-		getOrCreateOffsetList(this.getPostProcessing(), i).addAll(shortList);
+	public void addPackedPostProcess(ShortList offsets, int index) {
+		getOrCreateOffsetList(this.getPostProcessing(), index).addAll(offsets);
 	}
 
 	public void setBlockEntityNbt(CompoundTag tag) {
@@ -358,7 +358,7 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 		return true;
 	}
 
-	public abstract ChunkAccess.PackedTicks getTicksForSerialization(long l);
+	public abstract ChunkAccess.PackedTicks getTicksForSerialization(long gametime);
 
 	public UpgradeData getUpgradeData() {
 		return this.upgradeData;
@@ -445,7 +445,7 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 		}
 	}
 
-	public void fillBiomesFromNoise(BiomeResolver resolver, Climate.Sampler sampler) {
+	public void fillBiomesFromNoise(BiomeResolver resolver, Sampler sampler) {
 		ChunkPos chunkPos = this.getPos();
 		int i = QuartPos.fromBlock(chunkPos.getMinBlockX());
 		int j = QuartPos.fromBlock(chunkPos.getMinBlockZ());

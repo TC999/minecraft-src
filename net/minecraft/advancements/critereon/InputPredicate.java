@@ -37,7 +37,7 @@ public record InputPredicate(
 			&& this.matches(this.sprint, input.sprint());
 	}
 
-	private boolean matches(Optional<Boolean> optional, boolean bl) {
-		return (Boolean)optional.map(boolean_ -> boolean_ == bl).orElse(true);
+	private boolean matches(Optional<Boolean> input, boolean expectedValue) {
+		return (Boolean)input.map(boolean_ -> boolean_ == expectedValue).orElse(true);
 	}
 }

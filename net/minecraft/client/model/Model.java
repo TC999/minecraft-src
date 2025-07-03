@@ -22,10 +22,10 @@ public abstract class Model {
 	protected final Function<ResourceLocation, RenderType> renderType;
 	private final List<ModelPart> allParts;
 
-	public Model(ModelPart modelPart, Function<ResourceLocation, RenderType> function) {
-		this.root = modelPart;
-		this.renderType = function;
-		this.allParts = modelPart.getAllParts().toList();
+	public Model(ModelPart root, Function<ResourceLocation, RenderType> renderType) {
+		this.root = root;
+		this.renderType = renderType;
+		this.allParts = root.getAllParts().toList();
 	}
 
 	public final RenderType renderType(ResourceLocation location) {
@@ -36,18 +36,18 @@ public abstract class Model {
 		this.root().render(poseStack, buffer, packedLight, packedOverlay, color);
 	}
 
-	public final void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay) {
-		this.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay, -1);
+	public final void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay) {
+		this.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, -1);
 	}
 
 	public final ModelPart root() {
 		return this.root;
 	}
 
-	public Optional<ModelPart> getAnyDescendantWithName(String string) {
-		return string.equals("root")
+	public Optional<ModelPart> getAnyDescendantWithName(String name) {
+		return name.equals("root")
 			? Optional.of(this.root())
-			: this.root().getAllParts().filter(modelPart -> modelPart.hasChild(string)).findFirst().map(modelPart -> modelPart.getChild(string));
+			: this.root().getAllParts().filter(modelPart -> modelPart.hasChild(name)).findFirst().map(modelPart -> modelPart.getChild(name));
 	}
 
 	public final List<ModelPart> allParts() {
@@ -60,19 +60,21 @@ public abstract class Model {
 		}
 	}
 
-	protected void animate(AnimationState animationState, AnimationDefinition animationDefinition, float f) {
-		this.animate(animationState, animationDefinition, f, 1.0F);
+	protected void animate(AnimationState state, AnimationDefinition definition, float ageInTicks) {
+		this.animate(state, definition, ageInTicks, 1.0F);
 	}
 
-	protected void animateWalk(AnimationDefinition animationDefinition, float f, float g, float h, float i) {
-		long l = (long)(f * 50.0F * h);
-		float j = Math.min(g * i, 1.0F);
-		KeyframeAnimations.animate(this, animationDefinition, l, j, ANIMATION_VECTOR_CACHE);
+	protected void animateWalk(AnimationDefinition definition, float walkAnimationPos, float walkAnimationSpeed, float timeMultiplier, float speedMultiplier) {
+		long l = (long)(walkAnimationPos * 50.0F * timeMultiplier);
+		float f = Math.min(walkAnimationSpeed * speedMultiplier, 1.0F);
+		KeyframeAnimations.animate(this, definition, l, f, ANIMATION_VECTOR_CACHE);
 	}
 
-	protected void animate(AnimationState animationState, AnimationDefinition animationDefinition, float f, float g) {
-		animationState.ifStarted(
-			animationStatex -> KeyframeAnimations.animate(this, animationDefinition, (long)((float)animationStatex.getTimeInMillis(f) * g), 1.0F, ANIMATION_VECTOR_CACHE)
+	protected void animate(AnimationState state, AnimationDefinition definition, float ageInTicks, float speed) {
+		state.ifStarted(
+			animationState -> KeyframeAnimations.animate(
+				this, definition, (long)((float)animationState.getTimeInMillis(ageInTicks) * speed), 1.0F, ANIMATION_VECTOR_CACHE
+			)
 		);
 	}
 
@@ -82,8 +84,8 @@ public abstract class Model {
 
 	@Environment(EnvType.CLIENT)
 	public static class Simple extends Model {
-		public Simple(ModelPart modelPart, Function<ResourceLocation, RenderType> function) {
-			super(modelPart, function);
+		public Simple(ModelPart root, Function<ResourceLocation, RenderType> renderType) {
+			super(root, renderType);
 		}
 	}
 }

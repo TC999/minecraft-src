@@ -122,7 +122,7 @@ public abstract class ChunkGenerator {
 	}
 
 	public abstract void applyCarvers(
-		WorldGenRegion worldGenRegion, long l, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess
+		WorldGenRegion level, long seed, RandomState random, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunk
 	);
 
 	@Nullable

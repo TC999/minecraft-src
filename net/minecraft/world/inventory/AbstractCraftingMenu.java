@@ -15,28 +15,30 @@ public abstract class AbstractCraftingMenu extends RecipeBookMenu {
 	protected final CraftingContainer craftSlots;
 	protected final ResultContainer resultSlots = new ResultContainer();
 
-	public AbstractCraftingMenu(MenuType<?> menuType, int i, int j, int k) {
-		super(menuType, i);
-		this.width = j;
-		this.height = k;
-		this.craftSlots = new TransientCraftingContainer(this, j, k);
+	public AbstractCraftingMenu(MenuType<?> menuType, int containerId, int width, int height) {
+		super(menuType, containerId);
+		this.width = width;
+		this.height = height;
+		this.craftSlots = new TransientCraftingContainer(this, width, height);
 	}
 
-	protected Slot addResultSlot(Player player, int i, int j) {
-		return this.addSlot(new ResultSlot(player, this.craftSlots, this.resultSlots, 0, i, j));
+	protected Slot addResultSlot(Player player, int x, int y) {
+		return this.addSlot(new ResultSlot(player, this.craftSlots, this.resultSlots, 0, x, y));
 	}
 
-	protected void addCraftingGridSlots(int i, int j) {
-		for (int k = 0; k < this.width; k++) {
-			for (int l = 0; l < this.height; l++) {
-				this.addSlot(new Slot(this.craftSlots, l + k * this.width, i + l * 18, j + k * 18));
+	protected void addCraftingGridSlots(int x, int y) {
+		for (int i = 0; i < this.width; i++) {
+			for (int j = 0; j < this.height; j++) {
+				this.addSlot(new Slot(this.craftSlots, j + i * this.width, x + j * 18, y + i * 18));
 			}
 		}
 	}
 
 	@Override
-	public RecipeBookMenu.PostPlaceAction handlePlacement(boolean bl, boolean bl2, RecipeHolder<?> recipeHolder, ServerLevel serverLevel, Inventory inventory) {
-		RecipeHolder<CraftingRecipe> recipeHolder2 = (RecipeHolder<CraftingRecipe>)recipeHolder;
+	public RecipeBookMenu.PostPlaceAction handlePlacement(
+		boolean useMaxItems, boolean isCreative, RecipeHolder<?> recipe, ServerLevel level, Inventory playerInventory
+	) {
+		RecipeHolder<CraftingRecipe> recipeHolder = (RecipeHolder<CraftingRecipe>)recipe;
 		this.beginPlacingRecipe();
 
 		RecipeBookMenu.PostPlaceAction var8;
@@ -55,12 +57,12 @@ public abstract class AbstractCraftingMenu extends RecipeBookMenu {
 				}
 
 				@Override
-				public boolean recipeMatches(RecipeHolder<CraftingRecipe> recipeHolder) {
-					return recipeHolder.value().matches(AbstractCraftingMenu.this.craftSlots.asCraftInput(), AbstractCraftingMenu.this.owner().level());
+				public boolean recipeMatches(RecipeHolder<CraftingRecipe> recipe) {
+					return recipe.value().matches(AbstractCraftingMenu.this.craftSlots.asCraftInput(), AbstractCraftingMenu.this.owner().level());
 				}
-			}, this.width, this.height, list, list, inventory, recipeHolder2, bl, bl2);
+			}, this.width, this.height, list, list, playerInventory, recipeHolder, useMaxItems, isCreative);
 		} finally {
-			this.finishPlacingRecipe(serverLevel, (RecipeHolder<CraftingRecipe>)recipeHolder);
+			this.finishPlacingRecipe(level, (RecipeHolder<CraftingRecipe>)recipe);
 		}
 
 		return var8;
@@ -69,7 +71,7 @@ public abstract class AbstractCraftingMenu extends RecipeBookMenu {
 	protected void beginPlacingRecipe() {
 	}
 
-	protected void finishPlacingRecipe(ServerLevel serverLevel, RecipeHolder<CraftingRecipe> recipeHolder) {
+	protected void finishPlacingRecipe(ServerLevel level, RecipeHolder<CraftingRecipe> recipe) {
 	}
 
 	public abstract Slot getResultSlot();

@@ -149,7 +149,7 @@ public interface VertexConsumer {
 		return this.setNormal(vector3f.x(), vector3f.y(), vector3f.z());
 	}
 
-	default VertexConsumer setNormal(PoseStack.Pose pose, Vector3f vector3f) {
-		return this.setNormal(pose, vector3f.x(), vector3f.y(), vector3f.z());
+	default VertexConsumer setNormal(PoseStack.Pose pose, Vector3f normalVector) {
+		return this.setNormal(pose, normalVector.x(), normalVector.y(), normalVector.z());
 	}
 }

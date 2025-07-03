@@ -50,30 +50,30 @@ public class ServerExplosion implements Explosion {
 	private final Map<Player, Vec3> hitPlayers = new HashMap();
 
 	public ServerExplosion(
-		ServerLevel serverLevel,
-		@Nullable Entity entity,
+		ServerLevel level,
+		@Nullable Entity source,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
-		Vec3 vec3,
-		float f,
-		boolean bl,
+		@Nullable ExplosionDamageCalculator damageCalculator,
+		Vec3 center,
+		float radius,
+		boolean fire,
 		Explosion.BlockInteraction blockInteraction
 	) {
-		this.level = serverLevel;
-		this.source = entity;
-		this.radius = f;
-		this.center = vec3;
-		this.fire = bl;
+		this.level = level;
+		this.source = source;
+		this.radius = radius;
+		this.center = center;
+		this.fire = fire;
 		this.blockInteraction = blockInteraction;
-		this.damageSource = damageSource == null ? serverLevel.damageSources().explosion(this) : damageSource;
-		this.damageCalculator = explosionDamageCalculator == null ? this.makeDamageCalculator(entity) : explosionDamageCalculator;
+		this.damageSource = damageSource == null ? level.damageSources().explosion(this) : damageSource;
+		this.damageCalculator = damageCalculator == null ? this.makeDamageCalculator(source) : damageCalculator;
 	}
 
 	private ExplosionDamageCalculator makeDamageCalculator(@Nullable Entity entity) {
 		return (ExplosionDamageCalculator)(entity == null ? EXPLOSION_DAMAGE_CALCULATOR : new EntityBasedExplosionDamageCalculator(entity));
 	}
 
-	public static float getSeenPercent(Vec3 vec3, Entity entity) {
+	public static float getSeenPercent(Vec3 explosionVector, Entity entity) {
 		AABB aABB = entity.getBoundingBox();
 		double d = 1.0 / ((aABB.maxX - aABB.minX) * 2.0 + 1.0);
 		double e = 1.0 / ((aABB.maxY - aABB.minY) * 2.0 + 1.0);
@@ -90,8 +90,8 @@ public class ServerExplosion implements Explosion {
 						double n = Mth.lerp(k, aABB.minX, aABB.maxX);
 						double o = Mth.lerp(l, aABB.minY, aABB.maxY);
 						double p = Mth.lerp(m, aABB.minZ, aABB.maxZ);
-						Vec3 vec32 = new Vec3(n + g, o, p + h);
-						if (entity.level().clip(new ClipContext(vec32, vec3, Block.COLLIDER, Fluid.NONE, entity)).getType() == Type.MISS) {
+						Vec3 vec3 = new Vec3(n + g, o, p + h);
+						if (entity.level().clip(new ClipContext(vec3, explosionVector, Block.COLLIDER, Fluid.NONE, entity)).getType() == Type.MISS) {
 							i++;
 						}
 
@@ -217,21 +217,21 @@ public class ServerExplosion implements Explosion {
 		}
 	}
 
-	private void interactWithBlocks(List<BlockPos> list) {
-		List<ServerExplosion.StackCollector> list2 = new ArrayList();
-		Util.shuffle(list, this.level.random);
+	private void interactWithBlocks(List<BlockPos> blocks) {
+		List<ServerExplosion.StackCollector> list = new ArrayList();
+		Util.shuffle(blocks, this.level.random);
 
-		for (BlockPos blockPos : list) {
-			this.level.getBlockState(blockPos).onExplosionHit(this.level, blockPos, this, (itemStack, blockPosx) -> addOrAppendStack(list2, itemStack, blockPosx));
+		for (BlockPos blockPos : blocks) {
+			this.level.getBlockState(blockPos).onExplosionHit(this.level, blockPos, this, (itemStack, blockPosx) -> addOrAppendStack(list, itemStack, blockPosx));
 		}
 
-		for (ServerExplosion.StackCollector stackCollector : list2) {
+		for (ServerExplosion.StackCollector stackCollector : list) {
 			net.minecraft.world.level.block.Block.popResource(this.level, stackCollector.pos, stackCollector.stack);
 		}
 	}
 
-	private void createFire(List<BlockPos> list) {
-		for (BlockPos blockPos : list) {
+	private void createFire(List<BlockPos> blocks) {
+		for (BlockPos blockPos : blocks) {
 			if (this.level.random.nextInt(3) == 0 && this.level.getBlockState(blockPos).isAir() && this.level.getBlockState(blockPos.below()).isSolidRender()) {
 				this.level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level, blockPos));
 			}
@@ -254,15 +254,15 @@ public class ServerExplosion implements Explosion {
 		}
 	}
 
-	private static void addOrAppendStack(List<ServerExplosion.StackCollector> list, ItemStack itemStack, BlockPos blockPos) {
-		for (ServerExplosion.StackCollector stackCollector : list) {
-			stackCollector.tryMerge(itemStack);
-			if (itemStack.isEmpty()) {
+	private static void addOrAppendStack(List<ServerExplosion.StackCollector> stackCollectors, ItemStack stack, BlockPos pos) {
+		for (ServerExplosion.StackCollector stackCollector : stackCollectors) {
+			stackCollector.tryMerge(stack);
+			if (stack.isEmpty()) {
 				return;
 			}
 		}
 
-		list.add(new ServerExplosion.StackCollector(blockPos, itemStack));
+		stackCollectors.add(new ServerExplosion.StackCollector(pos, stack));
 	}
 
 	private boolean interactsWithBlocks() {
@@ -322,14 +322,14 @@ public class ServerExplosion implements Explosion {
 		final BlockPos pos;
 		ItemStack stack;
 
-		StackCollector(BlockPos blockPos, ItemStack itemStack) {
-			this.pos = blockPos;
-			this.stack = itemStack;
+		StackCollector(BlockPos pos, ItemStack stack) {
+			this.pos = pos;
+			this.stack = stack;
 		}
 
-		public void tryMerge(ItemStack itemStack) {
-			if (ItemEntity.areMergable(this.stack, itemStack)) {
-				this.stack = ItemEntity.merge(this.stack, itemStack, 16);
+		public void tryMerge(ItemStack stack) {
+			if (ItemEntity.areMergable(this.stack, stack)) {
+				this.stack = ItemEntity.merge(this.stack, stack, 16);
 			}
 		}
 	}

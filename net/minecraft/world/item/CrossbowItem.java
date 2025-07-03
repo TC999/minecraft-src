@@ -71,16 +71,16 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		ChargedProjectiles chargedProjectiles = itemStack.get(DataComponents.CHARGED_PROJECTILES);
 		if (chargedProjectiles != null && !chargedProjectiles.isEmpty()) {
-			this.performShooting(level, player, interactionHand, itemStack, getShootingPower(chargedProjectiles), 1.0F, null);
+			this.performShooting(level, player, hand, itemStack, getShootingPower(chargedProjectiles), 1.0F, null);
 			return InteractionResult.CONSUME;
 		} else if (!player.getProjectile(itemStack).isEmpty()) {
 			this.startSoundPlayed = false;
 			this.midLoadSoundPlayed = false;
-			player.startUsingItem(interactionHand);
+			player.startUsingItem(hand);
 			return InteractionResult.CONSUME;
 		} else {
 			return InteractionResult.FAIL;
@@ -92,20 +92,20 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
-		int j = this.getUseDuration(itemStack, livingEntity) - i;
-		float f = getPowerForTime(j, itemStack, livingEntity);
-		if (f >= 1.0F && !isCharged(itemStack) && tryLoadProjectiles(livingEntity, itemStack)) {
-			CrossbowItem.ChargingSounds chargingSounds = this.getChargingSounds(itemStack);
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+		int i = this.getUseDuration(stack, entity) - timeLeft;
+		float f = getPowerForTime(i, stack, entity);
+		if (f >= 1.0F && !isCharged(stack) && tryLoadProjectiles(entity, stack)) {
+			CrossbowItem.ChargingSounds chargingSounds = this.getChargingSounds(stack);
 			chargingSounds.end()
 				.ifPresent(
 					holder -> level.playSound(
 						null,
-						livingEntity.getX(),
-						livingEntity.getY(),
-						livingEntity.getZ(),
+						entity.getX(),
+						entity.getY(),
+						entity.getZ(),
 						(SoundEvent)holder.value(),
-						livingEntity.getSoundSource(),
+						entity.getSoundSource(),
 						1.0F,
 						1.0F / (level.getRandom().nextFloat() * 0.5F + 1.0F) + 0.2F
 					)
@@ -252,7 +252,7 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
 		return ItemUseAnimation.CROSSBOW;
 	}
 

@@ -20,8 +20,8 @@ public class ExperienceBottleItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		level.playSound(
 			null,
 			player.getX(),

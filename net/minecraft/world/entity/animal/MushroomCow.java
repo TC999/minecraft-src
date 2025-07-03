@@ -66,9 +66,9 @@ public class MushroomCow extends Cow implements Shearable, VariantHolder<Mushroo
 	}
 
 	public static boolean checkMushroomSpawnRules(
-		EntityType<MushroomCow> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<MushroomCow> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.MOOSHROOMS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return level.getBlockState(pos.below()).is(BlockTags.MOOSHROOMS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
 	}
 
 	@Override
@@ -167,13 +167,13 @@ public class MushroomCow extends Cow implements Shearable, VariantHolder<Mushroo
 	}
 
 	@Override
-	public void shear(ServerLevel serverLevel, SoundSource soundSource, ItemStack itemStack) {
-		serverLevel.playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource, 1.0F, 1.0F);
+	public void shear(ServerLevel level, SoundSource soundSource, ItemStack shears) {
+		level.playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource, 1.0F, 1.0F);
 		this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), cow -> {
-			serverLevel.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-			this.dropFromShearingLootTable(serverLevel, BuiltInLootTables.SHEAR_MOOSHROOM, itemStack, (serverLevelxx, itemStackxx) -> {
-				for (int i = 0; i < itemStackxx.getCount(); i++) {
-					serverLevelxx.addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY(1.0), this.getZ(), itemStackxx.copyWithCount(1)));
+			level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+			this.dropFromShearingLootTable(level, BuiltInLootTables.SHEAR_MOOSHROOM, shears, (serverLevelx, itemStackx) -> {
+				for (int i = 0; i < itemStackx.getCount(); i++) {
+					serverLevelx.addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY(1.0), this.getZ(), itemStackx.copyWithCount(1)));
 				}
 			});
 		});
@@ -185,22 +185,20 @@ public class MushroomCow extends Cow implements Shearable, VariantHolder<Mushroo
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putString("Type", this.getVariant().getSerializedName());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putString("Type", this.getVariant().getSerializedName());
 		if (this.stewEffects != null) {
-			SuspiciousStewEffects.CODEC.encodeStart(NbtOps.INSTANCE, this.stewEffects).ifSuccess(tag -> compound.put("stew_effects", tag));
+			SuspiciousStewEffects.CODEC.encodeStart(NbtOps.INSTANCE, this.stewEffects).ifSuccess(tagx -> tag.put("stew_effects", tagx));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setVariant(MushroomCow.Variant.byName(compound.getString("Type")));
-		if (compound.contains("stew_effects", 9)) {
-			SuspiciousStewEffects.CODEC
-				.parse(NbtOps.INSTANCE, compound.get("stew_effects"))
-				.ifSuccess(suspiciousStewEffects -> this.stewEffects = suspiciousStewEffects);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setVariant(MushroomCow.Variant.byName(tag.getString("Type")));
+		if (tag.contains("stew_effects", 9)) {
+			SuspiciousStewEffects.CODEC.parse(NbtOps.INSTANCE, tag.get("stew_effects")).ifSuccess(suspiciousStewEffects -> this.stewEffects = suspiciousStewEffects);
 		}
 	}
 
@@ -227,9 +225,9 @@ public class MushroomCow extends Cow implements Shearable, VariantHolder<Mushroo
 		return mushroomCow;
 	}
 
-	private MushroomCow.Variant getOffspringVariant(MushroomCow mushroomCow) {
+	private MushroomCow.Variant getOffspringVariant(MushroomCow partner) {
 		MushroomCow.Variant variant = this.getVariant();
-		MushroomCow.Variant variant2 = mushroomCow.getVariant();
+		MushroomCow.Variant variant2 = partner.getVariant();
 		MushroomCow.Variant variant3;
 		if (variant == variant2 && this.random.nextInt(1024) == 0) {
 			variant3 = variant == MushroomCow.Variant.BROWN ? MushroomCow.Variant.RED : MushroomCow.Variant.BROWN;
@@ -248,8 +246,8 @@ public class MushroomCow extends Cow implements Shearable, VariantHolder<Mushroo
 		final String type;
 		private final BlockState blockState;
 
-		private Variant(final String string2, final BlockState blockState) {
-			this.type = string2;
+		private Variant(final String type, final BlockState blockState) {
+			this.type = type;
 			this.blockState = blockState;
 		}
 
@@ -262,8 +260,8 @@ public class MushroomCow extends Cow implements Shearable, VariantHolder<Mushroo
 			return this.type;
 		}
 
-		static MushroomCow.Variant byName(String string) {
-			return (MushroomCow.Variant)CODEC.byName(string, RED);
+		static MushroomCow.Variant byName(String name) {
+			return (MushroomCow.Variant)CODEC.byName(name, RED);
 		}
 	}
 }

@@ -19,24 +19,24 @@ public class VariantSelector {
 	private static final Splitter COMMA_SPLITTER = Splitter.on(',');
 	private static final Splitter EQUAL_SPLITTER = Splitter.on('=').limit(2);
 
-	public static <O, S extends StateHolder<O, S>> Predicate<StateHolder<O, S>> predicate(StateDefinition<O, S> stateDefinition, String string) {
+	public static <O, S extends StateHolder<O, S>> Predicate<StateHolder<O, S>> predicate(StateDefinition<O, S> stateDefinition, String value) {
 		Map<Property<?>, Comparable<?>> map = new HashMap();
 
-		for (String string2 : COMMA_SPLITTER.split(string)) {
-			Iterator<String> iterator = EQUAL_SPLITTER.split(string2).iterator();
+		for (String string : COMMA_SPLITTER.split(value)) {
+			Iterator<String> iterator = EQUAL_SPLITTER.split(string).iterator();
 			if (iterator.hasNext()) {
-				String string3 = (String)iterator.next();
-				Property<?> property = stateDefinition.getProperty(string3);
+				String string2 = (String)iterator.next();
+				Property<?> property = stateDefinition.getProperty(string2);
 				if (property != null && iterator.hasNext()) {
-					String string4 = (String)iterator.next();
-					Comparable<?> comparable = getValueHelper((Property<Comparable<?>>)property, string4);
+					String string3 = (String)iterator.next();
+					Comparable<?> comparable = getValueHelper((Property<Comparable<?>>)property, string3);
 					if (comparable == null) {
-						throw new RuntimeException("Unknown value: '" + string4 + "' for blockstate property: '" + string3 + "' " + property.getPossibleValues());
+						throw new RuntimeException("Unknown value: '" + string3 + "' for blockstate property: '" + string2 + "' " + property.getPossibleValues());
 					}
 
 					map.put(property, comparable);
-				} else if (!string3.isEmpty()) {
-					throw new RuntimeException("Unknown blockstate property: '" + string3 + "'");
+				} else if (!string2.isEmpty()) {
+					throw new RuntimeException("Unknown blockstate property: '" + string2 + "'");
 				}
 			}
 		}
@@ -53,7 +53,7 @@ public class VariantSelector {
 	}
 
 	@Nullable
-	private static <T extends Comparable<T>> T getValueHelper(Property<T> property, String string) {
-		return (T)property.getValue(string).orElse(null);
+	private static <T extends Comparable<T>> T getValueHelper(Property<T> property, String value) {
+		return (T)property.getValue(value).orElse(null);
 	}
 }

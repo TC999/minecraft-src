@@ -36,8 +36,8 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	private double lerpXRot;
 	private Vec3 targetDeltaMovement = Vec3.ZERO;
 
-	public OldMinecartBehavior(AbstractMinecart abstractMinecart) {
-		super(abstractMinecart);
+	public OldMinecartBehavior(AbstractMinecart minecart) {
+		super(minecart);
 	}
 
 	@Override
@@ -46,13 +46,13 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	}
 
 	@Override
-	public void lerpTo(double d, double e, double f, float g, float h, int i) {
-		this.lerpX = d;
-		this.lerpY = e;
-		this.lerpZ = f;
-		this.lerpYRot = g;
-		this.lerpXRot = h;
-		this.lerpSteps = i + 2;
+	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+		this.lerpX = x;
+		this.lerpY = y;
+		this.lerpZ = z;
+		this.lerpYRot = yRot;
+		this.lerpXRot = xRot;
+		this.lerpSteps = steps + 2;
 		this.setDeltaMovement(this.targetDeltaMovement);
 	}
 
@@ -82,8 +82,8 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	}
 
 	@Override
-	public void lerpMotion(double d, double e, double f) {
-		this.targetDeltaMovement = new Vec3(d, e, f);
+	public void lerpMotion(double x, double y, double z) {
+		this.targetDeltaMovement = new Vec3(x, y, z);
 		this.setDeltaMovement(this.targetDeltaMovement);
 	}
 
@@ -137,7 +137,7 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	}
 
 	@Override
-	public void moveAlongTrack(ServerLevel serverLevel) {
+	public void moveAlongTrack(ServerLevel level) {
 		BlockPos blockPos = this.minecart.getCurrentBlockPosOrRailBelow();
 		BlockState blockState = this.level().getBlockState(blockPos);
 		this.minecart.resetFallDistance();
@@ -241,7 +241,7 @@ public class OldMinecartBehavior extends MinecartBehavior {
 		f = o + i * r;
 		this.setPos(d, e, f);
 		double s = this.minecart.isVehicle() ? 0.75 : 1.0;
-		double t = this.minecart.getMaxSpeed(serverLevel);
+		double t = this.minecart.getMaxSpeed(level);
 		vec32 = this.getDeltaMovement();
 		this.minecart.move(MoverType.SELF, new Vec3(Mth.clamp(s * vec32.x, -t, t), 0.0, Mth.clamp(s * vec32.z, -t, t)));
 		if (vec3i.getY() != 0
@@ -309,10 +309,10 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	}
 
 	@Nullable
-	public Vec3 getPosOffs(double d, double e, double f, double g) {
-		int i = Mth.floor(d);
-		int j = Mth.floor(e);
-		int k = Mth.floor(f);
+	public Vec3 getPosOffs(double x, double y, double z, double scale) {
+		int i = Mth.floor(x);
+		int j = Mth.floor(y);
+		int k = Mth.floor(z);
 		if (this.level().getBlockState(new BlockPos(i, j - 1, k)).is(BlockTags.RAILS)) {
 			j--;
 		}
@@ -320,38 +320,38 @@ public class OldMinecartBehavior extends MinecartBehavior {
 		BlockState blockState = this.level().getBlockState(new BlockPos(i, j, k));
 		if (BaseRailBlock.isRail(blockState)) {
 			RailShape railShape = blockState.getValue(((BaseRailBlock)blockState.getBlock()).getShapeProperty());
-			e = j;
+			y = j;
 			if (railShape.isSlope()) {
-				e = j + 1;
+				y = j + 1;
 			}
 
 			Pair<Vec3i, Vec3i> pair = AbstractMinecart.exits(railShape);
 			Vec3i vec3i = pair.getFirst();
 			Vec3i vec3i2 = pair.getSecond();
-			double h = vec3i2.getX() - vec3i.getX();
-			double l = vec3i2.getZ() - vec3i.getZ();
-			double m = Math.sqrt(h * h + l * l);
-			h /= m;
-			l /= m;
-			d += h * g;
-			f += l * g;
-			if (vec3i.getY() != 0 && Mth.floor(d) - i == vec3i.getX() && Mth.floor(f) - k == vec3i.getZ()) {
-				e += vec3i.getY();
-			} else if (vec3i2.getY() != 0 && Mth.floor(d) - i == vec3i2.getX() && Mth.floor(f) - k == vec3i2.getZ()) {
-				e += vec3i2.getY();
+			double d = vec3i2.getX() - vec3i.getX();
+			double e = vec3i2.getZ() - vec3i.getZ();
+			double f = Math.sqrt(d * d + e * e);
+			d /= f;
+			e /= f;
+			x += d * scale;
+			z += e * scale;
+			if (vec3i.getY() != 0 && Mth.floor(x) - i == vec3i.getX() && Mth.floor(z) - k == vec3i.getZ()) {
+				y += vec3i.getY();
+			} else if (vec3i2.getY() != 0 && Mth.floor(x) - i == vec3i2.getX() && Mth.floor(z) - k == vec3i2.getZ()) {
+				y += vec3i2.getY();
 			}
 
-			return this.getPos(d, e, f);
+			return this.getPos(x, y, z);
 		} else {
 			return null;
 		}
 	}
 
 	@Nullable
-	public Vec3 getPos(double d, double e, double f) {
-		int i = Mth.floor(d);
-		int j = Mth.floor(e);
-		int k = Mth.floor(f);
+	public Vec3 getPos(double x, double y, double z) {
+		int i = Mth.floor(x);
+		int j = Mth.floor(y);
+		int k = Mth.floor(z);
 		if (this.level().getBlockState(new BlockPos(i, j - 1, k)).is(BlockTags.RAILS)) {
 			j--;
 		}
@@ -362,43 +362,43 @@ public class OldMinecartBehavior extends MinecartBehavior {
 			Pair<Vec3i, Vec3i> pair = AbstractMinecart.exits(railShape);
 			Vec3i vec3i = pair.getFirst();
 			Vec3i vec3i2 = pair.getSecond();
-			double g = i + 0.5 + vec3i.getX() * 0.5;
-			double h = j + 0.0625 + vec3i.getY() * 0.5;
-			double l = k + 0.5 + vec3i.getZ() * 0.5;
-			double m = i + 0.5 + vec3i2.getX() * 0.5;
-			double n = j + 0.0625 + vec3i2.getY() * 0.5;
-			double o = k + 0.5 + vec3i2.getZ() * 0.5;
-			double p = m - g;
-			double q = (n - h) * 2.0;
-			double r = o - l;
-			double s;
-			if (p == 0.0) {
-				s = f - k;
-			} else if (r == 0.0) {
-				s = d - i;
+			double d = i + 0.5 + vec3i.getX() * 0.5;
+			double e = j + 0.0625 + vec3i.getY() * 0.5;
+			double f = k + 0.5 + vec3i.getZ() * 0.5;
+			double g = i + 0.5 + vec3i2.getX() * 0.5;
+			double h = j + 0.0625 + vec3i2.getY() * 0.5;
+			double l = k + 0.5 + vec3i2.getZ() * 0.5;
+			double m = g - d;
+			double n = (h - e) * 2.0;
+			double o = l - f;
+			double p;
+			if (m == 0.0) {
+				p = z - k;
+			} else if (o == 0.0) {
+				p = x - i;
 			} else {
-				double t = d - g;
-				double u = f - l;
-				s = (t * p + u * r) * 2.0;
+				double q = x - d;
+				double r = z - f;
+				p = (q * m + r * o) * 2.0;
 			}
 
-			d = g + p * s;
-			e = h + q * s;
-			f = l + r * s;
-			if (q < 0.0) {
-				e++;
-			} else if (q > 0.0) {
-				e += 0.5;
+			x = d + m * p;
+			y = e + n * p;
+			z = f + o * p;
+			if (n < 0.0) {
+				y++;
+			} else if (n > 0.0) {
+				y += 0.5;
 			}
 
-			return new Vec3(d, e, f);
+			return new Vec3(x, y, z);
 		} else {
 			return null;
 		}
 	}
 
 	@Override
-	public double stepAlongTrack(BlockPos blockPos, RailShape railShape, double d) {
+	public double stepAlongTrack(BlockPos pos, RailShape railShape, double speed) {
 		return 0.0;
 	}
 
@@ -437,12 +437,12 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	}
 
 	@Override
-	public Vec3 getKnownMovement(Vec3 vec3) {
-		return new Vec3(Mth.clamp(vec3.x, -0.4, 0.4), vec3.y, Mth.clamp(vec3.z, -0.4, 0.4));
+	public Vec3 getKnownMovement(Vec3 movement) {
+		return new Vec3(Mth.clamp(movement.x, -0.4, 0.4), movement.y, Mth.clamp(movement.z, -0.4, 0.4));
 	}
 
 	@Override
-	public double getMaxSpeed(ServerLevel serverLevel) {
+	public double getMaxSpeed(ServerLevel level) {
 		return this.minecart.isInWater() ? 0.2 : 0.4;
 	}
 

@@ -14,10 +14,12 @@ public class PlacementInfo {
 	private final List<StackedContents.IngredientInfo<Holder<Item>>> unpackedIngredients;
 	private final List<Optional<PlacementInfo.SlotInfo>> slotInfo;
 
-	private PlacementInfo(List<Ingredient> list, List<StackedContents.IngredientInfo<Holder<Item>>> list2, List<Optional<PlacementInfo.SlotInfo>> list3) {
-		this.ingredients = list;
-		this.unpackedIngredients = list2;
-		this.slotInfo = list3;
+	private PlacementInfo(
+		List<Ingredient> ingredients, List<StackedContents.IngredientInfo<Holder<Item>>> unpackedIngredients, List<Optional<PlacementInfo.SlotInfo>> slotInfo
+	) {
+		this.ingredients = ingredients;
+		this.unpackedIngredients = unpackedIngredients;
+		this.slotInfo = slotInfo;
 	}
 
 	public static StackedContents.IngredientInfo<Holder<Item>> ingredientToContents(Ingredient ingredient) {
@@ -34,47 +36,47 @@ public class PlacementInfo {
 		}
 	}
 
-	public static PlacementInfo createFromOptionals(List<Optional<Ingredient>> list) {
-		int i = list.size();
-		List<Ingredient> list2 = new ArrayList(i);
-		List<StackedContents.IngredientInfo<Holder<Item>>> list3 = new ArrayList(i);
-		List<Optional<PlacementInfo.SlotInfo>> list4 = new ArrayList(i);
+	public static PlacementInfo createFromOptionals(List<Optional<Ingredient>> optionals) {
+		int i = optionals.size();
+		List<Ingredient> list = new ArrayList(i);
+		List<StackedContents.IngredientInfo<Holder<Item>>> list2 = new ArrayList(i);
+		List<Optional<PlacementInfo.SlotInfo>> list3 = new ArrayList(i);
 		int j = 0;
 
-		for (Optional<Ingredient> optional : list) {
+		for (Optional<Ingredient> optional : optionals) {
 			if (optional.isPresent()) {
 				Ingredient ingredient = (Ingredient)optional.get();
 				if (ingredient.items().isEmpty()) {
 					return NOT_PLACEABLE;
 				}
 
-				list2.add(ingredient);
-				list3.add(ingredientToContents(ingredient));
-				list4.add(Optional.of(new PlacementInfo.SlotInfo(j++)));
+				list.add(ingredient);
+				list2.add(ingredientToContents(ingredient));
+				list3.add(Optional.of(new PlacementInfo.SlotInfo(j++)));
 			} else {
-				list4.add(Optional.empty());
+				list3.add(Optional.empty());
 			}
 		}
 
-		return new PlacementInfo(list2, list3, list4);
+		return new PlacementInfo(list, list2, list3);
 	}
 
-	public static PlacementInfo create(List<Ingredient> list) {
-		int i = list.size();
-		List<StackedContents.IngredientInfo<Holder<Item>>> list2 = new ArrayList(i);
-		List<Optional<PlacementInfo.SlotInfo>> list3 = new ArrayList(i);
+	public static PlacementInfo create(List<Ingredient> ingredients) {
+		int i = ingredients.size();
+		List<StackedContents.IngredientInfo<Holder<Item>>> list = new ArrayList(i);
+		List<Optional<PlacementInfo.SlotInfo>> list2 = new ArrayList(i);
 
 		for (int j = 0; j < i; j++) {
-			Ingredient ingredient = (Ingredient)list.get(j);
+			Ingredient ingredient = (Ingredient)ingredients.get(j);
 			if (ingredient.items().isEmpty()) {
 				return NOT_PLACEABLE;
 			}
 
-			list2.add(ingredientToContents(ingredient));
-			list3.add(Optional.of(new PlacementInfo.SlotInfo(j)));
+			list.add(ingredientToContents(ingredient));
+			list2.add(Optional.of(new PlacementInfo.SlotInfo(j)));
 		}
 
-		return new PlacementInfo(list, list2, list3);
+		return new PlacementInfo(ingredients, list, list2);
 	}
 
 	public List<Optional<PlacementInfo.SlotInfo>> slotInfo() {

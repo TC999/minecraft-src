@@ -182,10 +182,10 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 		}
 	}
 
-	private void explode(ServerLevel serverLevel) {
-		serverLevel.broadcastEntityEvent(this, (byte)17);
+	private void explode(ServerLevel level) {
+		level.broadcastEntityEvent(this, (byte)17);
 		this.gameEvent(GameEvent.EXPLODE, this.getOwner());
-		this.dealExplosionDamage(serverLevel);
+		this.dealExplosionDamage(level);
 		this.discard();
 	}
 
@@ -212,7 +212,7 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 		return !this.getExplosions().isEmpty();
 	}
 
-	private void dealExplosionDamage(ServerLevel serverLevel) {
+	private void dealExplosionDamage(ServerLevel level) {
 		float f = 0.0F;
 		List<FireworkExplosion> list = this.getExplosions();
 		if (!list.isEmpty()) {
@@ -221,7 +221,7 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 
 		if (f > 0.0F) {
 			if (this.attachedToEntity != null) {
-				this.attachedToEntity.hurtServer(serverLevel, this.damageSources().fireworks(this, this.getOwner()), 5.0F + list.size() * 2);
+				this.attachedToEntity.hurtServer(level, this.damageSources().fireworks(this, this.getOwner()), 5.0F + list.size() * 2);
 			}
 
 			double d = 5.0;
@@ -242,7 +242,7 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 
 					if (bl) {
 						float g = f * (float)Math.sqrt((5.0 - this.distanceTo(livingEntity)) / 5.0);
-						livingEntity.hurtServer(serverLevel, this.damageSources().fireworks(this, this.getOwner()), g);
+						livingEntity.hurtServer(level, this.damageSources().fireworks(this, this.getOwner()), g);
 					}
 				}
 			}
@@ -268,31 +268,31 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Life", this.life);
-		compound.putInt("LifeTime", this.lifetime);
-		compound.put("FireworksItem", this.getItem().save(this.registryAccess()));
-		compound.putBoolean("ShotAtAngle", this.entityData.get(DATA_SHOT_AT_ANGLE));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Life", this.life);
+		tag.putInt("LifeTime", this.lifetime);
+		tag.put("FireworksItem", this.getItem().save(this.registryAccess()));
+		tag.putBoolean("ShotAtAngle", this.entityData.get(DATA_SHOT_AT_ANGLE));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.life = compound.getInt("Life");
-		this.lifetime = compound.getInt("LifeTime");
-		if (compound.contains("FireworksItem", 10)) {
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.life = tag.getInt("Life");
+		this.lifetime = tag.getInt("LifeTime");
+		if (tag.contains("FireworksItem", 10)) {
 			this.entityData
 				.set(
 					DATA_ID_FIREWORKS_ITEM,
-					(ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("FireworksItem")).orElseGet(FireworkRocketEntity::getDefaultItem)
+					(ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("FireworksItem")).orElseGet(FireworkRocketEntity::getDefaultItem)
 				);
 		} else {
 			this.entityData.set(DATA_ID_FIREWORKS_ITEM, getDefaultItem());
 		}
 
-		if (compound.contains("ShotAtAngle")) {
-			this.entityData.set(DATA_SHOT_AT_ANGLE, compound.getBoolean("ShotAtAngle"));
+		if (tag.contains("ShotAtAngle")) {
+			this.entityData.set(DATA_SHOT_AT_ANGLE, tag.getBoolean("ShotAtAngle"));
 		}
 	}
 

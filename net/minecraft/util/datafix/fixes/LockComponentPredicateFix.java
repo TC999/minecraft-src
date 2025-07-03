@@ -9,8 +9,8 @@ import java.util.Optional;
 public class LockComponentPredicateFix extends ItemStackComponentRemainderFix {
 	public static final Escaper ESCAPER = Escapers.builder().addEscape('"', "\\\"").addEscape('\\', "\\\\").build();
 
-	public LockComponentPredicateFix(Schema schema) {
-		super(schema, "LockComponentPredicateFix", "minecraft:lock");
+	public LockComponentPredicateFix(Schema outputSchema) {
+		super(outputSchema, "LockComponentPredicateFix", "minecraft:lock");
 	}
 
 	@Override
@@ -18,14 +18,14 @@ public class LockComponentPredicateFix extends ItemStackComponentRemainderFix {
 		return fixLock(tag);
 	}
 
-	public static <T> Dynamic<T> fixLock(Dynamic<T> dynamic) {
-		Optional<String> optional = dynamic.asString().result();
+	public static <T> Dynamic<T> fixLock(Dynamic<T> tag) {
+		Optional<String> optional = tag.asString().result();
 		if (optional.isPresent()) {
-			Dynamic<T> dynamic2 = dynamic.createString("\"" + ESCAPER.escape((String)optional.get()) + "\"");
-			Dynamic<T> dynamic3 = dynamic.emptyMap().set("minecraft:custom_name", dynamic2);
-			return dynamic.emptyMap().set("components", dynamic3);
+			Dynamic<T> dynamic = tag.createString("\"" + ESCAPER.escape((String)optional.get()) + "\"");
+			Dynamic<T> dynamic2 = tag.emptyMap().set("minecraft:custom_name", dynamic);
+			return tag.emptyMap().set("components", dynamic2);
 		} else {
-			return dynamic.emptyMap();
+			return tag.emptyMap();
 		}
 	}
 }

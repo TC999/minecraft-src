@@ -28,21 +28,21 @@ public class ZombieRenderer extends AbstractZombieRenderer<Zombie, ZombieRenderS
 
 	public ZombieRenderer(
 		EntityRendererProvider.Context context,
-		ModelLayerLocation modelLayerLocation,
-		ModelLayerLocation modelLayerLocation2,
-		ModelLayerLocation modelLayerLocation3,
-		ModelLayerLocation modelLayerLocation4,
-		ModelLayerLocation modelLayerLocation5,
-		ModelLayerLocation modelLayerLocation6
+		ModelLayerLocation adultModel,
+		ModelLayerLocation babyModel,
+		ModelLayerLocation innerModel,
+		ModelLayerLocation outerModel,
+		ModelLayerLocation innerModelBaby,
+		ModelLayerLocation outerModelBaby
 	) {
 		super(
 			context,
-			new ZombieModel<>(context.bakeLayer(modelLayerLocation)),
-			new ZombieModel<>(context.bakeLayer(modelLayerLocation2)),
-			new ZombieModel<>(context.bakeLayer(modelLayerLocation3)),
-			new ZombieModel<>(context.bakeLayer(modelLayerLocation4)),
-			new ZombieModel<>(context.bakeLayer(modelLayerLocation5)),
-			new ZombieModel<>(context.bakeLayer(modelLayerLocation6))
+			new ZombieModel<>(context.bakeLayer(adultModel)),
+			new ZombieModel<>(context.bakeLayer(babyModel)),
+			new ZombieModel<>(context.bakeLayer(innerModel)),
+			new ZombieModel<>(context.bakeLayer(outerModel)),
+			new ZombieModel<>(context.bakeLayer(innerModelBaby)),
+			new ZombieModel<>(context.bakeLayer(outerModelBaby))
 		);
 	}
 }

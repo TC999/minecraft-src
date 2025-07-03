@@ -16,21 +16,21 @@ public class CompiledShader implements AutoCloseable {
 	private final ResourceLocation id;
 	private int shaderId;
 
-	private CompiledShader(int i, ResourceLocation resourceLocation) {
-		this.id = resourceLocation;
-		this.shaderId = i;
+	private CompiledShader(int shaderId, ResourceLocation id) {
+		this.id = id;
+		this.shaderId = shaderId;
 	}
 
-	public static CompiledShader compile(ResourceLocation resourceLocation, CompiledShader.Type type, String string) throws ShaderManager.CompilationException {
+	public static CompiledShader compile(ResourceLocation shaderId, CompiledShader.Type type, String source) throws ShaderManager.CompilationException {
 		RenderSystem.assertOnRenderThread();
 		int i = GlStateManager.glCreateShader(type.glType());
-		GlStateManager.glShaderSource(i, string);
+		GlStateManager.glShaderSource(i, source);
 		GlStateManager.glCompileShader(i);
 		if (GlStateManager.glGetShaderi(i, 35713) == 0) {
-			String string2 = StringUtils.trim(GlStateManager.glGetShaderInfoLog(i, 32768));
-			throw new ShaderManager.CompilationException("Couldn't compile " + type.getName() + " shader (" + resourceLocation + ") : " + string2);
+			String string = StringUtils.trim(GlStateManager.glGetShaderInfoLog(i, 32768));
+			throw new ShaderManager.CompilationException("Couldn't compile " + type.getName() + " shader (" + shaderId + ") : " + string);
 		} else {
-			return new CompiledShader(i, resourceLocation);
+			return new CompiledShader(i, shaderId);
 		}
 	}
 
@@ -62,16 +62,16 @@ public class CompiledShader implements AutoCloseable {
 		private final String extension;
 		private final int glType;
 
-		private Type(final String string2, final String string3, final int j) {
-			this.name = string2;
-			this.extension = string3;
-			this.glType = j;
+		private Type(final String name, final String extension, final int glType) {
+			this.name = name;
+			this.extension = extension;
+			this.glType = glType;
 		}
 
 		@Nullable
-		public static CompiledShader.Type byLocation(ResourceLocation resourceLocation) {
+		public static CompiledShader.Type byLocation(ResourceLocation location) {
 			for (CompiledShader.Type type : TYPES) {
-				if (resourceLocation.getPath().endsWith(type.extension)) {
+				if (location.getPath().endsWith(type.extension)) {
 					return type;
 				}
 			}

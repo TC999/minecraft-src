@@ -22,11 +22,11 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public SmithingTransformRecipe(Optional<Ingredient> optional, Optional<Ingredient> optional2, Optional<Ingredient> optional3, ItemStack itemStack) {
-		this.template = optional;
-		this.base = optional2;
-		this.addition = optional3;
-		this.result = itemStack;
+	public SmithingTransformRecipe(Optional<Ingredient> template, Optional<Ingredient> base, Optional<Ingredient> addition, ItemStack result) {
+		this.template = template;
+		this.base = base;
+		this.addition = addition;
+		this.result = result;
 	}
 
 	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {

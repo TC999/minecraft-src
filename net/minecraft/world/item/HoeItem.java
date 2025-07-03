@@ -39,8 +39,8 @@ public class HoeItem extends DiggerItem {
 		)
 	);
 
-	public HoeItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
-		super(toolMaterial, BlockTags.MINEABLE_WITH_HOE, f, g, properties);
+	public HoeItem(ToolMaterial material, float attackDamage, float attackSpeed, Item.Properties properties) {
+		super(material, BlockTags.MINEABLE_WITH_HOE, attackDamage, attackSpeed, properties);
 	}
 
 	@Override

@@ -7,8 +7,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public class ItemUtils {
-	public static InteractionResult startUsingInstantly(Level level, Player player, InteractionHand interactionHand) {
-		player.startUsingItem(interactionHand);
+	public static InteractionResult startUsingInstantly(Level level, Player player, InteractionHand hand) {
+		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
 	}
 

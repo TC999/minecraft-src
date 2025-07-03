@@ -1012,54 +1012,54 @@ public class Gui {
 		guiGraphics.blitSprite(RenderType::guiTextured, heartType.getSprite(hardcore, blinking, halfHeart), x, y, 9, 9);
 	}
 
-	private void renderAirBubbles(GuiGraphics guiGraphics, Player player, int i, int j, int k) {
-		int l = player.getMaxAirSupply();
-		int m = Math.clamp(player.getAirSupply(), 0, l);
+	private void renderAirBubbles(GuiGraphics guiGraphics, Player player, int vehicleMaxHealth, int y, int x) {
+		int i = player.getMaxAirSupply();
+		int j = Math.clamp(player.getAirSupply(), 0, i);
 		boolean bl = player.isEyeInFluid(FluidTags.WATER);
-		if (bl || m < l) {
-			j = this.getAirBubbleYLine(i, j);
-			int n = getCurrentAirSupplyBubble(m, l, -2);
-			int o = getCurrentAirSupplyBubble(m, l, 0);
-			int p = 10 - getCurrentAirSupplyBubble(m, l, getEmptyBubbleDelayDuration(m, bl));
-			boolean bl2 = n != o;
+		if (bl || j < i) {
+			y = this.getAirBubbleYLine(vehicleMaxHealth, y);
+			int k = getCurrentAirSupplyBubble(j, i, -2);
+			int l = getCurrentAirSupplyBubble(j, i, 0);
+			int m = 10 - getCurrentAirSupplyBubble(j, i, getEmptyBubbleDelayDuration(j, bl));
+			boolean bl2 = k != l;
 			if (!bl) {
 				this.lastBubblePopSoundPlayed = 0;
 			}
 
-			for (int q = 1; q <= 10; q++) {
-				int r = k - (q - 1) * 8 - 9;
-				if (q <= n) {
-					guiGraphics.blitSprite(RenderType::guiTextured, AIR_SPRITE, r, j, 9, 9);
-				} else if (bl2 && q == o && bl) {
-					guiGraphics.blitSprite(RenderType::guiTextured, AIR_POPPING_SPRITE, r, j, 9, 9);
-					this.playAirBubblePoppedSound(q, player, p);
-				} else if (q > 10 - p) {
-					int s = p == 10 && this.tickCount % 2 == 0 ? this.random.nextInt(2) : 0;
-					guiGraphics.blitSprite(RenderType::guiTextured, AIR_EMPTY_SPRITE, r, j + s, 9, 9);
+			for (int n = 1; n <= 10; n++) {
+				int o = x - (n - 1) * 8 - 9;
+				if (n <= k) {
+					guiGraphics.blitSprite(RenderType::guiTextured, AIR_SPRITE, o, y, 9, 9);
+				} else if (bl2 && n == l && bl) {
+					guiGraphics.blitSprite(RenderType::guiTextured, AIR_POPPING_SPRITE, o, y, 9, 9);
+					this.playAirBubblePoppedSound(n, player, m);
+				} else if (n > 10 - m) {
+					int p = m == 10 && this.tickCount % 2 == 0 ? this.random.nextInt(2) : 0;
+					guiGraphics.blitSprite(RenderType::guiTextured, AIR_EMPTY_SPRITE, o, y + p, 9, 9);
 				}
 			}
 		}
 	}
 
-	private int getAirBubbleYLine(int i, int j) {
-		int k = this.getVisibleVehicleHeartRows(i) - 1;
-		return j - k * 10;
+	private int getAirBubbleYLine(int vehicleMaxHealth, int startX) {
+		int i = this.getVisibleVehicleHeartRows(vehicleMaxHealth) - 1;
+		return startX - i * 10;
 	}
 
-	private static int getCurrentAirSupplyBubble(int i, int j, int k) {
-		return Mth.ceil((float)((i + k) * 10) / j);
+	private static int getCurrentAirSupplyBubble(int currentAirSupply, int maxAirSupply, int offset) {
+		return Mth.ceil((float)((currentAirSupply + offset) * 10) / maxAirSupply);
 	}
 
-	private static int getEmptyBubbleDelayDuration(int i, boolean bl) {
-		return i != 0 && bl ? 4 : 0;
+	private static int getEmptyBubbleDelayDuration(int airSupply, boolean inWater) {
+		return airSupply != 0 && inWater ? 4 : 0;
 	}
 
-	private void playAirBubblePoppedSound(int i, Player player, int j) {
-		if (this.lastBubblePopSoundPlayed != i) {
-			float f = 0.5F + 0.1F * Math.max(0, j - 3 + 1);
-			float g = 1.0F + 0.1F * Math.max(0, j - 5 + 1);
+	private void playAirBubblePoppedSound(int bubble, Player player, int pitch) {
+		if (this.lastBubblePopSoundPlayed != bubble) {
+			float f = 0.5F + 0.1F * Math.max(0, pitch - 3 + 1);
+			float g = 1.0F + 0.1F * Math.max(0, pitch - 5 + 1);
 			player.playSound(SoundEvents.BUBBLE_POP, f, g);
-			this.lastBubblePopSoundPlayed = i;
+			this.lastBubblePopSoundPlayed = bubble;
 		}
 	}
 
@@ -1255,18 +1255,18 @@ public class Gui {
 		guiGraphics.blitSprite(RenderType::guiTexturedOverlay, textureAtlasSprite, 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), i);
 	}
 
-	private void renderConfusionOverlay(GuiGraphics guiGraphics, float f) {
+	private void renderConfusionOverlay(GuiGraphics guiGraphics, float intensity) {
 		int i = guiGraphics.guiWidth();
 		int j = guiGraphics.guiHeight();
 		guiGraphics.pose().pushPose();
-		float g = Mth.lerp(f, 2.0F, 1.0F);
+		float f = Mth.lerp(intensity, 2.0F, 1.0F);
 		guiGraphics.pose().translate(i / 2.0F, j / 2.0F, 0.0F);
-		guiGraphics.pose().scale(g, g, g);
+		guiGraphics.pose().scale(f, f, f);
 		guiGraphics.pose().translate(-i / 2.0F, -j / 2.0F, 0.0F);
-		float h = 0.2F * f;
-		float k = 0.4F * f;
-		float l = 0.2F * f;
-		guiGraphics.blit(resourceLocation -> RenderType.guiNauseaOverlay(), NAUSEA_LOCATION, 0, 0, 0.0F, 0.0F, i, j, i, j, ARGB.colorFromFloat(1.0F, h, k, l));
+		float g = 0.2F * intensity;
+		float h = 0.4F * intensity;
+		float k = 0.2F * intensity;
+		guiGraphics.blit(resourceLocation -> RenderType.guiNauseaOverlay(), NAUSEA_LOCATION, 0, 0, 0.0F, 0.0F, i, j, i, j, ARGB.colorFromFloat(1.0F, g, h, k));
 		guiGraphics.pose().popPose();
 	}
 

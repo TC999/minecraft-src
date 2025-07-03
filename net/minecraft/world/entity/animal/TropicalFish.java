@@ -95,15 +95,15 @@ public class TropicalFish extends AbstractSchoolingFish implements VariantHolder
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Variant", this.getPackedVariant());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Variant", this.getPackedVariant());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setPackedVariant(compound.getInt("Variant"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setPackedVariant(tag.getInt("Variant"));
 	}
 
 	private void setPackedVariant(int packedVariant) {
@@ -180,10 +180,10 @@ public class TropicalFish extends AbstractSchoolingFish implements VariantHolder
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		spawnGroupData = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
-		RandomSource randomSource = serverLevelAccessor.getRandom();
+		spawnGroupData = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
+		RandomSource randomSource = level.getRandom();
 		TropicalFish.Variant variant;
 		if (spawnGroupData instanceof TropicalFish.TropicalFishGroupData tropicalFishGroupData) {
 			variant = tropicalFishGroupData.variant;
@@ -205,13 +205,13 @@ public class TropicalFish extends AbstractSchoolingFish implements VariantHolder
 	}
 
 	public static boolean checkTropicalFishSpawnRules(
-		EntityType<TropicalFish> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<TropicalFish> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getFluidState(blockPos.below()).is(FluidTags.WATER)
-			&& levelAccessor.getBlockState(blockPos.above()).is(Blocks.WATER)
+		return level.getFluidState(pos.below()).is(FluidTags.WATER)
+			&& level.getBlockState(pos.above()).is(Blocks.WATER)
 			&& (
-				levelAccessor.getBiome(blockPos).is(BiomeTags.ALLOWS_TROPICAL_FISH_SPAWNS_AT_ANY_HEIGHT)
-					|| WaterAnimal.checkSurfaceWaterAnimalSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource)
+				level.getBiome(pos).is(BiomeTags.ALLOWS_TROPICAL_FISH_SPAWNS_AT_ANY_HEIGHT)
+					|| WaterAnimal.checkSurfaceWaterAnimalSpawnRules(entityType, level, spawnReason, pos, random)
 			);
 	}
 

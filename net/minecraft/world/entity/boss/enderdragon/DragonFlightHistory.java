@@ -13,13 +13,13 @@ public class DragonFlightHistory {
 		Arrays.fill(this.samples, new DragonFlightHistory.Sample(0.0, 0.0F));
 	}
 
-	public void copyFrom(DragonFlightHistory dragonFlightHistory) {
-		System.arraycopy(dragonFlightHistory.samples, 0, this.samples, 0, 64);
-		this.head = dragonFlightHistory.head;
+	public void copyFrom(DragonFlightHistory other) {
+		System.arraycopy(other.samples, 0, this.samples, 0, 64);
+		this.head = other.head;
 	}
 
-	public void record(double d, float f) {
-		DragonFlightHistory.Sample sample = new DragonFlightHistory.Sample(d, f);
+	public void record(double y, float yRot) {
+		DragonFlightHistory.Sample sample = new DragonFlightHistory.Sample(y, yRot);
 		if (this.head < 0) {
 			Arrays.fill(this.samples, sample);
 		}
@@ -31,14 +31,14 @@ public class DragonFlightHistory {
 		this.samples[this.head] = sample;
 	}
 
-	public DragonFlightHistory.Sample get(int i) {
-		return this.samples[this.head - i & 63];
+	public DragonFlightHistory.Sample get(int index) {
+		return this.samples[this.head - index & 63];
 	}
 
-	public DragonFlightHistory.Sample get(int i, float f) {
-		DragonFlightHistory.Sample sample = this.get(i);
-		DragonFlightHistory.Sample sample2 = this.get(i + 1);
-		return new DragonFlightHistory.Sample(Mth.lerp((double)f, sample2.y, sample.y), Mth.rotLerp(f, sample2.yRot, sample.yRot));
+	public DragonFlightHistory.Sample get(int index, float partialTick) {
+		DragonFlightHistory.Sample sample = this.get(index);
+		DragonFlightHistory.Sample sample2 = this.get(index + 1);
+		return new DragonFlightHistory.Sample(Mth.lerp((double)partialTick, sample2.y, sample.y), Mth.rotLerp(partialTick, sample2.yRot, sample.yRot));
 	}
 
 	public record Sample(double y, float yRot) {

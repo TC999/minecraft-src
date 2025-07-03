@@ -12,8 +12,8 @@ public class WinterDropRegistries {
 		.add(Registries.BIOME, WinterDropBiomes::bootstrap)
 		.add(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST, MultiNoiseBiomeSourceParameterLists::winterDrop);
 
-	public static CompletableFuture<RegistrySetBuilder.PatchedRegistries> createLookup(CompletableFuture<HolderLookup.Provider> completableFuture) {
-		return RegistryPatchGenerator.createLookup(completableFuture, BUILDER)
+	public static CompletableFuture<RegistrySetBuilder.PatchedRegistries> createLookup(CompletableFuture<HolderLookup.Provider> registries) {
+		return RegistryPatchGenerator.createLookup(registries, BUILDER)
 			.thenApply(
 				patchedRegistries -> {
 					VanillaRegistries.validateThatAllBiomeFeaturesHaveBiomeFilter(

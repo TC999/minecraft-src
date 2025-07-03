@@ -21,19 +21,19 @@ public abstract class AbstractFurnaceScreen<T extends AbstractFurnaceMenu> exten
 	private final ResourceLocation burnProgressSprite;
 
 	public AbstractFurnaceScreen(
-		T abstractFurnaceMenu,
-		Inventory inventory,
-		Component component,
-		Component component2,
-		ResourceLocation resourceLocation,
-		ResourceLocation resourceLocation2,
-		ResourceLocation resourceLocation3,
-		List<RecipeBookComponent.TabInfo> list
+		T menu,
+		Inventory playerInventory,
+		Component title,
+		Component recipeFilterName,
+		ResourceLocation texture,
+		ResourceLocation litProgressSprite,
+		ResourceLocation burnProgressSprite,
+		List<RecipeBookComponent.TabInfo> tabInfos
 	) {
-		super(abstractFurnaceMenu, new FurnaceRecipeBookComponent(abstractFurnaceMenu, component2, list), inventory, component);
-		this.texture = resourceLocation;
-		this.litProgressSprite = resourceLocation2;
-		this.burnProgressSprite = resourceLocation3;
+		super(menu, new FurnaceRecipeBookComponent(menu, recipeFilterName, tabInfos), playerInventory, title);
+		this.texture = texture;
+		this.litProgressSprite = litProgressSprite;
+		this.burnProgressSprite = burnProgressSprite;
 	}
 
 	@Override

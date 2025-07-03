@@ -105,36 +105,36 @@ public class TracyZoneFiller implements ProfilerFiller {
 	}
 
 	@Override
-	public void addZoneText(String string) {
-		this.activeZone().addText(string);
+	public void addZoneText(String text) {
+		this.activeZone().addText(text);
 	}
 
 	@Override
-	public void addZoneValue(long l) {
-		this.activeZone().addValue(l);
+	public void addZoneValue(long value) {
+		this.activeZone().addValue(value);
 	}
 
 	@Override
-	public void setZoneColor(int i) {
-		this.activeZone().setColor(i);
+	public void setZoneColor(int color) {
+		this.activeZone().setColor(color);
 	}
 
 	static final class PlotAndValue {
 		private final Plot plot;
 		private int value;
 
-		PlotAndValue(String string) {
-			this.plot = TracyClient.createPlot(string);
+		PlotAndValue(String name) {
+			this.plot = TracyClient.createPlot(name);
 			this.value = 0;
 		}
 
-		void set(int i) {
-			this.value = i;
-			this.plot.setValue(i);
+		void set(int value) {
+			this.value = value;
+			this.plot.setValue(value);
 		}
 
-		void add(int i) {
-			this.set(this.value + i);
+		void add(int value) {
+			this.set(this.value + value);
 		}
 	}
 }

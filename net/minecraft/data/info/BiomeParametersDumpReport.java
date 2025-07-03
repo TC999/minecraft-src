@@ -21,8 +21,8 @@ import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.world.level.biome.Climate.ParameterList;
 import org.slf4j.Logger;
 
 public class BiomeParametersDumpReport implements DataProvider {
@@ -30,7 +30,7 @@ public class BiomeParametersDumpReport implements DataProvider {
 	private final Path topPath;
 	private final CompletableFuture<HolderLookup.Provider> registries;
 	private static final MapCodec<ResourceKey<Biome>> ENTRY_CODEC = ResourceKey.codec(Registries.BIOME).fieldOf("biome");
-	private static final Codec<Climate.ParameterList<ResourceKey<Biome>>> CODEC = Climate.ParameterList.codec(ENTRY_CODEC).fieldOf("biomes").codec();
+	private static final Codec<ParameterList<ResourceKey<Biome>>> CODEC = ParameterList.codec(ENTRY_CODEC).fieldOf("biomes").codec();
 
 	public BiomeParametersDumpReport(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		this.topPath = output.getOutputFolder(Target.REPORTS).resolve("biome_parameters");

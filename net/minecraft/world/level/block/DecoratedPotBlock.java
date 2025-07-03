@@ -40,7 +40,7 @@ import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.PotDecorations;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -75,20 +75,20 @@ public class DecoratedPotBlock extends BaseEntityBlock implements SimpleWaterlog
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override
@@ -102,34 +102,35 @@ public class DecoratedPotBlock extends BaseEntityBlock implements SimpleWaterlog
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		if (level.getBlockEntity(blockPos) instanceof DecoratedPotBlockEntity decoratedPotBlockEntity) {
+		if (level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity decoratedPotBlockEntity) {
 			if (level.isClientSide) {
 				return InteractionResult.SUCCESS;
 			} else {
-				ItemStack itemStack2 = decoratedPotBlockEntity.getTheItem();
-				if (!itemStack.isEmpty()
-					&& (itemStack2.isEmpty() || ItemStack.isSameItemSameComponents(itemStack2, itemStack) && itemStack2.getCount() < itemStack2.getMaxStackSize())) {
+				ItemStack itemStack = decoratedPotBlockEntity.getTheItem();
+				if (!stack.isEmpty() && (itemStack.isEmpty() || ItemStack.isSameItemSameComponents(itemStack, stack) && itemStack.getCount() < itemStack.getMaxStackSize())
+					)
+				 {
 					decoratedPotBlockEntity.wobble(DecoratedPotBlockEntity.WobbleStyle.POSITIVE);
-					player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
-					ItemStack itemStack3 = itemStack.consumeAndReturn(1, player);
+					player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
+					ItemStack itemStack2 = stack.consumeAndReturn(1, player);
 					float f;
 					if (decoratedPotBlockEntity.isEmpty()) {
-						decoratedPotBlockEntity.setTheItem(itemStack3);
-						f = (float)itemStack3.getCount() / itemStack3.getMaxStackSize();
-					} else {
-						itemStack2.grow(1);
+						decoratedPotBlockEntity.setTheItem(itemStack2);
 						f = (float)itemStack2.getCount() / itemStack2.getMaxStackSize();
+					} else {
+						itemStack.grow(1);
+						f = (float)itemStack.getCount() / itemStack.getMaxStackSize();
 					}
 
-					level.playSound(null, blockPos, SoundEvents.DECORATED_POT_INSERT, SoundSource.BLOCKS, 1.0F, 0.7F + 0.5F * f);
+					level.playSound(null, pos, SoundEvents.DECORATED_POT_INSERT, SoundSource.BLOCKS, 1.0F, 0.7F + 0.5F * f);
 					if (level instanceof ServerLevel serverLevel) {
-						serverLevel.sendParticles(ParticleTypes.DUST_PLUME, blockPos.getX() + 0.5, blockPos.getY() + 1.2, blockPos.getZ() + 0.5, 7, 0.0, 0.0, 0.0, 0.0);
+						serverLevel.sendParticles(ParticleTypes.DUST_PLUME, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 7, 0.0, 0.0, 0.0, 0.0);
 					}
 
 					decoratedPotBlockEntity.setChanged();
-					level.gameEvent(player, GameEvent.BLOCK_CHANGE, blockPos);
+					level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
 					return InteractionResult.SUCCESS;
 				} else {
 					return InteractionResult.TRY_WITH_EMPTY_HAND;
@@ -163,7 +164,7 @@ public class DecoratedPotBlock extends BaseEntityBlock implements SimpleWaterlog
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(HORIZONTAL_FACING, WATERLOGGED, CRACKED);
 	}
 

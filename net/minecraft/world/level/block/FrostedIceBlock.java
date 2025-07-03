@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.redstone.Orientation;
@@ -71,12 +71,12 @@ public class FrostedIceBlock extends IceBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		if (block.defaultBlockState().is(this) && this.fewerNeigboursThan(level, blockPos, 2)) {
-			this.melt(blockState, level, blockPos);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		if (neighborBlock.defaultBlockState().is(this) && this.fewerNeigboursThan(level, pos, 2)) {
+			this.melt(state, level, pos);
 		}
 
-		super.neighborChanged(blockState, level, blockPos, block, orientation, bl);
+		super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
 	}
 
 	private boolean fewerNeigboursThan(BlockGetter level, BlockPos pos, int neighborsRequired) {
@@ -96,7 +96,7 @@ public class FrostedIceBlock extends IceBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(AGE);
 	}
 

@@ -21,7 +21,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -106,18 +106,16 @@ public class FireBlock extends BaseFireBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		return this.canSurvive(blockState, levelReader, blockPos)
-			? this.getStateWithAge(levelReader, blockPos, (Integer)blockState.getValue(AGE))
-			: Blocks.AIR.defaultBlockState();
+		return this.canSurvive(state, level, pos) ? this.getStateWithAge(level, pos, (Integer)state.getValue(AGE)) : Blocks.AIR.defaultBlockState();
 	}
 
 	@Override
@@ -265,9 +263,9 @@ public class FireBlock extends BaseFireBlock {
 		}
 	}
 
-	private BlockState getStateWithAge(LevelReader levelReader, BlockPos blockPos, int i) {
-		BlockState blockState = getState(levelReader, blockPos);
-		return blockState.is(Blocks.FIRE) ? blockState.setValue(AGE, i) : blockState;
+	private BlockState getStateWithAge(LevelReader level, BlockPos pos, int age) {
+		BlockState blockState = getState(level, pos);
+		return blockState.is(Blocks.FIRE) ? blockState.setValue(AGE, age) : blockState;
 	}
 
 	private boolean isValidFireLocation(BlockGetter level, BlockPos pos) {
@@ -314,7 +312,7 @@ public class FireBlock extends BaseFireBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(AGE, NORTH, EAST, SOUTH, WEST, UP);
 	}
 

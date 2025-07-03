@@ -238,8 +238,8 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		}
 	}
 
-	private boolean showTooltipWithItemInHand(ItemStack itemStack) {
-		return (Boolean)itemStack.getTooltipImage().map(ClientTooltipComponent::create).map(ClientTooltipComponent::showTooltipWithItemInHand).orElse(false);
+	private boolean showTooltipWithItemInHand(ItemStack stack) {
+		return (Boolean)stack.getTooltipImage().map(ClientTooltipComponent::create).map(ClientTooltipComponent::showTooltipWithItemInHand).orElse(false);
 	}
 
 	protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
@@ -342,9 +342,9 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 	}
 
 	@Nullable
-	private Slot getHoveredSlot(double d, double e) {
+	private Slot getHoveredSlot(double mouseX, double mouseY) {
 		for (Slot slot : this.menu.slots) {
-			if (slot.isActive() && this.isHovering(slot, d, e)) {
+			if (slot.isActive() && this.isHovering(slot, mouseX, mouseY)) {
 				return slot;
 			}
 		}
@@ -645,11 +645,11 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		this.minecraft.gameMode.handleInventoryMouseClick(this.menu.containerId, slotId, mouseButton, type, this.minecraft.player);
 	}
 
-	void onMouseClickAction(@Nullable Slot slot, ClickType clickType) {
+	void onMouseClickAction(@Nullable Slot slot, ClickType type) {
 		if (slot != null && slot.hasItem()) {
 			for (ItemSlotMouseAction itemSlotMouseAction : this.itemSlotMouseActions) {
 				if (itemSlotMouseAction.matches(slot)) {
-					itemSlotMouseAction.onSlotClicked(slot, clickType);
+					itemSlotMouseAction.onSlotClicked(slot, type);
 				}
 			}
 		}

@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LargeFireball;
@@ -75,18 +76,18 @@ public class Ghast extends FlyingMob implements Enemy {
 	}
 
 	@Override
-	public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource damageSource) {
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
 		return this.isInvulnerable() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-			|| !isReflectedFireball(damageSource) && super.isInvulnerableTo(serverLevel, damageSource);
+			|| !isReflectedFireball(damageSource) && super.isInvulnerableTo(level, damageSource);
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (isReflectedFireball(damageSource)) {
-			super.hurtServer(serverLevel, damageSource, 1000.0F);
+			super.hurtServer(level, damageSource, 1000.0F);
 			return true;
 		} else {
-			return this.isInvulnerableTo(serverLevel, damageSource) ? false : super.hurtServer(serverLevel, damageSource, f);
+			return this.isInvulnerableTo(level, damageSource) ? false : super.hurtServer(level, damageSource, amount);
 		}
 	}
 
@@ -125,12 +126,8 @@ public class Ghast extends FlyingMob implements Enemy {
 		return 5.0F;
 	}
 
-	public static boolean checkGhastSpawnRules(
-		EntityType<Ghast> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
-	) {
-		return levelAccessor.getDifficulty() != Difficulty.PEACEFUL
-			&& randomSource.nextInt(20) == 0
-			&& checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+	public static boolean checkGhastSpawnRules(EntityType<Ghast> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
+		return level.getDifficulty() != Difficulty.PEACEFUL && random.nextInt(20) == 0 && checkMobSpawnRules(entityType, level, spawnReason, pos, random);
 	}
 
 	@Override
@@ -139,16 +136,16 @@ public class Ghast extends FlyingMob implements Enemy {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putByte("ExplosionPower", (byte)this.explosionPower);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putByte("ExplosionPower", (byte)this.explosionPower);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("ExplosionPower", 99)) {
-			this.explosionPower = compound.getByte("ExplosionPower");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("ExplosionPower", 99)) {
+			this.explosionPower = tag.getByte("ExplosionPower");
 		}
 	}
 
@@ -157,7 +154,7 @@ public class Ghast extends FlyingMob implements Enemy {
 
 		public GhastLookGoal(Ghast ghast) {
 			this.ghast = ghast;
-			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.LOOK));
 		}
 
 		@Override
@@ -299,7 +296,7 @@ public class Ghast extends FlyingMob implements Enemy {
 
 		public RandomFloatAroundGoal(Ghast ghast) {
 			this.ghast = ghast;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

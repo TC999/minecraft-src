@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -96,8 +96,8 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 		return CODEC;
 	}
 
-	protected ChestBlock(Supplier<BlockEntityType<? extends ChestBlockEntity>> supplier, BlockBehaviour.Properties properties) {
-		super(properties, supplier);
+	protected ChestBlock(Supplier<BlockEntityType<? extends ChestBlockEntity>> blockEntityType, BlockBehaviour.Properties properties) {
+		super(properties, blockEntityType);
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TYPE, ChestType.SINGLE).setValue(WATERLOGGED, false));
 	}
 
@@ -117,32 +117,32 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
-		if (blockState2.is(this) && direction.getAxis().isHorizontal()) {
-			ChestType chestType = blockState2.getValue(TYPE);
-			if (blockState.getValue(TYPE) == ChestType.SINGLE
+		if (neighborState.is(this) && direction.getAxis().isHorizontal()) {
+			ChestType chestType = neighborState.getValue(TYPE);
+			if (state.getValue(TYPE) == ChestType.SINGLE
 				&& chestType != ChestType.SINGLE
-				&& blockState.getValue(FACING) == blockState2.getValue(FACING)
-				&& getConnectedDirection(blockState2) == direction.getOpposite()) {
-				return blockState.setValue(TYPE, chestType.getOpposite());
+				&& state.getValue(FACING) == neighborState.getValue(FACING)
+				&& getConnectedDirection(neighborState) == direction.getOpposite()) {
+				return state.setValue(TYPE, chestType.getOpposite());
 			}
-		} else if (getConnectedDirection(blockState) == direction) {
-			return blockState.setValue(TYPE, ChestType.SINGLE);
+		} else if (getConnectedDirection(state) == direction) {
+			return state.setValue(TYPE, ChestType.SINGLE);
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override
@@ -339,7 +339,7 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, TYPE, WATERLOGGED);
 	}
 

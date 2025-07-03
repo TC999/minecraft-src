@@ -23,10 +23,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -75,13 +75,13 @@ public class Vindicator extends AbstractIllager {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		if (!this.isNoAi() && GoalUtils.hasGroundPathNavigation(this)) {
-			boolean bl = serverLevel.isRaided(this.blockPosition());
+			boolean bl = level.isRaided(this.blockPosition());
 			((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(bl);
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	public static Builder createAttributes() {
@@ -93,10 +93,10 @@ public class Vindicator extends AbstractIllager {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.isJohnny) {
-			compound.putBoolean("Johnny", true);
+			tag.putBoolean("Johnny", true);
 		}
 	}
 
@@ -110,10 +110,10 @@ public class Vindicator extends AbstractIllager {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("Johnny", 99)) {
-			this.isJohnny = compound.getBoolean("Johnny");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("Johnny", 99)) {
+			this.isJohnny = tag.getBoolean("Johnny");
 		}
 	}
 
@@ -125,13 +125,13 @@ public class Vindicator extends AbstractIllager {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 		((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(true);
-		RandomSource randomSource = serverLevelAccessor.getRandom();
-		this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-		this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
+		RandomSource randomSource = level.getRandom();
+		this.populateDefaultEquipmentSlots(randomSource, difficulty);
+		this.populateDefaultEquipmentEnchantments(level, randomSource, difficulty);
 		return spawnGroupData2;
 	}
 
@@ -183,7 +183,7 @@ public class Vindicator extends AbstractIllager {
 	static class VindicatorBreakDoorGoal extends BreakDoorGoal {
 		public VindicatorBreakDoorGoal(Mob mob) {
 			super(mob, 6, Vindicator.DOOR_BREAKING_PREDICATE);
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

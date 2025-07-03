@@ -78,16 +78,16 @@ public class LlamaModel extends EntityModel<LlamaRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 64);
 	}
 
-	private static MeshDefinition transformToBaby(MeshDefinition meshDefinition) {
+	private static MeshDefinition transformToBaby(MeshDefinition mesh) {
 		float f = 2.0F;
 		float g = 0.7F;
 		float h = 1.1F;
 		UnaryOperator<PartPose> unaryOperator = partPose -> partPose.translated(0.0F, 21.0F, 3.52F).scaled(0.71428573F, 0.64935064F, 0.7936508F);
 		UnaryOperator<PartPose> unaryOperator2 = partPose -> partPose.translated(0.0F, 33.0F, 0.0F).scaled(0.625F, 0.45454544F, 0.45454544F);
 		UnaryOperator<PartPose> unaryOperator3 = partPose -> partPose.translated(0.0F, 33.0F, 0.0F).scaled(0.45454544F, 0.41322312F, 0.45454544F);
-		MeshDefinition meshDefinition2 = new MeshDefinition();
+		MeshDefinition meshDefinition = new MeshDefinition();
 
-		for (Entry<String, PartDefinition> entry : meshDefinition.getRoot().getChildren()) {
+		for (Entry<String, PartDefinition> entry : mesh.getRoot().getChildren()) {
 			String string = (String)entry.getKey();
 			PartDefinition partDefinition = (PartDefinition)entry.getValue();
 
@@ -96,23 +96,23 @@ public class LlamaModel extends EntityModel<LlamaRenderState> {
 				case "body" -> unaryOperator2;
 				default -> unaryOperator3;
 			};
-			meshDefinition2.getRoot().addOrReplaceChild(string, partDefinition.transformed(unaryOperator4));
+			meshDefinition.getRoot().addOrReplaceChild(string, partDefinition.transformed(unaryOperator4));
 		}
 
-		return meshDefinition2;
+		return meshDefinition;
 	}
 
-	public void setupAnim(LlamaRenderState llamaRenderState) {
-		super.setupAnim(llamaRenderState);
-		this.head.xRot = llamaRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = llamaRenderState.yRot * (float) (Math.PI / 180.0);
-		float f = llamaRenderState.walkAnimationSpeed;
-		float g = llamaRenderState.walkAnimationPos;
+	public void setupAnim(LlamaRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		float f = renderState.walkAnimationSpeed;
+		float g = renderState.walkAnimationPos;
 		this.rightHindLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
 		this.leftHindLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.rightFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.leftFrontLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
-		this.rightChest.visible = llamaRenderState.hasChest;
-		this.leftChest.visible = llamaRenderState.hasChest;
+		this.rightChest.visible = renderState.hasChest;
+		this.leftChest.visible = renderState.hasChest;
 	}
 }

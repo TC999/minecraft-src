@@ -55,7 +55,7 @@ public class RabbitModel extends EntityModel<RabbitRenderState> {
 		this.nose = root.getChild("nose");
 	}
 
-	public static LayerDefinition createBodyLayer(boolean bl) {
+	public static LayerDefinition createBodyLayer(boolean baby) {
 		MeshDefinition meshDefinition = new MeshDefinition();
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		partDefinition.addOrReplaceChild(
@@ -110,20 +110,20 @@ public class RabbitModel extends EntityModel<RabbitRenderState> {
 		partDefinition.addOrReplaceChild(
 			"nose", CubeListBuilder.create().texOffs(32, 9).addBox(-0.5F, -2.5F, -5.5F, 1.0F, 1.0F, 1.0F), PartPose.offset(0.0F, 16.0F, -1.0F)
 		);
-		return LayerDefinition.create(meshDefinition, 64, 32).apply(bl ? BABY_TRANSFORMER : ADULT_TRANSFORMER);
+		return LayerDefinition.create(meshDefinition, 64, 32).apply(baby ? BABY_TRANSFORMER : ADULT_TRANSFORMER);
 	}
 
-	public void setupAnim(RabbitRenderState rabbitRenderState) {
-		super.setupAnim(rabbitRenderState);
-		this.nose.xRot = rabbitRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.xRot = rabbitRenderState.xRot * (float) (Math.PI / 180.0);
-		this.rightEar.xRot = rabbitRenderState.xRot * (float) (Math.PI / 180.0);
-		this.leftEar.xRot = rabbitRenderState.xRot * (float) (Math.PI / 180.0);
-		this.nose.yRot = rabbitRenderState.yRot * (float) (Math.PI / 180.0);
-		this.head.yRot = rabbitRenderState.yRot * (float) (Math.PI / 180.0);
+	public void setupAnim(RabbitRenderState renderState) {
+		super.setupAnim(renderState);
+		this.nose.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.rightEar.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.leftEar.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.nose.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
 		this.rightEar.yRot = this.nose.yRot - (float) (Math.PI / 12);
 		this.leftEar.yRot = this.nose.yRot + (float) (Math.PI / 12);
-		float f = Mth.sin(rabbitRenderState.jumpCompletion * (float) Math.PI);
+		float f = Mth.sin(renderState.jumpCompletion * (float) Math.PI);
 		this.leftHaunch.xRot = (f * 50.0F - 21.0F) * (float) (Math.PI / 180.0);
 		this.rightHaunch.xRot = (f * 50.0F - 21.0F) * (float) (Math.PI / 180.0);
 		this.leftRearFoot.xRot = f * 50.0F * (float) (Math.PI / 180.0);

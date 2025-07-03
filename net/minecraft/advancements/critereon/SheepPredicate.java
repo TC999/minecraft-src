@@ -33,7 +33,7 @@ public record SheepPredicate(Optional<Boolean> sheared, Optional<DyeColor> color
 		}
 	}
 
-	public static SheepPredicate hasWool(DyeColor dyeColor) {
-		return new SheepPredicate(Optional.of(false), Optional.of(dyeColor));
+	public static SheepPredicate hasWool(DyeColor color) {
+		return new SheepPredicate(Optional.of(false), Optional.of(color));
 	}
 }

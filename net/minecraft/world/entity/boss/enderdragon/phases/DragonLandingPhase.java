@@ -37,10 +37,10 @@ public class DragonLandingPhase extends AbstractDragonPhaseInstance {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		if (this.targetLocation == null) {
 			this.targetLocation = Vec3.atBottomCenterOf(
-				serverLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()))
+				level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()))
 			);
 		}
 

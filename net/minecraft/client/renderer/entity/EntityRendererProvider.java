@@ -38,8 +38,8 @@ public interface EntityRendererProvider<T extends Entity> {
 			MapRenderer mapRenderer,
 			BlockRenderDispatcher blockRenderDispatcher,
 			ResourceManager resourceManager,
-			EntityModelSet entityModelSet,
-			EquipmentModelSet equipmentModelSet,
+			EntityModelSet modelSet,
+			EquipmentModelSet equipmentModels,
 			Font font
 		) {
 			this.entityRenderDispatcher = entityRenderDispatcher;
@@ -47,10 +47,10 @@ public interface EntityRendererProvider<T extends Entity> {
 			this.mapRenderer = mapRenderer;
 			this.blockRenderDispatcher = blockRenderDispatcher;
 			this.resourceManager = resourceManager;
-			this.modelSet = entityModelSet;
-			this.equipmentModels = equipmentModelSet;
+			this.modelSet = modelSet;
+			this.equipmentModels = equipmentModels;
 			this.font = font;
-			this.equipmentRenderer = new EquipmentLayerRenderer(equipmentModelSet, this.getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET));
+			this.equipmentRenderer = new EquipmentLayerRenderer(equipmentModels, this.getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET));
 		}
 
 		public EntityRenderDispatcher getEntityRenderDispatcher() {

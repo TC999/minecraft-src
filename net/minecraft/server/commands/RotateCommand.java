@@ -14,8 +14,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec2;
 
 public class RotateCommand {
-	public static void register(CommandDispatcher<CommandSourceStack> commandDispatcher) {
-		commandDispatcher.register(
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(
 			Commands.literal("rotate")
 				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
 				.then(
@@ -70,16 +70,16 @@ public class RotateCommand {
 		);
 	}
 
-	private static int rotate(CommandSourceStack commandSourceStack, Entity entity, Coordinates coordinates) {
-		Vec2 vec2 = coordinates.getRotation(commandSourceStack);
+	private static int rotate(CommandSourceStack source, Entity entity, Coordinates coordinates) {
+		Vec2 vec2 = coordinates.getRotation(source);
 		entity.forceSetRotation(vec2.y, vec2.x);
-		commandSourceStack.sendSuccess(() -> Component.translatable("commands.rotate.success", entity.getDisplayName()), true);
+		source.sendSuccess(() -> Component.translatable("commands.rotate.success", entity.getDisplayName()), true);
 		return 1;
 	}
 
-	private static int rotate(CommandSourceStack commandSourceStack, Entity entity, LookAt lookAt) {
-		lookAt.perform(commandSourceStack, entity);
-		commandSourceStack.sendSuccess(() -> Component.translatable("commands.rotate.success", entity.getDisplayName()), true);
+	private static int rotate(CommandSourceStack source, Entity entity, LookAt lookAt) {
+		lookAt.perform(source, entity);
+		source.sendSuccess(() -> Component.translatable("commands.rotate.success", entity.getDisplayName()), true);
 		return 1;
 	}
 }

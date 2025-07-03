@@ -37,7 +37,7 @@ public record TrimPattern(ResourceLocation assetId, Holder<Item> templateItem, C
 	public static final Codec<Holder<TrimPattern>> CODEC = RegistryFileCodec.create(Registries.TRIM_PATTERN, DIRECT_CODEC);
 	public static final StreamCodec<RegistryFriendlyByteBuf, Holder<TrimPattern>> STREAM_CODEC = ByteBufCodecs.holder(Registries.TRIM_PATTERN, DIRECT_STREAM_CODEC);
 
-	public Component copyWithStyle(Holder<TrimMaterial> holder) {
-		return this.description.copy().withStyle(holder.value().description().getStyle());
+	public Component copyWithStyle(Holder<TrimMaterial> material) {
+		return this.description.copy().withStyle(material.value().description().getStyle());
 	}
 }

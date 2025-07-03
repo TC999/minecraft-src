@@ -34,8 +34,8 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 		super(entityType, level);
 	}
 
-	public ThrownEnderpearl(Level level, LivingEntity livingEntity, ItemStack itemStack) {
-		super(EntityType.ENDER_PEARL, livingEntity, level, itemStack);
+	public ThrownEnderpearl(Level level, LivingEntity owner, ItemStack item) {
+		super(EntityType.ENDER_PEARL, owner, level, item);
 	}
 
 	@Override
@@ -44,9 +44,9 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 	}
 
 	@Override
-	protected void setOwnerThroughUUID(UUID uUID) {
+	protected void setOwnerThroughUUID(UUID uuid) {
 		this.deregisterFromCurrentOwner();
-		super.setOwnerThroughUUID(uUID);
+		super.setOwnerThroughUUID(uuid);
 		this.registerToCurrentOwner();
 	}
 
@@ -71,15 +71,15 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 
 	@Nullable
 	@Override
-	protected Entity findOwner(UUID uUID) {
+	protected Entity findOwner(UUID entityUuid) {
 		if (this.level() instanceof ServerLevel serverLevel) {
-			Entity entity = super.findOwner(uUID);
+			Entity entity = super.findOwner(entityUuid);
 			if (entity != null) {
 				return entity;
 			} else {
 				for (ServerLevel serverLevel2 : serverLevel.getServer().getAllLevels()) {
 					if (serverLevel2 != serverLevel) {
-						entity = serverLevel2.getEntity(uUID);
+						entity = serverLevel2.getEntity(entityUuid);
 						if (entity != null) {
 							return entity;
 						}
@@ -207,10 +207,10 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 	}
 
 	@Override
-	public boolean canTeleport(Level level, Level level2) {
-		return level.dimension() == Level.END && level2.dimension() == Level.OVERWORLD && this.getOwner() instanceof ServerPlayer serverPlayer
-			? super.canTeleport(level, level2) && serverPlayer.seenCredits
-			: super.canTeleport(level, level2);
+	public boolean canTeleport(Level fromLevel, Level toLevel) {
+		return fromLevel.dimension() == Level.END && toLevel.dimension() == Level.OVERWORLD && this.getOwner() instanceof ServerPlayer serverPlayer
+			? super.canTeleport(fromLevel, toLevel) && serverPlayer.seenCredits
+			: super.canTeleport(fromLevel, toLevel);
 	}
 
 	@Override
@@ -222,11 +222,11 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 	}
 
 	@Override
-	public void onRemoval(Entity.RemovalReason removalReason) {
-		if (removalReason != Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
+	public void onRemoval(Entity.RemovalReason reason) {
+		if (reason != Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
 			this.deregisterFromCurrentOwner();
 		}
 
-		super.onRemoval(removalReason);
+		super.onRemoval(reason);
 	}
 }

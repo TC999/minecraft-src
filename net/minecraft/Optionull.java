@@ -9,8 +9,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class Optionull {
 	@Deprecated
-	public static <T> T orElse(@Nullable T object, T object2) {
-		return (T)Objects.requireNonNullElse(object, object2);
+	public static <T> T orElse(@Nullable T value, T defaultValue) {
+		return (T)Objects.requireNonNullElse(value, defaultValue);
 	}
 
 	@Nullable

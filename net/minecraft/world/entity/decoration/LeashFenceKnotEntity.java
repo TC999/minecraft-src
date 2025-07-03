@@ -56,16 +56,16 @@ public class LeashFenceKnotEntity extends BlockAttachedEntity {
 	}
 
 	@Override
-	public void dropItem(ServerLevel serverLevel, @Nullable Entity entity) {
+	public void dropItem(ServerLevel level, @Nullable Entity entity) {
 		this.playSound(SoundEvents.LEASH_KNOT_BREAK, 1.0F, 1.0F);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
+	public void addAdditionalSaveData(CompoundTag tag) {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
+	public void readAdditionalSaveData(CompoundTag tag) {
 	}
 
 	@Override

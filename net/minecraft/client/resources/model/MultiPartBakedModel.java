@@ -20,11 +20,11 @@ public class MultiPartBakedModel extends DelegateBakedModel {
 	private final List<MultiPartBakedModel.Selector> selectors;
 	private final Map<BlockState, BitSet> selectorCache = new Reference2ObjectOpenHashMap<>();
 
-	private static BakedModel getFirstModel(List<MultiPartBakedModel.Selector> list) {
-		if (list.isEmpty()) {
+	private static BakedModel getFirstModel(List<MultiPartBakedModel.Selector> selectors) {
+		if (selectors.isEmpty()) {
 			throw new IllegalArgumentException("Model must have at least one selector");
 		} else {
-			return ((MultiPartBakedModel.Selector)list.getFirst()).model();
+			return ((MultiPartBakedModel.Selector)selectors.getFirst()).model();
 		}
 	}
 

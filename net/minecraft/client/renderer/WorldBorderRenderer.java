@@ -22,18 +22,21 @@ import net.minecraft.world.phys.Vec3;
 public class WorldBorderRenderer {
 	private static final ResourceLocation FORCEFIELD_LOCATION = ResourceLocation.withDefaultNamespace("textures/misc/forcefield.png");
 
-	public void render(WorldBorder worldBorder, Vec3 vec3, double d, double e) {
-		double f = worldBorder.getMinX();
-		double g = worldBorder.getMaxX();
-		double h = worldBorder.getMinZ();
-		double i = worldBorder.getMaxZ();
-		if (!(vec3.x < g - d) || !(vec3.x > f + d) || !(vec3.z < i - d) || !(vec3.z > h + d)) {
-			double j = 1.0 - worldBorder.getDistanceToBorder(vec3.x, vec3.z) / d;
-			j = Math.pow(j, 4.0);
-			j = Mth.clamp(j, 0.0, 1.0);
-			double k = vec3.x;
-			double l = vec3.z;
-			float m = (float)e;
+	public void render(WorldBorder worldBorder, Vec3 cameraPosition, double renderDistance, double farPlaneDepth) {
+		double d = worldBorder.getMinX();
+		double e = worldBorder.getMaxX();
+		double f = worldBorder.getMinZ();
+		double g = worldBorder.getMaxZ();
+		if (!(cameraPosition.x < e - renderDistance)
+			|| !(cameraPosition.x > d + renderDistance)
+			|| !(cameraPosition.z < g - renderDistance)
+			|| !(cameraPosition.z > f + renderDistance)) {
+			double h = 1.0 - worldBorder.getDistanceToBorder(cameraPosition.x, cameraPosition.z) / renderDistance;
+			h = Math.pow(h, 4.0);
+			h = Mth.clamp(h, 0.0, 1.0);
+			double i = cameraPosition.x;
+			double j = cameraPosition.z;
+			float k = (float)farPlaneDepth;
 			RenderSystem.enableBlend();
 			RenderSystem.enableDepthTest();
 			RenderSystem.blendFuncSeparate(
@@ -41,78 +44,78 @@ public class WorldBorderRenderer {
 			);
 			RenderSystem.setShaderTexture(0, FORCEFIELD_LOCATION);
 			RenderSystem.depthMask(Minecraft.useShaderTransparency());
-			int n = worldBorder.getStatus().getColor();
-			float o = ARGB.red(n) / 255.0F;
-			float p = ARGB.green(n) / 255.0F;
-			float q = ARGB.blue(n) / 255.0F;
-			RenderSystem.setShaderColor(o, p, q, (float)j);
+			int l = worldBorder.getStatus().getColor();
+			float m = ARGB.red(l) / 255.0F;
+			float n = ARGB.green(l) / 255.0F;
+			float o = ARGB.blue(l) / 255.0F;
+			RenderSystem.setShaderColor(m, n, o, (float)h);
 			RenderSystem.setShader(CoreShaders.POSITION_TEX);
 			RenderSystem.polygonOffset(-3.0F, -3.0F);
 			RenderSystem.enablePolygonOffset();
 			RenderSystem.disableCull();
-			float r = (float)(Util.getMillis() % 3000L) / 3000.0F;
-			float s = (float)(-Mth.frac(vec3.y * 0.5));
-			float t = s + m;
+			float p = (float)(Util.getMillis() % 3000L) / 3000.0F;
+			float q = (float)(-Mth.frac(cameraPosition.y * 0.5));
+			float r = q + k;
 			BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-			double u = Math.max(Mth.floor(l - d), h);
-			double v = Math.min(Mth.ceil(l + d), i);
-			float w = (Mth.floor(u) & 1) * 0.5F;
-			if (k > g - d) {
-				float x = w;
+			double s = Math.max(Mth.floor(j - renderDistance), f);
+			double t = Math.min(Mth.ceil(j + renderDistance), g);
+			float u = (Mth.floor(s) & 1) * 0.5F;
+			if (i > e - renderDistance) {
+				float v = u;
 
-				for (double y = u; y < v; x += 0.5F) {
-					double z = Math.min(1.0, v - y);
-					float aa = (float)z * 0.5F;
-					bufferBuilder.addVertex((float)(g - k), -m, (float)(y - l)).setUv(r - x, r + t);
-					bufferBuilder.addVertex((float)(g - k), -m, (float)(y + z - l)).setUv(r - (aa + x), r + t);
-					bufferBuilder.addVertex((float)(g - k), m, (float)(y + z - l)).setUv(r - (aa + x), r + s);
-					bufferBuilder.addVertex((float)(g - k), m, (float)(y - l)).setUv(r - x, r + s);
-					y++;
+				for (double w = s; w < t; v += 0.5F) {
+					double x = Math.min(1.0, t - w);
+					float y = (float)x * 0.5F;
+					bufferBuilder.addVertex((float)(e - i), -k, (float)(w - j)).setUv(p - v, p + r);
+					bufferBuilder.addVertex((float)(e - i), -k, (float)(w + x - j)).setUv(p - (y + v), p + r);
+					bufferBuilder.addVertex((float)(e - i), k, (float)(w + x - j)).setUv(p - (y + v), p + q);
+					bufferBuilder.addVertex((float)(e - i), k, (float)(w - j)).setUv(p - v, p + q);
+					w++;
 				}
 			}
 
-			if (k < f + d) {
-				float x = w;
+			if (i < d + renderDistance) {
+				float v = u;
 
-				for (double y = u; y < v; x += 0.5F) {
-					double z = Math.min(1.0, v - y);
-					float aa = (float)z * 0.5F;
-					bufferBuilder.addVertex((float)(f - k), -m, (float)(y - l)).setUv(r + x, r + t);
-					bufferBuilder.addVertex((float)(f - k), -m, (float)(y + z - l)).setUv(r + aa + x, r + t);
-					bufferBuilder.addVertex((float)(f - k), m, (float)(y + z - l)).setUv(r + aa + x, r + s);
-					bufferBuilder.addVertex((float)(f - k), m, (float)(y - l)).setUv(r + x, r + s);
-					y++;
+				for (double w = s; w < t; v += 0.5F) {
+					double x = Math.min(1.0, t - w);
+					float y = (float)x * 0.5F;
+					bufferBuilder.addVertex((float)(d - i), -k, (float)(w - j)).setUv(p + v, p + r);
+					bufferBuilder.addVertex((float)(d - i), -k, (float)(w + x - j)).setUv(p + y + v, p + r);
+					bufferBuilder.addVertex((float)(d - i), k, (float)(w + x - j)).setUv(p + y + v, p + q);
+					bufferBuilder.addVertex((float)(d - i), k, (float)(w - j)).setUv(p + v, p + q);
+					w++;
 				}
 			}
 
-			u = Math.max(Mth.floor(k - d), f);
-			v = Math.min(Mth.ceil(k + d), g);
-			w = (Mth.floor(u) & 1) * 0.5F;
-			if (l > i - d) {
-				float x = w;
+			s = Math.max(Mth.floor(i - renderDistance), d);
+			t = Math.min(Mth.ceil(i + renderDistance), e);
+			u = (Mth.floor(s) & 1) * 0.5F;
+			if (j > g - renderDistance) {
+				float v = u;
 
-				for (double y = u; y < v; x += 0.5F) {
-					double z = Math.min(1.0, v - y);
-					float aa = (float)z * 0.5F;
-					bufferBuilder.addVertex((float)(y - k), -m, (float)(i - l)).setUv(r + x, r + t);
-					bufferBuilder.addVertex((float)(y + z - k), -m, (float)(i - l)).setUv(r + aa + x, r + t);
-					bufferBuilder.addVertex((float)(y + z - k), m, (float)(i - l)).setUv(r + aa + x, r + s);
-					bufferBuilder.addVertex((float)(y - k), m, (float)(i - l)).setUv(r + x, r + s);
-					y++;
+				for (double w = s; w < t; v += 0.5F) {
+					double x = Math.min(1.0, t - w);
+					float y = (float)x * 0.5F;
+					bufferBuilder.addVertex((float)(w - i), -k, (float)(g - j)).setUv(p + v, p + r);
+					bufferBuilder.addVertex((float)(w + x - i), -k, (float)(g - j)).setUv(p + y + v, p + r);
+					bufferBuilder.addVertex((float)(w + x - i), k, (float)(g - j)).setUv(p + y + v, p + q);
+					bufferBuilder.addVertex((float)(w - i), k, (float)(g - j)).setUv(p + v, p + q);
+					w++;
 				}
 			}
 
-			if (l < h + d) {
-				float x = w;
+			if (j < f + renderDistance) {
+				float v = u;
 
-				for (double y = u; y < v; x += 0.5F) {
-					double z = Math.min(1.0, v - y);
-					float aa = (float)z * 0.5F;
-					bufferBuilder.addVertex((float)(y - k), -m, (float)(h - l)).setUv(r - x, r + t);
-					bufferBuilder.addVertex((float)(y + z - k), -m, (float)(h - l)).setUv(r - (aa + x), r + t);
-					bufferBuilder.addVertex((float)(y + z - k), m, (float)(h - l)).setUv(r - (aa + x), r + s);
-					bufferBuilder.addVertex((float)(y - k), m, (float)(h - l)).setUv(r - x, r + s);
-					y++;
+				for (double w = s; w < t; v += 0.5F) {
+					double x = Math.min(1.0, t - w);
+					float y = (float)x * 0.5F;
+					bufferBuilder.addVertex((float)(w - i), -k, (float)(f - j)).setUv(p - v, p + r);
+					bufferBuilder.addVertex((float)(w + x - i), -k, (float)(f - j)).setUv(p - (y + v), p + r);
+					bufferBuilder.addVertex((float)(w + x - i), k, (float)(f - j)).setUv(p - (y + v), p + q);
+					bufferBuilder.addVertex((float)(w - i), k, (float)(f - j)).setUv(p - v, p + q);
+					w++;
 				}
 			}
 

@@ -20,7 +20,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -78,21 +78,21 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
 		Direction.Axis axis = direction.getAxis();
-		if (((Direction)blockState.getValue(FACING)).getClockWise().getAxis() != axis) {
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		if (((Direction)state.getValue(FACING)).getClockWise().getAxis() != axis) {
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		} else {
-			boolean bl = this.isWall(blockState2) || this.isWall(levelReader.getBlockState(blockPos.relative(direction.getOpposite())));
-			return blockState.setValue(IN_WALL, bl);
+			boolean bl = this.isWall(neighborState) || this.isWall(level.getBlockState(pos.relative(direction.getOpposite())));
+			return state.setValue(IN_WALL, bl);
 		}
 	}
 
@@ -115,11 +115,11 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState blockState) {
-		if ((Boolean)blockState.getValue(IN_WALL)) {
-			return ((Direction)blockState.getValue(FACING)).getAxis() == Direction.Axis.X ? X_OCCLUSION_SHAPE_LOW : Z_OCCLUSION_SHAPE_LOW;
+	protected VoxelShape getOcclusionShape(BlockState state) {
+		if ((Boolean)state.getValue(IN_WALL)) {
+			return ((Direction)state.getValue(FACING)).getAxis() == Direction.Axis.X ? X_OCCLUSION_SHAPE_LOW : Z_OCCLUSION_SHAPE_LOW;
 		} else {
-			return ((Direction)blockState.getValue(FACING)).getAxis() == Direction.Axis.X ? X_OCCLUSION_SHAPE : Z_OCCLUSION_SHAPE;
+			return ((Direction)state.getValue(FACING)).getAxis() == Direction.Axis.X ? X_OCCLUSION_SHAPE : Z_OCCLUSION_SHAPE;
 		}
 	}
 
@@ -177,39 +177,37 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void onExplosionHit(
-		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
-	) {
-		if (explosion.canTriggerBlocks() && !(Boolean)blockState.getValue(POWERED)) {
-			boolean bl = (Boolean)blockState.getValue(OPEN);
-			serverLevel.setBlockAndUpdate(blockPos, blockState.setValue(OPEN, !bl));
-			serverLevel.playSound(
-				null, blockPos, bl ? this.type.fenceGateClose() : this.type.fenceGateOpen(), SoundSource.BLOCKS, 1.0F, serverLevel.getRandom().nextFloat() * 0.1F + 0.9F
+	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
+		if (explosion.canTriggerBlocks() && !(Boolean)state.getValue(POWERED)) {
+			boolean bl = (Boolean)state.getValue(OPEN);
+			level.setBlockAndUpdate(pos, state.setValue(OPEN, !bl));
+			level.playSound(
+				null, pos, bl ? this.type.fenceGateClose() : this.type.fenceGateOpen(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F
 			);
-			serverLevel.gameEvent(bl ? GameEvent.BLOCK_CLOSE : GameEvent.BLOCK_OPEN, blockPos, Context.of(blockState));
+			level.gameEvent(bl ? GameEvent.BLOCK_CLOSE : GameEvent.BLOCK_OPEN, pos, Context.of(state));
 		}
 
-		super.onExplosionHit(blockState, serverLevel, blockPos, explosion, biConsumer);
+		super.onExplosionHit(state, level, pos, explosion, dropConsumer);
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
 		if (!level.isClientSide) {
-			boolean bl2 = level.hasNeighborSignal(blockPos);
-			if ((Boolean)blockState.getValue(POWERED) != bl2) {
-				level.setBlock(blockPos, blockState.setValue(POWERED, bl2).setValue(OPEN, bl2), 2);
-				if ((Boolean)blockState.getValue(OPEN) != bl2) {
+			boolean bl = level.hasNeighborSignal(pos);
+			if ((Boolean)state.getValue(POWERED) != bl) {
+				level.setBlock(pos, state.setValue(POWERED, bl).setValue(OPEN, bl), 2);
+				if ((Boolean)state.getValue(OPEN) != bl) {
 					level.playSound(
-						null, blockPos, bl2 ? this.type.fenceGateOpen() : this.type.fenceGateClose(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F
+						null, pos, bl ? this.type.fenceGateOpen() : this.type.fenceGateClose(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F
 					);
-					level.gameEvent(null, bl2 ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, blockPos);
+					level.gameEvent(null, bl ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
 				}
 			}
 		}
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, OPEN, POWERED, IN_WALL);
 	}
 

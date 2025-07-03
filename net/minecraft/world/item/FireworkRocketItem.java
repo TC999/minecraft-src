@@ -48,9 +48,9 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player.isFallFlying()) {
-			ItemStack itemStack = player.getItemInHand(interactionHand);
+			ItemStack itemStack = player.getItemInHand(hand);
 			if (level instanceof ServerLevel serverLevel) {
 				Projectile.spawnProjectile(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack);
 				itemStack.consume(1, player);

@@ -17,11 +17,11 @@ public class LootParams {
 	private final Map<ResourceLocation, LootParams.DynamicDrop> dynamicDrops;
 	private final float luck;
 
-	public LootParams(ServerLevel serverLevel, ContextMap contextMap, Map<ResourceLocation, LootParams.DynamicDrop> map, float f) {
-		this.level = serverLevel;
-		this.params = contextMap;
-		this.dynamicDrops = map;
-		this.luck = f;
+	public LootParams(ServerLevel level, ContextMap params, Map<ResourceLocation, LootParams.DynamicDrop> dynamicDrops, float luck) {
+		this.level = level;
+		this.params = params;
+		this.dynamicDrops = dynamicDrops;
+		this.luck = luck;
 	}
 
 	public ServerLevel getLevel() {
@@ -57,23 +57,23 @@ public class LootParams {
 			return this.level;
 		}
 
-		public <T> LootParams.Builder withParameter(ContextKey<T> contextKey, T object) {
-			this.params.withParameter(contextKey, object);
+		public <T> LootParams.Builder withParameter(ContextKey<T> paramater, T value) {
+			this.params.withParameter(paramater, value);
 			return this;
 		}
 
-		public <T> LootParams.Builder withOptionalParameter(ContextKey<T> contextKey, @Nullable T object) {
-			this.params.withOptionalParameter(contextKey, object);
+		public <T> LootParams.Builder withOptionalParameter(ContextKey<T> parameter, @Nullable T value) {
+			this.params.withOptionalParameter(parameter, value);
 			return this;
 		}
 
-		public <T> T getParameter(ContextKey<T> contextKey) {
-			return this.params.getParameter(contextKey);
+		public <T> T getParameter(ContextKey<T> parameter) {
+			return this.params.getParameter(parameter);
 		}
 
 		@Nullable
-		public <T> T getOptionalParameter(ContextKey<T> contextKey) {
-			return this.params.getOptionalParameter(contextKey);
+		public <T> T getOptionalParameter(ContextKey<T> parameter) {
+			return this.params.getOptionalParameter(parameter);
 		}
 
 		public LootParams.Builder withDynamicDrop(ResourceLocation name, LootParams.DynamicDrop dynamicDrop) {

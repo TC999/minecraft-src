@@ -40,21 +40,25 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
 	}
 
 	public BlockCollisions(
-		CollisionGetter collisionGetter, CollisionContext collisionContext, AABB aABB, boolean bl, BiFunction<BlockPos.MutableBlockPos, VoxelShape, T> biFunction
+		CollisionGetter collisionGetter,
+		CollisionContext context,
+		AABB box,
+		boolean onlySuffocatingBlocks,
+		BiFunction<BlockPos.MutableBlockPos, VoxelShape, T> resultProvider
 	) {
-		this.context = collisionContext;
+		this.context = context;
 		this.pos = new BlockPos.MutableBlockPos();
-		this.entityShape = Shapes.create(aABB);
+		this.entityShape = Shapes.create(box);
 		this.collisionGetter = collisionGetter;
-		this.box = aABB;
-		this.onlySuffocatingBlocks = bl;
-		this.resultProvider = biFunction;
-		int i = Mth.floor(aABB.minX - 1.0E-7) - 1;
-		int j = Mth.floor(aABB.maxX + 1.0E-7) + 1;
-		int k = Mth.floor(aABB.minY - 1.0E-7) - 1;
-		int l = Mth.floor(aABB.maxY + 1.0E-7) + 1;
-		int m = Mth.floor(aABB.minZ - 1.0E-7) - 1;
-		int n = Mth.floor(aABB.maxZ + 1.0E-7) + 1;
+		this.box = box;
+		this.onlySuffocatingBlocks = onlySuffocatingBlocks;
+		this.resultProvider = resultProvider;
+		int i = Mth.floor(box.minX - 1.0E-7) - 1;
+		int j = Mth.floor(box.maxX + 1.0E-7) + 1;
+		int k = Mth.floor(box.minY - 1.0E-7) - 1;
+		int l = Mth.floor(box.maxY + 1.0E-7) + 1;
+		int m = Mth.floor(box.minZ - 1.0E-7) - 1;
+		int n = Mth.floor(box.maxZ + 1.0E-7) + 1;
 		this.cursor = new Cursor3D(i, k, m, j, l, n);
 	}
 

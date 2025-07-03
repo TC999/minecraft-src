@@ -205,16 +205,16 @@ public interface Component extends Message, FormattedText {
 		return MutableComponent.create(new NbtContents(nbtPathPattern, interpreting, separator, dataSource));
 	}
 
-	static MutableComponent score(SelectorPattern selectorPattern, String string) {
-		return MutableComponent.create(new ScoreContents(Either.left(selectorPattern), string));
+	static MutableComponent score(SelectorPattern selectorPattern, String objective) {
+		return MutableComponent.create(new ScoreContents(Either.left(selectorPattern), objective));
 	}
 
 	static MutableComponent score(String name, String objective) {
 		return MutableComponent.create(new ScoreContents(Either.right(name), objective));
 	}
 
-	static MutableComponent selector(SelectorPattern selectorPattern, Optional<Component> optional) {
-		return MutableComponent.create(new SelectorContents(selectorPattern, optional));
+	static MutableComponent selector(SelectorPattern selectorPattern, Optional<Component> seperator) {
+		return MutableComponent.create(new SelectorContents(selectorPattern, seperator));
 	}
 
 	static Component translationArg(Date date) {

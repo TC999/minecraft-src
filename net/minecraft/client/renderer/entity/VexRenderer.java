@@ -24,16 +24,16 @@ public class VexRenderer extends MobRenderer<Vex, VexRenderState, VexModel> {
 		return 15;
 	}
 
-	public ResourceLocation getTextureLocation(VexRenderState vexRenderState) {
-		return vexRenderState.isCharging ? VEX_CHARGING_LOCATION : VEX_LOCATION;
+	public ResourceLocation getTextureLocation(VexRenderState renderState) {
+		return renderState.isCharging ? VEX_CHARGING_LOCATION : VEX_LOCATION;
 	}
 
 	public VexRenderState createRenderState() {
 		return new VexRenderState();
 	}
 
-	public void extractRenderState(Vex vex, VexRenderState vexRenderState, float f) {
-		super.extractRenderState(vex, vexRenderState, f);
-		vexRenderState.isCharging = vex.isCharging();
+	public void extractRenderState(Vex entity, VexRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isCharging = entity.isCharging();
 	}
 }

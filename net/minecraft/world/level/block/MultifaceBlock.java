@@ -22,6 +22,7 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.Fluids;
@@ -108,7 +109,7 @@ public abstract class MultifaceBlock extends Block {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		for (Direction direction : DIRECTIONS) {
 			if (this.isFaceSupported(direction)) {
 				builder.add(getFaceProperty(direction));
@@ -118,21 +119,19 @@ public abstract class MultifaceBlock extends Block {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (!hasAnyFace(blockState)) {
+		if (!hasAnyFace(state)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			return hasFace(blockState, direction) && !canAttachTo(levelReader, direction, blockPos2, blockState2)
-				? removeFace(blockState, getFaceProperty(direction))
-				: blockState;
+			return hasFace(state, direction) && !canAttachTo(level, direction, neighborPos, neighborState) ? removeFace(state, getFaceProperty(direction)) : state;
 		}
 	}
 

@@ -20,8 +20,8 @@ public class WitherArmorLayer extends EnergySwirlLayer<WitherRenderState, Wither
 		this.model = new WitherBossModel(modelSet.bakeLayer(ModelLayers.WITHER_ARMOR));
 	}
 
-	protected boolean isPowered(WitherRenderState witherRenderState) {
-		return witherRenderState.isPowered;
+	protected boolean isPowered(WitherRenderState renderState) {
+		return renderState.isPowered;
 	}
 
 	@Override

@@ -85,17 +85,17 @@ public class PalettedPermutations implements SpriteSource {
 		}
 	}
 
-	private static IntUnaryOperator createPaletteMapping(int[] is, int[] js) {
-		if (js.length != is.length) {
-			LOGGER.warn("Palette mapping has different sizes: {} and {}", is.length, js.length);
+	private static IntUnaryOperator createPaletteMapping(int[] keys, int[] values) {
+		if (values.length != keys.length) {
+			LOGGER.warn("Palette mapping has different sizes: {} and {}", keys.length, values.length);
 			throw new IllegalArgumentException();
 		} else {
-			Int2IntMap int2IntMap = new Int2IntOpenHashMap(js.length);
+			Int2IntMap int2IntMap = new Int2IntOpenHashMap(values.length);
 
-			for (int i = 0; i < is.length; i++) {
-				int j = is[i];
+			for (int i = 0; i < keys.length; i++) {
+				int j = keys[i];
 				if (ARGB.alpha(j) != 0) {
-					int2IntMap.put(ARGB.transparent(j), js[i]);
+					int2IntMap.put(ARGB.transparent(j), values[i]);
 				}
 			}
 

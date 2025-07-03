@@ -91,7 +91,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		AttributeInstance attributeInstance = this.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (this.isAngry()) {
 			if (!this.isBaby() && !attributeInstance.hasModifier(SPEED_MODIFIER_ATTACKING_ID)) {
@@ -103,7 +103,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 			attributeInstance.removeModifier(SPEED_MODIFIER_ATTACKING_ID);
 		}
 
-		this.updatePersistentAnger(serverLevel, true);
+		this.updatePersistentAnger(level, true);
 		if (this.getTarget() != null) {
 			this.maybeAlertOthers();
 		}
@@ -112,7 +112,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 			this.lastHurtByPlayerTime = this.tickCount;
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	private void maybePlayFirstAngerSound() {
@@ -172,9 +172,9 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 	}
 
 	public static boolean checkZombifiedPiglinSpawnRules(
-		EntityType<ZombifiedPiglin> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<ZombifiedPiglin> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getDifficulty() != Difficulty.PEACEFUL && !levelAccessor.getBlockState(blockPos.below()).is(Blocks.NETHER_WART_BLOCK);
+		return level.getDifficulty() != Difficulty.PEACEFUL && !level.getBlockState(pos.below()).is(Blocks.NETHER_WART_BLOCK);
 	}
 
 	@Override
@@ -183,15 +183,15 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.addPersistentAngerSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.addPersistentAngerSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.readPersistentAngerSaveData(this.level(), compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.readPersistentAngerSaveData(this.level(), tag);
 	}
 
 	@Override
@@ -241,12 +241,12 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 	}
 
 	@Override
-	public boolean isPreventingPlayerRest(ServerLevel serverLevel, Player player) {
-		return this.isAngryAt(player, serverLevel);
+	public boolean isPreventingPlayerRest(ServerLevel level, Player player) {
+		return this.isAngryAt(player, level);
 	}
 
 	@Override
-	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
-		return this.canHoldItem(itemStack);
+	public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
+		return this.canHoldItem(stack);
 	}
 }

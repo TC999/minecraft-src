@@ -88,8 +88,8 @@ public class ItemModelGenerators {
 		return modelLocation.withSuffix("_" + trimId + "_trim");
 	}
 
-	private JsonObject generateBaseArmorTrimTemplate(ResourceLocation resourceLocation, Map<TextureSlot, ResourceLocation> map, ResourceLocation resourceLocation2) {
-		JsonObject jsonObject = ModelTemplates.TWO_LAYERED_ITEM.createBaseTemplate(resourceLocation, map);
+	private JsonObject generateBaseArmorTrimTemplate(ResourceLocation modelLocation, Map<TextureSlot, ResourceLocation> modelGetter, ResourceLocation name) {
+		JsonObject jsonObject = ModelTemplates.TWO_LAYERED_ITEM.createBaseTemplate(modelLocation, modelGetter);
 		JsonArray jsonArray = new JsonArray();
 
 		for (ItemModelGenerators.TrimModelData trimModelData : GENERATED_TRIM_MODELS) {
@@ -97,7 +97,7 @@ public class ItemModelGenerators {
 			JsonObject jsonObject3 = new JsonObject();
 			jsonObject3.addProperty(TRIM_TYPE_PREDICATE_ID.getPath(), trimModelData.itemModelIndex());
 			jsonObject2.add("predicate", jsonObject3);
-			jsonObject2.addProperty("model", this.getItemModelForTrimMaterial(resourceLocation, trimModelData.name(resourceLocation2)).toString());
+			jsonObject2.addProperty("model", this.getItemModelForTrimMaterial(modelLocation, trimModelData.name(name)).toString());
 			jsonArray.add(jsonObject2);
 		}
 
@@ -105,31 +105,31 @@ public class ItemModelGenerators {
 		return jsonObject;
 	}
 
-	private void generateArmorTrims(Item item, ResourceLocation resourceLocation, EquipmentModel equipmentModel, EquipmentSlot equipmentSlot) {
-		List<EquipmentModel.Layer> list = equipmentModel.getLayers(EquipmentModel.LayerType.HUMANOID);
+	private void generateArmorTrims(Item item, ResourceLocation modelId, EquipmentModel model, EquipmentSlot slot) {
+		List<EquipmentModel.Layer> list = model.getLayers(EquipmentModel.LayerType.HUMANOID);
 		if (!list.isEmpty()) {
 			boolean bl = list.size() == 2 && ((EquipmentModel.Layer)list.getFirst()).dyeable().isPresent();
-			ResourceLocation resourceLocation2 = ModelLocationUtils.getModelLocation(item);
-			ResourceLocation resourceLocation3 = TextureMapping.getItemTexture(item);
-			ResourceLocation resourceLocation4 = TextureMapping.getItemTexture(item, "_overlay");
+			ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(item);
+			ResourceLocation resourceLocation2 = TextureMapping.getItemTexture(item);
+			ResourceLocation resourceLocation3 = TextureMapping.getItemTexture(item, "_overlay");
 			if (bl) {
 				ModelTemplates.TWO_LAYERED_ITEM
 					.create(
-						resourceLocation2,
-						TextureMapping.layered(resourceLocation3, resourceLocation4),
+						resourceLocation,
+						TextureMapping.layered(resourceLocation2, resourceLocation3),
 						this.output,
-						(resourceLocation2x, map) -> this.generateBaseArmorTrimTemplate(resourceLocation2x, map, resourceLocation)
+						(resourceLocation2x, map) -> this.generateBaseArmorTrimTemplate(resourceLocation2x, map, modelId)
 					);
 			} else {
 				ModelTemplates.FLAT_ITEM
 					.create(
-						resourceLocation2,
-						TextureMapping.layer0(resourceLocation3),
+						resourceLocation,
+						TextureMapping.layer0(resourceLocation2),
 						this.output,
-						(resourceLocation2x, map) -> this.generateBaseArmorTrimTemplate(resourceLocation2x, map, resourceLocation)
+						(resourceLocation2x, map) -> this.generateBaseArmorTrimTemplate(resourceLocation2x, map, modelId)
 					);
 			}
-			String string = switch (equipmentSlot) {
+			String string = switch (slot) {
 				case HEAD -> "helmet";
 				case CHEST -> "chestplate";
 				case LEGS -> "leggings";
@@ -138,14 +138,14 @@ public class ItemModelGenerators {
 			};
 
 			for (ItemModelGenerators.TrimModelData trimModelData : GENERATED_TRIM_MODELS) {
-				String string2 = trimModelData.name(resourceLocation);
-				ResourceLocation resourceLocation5 = this.getItemModelForTrimMaterial(resourceLocation2, string2);
+				String string2 = trimModelData.name(modelId);
+				ResourceLocation resourceLocation4 = this.getItemModelForTrimMaterial(resourceLocation, string2);
 				String string3 = string + "_trim_" + string2;
-				ResourceLocation resourceLocation6 = ResourceLocation.withDefaultNamespace(string3).withPrefix("trims/items/");
+				ResourceLocation resourceLocation5 = ResourceLocation.withDefaultNamespace(string3).withPrefix("trims/items/");
 				if (bl) {
-					this.generateLayeredItem(resourceLocation5, resourceLocation3, resourceLocation4, resourceLocation6);
+					this.generateLayeredItem(resourceLocation4, resourceLocation2, resourceLocation3, resourceLocation5);
 				} else {
-					this.generateLayeredItem(resourceLocation5, resourceLocation3, resourceLocation6);
+					this.generateLayeredItem(resourceLocation4, resourceLocation2, resourceLocation5);
 				}
 			}
 		}
@@ -479,8 +479,8 @@ public class ItemModelGenerators {
 	}
 
 	record TrimModelData(String name, float itemModelIndex, Map<ResourceLocation, String> overrideArmorMaterials) {
-		public String name(ResourceLocation resourceLocation) {
-			return (String)this.overrideArmorMaterials.getOrDefault(resourceLocation, this.name);
+		public String name(ResourceLocation name) {
+			return (String)this.overrideArmorMaterials.getOrDefault(name, this.name);
 		}
 	}
 }

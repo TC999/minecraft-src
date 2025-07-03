@@ -71,14 +71,14 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 		return glyphEntry != null ? this.getOrLoadGlyphInfo(character, glyphEntry) : null;
 	}
 
-	private GlyphInfo getOrLoadGlyphInfo(int i, TrueTypeGlyphProvider.GlyphEntry glyphEntry) {
+	private GlyphInfo getOrLoadGlyphInfo(int character, TrueTypeGlyphProvider.GlyphEntry glyphEntry) {
 		GlyphInfo glyphInfo = glyphEntry.glyph;
 		if (glyphInfo == null) {
 			FT_Face fT_Face = this.validateFontOpen();
 			synchronized (fT_Face) {
 				glyphInfo = glyphEntry.glyph;
 				if (glyphInfo == null) {
-					glyphInfo = this.loadGlyph(i, fT_Face, glyphEntry.index);
+					glyphInfo = this.loadGlyph(character, fT_Face, glyphEntry.index);
 					glyphEntry.glyph = glyphInfo;
 				}
 			}
@@ -87,23 +87,23 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 		return glyphInfo;
 	}
 
-	private GlyphInfo loadGlyph(int i, FT_Face fT_Face, int j) {
-		int k = FreeType.FT_Load_Glyph(fT_Face, j, 4194312);
-		if (k != 0) {
-			FreeTypeUtil.assertError(k, String.format(Locale.ROOT, "Loading glyph U+%06X", i));
+	private GlyphInfo loadGlyph(int character, FT_Face face, int index) {
+		int i = FreeType.FT_Load_Glyph(face, index, 4194312);
+		if (i != 0) {
+			FreeTypeUtil.assertError(i, String.format(Locale.ROOT, "Loading glyph U+%06X", character));
 		}
 
-		FT_GlyphSlot fT_GlyphSlot = fT_Face.glyph();
+		FT_GlyphSlot fT_GlyphSlot = face.glyph();
 		if (fT_GlyphSlot == null) {
-			throw new NullPointerException(String.format(Locale.ROOT, "Glyph U+%06X not initialized", i));
+			throw new NullPointerException(String.format(Locale.ROOT, "Glyph U+%06X not initialized", character));
 		} else {
 			float f = FreeTypeUtil.x(fT_GlyphSlot.advance());
 			FT_Bitmap fT_Bitmap = fT_GlyphSlot.bitmap();
-			int l = fT_GlyphSlot.bitmap_left();
-			int m = fT_GlyphSlot.bitmap_top();
-			int n = fT_Bitmap.width();
-			int o = fT_Bitmap.rows();
-			return (GlyphInfo)(n > 0 && o > 0 ? new TrueTypeGlyphProvider.Glyph(l, m, n, o, f, j) : () -> f / this.oversample);
+			int j = fT_GlyphSlot.bitmap_left();
+			int k = fT_GlyphSlot.bitmap_top();
+			int l = fT_Bitmap.width();
+			int m = fT_Bitmap.rows();
+			return (GlyphInfo)(l > 0 && m > 0 ? new TrueTypeGlyphProvider.Glyph(j, k, l, m, f, index) : () -> f / this.oversample);
 		}
 	}
 
@@ -169,8 +169,8 @@ public class TrueTypeGlyphProvider implements GlyphProvider {
 		@Nullable
 		volatile GlyphInfo glyph;
 
-		GlyphEntry(int i) {
-			this.index = i;
+		GlyphEntry(int index) {
+			this.index = index;
 		}
 	}
 }

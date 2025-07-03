@@ -22,7 +22,7 @@ public class SilverfishRenderer extends MobRenderer<Silverfish, LivingEntityRend
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return SILVERFISH_LOCATION;
 	}
 

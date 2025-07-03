@@ -176,8 +176,8 @@ public class ClientChunkCache extends ChunkSource {
 	}
 
 	@Override
-	public void onSectionEmptinessChanged(int i, int j, int k, boolean bl) {
-		this.storage.onSectionEmptinessChanged(i, j, k, bl);
+	public void onSectionEmptinessChanged(int x, int y, int z, boolean isEmpty) {
+		this.storage.onSectionEmptinessChanged(x, y, z, isEmpty);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -214,19 +214,19 @@ public class ClientChunkCache extends ChunkSource {
 			}
 		}
 
-		void drop(int i, LevelChunk levelChunk) {
-			if (this.chunks.compareAndSet(i, levelChunk, null)) {
+		void drop(int chunkIndex, LevelChunk chunk) {
+			if (this.chunks.compareAndSet(chunkIndex, chunk, null)) {
 				this.chunkCount--;
-				this.dropEmptySections(levelChunk);
+				this.dropEmptySections(chunk);
 			}
 
-			ClientChunkCache.this.level.unload(levelChunk);
+			ClientChunkCache.this.level.unload(chunk);
 		}
 
-		public void onSectionEmptinessChanged(int i, int j, int k, boolean bl) {
-			if (this.inRange(i, k)) {
-				long l = SectionPos.asLong(i, j, k);
-				if (bl) {
+		public void onSectionEmptinessChanged(int x, int y, int z, boolean isEmpty) {
+			if (this.inRange(x, z)) {
+				long l = SectionPos.asLong(x, y, z);
+				if (isEmpty) {
 					this.loadedEmptySections.add(l);
 				} else if (this.loadedEmptySections.remove(l)) {
 					ClientChunkCache.this.level.onSectionBecomingNonEmpty(l);
@@ -234,23 +234,23 @@ public class ClientChunkCache extends ChunkSource {
 			}
 		}
 
-		private void dropEmptySections(LevelChunk levelChunk) {
-			LevelChunkSection[] levelChunkSections = levelChunk.getSections();
+		private void dropEmptySections(LevelChunk chunk) {
+			LevelChunkSection[] levelChunkSections = chunk.getSections();
 
 			for (int i = 0; i < levelChunkSections.length; i++) {
-				ChunkPos chunkPos = levelChunk.getPos();
-				this.loadedEmptySections.remove(SectionPos.asLong(chunkPos.x, levelChunk.getSectionYFromSectionIndex(i), chunkPos.z));
+				ChunkPos chunkPos = chunk.getPos();
+				this.loadedEmptySections.remove(SectionPos.asLong(chunkPos.x, chunk.getSectionYFromSectionIndex(i), chunkPos.z));
 			}
 		}
 
-		private void addEmptySections(LevelChunk levelChunk) {
-			LevelChunkSection[] levelChunkSections = levelChunk.getSections();
+		private void addEmptySections(LevelChunk chunk) {
+			LevelChunkSection[] levelChunkSections = chunk.getSections();
 
 			for (int i = 0; i < levelChunkSections.length; i++) {
 				LevelChunkSection levelChunkSection = levelChunkSections[i];
 				if (levelChunkSection.hasOnlyAir()) {
-					ChunkPos chunkPos = levelChunk.getPos();
-					this.loadedEmptySections.add(SectionPos.asLong(chunkPos.x, levelChunk.getSectionYFromSectionIndex(i), chunkPos.z));
+					ChunkPos chunkPos = chunk.getPos();
+					this.loadedEmptySections.add(SectionPos.asLong(chunkPos.x, chunk.getSectionYFromSectionIndex(i), chunkPos.z));
 				}
 			}
 		}

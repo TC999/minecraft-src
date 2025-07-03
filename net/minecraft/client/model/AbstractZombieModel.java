@@ -7,8 +7,8 @@ import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 
 @Environment(EnvType.CLIENT)
 public abstract class AbstractZombieModel<S extends ZombieRenderState> extends HumanoidModel<S> {
-	protected AbstractZombieModel(ModelPart root) {
-		super(root);
+	protected AbstractZombieModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 
 	public void setupAnim(S zombieRenderState) {

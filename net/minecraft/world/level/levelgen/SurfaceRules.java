@@ -289,7 +289,7 @@ public class SurfaceRules {
 			ChunkAccess chunk,
 			NoiseChunk noiseChunk,
 			Function<BlockPos, Holder<Biome>> biomeGetter,
-			Registry<Biome> registry,
+			Registry<Biome> biomeRegistry,
 			WorldGenerationContext context
 		) {
 			this.system = system;

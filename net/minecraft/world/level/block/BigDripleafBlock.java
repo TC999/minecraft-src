@@ -26,7 +26,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -148,25 +148,25 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (direction == Direction.DOWN && !blockState.canSurvive(levelReader, blockPos)) {
+		if (direction == Direction.DOWN && !state.canSurvive(level, pos)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			if ((Boolean)blockState.getValue(WATERLOGGED)) {
-				scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+			if ((Boolean)state.getValue(WATERLOGGED)) {
+				scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 			}
 
-			return direction == Direction.UP && blockState2.is(this)
-				? Blocks.BIG_DRIPLEAF_STEM.withPropertiesOf(blockState)
-				: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return direction == Direction.UP && neighborState.is(this)
+				? Blocks.BIG_DRIPLEAF_STEM.withPropertiesOf(state)
+				: super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		}
 	}
 
@@ -218,9 +218,9 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		if (level.hasNeighborSignal(blockPos)) {
-			resetTilt(blockState, level, blockPos);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		if (level.hasNeighborSignal(pos)) {
+			resetTilt(state, level, pos);
 		}
 	}
 
@@ -281,7 +281,7 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(WATERLOGGED, FACING, TILT);
 	}
 }

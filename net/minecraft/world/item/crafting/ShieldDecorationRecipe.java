@@ -9,19 +9,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 
 public class ShieldDecorationRecipe extends CustomRecipe {
-	public ShieldDecorationRecipe(CraftingBookCategory category) {
-		super(category);
+	public ShieldDecorationRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() != 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() != 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (itemStack.getItem() instanceof BannerItem) {
 						if (bl2) {
@@ -52,12 +52,12 @@ public class ShieldDecorationRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
 		ItemStack itemStack = ItemStack.EMPTY;
 		ItemStack itemStack2 = ItemStack.EMPTY;
 
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack3 = input.getItem(i);
+		for (int i = 0; i < craftingInput.size(); i++) {
+			ItemStack itemStack3 = craftingInput.getItem(i);
 			if (!itemStack3.isEmpty()) {
 				if (itemStack3.getItem() instanceof BannerItem) {
 					itemStack = itemStack3;

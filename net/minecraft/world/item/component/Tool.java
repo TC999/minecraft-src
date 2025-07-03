@@ -72,16 +72,16 @@ public record Tool(List<Tool.Rule> rules, float defaultMiningSpeed, int damagePe
 			Tool.Rule::new
 		);
 
-		public static Tool.Rule minesAndDrops(HolderSet<Block> holderSet, float f) {
-			return new Tool.Rule(holderSet, Optional.of(f), Optional.of(true));
+		public static Tool.Rule minesAndDrops(HolderSet<Block> blocks, float speed) {
+			return new Tool.Rule(blocks, Optional.of(speed), Optional.of(true));
 		}
 
-		public static Tool.Rule deniesDrops(HolderSet<Block> holderSet) {
-			return new Tool.Rule(holderSet, Optional.empty(), Optional.of(false));
+		public static Tool.Rule deniesDrops(HolderSet<Block> blocks) {
+			return new Tool.Rule(blocks, Optional.empty(), Optional.of(false));
 		}
 
-		public static Tool.Rule overrideSpeed(HolderSet<Block> holderSet, float f) {
-			return new Tool.Rule(holderSet, Optional.of(f), Optional.empty());
+		public static Tool.Rule overrideSpeed(HolderSet<Block> blocks, float speed) {
+			return new Tool.Rule(blocks, Optional.of(speed), Optional.empty());
 		}
 	}
 }

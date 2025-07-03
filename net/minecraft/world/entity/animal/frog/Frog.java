@@ -169,30 +169,30 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putString("variant", ((ResourceKey)this.getVariant().unwrapKey().orElse(DEFAULT_VARIANT)).location().toString());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putString("variant", ((ResourceKey)this.getVariant().unwrapKey().orElse(DEFAULT_VARIANT)).location().toString());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		Optional.ofNullable(ResourceLocation.tryParse(compound.getString("variant")))
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		Optional.ofNullable(ResourceLocation.tryParse(tag.getString("variant")))
 			.map(resourceLocation -> ResourceKey.create(Registries.FROG_VARIANT, resourceLocation))
 			.flatMap(BuiltInRegistries.FROG_VARIANT::get)
 			.ifPresent(this::setVariant);
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("frogBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		profilerFiller.push("frogActivityUpdate");
 		FrogAi.updateActivity(this);
 		profilerFiller.pop();
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -275,9 +275,9 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		Holder<Biome> holder = serverLevelAccessor.getBiome(this.blockPosition());
+		Holder<Biome> holder = level.getBiome(this.blockPosition());
 		if (holder.is(BiomeTags.SPAWNS_COLD_VARIANT_FROGS)) {
 			this.setVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(FrogVariant.COLD));
 		} else if (holder.is(BiomeTags.SPAWNS_WARM_VARIANT_FROGS)) {
@@ -286,8 +286,8 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 			this.setVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(DEFAULT_VARIANT));
 		}
 
-		FrogAi.initMemories(this, serverLevelAccessor.getRandom());
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		FrogAi.initMemories(this, level.getRandom());
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
@@ -369,9 +369,9 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 	}
 
 	public static boolean checkFrogSpawnRules(
-		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends Animal> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.FROGS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return level.getBlockState(pos.below()).is(BlockTags.FROGS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
 	}
 
 	class FrogLookControl extends LookControl {

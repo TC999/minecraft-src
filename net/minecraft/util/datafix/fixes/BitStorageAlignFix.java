@@ -54,13 +54,15 @@ public class BitStorageAlignFix extends DataFix {
 		);
 	}
 
-	private static Typed<?> updateSections(OpticFinder<?> sections, OpticFinder<?> opticFinder, OpticFinder<List<Pair<String, Dynamic<?>>>> palette, Typed<?> data) {
+	private static Typed<?> updateSections(
+		OpticFinder<?> sectionsFinder, OpticFinder<?> sectionElementFinder, OpticFinder<List<Pair<String, Dynamic<?>>>> paletteFinder, Typed<?> data
+	) {
 		return data.updateTyped(
-			sections,
+			sectionsFinder,
 			typed -> typed.updateTyped(
-				opticFinder,
+				sectionElementFinder,
 				typedx -> {
-					int i = (Integer)typedx.getOptional(palette).map(list -> Math.max(4, DataFixUtils.ceillog2(list.size()))).orElse(0);
+					int i = (Integer)typedx.getOptional(paletteFinder).map(list -> Math.max(4, DataFixUtils.ceillog2(list.size()))).orElse(0);
 					return i != 0 && !Mth.isPowerOfTwo(i)
 						? typedx.update(DSL.remainderFinder(), dynamic -> dynamic.update("BlockStates", dynamic2 -> updateBitStorage(dynamic, dynamic2, 4096, i)))
 						: typedx;

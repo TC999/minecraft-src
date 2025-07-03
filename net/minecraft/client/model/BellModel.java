@@ -18,9 +18,9 @@ public class BellModel extends Model {
 	private static final String BELL_BODY = "bell_body";
 	private final ModelPart bellBody;
 
-	public BellModel(ModelPart modelPart) {
-		super(modelPart, RenderType::entitySolid);
-		this.bellBody = modelPart.getChild("bell_body");
+	public BellModel(ModelPart root) {
+		super(root, RenderType::entitySolid);
+		this.bellBody = root.getChild("bell_body");
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -35,24 +35,24 @@ public class BellModel extends Model {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(BellBlockEntity bellBlockEntity, float f) {
-		float g = bellBlockEntity.ticks + f;
+	public void setupAnim(BellBlockEntity bell, float partialTick) {
+		float f = bell.ticks + partialTick;
+		float g = 0.0F;
 		float h = 0.0F;
-		float i = 0.0F;
-		if (bellBlockEntity.shaking) {
-			float j = Mth.sin(g / (float) Math.PI) / (4.0F + g / 3.0F);
-			if (bellBlockEntity.clickDirection == Direction.NORTH) {
-				h = -j;
-			} else if (bellBlockEntity.clickDirection == Direction.SOUTH) {
-				h = j;
-			} else if (bellBlockEntity.clickDirection == Direction.EAST) {
-				i = -j;
-			} else if (bellBlockEntity.clickDirection == Direction.WEST) {
-				i = j;
+		if (bell.shaking) {
+			float i = Mth.sin(f / (float) Math.PI) / (4.0F + f / 3.0F);
+			if (bell.clickDirection == Direction.NORTH) {
+				g = -i;
+			} else if (bell.clickDirection == Direction.SOUTH) {
+				g = i;
+			} else if (bell.clickDirection == Direction.EAST) {
+				h = -i;
+			} else if (bell.clickDirection == Direction.WEST) {
+				h = i;
 			}
 		}
 
-		this.bellBody.xRot = h;
-		this.bellBody.zRot = i;
+		this.bellBody.xRot = g;
+		this.bellBody.zRot = h;
 	}
 }

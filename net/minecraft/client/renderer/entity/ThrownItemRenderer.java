@@ -34,29 +34,27 @@ public class ThrownItemRenderer<T extends Entity & ItemSupplier> extends EntityR
 		return this.fullBright ? 15 : super.getBlockLightLevel(entity, pos);
 	}
 
-	public void render(ThrownItemRenderState thrownItemRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+	public void render(ThrownItemRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
 		poseStack.pushPose();
 		poseStack.scale(this.scale, this.scale, this.scale);
 		poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-		if (thrownItemRenderState.itemModel != null) {
+		if (renderState.itemModel != null) {
 			this.itemRenderer
-				.render(
-					thrownItemRenderState.item, ItemDisplayContext.GROUND, false, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, thrownItemRenderState.itemModel
-				);
+				.render(renderState.item, ItemDisplayContext.GROUND, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, renderState.itemModel);
 		}
 
 		poseStack.popPose();
-		super.render(thrownItemRenderState, poseStack, multiBufferSource, i);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
 	public ThrownItemRenderState createRenderState() {
 		return new ThrownItemRenderState();
 	}
 
-	public void extractRenderState(T entity, ThrownItemRenderState thrownItemRenderState, float f) {
-		super.extractRenderState(entity, thrownItemRenderState, f);
+	public void extractRenderState(T entity, ThrownItemRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
 		ItemStack itemStack = entity.getItem();
-		thrownItemRenderState.itemModel = !itemStack.isEmpty() ? this.itemRenderer.getModel(itemStack, entity.level(), null, entity.getId()) : null;
-		thrownItemRenderState.item = itemStack.copy();
+		reusedState.itemModel = !itemStack.isEmpty() ? this.itemRenderer.getModel(itemStack, entity.level(), null, entity.getId()) : null;
+		reusedState.item = itemStack.copy();
 	}
 }

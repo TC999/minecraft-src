@@ -44,24 +44,24 @@ public class CoralFanBlock extends BaseCoralFanBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (direction == Direction.DOWN && !blockState.canSurvive(levelReader, blockPos)) {
+		if (direction == Direction.DOWN && !state.canSurvive(level, pos)) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			this.tryScheduleDieTick(blockState, levelReader, scheduledTickAccess, randomSource, blockPos);
-			if ((Boolean)blockState.getValue(WATERLOGGED)) {
-				scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+			this.tryScheduleDieTick(state, level, scheduledTickAccess, random, pos);
+			if ((Boolean)state.getValue(WATERLOGGED)) {
+				scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 			}
 
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		}
 	}
 }

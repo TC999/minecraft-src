@@ -98,17 +98,15 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
 
 	@Nullable
 	@Override
-	public TeleportTransition getPortalDestination(ServerLevel serverLevel, Entity entity, BlockPos blockPos) {
-		if (serverLevel.getBlockEntity(blockPos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
-			Vec3 vec3 = theEndGatewayBlockEntity.getPortalPosition(serverLevel, blockPos);
+	public TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
+		if (level.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+			Vec3 vec3 = theEndGatewayBlockEntity.getPortalPosition(level, pos);
 			if (vec3 == null) {
 				return null;
 			} else {
 				return entity instanceof ThrownEnderpearl
-					? new TeleportTransition(serverLevel, vec3, Vec3.ZERO, 0.0F, 0.0F, Set.of(), TeleportTransition.PLACE_PORTAL_TICKET)
-					: new TeleportTransition(
-						serverLevel, vec3, Vec3.ZERO, 0.0F, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), TeleportTransition.PLACE_PORTAL_TICKET
-					);
+					? new TeleportTransition(level, vec3, Vec3.ZERO, 0.0F, 0.0F, Set.of(), TeleportTransition.PLACE_PORTAL_TICKET)
+					: new TeleportTransition(level, vec3, Vec3.ZERO, 0.0F, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), TeleportTransition.PLACE_PORTAL_TICKET);
 			}
 		} else {
 			return null;

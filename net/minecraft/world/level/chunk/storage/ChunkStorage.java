@@ -106,9 +106,9 @@ public class ChunkStorage implements AutoCloseable {
 		return this.worker.loadAsync(chunkPos);
 	}
 
-	public CompletableFuture<Void> write(ChunkPos chunkPos, Supplier<CompoundTag> supplier) {
-		this.handleLegacyStructureIndex(chunkPos);
-		return this.worker.store(chunkPos, supplier);
+	public CompletableFuture<Void> write(ChunkPos pos, Supplier<CompoundTag> tagSupplier) {
+		this.handleLegacyStructureIndex(pos);
+		return this.worker.store(pos, tagSupplier);
 	}
 
 	protected void handleLegacyStructureIndex(ChunkPos chunkPos) {

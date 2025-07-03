@@ -593,9 +593,9 @@ public abstract class RenderStateShard {
 	protected static class ShaderStateShard extends RenderStateShard {
 		private final Optional<ShaderProgram> shader;
 
-		public ShaderStateShard(ShaderProgram shaderProgram) {
-			super("shader", () -> RenderSystem.setShader(shaderProgram), () -> {});
-			this.shader = Optional.of(shaderProgram);
+		public ShaderStateShard(ShaderProgram shader) {
+			super("shader", () -> RenderSystem.setShader(shader), () -> {});
+			this.shader = Optional.of(shader);
 		}
 
 		public ShaderStateShard() {
@@ -615,16 +615,16 @@ public abstract class RenderStateShard {
 		private final TriState blur;
 		private final boolean mipmap;
 
-		public TextureStateShard(ResourceLocation resourceLocation, TriState triState, boolean bl) {
+		public TextureStateShard(ResourceLocation texture, TriState blur, boolean mipmap) {
 			super(() -> {
 				TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-				AbstractTexture abstractTexture = textureManager.getTexture(resourceLocation);
-				abstractTexture.setFilter(triState.toBoolean(abstractTexture.getDefaultBlur()), bl);
-				RenderSystem.setShaderTexture(0, resourceLocation);
+				AbstractTexture abstractTexture = textureManager.getTexture(texture);
+				abstractTexture.setFilter(blur.toBoolean(abstractTexture.getDefaultBlur()), mipmap);
+				RenderSystem.setShaderTexture(0, texture);
 			}, () -> {});
-			this.texture = Optional.of(resourceLocation);
-			this.blur = triState;
-			this.mipmap = bl;
+			this.texture = Optional.of(texture);
+			this.blur = blur;
+			this.mipmap = mipmap;
 		}
 
 		@Override

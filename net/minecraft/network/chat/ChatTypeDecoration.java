@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.IntFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.network.chat.ChatTypeDecoration.Parameter.Selector;
 import net.minecraft.network.chat.Style.Serializer;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -54,12 +55,12 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 		);
 	}
 
-	public Component decorate(Component content, ChatType.Bound boundChatType) {
+	public Component decorate(Component content, Bound boundChatType) {
 		Object[] objects = this.resolveParameters(content, boundChatType);
 		return Component.translatable(this.translationKey, objects).withStyle(this.style);
 	}
 
-	private Component[] resolveParameters(Component content, ChatType.Bound boundChatType) {
+	private Component[] resolveParameters(Component content, Bound boundChatType) {
 		Component[] components = new Component[this.parameters.size()];
 
 		for (int i = 0; i < components.length; i++) {
@@ -88,7 +89,7 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 			this.selector = selector;
 		}
 
-		public Component select(Component content, ChatType.Bound boundChatType) {
+		public Component select(Component content, Bound boundChatType) {
 			return this.selector.select(content, boundChatType);
 		}
 

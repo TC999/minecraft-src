@@ -14,8 +14,8 @@ import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class EndermanModel<T extends EndermanRenderState> extends HumanoidModel<T> {
-	public EndermanModel(ModelPart root) {
-		super(root);
+	public EndermanModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 
 	public static LayerDefinition createBodyLayer() {

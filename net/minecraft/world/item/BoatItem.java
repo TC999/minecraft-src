@@ -29,8 +29,8 @@ public class BoatItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		HitResult hitResult = getPlayerPOVHitResult(level, player, Fluid.ANY);
 		if (hitResult.getType() == Type.MISS) {
 			return InteractionResult.PASS;
@@ -75,13 +75,13 @@ public class BoatItem extends Item {
 	}
 
 	@Nullable
-	private AbstractBoat getBoat(Level level, HitResult hitResult, ItemStack itemStack, Player player) {
+	private AbstractBoat getBoat(Level level, HitResult hitResult, ItemStack stack, Player player) {
 		AbstractBoat abstractBoat = this.entityType.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 		if (abstractBoat != null) {
 			Vec3 vec3 = hitResult.getLocation();
 			abstractBoat.setInitialPos(vec3.x, vec3.y, vec3.z);
 			if (level instanceof ServerLevel serverLevel) {
-				EntityType.createDefaultStackConfig(serverLevel, itemStack, player).accept(abstractBoat);
+				EntityType.createDefaultStackConfig(serverLevel, stack, player).accept(abstractBoat);
 			}
 		}
 

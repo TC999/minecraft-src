@@ -152,8 +152,9 @@ public class LevelLightEngine implements LightEventListener {
 		return Math.max(j, i);
 	}
 
-	public boolean lightOnInColumn(long l) {
-		return this.blockEngine == null || this.blockEngine.storage.lightOnInColumn(l) && (this.skyEngine == null || this.skyEngine.storage.lightOnInColumn(l));
+	public boolean lightOnInColumn(long columnPos) {
+		return this.blockEngine == null
+			|| this.blockEngine.storage.lightOnInColumn(columnPos) && (this.skyEngine == null || this.skyEngine.storage.lightOnInColumn(columnPos));
 	}
 
 	public int getLightSectionCount() {

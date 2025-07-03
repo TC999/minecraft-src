@@ -29,7 +29,7 @@ public class SpiderRenderer<T extends Spider> extends MobRenderer<T, LivingEntit
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return SPIDER_LOCATION;
 	}
 
@@ -37,7 +37,7 @@ public class SpiderRenderer<T extends Spider> extends MobRenderer<T, LivingEntit
 		return new LivingEntityRenderState();
 	}
 
-	public void extractRenderState(T spider, LivingEntityRenderState livingEntityRenderState, float f) {
-		super.extractRenderState(spider, livingEntityRenderState, f);
+	public void extractRenderState(T entity, LivingEntityRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
 	}
 }

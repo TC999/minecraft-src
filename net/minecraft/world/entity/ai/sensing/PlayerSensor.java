@@ -36,7 +36,7 @@ public class PlayerSensor extends Sensor<LivingEntity> {
 		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, optional);
 	}
 
-	protected double getFollowDistance(LivingEntity livingEntity) {
-		return livingEntity.getAttributeValue(Attributes.FOLLOW_RANGE);
+	protected double getFollowDistance(LivingEntity entity) {
+		return entity.getAttributeValue(Attributes.FOLLOW_RANGE);
 	}
 }

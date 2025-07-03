@@ -31,16 +31,16 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, Ints count, DataCom
 			.apply(instance, ItemPredicate::new)
 	);
 
-	public boolean test(ItemStack itemStack) {
-		if (this.items.isPresent() && !itemStack.is((HolderSet<Item>)this.items.get())) {
+	public boolean test(ItemStack stack) {
+		if (this.items.isPresent() && !stack.is((HolderSet<Item>)this.items.get())) {
 			return false;
-		} else if (!this.count.matches(itemStack.getCount())) {
+		} else if (!this.count.matches(stack.getCount())) {
 			return false;
-		} else if (!this.components.test((DataComponentHolder)itemStack)) {
+		} else if (!this.components.test((DataComponentHolder)stack)) {
 			return false;
 		} else {
 			for (ItemSubPredicate itemSubPredicate : this.subPredicates.values()) {
-				if (!itemSubPredicate.matches(itemStack)) {
+				if (!itemSubPredicate.matches(stack)) {
 					return false;
 				}
 			}
@@ -62,13 +62,13 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, Ints count, DataCom
 			return new ItemPredicate.Builder();
 		}
 
-		public ItemPredicate.Builder of(HolderGetter<Item> holderGetter, ItemLike... itemLikes) {
-			this.items = Optional.of(HolderSet.direct(itemLike -> itemLike.asItem().builtInRegistryHolder(), itemLikes));
+		public ItemPredicate.Builder of(HolderGetter<Item> itemRegistry, ItemLike... items) {
+			this.items = Optional.of(HolderSet.direct(itemLike -> itemLike.asItem().builtInRegistryHolder(), items));
 			return this;
 		}
 
-		public ItemPredicate.Builder of(HolderGetter<Item> holderGetter, TagKey<Item> tagKey) {
-			this.items = Optional.of(holderGetter.getOrThrow(tagKey));
+		public ItemPredicate.Builder of(HolderGetter<Item> itemRegistry, TagKey<Item> tag) {
+			this.items = Optional.of(itemRegistry.getOrThrow(tag));
 			return this;
 		}
 
@@ -77,8 +77,8 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, Ints count, DataCom
 			return this;
 		}
 
-		public <T extends ItemSubPredicate> ItemPredicate.Builder withSubPredicate(Type<T> type, T itemSubPredicate) {
-			this.subPredicates.put(type, itemSubPredicate);
+		public <T extends ItemSubPredicate> ItemPredicate.Builder withSubPredicate(Type<T> type, T subPredicate) {
+			this.subPredicates.put(type, subPredicate);
 			return this;
 		}
 

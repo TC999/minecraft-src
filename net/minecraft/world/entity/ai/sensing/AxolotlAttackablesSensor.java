@@ -9,11 +9,11 @@ public class AxolotlAttackablesSensor extends NearestVisibleLivingEntitySensor {
 	public static final float TARGET_DETECTION_DISTANCE = 8.0F;
 
 	@Override
-	protected boolean isMatchingEntity(ServerLevel serverLevel, LivingEntity livingEntity, LivingEntity livingEntity2) {
-		return this.isClose(livingEntity, livingEntity2)
-			&& livingEntity2.isInWaterOrBubble()
-			&& (this.isHostileTarget(livingEntity2) || this.isHuntTarget(livingEntity, livingEntity2))
-			&& Sensor.isEntityAttackable(serverLevel, livingEntity, livingEntity2);
+	protected boolean isMatchingEntity(ServerLevel level, LivingEntity entity, LivingEntity target) {
+		return this.isClose(entity, target)
+			&& target.isInWaterOrBubble()
+			&& (this.isHostileTarget(target) || this.isHuntTarget(entity, target))
+			&& Sensor.isEntityAttackable(level, entity, target);
 	}
 
 	private boolean isHuntTarget(LivingEntity attacker, LivingEntity target) {

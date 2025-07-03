@@ -16,8 +16,8 @@ public class ChunkTaskPriorityQueue {
 	private volatile int topPriorityQueueIndex = PRIORITY_LEVEL_COUNT;
 	private final String name;
 
-	public ChunkTaskPriorityQueue(String string) {
-		this.name = string;
+	public ChunkTaskPriorityQueue(String name) {
+		this.name = name;
 	}
 
 	protected void resortChunkTasks(int queueLevel, ChunkPos chunkPos, int ticketLevel) {
@@ -40,11 +40,11 @@ public class ChunkTaskPriorityQueue {
 		}
 	}
 
-	protected void submit(Runnable runnable, long l, int i) {
-		((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(i))
-			.computeIfAbsent(l, (Long2ObjectFunction<? extends List>)(lx -> Lists.newArrayList()))
-			.add(runnable);
-		this.topPriorityQueueIndex = Math.min(this.topPriorityQueueIndex, i);
+	protected void submit(Runnable task, long chunkPos, int queueLevel) {
+		((Long2ObjectLinkedOpenHashMap)this.queuesPerPriority.get(queueLevel))
+			.computeIfAbsent(chunkPos, (Long2ObjectFunction<? extends List>)(l -> Lists.newArrayList()))
+			.add(task);
+		this.topPriorityQueueIndex = Math.min(this.topPriorityQueueIndex, queueLevel);
 	}
 
 	protected void release(long chunkPos, boolean fullClear) {

@@ -8,8 +8,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class SwordItem extends Item {
-	public SwordItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
-		super(toolMaterial.applySwordProperties(properties, f, g));
+	public SwordItem(ToolMaterial material, float attackDamage, float attackSpeed, Item.Properties properties) {
+		super(material.applySwordProperties(properties, attackDamage, attackSpeed));
 	}
 
 	@Override

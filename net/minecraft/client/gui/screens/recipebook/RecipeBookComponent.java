@@ -27,6 +27,7 @@ import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.Screen.NarratableSearchResult;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.language.LanguageInfo;
@@ -100,19 +101,19 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 	@Nullable
 	private ScreenRectangle magnifierIconPlacement;
 
-	public RecipeBookComponent(T recipeBookMenu, List<RecipeBookComponent.TabInfo> list) {
-		this.menu = recipeBookMenu;
-		this.tabInfos = list;
+	public RecipeBookComponent(T menu, List<RecipeBookComponent.TabInfo> tabInfos) {
+		this.menu = menu;
+		this.tabInfos = tabInfos;
 		SlotSelectTime slotSelectTime = () -> Mth.floor(this.time / 30.0F);
 		this.ghostSlots = new GhostSlots(slotSelectTime);
-		this.recipeBookPage = new RecipeBookPage(this, slotSelectTime, recipeBookMenu instanceof AbstractFurnaceMenu);
+		this.recipeBookPage = new RecipeBookPage(this, slotSelectTime, menu instanceof AbstractFurnaceMenu);
 	}
 
-	public void init(int i, int j, Minecraft minecraft, boolean bl) {
+	public void init(int width, int height, Minecraft minecraft, boolean widthTooNarrow) {
 		this.minecraft = minecraft;
-		this.width = i;
-		this.height = j;
-		this.widthTooNarrow = bl;
+		this.width = width;
+		this.height = height;
+		this.widthTooNarrow = widthTooNarrow;
 		this.book = minecraft.player.getRecipeBook();
 		this.timesInventoryChanged = minecraft.player.getInventory().getTimesChanged();
 		this.visible = this.isVisibleAccordingToBookData();
@@ -238,9 +239,9 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		}
 	}
 
-	protected abstract void selectMatchingRecipes(RecipeCollection recipeCollection, StackedItemContents stackedItemContents);
+	protected abstract void selectMatchingRecipes(RecipeCollection possibleRecipes, StackedItemContents stackedItemContents);
 
-	private void updateCollections(boolean bl, boolean bl2) {
+	private void updateCollections(boolean resetPageNumber, boolean isFiltering) {
 		List<RecipeCollection> list = this.book.getCollection(this.selectedTab.getCategory());
 		List<RecipeCollection> list2 = Lists.<RecipeCollection>newArrayList(list);
 		list2.removeIf(recipeCollection -> !recipeCollection.hasAnySelected());
@@ -253,14 +254,14 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 			}
 		}
 
-		if (bl2) {
+		if (isFiltering) {
 			list2.removeIf(recipeCollection -> !recipeCollection.hasCraftable());
 		}
 
-		this.recipeBookPage.updateCollections(list2, bl, bl2);
+		this.recipeBookPage.updateCollections(list2, resetPageNumber, isFiltering);
 	}
 
-	private void updateTabs(boolean bl) {
+	private void updateTabs(boolean isFiltering) {
 		int i = (this.width - 147) / 2 - this.xOffset - 30;
 		int j = (this.height - 166) / 2 + 3;
 		int k = 27;
@@ -273,7 +274,7 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 				recipeBookTabButton.setPosition(i, j + 27 * l++);
 			} else if (recipeBookTabButton.updateVisibility(this.book)) {
 				recipeBookTabButton.setPosition(i, j + 27 * l++);
-				recipeBookTabButton.startAnimation(this.book, bl);
+				recipeBookTabButton.startAnimation(this.book, isFiltering);
 			}
 		}
 	}
@@ -328,17 +329,17 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		}
 	}
 
-	public void renderTooltip(GuiGraphics guiGraphics, int i, int j, @Nullable Slot slot) {
+	public void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, @Nullable Slot slot) {
 		if (this.isVisible()) {
-			this.recipeBookPage.renderTooltip(guiGraphics, i, j);
-			this.ghostSlots.renderTooltip(guiGraphics, this.minecraft, i, j, slot);
+			this.recipeBookPage.renderTooltip(guiGraphics, mouseX, mouseY);
+			this.ghostSlots.renderTooltip(guiGraphics, this.minecraft, mouseX, mouseY, slot);
 		}
 	}
 
 	protected abstract Component getRecipeFilterName();
 
-	public void renderGhostRecipe(GuiGraphics guiGraphics, boolean bl) {
-		this.ghostSlots.render(guiGraphics, this.minecraft, bl);
+	public void renderGhostRecipe(GuiGraphics guiGraphics, boolean isBiggerResultSlot) {
+		this.ghostSlots.render(guiGraphics, this.minecraft, isBiggerResultSlot);
 	}
 
 	@Override
@@ -403,13 +404,13 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		}
 	}
 
-	private boolean tryPlaceRecipe(RecipeCollection recipeCollection, RecipeDisplayId recipeDisplayId) {
-		if (!recipeCollection.isCraftable(recipeDisplayId) && recipeDisplayId.equals(this.lastPlacedRecipe)) {
+	private boolean tryPlaceRecipe(RecipeCollection recipeCollection, RecipeDisplayId recipe) {
+		if (!recipeCollection.isCraftable(recipe) && recipe.equals(this.lastPlacedRecipe)) {
 			return false;
 		} else {
-			this.lastPlacedRecipe = recipeDisplayId;
+			this.lastPlacedRecipe = recipe;
 			this.ghostSlots.clear();
-			this.minecraft.gameMode.handlePlaceRecipe(this.minecraft.player.containerMenu.containerId, recipeDisplayId, Screen.hasShiftDown());
+			this.minecraft.gameMode.handlePlaceRecipe(this.minecraft.player.containerMenu.containerId, recipe, Screen.hasShiftDown());
 			return true;
 		}
 	}
@@ -421,7 +422,7 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		return bl;
 	}
 
-	public boolean hasClickedOutside(double mouseX, double mouseY, int x, int y, int width, int height, int i) {
+	public boolean hasClickedOutside(double mouseX, double mouseY, int x, int y, int width, int height, int mouseButton) {
 		if (!this.isVisible()) {
 			return true;
 		} else {
@@ -530,8 +531,8 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		}
 	}
 
-	public void recipeShown(RecipeDisplayId recipeDisplayId) {
-		this.minecraft.player.removeRecipeHighlight(recipeDisplayId);
+	public void recipeShown(RecipeDisplayId recipe) {
+		this.minecraft.player.removeRecipeHighlight(recipe);
 	}
 
 	public void fillGhostRecipe(RecipeDisplay recipeDisplay) {
@@ -567,7 +568,7 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		list.add(this.searchBox);
 		list.add(this.filterButton);
 		list.addAll(this.tabButtons);
-		Screen.NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, null);
+		NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, null);
 		if (narratableSearchResult != null) {
 			narratableSearchResult.entry.updateNarration(narrationElementOutput.nest());
 		}
@@ -575,16 +576,16 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 
 	@Environment(EnvType.CLIENT)
 	public record TabInfo(ItemStack primaryIcon, Optional<ItemStack> secondaryIcon, ExtendedRecipeBookCategory category) {
-		public TabInfo(SearchRecipeBookCategory searchRecipeBookCategory) {
-			this(new ItemStack(Items.COMPASS), Optional.empty(), searchRecipeBookCategory);
+		public TabInfo(SearchRecipeBookCategory category) {
+			this(new ItemStack(Items.COMPASS), Optional.empty(), category);
 		}
 
-		public TabInfo(Item item, RecipeBookCategory recipeBookCategory) {
-			this(new ItemStack(item), Optional.empty(), recipeBookCategory);
+		public TabInfo(Item primaryIcon, RecipeBookCategory category) {
+			this(new ItemStack(primaryIcon), Optional.empty(), category);
 		}
 
-		public TabInfo(Item item, Item item2, RecipeBookCategory recipeBookCategory) {
-			this(new ItemStack(item), Optional.of(new ItemStack(item2)), recipeBookCategory);
+		public TabInfo(Item primaryIcon, Item secondaryIcon, RecipeBookCategory category) {
+			this(new ItemStack(primaryIcon), Optional.of(new ItemStack(secondaryIcon)), category);
 		}
 	}
 }

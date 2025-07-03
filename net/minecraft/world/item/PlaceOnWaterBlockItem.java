@@ -20,9 +20,9 @@ public class PlaceOnWaterBlockItem extends BlockItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		BlockHitResult blockHitResult = getPlayerPOVHitResult(level, player, Fluid.SOURCE_ONLY);
 		BlockHitResult blockHitResult2 = blockHitResult.withPosition(blockHitResult.getBlockPos().above());
-		return super.useOn(new UseOnContext(player, interactionHand, blockHitResult2));
+		return super.useOn(new UseOnContext(player, hand, blockHitResult2));
 	}
 }

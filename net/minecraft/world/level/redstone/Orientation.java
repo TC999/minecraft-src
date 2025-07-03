@@ -32,18 +32,18 @@ public class Orientation {
 	private final Map<Direction, Orientation> withUp = new EnumMap(Direction.class);
 	private final Map<Orientation.SideBias, Orientation> withSideBias = new EnumMap(Orientation.SideBias.class);
 
-	private Orientation(Direction direction, Direction direction2, Orientation.SideBias sideBias) {
-		this.up = direction;
-		this.front = direction2;
+	private Orientation(Direction up, Direction front, Orientation.SideBias sideBias) {
+		this.up = up;
+		this.front = front;
 		this.sideBias = sideBias;
-		this.index = generateIndex(direction, direction2, sideBias);
-		Vec3i vec3i = direction2.getUnitVec3i().cross(direction.getUnitVec3i());
-		Direction direction3 = Direction.getNearest(vec3i, null);
-		Objects.requireNonNull(direction3);
+		this.index = generateIndex(up, front, sideBias);
+		Vec3i vec3i = front.getUnitVec3i().cross(up.getUnitVec3i());
+		Direction direction = Direction.getNearest(vec3i, null);
+		Objects.requireNonNull(direction);
 		if (this.sideBias == Orientation.SideBias.RIGHT) {
-			this.side = direction3;
+			this.side = direction;
 		} else {
-			this.side = direction3.getOpposite();
+			this.side = direction.getOpposite();
 		}
 
 		this.neighbors = List.of(this.front.getOpposite(), this.front, this.side, this.side.getOpposite(), this.up.getOpposite(), this.up);
@@ -51,24 +51,24 @@ public class Orientation {
 		this.verticalNeighbors = this.neighbors.stream().filter(directionx -> directionx.getAxis() == this.up.getAxis()).toList();
 	}
 
-	public static Orientation of(Direction direction, Direction direction2, Orientation.SideBias sideBias) {
-		return ORIENTATIONS[generateIndex(direction, direction2, sideBias)];
+	public static Orientation of(Direction up, Direction front, Orientation.SideBias sideBias) {
+		return ORIENTATIONS[generateIndex(up, front, sideBias)];
 	}
 
-	public Orientation withUp(Direction direction) {
-		return (Orientation)this.withUp.get(direction);
+	public Orientation withUp(Direction up) {
+		return (Orientation)this.withUp.get(up);
 	}
 
-	public Orientation withFront(Direction direction) {
-		return (Orientation)this.withFront.get(direction);
+	public Orientation withFront(Direction front) {
+		return (Orientation)this.withFront.get(front);
 	}
 
-	public Orientation withFrontPreserveUp(Direction direction) {
-		return direction.getAxis() == this.up.getAxis() ? this : (Orientation)this.withFront.get(direction);
+	public Orientation withFrontPreserveUp(Direction front) {
+		return front.getAxis() == this.up.getAxis() ? this : (Orientation)this.withFront.get(front);
 	}
 
-	public Orientation withFrontAdjustSideBias(Direction direction) {
-		Orientation orientation = this.withFront(direction);
+	public Orientation withFrontAdjustSideBias(Direction front) {
+		Orientation orientation = this.withFront(front);
 		return this.front == orientation.side ? orientation.withMirror() : orientation;
 	}
 
@@ -116,68 +116,68 @@ public class Orientation {
 		return this.index;
 	}
 
-	public static Orientation fromIndex(int i) {
-		return ORIENTATIONS[i];
+	public static Orientation fromIndex(int index) {
+		return ORIENTATIONS[index];
 	}
 
-	public static Orientation random(RandomSource randomSource) {
-		return Util.getRandom(ORIENTATIONS, randomSource);
+	public static Orientation random(RandomSource random) {
+		return Util.getRandom(ORIENTATIONS, random);
 	}
 
-	private static Orientation generateContext(Orientation orientation, Orientation[] orientations) {
-		if (orientations[orientation.getIndex()] != null) {
-			return orientations[orientation.getIndex()];
+	private static Orientation generateContext(Orientation start, Orientation[] output) {
+		if (output[start.getIndex()] != null) {
+			return output[start.getIndex()];
 		} else {
-			orientations[orientation.getIndex()] = orientation;
+			output[start.getIndex()] = start;
 
 			for (Orientation.SideBias sideBias : Orientation.SideBias.values()) {
-				orientation.withSideBias.put(sideBias, generateContext(new Orientation(orientation.up, orientation.front, sideBias), orientations));
+				start.withSideBias.put(sideBias, generateContext(new Orientation(start.up, start.front, sideBias), output));
 			}
 
 			for (Direction direction : Direction.values()) {
-				Direction direction2 = orientation.up;
-				if (direction == orientation.up) {
-					direction2 = orientation.front.getOpposite();
+				Direction direction2 = start.up;
+				if (direction == start.up) {
+					direction2 = start.front.getOpposite();
 				}
 
-				if (direction == orientation.up.getOpposite()) {
-					direction2 = orientation.front;
+				if (direction == start.up.getOpposite()) {
+					direction2 = start.front;
 				}
 
-				orientation.withFront.put(direction, generateContext(new Orientation(direction2, direction, orientation.sideBias), orientations));
+				start.withFront.put(direction, generateContext(new Orientation(direction2, direction, start.sideBias), output));
 			}
 
 			for (Direction direction : Direction.values()) {
-				Direction direction2x = orientation.front;
-				if (direction == orientation.front) {
-					direction2x = orientation.up.getOpposite();
+				Direction direction2x = start.front;
+				if (direction == start.front) {
+					direction2x = start.up.getOpposite();
 				}
 
-				if (direction == orientation.front.getOpposite()) {
-					direction2x = orientation.up;
+				if (direction == start.front.getOpposite()) {
+					direction2x = start.up;
 				}
 
-				orientation.withUp.put(direction, generateContext(new Orientation(direction, direction2x, orientation.sideBias), orientations));
+				start.withUp.put(direction, generateContext(new Orientation(direction, direction2x, start.sideBias), output));
 			}
 
-			return orientation;
+			return start;
 		}
 	}
 
 	@VisibleForTesting
-	protected static int generateIndex(Direction direction, Direction direction2, Orientation.SideBias sideBias) {
-		if (direction.getAxis() == direction2.getAxis()) {
+	protected static int generateIndex(Direction up, Direction front, Orientation.SideBias sideBias) {
+		if (up.getAxis() == front.getAxis()) {
 			throw new IllegalStateException("Up-vector and front-vector can not be on the same axis");
 		} else {
 			int i;
-			if (direction.getAxis() == Direction.Axis.Y) {
-				i = direction2.getAxis() == Direction.Axis.X ? 1 : 0;
+			if (up.getAxis() == Direction.Axis.Y) {
+				i = front.getAxis() == Direction.Axis.X ? 1 : 0;
 			} else {
-				i = direction2.getAxis() == Direction.Axis.Y ? 1 : 0;
+				i = front.getAxis() == Direction.Axis.Y ? 1 : 0;
 			}
 
-			int j = i << 1 | direction2.getAxisDirection().ordinal();
-			return ((direction.ordinal() << 2) + j << 1) + sideBias.ordinal();
+			int j = i << 1 | front.getAxisDirection().ordinal();
+			return ((up.ordinal() << 2) + j << 1) + sideBias.ordinal();
 		}
 	}
 
@@ -187,8 +187,8 @@ public class Orientation {
 
 		private final String name;
 
-		private SideBias(final String string2) {
-			this.name = string2;
+		private SideBias(final String name) {
+			this.name = name;
 		}
 
 		public Orientation.SideBias getOpposite() {

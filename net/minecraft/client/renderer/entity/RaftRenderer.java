@@ -15,10 +15,10 @@ public class RaftRenderer extends AbstractBoatRenderer {
 	private final EntityModel<BoatRenderState> model;
 	private final ResourceLocation texture;
 
-	public RaftRenderer(EntityRendererProvider.Context context, ModelLayerLocation modelLayerLocation) {
+	public RaftRenderer(EntityRendererProvider.Context context, ModelLayerLocation modelLayer) {
 		super(context);
-		this.texture = modelLayerLocation.model().withPath((UnaryOperator<String>)(string -> "textures/entity/" + string + ".png"));
-		this.model = new RaftModel(context.bakeLayer(modelLayerLocation));
+		this.texture = modelLayer.model().withPath((UnaryOperator<String>)(string -> "textures/entity/" + string + ".png"));
+		this.model = new RaftModel(context.bakeLayer(modelLayer));
 	}
 
 	@Override

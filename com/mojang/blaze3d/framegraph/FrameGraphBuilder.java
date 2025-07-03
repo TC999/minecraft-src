@@ -22,36 +22,36 @@ public class FrameGraphBuilder {
 	private final List<FrameGraphBuilder.ExternalResource<?>> externalResources = new ArrayList();
 	private final List<FrameGraphBuilder.Pass> passes = new ArrayList();
 
-	public FramePass addPass(String string) {
-		FrameGraphBuilder.Pass pass = new FrameGraphBuilder.Pass(this.passes.size(), string);
+	public FramePass addPass(String name) {
+		FrameGraphBuilder.Pass pass = new FrameGraphBuilder.Pass(this.passes.size(), name);
 		this.passes.add(pass);
 		return pass;
 	}
 
-	public <T> ResourceHandle<T> importExternal(String string, T object) {
-		FrameGraphBuilder.ExternalResource<T> externalResource = new FrameGraphBuilder.ExternalResource<>(string, null, object);
+	public <T> ResourceHandle<T> importExternal(String name, T resource) {
+		FrameGraphBuilder.ExternalResource<T> externalResource = new FrameGraphBuilder.ExternalResource<>(name, null, resource);
 		this.externalResources.add(externalResource);
 		return externalResource.handle;
 	}
 
-	public <T> ResourceHandle<T> createInternal(String string, ResourceDescriptor<T> resourceDescriptor) {
-		return this.createInternalResource(string, resourceDescriptor, null).handle;
+	public <T> ResourceHandle<T> createInternal(String name, ResourceDescriptor<T> descriptor) {
+		return this.createInternalResource(name, descriptor, null).handle;
 	}
 
 	<T> FrameGraphBuilder.InternalVirtualResource<T> createInternalResource(
-		String string, ResourceDescriptor<T> resourceDescriptor, @Nullable FrameGraphBuilder.Pass pass
+		String name, ResourceDescriptor<T> descriptor, @Nullable FrameGraphBuilder.Pass createdBy
 	) {
 		int i = this.internalResources.size();
-		FrameGraphBuilder.InternalVirtualResource<T> internalVirtualResource = new FrameGraphBuilder.InternalVirtualResource<>(i, string, pass, resourceDescriptor);
+		FrameGraphBuilder.InternalVirtualResource<T> internalVirtualResource = new FrameGraphBuilder.InternalVirtualResource<>(i, name, createdBy, descriptor);
 		this.internalResources.add(internalVirtualResource);
 		return internalVirtualResource;
 	}
 
-	public void execute(GraphicsResourceAllocator graphicsResourceAllocator) {
-		this.execute(graphicsResourceAllocator, FrameGraphBuilder.Inspector.NONE);
+	public void execute(GraphicsResourceAllocator allocator) {
+		this.execute(allocator, FrameGraphBuilder.Inspector.NONE);
 	}
 
-	public void execute(GraphicsResourceAllocator graphicsResourceAllocator, FrameGraphBuilder.Inspector inspector) {
+	public void execute(GraphicsResourceAllocator allocator, FrameGraphBuilder.Inspector inspector) {
 		BitSet bitSet = this.identifyPassesToKeep();
 		List<FrameGraphBuilder.Pass> list = new ArrayList(bitSet.cardinality());
 		BitSet bitSet2 = new BitSet(this.passes.size());
@@ -65,7 +65,7 @@ public class FrameGraphBuilder {
 		for (FrameGraphBuilder.Pass pass : list) {
 			for (FrameGraphBuilder.InternalVirtualResource<?> internalVirtualResource : pass.resourcesToAcquire) {
 				inspector.acquireResource(internalVirtualResource.name);
-				internalVirtualResource.acquire(graphicsResourceAllocator);
+				internalVirtualResource.acquire(allocator);
 			}
 
 			inspector.beforeExecutePass(pass.name);
@@ -75,7 +75,7 @@ public class FrameGraphBuilder {
 			for (int i = pass.resourcesToRelease.nextSetBit(0); i >= 0; i = pass.resourcesToRelease.nextSetBit(i + 1)) {
 				FrameGraphBuilder.InternalVirtualResource<?> internalVirtualResource = (FrameGraphBuilder.InternalVirtualResource<?>)this.internalResources.get(i);
 				inspector.releaseResource(internalVirtualResource.name);
-				internalVirtualResource.release(graphicsResourceAllocator);
+				internalVirtualResource.release(allocator);
 			}
 		}
 	}
@@ -100,50 +100,50 @@ public class FrameGraphBuilder {
 		return bitSet;
 	}
 
-	private void discoverAllRequiredPasses(FrameGraphBuilder.Pass pass, BitSet bitSet, Deque<FrameGraphBuilder.Pass> deque) {
-		deque.add(pass);
+	private void discoverAllRequiredPasses(FrameGraphBuilder.Pass pass, BitSet passesToKeep, Deque<FrameGraphBuilder.Pass> output) {
+		output.add(pass);
 
-		while (!deque.isEmpty()) {
-			FrameGraphBuilder.Pass pass2 = (FrameGraphBuilder.Pass)deque.poll();
-			if (!bitSet.get(pass2.id)) {
-				bitSet.set(pass2.id);
+		while (!output.isEmpty()) {
+			FrameGraphBuilder.Pass pass2 = (FrameGraphBuilder.Pass)output.poll();
+			if (!passesToKeep.get(pass2.id)) {
+				passesToKeep.set(pass2.id);
 
 				for (int i = pass2.requiredPassIds.nextSetBit(0); i >= 0; i = pass2.requiredPassIds.nextSetBit(i + 1)) {
-					deque.add((FrameGraphBuilder.Pass)this.passes.get(i));
+					output.add((FrameGraphBuilder.Pass)this.passes.get(i));
 				}
 			}
 		}
 	}
 
-	private void resolvePassOrder(FrameGraphBuilder.Pass pass, BitSet bitSet, BitSet bitSet2, List<FrameGraphBuilder.Pass> list) {
-		if (bitSet2.get(pass.id)) {
-			String string = (String)bitSet2.stream().mapToObj(ix -> ((FrameGraphBuilder.Pass)this.passes.get(ix)).name).collect(Collectors.joining(", "));
+	private void resolvePassOrder(FrameGraphBuilder.Pass pass, BitSet passesToKeep, BitSet output, List<FrameGraphBuilder.Pass> orderedPasses) {
+		if (output.get(pass.id)) {
+			String string = (String)output.stream().mapToObj(ix -> ((FrameGraphBuilder.Pass)this.passes.get(ix)).name).collect(Collectors.joining(", "));
 			throw new IllegalStateException("Frame graph cycle detected between " + string);
-		} else if (bitSet.get(pass.id)) {
-			bitSet2.set(pass.id);
-			bitSet.clear(pass.id);
+		} else if (passesToKeep.get(pass.id)) {
+			output.set(pass.id);
+			passesToKeep.clear(pass.id);
 
 			for (int i = pass.requiredPassIds.nextSetBit(0); i >= 0; i = pass.requiredPassIds.nextSetBit(i + 1)) {
-				this.resolvePassOrder((FrameGraphBuilder.Pass)this.passes.get(i), bitSet, bitSet2, list);
+				this.resolvePassOrder((FrameGraphBuilder.Pass)this.passes.get(i), passesToKeep, output, orderedPasses);
 			}
 
 			for (FrameGraphBuilder.Handle<?> handle : pass.writesFrom) {
 				for (int j = handle.readBy.nextSetBit(0); j >= 0; j = handle.readBy.nextSetBit(j + 1)) {
 					if (j != pass.id) {
-						this.resolvePassOrder((FrameGraphBuilder.Pass)this.passes.get(j), bitSet, bitSet2, list);
+						this.resolvePassOrder((FrameGraphBuilder.Pass)this.passes.get(j), passesToKeep, output, orderedPasses);
 					}
 				}
 			}
 
-			list.add(pass);
-			bitSet2.clear(pass.id);
+			orderedPasses.add(pass);
+			output.clear(pass.id);
 		}
 	}
 
-	private void assignResourceLifetimes(Collection<FrameGraphBuilder.Pass> collection) {
+	private void assignResourceLifetimes(Collection<FrameGraphBuilder.Pass> passes) {
 		FrameGraphBuilder.Pass[] passs = new FrameGraphBuilder.Pass[this.internalResources.size()];
 
-		for (FrameGraphBuilder.Pass pass : collection) {
+		for (FrameGraphBuilder.Pass pass : passes) {
 			for (int i = pass.requiredResourceIds.nextSetBit(0); i >= 0; i = pass.requiredResourceIds.nextSetBit(i + 1)) {
 				FrameGraphBuilder.InternalVirtualResource<?> internalVirtualResource = (FrameGraphBuilder.InternalVirtualResource<?>)this.internalResources.get(i);
 				FrameGraphBuilder.Pass pass2 = passs[i];
@@ -163,9 +163,9 @@ public class FrameGraphBuilder {
 	static class ExternalResource<T> extends FrameGraphBuilder.VirtualResource<T> {
 		private final T resource;
 
-		public ExternalResource(String string, @Nullable FrameGraphBuilder.Pass pass, T object) {
-			super(string, pass);
-			this.resource = object;
+		public ExternalResource(String name, @Nullable FrameGraphBuilder.Pass createdBy, T resource) {
+			super(name, createdBy);
+			this.resource = resource;
 		}
 
 		@Override
@@ -184,10 +184,10 @@ public class FrameGraphBuilder {
 		@Nullable
 		private FrameGraphBuilder.Handle<T> aliasedBy;
 
-		Handle(FrameGraphBuilder.VirtualResource<T> virtualResource, int i, @Nullable FrameGraphBuilder.Pass pass) {
-			this.holder = virtualResource;
-			this.version = i;
-			this.createdBy = pass;
+		Handle(FrameGraphBuilder.VirtualResource<T> holder, int version, @Nullable FrameGraphBuilder.Pass createdBy) {
+			this.holder = holder;
+			this.version = version;
+			this.createdBy = createdBy;
 		}
 
 		@Override
@@ -195,11 +195,11 @@ public class FrameGraphBuilder {
 			return this.holder.get();
 		}
 
-		FrameGraphBuilder.Handle<T> writeAndAlias(FrameGraphBuilder.Pass pass) {
+		FrameGraphBuilder.Handle<T> writeAndAlias(FrameGraphBuilder.Pass alias) {
 			if (this.holder.handle != this) {
 				throw new IllegalStateException("Handle " + this + " is no longer valid, as its contents were moved into " + this.aliasedBy);
 			} else {
-				FrameGraphBuilder.Handle<T> handle = new FrameGraphBuilder.Handle<>(this.holder, this.version + 1, pass);
+				FrameGraphBuilder.Handle<T> handle = new FrameGraphBuilder.Handle<>(this.holder, this.version + 1, alias);
 				this.holder.handle = handle;
 				this.aliasedBy = handle;
 				return handle;
@@ -215,16 +215,16 @@ public class FrameGraphBuilder {
 	public interface Inspector {
 		FrameGraphBuilder.Inspector NONE = new 1();
 
-		default void acquireResource(String string) {
+		default void acquireResource(String name) {
 		}
 
-		default void releaseResource(String string) {
+		default void releaseResource(String name) {
 		}
 
-		default void beforeExecutePass(String string) {
+		default void beforeExecutePass(String name) {
 		}
 
-		default void afterExecutePass(String string) {
+		default void afterExecutePass(String name) {
 		}
 	}
 
@@ -235,10 +235,10 @@ public class FrameGraphBuilder {
 		@Nullable
 		private T physicalResource;
 
-		public InternalVirtualResource(int i, String string, @Nullable FrameGraphBuilder.Pass pass, ResourceDescriptor<T> resourceDescriptor) {
-			super(string, pass);
-			this.id = i;
-			this.descriptor = resourceDescriptor;
+		public InternalVirtualResource(int id, String name, @Nullable FrameGraphBuilder.Pass createdBy, ResourceDescriptor<T> descriptor) {
+			super(name, createdBy);
+			this.id = id;
+			this.descriptor = descriptor;
 		}
 
 		@Override
@@ -246,19 +246,19 @@ public class FrameGraphBuilder {
 			return (T)Objects.requireNonNull(this.physicalResource, "Resource is not currently available");
 		}
 
-		public void acquire(GraphicsResourceAllocator graphicsResourceAllocator) {
+		public void acquire(GraphicsResourceAllocator allocator) {
 			if (this.physicalResource != null) {
 				throw new IllegalStateException("Tried to acquire physical resource, but it was already assigned");
 			} else {
-				this.physicalResource = graphicsResourceAllocator.acquire(this.descriptor);
+				this.physicalResource = allocator.acquire(this.descriptor);
 			}
 		}
 
-		public void release(GraphicsResourceAllocator graphicsResourceAllocator) {
+		public void release(GraphicsResourceAllocator allocator) {
 			if (this.physicalResource == null) {
 				throw new IllegalStateException("Tried to release physical resource that was not allocated");
 			} else {
-				graphicsResourceAllocator.release(this.descriptor, this.physicalResource);
+				allocator.release(this.descriptor, this.physicalResource);
 				this.physicalResource = null;
 			}
 		}
@@ -276,9 +276,9 @@ public class FrameGraphBuilder {
 		final BitSet resourcesToRelease = new BitSet();
 		boolean disableCulling;
 
-		public Pass(final int i, final String string) {
-			this.id = i;
-			this.name = string;
+		public Pass(final int id, final String name) {
+			this.id = id;
+			this.name = name;
 		}
 
 		private <T> void markResourceRequired(FrameGraphBuilder.Handle<T> handle) {
@@ -292,15 +292,15 @@ public class FrameGraphBuilder {
 		}
 
 		@Override
-		public <T> ResourceHandle<T> createsInternal(String string, ResourceDescriptor<T> resourceDescriptor) {
-			FrameGraphBuilder.InternalVirtualResource<T> internalVirtualResource = FrameGraphBuilder.this.createInternalResource(string, resourceDescriptor, this);
+		public <T> ResourceHandle<T> createsInternal(String name, ResourceDescriptor<T> descriptor) {
+			FrameGraphBuilder.InternalVirtualResource<T> internalVirtualResource = FrameGraphBuilder.this.createInternalResource(name, descriptor, this);
 			this.requiredResourceIds.set(internalVirtualResource.id);
 			return internalVirtualResource.handle;
 		}
 
 		@Override
-		public <T> void reads(ResourceHandle<T> resourceHandle) {
-			this._reads((FrameGraphBuilder.Handle<T>)resourceHandle);
+		public <T> void reads(ResourceHandle<T> handle) {
+			this._reads((FrameGraphBuilder.Handle<T>)handle);
 		}
 
 		private <T> void _reads(FrameGraphBuilder.Handle<T> handle) {
@@ -313,13 +313,13 @@ public class FrameGraphBuilder {
 		}
 
 		@Override
-		public <T> ResourceHandle<T> readsAndWrites(ResourceHandle<T> resourceHandle) {
-			return this._readsAndWrites((FrameGraphBuilder.Handle<T>)resourceHandle);
+		public <T> ResourceHandle<T> readsAndWrites(ResourceHandle<T> handle) {
+			return this._readsAndWrites((FrameGraphBuilder.Handle<T>)handle);
 		}
 
 		@Override
-		public void requires(FramePass framePass) {
-			this.requiredPassIds.set(((FrameGraphBuilder.Pass)framePass).id);
+		public void requires(FramePass pass) {
+			this.requiredPassIds.set(((FrameGraphBuilder.Pass)pass).id);
 		}
 
 		@Override
@@ -334,8 +334,8 @@ public class FrameGraphBuilder {
 		}
 
 		@Override
-		public void executes(Runnable runnable) {
-			this.task = runnable;
+		public void executes(Runnable task) {
+			this.task = task;
 		}
 
 		public String toString() {
@@ -348,9 +348,9 @@ public class FrameGraphBuilder {
 		public final String name;
 		public FrameGraphBuilder.Handle<T> handle;
 
-		public VirtualResource(String string, @Nullable FrameGraphBuilder.Pass pass) {
-			this.name = string;
-			this.handle = new FrameGraphBuilder.Handle<>(this, 0, pass);
+		public VirtualResource(String name, @Nullable FrameGraphBuilder.Pass createdBy) {
+			this.name = name;
+			this.handle = new FrameGraphBuilder.Handle<>(this, 0, createdBy);
 		}
 
 		public abstract T get();

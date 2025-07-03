@@ -14,8 +14,8 @@ public class ElytraAnimationState {
 	private float rotZOld;
 	private final LivingEntity entity;
 
-	public ElytraAnimationState(LivingEntity livingEntity) {
-		this.entity = livingEntity;
+	public ElytraAnimationState(LivingEntity entity) {
+		this.entity = entity;
 	}
 
 	public void tick() {
@@ -51,15 +51,15 @@ public class ElytraAnimationState {
 		this.rotZ = this.rotZ + (h - this.rotZ) * 0.3F;
 	}
 
-	public float getRotX(float f) {
-		return Mth.lerp(f, this.rotXOld, this.rotX);
+	public float getRotX(float partialTick) {
+		return Mth.lerp(partialTick, this.rotXOld, this.rotX);
 	}
 
-	public float getRotY(float f) {
-		return Mth.lerp(f, this.rotYOld, this.rotY);
+	public float getRotY(float partialTick) {
+		return Mth.lerp(partialTick, this.rotYOld, this.rotY);
 	}
 
-	public float getRotZ(float f) {
-		return Mth.lerp(f, this.rotZOld, this.rotZ);
+	public float getRotZ(float partialTick) {
+		return Mth.lerp(partialTick, this.rotZOld, this.rotZ);
 	}
 }

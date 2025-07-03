@@ -47,35 +47,35 @@ public abstract class ServerTextFilter implements AutoCloseable {
 	final ServerTextFilter.IgnoreStrategy chatIgnoreStrategy;
 	final ExecutorService workerPool;
 
-	protected static ExecutorService createWorkerPool(int i) {
-		return Executors.newFixedThreadPool(i, THREAD_FACTORY);
+	protected static ExecutorService createWorkerPool(int size) {
+		return Executors.newFixedThreadPool(size, THREAD_FACTORY);
 	}
 
 	protected ServerTextFilter(
-		URL uRL, ServerTextFilter.MessageEncoder messageEncoder, ServerTextFilter.IgnoreStrategy ignoreStrategy, ExecutorService executorService
+		URL chatEndpoint, ServerTextFilter.MessageEncoder chatEncoder, ServerTextFilter.IgnoreStrategy chatIgnoreStrategy, ExecutorService workerPool
 	) {
-		this.chatIgnoreStrategy = ignoreStrategy;
-		this.workerPool = executorService;
-		this.chatEndpoint = uRL;
-		this.chatEncoder = messageEncoder;
+		this.chatIgnoreStrategy = chatIgnoreStrategy;
+		this.workerPool = workerPool;
+		this.chatEndpoint = chatEndpoint;
+		this.chatEncoder = chatEncoder;
 	}
 
-	protected static URL getEndpoint(URI uRI, @Nullable JsonObject jsonObject, String string, String string2) throws MalformedURLException {
-		String string3 = getEndpointFromConfig(jsonObject, string, string2);
-		return uRI.resolve("/" + string3).toURL();
+	protected static URL getEndpoint(URI apiServer, @Nullable JsonObject json, String key, String fallback) throws MalformedURLException {
+		String string = getEndpointFromConfig(json, key, fallback);
+		return apiServer.resolve("/" + string).toURL();
 	}
 
-	protected static String getEndpointFromConfig(@Nullable JsonObject jsonObject, String string, String string2) {
-		return jsonObject != null ? GsonHelper.getAsString(jsonObject, string, string2) : string2;
+	protected static String getEndpointFromConfig(@Nullable JsonObject json, String key, String fallback) {
+		return json != null ? GsonHelper.getAsString(json, key, fallback) : fallback;
 	}
 
 	@Nullable
-	public static ServerTextFilter createFromConfig(DedicatedServerProperties dedicatedServerProperties) {
-		String string = dedicatedServerProperties.textFilteringConfig;
+	public static ServerTextFilter createFromConfig(DedicatedServerProperties config) {
+		String string = config.textFilteringConfig;
 		if (StringUtil.isBlank(string)) {
 			return null;
 		} else {
-			return switch (dedicatedServerProperties.textFilteringVersion) {
+			return switch (config.textFilteringVersion) {
 				case 0 -> LegacyTextFilter.createTextFilterFromConfig(string);
 				case 1 -> PlayerSafetyServiceTextFilter.createTextFilterFromConfig(string);
 				default -> {
@@ -87,33 +87,33 @@ public abstract class ServerTextFilter implements AutoCloseable {
 	}
 
 	protected CompletableFuture<FilteredText> requestMessageProcessing(
-		GameProfile gameProfile, String string, ServerTextFilter.IgnoreStrategy ignoreStrategy, Executor executor
+		GameProfile profile, String filter, ServerTextFilter.IgnoreStrategy chatIgnoreStrategy, Executor streamExecutor
 	) {
-		return string.isEmpty() ? CompletableFuture.completedFuture(FilteredText.EMPTY) : CompletableFuture.supplyAsync(() -> {
-			JsonObject jsonObject = this.chatEncoder.encode(gameProfile, string);
+		return filter.isEmpty() ? CompletableFuture.completedFuture(FilteredText.EMPTY) : CompletableFuture.supplyAsync(() -> {
+			JsonObject jsonObject = this.chatEncoder.encode(profile, filter);
 
 			try {
 				JsonObject jsonObject2 = this.processRequestResponse(jsonObject, this.chatEndpoint);
-				return this.filterText(string, ignoreStrategy, jsonObject2);
+				return this.filterText(filter, chatIgnoreStrategy, jsonObject2);
 			} catch (Exception var6) {
-				LOGGER.warn("Failed to validate message '{}'", string, var6);
-				return FilteredText.fullyFiltered(string);
+				LOGGER.warn("Failed to validate message '{}'", filter, var6);
+				return FilteredText.fullyFiltered(filter);
 			}
-		}, executor);
+		}, streamExecutor);
 	}
 
-	protected abstract FilteredText filterText(String string, ServerTextFilter.IgnoreStrategy ignoreStrategy, JsonObject jsonObject);
+	protected abstract FilteredText filterText(String text, ServerTextFilter.IgnoreStrategy ignoreStrategy, JsonObject response);
 
-	protected FilterMask parseMask(String string, JsonArray jsonArray, ServerTextFilter.IgnoreStrategy ignoreStrategy) {
-		if (jsonArray.isEmpty()) {
+	protected FilterMask parseMask(String text, JsonArray hashes, ServerTextFilter.IgnoreStrategy ignoreStrategy) {
+		if (hashes.isEmpty()) {
 			return FilterMask.PASS_THROUGH;
-		} else if (ignoreStrategy.shouldIgnore(string, jsonArray.size())) {
+		} else if (ignoreStrategy.shouldIgnore(text, hashes.size())) {
 			return FilterMask.FULLY_FILTERED;
 		} else {
-			FilterMask filterMask = new FilterMask(string.length());
+			FilterMask filterMask = new FilterMask(text.length());
 
-			for (int i = 0; i < jsonArray.size(); i++) {
-				filterMask.setFiltered(jsonArray.get(i).getAsInt());
+			for (int i = 0; i < hashes.size(); i++) {
+				filterMask.setFiltered(hashes.get(i).getAsInt());
 			}
 
 			return filterMask;
@@ -124,15 +124,15 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		this.workerPool.shutdownNow();
 	}
 
-	protected void drainStream(InputStream inputStream) throws IOException {
+	protected void drainStream(InputStream stream) throws IOException {
 		byte[] bs = new byte[1024];
 
-		while (inputStream.read(bs) != -1) {
+		while (stream.read(bs) != -1) {
 		}
 	}
 
-	private JsonObject processRequestResponse(JsonObject jsonObject, URL uRL) throws IOException {
-		HttpURLConnection httpURLConnection = this.makeRequest(jsonObject, uRL);
+	private JsonObject processRequestResponse(JsonObject request, URL endpoint) throws IOException {
+		HttpURLConnection httpURLConnection = this.makeRequest(request, endpoint);
 		InputStream inputStream = httpURLConnection.getInputStream();
 
 		JsonObject var13;
@@ -174,8 +174,8 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		return var13;
 	}
 
-	protected HttpURLConnection makeRequest(JsonObject jsonObject, URL uRL) throws IOException {
-		HttpURLConnection httpURLConnection = this.getURLConnection(uRL);
+	protected HttpURLConnection makeRequest(JsonObject request, URL endpoint) throws IOException {
+		HttpURLConnection httpURLConnection = this.getURLConnection(endpoint);
 		this.setAuthorizationProperty(httpURLConnection);
 		OutputStreamWriter outputStreamWriter = new OutputStreamWriter(httpURLConnection.getOutputStream(), StandardCharsets.UTF_8);
 
@@ -183,7 +183,7 @@ public abstract class ServerTextFilter implements AutoCloseable {
 			JsonWriter jsonWriter = new JsonWriter(outputStreamWriter);
 
 			try {
-				Streams.write(jsonObject, jsonWriter);
+				Streams.write(request, jsonWriter);
 			} catch (Throwable var10) {
 				try {
 					jsonWriter.close();
@@ -214,14 +214,14 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		}
 	}
 
-	protected abstract void setAuthorizationProperty(HttpURLConnection httpURLConnection);
+	protected abstract void setAuthorizationProperty(HttpURLConnection connection);
 
 	protected int connectionReadTimeout() {
 		return 2000;
 	}
 
-	protected HttpURLConnection getURLConnection(URL uRL) throws IOException {
-		HttpURLConnection httpURLConnection = (HttpURLConnection)uRL.openConnection();
+	protected HttpURLConnection getURLConnection(URL url) throws IOException {
+		HttpURLConnection httpURLConnection = (HttpURLConnection)url.openConnection();
 		httpURLConnection.setConnectTimeout(15000);
 		httpURLConnection.setReadTimeout(this.connectionReadTimeout());
 		httpURLConnection.setUseCaches(false);
@@ -234,8 +234,8 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		return httpURLConnection;
 	}
 
-	public TextFilter createContext(GameProfile gameProfile) {
-		return new ServerTextFilter.PlayerContext(gameProfile);
+	public TextFilter createContext(GameProfile profile) {
+		return new ServerTextFilter.PlayerContext(profile);
 	}
 
 	@FunctionalInterface
@@ -243,15 +243,15 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		ServerTextFilter.IgnoreStrategy NEVER_IGNORE = (string, i) -> false;
 		ServerTextFilter.IgnoreStrategy IGNORE_FULLY_FILTERED = (string, i) -> string.length() == i;
 
-		static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int i) {
-			return (string, j) -> j >= i;
+		static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int theshold) {
+			return (string, j) -> j >= theshold;
 		}
 
-		static ServerTextFilter.IgnoreStrategy select(int i) {
-			return switch (i) {
+		static ServerTextFilter.IgnoreStrategy select(int threshold) {
+			return switch (threshold) {
 				case -1 -> NEVER_IGNORE;
 				case 0 -> IGNORE_FULLY_FILTERED;
-				default -> ignoreOverThreshold(i);
+				default -> ignoreOverThreshold(threshold);
 			};
 		}
 
@@ -267,9 +267,9 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		protected final GameProfile profile;
 		protected final Executor streamExecutor;
 
-		protected PlayerContext(final GameProfile gameProfile) {
-			this.profile = gameProfile;
-			ConsecutiveExecutor consecutiveExecutor = new ConsecutiveExecutor(ServerTextFilter.this.workerPool, "chat stream for " + gameProfile.getName());
+		protected PlayerContext(final GameProfile profile) {
+			this.profile = profile;
+			ConsecutiveExecutor consecutiveExecutor = new ConsecutiveExecutor(ServerTextFilter.this.workerPool, "chat stream for " + profile.getName());
 			this.streamExecutor = consecutiveExecutor::schedule;
 		}
 
@@ -288,8 +288,8 @@ public abstract class ServerTextFilter implements AutoCloseable {
 	}
 
 	protected static class RequestFailedException extends RuntimeException {
-		protected RequestFailedException(String string) {
-			super(string);
+		protected RequestFailedException(String message) {
+			super(message);
 		}
 	}
 }

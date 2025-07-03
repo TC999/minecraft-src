@@ -177,33 +177,33 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putByte("CollarColor", (byte)this.getCollarColor().getId());
-		this.getVariant().unwrapKey().ifPresent(resourceKey -> compound.putString("variant", resourceKey.location().toString()));
-		this.addPersistentAngerSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putByte("CollarColor", (byte)this.getCollarColor().getId());
+		this.getVariant().unwrapKey().ifPresent(resourceKey -> tag.putString("variant", resourceKey.location().toString()));
+		this.addPersistentAngerSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		Optional.ofNullable(ResourceLocation.tryParse(compound.getString("variant")))
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		Optional.ofNullable(ResourceLocation.tryParse(tag.getString("variant")))
 			.map(resourceLocation -> ResourceKey.create(Registries.WOLF_VARIANT, resourceLocation))
 			.flatMap(resourceKey -> this.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT).get(resourceKey))
 			.ifPresent(this::setVariant);
-		if (compound.contains("CollarColor", 99)) {
-			this.setCollarColor(DyeColor.byId(compound.getInt("CollarColor")));
+		if (tag.contains("CollarColor", 99)) {
+			this.setCollarColor(DyeColor.byId(tag.getInt("CollarColor")));
 		}
 
-		this.readPersistentAngerSaveData(this.level(), compound);
+		this.readPersistentAngerSaveData(this.level(), tag);
 	}
 
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		Holder<Biome> holder = serverLevelAccessor.getBiome(this.blockPosition());
+		Holder<Biome> holder = level.getBiome(this.blockPosition());
 		Holder<WolfVariant> holder2;
 		if (spawnGroupData instanceof Wolf.WolfPackData wolfPackData) {
 			holder2 = wolfPackData.type;
@@ -213,7 +213,7 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		}
 
 		this.setVariant(holder2);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -322,16 +322,16 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	/**
 	 * Used when calculating the amount of shading to apply while the wolf is wet.
 	 */
-	public float getWetShade(float partialTicks) {
-		return !this.isWet ? 1.0F : Math.min(0.75F + Mth.lerp(partialTicks, this.shakeAnimO, this.shakeAnim) / 2.0F * 0.25F, 1.0F);
+	public float getWetShade(float partialTick) {
+		return !this.isWet ? 1.0F : Math.min(0.75F + Mth.lerp(partialTick, this.shakeAnimO, this.shakeAnim) / 2.0F * 0.25F, 1.0F);
 	}
 
-	public float getShakeAnim(float f) {
-		return Mth.lerp(f, this.shakeAnimO, this.shakeAnim);
+	public float getShakeAnim(float partialTick) {
+		return Mth.lerp(partialTick, this.shakeAnimO, this.shakeAnim);
 	}
 
-	public float getHeadRollAngle(float partialTicks) {
-		return Mth.lerp(partialTicks, this.interestedAngleO, this.interestedAngle) * 0.15F * (float) Math.PI;
+	public float getHeadRollAngle(float partialTick) {
+		return Mth.lerp(partialTick, this.interestedAngleO, this.interestedAngle) * 0.15F * (float) Math.PI;
 	}
 
 	@Override
@@ -340,12 +340,12 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (this.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else {
 			this.setOrderedToSit(false);
-			return super.hurtServer(serverLevel, damageSource, f);
+			return super.hurtServer(level, damageSource, amount);
 		}
 	}
 
@@ -355,17 +355,17 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	@Override
-	protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
 		if (!this.canArmorAbsorb(damageSource)) {
-			super.actuallyHurt(serverLevel, damageSource, f);
+			super.actuallyHurt(level, damageSource, amount);
 		} else {
 			ItemStack itemStack = this.getBodyArmorItem();
 			int i = itemStack.getDamageValue();
 			int j = itemStack.getMaxDamage();
-			itemStack.hurtAndBreak(Mth.ceil(f), this, EquipmentSlot.BODY);
+			itemStack.hurtAndBreak(Mth.ceil(amount), this, EquipmentSlot.BODY);
 			if (Crackiness.WOLF_ARMOR.byDamage(i, j) != Crackiness.WOLF_ARMOR.byDamage(this.getBodyArmorItem())) {
 				this.playSound(SoundEvents.WOLF_ARMOR_CRACK);
-				serverLevel.sendParticles(
+				level.sendParticles(
 					new ItemParticleOption(ParticleTypes.ITEM, Items.ARMADILLO_SCUTE.getDefaultInstance()),
 					this.getX(),
 					this.getY() + 1.0,
@@ -627,10 +627,8 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		return new Vec3(0.0, 0.6F * this.getEyeHeight(), this.getBbWidth() * 0.4F);
 	}
 
-	public static boolean checkWolfSpawnRules(
-		EntityType<Wolf> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
-	) {
-		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.WOLVES_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
+	public static boolean checkWolfSpawnRules(EntityType<Wolf> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
+		return level.getBlockState(pos.below()).is(BlockTags.WOLVES_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
 	}
 
 	class WolfAvoidEntityGoal<T extends LivingEntity> extends AvoidEntityGoal<T> {

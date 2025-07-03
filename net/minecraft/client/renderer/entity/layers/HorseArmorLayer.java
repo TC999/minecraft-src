@@ -21,23 +21,21 @@ public class HorseArmorLayer extends RenderLayer<HorseRenderState, HorseModel> {
 	private final HorseModel babyModel;
 	private final EquipmentLayerRenderer equipmentRenderer;
 
-	public HorseArmorLayer(
-		RenderLayerParent<HorseRenderState, HorseModel> renderLayerParent, EntityModelSet entityModelSet, EquipmentLayerRenderer equipmentLayerRenderer
-	) {
-		super(renderLayerParent);
-		this.equipmentRenderer = equipmentLayerRenderer;
-		this.adultModel = new HorseModel(entityModelSet.bakeLayer(ModelLayers.HORSE_ARMOR));
-		this.babyModel = new HorseModel(entityModelSet.bakeLayer(ModelLayers.HORSE_BABY_ARMOR));
+	public HorseArmorLayer(RenderLayerParent<HorseRenderState, HorseModel> renderer, EntityModelSet entityModels, EquipmentLayerRenderer equipmentRenderer) {
+		super(renderer);
+		this.equipmentRenderer = equipmentRenderer;
+		this.adultModel = new HorseModel(entityModels.bakeLayer(ModelLayers.HORSE_ARMOR));
+		this.babyModel = new HorseModel(entityModels.bakeLayer(ModelLayers.HORSE_BABY_ARMOR));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, HorseRenderState horseRenderState, float f, float g) {
-		ItemStack itemStack = horseRenderState.bodyArmorItem;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, HorseRenderState renderState, float yRot, float xRot) {
+		ItemStack itemStack = renderState.bodyArmorItem;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 		if (equippable != null && !equippable.model().isEmpty()) {
-			HorseModel horseModel = horseRenderState.isBaby ? this.babyModel : this.adultModel;
+			HorseModel horseModel = renderState.isBaby ? this.babyModel : this.adultModel;
 			ResourceLocation resourceLocation = (ResourceLocation)equippable.model().get();
-			horseModel.setupAnim(horseRenderState);
-			this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.HORSE_BODY, resourceLocation, horseModel, itemStack, poseStack, multiBufferSource, i);
+			horseModel.setupAnim(renderState);
+			this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.HORSE_BODY, resourceLocation, horseModel, itemStack, poseStack, bufferSource, packedLight);
 		}
 	}
 }

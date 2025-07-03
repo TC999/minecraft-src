@@ -101,25 +101,23 @@ public class GuardianModel extends EntityModel<GuardianRenderState> {
 		return createBodyLayer().apply(ELDER_GUARDIAN_SCALE);
 	}
 
-	public void setupAnim(GuardianRenderState guardianRenderState) {
-		super.setupAnim(guardianRenderState);
-		this.head.yRot = guardianRenderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = guardianRenderState.xRot * (float) (Math.PI / 180.0);
-		float f = (1.0F - guardianRenderState.spikesAnimation) * 0.55F;
-		this.setupSpikes(guardianRenderState.ageInTicks, f);
-		if (guardianRenderState.lookAtPosition != null && guardianRenderState.lookDirection != null) {
-			double d = guardianRenderState.lookAtPosition.y - guardianRenderState.eyePosition.y;
+	public void setupAnim(GuardianRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		float f = (1.0F - renderState.spikesAnimation) * 0.55F;
+		this.setupSpikes(renderState.ageInTicks, f);
+		if (renderState.lookAtPosition != null && renderState.lookDirection != null) {
+			double d = renderState.lookAtPosition.y - renderState.eyePosition.y;
 			if (d > 0.0) {
 				this.eye.y = 0.0F;
 			} else {
 				this.eye.y = 1.0F;
 			}
 
-			Vec3 vec3 = guardianRenderState.lookDirection;
+			Vec3 vec3 = renderState.lookDirection;
 			vec3 = new Vec3(vec3.x, 0.0, vec3.z);
-			Vec3 vec32 = new Vec3(
-					guardianRenderState.eyePosition.x - guardianRenderState.lookAtPosition.x, 0.0, guardianRenderState.eyePosition.z - guardianRenderState.lookAtPosition.z
-				)
+			Vec3 vec32 = new Vec3(renderState.eyePosition.x - renderState.lookAtPosition.x, 0.0, renderState.eyePosition.z - renderState.lookAtPosition.z)
 				.normalize()
 				.yRot((float) (Math.PI / 2));
 			double e = vec3.dot(vec32);
@@ -127,33 +125,33 @@ public class GuardianModel extends EntityModel<GuardianRenderState> {
 		}
 
 		this.eye.visible = true;
-		float g = guardianRenderState.tailAnimation;
+		float g = renderState.tailAnimation;
 		this.tailParts[0].yRot = Mth.sin(g) * (float) Math.PI * 0.05F;
 		this.tailParts[1].yRot = Mth.sin(g) * (float) Math.PI * 0.1F;
 		this.tailParts[2].yRot = Mth.sin(g) * (float) Math.PI * 0.15F;
 	}
 
-	private void setupSpikes(float ageInTicks, float f) {
+	private void setupSpikes(float ageInTicks, float spikeAnimation) {
 		for (int i = 0; i < 12; i++) {
-			this.spikeParts[i].x = getSpikeX(i, ageInTicks, f);
-			this.spikeParts[i].y = getSpikeY(i, ageInTicks, f);
-			this.spikeParts[i].z = getSpikeZ(i, ageInTicks, f);
+			this.spikeParts[i].x = getSpikeX(i, ageInTicks, spikeAnimation);
+			this.spikeParts[i].y = getSpikeY(i, ageInTicks, spikeAnimation);
+			this.spikeParts[i].z = getSpikeZ(i, ageInTicks, spikeAnimation);
 		}
 	}
 
-	private static float getSpikeOffset(int index, float ageInTicks, float f) {
-		return 1.0F + Mth.cos(ageInTicks * 1.5F + index) * 0.01F - f;
+	private static float getSpikeOffset(int index, float ageInTicks, float spikeAnimation) {
+		return 1.0F + Mth.cos(ageInTicks * 1.5F + index) * 0.01F - spikeAnimation;
 	}
 
-	private static float getSpikeX(int index, float ageInTicks, float f) {
-		return SPIKE_X[index] * getSpikeOffset(index, ageInTicks, f);
+	private static float getSpikeX(int index, float ageInTicks, float spikeAnimation) {
+		return SPIKE_X[index] * getSpikeOffset(index, ageInTicks, spikeAnimation);
 	}
 
-	private static float getSpikeY(int index, float ageInTicks, float f) {
-		return 16.0F + SPIKE_Y[index] * getSpikeOffset(index, ageInTicks, f);
+	private static float getSpikeY(int index, float ageInTicks, float spikeAnimation) {
+		return 16.0F + SPIKE_Y[index] * getSpikeOffset(index, ageInTicks, spikeAnimation);
 	}
 
-	private static float getSpikeZ(int index, float ageInTicks, float f) {
-		return SPIKE_Z[index] * getSpikeOffset(index, ageInTicks, f);
+	private static float getSpikeZ(int index, float ageInTicks, float spikeAnimation) {
+		return SPIKE_Z[index] * getSpikeOffset(index, ageInTicks, spikeAnimation);
 	}
 }

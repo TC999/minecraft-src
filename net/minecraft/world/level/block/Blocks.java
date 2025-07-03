@@ -6364,24 +6364,24 @@ public class Blocks {
 		return blockState -> blockState.getValue(BlockStateProperties.WATERLOGGED) ? MapColor.WATER : unwaterloggedMapColor;
 	}
 
-	private static Boolean never(BlockState state, BlockGetter blockGetter, BlockPos pos, EntityType<?> entity) {
+	private static Boolean never(BlockState state, BlockGetter level, BlockPos pos, EntityType<?> entity) {
 		return false;
 	}
 
-	private static Boolean always(BlockState state, BlockGetter blockGetter, BlockPos pos, EntityType<?> entity) {
+	private static Boolean always(BlockState state, BlockGetter level, BlockPos pos, EntityType<?> entity) {
 		return true;
 	}
 
-	private static Boolean ocelotOrParrot(BlockState state, BlockGetter blockGetter, BlockPos pos, EntityType<?> entity) {
+	private static Boolean ocelotOrParrot(BlockState state, BlockGetter level, BlockPos pos, EntityType<?> entity) {
 		return entity == EntityType.OCELOT || entity == EntityType.PARROT;
 	}
 
-	private static Block registerBed(String string, DyeColor dyeColor) {
+	private static Block registerBed(String name, DyeColor color) {
 		return register(
-			string,
-			properties -> new BedBlock(dyeColor, properties),
+			name,
+			properties -> new BedBlock(color, properties),
 			BlockBehaviour.Properties.of()
-				.mapColor(blockState -> blockState.getValue(BedBlock.PART) == BedPart.FOOT ? dyeColor.getMapColor() : MapColor.WOOL)
+				.mapColor(blockState -> blockState.getValue(BedBlock.PART) == BedPart.FOOT ? color.getMapColor() : MapColor.WOOL)
 				.sound(SoundType.WOOD)
 				.strength(0.2F)
 				.noOcclusion()
@@ -6390,17 +6390,17 @@ public class Blocks {
 		);
 	}
 
-	private static BlockBehaviour.Properties logProperties(MapColor mapColor, MapColor mapColor2, SoundType soundType) {
+	private static BlockBehaviour.Properties logProperties(MapColor sideColor, MapColor topColor, SoundType sound) {
 		return BlockBehaviour.Properties.of()
-			.mapColor(blockState -> blockState.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y ? mapColor : mapColor2)
+			.mapColor(blockState -> blockState.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y ? sideColor : topColor)
 			.instrument(NoteBlockInstrument.BASS)
 			.strength(2.0F)
-			.sound(soundType)
+			.sound(sound)
 			.ignitedByLava();
 	}
 
-	private static BlockBehaviour.Properties netherStemProperties(MapColor mapColor) {
-		return BlockBehaviour.Properties.of().mapColor(blockState -> mapColor).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(SoundType.STEM);
+	private static BlockBehaviour.Properties netherStemProperties(MapColor color) {
+		return BlockBehaviour.Properties.of().mapColor(blockState -> color).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(SoundType.STEM);
 	}
 
 	private static boolean always(BlockState state, BlockGetter blockGetter, BlockPos pos) {
@@ -6411,12 +6411,12 @@ public class Blocks {
 		return false;
 	}
 
-	private static Block registerStainedGlass(String string, DyeColor dyeColor) {
+	private static Block registerStainedGlass(String name, DyeColor color) {
 		return register(
-			string,
-			properties -> new StainedGlassBlock(dyeColor, properties),
+			name,
+			properties -> new StainedGlassBlock(color, properties),
 			BlockBehaviour.Properties.of()
-				.mapColor(dyeColor)
+				.mapColor(color)
 				.instrument(NoteBlockInstrument.HAT)
 				.strength(0.3F)
 				.sound(SoundType.GLASS)
@@ -6428,12 +6428,12 @@ public class Blocks {
 		);
 	}
 
-	private static BlockBehaviour.Properties leavesProperties(SoundType soundType) {
+	private static BlockBehaviour.Properties leavesProperties(SoundType sound) {
 		return BlockBehaviour.Properties.of()
 			.mapColor(MapColor.PLANT)
 			.strength(0.2F)
 			.randomTicks()
-			.sound(soundType)
+			.sound(sound)
 			.noOcclusion()
 			.isValidSpawn(Blocks::ocelotOrParrot)
 			.isSuffocating(Blocks::never)
@@ -6484,26 +6484,26 @@ public class Blocks {
 	}
 
 	@Deprecated
-	private static Block registerLegacyStair(String string, Block block) {
-		return register(string, properties -> new StairBlock(block.defaultBlockState(), properties), BlockBehaviour.Properties.ofLegacyCopy(block));
+	private static Block registerLegacyStair(String name, Block baseBlock) {
+		return register(name, properties -> new StairBlock(baseBlock.defaultBlockState(), properties), BlockBehaviour.Properties.ofLegacyCopy(baseBlock));
 	}
 
-	private static Block registerStair(String string, Block block) {
-		return register(string, properties -> new StairBlock(block.defaultBlockState(), properties), BlockBehaviour.Properties.ofFullCopy(block));
+	private static Block registerStair(String name, Block baseBlock) {
+		return register(name, properties -> new StairBlock(baseBlock.defaultBlockState(), properties), BlockBehaviour.Properties.ofFullCopy(baseBlock));
 	}
 
-	private static BlockBehaviour.Properties wallVariant(Block block, boolean bl) {
-		BlockBehaviour.Properties properties = block.properties();
-		BlockBehaviour.Properties properties2 = BlockBehaviour.Properties.of().overrideLootTable(block.getLootTable());
-		if (bl) {
-			properties2 = properties2.overrideDescription(block.getDescriptionId());
+	private static BlockBehaviour.Properties wallVariant(Block baseBlock, boolean overrideDescription) {
+		BlockBehaviour.Properties properties = baseBlock.properties();
+		BlockBehaviour.Properties properties2 = BlockBehaviour.Properties.of().overrideLootTable(baseBlock.getLootTable());
+		if (overrideDescription) {
+			properties2 = properties2.overrideDescription(baseBlock.getDescriptionId());
 		}
 
 		return properties2;
 	}
 
-	private static Block register(ResourceKey<Block> resourceKey, Function<BlockBehaviour.Properties, Block> function, BlockBehaviour.Properties properties) {
-		Block block = (Block)function.apply(properties.setId(resourceKey));
+	private static Block register(ResourceKey<Block> resourceKey, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+		Block block = (Block)factory.apply(properties.setId(resourceKey));
 		return Registry.register(BuiltInRegistries.BLOCK, resourceKey, block);
 	}
 
@@ -6511,16 +6511,16 @@ public class Blocks {
 		return register(resourceKey, Block::new, properties);
 	}
 
-	private static ResourceKey<Block> vanillaBlockId(String string) {
-		return ResourceKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace(string));
+	private static ResourceKey<Block> vanillaBlockId(String name) {
+		return ResourceKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace(name));
 	}
 
-	private static Block register(String string, Function<BlockBehaviour.Properties, Block> function, BlockBehaviour.Properties properties) {
-		return register(vanillaBlockId(string), function, properties);
+	private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+		return register(vanillaBlockId(name), factory, properties);
 	}
 
-	private static Block register(String string, BlockBehaviour.Properties properties) {
-		return register(string, Block::new, properties);
+	private static Block register(String name, BlockBehaviour.Properties properties) {
+		return register(name, Block::new, properties);
 	}
 
 	static {

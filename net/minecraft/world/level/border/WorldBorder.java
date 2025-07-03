@@ -73,8 +73,8 @@ public class WorldBorder {
 		return this.clampVec3ToBound(vec3.x, vec3.y, vec3.z);
 	}
 
-	public Vec3 clampVec3ToBound(double d, double e, double f) {
-		return new Vec3(Mth.clamp(d, this.getMinX(), this.getMaxX() - 1.0E-5F), e, Mth.clamp(f, this.getMinZ(), this.getMaxZ() - 1.0E-5F));
+	public Vec3 clampVec3ToBound(double x, double y, double z) {
+		return new Vec3(Mth.clamp(x, this.getMinX(), this.getMaxX() - 1.0E-5F), y, Mth.clamp(z, this.getMinZ(), this.getMaxZ() - 1.0E-5F));
 	}
 
 	public double getDistanceToBorder(Entity entity) {

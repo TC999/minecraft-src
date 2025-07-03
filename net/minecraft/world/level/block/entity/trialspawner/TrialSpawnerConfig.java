@@ -77,48 +77,48 @@ public record TrialSpawnerConfig(
 			.build();
 		private ResourceKey<LootTable> itemsToDropWhenOminous = BuiltInLootTables.SPAWNER_TRIAL_ITEMS_TO_DROP_WHEN_OMINOUS;
 
-		public TrialSpawnerConfig.Builder spawnRange(int i) {
-			this.spawnRange = i;
+		public TrialSpawnerConfig.Builder spawnRange(int spawnRange) {
+			this.spawnRange = spawnRange;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder totalMobs(float f) {
-			this.totalMobs = f;
+		public TrialSpawnerConfig.Builder totalMobs(float totalMobs) {
+			this.totalMobs = totalMobs;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder simultaneousMobs(float f) {
-			this.simultaneousMobs = f;
+		public TrialSpawnerConfig.Builder simultaneousMobs(float simultaneousMobs) {
+			this.simultaneousMobs = simultaneousMobs;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder totalMobsAddedPerPlayer(float f) {
-			this.totalMobsAddedPerPlayer = f;
+		public TrialSpawnerConfig.Builder totalMobsAddedPerPlayer(float totalMobsAddedPerPlayer) {
+			this.totalMobsAddedPerPlayer = totalMobsAddedPerPlayer;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder simultaneousMobsAddedPerPlayer(float f) {
-			this.simultaneousMobsAddedPerPlayer = f;
+		public TrialSpawnerConfig.Builder simultaneousMobsAddedPerPlayer(float simultaneousMobsAddedPerPlayer) {
+			this.simultaneousMobsAddedPerPlayer = simultaneousMobsAddedPerPlayer;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder ticksBetweenSpawn(int i) {
-			this.ticksBetweenSpawn = i;
+		public TrialSpawnerConfig.Builder ticksBetweenSpawn(int ticksBetweenSpawn) {
+			this.ticksBetweenSpawn = ticksBetweenSpawn;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder spawnPotentialsDefinition(SimpleWeightedRandomList<SpawnData> simpleWeightedRandomList) {
-			this.spawnPotentialsDefinition = simpleWeightedRandomList;
+		public TrialSpawnerConfig.Builder spawnPotentialsDefinition(SimpleWeightedRandomList<SpawnData> spawnPotentialsDefinition) {
+			this.spawnPotentialsDefinition = spawnPotentialsDefinition;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder lootTablesToEject(SimpleWeightedRandomList<ResourceKey<LootTable>> simpleWeightedRandomList) {
-			this.lootTablesToEject = simpleWeightedRandomList;
+		public TrialSpawnerConfig.Builder lootTablesToEject(SimpleWeightedRandomList<ResourceKey<LootTable>> lootTablesToEject) {
+			this.lootTablesToEject = lootTablesToEject;
 			return this;
 		}
 
-		public TrialSpawnerConfig.Builder itemsToDropWhenOminous(ResourceKey<LootTable> resourceKey) {
-			this.itemsToDropWhenOminous = resourceKey;
+		public TrialSpawnerConfig.Builder itemsToDropWhenOminous(ResourceKey<LootTable> itemsToDropWhenOminous) {
+			this.itemsToDropWhenOminous = itemsToDropWhenOminous;
 			return this;
 		}
 

@@ -17,7 +17,7 @@ public class CowRenderer extends AgeableMobRenderer<Cow, LivingEntityRenderState
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return COW_LOCATION;
 	}
 

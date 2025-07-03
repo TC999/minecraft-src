@@ -74,12 +74,12 @@ public class CoreShaders {
 	public static final ShaderProgram RENDERTYPE_GUI_GHOST_RECIPE_OVERLAY = register("rendertype_gui_ghost_recipe_overlay", DefaultVertexFormat.POSITION_COLOR);
 	public static final ShaderProgram RENDERTYPE_BREEZE_WIND = register("rendertype_breeze_wind", DefaultVertexFormat.NEW_ENTITY);
 
-	private static ShaderProgram register(String string, VertexFormat vertexFormat) {
-		return register(string, vertexFormat, ShaderDefines.EMPTY);
+	private static ShaderProgram register(String name, VertexFormat vertexFormat) {
+		return register(name, vertexFormat, ShaderDefines.EMPTY);
 	}
 
-	private static ShaderProgram register(String string, VertexFormat vertexFormat, ShaderDefines shaderDefines) {
-		ShaderProgram shaderProgram = new ShaderProgram(ResourceLocation.withDefaultNamespace("core/" + string), vertexFormat, shaderDefines);
+	private static ShaderProgram register(String name, VertexFormat vertexFormat, ShaderDefines defines) {
+		ShaderProgram shaderProgram = new ShaderProgram(ResourceLocation.withDefaultNamespace("core/" + name), vertexFormat, defines);
 		PROGRAMS.add(shaderProgram);
 		return shaderProgram;
 	}

@@ -14,15 +14,15 @@ public class MeshDefinition {
 		this(new PartDefinition(ImmutableList.of(), PartPose.ZERO));
 	}
 
-	private MeshDefinition(PartDefinition partDefinition) {
-		this.root = partDefinition;
+	private MeshDefinition(PartDefinition root) {
+		this.root = root;
 	}
 
 	public PartDefinition getRoot() {
 		return this.root;
 	}
 
-	public MeshDefinition transformed(UnaryOperator<PartPose> unaryOperator) {
-		return new MeshDefinition(this.root.transformed(unaryOperator));
+	public MeshDefinition transformed(UnaryOperator<PartPose> transformer) {
+		return new MeshDefinition(this.root.transformed(transformer));
 	}
 }

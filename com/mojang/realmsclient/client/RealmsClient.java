@@ -345,12 +345,12 @@ public class RealmsClient {
 	}
 
 	@Nullable
-	public UploadInfo requestUploadInfo(long l) throws RealmsServiceException {
-		String string = this.url("worlds" + "/$WORLD_ID/backups/upload".replace("$WORLD_ID", String.valueOf(l)));
-		String string2 = UploadTokenCache.get(l);
+	public UploadInfo requestUploadInfo(long worldId) throws RealmsServiceException {
+		String string = this.url("worlds" + "/$WORLD_ID/backups/upload".replace("$WORLD_ID", String.valueOf(worldId)));
+		String string2 = UploadTokenCache.get(worldId);
 		UploadInfo uploadInfo = UploadInfo.parse(this.execute(Request.put(string, UploadInfo.createRequest(string2))));
 		if (uploadInfo != null) {
-			UploadTokenCache.put(l, uploadInfo.getToken());
+			UploadTokenCache.put(worldId, uploadInfo.getToken());
 		}
 
 		return uploadInfo;

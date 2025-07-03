@@ -3,8 +3,8 @@ package net.minecraft.world.item.equipment.trim;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.Util;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
@@ -28,40 +28,49 @@ public class TrimMaterials {
 	public static final ResourceKey<TrimMaterial> LAPIS = registryKey("lapis");
 	public static final ResourceKey<TrimMaterial> AMETHYST = registryKey("amethyst");
 
-	public static void bootstrap(BootstrapContext<TrimMaterial> bootstrapContext) {
-		register(bootstrapContext, QUARTZ, Items.QUARTZ, Style.EMPTY.withColor(14931140), 0.1F);
-		register(bootstrapContext, IRON, Items.IRON_INGOT, Style.EMPTY.withColor(15527148), 0.2F, Map.of(EquipmentModels.IRON, "iron_darker"));
-		register(bootstrapContext, NETHERITE, Items.NETHERITE_INGOT, Style.EMPTY.withColor(6445145), 0.3F, Map.of(EquipmentModels.NETHERITE, "netherite_darker"));
-		register(bootstrapContext, REDSTONE, Items.REDSTONE, Style.EMPTY.withColor(9901575), 0.4F);
-		register(bootstrapContext, COPPER, Items.COPPER_INGOT, Style.EMPTY.withColor(11823181), 0.5F);
-		register(bootstrapContext, GOLD, Items.GOLD_INGOT, Style.EMPTY.withColor(14594349), 0.6F, Map.of(EquipmentModels.GOLD, "gold_darker"));
-		register(bootstrapContext, EMERALD, Items.EMERALD, Style.EMPTY.withColor(1155126), 0.7F);
-		register(bootstrapContext, DIAMOND, Items.DIAMOND, Style.EMPTY.withColor(7269586), 0.8F, Map.of(EquipmentModels.DIAMOND, "diamond_darker"));
-		register(bootstrapContext, LAPIS, Items.LAPIS_LAZULI, Style.EMPTY.withColor(4288151), 0.9F);
-		register(bootstrapContext, AMETHYST, Items.AMETHYST_SHARD, Style.EMPTY.withColor(10116294), 1.0F);
+	public static void bootstrap(BootstrapContext<TrimMaterial> context) {
+		register(context, QUARTZ, Items.QUARTZ, Style.EMPTY.withColor(14931140), 0.1F);
+		register(context, IRON, Items.IRON_INGOT, Style.EMPTY.withColor(15527148), 0.2F, Map.of(EquipmentModels.IRON, "iron_darker"));
+		register(context, NETHERITE, Items.NETHERITE_INGOT, Style.EMPTY.withColor(6445145), 0.3F, Map.of(EquipmentModels.NETHERITE, "netherite_darker"));
+		register(context, REDSTONE, Items.REDSTONE, Style.EMPTY.withColor(9901575), 0.4F);
+		register(context, COPPER, Items.COPPER_INGOT, Style.EMPTY.withColor(11823181), 0.5F);
+		register(context, GOLD, Items.GOLD_INGOT, Style.EMPTY.withColor(14594349), 0.6F, Map.of(EquipmentModels.GOLD, "gold_darker"));
+		register(context, EMERALD, Items.EMERALD, Style.EMPTY.withColor(1155126), 0.7F);
+		register(context, DIAMOND, Items.DIAMOND, Style.EMPTY.withColor(7269586), 0.8F, Map.of(EquipmentModels.DIAMOND, "diamond_darker"));
+		register(context, LAPIS, Items.LAPIS_LAZULI, Style.EMPTY.withColor(4288151), 0.9F);
+		register(context, AMETHYST, Items.AMETHYST_SHARD, Style.EMPTY.withColor(10116294), 1.0F);
 	}
 
-	public static Optional<Holder.Reference<TrimMaterial>> getFromIngredient(HolderLookup.Provider provider, ItemStack itemStack) {
-		return provider.lookupOrThrow(Registries.TRIM_MATERIAL)
+	public static Optional<Reference<TrimMaterial>> getFromIngredient(HolderLookup.Provider registries, ItemStack ingredient) {
+		return registries.lookupOrThrow(Registries.TRIM_MATERIAL)
 			.listElements()
-			.filter(reference -> itemStack.is(((TrimMaterial)reference.value()).ingredient()))
+			.filter(reference -> ingredient.is(((TrimMaterial)reference.value()).ingredient()))
 			.findFirst();
 	}
 
-	private static void register(BootstrapContext<TrimMaterial> bootstrapContext, ResourceKey<TrimMaterial> resourceKey, Item item, Style style, float f) {
-		register(bootstrapContext, resourceKey, item, style, f, Map.of());
+	private static void register(BootstrapContext<TrimMaterial> context, ResourceKey<TrimMaterial> key, Item ingredient, Style style, float itemModelIndex) {
+		register(context, key, ingredient, style, itemModelIndex, Map.of());
 	}
 
 	private static void register(
-		BootstrapContext<TrimMaterial> bootstrapContext, ResourceKey<TrimMaterial> resourceKey, Item item, Style style, float f, Map<ResourceLocation, String> map
+		BootstrapContext<TrimMaterial> context,
+		ResourceKey<TrimMaterial> key,
+		Item ingredient,
+		Style style,
+		float itemModelIndex,
+		Map<ResourceLocation, String> overrideArmorMaterials
 	) {
 		TrimMaterial trimMaterial = TrimMaterial.create(
-			resourceKey.location().getPath(), item, f, Component.translatable(Util.makeDescriptionId("trim_material", resourceKey.location())).withStyle(style), map
+			key.location().getPath(),
+			ingredient,
+			itemModelIndex,
+			Component.translatable(Util.makeDescriptionId("trim_material", key.location())).withStyle(style),
+			overrideArmorMaterials
 		);
-		bootstrapContext.register(resourceKey, trimMaterial);
+		context.register(key, trimMaterial);
 	}
 
-	private static ResourceKey<TrimMaterial> registryKey(String string) {
-		return ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.withDefaultNamespace(string));
+	private static ResourceKey<TrimMaterial> registryKey(String name) {
+		return ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.withDefaultNamespace(name));
 	}
 }

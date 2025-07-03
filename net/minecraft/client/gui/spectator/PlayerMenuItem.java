@@ -35,8 +35,8 @@ public class PlayerMenuItem implements SpectatorMenuItem {
 	}
 
 	@Override
-	public void renderIcon(GuiGraphics guiGraphics, float f, float g) {
-		PlayerFaceRenderer.draw(guiGraphics, (PlayerSkin)this.skin.get(), 2, 2, 12, ARGB.white(g));
+	public void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha) {
+		PlayerFaceRenderer.draw(guiGraphics, (PlayerSkin)this.skin.get(), 2, 2, 12, ARGB.white(alpha));
 	}
 
 	@Override

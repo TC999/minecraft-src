@@ -18,7 +18,7 @@ public class GlowSquidRenderer extends SquidRenderer<GlowSquid> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(SquidRenderState squidRenderState) {
+	public ResourceLocation getTextureLocation(SquidRenderState renderState) {
 		return GLOW_SQUID_LOCATION;
 	}
 

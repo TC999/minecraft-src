@@ -97,13 +97,11 @@ public abstract class AbstractCandleBlock extends Block {
 	}
 
 	@Override
-	protected void onExplosionHit(
-		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
-	) {
-		if (explosion.canTriggerBlocks() && (Boolean)blockState.getValue(LIT)) {
-			extinguish(null, blockState, serverLevel, blockPos);
+	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
+		if (explosion.canTriggerBlocks() && (Boolean)state.getValue(LIT)) {
+			extinguish(null, state, level, pos);
 		}
 
-		super.onExplosionHit(blockState, serverLevel, blockPos, explosion, biConsumer);
+		super.onExplosionHit(state, level, pos, explosion, dropConsumer);
 	}
 }

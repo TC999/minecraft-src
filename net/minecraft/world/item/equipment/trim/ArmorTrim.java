@@ -41,23 +41,23 @@ public record ArmorTrim(Holder<TrimMaterial> material, Holder<TrimPattern> patte
 		)
 		.withStyle(ChatFormatting.GRAY);
 
-	public ArmorTrim(Holder<TrimMaterial> holder, Holder<TrimPattern> holder2) {
-		this(holder, holder2, true);
+	public ArmorTrim(Holder<TrimMaterial> material, Holder<TrimPattern> pattern) {
+		this(material, pattern, true);
 	}
 
-	private static String getColorPaletteSuffix(Holder<TrimMaterial> holder, ResourceLocation resourceLocation) {
-		String string = (String)holder.value().overrideArmorMaterials().get(resourceLocation);
-		return string != null ? string : holder.value().assetName();
+	private static String getColorPaletteSuffix(Holder<TrimMaterial> material, ResourceLocation equipmentModelId) {
+		String string = (String)material.value().overrideArmorMaterials().get(equipmentModelId);
+		return string != null ? string : material.value().assetName();
 	}
 
-	public boolean hasPatternAndMaterial(Holder<TrimPattern> holder, Holder<TrimMaterial> holder2) {
-		return holder.equals(this.pattern) && holder2.equals(this.material);
+	public boolean hasPatternAndMaterial(Holder<TrimPattern> pattern, Holder<TrimMaterial> material) {
+		return pattern.equals(this.pattern) && material.equals(this.material);
 	}
 
-	public ResourceLocation getTexture(EquipmentModel.LayerType layerType, ResourceLocation resourceLocation) {
-		ResourceLocation resourceLocation2 = this.pattern.value().assetId();
-		String string = getColorPaletteSuffix(this.material, resourceLocation);
-		return resourceLocation2.withPath((UnaryOperator<String>)(string2 -> "trims/entity/" + layerType.getSerializedName() + "/" + string2 + "_" + string));
+	public ResourceLocation getTexture(EquipmentModel.LayerType layerType, ResourceLocation equipmentModelId) {
+		ResourceLocation resourceLocation = this.pattern.value().assetId();
+		String string = getColorPaletteSuffix(this.material, equipmentModelId);
+		return resourceLocation.withPath((UnaryOperator<String>)(string2 -> "trims/entity/" + layerType.getSerializedName() + "/" + string2 + "_" + string));
 	}
 
 	@Override
@@ -69,7 +69,7 @@ public record ArmorTrim(Holder<TrimMaterial> material, Holder<TrimPattern> patte
 		}
 	}
 
-	public ArmorTrim withTooltip(boolean bl) {
-		return new ArmorTrim(this.material, this.pattern, bl);
+	public ArmorTrim withTooltip(boolean showInTooltip) {
+		return new ArmorTrim(this.material, this.pattern, showInTooltip);
 	}
 }

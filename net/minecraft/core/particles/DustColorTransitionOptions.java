@@ -32,10 +32,10 @@ public class DustColorTransitionOptions extends ScalableParticleOptionsBase {
 	private final int fromColor;
 	private final int toColor;
 
-	public DustColorTransitionOptions(int i, int j, float f) {
-		super(f);
-		this.fromColor = i;
-		this.toColor = j;
+	public DustColorTransitionOptions(int fromColor, int toColor, float scale) {
+		super(scale);
+		this.fromColor = fromColor;
+		this.toColor = toColor;
 	}
 
 	public Vector3f getFromColor() {

@@ -52,14 +52,14 @@ public class OminousItemSpawner extends Entity {
 		}
 	}
 
-	private void tickServer(ServerLevel serverLevel) {
+	private void tickServer(ServerLevel level) {
 		if (this.tickCount == this.spawnItemAfterTicks - 36L) {
-			serverLevel.playSound(null, this.blockPosition(), SoundEvents.TRIAL_SPAWNER_ABOUT_TO_SPAWN_ITEM, SoundSource.NEUTRAL);
+			level.playSound(null, this.blockPosition(), SoundEvents.TRIAL_SPAWNER_ABOUT_TO_SPAWN_ITEM, SoundSource.NEUTRAL);
 		}
 
 		if (this.tickCount >= this.spawnItemAfterTicks) {
 			this.spawnItem();
-			this.kill(serverLevel);
+			this.kill(level);
 		}
 	}
 
@@ -88,14 +88,14 @@ public class OminousItemSpawner extends Entity {
 		}
 	}
 
-	private Entity spawnProjectile(ServerLevel serverLevel, ProjectileItem projectileItem, ItemStack itemStack) {
+	private Entity spawnProjectile(ServerLevel level, ProjectileItem projectileItem, ItemStack stack) {
 		DispenseConfig dispenseConfig = projectileItem.createDispenseConfig();
-		dispenseConfig.overrideDispenseEvent().ifPresent(i -> serverLevel.levelEvent(i, this.blockPosition(), 0));
+		dispenseConfig.overrideDispenseEvent().ifPresent(i -> level.levelEvent(i, this.blockPosition(), 0));
 		Direction direction = Direction.DOWN;
 		Projectile projectile = Projectile.spawnProjectileUsingShoot(
-			projectileItem.asProjectile(serverLevel, this.position(), itemStack, direction),
-			serverLevel,
-			itemStack,
+			projectileItem.asProjectile(level, this.position(), stack, direction),
+			level,
+			stack,
 			direction.getStepX(),
 			direction.getStepY(),
 			direction.getStepZ(),
@@ -112,21 +112,21 @@ public class OminousItemSpawner extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		ItemStack itemStack = compound.contains("item", 10)
-			? (ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("item")).orElse(ItemStack.EMPTY)
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		ItemStack itemStack = tag.contains("item", 10)
+			? (ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("item")).orElse(ItemStack.EMPTY)
 			: ItemStack.EMPTY;
 		this.setItem(itemStack);
-		this.spawnItemAfterTicks = compound.getLong("spawn_item_after_ticks");
+		this.spawnItemAfterTicks = tag.getLong("spawn_item_after_ticks");
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
+	protected void addAdditionalSaveData(CompoundTag tag) {
 		if (!this.getItem().isEmpty()) {
-			compound.put("item", this.getItem().save(this.registryAccess()).copy());
+			tag.put("item", this.getItem().save(this.registryAccess()).copy());
 		}
 
-		compound.putLong("spawn_item_after_ticks", this.spawnItemAfterTicks);
+		tag.putLong("spawn_item_after_ticks", this.spawnItemAfterTicks);
 	}
 
 	@Override
@@ -179,7 +179,7 @@ public class OminousItemSpawner extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

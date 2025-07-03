@@ -93,18 +93,18 @@ public class WardenModel extends EntityModel<WardenRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	public void setupAnim(WardenRenderState wardenRenderState) {
-		super.setupAnim(wardenRenderState);
-		this.animateHeadLookTarget(wardenRenderState.yRot, wardenRenderState.xRot);
-		this.animateWalk(wardenRenderState.walkAnimationPos, wardenRenderState.walkAnimationSpeed);
-		this.animateIdlePose(wardenRenderState.ageInTicks);
-		this.animateTendrils(wardenRenderState, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.attackAnimationState, WardenAnimation.WARDEN_ATTACK, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.sonicBoomAnimationState, WardenAnimation.WARDEN_SONIC_BOOM, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.diggingAnimationState, WardenAnimation.WARDEN_DIG, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.emergeAnimationState, WardenAnimation.WARDEN_EMERGE, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.roarAnimationState, WardenAnimation.WARDEN_ROAR, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.sniffAnimationState, WardenAnimation.WARDEN_SNIFF, wardenRenderState.ageInTicks);
+	public void setupAnim(WardenRenderState renderState) {
+		super.setupAnim(renderState);
+		this.animateHeadLookTarget(renderState.yRot, renderState.xRot);
+		this.animateWalk(renderState.walkAnimationPos, renderState.walkAnimationSpeed);
+		this.animateIdlePose(renderState.ageInTicks);
+		this.animateTendrils(renderState, renderState.ageInTicks);
+		this.animate(renderState.attackAnimationState, WardenAnimation.WARDEN_ATTACK, renderState.ageInTicks);
+		this.animate(renderState.sonicBoomAnimationState, WardenAnimation.WARDEN_SONIC_BOOM, renderState.ageInTicks);
+		this.animate(renderState.diggingAnimationState, WardenAnimation.WARDEN_DIG, renderState.ageInTicks);
+		this.animate(renderState.emergeAnimationState, WardenAnimation.WARDEN_EMERGE, renderState.ageInTicks);
+		this.animate(renderState.roarAnimationState, WardenAnimation.WARDEN_ROAR, renderState.ageInTicks);
+		this.animate(renderState.sniffAnimationState, WardenAnimation.WARDEN_SNIFF, renderState.ageInTicks);
 	}
 
 	private void animateHeadLookTarget(float yaw, float pitch) {
@@ -152,25 +152,25 @@ public class WardenModel extends EntityModel<WardenRenderState> {
 		this.rightArm.y = -13.0F;
 	}
 
-	private void animateTendrils(WardenRenderState wardenRenderState, float f) {
-		float g = wardenRenderState.tendrilAnimation * (float)(Math.cos(f * 2.25) * Math.PI * 0.1F);
-		this.leftTendril.xRot = g;
-		this.rightTendril.xRot = -g;
+	private void animateTendrils(WardenRenderState renderState, float ageInTicks) {
+		float f = renderState.tendrilAnimation * (float)(Math.cos(ageInTicks * 2.25) * Math.PI * 0.1F);
+		this.leftTendril.xRot = f;
+		this.rightTendril.xRot = -f;
 	}
 
-	public List<ModelPart> getTendrilsLayerModelParts(WardenRenderState wardenRenderState) {
+	public List<ModelPart> getTendrilsLayerModelParts(WardenRenderState renderState) {
 		return this.tendrilsLayerModelParts;
 	}
 
-	public List<ModelPart> getHeartLayerModelParts(WardenRenderState wardenRenderState) {
+	public List<ModelPart> getHeartLayerModelParts(WardenRenderState renderState) {
 		return this.heartLayerModelParts;
 	}
 
-	public List<ModelPart> getBioluminescentLayerModelParts(WardenRenderState wardenRenderState) {
+	public List<ModelPart> getBioluminescentLayerModelParts(WardenRenderState renderState) {
 		return this.bioluminescentLayerModelParts;
 	}
 
-	public List<ModelPart> getPulsatingSpotsLayerModelParts(WardenRenderState wardenRenderState) {
+	public List<ModelPart> getPulsatingSpotsLayerModelParts(WardenRenderState renderState) {
 		return this.pulsatingSpotsLayerModelParts;
 	}
 }

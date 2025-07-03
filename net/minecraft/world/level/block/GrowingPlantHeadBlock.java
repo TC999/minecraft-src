@@ -10,7 +10,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.Fluids;
@@ -33,8 +33,8 @@ public abstract class GrowingPlantHeadBlock extends GrowingPlantBlock implements
 	protected abstract MapCodec<? extends GrowingPlantHeadBlock> codec();
 
 	@Override
-	public BlockState getStateForPlacement(RandomSource randomSource) {
-		return this.defaultBlockState().setValue(AGE, randomSource.nextInt(25));
+	public BlockState getStateForPlacement(RandomSource random) {
+		return this.defaultBlockState().setValue(AGE, random.nextInt(25));
 	}
 
 	@Override
@@ -70,32 +70,32 @@ public abstract class GrowingPlantHeadBlock extends GrowingPlantBlock implements
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (direction == this.growthDirection.getOpposite() && !blockState.canSurvive(levelReader, blockPos)) {
-			scheduledTickAccess.scheduleTick(blockPos, this, 1);
+		if (direction == this.growthDirection.getOpposite() && !state.canSurvive(level, pos)) {
+			scheduledTickAccess.scheduleTick(pos, this, 1);
 		}
 
-		if (direction != this.growthDirection || !blockState2.is(this) && !blockState2.is(this.getBodyBlock())) {
+		if (direction != this.growthDirection || !neighborState.is(this) && !neighborState.is(this.getBodyBlock())) {
 			if (this.scheduleFluidTicks) {
-				scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+				scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 			}
 
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		} else {
-			return this.updateBodyAfterConvertedFromHead(blockState, this.getBodyBlock().defaultBlockState());
+			return this.updateBodyAfterConvertedFromHead(state, this.getBodyBlock().defaultBlockState());
 		}
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(AGE);
 	}
 

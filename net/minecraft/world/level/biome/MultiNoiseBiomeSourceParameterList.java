@@ -18,10 +18,13 @@ import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.biome.Climate.ParameterList;
+import net.minecraft.world.level.biome.Climate.ParameterPoint;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.1;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.2;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.3;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.SourceProvider;
+import net.minecraft.world.level.biome.OverworldBiomeBuilder.Modifier;
 
 public class MultiNoiseBiomeSourceParameterList {
 	public static final Codec<MultiNoiseBiomeSourceParameterList> DIRECT_CODEC = RecordCodecBuilder.create(
@@ -37,19 +40,19 @@ public class MultiNoiseBiomeSourceParameterList {
 		Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST, DIRECT_CODEC
 	);
 	private final MultiNoiseBiomeSourceParameterList.Preset preset;
-	private final Climate.ParameterList<Holder<Biome>> parameters;
+	private final ParameterList<Holder<Biome>> parameters;
 
 	public MultiNoiseBiomeSourceParameterList(MultiNoiseBiomeSourceParameterList.Preset preset, HolderGetter<Biome> biomes) {
 		this.preset = preset;
 		this.parameters = preset.provider.apply(biomes::getOrThrow);
 	}
 
-	public Climate.ParameterList<Holder<Biome>> parameters() {
+	public ParameterList<Holder<Biome>> parameters() {
 		return this.parameters;
 	}
 
-	public static Map<MultiNoiseBiomeSourceParameterList.Preset, Climate.ParameterList<ResourceKey<Biome>>> knownPresets() {
-		return (Map<MultiNoiseBiomeSourceParameterList.Preset, Climate.ParameterList<ResourceKey<Biome>>>)MultiNoiseBiomeSourceParameterList.Preset.BY_NAME
+	public static Map<MultiNoiseBiomeSourceParameterList.Preset, ParameterList<ResourceKey<Biome>>> knownPresets() {
+		return (Map<MultiNoiseBiomeSourceParameterList.Preset, ParameterList<ResourceKey<Biome>>>)MultiNoiseBiomeSourceParameterList.Preset.BY_NAME
 			.values()
 			.stream()
 			.collect(Collectors.toMap(preset -> preset, preset -> preset.provider().apply(resourceKey -> resourceKey)));
@@ -77,10 +80,10 @@ public class MultiNoiseBiomeSourceParameterList {
 				preset -> DataResult.success(preset.id)
 			);
 
-		static <T> Climate.ParameterList<T> generateOverworldBiomes(Function<ResourceKey<Biome>, T> function, OverworldBiomeBuilder.Modifier modifier) {
-			Builder<Pair<Climate.ParameterPoint, T>> builder = ImmutableList.builder();
-			new OverworldBiomeBuilder(modifier).addBiomes(pair -> builder.add(pair.mapSecond(function)));
-			return new Climate.ParameterList<>(builder.build());
+		static <T> ParameterList<T> generateOverworldBiomes(Function<ResourceKey<Biome>, T> valueGetter, Modifier modifier) {
+			Builder<Pair<ParameterPoint, T>> builder = ImmutableList.builder();
+			new OverworldBiomeBuilder(modifier).addBiomes(pair -> builder.add(pair.mapSecond(valueGetter)));
+			return new ParameterList<>(builder.build());
 		}
 
 		public Stream<ResourceKey<Biome>> usedBiomes() {

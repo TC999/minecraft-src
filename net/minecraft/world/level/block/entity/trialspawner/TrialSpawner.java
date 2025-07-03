@@ -101,20 +101,20 @@ public final class TrialSpawner {
 	}
 
 	public TrialSpawner(
-		Holder<TrialSpawnerConfig> holder,
-		Holder<TrialSpawnerConfig> holder2,
-		TrialSpawnerData trialSpawnerData,
-		int i,
-		int j,
+		Holder<TrialSpawnerConfig> normalConfig,
+		Holder<TrialSpawnerConfig> ominousConfig,
+		TrialSpawnerData data,
+		int targetCooldownLength,
+		int requiredPlayerRange,
 		TrialSpawner.StateAccessor stateAccessor,
 		PlayerDetector playerDetector,
 		EntitySelector entitySelector
 	) {
-		this.normalConfig = holder;
-		this.ominousConfig = holder2;
-		this.data = trialSpawnerData;
-		this.targetCooldownLength = i;
-		this.requiredPlayerRange = j;
+		this.normalConfig = normalConfig;
+		this.ominousConfig = ominousConfig;
+		this.data = data;
+		this.targetCooldownLength = targetCooldownLength;
+		this.requiredPlayerRange = requiredPlayerRange;
 		this.stateAccessor = stateAccessor;
 		this.playerDetector = playerDetector;
 		this.entitySelector = entitySelector;
@@ -182,11 +182,11 @@ public final class TrialSpawner {
 		return this.entitySelector;
 	}
 
-	public boolean canSpawnInLevel(ServerLevel serverLevel) {
+	public boolean canSpawnInLevel(ServerLevel level) {
 		if (this.overridePeacefulAndMobSpawnRule) {
 			return true;
 		} else {
-			return serverLevel.getDifficulty() == Difficulty.PEACEFUL ? false : serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
+			return level.getDifficulty() == Difficulty.PEACEFUL ? false : level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
 		}
 	}
 

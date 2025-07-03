@@ -365,18 +365,18 @@ public enum Direction implements StringRepresentable {
 		return Util.getRandom(VALUES, random);
 	}
 
-	public static Direction getApproximateNearest(double d, double e, double f) {
-		return getApproximateNearest((float)d, (float)e, (float)f);
+	public static Direction getApproximateNearest(double x, double y, double z) {
+		return getApproximateNearest((float)x, (float)y, (float)z);
 	}
 
-	public static Direction getApproximateNearest(float f, float g, float h) {
+	public static Direction getApproximateNearest(float x, float y, float z) {
 		Direction direction = NORTH;
-		float i = Float.MIN_VALUE;
+		float f = Float.MIN_VALUE;
 
 		for (Direction direction2 : VALUES) {
-			float j = f * direction2.normal.getX() + g * direction2.normal.getY() + h * direction2.normal.getZ();
-			if (j > i) {
-				i = j;
+			float g = x * direction2.normal.getX() + y * direction2.normal.getY() + z * direction2.normal.getZ();
+			if (g > f) {
+				f = g;
 				direction = direction2;
 			}
 		}
@@ -384,31 +384,31 @@ public enum Direction implements StringRepresentable {
 		return direction;
 	}
 
-	public static Direction getApproximateNearest(Vec3 vec3) {
-		return getApproximateNearest(vec3.x, vec3.y, vec3.z);
+	public static Direction getApproximateNearest(Vec3 vector) {
+		return getApproximateNearest(vector.x, vector.y, vector.z);
 	}
 
 	@Nullable
 	@Contract("_,_,_,!null->!null;_,_,_,_->_")
-	public static Direction getNearest(int i, int j, int k, @Nullable Direction direction) {
-		int l = Math.abs(i);
-		int m = Math.abs(j);
-		int n = Math.abs(k);
-		if (l > n && l > m) {
-			return i < 0 ? WEST : EAST;
-		} else if (n > l && n > m) {
-			return k < 0 ? NORTH : SOUTH;
-		} else if (m > l && m > n) {
-			return j < 0 ? DOWN : UP;
+	public static Direction getNearest(int x, int y, int z, @Nullable Direction defaultValue) {
+		int i = Math.abs(x);
+		int j = Math.abs(y);
+		int k = Math.abs(z);
+		if (i > k && i > j) {
+			return x < 0 ? WEST : EAST;
+		} else if (k > i && k > j) {
+			return z < 0 ? NORTH : SOUTH;
+		} else if (j > i && j > k) {
+			return y < 0 ? DOWN : UP;
 		} else {
-			return direction;
+			return defaultValue;
 		}
 	}
 
 	@Nullable
 	@Contract("_,!null->!null;_,_->_")
-	public static Direction getNearest(Vec3i vec3i, @Nullable Direction direction) {
-		return getNearest(vec3i.getX(), vec3i.getY(), vec3i.getZ(), direction);
+	public static Direction getNearest(Vec3i vector, @Nullable Direction defaultValue) {
+		return getNearest(vector.getX(), vector.getY(), vector.getZ(), defaultValue);
 	}
 
 	public String toString() {

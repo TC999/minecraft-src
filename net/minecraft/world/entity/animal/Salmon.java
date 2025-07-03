@@ -78,15 +78,15 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putString("type", this.getVariant().getSerializedName());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putString("type", this.getVariant().getSerializedName());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setVariant(Salmon.Variant.byName(compound.getString("type")));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setVariant(Salmon.Variant.byName(tag.getString("type")));
 	}
 
 	@Override
@@ -112,14 +112,14 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		Builder<Salmon.Variant> builder = SimpleWeightedRandomList.builder();
 		builder.add(Salmon.Variant.SMALL, 30);
 		builder.add(Salmon.Variant.MEDIUM, 50);
 		builder.add(Salmon.Variant.LARGE, 15);
 		builder.build().getRandomValue(this.random).ifPresent(this::setVariant);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public float getSalmonScale() {
@@ -140,9 +140,9 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 		final String type;
 		final float boundingBoxScale;
 
-		private Variant(final String string2, final float f) {
-			this.type = string2;
-			this.boundingBoxScale = f;
+		private Variant(final String type, final float boundingBoxScale) {
+			this.type = type;
+			this.boundingBoxScale = boundingBoxScale;
 		}
 
 		@Override
@@ -150,8 +150,8 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 			return this.type;
 		}
 
-		static Salmon.Variant byName(String string) {
-			return (Salmon.Variant)CODEC.byName(string, SMALL);
+		static Salmon.Variant byName(String name) {
+			return (Salmon.Variant)CODEC.byName(name, MEDIUM);
 		}
 	}
 }

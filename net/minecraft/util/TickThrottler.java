@@ -5,9 +5,9 @@ public class TickThrottler {
 	private final int threshold;
 	private int count;
 
-	public TickThrottler(int i, int j) {
-		this.incrementStep = i;
-		this.threshold = j;
+	public TickThrottler(int incrementStep, int threshold) {
+		this.incrementStep = incrementStep;
+		this.threshold = threshold;
 	}
 
 	public void increment() {

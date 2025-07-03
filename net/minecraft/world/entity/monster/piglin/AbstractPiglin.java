@@ -59,25 +59,25 @@ public abstract class AbstractPiglin extends Monster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.isImmuneToZombification()) {
-			compound.putBoolean("IsImmuneToZombification", true);
+			tag.putBoolean("IsImmuneToZombification", true);
 		}
 
-		compound.putInt("TimeInOverworld", this.timeInOverworld);
+		tag.putInt("TimeInOverworld", this.timeInOverworld);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setImmuneToZombification(compound.getBoolean("IsImmuneToZombification"));
-		this.timeInOverworld = compound.getInt("TimeInOverworld");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setImmuneToZombification(tag.getBoolean("IsImmuneToZombification"));
+		this.timeInOverworld = tag.getInt("TimeInOverworld");
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
-		super.customServerAiStep(serverLevel);
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (this.isConverting()) {
 			this.timeInOverworld++;
 		} else {
@@ -86,13 +86,13 @@ public abstract class AbstractPiglin extends Monster {
 
 		if (this.timeInOverworld > 300) {
 			this.playConvertedSound();
-			this.finishConversion(serverLevel);
+			this.finishConversion(level);
 		}
 	}
 
 	@VisibleForTesting
-	public void setTimeInOverworld(int i) {
-		this.timeInOverworld = i;
+	public void setTimeInOverworld(int timeInOverworld) {
+		this.timeInOverworld = timeInOverworld;
 	}
 
 	public boolean isConverting() {

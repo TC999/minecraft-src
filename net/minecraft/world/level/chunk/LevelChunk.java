@@ -181,8 +181,8 @@ public class LevelChunk extends ChunkAccess {
 	}
 
 	@Override
-	public ChunkAccess.PackedTicks getTicksForSerialization(long l) {
-		return new ChunkAccess.PackedTicks(this.blockTicks.pack(l), this.fluidTicks.pack(l));
+	public ChunkAccess.PackedTicks getTicksForSerialization(long gametime) {
+		return new ChunkAccess.PackedTicks(this.blockTicks.pack(gametime), this.fluidTicks.pack(gametime));
 	}
 
 	@Override
@@ -545,7 +545,7 @@ public class LevelChunk extends ChunkAccess {
 		return this.blockEntities;
 	}
 
-	public void postProcessGeneration(ServerLevel serverLevel) {
+	public void postProcessGeneration(ServerLevel level) {
 		ChunkPos chunkPos = this.getPos();
 
 		for (int i = 0; i < this.postProcessing.length; i++) {
@@ -555,13 +555,13 @@ public class LevelChunk extends ChunkAccess {
 					BlockState blockState = this.getBlockState(blockPos);
 					FluidState fluidState = blockState.getFluidState();
 					if (!fluidState.isEmpty()) {
-						fluidState.tick(serverLevel, blockPos, blockState);
+						fluidState.tick(level, blockPos, blockState);
 					}
 
 					if (!(blockState.getBlock() instanceof LiquidBlock)) {
-						BlockState blockState2 = Block.updateFromNeighbourShapes(blockState, serverLevel, blockPos);
+						BlockState blockState2 = Block.updateFromNeighbourShapes(blockState, level, blockPos);
 						if (blockState2 != blockState) {
-							serverLevel.setBlock(blockPos, blockState2, 20);
+							level.setBlock(blockPos, blockState2, 20);
 						}
 					}
 				}

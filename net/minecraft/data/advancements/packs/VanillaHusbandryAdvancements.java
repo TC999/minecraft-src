@@ -17,12 +17,10 @@ import net.minecraft.advancements.critereon.EnchantmentPredicate;
 import net.minecraft.advancements.critereon.EntityEquipmentPredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.EntitySubPredicates;
-import net.minecraft.advancements.critereon.FishingRodHookedTrigger;
 import net.minecraft.advancements.critereon.ItemEnchantmentsPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.ItemSubPredicates;
-import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
-import net.minecraft.advancements.critereon.BredAnimalsTrigger.TriggerInstance;
+import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance;
 import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -155,13 +153,13 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.requirements(Strategy.OR)
-			.addCriterion("wheat", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.WHEAT))
-			.addCriterion("pumpkin_stem", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.PUMPKIN_STEM))
-			.addCriterion("melon_stem", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.MELON_STEM))
-			.addCriterion("beetroots", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.BEETROOTS))
-			.addCriterion("nether_wart", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.NETHER_WART))
-			.addCriterion("torchflower", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.TORCHFLOWER_CROP))
-			.addCriterion("pitcher_pod", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.PITCHER_CROP))
+			.addCriterion("wheat", TriggerInstance.placedBlock(Blocks.WHEAT))
+			.addCriterion("pumpkin_stem", TriggerInstance.placedBlock(Blocks.PUMPKIN_STEM))
+			.addCriterion("melon_stem", TriggerInstance.placedBlock(Blocks.MELON_STEM))
+			.addCriterion("beetroots", TriggerInstance.placedBlock(Blocks.BEETROOTS))
+			.addCriterion("nether_wart", TriggerInstance.placedBlock(Blocks.NETHER_WART))
+			.addCriterion("torchflower", TriggerInstance.placedBlock(Blocks.TORCHFLOWER_CROP))
+			.addCriterion("pitcher_pod", TriggerInstance.placedBlock(Blocks.PITCHER_CROP))
 			.save(writer, "husbandry/plant_seed");
 		AdvancementHolder advancementHolder3 = Builder.advancement()
 			.parent(advancementHolder)
@@ -176,7 +174,7 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.requirements(Strategy.OR)
-			.addCriterion("bred", TriggerInstance.bredAnimals())
+			.addCriterion("bred", net.minecraft.advancements.critereon.BredAnimalsTrigger.TriggerInstance.bredAnimals())
 			.save(writer, "husbandry/breed_an_animal");
 		createBreedAllAnimalsAdvancement(advancementHolder3, writer, holderGetter, BREEDABLE_ANIMALS.stream(), INDIRECTLY_BREEDABLE_ANIMALS.stream());
 		addFood(Builder.advancement(), holderGetter2)
@@ -319,7 +317,7 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 			.parent(advancementHolder)
 			.addCriterion(
 				"safely_harvest_honey",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBlock(BlockPredicate.Builder.block().of(holderGetter3, BlockTags.BEEHIVES))
 						.setSmokey(true),
@@ -351,7 +349,7 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"wax_on",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBlock(BlockPredicate.Builder.block().of(holderGetter3, ((BiMap)HoneycombItem.WAXABLES.get()).keySet())),
 					ItemPredicate.Builder.item().of(holderGetter2, Items.HONEYCOMB)
@@ -372,7 +370,7 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"wax_off",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
 						.setBlock(BlockPredicate.Builder.block().of(holderGetter3, ((BiMap)HoneycombItem.WAX_OFF_BY_BLOCK.get()).keySet())),
 					ItemPredicate.Builder.item().of(holderGetter2, WAX_SCRAPING_TOOLS)
@@ -489,7 +487,7 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"make_a_sign_glow",
-				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+				TriggerInstance.itemUsedOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(holderGetter3, BlockTags.ALL_SIGNS)),
 					ItemPredicate.Builder.item().of(holderGetter2, Items.GLOW_INK_SAC)
 				)
@@ -528,7 +526,7 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"allay_deliver_cake_to_note_block",
-				ItemUsedOnLocationTrigger.TriggerInstance.allayDropItemOnBlock(
+				TriggerInstance.allayDropItemOnBlock(
 					net.minecraft.advancements.critereon.LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(holderGetter3, Blocks.NOTE_BLOCK)),
 					ItemPredicate.Builder.item().of(holderGetter2, Items.CAKE)
 				)
@@ -587,8 +585,8 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 				true
 			)
 			.requirements(Strategy.OR)
-			.addCriterion("torchflower", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.TORCHFLOWER_CROP))
-			.addCriterion("pitcher_pod", ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(Blocks.PITCHER_CROP))
+			.addCriterion("torchflower", TriggerInstance.placedBlock(Blocks.TORCHFLOWER_CROP))
+			.addCriterion("pitcher_pod", TriggerInstance.placedBlock(Blocks.PITCHER_CROP))
 			.save(writer, "husbandry/plant_any_sniffer_seed");
 		Builder.advancement()
 			.parent(advancementHolder4)
@@ -646,14 +644,14 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 	}
 
 	public static AdvancementHolder createBreedAllAnimalsAdvancement(
-		AdvancementHolder advancementHolder,
-		Consumer<AdvancementHolder> consumer,
-		HolderGetter<EntityType<?>> holderGetter,
-		Stream<EntityType<?>> stream,
-		Stream<EntityType<?>> stream2
+		AdvancementHolder parent,
+		Consumer<AdvancementHolder> writer,
+		HolderGetter<EntityType<?>> entityTypeRegistry,
+		Stream<EntityType<?>> breedableAnimals,
+		Stream<EntityType<?>> indirectlyBreedableAnimals
 	) {
-		return addBreedable(Builder.advancement(), stream, holderGetter, stream2)
-			.parent(advancementHolder)
+		return addBreedable(Builder.advancement(), breedableAnimals, entityTypeRegistry, indirectlyBreedableAnimals)
+			.parent(parent)
 			.display(
 				Items.GOLDEN_CARROT,
 				Component.translatable("advancements.husbandry.breed_all_animals.title"),
@@ -665,19 +663,19 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.rewards(AdvancementRewards.Builder.experience(100))
-			.save(consumer, "husbandry/bred_all_animals");
+			.save(writer, "husbandry/bred_all_animals");
 	}
 
-	private static Builder addLeashedFrogVariants(HolderGetter<EntityType<?>> holderGetter, HolderGetter<Item> holderGetter2, Builder builder) {
+	private static Builder addLeashedFrogVariants(HolderGetter<EntityType<?>> entityTypeRegistry, HolderGetter<Item> items, Builder builder) {
 		BuiltInRegistries.FROG_VARIANT
 			.listElements()
 			.forEach(
 				reference -> builder.addCriterion(
 					reference.key().location().toString(),
 					net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
-						ItemPredicate.Builder.item().of(holderGetter2, Items.LEAD),
+						ItemPredicate.Builder.item().of(items, Items.LEAD),
 						Optional.of(
-							EntityPredicate.wrap(EntityPredicate.Builder.entity().of(holderGetter, EntityType.FROG).subPredicate(EntitySubPredicates.frogVariant(reference)))
+							EntityPredicate.wrap(EntityPredicate.Builder.entity().of(entityTypeRegistry, EntityType.FROG).subPredicate(EntitySubPredicates.frogVariant(reference)))
 						)
 					)
 				)
@@ -685,26 +683,29 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 		return builder;
 	}
 
-	private static Builder addFood(Builder builder, HolderGetter<Item> holderGetter) {
+	private static Builder addFood(Builder builder, HolderGetter<Item> food) {
 		for (Item item : EDIBLE_ITEMS) {
-			builder.addCriterion(BuiltInRegistries.ITEM.getKey(item).getPath(), ConsumeItemTrigger.TriggerInstance.usedItem(holderGetter, item));
+			builder.addCriterion(BuiltInRegistries.ITEM.getKey(item).getPath(), ConsumeItemTrigger.TriggerInstance.usedItem(food, item));
 		}
 
 		return builder;
 	}
 
-	private static Builder addBreedable(Builder builder, Stream<EntityType<?>> stream, HolderGetter<EntityType<?>> holderGetter, Stream<EntityType<?>> stream2) {
-		stream.forEach(
-			entityType -> builder.addCriterion(
-				EntityType.getKey(entityType).toString(), TriggerInstance.bredAnimals(EntityPredicate.Builder.entity().of(holderGetter, entityType))
-			)
-		);
-		stream2.forEach(
+	private static Builder addBreedable(
+		Builder builder, Stream<EntityType<?>> breedableAnimals, HolderGetter<EntityType<?>> entityTypeRegistry, Stream<EntityType<?>> indirectlyBreedableAnimals
+	) {
+		breedableAnimals.forEach(
 			entityType -> builder.addCriterion(
 				EntityType.getKey(entityType).toString(),
-				TriggerInstance.bredAnimals(
-					Optional.of(EntityPredicate.Builder.entity().of(holderGetter, entityType).build()),
-					Optional.of(EntityPredicate.Builder.entity().of(holderGetter, entityType).build()),
+				net.minecraft.advancements.critereon.BredAnimalsTrigger.TriggerInstance.bredAnimals(EntityPredicate.Builder.entity().of(entityTypeRegistry, entityType))
+			)
+		);
+		indirectlyBreedableAnimals.forEach(
+			entityType -> builder.addCriterion(
+				EntityType.getKey(entityType).toString(),
+				net.minecraft.advancements.critereon.BredAnimalsTrigger.TriggerInstance.bredAnimals(
+					Optional.of(EntityPredicate.Builder.entity().of(entityTypeRegistry, entityType).build()),
+					Optional.of(EntityPredicate.Builder.entity().of(entityTypeRegistry, entityType).build()),
 					Optional.empty()
 				)
 			)
@@ -712,23 +713,23 @@ public class VanillaHusbandryAdvancements implements AdvancementSubProvider {
 		return builder;
 	}
 
-	private static Builder addFishBuckets(Builder builder, HolderGetter<Item> holderGetter) {
+	private static Builder addFishBuckets(Builder builder, HolderGetter<Item> itemRegistry) {
 		for (Item item : FISH_BUCKETS) {
 			builder.addCriterion(
 				BuiltInRegistries.ITEM.getKey(item).getPath(),
-				net.minecraft.advancements.critereon.FilledBucketTrigger.TriggerInstance.filledBucket(ItemPredicate.Builder.item().of(holderGetter, item))
+				net.minecraft.advancements.critereon.FilledBucketTrigger.TriggerInstance.filledBucket(ItemPredicate.Builder.item().of(itemRegistry, item))
 			);
 		}
 
 		return builder;
 	}
 
-	private static Builder addFish(Builder builder, HolderGetter<Item> holderGetter) {
+	private static Builder addFish(Builder builder, HolderGetter<Item> itemRegistry) {
 		for (Item item : FISH) {
 			builder.addCriterion(
 				BuiltInRegistries.ITEM.getKey(item).getPath(),
-				FishingRodHookedTrigger.TriggerInstance.fishedItem(
-					Optional.empty(), Optional.empty(), Optional.of(ItemPredicate.Builder.item().of(holderGetter, item).build())
+				net.minecraft.advancements.critereon.FishingRodHookedTrigger.TriggerInstance.fishedItem(
+					Optional.empty(), Optional.empty(), Optional.of(ItemPredicate.Builder.item().of(itemRegistry, item).build())
 				)
 			);
 		}

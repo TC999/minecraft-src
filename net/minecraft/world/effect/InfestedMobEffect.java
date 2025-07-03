@@ -25,26 +25,26 @@ class InfestedMobEffect extends MobEffect {
 	}
 
 	@Override
-	public void onMobHurt(ServerLevel serverLevel, LivingEntity livingEntity, int i, DamageSource damageSource, float f) {
-		if (livingEntity.getRandom().nextFloat() <= this.chanceToSpawn) {
-			int j = this.spawnedCount.applyAsInt(livingEntity.getRandom());
+	public void onMobHurt(ServerLevel level, LivingEntity entity, int amplifier, DamageSource damageSource, float amount) {
+		if (entity.getRandom().nextFloat() <= this.chanceToSpawn) {
+			int i = this.spawnedCount.applyAsInt(entity.getRandom());
 
-			for (int k = 0; k < j; k++) {
-				this.spawnSilverfish(serverLevel, livingEntity, livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() / 2.0, livingEntity.getZ());
+			for (int j = 0; j < i; j++) {
+				this.spawnSilverfish(level, entity, entity.getX(), entity.getY() + entity.getBbHeight() / 2.0, entity.getZ());
 			}
 		}
 	}
 
-	private void spawnSilverfish(ServerLevel serverLevel, LivingEntity livingEntity, double d, double e, double f) {
-		Silverfish silverfish = EntityType.SILVERFISH.create(serverLevel, EntitySpawnReason.TRIGGERED);
+	private void spawnSilverfish(ServerLevel level, LivingEntity entity, double x, double y, double z) {
+		Silverfish silverfish = EntityType.SILVERFISH.create(level, EntitySpawnReason.TRIGGERED);
 		if (silverfish != null) {
-			RandomSource randomSource = livingEntity.getRandom();
-			float g = (float) (Math.PI / 2);
-			float h = Mth.randomBetween(randomSource, (float) (-Math.PI / 2), (float) (Math.PI / 2));
-			Vector3f vector3f = livingEntity.getLookAngle().toVector3f().mul(0.3F).mul(1.0F, 1.5F, 1.0F).rotateY(h);
-			silverfish.moveTo(d, e, f, serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
+			RandomSource randomSource = entity.getRandom();
+			float f = (float) (Math.PI / 2);
+			float g = Mth.randomBetween(randomSource, (float) (-Math.PI / 2), (float) (Math.PI / 2));
+			Vector3f vector3f = entity.getLookAngle().toVector3f().mul(0.3F).mul(1.0F, 1.5F, 1.0F).rotateY(g);
+			silverfish.moveTo(x, y, z, level.getRandom().nextFloat() * 360.0F, 0.0F);
 			silverfish.setDeltaMovement(new Vec3(vector3f));
-			serverLevel.addFreshEntity(silverfish);
+			level.addFreshEntity(silverfish);
 			silverfish.playSound(SoundEvents.SILVERFISH_HURT);
 		}
 	}

@@ -29,9 +29,9 @@ public class BonemealableFeaturePlacerBlock extends Block implements Bonemealabl
 		return CODEC;
 	}
 
-	public BonemealableFeaturePlacerBlock(ResourceKey<ConfiguredFeature<?, ?>> resourceKey, BlockBehaviour.Properties properties) {
+	public BonemealableFeaturePlacerBlock(ResourceKey<ConfiguredFeature<?, ?>> feature, BlockBehaviour.Properties properties) {
 		super(properties);
-		this.feature = resourceKey;
+		this.feature = feature;
 	}
 
 	@Override

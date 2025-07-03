@@ -232,11 +232,11 @@ public class LightningBolt extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
+	protected void readAdditionalSaveData(CompoundTag tag) {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
+	protected void addAdditionalSaveData(CompoundTag tag) {
 	}
 
 	public int getBlocksSetOnFire() {
@@ -248,7 +248,7 @@ public class LightningBolt extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

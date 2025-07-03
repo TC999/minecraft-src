@@ -32,10 +32,10 @@ public class DragonHoldingPatternPhase extends AbstractDragonPhaseInstance {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		double d = this.targetLocation == null ? 0.0 : this.targetLocation.distanceToSqr(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ());
 		if (d < 100.0 || d > 22500.0 || this.dragon.horizontalCollision || this.dragon.verticalCollision) {
-			this.findNewTarget(serverLevel);
+			this.findNewTarget(level);
 		}
 	}
 
@@ -51,16 +51,16 @@ public class DragonHoldingPatternPhase extends AbstractDragonPhaseInstance {
 		return this.targetLocation;
 	}
 
-	private void findNewTarget(ServerLevel serverLevel) {
+	private void findNewTarget(ServerLevel level) {
 		if (this.currentPath != null && this.currentPath.isDone()) {
-			BlockPos blockPos = serverLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
+			BlockPos blockPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
 			int i = this.dragon.getDragonFight() == null ? 0 : this.dragon.getDragonFight().getCrystalsAlive();
 			if (this.dragon.getRandom().nextInt(i + 3) == 0) {
 				this.dragon.getPhaseManager().setPhase(EnderDragonPhase.LANDING_APPROACH);
 				return;
 			}
 
-			Player player = serverLevel.getNearestPlayer(NEW_TARGET_TARGETING, this.dragon, blockPos.getX(), blockPos.getY(), blockPos.getZ());
+			Player player = level.getNearestPlayer(NEW_TARGET_TARGETING, this.dragon, blockPos.getX(), blockPos.getY(), blockPos.getZ());
 			double d;
 			if (player != null) {
 				d = blockPos.distToCenterSqr(player.position()) / 512.0;

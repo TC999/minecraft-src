@@ -20,7 +20,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -53,10 +53,10 @@ public class TntBlock extends Block {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		if (level.hasNeighborSignal(blockPos)) {
-			explode(level, blockPos);
-			level.removeBlock(blockPos, false);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		if (level.hasNeighborSignal(pos)) {
+			explode(level, pos);
+			level.removeBlock(pos, false);
 		}
 	}
 
@@ -70,11 +70,11 @@ public class TntBlock extends Block {
 	}
 
 	@Override
-	public void wasExploded(ServerLevel serverLevel, BlockPos blockPos, Explosion explosion) {
-		PrimedTnt primedTnt = new PrimedTnt(serverLevel, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, explosion.getIndirectSourceEntity());
+	public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
+		PrimedTnt primedTnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, explosion.getIndirectSourceEntity());
 		int i = primedTnt.getFuse();
-		primedTnt.setFuse((short)(serverLevel.random.nextInt(i / 4) + i / 8));
-		serverLevel.addFreshEntity(primedTnt);
+		primedTnt.setFuse((short)(level.random.nextInt(i / 4) + i / 8));
+		level.addFreshEntity(primedTnt);
 	}
 
 	public static void explode(Level level, BlockPos pos) {
@@ -92,18 +92,18 @@ public class TntBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		if (!itemStack.is(Items.FLINT_AND_STEEL) && !itemStack.is(Items.FIRE_CHARGE)) {
-			return super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult);
+		if (!stack.is(Items.FLINT_AND_STEEL) && !stack.is(Items.FIRE_CHARGE)) {
+			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		} else {
-			explode(level, blockPos, player);
-			level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 11);
-			Item item = itemStack.getItem();
-			if (itemStack.is(Items.FLINT_AND_STEEL)) {
-				itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(interactionHand));
+			explode(level, pos, player);
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
+			Item item = stack.getItem();
+			if (stack.is(Items.FLINT_AND_STEEL)) {
+				stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 			} else {
-				itemStack.consume(1, player);
+				stack.consume(1, player);
 			}
 
 			player.awardStat(Stats.ITEM_USED.get(item));
@@ -129,7 +129,7 @@ public class TntBlock extends Block {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(UNSTABLE);
 	}
 }

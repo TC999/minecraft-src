@@ -22,15 +22,15 @@ public class SpyglassItem extends Item {
 	}
 
 	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
 		return ItemUseAnimation.SPYGLASS;
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		player.playSound(SoundEvents.SPYGLASS_USE, 1.0F, 1.0F);
 		player.awardStat(Stats.ITEM_USED.get(this));
-		return ItemUtils.startUsingInstantly(level, player, interactionHand);
+		return ItemUtils.startUsingInstantly(level, player, hand);
 	}
 
 	@Override
@@ -40,8 +40,8 @@ public class SpyglassItem extends Item {
 	}
 
 	@Override
-	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
-		this.stopUsing(livingEntity);
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+		this.stopUsing(entity);
 		return true;
 	}
 

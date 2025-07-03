@@ -4,113 +4,123 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class ARGB {
-	public static int alpha(int i) {
-		return i >>> 24;
+	public static int alpha(int color) {
+		return color >>> 24;
 	}
 
-	public static int red(int i) {
-		return i >> 16 & 0xFF;
+	public static int red(int color) {
+		return color >> 16 & 0xFF;
 	}
 
-	public static int green(int i) {
-		return i >> 8 & 0xFF;
+	public static int green(int color) {
+		return color >> 8 & 0xFF;
 	}
 
-	public static int blue(int i) {
-		return i & 0xFF;
+	public static int blue(int color) {
+		return color & 0xFF;
 	}
 
-	public static int color(int i, int j, int k, int l) {
-		return i << 24 | j << 16 | k << 8 | l;
+	public static int color(int alpha, int red, int green, int blue) {
+		return alpha << 24 | red << 16 | green << 8 | blue;
 	}
 
-	public static int color(int i, int j, int k) {
-		return color(255, i, j, k);
+	public static int color(int red, int green, int blue) {
+		return color(255, red, green, blue);
 	}
 
-	public static int color(Vec3 vec3) {
-		return color(as8BitChannel((float)vec3.x()), as8BitChannel((float)vec3.y()), as8BitChannel((float)vec3.z()));
+	public static int color(Vec3 color) {
+		return color(as8BitChannel((float)color.x()), as8BitChannel((float)color.y()), as8BitChannel((float)color.z()));
 	}
 
-	public static int multiply(int i, int j) {
-		if (i == -1) {
-			return j;
+	public static int multiply(int color1, int color2) {
+		if (color1 == -1) {
+			return color2;
 		} else {
-			return j == -1 ? i : color(alpha(i) * alpha(j) / 255, red(i) * red(j) / 255, green(i) * green(j) / 255, blue(i) * blue(j) / 255);
+			return color2 == -1
+				? color1
+				: color(alpha(color1) * alpha(color2) / 255, red(color1) * red(color2) / 255, green(color1) * green(color2) / 255, blue(color1) * blue(color2) / 255);
 		}
 	}
 
-	public static int scaleRGB(int i, float f) {
-		return scaleRGB(i, f, f, f);
+	public static int scaleRGB(int color, float scale) {
+		return scaleRGB(color, scale, scale, scale);
 	}
 
-	public static int scaleRGB(int i, float f, float g, float h) {
-		return color(alpha(i), Math.clamp((int)(red(i) * f), 0, 255), Math.clamp((int)(green(i) * g), 0, 255), Math.clamp((int)(blue(i) * h), 0, 255));
-	}
-
-	public static int scaleRGB(int i, int j) {
+	public static int scaleRGB(int color, float redScale, float greenScale, float blueScale) {
 		return color(
-			alpha(i), Math.clamp((long)red(i) * j / 255L, 0, 255), Math.clamp((long)green(i) * j / 255L, 0, 255), Math.clamp((long)blue(i) * j / 255L, 0, 255)
+			alpha(color),
+			Math.clamp((int)(red(color) * redScale), 0, 255),
+			Math.clamp((int)(green(color) * greenScale), 0, 255),
+			Math.clamp((int)(blue(color) * blueScale), 0, 255)
 		);
 	}
 
-	public static int greyscale(int i) {
-		int j = (int)(red(i) * 0.3F + green(i) * 0.59F + blue(i) * 0.11F);
-		return color(j, j, j);
+	public static int scaleRGB(int color, int scale) {
+		return color(
+			alpha(color),
+			Math.clamp((long)red(color) * scale / 255L, 0, 255),
+			Math.clamp((long)green(color) * scale / 255L, 0, 255),
+			Math.clamp((long)blue(color) * scale / 255L, 0, 255)
+		);
 	}
 
-	public static int lerp(float f, int i, int j) {
-		int k = Mth.lerpInt(f, alpha(i), alpha(j));
-		int l = Mth.lerpInt(f, red(i), red(j));
-		int m = Mth.lerpInt(f, green(i), green(j));
-		int n = Mth.lerpInt(f, blue(i), blue(j));
-		return color(k, l, m, n);
+	public static int greyscale(int color) {
+		int i = (int)(red(color) * 0.3F + green(color) * 0.59F + blue(color) * 0.11F);
+		return color(i, i, i);
 	}
 
-	public static int opaque(int i) {
-		return i | 0xFF000000;
+	public static int lerp(float delta, int color1, int color2) {
+		int i = Mth.lerpInt(delta, alpha(color1), alpha(color2));
+		int j = Mth.lerpInt(delta, red(color1), red(color2));
+		int k = Mth.lerpInt(delta, green(color1), green(color2));
+		int l = Mth.lerpInt(delta, blue(color1), blue(color2));
+		return color(i, j, k, l);
 	}
 
-	public static int transparent(int i) {
-		return i & 16777215;
+	public static int opaque(int color) {
+		return color | 0xFF000000;
 	}
 
-	public static int color(int i, int j) {
-		return i << 24 | j & 16777215;
+	public static int transparent(int color) {
+		return color & 16777215;
 	}
 
-	public static int white(float f) {
-		return as8BitChannel(f) << 24 | 16777215;
+	public static int color(int alpha, int color) {
+		return alpha << 24 | color & 16777215;
 	}
 
-	public static int colorFromFloat(float f, float g, float h, float i) {
-		return color(as8BitChannel(f), as8BitChannel(g), as8BitChannel(h), as8BitChannel(i));
+	public static int white(float alpha) {
+		return as8BitChannel(alpha) << 24 | 16777215;
 	}
 
-	public static Vector3f vector3fFromRGB24(int i) {
-		float f = red(i) / 255.0F;
-		float g = green(i) / 255.0F;
-		float h = blue(i) / 255.0F;
+	public static int colorFromFloat(float alpha, float red, float green, float blue) {
+		return color(as8BitChannel(alpha), as8BitChannel(red), as8BitChannel(green), as8BitChannel(blue));
+	}
+
+	public static Vector3f vector3fFromRGB24(int color) {
+		float f = red(color) / 255.0F;
+		float g = green(color) / 255.0F;
+		float h = blue(color) / 255.0F;
 		return new Vector3f(f, g, h);
 	}
 
-	public static int average(int i, int j) {
-		return color((alpha(i) + alpha(j)) / 2, (red(i) + red(j)) / 2, (green(i) + green(j)) / 2, (blue(i) + blue(j)) / 2);
+	public static int average(int color1, int color2) {
+		return color((alpha(color1) + alpha(color2)) / 2, (red(color1) + red(color2)) / 2, (green(color1) + green(color2)) / 2, (blue(color1) + blue(color2)) / 2);
 	}
 
-	public static int as8BitChannel(float f) {
-		return Mth.floor(f * 255.0F);
+	public static int as8BitChannel(float value) {
+		return Mth.floor(value * 255.0F);
 	}
 
-	public static float from8BitChannel(int i) {
-		return i / 255.0F;
+	public static float from8BitChannel(int value) {
+		return value / 255.0F;
 	}
 
-	public static int toABGR(int i) {
-		return i & -16711936 | (i & 0xFF0000) >> 16 | (i & 0xFF) << 16;
+	public static int toABGR(int color) {
+		return color & -16711936 | (color & 0xFF0000) >> 16 | (color & 0xFF) << 16;
 	}
 
-	public static int fromABGR(int i) {
-		return toABGR(i);
+	public static int fromABGR(int color) {
+		return toABGR(color);
 	}
 }

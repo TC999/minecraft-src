@@ -10,6 +10,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -145,7 +146,7 @@ public class ItemInHandRenderer {
 		return -Mth.cos(f * (float) Math.PI) * 0.5F + 0.5F;
 	}
 
-	private void renderMapHand(PoseStack poseStack, MultiBufferSource buffer, int packedLight, HumanoidArm side) {
+	private void renderMapHand(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, HumanoidArm side) {
 		PlayerRenderer playerRenderer = (PlayerRenderer)this.entityRenderDispatcher.<AbstractClientPlayer>getRenderer(this.minecraft.player);
 		poseStack.pushPose();
 		float f = side == HumanoidArm.RIGHT ? 1.0F : -1.0F;
@@ -155,9 +156,9 @@ public class ItemInHandRenderer {
 		poseStack.translate(f * 0.3F, -1.1F, 0.45F);
 		ResourceLocation resourceLocation = this.minecraft.player.getSkin().texture();
 		if (side == HumanoidArm.RIGHT) {
-			playerRenderer.renderRightHand(poseStack, buffer, packedLight, resourceLocation, this.minecraft.player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+			playerRenderer.renderRightHand(poseStack, bufferSource, packedLight, resourceLocation, this.minecraft.player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
 		} else {
-			playerRenderer.renderLeftHand(poseStack, buffer, packedLight, resourceLocation, this.minecraft.player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+			playerRenderer.renderLeftHand(poseStack, bufferSource, packedLight, resourceLocation, this.minecraft.player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
 		}
 
 		poseStack.popPose();
@@ -317,7 +318,7 @@ public class ItemInHandRenderer {
 		poseStack.translate(i * 0.56F, -0.52F + equippedProg * -0.6F, -0.72F);
 	}
 
-	public void renderHandsWithItems(float partialTicks, PoseStack poseStack, MultiBufferSource.BufferSource buffer, LocalPlayer playerEntity, int combinedLight) {
+	public void renderHandsWithItems(float partialTicks, PoseStack poseStack, BufferSource buffer, LocalPlayer playerEntity, int combinedLight) {
 		float f = playerEntity.getAttackAnim(partialTicks);
 		InteractionHand interactionHand = MoreObjects.firstNonNull(playerEntity.swingingArm, InteractionHand.MAIN_HAND);
 		float g = playerEntity.getXRot(partialTicks);

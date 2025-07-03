@@ -34,7 +34,7 @@ public class DrownedRenderer extends AbstractZombieRenderer<Drowned, ZombieRende
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(ZombieRenderState zombieRenderState) {
+	public ResourceLocation getTextureLocation(ZombieRenderState renderState) {
 		return DROWNED_LOCATION;
 	}
 

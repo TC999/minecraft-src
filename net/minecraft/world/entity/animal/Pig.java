@@ -98,15 +98,15 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.steering.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.steering.addAdditionalSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.steering.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.steering.readAdditionalSaveData(tag);
 	}
 
 	@Override
@@ -155,10 +155,10 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	protected void dropEquipment(ServerLevel serverLevel) {
-		super.dropEquipment(serverLevel);
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
 		if (this.isSaddled()) {
-			this.spawnAtLocation(serverLevel, Items.SADDLE);
+			this.spawnAtLocation(level, Items.SADDLE);
 		}
 	}
 

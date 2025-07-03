@@ -38,14 +38,14 @@ public abstract class RenderTarget {
 		this.depthBufferId = -1;
 	}
 
-	public void resize(int i, int j) {
+	public void resize(int width, int height) {
 		RenderSystem.assertOnRenderThreadOrInit();
 		GlStateManager._enableDepthTest();
 		if (this.frameBufferId >= 0) {
 			this.destroyBuffers();
 		}
 
-		this.createBuffers(i, j);
+		this.createBuffers(width, height);
 		GlStateManager._glBindFramebuffer(36160, 0);
 	}
 
@@ -78,14 +78,14 @@ public abstract class RenderTarget {
 		GlStateManager._glBindFramebuffer(36160, 0);
 	}
 
-	public void createBuffers(int i, int j) {
+	public void createBuffers(int width, int height) {
 		RenderSystem.assertOnRenderThreadOrInit();
-		int k = RenderSystem.maxSupportedTextureSize();
-		if (i > 0 && i <= k && j > 0 && j <= k) {
-			this.viewWidth = i;
-			this.viewHeight = j;
-			this.width = i;
-			this.height = j;
+		int i = RenderSystem.maxSupportedTextureSize();
+		if (width > 0 && width <= i && height > 0 && height <= i) {
+			this.viewWidth = width;
+			this.viewHeight = height;
+			this.width = width;
+			this.height = height;
 			this.frameBufferId = GlStateManager.glGenFramebuffers();
 			this.colorTextureId = TextureUtil.generateTextureId();
 			if (this.useDepth) {
@@ -114,7 +114,7 @@ public abstract class RenderTarget {
 			this.clear();
 			this.unbindRead();
 		} else {
-			throw new IllegalArgumentException("Window " + i + "x" + j + " size out of bounds (max. size: " + k + ")");
+			throw new IllegalArgumentException("Window " + width + "x" + height + " size out of bounds (max. size: " + i + ")");
 		}
 	}
 
@@ -191,12 +191,12 @@ public abstract class RenderTarget {
 		GlStateManager._glBindFramebuffer(36008, 0);
 	}
 
-	public void blitAndBlendToScreen(int i, int j) {
+	public void blitAndBlendToScreen(int width, int height) {
 		RenderSystem.assertOnRenderThread();
 		GlStateManager._colorMask(true, true, true, false);
 		GlStateManager._disableDepthTest();
 		GlStateManager._depthMask(false);
-		GlStateManager._viewport(0, 0, i, j);
+		GlStateManager._viewport(0, 0, width, height);
 		CompiledShaderProgram compiledShaderProgram = (CompiledShaderProgram)Objects.requireNonNull(
 			RenderSystem.setShader(CoreShaders.BLIT_SCREEN), "Blit shader not loaded"
 		);

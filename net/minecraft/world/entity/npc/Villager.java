@@ -75,6 +75,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.schedule.Activity;
@@ -262,10 +263,10 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("villagerBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		if (this.assignProfessionWhenSpawned) {
 			this.assignProfessionWhenSpawned = false;
@@ -284,15 +285,15 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		}
 
 		if (this.lastTradedPlayer != null) {
-			serverLevel.onReputationEvent(ReputationEventType.TRADE, this.lastTradedPlayer, this);
-			serverLevel.broadcastEntityEvent(this, (byte)14);
+			level.onReputationEvent(ReputationEventType.TRADE, this.lastTradedPlayer, this);
+			level.broadcastEntityEvent(this, (byte)14);
 			this.lastTradedPlayer = null;
 		}
 
 		if (!this.isNoAi() && this.random.nextInt(100) == 0) {
-			Raid raid = serverLevel.getRaidAt(this.blockPosition());
+			Raid raid = level.getRaidAt(this.blockPosition());
 			if (raid != null && raid.isActive() && !raid.isOver()) {
-				serverLevel.broadcastEntityEvent(this, (byte)42);
+				level.broadcastEntityEvent(this, (byte)42);
 			}
 		}
 
@@ -300,7 +301,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			this.stopTrading();
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -488,49 +489,49 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		VillagerData.CODEC.encodeStart(NbtOps.INSTANCE, this.getVillagerData()).resultOrPartial(LOGGER::error).ifPresent(tag -> compound.put("VillagerData", tag));
-		compound.putByte("FoodLevel", (byte)this.foodLevel);
-		compound.put("Gossips", this.gossips.store(NbtOps.INSTANCE));
-		compound.putInt("Xp", this.villagerXp);
-		compound.putLong("LastRestock", this.lastRestockGameTime);
-		compound.putLong("LastGossipDecay", this.lastGossipDecayTime);
-		compound.putInt("RestocksToday", this.numberOfRestocksToday);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		VillagerData.CODEC.encodeStart(NbtOps.INSTANCE, this.getVillagerData()).resultOrPartial(LOGGER::error).ifPresent(tagx -> tag.put("VillagerData", tagx));
+		tag.putByte("FoodLevel", (byte)this.foodLevel);
+		tag.put("Gossips", this.gossips.store(NbtOps.INSTANCE));
+		tag.putInt("Xp", this.villagerXp);
+		tag.putLong("LastRestock", this.lastRestockGameTime);
+		tag.putLong("LastGossipDecay", this.lastGossipDecayTime);
+		tag.putInt("RestocksToday", this.numberOfRestocksToday);
 		if (this.assignProfessionWhenSpawned) {
-			compound.putBoolean("AssignProfessionWhenSpawned", true);
+			tag.putBoolean("AssignProfessionWhenSpawned", true);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("VillagerData", 10)) {
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("VillagerData", 10)) {
 			VillagerData.CODEC
-				.parse(NbtOps.INSTANCE, compound.get("VillagerData"))
+				.parse(NbtOps.INSTANCE, tag.get("VillagerData"))
 				.resultOrPartial(LOGGER::error)
 				.ifPresent(villagerData -> this.entityData.set(DATA_VILLAGER_DATA, villagerData));
 		}
 
-		if (compound.contains("FoodLevel", 1)) {
-			this.foodLevel = compound.getByte("FoodLevel");
+		if (tag.contains("FoodLevel", 1)) {
+			this.foodLevel = tag.getByte("FoodLevel");
 		}
 
-		ListTag listTag = compound.getList("Gossips", 10);
+		ListTag listTag = tag.getList("Gossips", 10);
 		this.gossips.update(new Dynamic<>(NbtOps.INSTANCE, listTag));
-		if (compound.contains("Xp", 3)) {
-			this.villagerXp = compound.getInt("Xp");
+		if (tag.contains("Xp", 3)) {
+			this.villagerXp = tag.getInt("Xp");
 		}
 
-		this.lastRestockGameTime = compound.getLong("LastRestock");
-		this.lastGossipDecayTime = compound.getLong("LastGossipDecay");
+		this.lastRestockGameTime = tag.getLong("LastRestock");
+		this.lastGossipDecayTime = tag.getLong("LastGossipDecay");
 		if (this.level() instanceof ServerLevel) {
 			this.refreshBrain((ServerLevel)this.level());
 		}
 
-		this.numberOfRestocksToday = compound.getInt("RestocksToday");
-		if (compound.contains("AssignProfessionWhenSpawned")) {
-			this.assignProfessionWhenSpawned = compound.getBoolean("AssignProfessionWhenSpawned");
+		this.numberOfRestocksToday = tag.getInt("RestocksToday");
+		if (tag.contains("AssignProfessionWhenSpawned")) {
+			this.assignProfessionWhenSpawned = tag.getBoolean("AssignProfessionWhenSpawned");
 		}
 	}
 
@@ -737,24 +738,24 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		if (entitySpawnReason == EntitySpawnReason.BREEDING) {
+		if (spawnReason == EntitySpawnReason.BREEDING) {
 			this.setVillagerData(this.getVillagerData().setProfession(VillagerProfession.NONE));
 		}
 
-		if (entitySpawnReason == EntitySpawnReason.COMMAND
-			|| entitySpawnReason == EntitySpawnReason.SPAWN_ITEM_USE
-			|| EntitySpawnReason.isSpawner(entitySpawnReason)
-			|| entitySpawnReason == EntitySpawnReason.DISPENSER) {
-			this.setVillagerData(this.getVillagerData().setType(VillagerType.byBiome(serverLevelAccessor.getBiome(this.blockPosition()))));
+		if (spawnReason == EntitySpawnReason.COMMAND
+			|| spawnReason == EntitySpawnReason.SPAWN_ITEM_USE
+			|| EntitySpawnReason.isSpawner(spawnReason)
+			|| spawnReason == EntitySpawnReason.DISPENSER) {
+			this.setVillagerData(this.getVillagerData().setType(VillagerType.byBiome(level.getBiome(this.blockPosition()))));
 		}
 
-		if (entitySpawnReason == EntitySpawnReason.STRUCTURE) {
+		if (spawnReason == EntitySpawnReason.STRUCTURE) {
 			this.assignProfessionWhenSpawned = true;
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Nullable
@@ -792,15 +793,15 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
-		InventoryCarrier.pickUpItem(serverLevel, this, this, itemEntity);
+	protected void pickUpItem(ServerLevel level, ItemEntity entity) {
+		InventoryCarrier.pickUpItem(level, this, this, entity);
 	}
 
 	@Override
-	public boolean wantsToPickUp(ServerLevel serverLevel, ItemStack itemStack) {
-		Item item = itemStack.getItem();
-		return (itemStack.is(ItemTags.VILLAGER_PICKS_UP) || this.getVillagerData().getProfession().requestedItems().contains(item))
-			&& this.getInventory().canAddItem(itemStack);
+	public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
+		Item item = stack.getItem();
+		return (stack.is(ItemTags.VILLAGER_PICKS_UP) || this.getVillagerData().getProfession().requestedItems().contains(item))
+			&& this.getInventory().canAddItem(stack);
 	}
 
 	/**
@@ -832,17 +833,16 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	@Override
 	protected void updateTrades() {
 		VillagerData villagerData = this.getVillagerData();
-		Int2ObjectMap<VillagerTrades.ItemListing[]> int2ObjectMap2;
+		Int2ObjectMap<ItemListing[]> int2ObjectMap2;
 		if (this.level().enabledFeatures().contains(FeatureFlags.TRADE_REBALANCE)) {
-			Int2ObjectMap<VillagerTrades.ItemListing[]> int2ObjectMap = (Int2ObjectMap<VillagerTrades.ItemListing[]>)VillagerTrades.EXPERIMENTAL_TRADES
-				.get(villagerData.getProfession());
+			Int2ObjectMap<ItemListing[]> int2ObjectMap = (Int2ObjectMap<ItemListing[]>)VillagerTrades.EXPERIMENTAL_TRADES.get(villagerData.getProfession());
 			int2ObjectMap2 = int2ObjectMap != null ? int2ObjectMap : (Int2ObjectMap)VillagerTrades.TRADES.get(villagerData.getProfession());
 		} else {
-			int2ObjectMap2 = (Int2ObjectMap<VillagerTrades.ItemListing[]>)VillagerTrades.TRADES.get(villagerData.getProfession());
+			int2ObjectMap2 = (Int2ObjectMap<ItemListing[]>)VillagerTrades.TRADES.get(villagerData.getProfession());
 		}
 
 		if (int2ObjectMap2 != null && !int2ObjectMap2.isEmpty()) {
-			VillagerTrades.ItemListing[] itemListings = int2ObjectMap2.get(villagerData.getLevel());
+			ItemListing[] itemListings = int2ObjectMap2.get(villagerData.getLevel());
 			if (itemListings != null) {
 				MerchantOffers merchantOffers = this.getOffers();
 				this.addOffersFromItemListings(merchantOffers, itemListings, 2);

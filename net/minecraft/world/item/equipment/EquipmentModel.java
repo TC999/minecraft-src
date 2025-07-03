@@ -39,18 +39,18 @@ public record EquipmentModel(Map<EquipmentModel.LayerType, List<EquipmentModel.L
 		Builder() {
 		}
 
-		public EquipmentModel.Builder addHumanoidLayers(ResourceLocation resourceLocation) {
-			return this.addHumanoidLayers(resourceLocation, false);
+		public EquipmentModel.Builder addHumanoidLayers(ResourceLocation textureId) {
+			return this.addHumanoidLayers(textureId, false);
 		}
 
-		public EquipmentModel.Builder addHumanoidLayers(ResourceLocation resourceLocation, boolean bl) {
-			this.addLayers(EquipmentModel.LayerType.HUMANOID_LEGGINGS, EquipmentModel.Layer.leatherDyeable(resourceLocation, bl));
-			this.addMainHumanoidLayer(resourceLocation, bl);
+		public EquipmentModel.Builder addHumanoidLayers(ResourceLocation textureId, boolean isDyeable) {
+			this.addLayers(EquipmentModel.LayerType.HUMANOID_LEGGINGS, EquipmentModel.Layer.leatherDyeable(textureId, isDyeable));
+			this.addMainHumanoidLayer(textureId, isDyeable);
 			return this;
 		}
 
-		public EquipmentModel.Builder addMainHumanoidLayer(ResourceLocation resourceLocation, boolean bl) {
-			return this.addLayers(EquipmentModel.LayerType.HUMANOID, EquipmentModel.Layer.leatherDyeable(resourceLocation, bl));
+		public EquipmentModel.Builder addMainHumanoidLayer(ResourceLocation textureId, boolean isDyeable) {
+			return this.addLayers(EquipmentModel.LayerType.HUMANOID, EquipmentModel.Layer.leatherDyeable(textureId, isDyeable));
 		}
 
 		public EquipmentModel.Builder addLayers(EquipmentModel.LayerType layerType, EquipmentModel.Layer... layers) {
@@ -85,16 +85,16 @@ public record EquipmentModel(Map<EquipmentModel.LayerType, List<EquipmentModel.L
 				.apply(instance, EquipmentModel.Layer::new)
 		);
 
-		public Layer(ResourceLocation resourceLocation) {
-			this(resourceLocation, Optional.empty(), false);
+		public Layer(ResourceLocation textureId) {
+			this(textureId, Optional.empty(), false);
 		}
 
-		public static EquipmentModel.Layer leatherDyeable(ResourceLocation resourceLocation, boolean bl) {
-			return new EquipmentModel.Layer(resourceLocation, bl ? Optional.of(new EquipmentModel.Dyeable(Optional.of(-6265536))) : Optional.empty(), false);
+		public static EquipmentModel.Layer leatherDyeable(ResourceLocation textureId, boolean isDyeable) {
+			return new EquipmentModel.Layer(textureId, isDyeable ? Optional.of(new EquipmentModel.Dyeable(Optional.of(-6265536))) : Optional.empty(), false);
 		}
 
-		public static EquipmentModel.Layer onlyIfDyed(ResourceLocation resourceLocation, boolean bl) {
-			return new EquipmentModel.Layer(resourceLocation, bl ? Optional.of(new EquipmentModel.Dyeable(Optional.empty())) : Optional.empty(), false);
+		public static EquipmentModel.Layer onlyIfDyed(ResourceLocation textureId, boolean isDyeable) {
+			return new EquipmentModel.Layer(textureId, isDyeable ? Optional.of(new EquipmentModel.Dyeable(Optional.empty())) : Optional.empty(), false);
 		}
 
 		public ResourceLocation getTextureLocation(EquipmentModel.LayerType layerType) {
@@ -113,8 +113,8 @@ public record EquipmentModel(Map<EquipmentModel.LayerType, List<EquipmentModel.L
 		public static final Codec<EquipmentModel.LayerType> CODEC = StringRepresentable.fromEnum(EquipmentModel.LayerType::values);
 		private final String id;
 
-		private LayerType(final String string2) {
-			this.id = string2;
+		private LayerType(final String id) {
+			this.id = id;
 		}
 
 		@Override

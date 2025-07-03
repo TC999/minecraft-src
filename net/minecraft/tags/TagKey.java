@@ -34,8 +34,8 @@ public record TagKey<T>(ResourceKey<? extends Registry<T>> registry, ResourceLoc
 			);
 	}
 
-	public static <T> StreamCodec<ByteBuf, TagKey<T>> streamCodec(ResourceKey<? extends Registry<T>> resourceKey) {
-		return ResourceLocation.STREAM_CODEC.map(resourceLocation -> create(resourceKey, resourceLocation), TagKey::location);
+	public static <T> StreamCodec<ByteBuf, TagKey<T>> streamCodec(ResourceKey<? extends Registry<T>> registry) {
+		return ResourceLocation.STREAM_CODEC.map(resourceLocation -> create(registry, resourceLocation), TagKey::location);
 	}
 
 	public static <T> TagKey<T> create(ResourceKey<? extends Registry<T>> registry, ResourceLocation location) {

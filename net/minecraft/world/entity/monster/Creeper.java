@@ -97,30 +97,30 @@ public class Creeper extends Monster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.entityData.get(DATA_IS_POWERED)) {
-			compound.putBoolean("powered", true);
+			tag.putBoolean("powered", true);
 		}
 
-		compound.putShort("Fuse", (short)this.maxSwell);
-		compound.putByte("ExplosionRadius", (byte)this.explosionRadius);
-		compound.putBoolean("ignited", this.isIgnited());
+		tag.putShort("Fuse", (short)this.maxSwell);
+		tag.putByte("ExplosionRadius", (byte)this.explosionRadius);
+		tag.putBoolean("ignited", this.isIgnited());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.entityData.set(DATA_IS_POWERED, compound.getBoolean("powered"));
-		if (compound.contains("Fuse", 99)) {
-			this.maxSwell = compound.getShort("Fuse");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.entityData.set(DATA_IS_POWERED, tag.getBoolean("powered"));
+		if (tag.contains("Fuse", 99)) {
+			this.maxSwell = tag.getShort("Fuse");
 		}
 
-		if (compound.contains("ExplosionRadius", 99)) {
-			this.explosionRadius = compound.getByte("ExplosionRadius");
+		if (tag.contains("ExplosionRadius", 99)) {
+			this.explosionRadius = tag.getByte("ExplosionRadius");
 		}
 
-		if (compound.getBoolean("ignited")) {
+		if (tag.getBoolean("ignited")) {
 			this.ignite();
 		}
 	}
@@ -181,7 +181,7 @@ public class Creeper extends Monster {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
 		return true;
 	}
 

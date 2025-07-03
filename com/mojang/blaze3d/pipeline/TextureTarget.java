@@ -6,9 +6,9 @@ import net.fabricmc.api.Environment;
 
 @Environment(EnvType.CLIENT)
 public class TextureTarget extends RenderTarget {
-	public TextureTarget(int i, int j, boolean bl) {
-		super(bl);
+	public TextureTarget(int width, int height, boolean useDepth) {
+		super(useDepth);
 		RenderSystem.assertOnRenderThreadOrInit();
-		this.resize(i, j);
+		this.resize(width, height);
 	}
 }

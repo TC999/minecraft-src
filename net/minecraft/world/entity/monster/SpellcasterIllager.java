@@ -17,6 +17,7 @@ import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,15 +37,15 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.spellCastingTickCount = compound.getInt("SpellTicks");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.spellCastingTickCount = tag.getInt("SpellTicks");
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("SpellTicks", this.spellCastingTickCount);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("SpellTicks", this.spellCastingTickCount);
 	}
 
 	@Override
@@ -70,8 +71,8 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
-		super.customServerAiStep(serverLevel);
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (this.spellCastingTickCount > 0) {
 			this.spellCastingTickCount--;
 		}
@@ -129,7 +130,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 
 	protected class SpellcasterCastingSpellGoal extends Goal {
 		public SpellcasterCastingSpellGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override

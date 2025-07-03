@@ -46,8 +46,8 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
 		}
 	};
 
-	public LevelTicks(LongPredicate longPredicate) {
-		this.tickCheck = longPredicate;
+	public LevelTicks(LongPredicate tickCheck) {
+		this.tickCheck = tickCheck;
 	}
 
 	public void addContainer(ChunkPos chunkPos, LevelChunkTicks<T> chunkTicks) {

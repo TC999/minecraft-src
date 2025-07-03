@@ -29,8 +29,8 @@ public class FoodData {
 		this.add(foodProperties.nutrition(), foodProperties.saturation());
 	}
 
-	public void tick(ServerPlayer serverPlayer) {
-		ServerLevel serverLevel = serverPlayer.serverLevel();
+	public void tick(ServerPlayer player) {
+		ServerLevel serverLevel = player.serverLevel();
 		Difficulty difficulty = serverLevel.getDifficulty();
 		if (this.exhaustionLevel > 4.0F) {
 			this.exhaustionLevel -= 4.0F;
@@ -42,26 +42,26 @@ public class FoodData {
 		}
 
 		boolean bl = serverLevel.getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION);
-		if (bl && this.saturationLevel > 0.0F && serverPlayer.isHurt() && this.foodLevel >= 20) {
+		if (bl && this.saturationLevel > 0.0F && player.isHurt() && this.foodLevel >= 20) {
 			this.tickTimer++;
 			if (this.tickTimer >= 10) {
 				float f = Math.min(this.saturationLevel, 6.0F);
-				serverPlayer.heal(f / 6.0F);
+				player.heal(f / 6.0F);
 				this.addExhaustion(f);
 				this.tickTimer = 0;
 			}
-		} else if (bl && this.foodLevel >= 18 && serverPlayer.isHurt()) {
+		} else if (bl && this.foodLevel >= 18 && player.isHurt()) {
 			this.tickTimer++;
 			if (this.tickTimer >= 80) {
-				serverPlayer.heal(1.0F);
+				player.heal(1.0F);
 				this.addExhaustion(6.0F);
 				this.tickTimer = 0;
 			}
 		} else if (this.foodLevel <= 0) {
 			this.tickTimer++;
 			if (this.tickTimer >= 80) {
-				if (serverPlayer.getHealth() > 10.0F || difficulty == Difficulty.HARD || serverPlayer.getHealth() > 1.0F && difficulty == Difficulty.NORMAL) {
-					serverPlayer.hurtServer(serverLevel, serverPlayer.damageSources().starve(), 1.0F);
+				if (player.getHealth() > 10.0F || difficulty == Difficulty.HARD || player.getHealth() > 1.0F && difficulty == Difficulty.NORMAL) {
+					player.hurtServer(serverLevel, player.damageSources().starve(), 1.0F);
 				}
 
 				this.tickTimer = 0;

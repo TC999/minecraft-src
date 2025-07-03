@@ -73,13 +73,13 @@ public class ViewArea {
 		return this.level;
 	}
 
-	public void repositionCamera(SectionPos sectionPos) {
+	public void repositionCamera(SectionPos newSectionPos) {
 		for (int i = 0; i < this.sectionGridSizeX; i++) {
-			int j = sectionPos.x() - this.viewDistance;
+			int j = newSectionPos.x() - this.viewDistance;
 			int k = j + Math.floorMod(i - j, this.sectionGridSizeX);
 
 			for (int l = 0; l < this.sectionGridSizeZ; l++) {
-				int m = sectionPos.z() - this.viewDistance;
+				int m = newSectionPos.z() - this.viewDistance;
 				int n = m + Math.floorMod(l - m, this.sectionGridSizeZ);
 
 				for (int o = 0; o < this.sectionGridSizeY; o++) {
@@ -93,7 +93,7 @@ public class ViewArea {
 			}
 		}
 
-		this.cameraSectionPos = sectionPos;
+		this.cameraSectionPos = newSectionPos;
 		this.levelRenderer.getSectionOcclusionGraph().invalidate();
 	}
 
@@ -114,30 +114,30 @@ public class ViewArea {
 	}
 
 	@Nullable
-	protected SectionRenderDispatcher.RenderSection getRenderSection(long l) {
-		int i = SectionPos.x(l);
-		int j = SectionPos.y(l);
-		int k = SectionPos.z(l);
+	protected SectionRenderDispatcher.RenderSection getRenderSection(long sectionPos) {
+		int i = SectionPos.x(sectionPos);
+		int j = SectionPos.y(sectionPos);
+		int k = SectionPos.z(sectionPos);
 		return this.getRenderSection(i, j, k);
 	}
 
 	@Nullable
-	private SectionRenderDispatcher.RenderSection getRenderSection(int i, int j, int k) {
-		if (!this.containsSection(i, j, k)) {
+	private SectionRenderDispatcher.RenderSection getRenderSection(int x, int y, int z) {
+		if (!this.containsSection(x, y, z)) {
 			return null;
 		} else {
-			int l = j - this.level.getMinSectionY();
-			int m = Math.floorMod(i, this.sectionGridSizeX);
-			int n = Math.floorMod(k, this.sectionGridSizeZ);
-			return this.sections[this.getSectionIndex(m, l, n)];
+			int i = y - this.level.getMinSectionY();
+			int j = Math.floorMod(x, this.sectionGridSizeX);
+			int k = Math.floorMod(z, this.sectionGridSizeZ);
+			return this.sections[this.getSectionIndex(j, i, k)];
 		}
 	}
 
-	private boolean containsSection(int i, int j, int k) {
-		if (j >= this.level.getMinSectionY() && j <= this.level.getMaxSectionY()) {
-			return i < this.cameraSectionPos.x() - this.viewDistance || i > this.cameraSectionPos.x() + this.viewDistance
+	private boolean containsSection(int x, int y, int z) {
+		if (y >= this.level.getMinSectionY() && y <= this.level.getMaxSectionY()) {
+			return x < this.cameraSectionPos.x() - this.viewDistance || x > this.cameraSectionPos.x() + this.viewDistance
 				? false
-				: k >= this.cameraSectionPos.z() - this.viewDistance && k <= this.cameraSectionPos.z() + this.viewDistance;
+				: z >= this.cameraSectionPos.z() - this.viewDistance && z <= this.cameraSectionPos.z() + this.viewDistance;
 		} else {
 			return false;
 		}

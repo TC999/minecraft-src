@@ -45,34 +45,31 @@ public class CraftingMenu extends AbstractCraftingMenu {
 	}
 
 	protected static void slotChangedCraftingGrid(
-		AbstractContainerMenu abstractContainerMenu,
-		ServerLevel serverLevel,
+		AbstractContainerMenu menu,
+		ServerLevel level,
 		Player player,
-		CraftingContainer craftingContainer,
-		ResultContainer resultContainer,
-		@Nullable RecipeHolder<CraftingRecipe> recipeHolder
+		CraftingContainer craftSlots,
+		ResultContainer resultSlots,
+		@Nullable RecipeHolder<CraftingRecipe> recipe
 	) {
-		CraftingInput craftingInput = craftingContainer.asCraftInput();
+		CraftingInput craftingInput = craftSlots.asCraftInput();
 		ServerPlayer serverPlayer = (ServerPlayer)player;
 		ItemStack itemStack = ItemStack.EMPTY;
-		Optional<RecipeHolder<CraftingRecipe>> optional = serverLevel.getServer()
-			.getRecipeManager()
-			.getRecipeFor(RecipeType.CRAFTING, craftingInput, serverLevel, recipeHolder);
+		Optional<RecipeHolder<CraftingRecipe>> optional = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, craftingInput, level, recipe);
 		if (optional.isPresent()) {
-			RecipeHolder<CraftingRecipe> recipeHolder2 = (RecipeHolder<CraftingRecipe>)optional.get();
-			CraftingRecipe craftingRecipe = recipeHolder2.value();
-			if (resultContainer.setRecipeUsed(serverPlayer, recipeHolder2)) {
-				ItemStack itemStack2 = craftingRecipe.assemble(craftingInput, serverLevel.registryAccess());
-				if (itemStack2.isItemEnabled(serverLevel.enabledFeatures())) {
+			RecipeHolder<CraftingRecipe> recipeHolder = (RecipeHolder<CraftingRecipe>)optional.get();
+			CraftingRecipe craftingRecipe = recipeHolder.value();
+			if (resultSlots.setRecipeUsed(serverPlayer, recipeHolder)) {
+				ItemStack itemStack2 = craftingRecipe.assemble(craftingInput, level.registryAccess());
+				if (itemStack2.isItemEnabled(level.enabledFeatures())) {
 					itemStack = itemStack2;
 				}
 			}
 		}
 
-		resultContainer.setItem(0, itemStack);
-		abstractContainerMenu.setRemoteSlot(0, itemStack);
-		serverPlayer.connection
-			.send(new ClientboundContainerSetSlotPacket(abstractContainerMenu.containerId, abstractContainerMenu.incrementStateId(), 0, itemStack));
+		resultSlots.setItem(0, itemStack);
+		menu.setRemoteSlot(0, itemStack);
+		serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), 0, itemStack));
 	}
 
 	@Override
@@ -92,9 +89,9 @@ public class CraftingMenu extends AbstractCraftingMenu {
 	}
 
 	@Override
-	public void finishPlacingRecipe(ServerLevel serverLevel, RecipeHolder<CraftingRecipe> recipeHolder) {
+	public void finishPlacingRecipe(ServerLevel level, RecipeHolder<CraftingRecipe> recipe) {
 		this.placingRecipe = false;
-		slotChangedCraftingGrid(this, serverLevel, this.player, this.craftSlots, this.resultSlots, recipeHolder);
+		slotChangedCraftingGrid(this, level, this.player, this.craftSlots, this.resultSlots, recipe);
 	}
 
 	@Override

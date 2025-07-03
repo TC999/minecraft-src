@@ -11,18 +11,18 @@ public record UseRemainder(ItemStack convertInto) {
 		ItemStack.STREAM_CODEC, UseRemainder::convertInto, UseRemainder::new
 	);
 
-	public ItemStack convertIntoRemainder(ItemStack itemStack, int i, boolean bl, UseRemainder.OnExtraCreatedRemainder onExtraCreatedRemainder) {
-		if (bl) {
-			return itemStack;
-		} else if (itemStack.getCount() >= i) {
-			return itemStack;
+	public ItemStack convertIntoRemainder(ItemStack stack, int count, boolean hasInfiniteMaterials, UseRemainder.OnExtraCreatedRemainder onExtraCreated) {
+		if (hasInfiniteMaterials) {
+			return stack;
+		} else if (stack.getCount() >= count) {
+			return stack;
 		} else {
-			ItemStack itemStack2 = this.convertInto.copy();
-			if (itemStack.isEmpty()) {
-				return itemStack2;
-			} else {
-				onExtraCreatedRemainder.apply(itemStack2);
+			ItemStack itemStack = this.convertInto.copy();
+			if (stack.isEmpty()) {
 				return itemStack;
+			} else {
+				onExtraCreated.apply(itemStack);
+				return stack;
 			}
 		}
 	}

@@ -11,64 +11,64 @@ import org.jetbrains.annotations.Nullable;
 public class ContextMap {
 	private final Map<ContextKey<?>, Object> params;
 
-	ContextMap(Map<ContextKey<?>, Object> map) {
-		this.params = map;
+	ContextMap(Map<ContextKey<?>, Object> params) {
+		this.params = params;
 	}
 
-	public boolean has(ContextKey<?> contextKey) {
-		return this.params.containsKey(contextKey);
+	public boolean has(ContextKey<?> key) {
+		return this.params.containsKey(key);
 	}
 
-	public <T> T getOrThrow(ContextKey<T> contextKey) {
-		T object = (T)this.params.get(contextKey);
+	public <T> T getOrThrow(ContextKey<T> key) {
+		T object = (T)this.params.get(key);
 		if (object == null) {
-			throw new NoSuchElementException(contextKey.name().toString());
+			throw new NoSuchElementException(key.name().toString());
 		} else {
 			return object;
 		}
 	}
 
 	@Nullable
-	public <T> T getOptional(ContextKey<T> contextKey) {
-		return (T)this.params.get(contextKey);
+	public <T> T getOptional(ContextKey<T> key) {
+		return (T)this.params.get(key);
 	}
 
 	@Nullable
 	@Contract("_,!null->!null; _,_->_")
-	public <T> T getOrDefault(ContextKey<T> contextKey, @Nullable T object) {
-		return (T)this.params.getOrDefault(contextKey, object);
+	public <T> T getOrDefault(ContextKey<T> key, @Nullable T defaultValue) {
+		return (T)this.params.getOrDefault(key, defaultValue);
 	}
 
 	public static class Builder {
 		private final Map<ContextKey<?>, Object> params = new IdentityHashMap();
 
-		public <T> ContextMap.Builder withParameter(ContextKey<T> contextKey, T object) {
-			this.params.put(contextKey, object);
+		public <T> ContextMap.Builder withParameter(ContextKey<T> key, T value) {
+			this.params.put(key, value);
 			return this;
 		}
 
-		public <T> ContextMap.Builder withOptionalParameter(ContextKey<T> contextKey, @Nullable T object) {
-			if (object == null) {
-				this.params.remove(contextKey);
+		public <T> ContextMap.Builder withOptionalParameter(ContextKey<T> key, @Nullable T value) {
+			if (value == null) {
+				this.params.remove(key);
 			} else {
-				this.params.put(contextKey, object);
+				this.params.put(key, value);
 			}
 
 			return this;
 		}
 
-		public <T> T getParameter(ContextKey<T> contextKey) {
-			T object = (T)this.params.get(contextKey);
+		public <T> T getParameter(ContextKey<T> key) {
+			T object = (T)this.params.get(key);
 			if (object == null) {
-				throw new NoSuchElementException(contextKey.name().toString());
+				throw new NoSuchElementException(key.name().toString());
 			} else {
 				return object;
 			}
 		}
 
 		@Nullable
-		public <T> T getOptionalParameter(ContextKey<T> contextKey) {
-			return (T)this.params.get(contextKey);
+		public <T> T getOptionalParameter(ContextKey<T> key) {
+			return (T)this.params.get(key);
 		}
 
 		public ContextMap create(ContextKeySet contextKeySet) {

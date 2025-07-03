@@ -19,10 +19,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -87,10 +87,10 @@ public class Ravager extends Raider {
 	protected void updateControlFlags() {
 		boolean bl = !(this.getControllingPassenger() instanceof Mob) || this.getControllingPassenger().getType().is(EntityTypeTags.RAIDERS);
 		boolean bl2 = !(this.getVehicle() instanceof AbstractBoat);
-		this.goalSelector.setControlFlag(Goal.Flag.MOVE, bl);
-		this.goalSelector.setControlFlag(Goal.Flag.JUMP, bl && bl2);
-		this.goalSelector.setControlFlag(Goal.Flag.LOOK, bl);
-		this.goalSelector.setControlFlag(Goal.Flag.TARGET, bl);
+		this.goalSelector.setControlFlag(Flag.MOVE, bl);
+		this.goalSelector.setControlFlag(Flag.JUMP, bl && bl2);
+		this.goalSelector.setControlFlag(Flag.LOOK, bl);
+		this.goalSelector.setControlFlag(Flag.TARGET, bl);
 	}
 
 	public static Builder createAttributes() {
@@ -105,19 +105,19 @@ public class Ravager extends Raider {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("AttackTick", this.attackTick);
-		compound.putInt("StunTick", this.stunnedTick);
-		compound.putInt("RoarTick", this.roarTick);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("AttackTick", this.attackTick);
+		tag.putInt("StunTick", this.stunnedTick);
+		tag.putInt("RoarTick", this.roarTick);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.attackTick = compound.getInt("AttackTick");
-		this.stunnedTick = compound.getInt("StunTick");
-		this.roarTick = compound.getInt("RoarTick");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.attackTick = tag.getInt("AttackTick");
+		this.stunnedTick = tag.getInt("StunTick");
+		this.roarTick = tag.getInt("RoarTick");
 	}
 
 	@Override
@@ -283,11 +283,11 @@ public class Ravager extends Raider {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
 		this.attackTick = 10;
-		serverLevel.broadcastEntityEvent(this, (byte)4);
+		level.broadcastEntityEvent(this, (byte)4);
 		this.playSound(SoundEvents.RAVAGER_ATTACK, 1.0F, 1.0F);
-		return super.doHurtTarget(serverLevel, entity);
+		return super.doHurtTarget(level, source);
 	}
 
 	@Nullable

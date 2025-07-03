@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -182,7 +183,7 @@ public class EnchantmentScreen extends AbstractContainerScreen<EnchantmentMenu> 
 
 		for (int j = 0; j < 3; j++) {
 			int k = this.menu.costs[j];
-			Optional<Holder.Reference<Enchantment>> optional = this.minecraft.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(this.menu.enchantClue[j]);
+			Optional<Reference<Enchantment>> optional = this.minecraft.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(this.menu.enchantClue[j]);
 			if (!optional.isEmpty()) {
 				int l = this.menu.levelClue[j];
 				int m = j + 1;

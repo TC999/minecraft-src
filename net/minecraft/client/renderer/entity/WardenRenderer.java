@@ -62,7 +62,7 @@ public class WardenRenderer extends MobRenderer<Warden, WardenRenderState, Warde
 		);
 	}
 
-	public ResourceLocation getTextureLocation(WardenRenderState wardenRenderState) {
+	public ResourceLocation getTextureLocation(WardenRenderState renderState) {
 		return TEXTURE;
 	}
 
@@ -70,15 +70,15 @@ public class WardenRenderer extends MobRenderer<Warden, WardenRenderState, Warde
 		return new WardenRenderState();
 	}
 
-	public void extractRenderState(Warden warden, WardenRenderState wardenRenderState, float f) {
-		super.extractRenderState(warden, wardenRenderState, f);
-		wardenRenderState.tendrilAnimation = warden.getTendrilAnimation(f);
-		wardenRenderState.heartAnimation = warden.getHeartAnimation(f);
-		wardenRenderState.roarAnimationState.copyFrom(warden.roarAnimationState);
-		wardenRenderState.sniffAnimationState.copyFrom(warden.sniffAnimationState);
-		wardenRenderState.emergeAnimationState.copyFrom(warden.emergeAnimationState);
-		wardenRenderState.diggingAnimationState.copyFrom(warden.diggingAnimationState);
-		wardenRenderState.attackAnimationState.copyFrom(warden.attackAnimationState);
-		wardenRenderState.sonicBoomAnimationState.copyFrom(warden.sonicBoomAnimationState);
+	public void extractRenderState(Warden entity, WardenRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.tendrilAnimation = entity.getTendrilAnimation(partialTick);
+		reusedState.heartAnimation = entity.getHeartAnimation(partialTick);
+		reusedState.roarAnimationState.copyFrom(entity.roarAnimationState);
+		reusedState.sniffAnimationState.copyFrom(entity.sniffAnimationState);
+		reusedState.emergeAnimationState.copyFrom(entity.emergeAnimationState);
+		reusedState.diggingAnimationState.copyFrom(entity.diggingAnimationState);
+		reusedState.attackAnimationState.copyFrom(entity.attackAnimationState);
+		reusedState.sonicBoomAnimationState.copyFrom(entity.sonicBoomAnimationState);
 	}
 }

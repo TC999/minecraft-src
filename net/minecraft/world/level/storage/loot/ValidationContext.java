@@ -19,19 +19,19 @@ public class ValidationContext {
 	private final Optional<HolderGetter.Provider> resolver;
 	private final Set<ResourceKey<?>> visitedElements;
 
-	public ValidationContext(ProblemReporter problemReporter, ContextKeySet contextKeySet, HolderGetter.Provider provider) {
-		this(problemReporter, contextKeySet, Optional.of(provider), Set.of());
+	public ValidationContext(ProblemReporter reporter, ContextKeySet contextKeySet, HolderGetter.Provider resolver) {
+		this(reporter, contextKeySet, Optional.of(resolver), Set.of());
 	}
 
-	public ValidationContext(ProblemReporter problemReporter, ContextKeySet contextKeySet) {
-		this(problemReporter, contextKeySet, Optional.empty(), Set.of());
+	public ValidationContext(ProblemReporter reporter, ContextKeySet contextKeySet) {
+		this(reporter, contextKeySet, Optional.empty(), Set.of());
 	}
 
-	private ValidationContext(ProblemReporter problemReporter, ContextKeySet contextKeySet, Optional<HolderGetter.Provider> optional, Set<ResourceKey<?>> set) {
-		this.reporter = problemReporter;
+	private ValidationContext(ProblemReporter reporter, ContextKeySet contextKeySet, Optional<HolderGetter.Provider> resolver, Set<ResourceKey<?>> visitedElements) {
+		this.reporter = reporter;
 		this.contextKeySet = contextKeySet;
-		this.resolver = optional;
-		this.visitedElements = set;
+		this.resolver = resolver;
+		this.visitedElements = visitedElements;
 	}
 
 	/**
@@ -57,8 +57,8 @@ public class ValidationContext {
 		this.reporter.report(problem);
 	}
 
-	public void validateContextUsage(LootContextUser lootContextUser) {
-		Set<ContextKey<?>> set = lootContextUser.getReferencedContextParams();
+	public void validateContextUsage(LootContextUser user) {
+		Set<ContextKey<?>> set = user.getReferencedContextParams();
 		Set<ContextKey<?>> set2 = Sets.<ContextKey<?>>difference(set, this.contextKeySet.allowed());
 		if (!set2.isEmpty()) {
 			this.reporter.report("Parameters " + set2 + " are not provided in this context");

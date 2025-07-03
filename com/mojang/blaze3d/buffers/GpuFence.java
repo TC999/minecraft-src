@@ -15,11 +15,11 @@ public class GpuFence implements AutoCloseable {
 		}
 	}
 
-	public boolean awaitCompletion(long l) {
+	public boolean awaitCompletion(long timeout) {
 		if (this.handle == 0L) {
 			return true;
 		} else {
-			int i = GlStateManager._glClientWaitSync(this.handle, 0, l);
+			int i = GlStateManager._glClientWaitSync(this.handle, 0, timeout);
 			if (i == 37147) {
 				return false;
 			} else if (i == 37149) {

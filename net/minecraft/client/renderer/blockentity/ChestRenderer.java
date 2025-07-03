@@ -84,8 +84,8 @@ public class ChestRenderer<T extends BlockEntity & LidBlockEntity> implements Bl
 		}
 	}
 
-	private void render(PoseStack poseStack, VertexConsumer vertexConsumer, ChestModel chestModel, float f, int i, int j) {
-		chestModel.setupAnim(f);
-		chestModel.renderToBuffer(poseStack, vertexConsumer, i, j);
+	private void render(PoseStack poseStack, VertexConsumer buffer, ChestModel model, float openness, int packedLight, int packedOverlay) {
+		model.setupAnim(openness);
+		model.renderToBuffer(poseStack, buffer, packedLight, packedOverlay);
 	}
 }

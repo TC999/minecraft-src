@@ -12,12 +12,12 @@ public record EntityTypePredicate(HolderSet<EntityType<?>> types) {
 	public static final Codec<EntityTypePredicate> CODEC = RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE)
 		.xmap(EntityTypePredicate::new, EntityTypePredicate::types);
 
-	public static EntityTypePredicate of(HolderGetter<EntityType<?>> holderGetter, EntityType<?> entityType) {
+	public static EntityTypePredicate of(HolderGetter<EntityType<?>> entityTypeRegistry, EntityType<?> entityType) {
 		return new EntityTypePredicate(HolderSet.direct(entityType.builtInRegistryHolder()));
 	}
 
-	public static EntityTypePredicate of(HolderGetter<EntityType<?>> holderGetter, TagKey<EntityType<?>> tagKey) {
-		return new EntityTypePredicate(holderGetter.getOrThrow(tagKey));
+	public static EntityTypePredicate of(HolderGetter<EntityType<?>> entityTypeRegistry, TagKey<EntityType<?>> entityTypeTag) {
+		return new EntityTypePredicate(entityTypeRegistry.getOrThrow(entityTypeTag));
 	}
 
 	public boolean matches(EntityType<?> type) {

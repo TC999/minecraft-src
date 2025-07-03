@@ -15,21 +15,21 @@ public class FoodOnAStickItem<T extends Entity & ItemSteerable> extends Item {
 	private final EntityType<T> canInteractWith;
 	private final int consumeItemDamage;
 
-	public FoodOnAStickItem(EntityType<T> entityType, int i, Item.Properties properties) {
+	public FoodOnAStickItem(EntityType<T> canInteractWith, int consumeItemDamage, Item.Properties properties) {
 		super(properties);
-		this.canInteractWith = entityType;
-		this.consumeItemDamage = i;
+		this.canInteractWith = canInteractWith;
+		this.consumeItemDamage = consumeItemDamage;
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		if (level.isClientSide) {
 			return InteractionResult.PASS;
 		} else {
 			Entity entity = player.getControlledVehicle();
 			if (player.isPassenger() && entity instanceof ItemSteerable itemSteerable && entity.getType() == this.canInteractWith && itemSteerable.boost()) {
-				EquipmentSlot equipmentSlot = LivingEntity.getSlotForHand(interactionHand);
+				EquipmentSlot equipmentSlot = LivingEntity.getSlotForHand(hand);
 				ItemStack itemStack2 = itemStack.hurtAndConvertOnBreak(this.consumeItemDamage, Items.FISHING_ROD, player, equipmentSlot);
 				return InteractionResult.SUCCESS_SERVER.heldItemTransformedTo(itemStack2);
 			} else {

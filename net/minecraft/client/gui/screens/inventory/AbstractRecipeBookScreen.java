@@ -19,8 +19,8 @@ public abstract class AbstractRecipeBookScreen<T extends RecipeBookMenu> extends
 	private final RecipeBookComponent<?> recipeBookComponent;
 	private boolean widthTooNarrow;
 
-	public AbstractRecipeBookScreen(T recipeBookMenu, RecipeBookComponent<?> recipeBookComponent, Inventory inventory, Component component) {
-		super(recipeBookMenu, inventory, component);
+	public AbstractRecipeBookScreen(T menu, RecipeBookComponent<?> recipeBookComponent, Inventory playerInventory, Component title) {
+		super(menu, playerInventory, title);
 		this.recipeBookComponent = recipeBookComponent;
 	}
 

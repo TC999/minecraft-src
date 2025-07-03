@@ -21,10 +21,10 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
 	private final PriorityConsecutiveExecutor dispatcher;
 	protected boolean sleeping;
 
-	public ChunkTaskDispatcher(TaskScheduler<Runnable> taskScheduler, Executor executor) {
-		this.queue = new ChunkTaskPriorityQueue(taskScheduler.name() + "_queue");
-		this.executor = taskScheduler;
-		this.dispatcher = new PriorityConsecutiveExecutor(4, executor, "dispatcher");
+	public ChunkTaskDispatcher(TaskScheduler<Runnable> executor, Executor dispatcher) {
+		this.queue = new ChunkTaskPriorityQueue(executor.name() + "_queue");
+		this.executor = executor;
+		this.dispatcher = new PriorityConsecutiveExecutor(4, dispatcher, "dispatcher");
 		this.sleeping = true;
 	}
 
@@ -41,23 +41,23 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
 		}));
 	}
 
-	public void release(long l, Runnable runnable, boolean bl) {
+	public void release(long chunkPos, Runnable afterRelease, boolean fullClear) {
 		this.dispatcher.schedule(new StrictQueue.RunnableWithPriority(1, () -> {
-			this.queue.release(l, bl);
-			this.onRelease(l);
+			this.queue.release(chunkPos, fullClear);
+			this.onRelease(chunkPos);
 			if (this.sleeping) {
 				this.sleeping = false;
 				this.pollTask();
 			}
 
-			runnable.run();
+			afterRelease.run();
 		}));
 	}
 
-	public void submit(Runnable runnable, long l, IntSupplier intSupplier) {
+	public void submit(Runnable task, long chunkPos, IntSupplier queueLevelSupplier) {
 		this.dispatcher.schedule(new StrictQueue.RunnableWithPriority(2, () -> {
-			int i = intSupplier.getAsInt();
-			this.queue.submit(runnable, l, i);
+			int i = queueLevelSupplier.getAsInt();
+			this.queue.submit(task, chunkPos, i);
 			if (this.sleeping) {
 				this.sleeping = false;
 				this.pollTask();
@@ -76,14 +76,14 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
 		}));
 	}
 
-	protected void scheduleForExecution(ChunkTaskPriorityQueue.TasksForChunk tasksForChunk) {
-		CompletableFuture.allOf((CompletableFuture[])tasksForChunk.tasks().stream().map(runnable -> this.executor.scheduleWithResult(completableFuture -> {
+	protected void scheduleForExecution(ChunkTaskPriorityQueue.TasksForChunk tasks) {
+		CompletableFuture.allOf((CompletableFuture[])tasks.tasks().stream().map(runnable -> this.executor.scheduleWithResult(completableFuture -> {
 			runnable.run();
 			completableFuture.complete(Unit.INSTANCE);
 		})).toArray(CompletableFuture[]::new)).thenAccept(void_ -> this.pollTask());
 	}
 
-	protected void onRelease(long l) {
+	protected void onRelease(long chunkPos) {
 	}
 
 	@Nullable

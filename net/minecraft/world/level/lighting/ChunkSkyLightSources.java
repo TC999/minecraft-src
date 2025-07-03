@@ -129,12 +129,12 @@ public class ChunkSkyLightSources {
 		return this.minY;
 	}
 
-	private static boolean isEdgeOccluded(BlockState blockState, BlockState blockState2) {
-		if (blockState2.getLightBlock() != 0) {
+	private static boolean isEdgeOccluded(BlockState state1, BlockState state2) {
+		if (state2.getLightBlock() != 0) {
 			return true;
 		} else {
-			VoxelShape voxelShape = LightEngine.getOcclusionShape(blockState, Direction.DOWN);
-			VoxelShape voxelShape2 = LightEngine.getOcclusionShape(blockState2, Direction.UP);
+			VoxelShape voxelShape = LightEngine.getOcclusionShape(state1, Direction.DOWN);
+			VoxelShape voxelShape2 = LightEngine.getOcclusionShape(state2, Direction.UP);
 			return Shapes.faceShapeOccludes(voxelShape, voxelShape2);
 		}
 	}

@@ -37,31 +37,31 @@ public class ItemEntityRenderer extends EntityRenderer<ItemEntity, ItemEntityRen
 		return new ItemEntityRenderState();
 	}
 
-	public void extractRenderState(ItemEntity itemEntity, ItemEntityRenderState itemEntityRenderState, float f) {
-		super.extractRenderState(itemEntity, itemEntityRenderState, f);
-		itemEntityRenderState.ageInTicks = itemEntity.getAge() + f;
-		itemEntityRenderState.bobOffset = itemEntity.bobOffs;
-		ItemStack itemStack = itemEntity.getItem();
-		itemEntityRenderState.item = itemStack.copy();
-		itemEntityRenderState.itemModel = this.itemRenderer.getModel(itemStack, itemEntity.level(), null, itemEntity.getId());
+	public void extractRenderState(ItemEntity entity, ItemEntityRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.ageInTicks = entity.getAge() + partialTick;
+		reusedState.bobOffset = entity.bobOffs;
+		ItemStack itemStack = entity.getItem();
+		reusedState.item = itemStack.copy();
+		reusedState.itemModel = this.itemRenderer.getModel(itemStack, entity.level(), null, entity.getId());
 	}
 
-	public void render(ItemEntityRenderState itemEntityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		BakedModel bakedModel = itemEntityRenderState.itemModel;
+	public void render(ItemEntityRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		BakedModel bakedModel = renderState.itemModel;
 		if (bakedModel != null) {
 			poseStack.pushPose();
-			ItemStack itemStack = itemEntityRenderState.item;
+			ItemStack itemStack = renderState.item;
 			this.random.setSeed(getSeedForItemStack(itemStack));
 			boolean bl = bakedModel.isGui3d();
 			float f = 0.25F;
-			float g = Mth.sin(itemEntityRenderState.ageInTicks / 10.0F + itemEntityRenderState.bobOffset) * 0.1F + 0.1F;
+			float g = Mth.sin(renderState.ageInTicks / 10.0F + renderState.bobOffset) * 0.1F + 0.1F;
 			float h = bakedModel.getTransforms().getTransform(ItemDisplayContext.GROUND).scale.y();
 			poseStack.translate(0.0F, g + 0.25F * h, 0.0F);
-			float j = ItemEntity.getSpin(itemEntityRenderState.ageInTicks, itemEntityRenderState.bobOffset);
-			poseStack.mulPose(Axis.YP.rotation(j));
-			renderMultipleFromCount(this.itemRenderer, poseStack, multiBufferSource, i, itemStack, bakedModel, bl, this.random);
+			float i = ItemEntity.getSpin(renderState.ageInTicks, renderState.bobOffset);
+			poseStack.mulPose(Axis.YP.rotation(i));
+			renderMultipleFromCount(this.itemRenderer, poseStack, bufferSource, packedLight, itemStack, bakedModel, bl, this.random);
 			poseStack.popPose();
-			super.render(itemEntityRenderState, poseStack, multiBufferSource, i);
+			super.render(renderState, poseStack, bufferSource, packedLight);
 		}
 	}
 

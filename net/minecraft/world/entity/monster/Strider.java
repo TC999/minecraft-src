@@ -95,15 +95,15 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	public static boolean checkStriderSpawnRules(
-		EntityType<Strider> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Strider> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		BlockPos.MutableBlockPos mutableBlockPos = blockPos.mutable();
+		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
 
 		do {
 			mutableBlockPos.move(Direction.UP);
-		} while (levelAccessor.getFluidState(mutableBlockPos).is(FluidTags.LAVA));
+		} while (level.getFluidState(mutableBlockPos).is(FluidTags.LAVA));
 
-		return levelAccessor.getBlockState(mutableBlockPos).isAir();
+		return level.getBlockState(mutableBlockPos).isAir();
 	}
 
 	@Override
@@ -124,15 +124,15 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.steering.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.steering.addAdditionalSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.steering.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.steering.readAdditionalSaveData(tag);
 	}
 
 	@Override
@@ -394,10 +394,10 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Override
-	protected void dropEquipment(ServerLevel serverLevel) {
-		super.dropEquipment(serverLevel);
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
 		if (this.isSaddled()) {
-			this.spawnAtLocation(serverLevel, Items.SADDLE);
+			this.spawnAtLocation(level, Items.SADDLE);
 		}
 	}
 
@@ -443,30 +443,30 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (this.isBaby()) {
-			return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+			return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 		} else {
-			RandomSource randomSource = serverLevelAccessor.getRandom();
+			RandomSource randomSource = level.getRandom();
 			if (randomSource.nextInt(30) == 0) {
-				Mob mob = EntityType.ZOMBIFIED_PIGLIN.create(serverLevelAccessor.getLevel(), EntitySpawnReason.JOCKEY);
+				Mob mob = EntityType.ZOMBIFIED_PIGLIN.create(level.getLevel(), EntitySpawnReason.JOCKEY);
 				if (mob != null) {
-					spawnGroupData = this.spawnJockey(serverLevelAccessor, difficultyInstance, mob, new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(randomSource), false));
+					spawnGroupData = this.spawnJockey(level, difficulty, mob, new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(randomSource), false));
 					mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.WARPED_FUNGUS_ON_A_STICK));
 					this.equipSaddle(new ItemStack(Items.SADDLE), null);
 				}
 			} else if (randomSource.nextInt(10) == 0) {
-				AgeableMob ageableMob = EntityType.STRIDER.create(serverLevelAccessor.getLevel(), EntitySpawnReason.JOCKEY);
+				AgeableMob ageableMob = EntityType.STRIDER.create(level.getLevel(), EntitySpawnReason.JOCKEY);
 				if (ageableMob != null) {
 					ageableMob.setAge(-24000);
-					spawnGroupData = this.spawnJockey(serverLevelAccessor, difficultyInstance, ageableMob, null);
+					spawnGroupData = this.spawnJockey(level, difficulty, ageableMob, null);
 				}
 			} else {
 				spawnGroupData = new AgeableMob.AgeableMobGroupData(0.5F);
 			}
 
-			return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+			return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 		}
 	}
 

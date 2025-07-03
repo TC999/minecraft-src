@@ -63,9 +63,9 @@ public class CopyNameFunction extends LootItemConditionalFunction {
 		private final String name;
 		final ContextKey<?> param;
 
-		private NameSource(final String string2, final ContextKey<?> contextKey) {
-			this.name = string2;
-			this.param = contextKey;
+		private NameSource(final String name, final ContextKey<?> param) {
+			this.name = name;
+			this.param = param;
 		}
 
 		@Override

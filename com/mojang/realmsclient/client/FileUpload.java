@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.client.worldupload.RealmsUploadCanceledException;
 import com.mojang.realmsclient.dto.UploadInfo;
 import com.mojang.realmsclient.gui.screens.UploadResult;
+import com.mojang.realmsclient.gui.screens.UploadResult.Builder;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -69,12 +70,12 @@ public class FileUpload {
 
 	public UploadResult upload() {
 		if (this.uploadTask != null) {
-			return new UploadResult.Builder().build();
+			return new Builder().build();
 		} else {
 			this.uploadTask = CompletableFuture.supplyAsync(() -> this.requestUpload(0), Util.backgroundExecutor());
 			if (this.cancelled.get()) {
 				this.cancel();
-				return new UploadResult.Builder().build();
+				return new Builder().build();
 			} else {
 				return (UploadResult)this.uploadTask.join();
 			}
@@ -89,7 +90,7 @@ public class FileUpload {
 	 * @param retries The number of times this upload has already been attempted
 	 */
 	private UploadResult requestUpload(int retries) {
-		UploadResult.Builder builder = new UploadResult.Builder();
+		Builder builder = new Builder();
 		if (this.cancelled.get()) {
 			return builder.build();
 		} else {
@@ -155,7 +156,7 @@ public class FileUpload {
 		post.setEntity(customInputStreamEntity);
 	}
 
-	private void handleResponse(HttpResponse response, UploadResult.Builder uploadResult) throws IOException {
+	private void handleResponse(HttpResponse response, Builder uploadResult) throws IOException {
 		int i = response.getStatusLine().getStatusCode();
 		if (i == 401) {
 			LOGGER.debug("Realms server returned 401: {}", response.getFirstHeader("WWW-Authenticate"));
@@ -199,10 +200,10 @@ public class FileUpload {
 		private final InputStream content;
 		private final UploadStatus uploadStatus;
 
-		public CustomInputStreamEntity(final InputStream inputStream, final long l, final UploadStatus uploadStatus) {
-			super(inputStream);
-			this.content = inputStream;
-			this.length = l;
+		public CustomInputStreamEntity(final InputStream content, final long length, final UploadStatus uploadStatus) {
+			super(content);
+			this.content = content;
+			this.length = length;
 			this.uploadStatus = uploadStatus;
 		}
 

@@ -7,7 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.Climate.Sampler;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,12 +24,12 @@ public class LevelChunkSection {
 	private final PalettedContainer<BlockState> states;
 	private PalettedContainerRO<Holder<Biome>> biomes;
 
-	private LevelChunkSection(LevelChunkSection levelChunkSection) {
-		this.nonEmptyBlockCount = levelChunkSection.nonEmptyBlockCount;
-		this.tickingBlockCount = levelChunkSection.tickingBlockCount;
-		this.tickingFluidCount = levelChunkSection.tickingFluidCount;
-		this.states = levelChunkSection.states.copy();
-		this.biomes = levelChunkSection.biomes.copy();
+	private LevelChunkSection(LevelChunkSection section) {
+		this.nonEmptyBlockCount = section.nonEmptyBlockCount;
+		this.tickingBlockCount = section.tickingBlockCount;
+		this.tickingFluidCount = section.tickingFluidCount;
+		this.states = section.states.copy();
+		this.biomes = section.biomes.copy();
 	}
 
 	public LevelChunkSection(PalettedContainer<BlockState> states, PalettedContainerRO<Holder<Biome>> biomes) {
@@ -197,7 +197,7 @@ public class LevelChunkSection {
 		return this.biomes.get(x, y, z);
 	}
 
-	public void fillBiomesFromNoise(BiomeResolver biomeResolver, Climate.Sampler climateSampler, int x, int y, int z) {
+	public void fillBiomesFromNoise(BiomeResolver biomeResolver, Sampler climateSampler, int x, int y, int z) {
 		PalettedContainer<Holder<Biome>> palettedContainer = this.biomes.recreate();
 		int i = 4;
 

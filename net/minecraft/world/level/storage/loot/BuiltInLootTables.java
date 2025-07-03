@@ -129,9 +129,9 @@ public class BuiltInLootTables {
 	public static final ResourceKey<LootTable> OCEAN_RUIN_WARM_ARCHAEOLOGY = register("archaeology/ocean_ruin_warm");
 	public static final ResourceKey<LootTable> OCEAN_RUIN_COLD_ARCHAEOLOGY = register("archaeology/ocean_ruin_cold");
 
-	private static void makeDyeKeyMap(EnumMap<DyeColor, ResourceKey<LootTable>> enumMap, String string) {
+	private static void makeDyeKeyMap(EnumMap<DyeColor, ResourceKey<LootTable>> output, String name) {
 		for (DyeColor dyeColor : DyeColor.values()) {
-			enumMap.put(dyeColor, register(string + "/" + dyeColor.getName()));
+			output.put(dyeColor, register(name + "/" + dyeColor.getName()));
 		}
 	}
 

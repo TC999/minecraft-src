@@ -14,14 +14,16 @@ public class ClientRecipeContainer implements RecipeAccess {
 	private final Map<ResourceKey<RecipePropertySet>, RecipePropertySet> itemSets;
 	private final SelectableRecipe.SingleInputSet<StonecutterRecipe> stonecutterRecipes;
 
-	public ClientRecipeContainer(Map<ResourceKey<RecipePropertySet>, RecipePropertySet> map, SelectableRecipe.SingleInputSet<StonecutterRecipe> singleInputSet) {
-		this.itemSets = map;
-		this.stonecutterRecipes = singleInputSet;
+	public ClientRecipeContainer(
+		Map<ResourceKey<RecipePropertySet>, RecipePropertySet> itemSets, SelectableRecipe.SingleInputSet<StonecutterRecipe> stonecutterRecipes
+	) {
+		this.itemSets = itemSets;
+		this.stonecutterRecipes = stonecutterRecipes;
 	}
 
 	@Override
-	public RecipePropertySet propertySet(ResourceKey<RecipePropertySet> resourceKey) {
-		return (RecipePropertySet)this.itemSets.getOrDefault(resourceKey, RecipePropertySet.EMPTY);
+	public RecipePropertySet propertySet(ResourceKey<RecipePropertySet> propertySet) {
+		return (RecipePropertySet)this.itemSets.getOrDefault(propertySet, RecipePropertySet.EMPTY);
 	}
 
 	@Override

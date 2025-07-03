@@ -35,16 +35,16 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 	protected final ModelPart head;
 	protected final ModelPart body;
 
-	public FelineModel(ModelPart modelPart) {
-		super(modelPart);
-		this.head = modelPart.getChild("head");
-		this.body = modelPart.getChild("body");
-		this.tail1 = modelPart.getChild("tail1");
-		this.tail2 = modelPart.getChild("tail2");
-		this.leftHindLeg = modelPart.getChild("left_hind_leg");
-		this.rightHindLeg = modelPart.getChild("right_hind_leg");
-		this.leftFrontLeg = modelPart.getChild("left_front_leg");
-		this.rightFrontLeg = modelPart.getChild("right_front_leg");
+	public FelineModel(ModelPart root) {
+		super(root);
+		this.head = root.getChild("head");
+		this.body = root.getChild("body");
+		this.tail1 = root.getChild("tail1");
+		this.tail2 = root.getChild("tail2");
+		this.leftHindLeg = root.getChild("left_hind_leg");
+		this.rightHindLeg = root.getChild("right_hind_leg");
+		this.leftFrontLeg = root.getChild("left_front_leg");
+		this.rightFrontLeg = root.getChild("right_front_leg");
 	}
 
 	public static MeshDefinition createBodyMesh(CubeDeformation cubeDeformation) {
@@ -82,9 +82,9 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(T felineRenderState) {
-		super.setupAnim(felineRenderState);
-		if (felineRenderState.isCrouching) {
+	public void setupAnim(T renderState) {
+		super.setupAnim(renderState);
+		if (renderState.isCrouching) {
 			this.body.y++;
 			this.head.y += 2.0F;
 			this.tail1.y++;
@@ -92,20 +92,20 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			this.tail2.z += 2.0F;
 			this.tail1.xRot = (float) (Math.PI / 2);
 			this.tail2.xRot = (float) (Math.PI / 2);
-		} else if (felineRenderState.isSprinting) {
+		} else if (renderState.isSprinting) {
 			this.tail2.y = this.tail1.y;
 			this.tail2.z += 2.0F;
 			this.tail1.xRot = (float) (Math.PI / 2);
 			this.tail2.xRot = (float) (Math.PI / 2);
 		}
 
-		this.head.xRot = felineRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = felineRenderState.yRot * (float) (Math.PI / 180.0);
-		if (!felineRenderState.isSitting) {
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		if (!renderState.isSitting) {
 			this.body.xRot = (float) (Math.PI / 2);
-			float f = felineRenderState.walkAnimationSpeed;
-			float g = felineRenderState.walkAnimationPos;
-			if (felineRenderState.isSprinting) {
+			float f = renderState.walkAnimationSpeed;
+			float g = renderState.walkAnimationPos;
+			if (renderState.isSprinting) {
 				this.leftHindLeg.xRot = Mth.cos(g * 0.6662F) * f;
 				this.rightHindLeg.xRot = Mth.cos(g * 0.6662F + 0.3F) * f;
 				this.leftFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI + 0.3F) * f;
@@ -116,7 +116,7 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 				this.rightHindLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * f;
 				this.leftFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * f;
 				this.rightFrontLeg.xRot = Mth.cos(g * 0.6662F) * f;
-				if (!felineRenderState.isCrouching) {
+				if (!renderState.isCrouching) {
 					this.tail2.xRot = 1.7278761F + (float) (Math.PI / 4) * Mth.cos(g) * f;
 				} else {
 					this.tail2.xRot = 1.7278761F + 0.47123894F * Mth.cos(g) * f;
@@ -124,8 +124,8 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			}
 		}
 
-		float f = felineRenderState.ageScale;
-		if (felineRenderState.isSitting) {
+		float f = renderState.ageScale;
+		if (renderState.isSitting) {
 			this.body.xRot = (float) (Math.PI / 4);
 			this.body.y += -4.0F * f;
 			this.body.z += 5.0F * f;
@@ -151,9 +151,9 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			this.rightHindLeg.z -= 4.0F * f;
 		}
 
-		if (felineRenderState.lieDownAmount > 0.0F) {
-			this.head.zRot = Mth.rotLerp(felineRenderState.lieDownAmount, this.head.zRot, -1.2707963F);
-			this.head.yRot = Mth.rotLerp(felineRenderState.lieDownAmount, this.head.yRot, 1.2707963F);
+		if (renderState.lieDownAmount > 0.0F) {
+			this.head.zRot = Mth.rotLerp(renderState.lieDownAmount, this.head.zRot, -1.2707963F);
+			this.head.yRot = Mth.rotLerp(renderState.lieDownAmount, this.head.yRot, 1.2707963F);
 			this.leftFrontLeg.xRot = -1.2707963F;
 			this.rightFrontLeg.xRot = -0.47079635F;
 			this.rightFrontLeg.zRot = -0.2F;
@@ -163,12 +163,12 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			this.rightHindLeg.zRot = -0.5F;
 			this.rightHindLeg.x += 0.8F * f;
 			this.rightHindLeg.y += 2.0F * f;
-			this.tail1.xRot = Mth.rotLerp(felineRenderState.lieDownAmountTail, this.tail1.xRot, 0.8F);
-			this.tail2.xRot = Mth.rotLerp(felineRenderState.lieDownAmountTail, this.tail2.xRot, -0.4F);
+			this.tail1.xRot = Mth.rotLerp(renderState.lieDownAmountTail, this.tail1.xRot, 0.8F);
+			this.tail2.xRot = Mth.rotLerp(renderState.lieDownAmountTail, this.tail2.xRot, -0.4F);
 		}
 
-		if (felineRenderState.relaxStateOneAmount > 0.0F) {
-			this.head.xRot = Mth.rotLerp(felineRenderState.relaxStateOneAmount, this.head.xRot, -0.58177644F);
+		if (renderState.relaxStateOneAmount > 0.0F) {
+			this.head.xRot = Mth.rotLerp(renderState.relaxStateOneAmount, this.head.xRot, -0.58177644F);
 		}
 	}
 }

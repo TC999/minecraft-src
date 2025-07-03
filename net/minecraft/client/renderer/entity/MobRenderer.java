@@ -8,8 +8,8 @@ import net.minecraft.world.entity.Mob;
 
 @Environment(EnvType.CLIENT)
 public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends LivingEntityRenderer<T, S, M> {
-	public MobRenderer(EntityRendererProvider.Context context, M model, float shadowRadius) {
-		super(context, model, shadowRadius);
+	public MobRenderer(EntityRendererProvider.Context context, M entityModel, float f) {
+		super(context, entityModel, f);
 	}
 
 	protected boolean shouldShowName(T mob, double d) {
@@ -17,7 +17,7 @@ public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderSta
 	}
 
 	@Override
-	protected float getShadowRadius(S livingEntityRenderState) {
-		return super.getShadowRadius(livingEntityRenderState) * livingEntityRenderState.ageScale;
+	protected float getShadowRadius(S renderState) {
+		return super.getShadowRadius(renderState) * renderState.ageScale;
 	}
 }

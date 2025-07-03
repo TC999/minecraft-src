@@ -50,7 +50,9 @@ public record TrimMaterial(
 		Registries.TRIM_MATERIAL, DIRECT_STREAM_CODEC
 	);
 
-	public static TrimMaterial create(String string, Item item, float f, Component component, Map<ResourceLocation, String> map) {
-		return new TrimMaterial(string, BuiltInRegistries.ITEM.wrapAsHolder(item), f, map, component);
+	public static TrimMaterial create(
+		String assetName, Item ingredient, float itemModelIndex, Component description, Map<ResourceLocation, String> overrideArmorMaterials
+	) {
+		return new TrimMaterial(assetName, BuiltInRegistries.ITEM.wrapAsHolder(ingredient), itemModelIndex, overrideArmorMaterials, description);
 	}
 }

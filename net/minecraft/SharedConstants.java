@@ -34,7 +34,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getWorldVersion()} instead.
 	 */
 	@Deprecated
-	public static final int WORLD_VERSION = 4080;
+	public static final int WORLD_VERSION = 4082;
 	@Deprecated
 	public static final String SERIES = "main";
 	/**
@@ -44,7 +44,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getName()} instead.
 	 */
 	@Deprecated
-	public static final String VERSION_STRING = "1.21.2";
+	public static final String VERSION_STRING = "1.21.3";
 	/**
 	 * The numeric format number for the networking protocol used by the release target of this game version.
 	 * 

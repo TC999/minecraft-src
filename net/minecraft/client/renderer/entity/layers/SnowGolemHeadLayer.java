@@ -30,39 +30,32 @@ public class SnowGolemHeadLayer extends RenderLayer<LivingEntityRenderState, Sno
 		this.itemRenderer = itemRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, LivingEntityRenderState livingEntityRenderState, float f, float g) {
-		BakedModel bakedModel = livingEntityRenderState.headItemModel;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, LivingEntityRenderState renderState, float yRot, float xRot) {
+		BakedModel bakedModel = renderState.headItemModel;
 		if (bakedModel != null) {
-			boolean bl = livingEntityRenderState.appearsGlowing && livingEntityRenderState.isInvisible;
-			if (!livingEntityRenderState.isInvisible || bl) {
+			boolean bl = renderState.appearsGlowing && renderState.isInvisible;
+			if (!renderState.isInvisible || bl) {
 				poseStack.pushPose();
 				this.getParentModel().getHead().translateAndRotate(poseStack);
-				float h = 0.625F;
+				float f = 0.625F;
 				poseStack.translate(0.0F, -0.34375F, 0.0F);
 				poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
 				poseStack.scale(0.625F, -0.625F, -0.625F);
-				ItemStack itemStack = livingEntityRenderState.headItem;
+				ItemStack itemStack = renderState.headItem;
 				if (bl && itemStack.getItem() instanceof BlockItem blockItem) {
 					BlockState blockState = blockItem.getBlock().defaultBlockState();
 					BakedModel bakedModel2 = this.blockRenderer.getBlockModel(blockState);
-					int j = LivingEntityRenderer.getOverlayCoords(livingEntityRenderState, 0.0F);
+					int i = LivingEntityRenderer.getOverlayCoords(renderState, 0.0F);
 					poseStack.translate(-0.5F, -0.5F, -0.5F);
 					this.blockRenderer
 						.getModelRenderer()
 						.renderModel(
-							poseStack.last(), multiBufferSource.getBuffer(RenderType.outline(TextureAtlas.LOCATION_BLOCKS)), blockState, bakedModel2, 0.0F, 0.0F, 0.0F, i, j
+							poseStack.last(), bufferSource.getBuffer(RenderType.outline(TextureAtlas.LOCATION_BLOCKS)), blockState, bakedModel2, 0.0F, 0.0F, 0.0F, packedLight, i
 						);
 				} else {
 					this.itemRenderer
 						.render(
-							itemStack,
-							ItemDisplayContext.HEAD,
-							false,
-							poseStack,
-							multiBufferSource,
-							i,
-							LivingEntityRenderer.getOverlayCoords(livingEntityRenderState, 0.0F),
-							bakedModel
+							itemStack, ItemDisplayContext.HEAD, false, poseStack, bufferSource, packedLight, LivingEntityRenderer.getOverlayCoords(renderState, 0.0F), bakedModel
 						);
 				}
 

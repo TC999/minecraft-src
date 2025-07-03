@@ -29,8 +29,8 @@ public class ItemModelShaper {
 		return resourceLocation == null ? (BakedModel)this.missingModel.get() : this.getItemModel(resourceLocation);
 	}
 
-	public BakedModel getItemModel(ResourceLocation resourceLocation) {
-		return (BakedModel)this.modelToBakedModel.computeIfAbsent(resourceLocation, this.modelGetter);
+	public BakedModel getItemModel(ResourceLocation name) {
+		return (BakedModel)this.modelToBakedModel.computeIfAbsent(name, this.modelGetter);
 	}
 
 	public void invalidateCache() {

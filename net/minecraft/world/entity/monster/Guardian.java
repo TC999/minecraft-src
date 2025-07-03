@@ -30,6 +30,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
@@ -79,8 +80,8 @@ public class Guardian extends Monster {
 		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
 		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Guardian.class, 12.0F, 0.01F));
 		this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
-		this.randomStrollGoal.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-		moveTowardsRestrictionGoal.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+		this.randomStrollGoal.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		moveTowardsRestrictionGoal.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		this.targetSelector.addGoal(1, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, true, false, new Guardian.GuardianAttackSelector(this)));
 	}
 
@@ -294,28 +295,28 @@ public class Guardian extends Monster {
 	}
 
 	public static boolean checkGuardianSpawnRules(
-		EntityType<? extends Guardian> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends Guardian> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return (randomSource.nextInt(20) == 0 || !levelAccessor.canSeeSkyFromBelowWater(blockPos))
-			&& levelAccessor.getDifficulty() != Difficulty.PEACEFUL
-			&& (EntitySpawnReason.isSpawner(entitySpawnReason) || levelAccessor.getFluidState(blockPos).is(FluidTags.WATER))
-			&& levelAccessor.getFluidState(blockPos.below()).is(FluidTags.WATER);
+		return (random.nextInt(20) == 0 || !level.canSeeSkyFromBelowWater(pos))
+			&& level.getDifficulty() != Difficulty.PEACEFUL
+			&& (EntitySpawnReason.isSpawner(spawnReason) || level.getFluidState(pos).is(FluidTags.WATER))
+			&& level.getFluidState(pos.below()).is(FluidTags.WATER);
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (!this.isMoving()
 			&& !damageSource.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS)
 			&& !damageSource.is(DamageTypes.THORNS)
 			&& damageSource.getDirectEntity() instanceof LivingEntity livingEntity) {
-			livingEntity.hurtServer(serverLevel, this.damageSources().thorns(this), 2.0F);
+			livingEntity.hurtServer(level, this.damageSources().thorns(this), 2.0F);
 		}
 
 		if (this.randomStrollGoal != null) {
 			this.randomStrollGoal.trigger();
 		}
 
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Override
@@ -345,7 +346,7 @@ public class Guardian extends Monster {
 		public GuardianAttackGoal(Guardian guardian) {
 			this.guardian = guardian;
 			this.elder = guardian instanceof ElderGuardian;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override

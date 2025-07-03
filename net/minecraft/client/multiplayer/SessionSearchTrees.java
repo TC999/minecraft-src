@@ -55,11 +55,11 @@ public class SessionSearchTrees {
 			.filter(string -> !string.isEmpty());
 	}
 
-	public void updateRecipes(ClientRecipeBook clientRecipeBook, Level level) {
+	public void updateRecipes(ClientRecipeBook recipeBook, Level level) {
 		this.register(
 			RECIPE_COLLECTIONS,
 			() -> {
-				List<RecipeCollection> list = clientRecipeBook.getCollections();
+				List<RecipeCollection> list = recipeBook.getCollections();
 				RegistryAccess registryAccess = level.registryAccess();
 				Registry<Item> registry = registryAccess.lookupOrThrow(Registries.ITEM);
 				Item.TooltipContext tooltipContext = Item.TooltipContext.of(registryAccess);

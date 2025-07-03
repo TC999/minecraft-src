@@ -61,20 +61,20 @@ public class SectionStorage<R, P> implements AutoCloseable {
 	public SectionStorage(
 		SimpleRegionStorage simpleRegionStorage,
 		Codec<P> codec,
-		Function<R, P> function,
-		BiFunction<P, Runnable, R> biFunction,
-		Function<Runnable, R> function2,
+		Function<R, P> packer,
+		BiFunction<P, Runnable, R> unpacker,
+		Function<Runnable, R> factory,
 		RegistryAccess registryAccess,
-		ChunkIOErrorReporter chunkIOErrorReporter,
+		ChunkIOErrorReporter errorReporter,
 		LevelHeightAccessor levelHeightAccessor
 	) {
 		this.simpleRegionStorage = simpleRegionStorage;
 		this.codec = codec;
-		this.packer = function;
-		this.unpacker = biFunction;
-		this.factory = function2;
+		this.packer = packer;
+		this.unpacker = unpacker;
+		this.factory = factory;
 		this.registryAccess = registryAccess;
-		this.errorReporter = chunkIOErrorReporter;
+		this.errorReporter = errorReporter;
 		this.levelHeightAccessor = levelHeightAccessor;
 	}
 
@@ -162,18 +162,18 @@ public class SectionStorage<R, P> implements AutoCloseable {
 		}
 	}
 
-	public CompletableFuture<?> prefetch(ChunkPos chunkPos) {
+	public CompletableFuture<?> prefetch(ChunkPos pos) {
 		synchronized (this.loadLock) {
-			long l = chunkPos.toLong();
+			long l = pos.toLong();
 			return this.loadedChunks.contains(l)
 				? CompletableFuture.completedFuture(null)
 				: this.pendingLoads
-					.computeIfAbsent(l, (Long2ObjectFunction<? extends CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>>)(lx -> this.tryRead(chunkPos)));
+					.computeIfAbsent(l, (Long2ObjectFunction<? extends CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>>)(lx -> this.tryRead(pos)));
 		}
 	}
 
-	private void unpackChunk(ChunkPos chunkPos) {
-		long l = chunkPos.toLong();
+	private void unpackChunk(ChunkPos pos) {
+		long l = pos.toLong();
 		CompletableFuture<Optional<SectionStorage.PackedChunk<P>>> completableFuture;
 		synchronized (this.loadLock) {
 			if (!this.loadedChunks.add(l)) {
@@ -181,10 +181,10 @@ public class SectionStorage<R, P> implements AutoCloseable {
 			}
 
 			completableFuture = this.pendingLoads
-				.computeIfAbsent(l, (Long2ObjectFunction<? extends CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>>)(lx -> this.tryRead(chunkPos)));
+				.computeIfAbsent(l, (Long2ObjectFunction<? extends CompletableFuture<Optional<SectionStorage.PackedChunk<P>>>>)(lx -> this.tryRead(pos)));
 		}
 
-		this.unpackChunk(chunkPos, (SectionStorage.PackedChunk<P>)((Optional)completableFuture.join()).orElse(null));
+		this.unpackChunk(pos, (SectionStorage.PackedChunk<P>)((Optional)completableFuture.join()).orElse(null));
 		synchronized (this.loadLock) {
 			this.pendingLoads.remove(l);
 		}
@@ -211,16 +211,16 @@ public class SectionStorage<R, P> implements AutoCloseable {
 			});
 	}
 
-	private void unpackChunk(ChunkPos chunkPos, @Nullable SectionStorage.PackedChunk<P> packedChunk) {
+	private void unpackChunk(ChunkPos pos, @Nullable SectionStorage.PackedChunk<P> packedChunk) {
 		if (packedChunk == null) {
 			for (int i = this.levelHeightAccessor.getMinSectionY(); i <= this.levelHeightAccessor.getMaxSectionY(); i++) {
-				this.storage.put(getKey(chunkPos, i), Optional.empty());
+				this.storage.put(getKey(pos, i), Optional.empty());
 			}
 		} else {
 			boolean bl = packedChunk.versionChanged();
 
 			for (int j = this.levelHeightAccessor.getMinSectionY(); j <= this.levelHeightAccessor.getMaxSectionY(); j++) {
-				long l = getKey(chunkPos, j);
+				long l = getKey(pos, j);
 				Optional<R> optional = Optional.ofNullable(packedChunk.sectionsByY.get(j)).map(object -> this.unpacker.apply(object, (Runnable)() -> this.setDirty(l)));
 				this.storage.put(l, optional);
 				optional.ifPresent(object -> {
@@ -233,13 +233,13 @@ public class SectionStorage<R, P> implements AutoCloseable {
 		}
 	}
 
-	private void writeChunk(ChunkPos chunkPos) {
+	private void writeChunk(ChunkPos pos) {
 		RegistryOps<Tag> registryOps = this.registryAccess.createSerializationContext(NbtOps.INSTANCE);
-		Dynamic<Tag> dynamic = this.writeChunk(chunkPos, registryOps);
+		Dynamic<Tag> dynamic = this.writeChunk(pos, registryOps);
 		Tag tag = dynamic.getValue();
 		if (tag instanceof CompoundTag) {
-			this.simpleRegionStorage.write(chunkPos, (CompoundTag)tag).exceptionally(throwable -> {
-				this.errorReporter.reportChunkSaveFailure(throwable, this.simpleRegionStorage.storageInfo(), chunkPos);
+			this.simpleRegionStorage.write(pos, (CompoundTag)tag).exceptionally(throwable -> {
+				this.errorReporter.reportChunkSaveFailure(throwable, this.simpleRegionStorage.storageInfo(), pos);
 				return null;
 			});
 		} else {
@@ -247,27 +247,27 @@ public class SectionStorage<R, P> implements AutoCloseable {
 		}
 	}
 
-	private <T> Dynamic<T> writeChunk(ChunkPos chunkPos, DynamicOps<T> dynamicOps) {
+	private <T> Dynamic<T> writeChunk(ChunkPos pos, DynamicOps<T> ops) {
 		Map<T, T> map = Maps.<T, T>newHashMap();
 
 		for (int i = this.levelHeightAccessor.getMinSectionY(); i <= this.levelHeightAccessor.getMaxSectionY(); i++) {
-			long l = getKey(chunkPos, i);
+			long l = getKey(pos, i);
 			Optional<R> optional = this.storage.get(l);
 			if (optional != null && !optional.isEmpty()) {
-				DataResult<T> dataResult = this.codec.encodeStart(dynamicOps, (P)this.packer.apply(optional.get()));
+				DataResult<T> dataResult = this.codec.encodeStart(ops, (P)this.packer.apply(optional.get()));
 				String string = Integer.toString(i);
-				dataResult.resultOrPartial(LOGGER::error).ifPresent(object -> map.put(dynamicOps.createString(string), object));
+				dataResult.resultOrPartial(LOGGER::error).ifPresent(object -> map.put(ops.createString(string), object));
 			}
 		}
 
 		return new Dynamic<>(
-			dynamicOps,
-			dynamicOps.createMap(
+			ops,
+			ops.createMap(
 				ImmutableMap.of(
-					dynamicOps.createString("Sections"),
-					dynamicOps.createMap(map),
-					dynamicOps.createString("DataVersion"),
-					dynamicOps.createInt(SharedConstants.getCurrentVersion().getDataVersion().getVersion())
+					ops.createString("Sections"),
+					ops.createMap(map),
+					ops.createString("DataVersion"),
+					ops.createInt(SharedConstants.getCurrentVersion().getDataVersion().getVersion())
 				)
 			)
 		);
@@ -306,9 +306,9 @@ public class SectionStorage<R, P> implements AutoCloseable {
 	record PackedChunk<T>(Int2ObjectMap<T> sectionsByY, boolean versionChanged) {
 
 		public static <T> SectionStorage.PackedChunk<T> parse(
-			Codec<T> codec, DynamicOps<Tag> dynamicOps, Tag tag, SimpleRegionStorage simpleRegionStorage, LevelHeightAccessor levelHeightAccessor
+			Codec<T> codec, DynamicOps<Tag> ops, Tag value, SimpleRegionStorage simpleRegionStorage, LevelHeightAccessor levelHeightAccessor
 		) {
-			Dynamic<Tag> dynamic = new Dynamic<>(dynamicOps, tag);
+			Dynamic<Tag> dynamic = new Dynamic<>(ops, value);
 			int i = SectionStorage.getVersion(dynamic);
 			int j = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
 			boolean bl = i != j;

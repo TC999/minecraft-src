@@ -25,10 +25,10 @@ public class BreezeWindLayer extends RenderLayer<BreezeRenderState, BreezeModel>
 		this.model = new BreezeModel(context.bakeLayer(ModelLayers.BREEZE_WIND));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, BreezeRenderState breezeRenderState, float f, float g) {
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.breezeWind(TEXTURE_LOCATION, this.xOffset(breezeRenderState.ageInTicks) % 1.0F, 0.0F));
-		this.model.setupAnim(breezeRenderState);
-		BreezeRenderer.enable(this.model, this.model.wind()).renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, BreezeRenderState renderState, float yRot, float xRot) {
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.breezeWind(TEXTURE_LOCATION, this.xOffset(renderState.ageInTicks) % 1.0F, 0.0F));
+		this.model.setupAnim(renderState);
+		BreezeRenderer.enable(this.model, this.model.wind()).renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 	}
 
 	private float xOffset(float tickCount) {

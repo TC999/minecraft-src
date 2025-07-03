@@ -133,7 +133,7 @@ public abstract class Display extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 
@@ -214,63 +214,63 @@ public abstract class Display extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		if (compound.contains("transformation")) {
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		if (tag.contains("transformation")) {
 			Transformation.EXTENDED_CODEC
-				.decode(NbtOps.INSTANCE, compound.get("transformation"))
+				.decode(NbtOps.INSTANCE, tag.get("transformation"))
 				.resultOrPartial(Util.prefix("Display entity", LOGGER::error))
 				.ifPresent(pair -> this.setTransformation((Transformation)pair.getFirst()));
 		}
 
-		if (compound.contains("interpolation_duration", 99)) {
-			int i = compound.getInt("interpolation_duration");
+		if (tag.contains("interpolation_duration", 99)) {
+			int i = tag.getInt("interpolation_duration");
 			this.setTransformationInterpolationDuration(i);
 		}
 
-		if (compound.contains("start_interpolation", 99)) {
-			int i = compound.getInt("start_interpolation");
+		if (tag.contains("start_interpolation", 99)) {
+			int i = tag.getInt("start_interpolation");
 			this.setTransformationInterpolationDelay(i);
 		}
 
-		if (compound.contains("teleport_duration", 99)) {
-			int i = compound.getInt("teleport_duration");
+		if (tag.contains("teleport_duration", 99)) {
+			int i = tag.getInt("teleport_duration");
 			this.setPosRotInterpolationDuration(Mth.clamp(i, 0, 59));
 		}
 
-		if (compound.contains("billboard", 8)) {
+		if (tag.contains("billboard", 8)) {
 			Display.BillboardConstraints.CODEC
-				.decode(NbtOps.INSTANCE, compound.get("billboard"))
+				.decode(NbtOps.INSTANCE, tag.get("billboard"))
 				.resultOrPartial(Util.prefix("Display entity", LOGGER::error))
 				.ifPresent(pair -> this.setBillboardConstraints((Display.BillboardConstraints)pair.getFirst()));
 		}
 
-		if (compound.contains("view_range", 99)) {
-			this.setViewRange(compound.getFloat("view_range"));
+		if (tag.contains("view_range", 99)) {
+			this.setViewRange(tag.getFloat("view_range"));
 		}
 
-		if (compound.contains("shadow_radius", 99)) {
-			this.setShadowRadius(compound.getFloat("shadow_radius"));
+		if (tag.contains("shadow_radius", 99)) {
+			this.setShadowRadius(tag.getFloat("shadow_radius"));
 		}
 
-		if (compound.contains("shadow_strength", 99)) {
-			this.setShadowStrength(compound.getFloat("shadow_strength"));
+		if (tag.contains("shadow_strength", 99)) {
+			this.setShadowStrength(tag.getFloat("shadow_strength"));
 		}
 
-		if (compound.contains("width", 99)) {
-			this.setWidth(compound.getFloat("width"));
+		if (tag.contains("width", 99)) {
+			this.setWidth(tag.getFloat("width"));
 		}
 
-		if (compound.contains("height", 99)) {
-			this.setHeight(compound.getFloat("height"));
+		if (tag.contains("height", 99)) {
+			this.setHeight(tag.getFloat("height"));
 		}
 
-		if (compound.contains("glow_color_override", 99)) {
-			this.setGlowColorOverride(compound.getInt("glow_color_override"));
+		if (tag.contains("glow_color_override", 99)) {
+			this.setGlowColorOverride(tag.getInt("glow_color_override"));
 		}
 
-		if (compound.contains("brightness", 10)) {
+		if (tag.contains("brightness", 10)) {
 			Brightness.CODEC
-				.decode(NbtOps.INSTANCE, compound.get("brightness"))
+				.decode(NbtOps.INSTANCE, tag.get("brightness"))
 				.resultOrPartial(Util.prefix("Display entity", LOGGER::error))
 				.ifPresent(pair -> this.setBrightnessOverride((Brightness)pair.getFirst()));
 		} else {
@@ -286,20 +286,20 @@ public abstract class Display extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		Transformation.EXTENDED_CODEC.encodeStart(NbtOps.INSTANCE, createTransformation(this.entityData)).ifSuccess(tag -> compound.put("transformation", tag));
-		Display.BillboardConstraints.CODEC.encodeStart(NbtOps.INSTANCE, this.getBillboardConstraints()).ifSuccess(tag -> compound.put("billboard", tag));
-		compound.putInt("interpolation_duration", this.getTransformationInterpolationDuration());
-		compound.putInt("teleport_duration", this.getPosRotInterpolationDuration());
-		compound.putFloat("view_range", this.getViewRange());
-		compound.putFloat("shadow_radius", this.getShadowRadius());
-		compound.putFloat("shadow_strength", this.getShadowStrength());
-		compound.putFloat("width", this.getWidth());
-		compound.putFloat("height", this.getHeight());
-		compound.putInt("glow_color_override", this.getGlowColorOverride());
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		Transformation.EXTENDED_CODEC.encodeStart(NbtOps.INSTANCE, createTransformation(this.entityData)).ifSuccess(tagx -> tag.put("transformation", tagx));
+		Display.BillboardConstraints.CODEC.encodeStart(NbtOps.INSTANCE, this.getBillboardConstraints()).ifSuccess(tagx -> tag.put("billboard", tagx));
+		tag.putInt("interpolation_duration", this.getTransformationInterpolationDuration());
+		tag.putInt("teleport_duration", this.getPosRotInterpolationDuration());
+		tag.putFloat("view_range", this.getViewRange());
+		tag.putFloat("shadow_radius", this.getShadowRadius());
+		tag.putFloat("shadow_strength", this.getShadowStrength());
+		tag.putFloat("width", this.getWidth());
+		tag.putFloat("height", this.getHeight());
+		tag.putInt("glow_color_override", this.getGlowColorOverride());
 		Brightness brightness = this.getBrightnessOverride();
 		if (brightness != null) {
-			Brightness.CODEC.encodeStart(NbtOps.INSTANCE, brightness).ifSuccess(tag -> compound.put("brightness", tag));
+			Brightness.CODEC.encodeStart(NbtOps.INSTANCE, brightness).ifSuccess(tagx -> tag.put("brightness", tagx));
 		}
 	}
 
@@ -339,9 +339,6 @@ public abstract class Display extends Entity {
 		return this.posRotInterpolationTarget != null ? (float)this.posRotInterpolationTarget.targetYRot : this.getYRot();
 	}
 
-	/**
-	 * Gets the bounding box of this Entity, adjusted to take auxiliary entities into account (e.g. the tile contained by a minecart, such as a command block).
-	 */
 	public AABB getBoundingBoxForCulling() {
 		return this.cullingBoundingBox;
 	}
@@ -588,15 +585,15 @@ public abstract class Display extends Entity {
 		}
 
 		@Override
-		protected void readAdditionalSaveData(CompoundTag compound) {
-			super.readAdditionalSaveData(compound);
-			this.setBlockState(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), compound.getCompound("block_state")));
+		protected void readAdditionalSaveData(CompoundTag tag) {
+			super.readAdditionalSaveData(tag);
+			this.setBlockState(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("block_state")));
 		}
 
 		@Override
-		protected void addAdditionalSaveData(CompoundTag compound) {
-			super.addAdditionalSaveData(compound);
-			compound.put("block_state", NbtUtils.writeBlockState(this.getBlockState()));
+		protected void addAdditionalSaveData(CompoundTag tag) {
+			super.addAdditionalSaveData(tag);
+			tag.put("block_state", NbtUtils.writeBlockState(this.getBlockState()));
 		}
 
 		@Nullable
@@ -691,30 +688,30 @@ public abstract class Display extends Entity {
 		}
 
 		@Override
-		protected void readAdditionalSaveData(CompoundTag compound) {
-			super.readAdditionalSaveData(compound);
-			if (compound.contains("item")) {
-				this.setItemStack((ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("item")).orElse(ItemStack.EMPTY));
+		protected void readAdditionalSaveData(CompoundTag tag) {
+			super.readAdditionalSaveData(tag);
+			if (tag.contains("item")) {
+				this.setItemStack((ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("item")).orElse(ItemStack.EMPTY));
 			} else {
 				this.setItemStack(ItemStack.EMPTY);
 			}
 
-			if (compound.contains("item_display", 8)) {
+			if (tag.contains("item_display", 8)) {
 				ItemDisplayContext.CODEC
-					.decode(NbtOps.INSTANCE, compound.get("item_display"))
+					.decode(NbtOps.INSTANCE, tag.get("item_display"))
 					.resultOrPartial(Util.prefix("Display entity", Display.LOGGER::error))
 					.ifPresent(pair -> this.setItemTransform((ItemDisplayContext)pair.getFirst()));
 			}
 		}
 
 		@Override
-		protected void addAdditionalSaveData(CompoundTag compound) {
-			super.addAdditionalSaveData(compound);
+		protected void addAdditionalSaveData(CompoundTag tag) {
+			super.addAdditionalSaveData(tag);
 			if (!this.getItemStack().isEmpty()) {
-				compound.put("item", this.getItemStack().save(this.registryAccess()));
+				tag.put("item", this.getItemStack().save(this.registryAccess()));
 			}
 
-			ItemDisplayContext.CODEC.encodeStart(NbtOps.INSTANCE, this.getItemTransform()).ifSuccess(tag -> compound.put("item_display", tag));
+			ItemDisplayContext.CODEC.encodeStart(NbtOps.INSTANCE, this.getItemTransform()).ifSuccess(tagx -> tag.put("item_display", tagx));
 		}
 
 		@Override
@@ -884,25 +881,25 @@ public abstract class Display extends Entity {
 		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
 		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		@Override
-		protected void readAdditionalSaveData(CompoundTag compound) {
-			super.readAdditionalSaveData(compound);
-			if (compound.contains("line_width", 99)) {
-				this.setLineWidth(compound.getInt("line_width"));
+		protected void readAdditionalSaveData(CompoundTag tag) {
+			super.readAdditionalSaveData(tag);
+			if (tag.contains("line_width", 99)) {
+				this.setLineWidth(tag.getInt("line_width"));
 			}
 
-			if (compound.contains("text_opacity", 99)) {
-				this.setTextOpacity(compound.getByte("text_opacity"));
+			if (tag.contains("text_opacity", 99)) {
+				this.setTextOpacity(tag.getByte("text_opacity"));
 			}
 
-			if (compound.contains("background", 99)) {
-				this.setBackgroundColor(compound.getInt("background"));
+			if (tag.contains("background", 99)) {
+				this.setBackgroundColor(tag.getInt("background"));
 			}
 
-			byte b = loadFlag((byte)0, compound, "shadow", (byte)1);
-			b = loadFlag(b, compound, "see_through", (byte)2);
-			b = loadFlag(b, compound, "default_background", (byte)4);
+			byte b = loadFlag((byte)0, tag, "shadow", (byte)1);
+			b = loadFlag(b, tag, "see_through", (byte)2);
+			b = loadFlag(b, tag, "default_background", (byte)4);
 			Optional<Align> optional = Align.CODEC
-				.decode(NbtOps.INSTANCE, compound.get("alignment"))
+				.decode(NbtOps.INSTANCE, tag.get("alignment"))
 				.resultOrPartial(Util.prefix("Display entity", Display.LOGGER::error))
 				.map(Pair::getFirst);
 			if (optional.isPresent()) {
@@ -915,8 +912,8 @@ public abstract class Display extends Entity {
 			}
 
 			this.setFlags(b);
-			if (compound.contains("text", 8)) {
-				String string = compound.getString("text");
+			if (tag.contains("text", 8)) {
+				String string = tag.getString("text");
 
 				try {
 					Component component = Component.Serializer.fromJson(string, this.registryAccess());
@@ -938,17 +935,17 @@ public abstract class Display extends Entity {
 		}
 
 		@Override
-		protected void addAdditionalSaveData(CompoundTag compound) {
-			super.addAdditionalSaveData(compound);
-			compound.putString("text", Component.Serializer.toJson(this.getText(), this.registryAccess()));
-			compound.putInt("line_width", this.getLineWidth());
-			compound.putInt("background", this.getBackgroundColor());
-			compound.putByte("text_opacity", this.getTextOpacity());
+		protected void addAdditionalSaveData(CompoundTag tag) {
+			super.addAdditionalSaveData(tag);
+			tag.putString("text", Component.Serializer.toJson(this.getText(), this.registryAccess()));
+			tag.putInt("line_width", this.getLineWidth());
+			tag.putInt("background", this.getBackgroundColor());
+			tag.putByte("text_opacity", this.getTextOpacity());
 			byte b = this.getFlags();
-			storeFlag(b, compound, "shadow", (byte)1);
-			storeFlag(b, compound, "see_through", (byte)2);
-			storeFlag(b, compound, "default_background", (byte)4);
-			Align.CODEC.encodeStart(NbtOps.INSTANCE, getAlign(b)).ifSuccess(tag -> compound.put("alignment", tag));
+			storeFlag(b, tag, "shadow", (byte)1);
+			storeFlag(b, tag, "see_through", (byte)2);
+			storeFlag(b, tag, "default_background", (byte)4);
+			Align.CODEC.encodeStart(NbtOps.INSTANCE, getAlign(b)).ifSuccess(tagx -> tag.put("alignment", tagx));
 		}
 
 		@Override

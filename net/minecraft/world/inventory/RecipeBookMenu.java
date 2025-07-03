@@ -11,7 +11,7 @@ public abstract class RecipeBookMenu extends AbstractContainerMenu {
 	}
 
 	public abstract RecipeBookMenu.PostPlaceAction handlePlacement(
-		boolean bl, boolean bl2, RecipeHolder<?> recipeHolder, ServerLevel serverLevel, Inventory inventory
+		boolean useMaxItems, boolean isCreative, RecipeHolder<?> recipe, ServerLevel level, Inventory playerInventory
 	);
 
 	public abstract void fillCraftSlotsStackedContents(StackedItemContents stackedItemContents);

@@ -459,8 +459,8 @@ public class MultiPlayerGameMode {
 		}
 	}
 
-	public void handlePlaceRecipe(int i, RecipeDisplayId recipeDisplayId, boolean bl) {
-		this.connection.send(new ServerboundPlaceRecipePacket(i, recipeDisplayId, bl));
+	public void handlePlaceRecipe(int containerId, RecipeDisplayId recipe, boolean useMaxItems) {
+		this.connection.send(new ServerboundPlaceRecipePacket(containerId, recipe, useMaxItems));
 	}
 
 	/**

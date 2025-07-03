@@ -22,51 +22,51 @@ public class OctreeDebugRenderer {
 		this.minecraft = minecraft;
 	}
 
-	public void render(PoseStack poseStack, Frustum frustum, MultiBufferSource multiBufferSource, double d, double e, double f) {
+	public void render(PoseStack poseStack, Frustum frustum, MultiBufferSource bufferSource, double camX, double camY, double camZ) {
 		Octree octree = this.minecraft.levelRenderer.getSectionOcclusionGraph().getOctree();
 		MutableInt mutableInt = new MutableInt(0);
-		octree.visitNodes((node, bl, i, bl2) -> this.renderNode(node, poseStack, multiBufferSource, d, e, f, i, bl, mutableInt, bl2), frustum, 32);
+		octree.visitNodes((node, bl, i, bl2) -> this.renderNode(node, poseStack, bufferSource, camX, camY, camZ, i, bl, mutableInt, bl2), frustum, 32);
 	}
 
 	private void renderNode(
 		Octree.Node node,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		double d,
-		double e,
-		double f,
-		int i,
-		boolean bl,
-		MutableInt mutableInt,
-		boolean bl2
+		MultiBufferSource bufferSource,
+		double camX,
+		double camY,
+		double camZ,
+		int recursionDepth,
+		boolean isLeafNode,
+		MutableInt nodesRendered,
+		boolean isNearby
 	) {
 		AABB aABB = node.getAABB();
-		double g = aABB.getXsize();
-		long l = Math.round(g / 16.0);
+		double d = aABB.getXsize();
+		long l = Math.round(d / 16.0);
 		if (l == 1L) {
-			mutableInt.add(1);
-			double h = aABB.getCenter().x;
-			double j = aABB.getCenter().y;
-			double k = aABB.getCenter().z;
-			int m = bl2 ? -16711936 : -1;
-			DebugRenderer.renderFloatingText(poseStack, multiBufferSource, String.valueOf(mutableInt.getValue()), h, j, k, m, 0.3F);
+			nodesRendered.add(1);
+			double e = aABB.getCenter().x;
+			double f = aABB.getCenter().y;
+			double g = aABB.getCenter().z;
+			int i = isNearby ? -16711936 : -1;
+			DebugRenderer.renderFloatingText(poseStack, bufferSource, String.valueOf(nodesRendered.getValue()), e, f, g, i, 0.3F);
 		}
 
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.lines());
-		long n = l + 5L;
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.lines());
+		long m = l + 5L;
 		ShapeRenderer.renderLineBox(
 			poseStack,
 			vertexConsumer,
-			aABB.deflate(0.1 * i).move(-d, -e, -f),
-			getColorComponent(n, 0.3F),
-			getColorComponent(n, 0.8F),
-			getColorComponent(n, 0.5F),
-			bl ? 0.4F : 1.0F
+			aABB.deflate(0.1 * recursionDepth).move(-camX, -camY, -camZ),
+			getColorComponent(m, 0.3F),
+			getColorComponent(m, 0.8F),
+			getColorComponent(m, 0.5F),
+			isLeafNode ? 0.4F : 1.0F
 		);
 	}
 
-	private static float getColorComponent(long l, float f) {
-		float g = 0.1F;
-		return Mth.frac(f * (float)l) * 0.9F + 0.1F;
+	private static float getColorComponent(long value, float multiplier) {
+		float f = 0.1F;
+		return Mth.frac(multiplier * (float)value) * 0.9F + 0.1F;
 	}
 }

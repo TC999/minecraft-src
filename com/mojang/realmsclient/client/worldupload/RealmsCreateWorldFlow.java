@@ -33,18 +33,18 @@ public class RealmsCreateWorldFlow {
 	private static final Logger LOGGER = LogUtils.getLogger();
 
 	public static void createWorld(
-		Minecraft minecraft, Screen screen, Screen screen2, int i, RealmsServer realmsServer, @Nullable RealmCreationTask realmCreationTask
+		Minecraft minecraft, Screen lastScreen, Screen resetWorldScreen, int slot, RealmsServer server, @Nullable RealmCreationTask realmCreationTask
 	) {
 		CreateWorldScreen.openFresh(
 			minecraft,
-			screen,
+			lastScreen,
 			(createWorldScreen, layeredRegistryAccess, primaryLevelData, path) -> {
 				Path path2;
 				try {
 					path2 = createTemporaryWorldFolder(layeredRegistryAccess, primaryLevelData, path);
 				} catch (IOException var13) {
 					LOGGER.warn("Failed to create temporary world folder.");
-					minecraft.setScreen(new RealmsGenericErrorScreen(Component.translatable("mco.create.world.failed"), screen2));
+					minecraft.setScreen(new RealmsGenericErrorScreen(Component.translatable("mco.create.world.failed"), resetWorldScreen));
 					return true;
 				}
 
@@ -52,7 +52,7 @@ public class RealmsCreateWorldFlow {
 					primaryLevelData.getLevelSettings(), SharedConstants.getCurrentVersion().getName()
 				);
 				RealmsWorldUpload realmsWorldUpload = new RealmsWorldUpload(
-					path2, realmsWorldOptions, minecraft.getUser(), realmsServer.id, i, RealmsWorldUploadStatusTracker.noOp()
+					path2, realmsWorldOptions, minecraft.getUser(), server.id, slot, RealmsWorldUploadStatusTracker.noOp()
 				);
 				minecraft.forceSetScreen(
 					new AlertScreen(realmsWorldUpload::cancel, Component.translatable("mco.create.world.reset.title"), Component.empty(), CommonComponents.GUI_CANCEL, false)
@@ -68,7 +68,7 @@ public class RealmsCreateWorldFlow {
 						}
 
 						if (throwable instanceof RealmsUploadCanceledException) {
-							minecraft.forceSetScreen(screen2);
+							minecraft.forceSetScreen(resetWorldScreen);
 						} else {
 							if (throwable instanceof RealmsUploadFailedException realmsUploadFailedException) {
 								LOGGER.warn("Failed to create realms world {}", realmsUploadFailedException.getStatusMessage());
@@ -76,17 +76,17 @@ public class RealmsCreateWorldFlow {
 								LOGGER.warn("Failed to create realms world {}", throwable.getMessage());
 							}
 
-							minecraft.forceSetScreen(new RealmsGenericErrorScreen(Component.translatable("mco.create.world.failed"), screen2));
+							minecraft.forceSetScreen(new RealmsGenericErrorScreen(Component.translatable("mco.create.world.failed"), resetWorldScreen));
 						}
 					} else {
-						if (screen instanceof RealmsConfigureWorldScreen realmsConfigureWorldScreen) {
-							realmsConfigureWorldScreen.fetchServerData(realmsServer.id);
+						if (lastScreen instanceof RealmsConfigureWorldScreen realmsConfigureWorldScreen) {
+							realmsConfigureWorldScreen.fetchServerData(server.id);
 						}
 
 						if (realmCreationTask != null) {
-							RealmsMainScreen.play(realmsServer, screen, true);
+							RealmsMainScreen.play(server, lastScreen, true);
 						} else {
-							minecraft.forceSetScreen(screen);
+							minecraft.forceSetScreen(lastScreen);
 						}
 
 						RealmsMainScreen.refreshServerList();
@@ -99,19 +99,17 @@ public class RealmsCreateWorldFlow {
 		);
 	}
 
-	private static Path createTemporaryWorldFolder(
-		LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess, PrimaryLevelData primaryLevelData, @Nullable Path path
-	) throws IOException {
-		Path path2 = Files.createTempDirectory("minecraft_realms_world_upload");
-		if (path != null) {
-			Files.move(path, path2.resolve("datapacks"));
+	private static Path createTemporaryWorldFolder(LayeredRegistryAccess<RegistryLayer> registryAccess, PrimaryLevelData levelData, @Nullable Path tempDatapackDir) throws IOException {
+		Path path = Files.createTempDirectory("minecraft_realms_world_upload");
+		if (tempDatapackDir != null) {
+			Files.move(tempDatapackDir, path.resolve("datapacks"));
 		}
 
-		CompoundTag compoundTag = primaryLevelData.createTag(layeredRegistryAccess.compositeAccess(), null);
+		CompoundTag compoundTag = levelData.createTag(registryAccess.compositeAccess(), null);
 		CompoundTag compoundTag2 = new CompoundTag();
 		compoundTag2.put("Data", compoundTag);
-		Path path3 = Files.createFile(path2.resolve("level.dat"));
-		NbtIo.writeCompressed(compoundTag2, path3);
-		return path2;
+		Path path2 = Files.createFile(path.resolve("level.dat"));
+		NbtIo.writeCompressed(compoundTag2, path2);
+		return path;
 	}
 }

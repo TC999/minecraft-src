@@ -38,11 +38,11 @@ public class ZombieHorse extends AbstractHorse {
 	}
 
 	public static boolean checkZombieHorseSpawnRules(
-		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends Animal> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return !EntitySpawnReason.isSpawner(entitySpawnReason)
-			? Animal.checkAnimalSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource)
-			: EntitySpawnReason.ignoresLightRequirements(entitySpawnReason) || isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return !EntitySpawnReason.isSpawner(spawnReason)
+			? Animal.checkAnimalSpawnRules(entityType, level, spawnReason, pos, random)
+			: EntitySpawnReason.ignoresLightRequirements(spawnReason) || isBrightEnoughToSpawn(level, pos);
 	}
 
 	@Override

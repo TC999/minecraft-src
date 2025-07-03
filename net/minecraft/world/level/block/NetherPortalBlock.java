@@ -27,7 +27,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.border.WorldBorder;
@@ -91,21 +91,21 @@ public class NetherPortalBlock extends Block implements Portal {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
 		Direction.Axis axis = direction.getAxis();
-		Direction.Axis axis2 = blockState.getValue(AXIS);
+		Direction.Axis axis2 = state.getValue(AXIS);
 		boolean bl = axis2 != axis && axis.isHorizontal();
-		return !bl && !blockState2.is(this) && !PortalShape.findAnyShape(levelReader, blockPos, axis2).isComplete()
+		return !bl && !neighborState.is(this) && !PortalShape.findAnyShape(level, pos, axis2).isComplete()
 			? Blocks.AIR.defaultBlockState()
-			: super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			: super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override
@@ -128,40 +128,35 @@ public class NetherPortalBlock extends Block implements Portal {
 
 	@Nullable
 	@Override
-	public TeleportTransition getPortalDestination(ServerLevel serverLevel, Entity entity, BlockPos blockPos) {
-		ResourceKey<Level> resourceKey = serverLevel.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER;
-		ServerLevel serverLevel2 = serverLevel.getServer().getLevel(resourceKey);
-		if (serverLevel2 == null) {
+	public TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
+		ResourceKey<Level> resourceKey = level.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER;
+		ServerLevel serverLevel = level.getServer().getLevel(resourceKey);
+		if (serverLevel == null) {
 			return null;
 		} else {
-			boolean bl = serverLevel2.dimension() == Level.NETHER;
-			WorldBorder worldBorder = serverLevel2.getWorldBorder();
-			double d = DimensionType.getTeleportationScale(serverLevel.dimensionType(), serverLevel2.dimensionType());
-			BlockPos blockPos2 = worldBorder.clampToBounds(entity.getX() * d, entity.getY(), entity.getZ() * d);
-			return this.getExitPortal(serverLevel2, entity, blockPos, blockPos2, bl, worldBorder);
+			boolean bl = serverLevel.dimension() == Level.NETHER;
+			WorldBorder worldBorder = serverLevel.getWorldBorder();
+			double d = DimensionType.getTeleportationScale(level.dimensionType(), serverLevel.dimensionType());
+			BlockPos blockPos = worldBorder.clampToBounds(entity.getX() * d, entity.getY(), entity.getZ() * d);
+			return this.getExitPortal(serverLevel, entity, pos, blockPos, bl, worldBorder);
 		}
 	}
 
 	@Nullable
-	private TeleportTransition getExitPortal(ServerLevel serverLevel, Entity entity, BlockPos blockPos, BlockPos blockPos2, boolean bl, WorldBorder worldBorder) {
-		Optional<BlockPos> optional = serverLevel.getPortalForcer().findClosestPortalPosition(blockPos2, bl, worldBorder);
+	private TeleportTransition getExitPortal(ServerLevel level, Entity entity, BlockPos pos, BlockPos exitPos, boolean isNether, WorldBorder worldBorder) {
+		Optional<BlockPos> optional = level.getPortalForcer().findClosestPortalPosition(exitPos, isNether, worldBorder);
 		FoundRectangle foundRectangle;
 		TeleportTransition.PostTeleportTransition postTeleportTransition;
 		if (optional.isPresent()) {
-			BlockPos blockPos3 = (BlockPos)optional.get();
-			BlockState blockState = serverLevel.getBlockState(blockPos3);
+			BlockPos blockPos = (BlockPos)optional.get();
+			BlockState blockState = level.getBlockState(blockPos);
 			foundRectangle = BlockUtil.getLargestRectangleAround(
-				blockPos3,
-				blockState.getValue(BlockStateProperties.HORIZONTAL_AXIS),
-				21,
-				Direction.Axis.Y,
-				21,
-				blockPosx -> serverLevel.getBlockState(blockPosx) == blockState
+				blockPos, blockState.getValue(BlockStateProperties.HORIZONTAL_AXIS), 21, Direction.Axis.Y, 21, blockPosx -> level.getBlockState(blockPosx) == blockState
 			);
-			postTeleportTransition = TeleportTransition.PLAY_PORTAL_SOUND.then(entityx -> entityx.placePortalTicket(blockPos3));
+			postTeleportTransition = TeleportTransition.PLAY_PORTAL_SOUND.then(entityx -> entityx.placePortalTicket(blockPos));
 		} else {
-			Direction.Axis axis = (Direction.Axis)entity.level().getBlockState(blockPos).getOptionalValue(AXIS).orElse(Direction.Axis.X);
-			Optional<FoundRectangle> optional2 = serverLevel.getPortalForcer().createPortal(blockPos2, axis);
+			Direction.Axis axis = (Direction.Axis)entity.level().getBlockState(pos).getOptionalValue(AXIS).orElse(Direction.Axis.X);
+			Optional<FoundRectangle> optional2 = level.getPortalForcer().createPortal(exitPos, axis);
 			if (optional2.isEmpty()) {
 				LOGGER.error("Unable to create a portal, likely target out of worldborder");
 				return null;
@@ -171,51 +166,51 @@ public class NetherPortalBlock extends Block implements Portal {
 			postTeleportTransition = TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET);
 		}
 
-		return getDimensionTransitionFromExit(entity, blockPos, foundRectangle, serverLevel, postTeleportTransition);
+		return getDimensionTransitionFromExit(entity, pos, foundRectangle, level, postTeleportTransition);
 	}
 
 	private static TeleportTransition getDimensionTransitionFromExit(
-		Entity entity, BlockPos blockPos, FoundRectangle foundRectangle, ServerLevel serverLevel, TeleportTransition.PostTeleportTransition postTeleportTransition
+		Entity entity, BlockPos pos, FoundRectangle rectangle, ServerLevel level, TeleportTransition.PostTeleportTransition postTeleportTransition
 	) {
-		BlockState blockState = entity.level().getBlockState(blockPos);
+		BlockState blockState = entity.level().getBlockState(pos);
 		Direction.Axis axis;
 		Vec3 vec3;
 		if (blockState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
 			axis = blockState.getValue(BlockStateProperties.HORIZONTAL_AXIS);
-			FoundRectangle foundRectangle2 = BlockUtil.getLargestRectangleAround(
-				blockPos, axis, 21, Direction.Axis.Y, 21, blockPosx -> entity.level().getBlockState(blockPosx) == blockState
+			FoundRectangle foundRectangle = BlockUtil.getLargestRectangleAround(
+				pos, axis, 21, Direction.Axis.Y, 21, blockPos -> entity.level().getBlockState(blockPos) == blockState
 			);
-			vec3 = entity.getRelativePortalPosition(axis, foundRectangle2);
+			vec3 = entity.getRelativePortalPosition(axis, foundRectangle);
 		} else {
 			axis = Direction.Axis.X;
 			vec3 = new Vec3(0.5, 0.0, 0.0);
 		}
 
-		return createDimensionTransition(serverLevel, foundRectangle, axis, vec3, entity, postTeleportTransition);
+		return createDimensionTransition(level, rectangle, axis, vec3, entity, postTeleportTransition);
 	}
 
 	private static TeleportTransition createDimensionTransition(
-		ServerLevel serverLevel,
-		FoundRectangle foundRectangle,
+		ServerLevel level,
+		FoundRectangle rectangle,
 		Direction.Axis axis,
-		Vec3 vec3,
+		Vec3 offset,
 		Entity entity,
 		TeleportTransition.PostTeleportTransition postTeleportTransition
 	) {
-		BlockPos blockPos = foundRectangle.minCorner;
-		BlockState blockState = serverLevel.getBlockState(blockPos);
+		BlockPos blockPos = rectangle.minCorner;
+		BlockState blockState = level.getBlockState(blockPos);
 		Direction.Axis axis2 = (Direction.Axis)blockState.getOptionalValue(BlockStateProperties.HORIZONTAL_AXIS).orElse(Direction.Axis.X);
-		double d = foundRectangle.axis1Size;
-		double e = foundRectangle.axis2Size;
+		double d = rectangle.axis1Size;
+		double e = rectangle.axis2Size;
 		EntityDimensions entityDimensions = entity.getDimensions(entity.getPose());
 		int i = axis == axis2 ? 0 : 90;
-		double f = entityDimensions.width() / 2.0 + (d - entityDimensions.width()) * vec3.x();
-		double g = (e - entityDimensions.height()) * vec3.y();
-		double h = 0.5 + vec3.z();
+		double f = entityDimensions.width() / 2.0 + (d - entityDimensions.width()) * offset.x();
+		double g = (e - entityDimensions.height()) * offset.y();
+		double h = 0.5 + offset.z();
 		boolean bl = axis2 == Direction.Axis.X;
-		Vec3 vec32 = new Vec3(blockPos.getX() + (bl ? f : h), blockPos.getY() + g, blockPos.getZ() + (bl ? h : f));
-		Vec3 vec33 = PortalShape.findCollisionFreePosition(vec32, serverLevel, entity, entityDimensions);
-		return new TeleportTransition(serverLevel, vec33, Vec3.ZERO, i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition);
+		Vec3 vec3 = new Vec3(blockPos.getX() + (bl ? f : h), blockPos.getY() + g, blockPos.getZ() + (bl ? h : f));
+		Vec3 vec32 = PortalShape.findCollisionFreePosition(vec3, level, entity, entityDimensions);
+		return new TeleportTransition(level, vec32, Vec3.ZERO, i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition);
 	}
 
 	@Override
@@ -275,7 +270,7 @@ public class NetherPortalBlock extends Block implements Portal {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(AXIS);
 	}
 }

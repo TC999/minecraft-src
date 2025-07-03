@@ -31,10 +31,10 @@ public class DragonDeathPhase extends AbstractDragonPhaseInstance {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		this.time++;
 		if (this.targetLocation == null) {
-			BlockPos blockPos = serverLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
+			BlockPos blockPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
 			this.targetLocation = Vec3.atBottomCenterOf(blockPos);
 		}
 

@@ -32,9 +32,9 @@ public class WrittenBookItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
-		player.openItemGui(itemStack, interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
+		player.openItemGui(itemStack, hand);
 		player.awardStat(Stats.ITEM_USED.get(this));
 		return InteractionResult.SUCCESS;
 	}

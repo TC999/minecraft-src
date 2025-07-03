@@ -18,11 +18,11 @@ public class EquipmentModelSet extends SimpleJsonResourceReloadListener<Equipmen
 		super(EquipmentModel.CODEC, "models/equipment");
 	}
 
-	protected void apply(Map<ResourceLocation, EquipmentModel> map, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-		this.models = Map.copyOf(map);
+	protected void apply(Map<ResourceLocation, EquipmentModel> object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		this.models = Map.copyOf(object);
 	}
 
-	public EquipmentModel get(ResourceLocation resourceLocation) {
-		return (EquipmentModel)this.models.getOrDefault(resourceLocation, MISSING_MODEL);
+	public EquipmentModel get(ResourceLocation name) {
+		return (EquipmentModel)this.models.getOrDefault(name, MISSING_MODEL);
 	}
 }

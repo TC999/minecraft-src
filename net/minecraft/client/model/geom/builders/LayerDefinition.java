@@ -14,8 +14,8 @@ public class LayerDefinition {
 		this.material = material;
 	}
 
-	public LayerDefinition apply(MeshTransformer meshTransformer) {
-		return new LayerDefinition(meshTransformer.apply(this.mesh), this.material);
+	public LayerDefinition apply(MeshTransformer transformer) {
+		return new LayerDefinition(transformer.apply(this.mesh), this.material);
 	}
 
 	public ModelPart bakeRoot() {

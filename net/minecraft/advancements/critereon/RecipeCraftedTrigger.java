@@ -21,8 +21,8 @@ public class RecipeCraftedTrigger extends SimpleCriterionTrigger<RecipeCraftedTr
 		return RecipeCraftedTrigger.TriggerInstance.CODEC;
 	}
 
-	public void trigger(ServerPlayer serverPlayer, ResourceKey<Recipe<?>> resourceKey, List<ItemStack> list) {
-		this.trigger(serverPlayer, triggerInstance -> triggerInstance.matches(resourceKey, list));
+	public void trigger(ServerPlayer player, ResourceKey<Recipe<?>> recipeId, List<ItemStack> ingredients) {
+		this.trigger(player, triggerInstance -> triggerInstance.matches(recipeId, ingredients));
 	}
 
 	public record TriggerInstance(Optional<ContextAwarePredicate> player, ResourceKey<Recipe<?>> recipeId, List<ItemPredicate> ingredients)
@@ -36,28 +36,28 @@ public class RecipeCraftedTrigger extends SimpleCriterionTrigger<RecipeCraftedTr
 				.apply(instance, RecipeCraftedTrigger.TriggerInstance::new)
 		);
 
-		public static Criterion<RecipeCraftedTrigger.TriggerInstance> craftedItem(ResourceKey<Recipe<?>> resourceKey, List<ItemPredicate.Builder> list) {
+		public static Criterion<RecipeCraftedTrigger.TriggerInstance> craftedItem(ResourceKey<Recipe<?>> recipeId, List<ItemPredicate.Builder> ingredients) {
 			return CriteriaTriggers.RECIPE_CRAFTED
-				.createCriterion(new RecipeCraftedTrigger.TriggerInstance(Optional.empty(), resourceKey, list.stream().map(ItemPredicate.Builder::build).toList()));
+				.createCriterion(new RecipeCraftedTrigger.TriggerInstance(Optional.empty(), recipeId, ingredients.stream().map(ItemPredicate.Builder::build).toList()));
 		}
 
-		public static Criterion<RecipeCraftedTrigger.TriggerInstance> craftedItem(ResourceKey<Recipe<?>> resourceKey) {
-			return CriteriaTriggers.RECIPE_CRAFTED.createCriterion(new RecipeCraftedTrigger.TriggerInstance(Optional.empty(), resourceKey, List.of()));
+		public static Criterion<RecipeCraftedTrigger.TriggerInstance> craftedItem(ResourceKey<Recipe<?>> recipeId) {
+			return CriteriaTriggers.RECIPE_CRAFTED.createCriterion(new RecipeCraftedTrigger.TriggerInstance(Optional.empty(), recipeId, List.of()));
 		}
 
-		public static Criterion<RecipeCraftedTrigger.TriggerInstance> crafterCraftedItem(ResourceKey<Recipe<?>> resourceKey) {
-			return CriteriaTriggers.CRAFTER_RECIPE_CRAFTED.createCriterion(new RecipeCraftedTrigger.TriggerInstance(Optional.empty(), resourceKey, List.of()));
+		public static Criterion<RecipeCraftedTrigger.TriggerInstance> crafterCraftedItem(ResourceKey<Recipe<?>> recipeId) {
+			return CriteriaTriggers.CRAFTER_RECIPE_CRAFTED.createCriterion(new RecipeCraftedTrigger.TriggerInstance(Optional.empty(), recipeId, List.of()));
 		}
 
-		boolean matches(ResourceKey<Recipe<?>> resourceKey, List<ItemStack> list) {
-			if (resourceKey != this.recipeId) {
+		boolean matches(ResourceKey<Recipe<?>> recipeId, List<ItemStack> ingredients) {
+			if (recipeId != this.recipeId) {
 				return false;
 			} else {
-				List<ItemStack> list2 = new ArrayList(list);
+				List<ItemStack> list = new ArrayList(ingredients);
 
 				for (ItemPredicate itemPredicate : this.ingredients) {
 					boolean bl = false;
-					Iterator<ItemStack> iterator = list2.iterator();
+					Iterator<ItemStack> iterator = list.iterator();
 
 					while (iterator.hasNext()) {
 						if (itemPredicate.test((ItemStack)iterator.next())) {

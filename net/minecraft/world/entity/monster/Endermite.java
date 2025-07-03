@@ -76,15 +76,15 @@ public class Endermite extends Monster {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.life = compound.getInt("Lifetime");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.life = tag.getInt("Lifetime");
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Lifetime", this.life);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Lifetime", this.life);
 	}
 
 	@Override
@@ -127,14 +127,14 @@ public class Endermite extends Monster {
 	}
 
 	public static boolean checkEndermiteSpawnRules(
-		EntityType<Endermite> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Endermite> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		if (!checkAnyLightMonsterSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource)) {
+		if (!checkAnyLightMonsterSpawnRules(entityType, level, spawnReason, pos, random)) {
 			return false;
-		} else if (EntitySpawnReason.isSpawner(entitySpawnReason)) {
+		} else if (EntitySpawnReason.isSpawner(spawnReason)) {
 			return true;
 		} else {
-			Player player = levelAccessor.getNearestPlayer(blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5, 5.0, true);
+			Player player = level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5.0, true);
 			return player == null;
 		}
 	}

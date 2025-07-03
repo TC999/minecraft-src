@@ -47,8 +47,8 @@ public record FluidPredicate(Optional<HolderSet<Fluid>> fluids, Optional<StatePr
 			return this;
 		}
 
-		public FluidPredicate.Builder of(HolderSet<Fluid> holderSet) {
-			this.fluids = Optional.of(holderSet);
+		public FluidPredicate.Builder of(HolderSet<Fluid> fluids) {
+			this.fluids = Optional.of(fluids);
 			return this;
 		}
 

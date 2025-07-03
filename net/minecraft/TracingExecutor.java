@@ -7,14 +7,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public record TracingExecutor(ExecutorService service) implements Executor {
-	public Executor forName(String string) {
+	public Executor forName(String name) {
 		if (SharedConstants.IS_RUNNING_IN_IDE) {
 			return runnable -> this.service.execute(() -> {
 				Thread thread = Thread.currentThread();
 				String string2 = thread.getName();
-				thread.setName(string);
+				thread.setName(name);
 
-				try (Zone zone = TracyClient.beginZone(string, SharedConstants.IS_RUNNING_IN_IDE)) {
+				try (Zone zone = TracyClient.beginZone(name, SharedConstants.IS_RUNNING_IN_IDE)) {
 					runnable.run();
 				} finally {
 					thread.setName(string2);
@@ -22,7 +22,7 @@ public record TracingExecutor(ExecutorService service) implements Executor {
 			});
 		} else {
 			return (Executor)(TracyClient.isAvailable() ? runnable -> this.service.execute(() -> {
-				try (Zone zone = TracyClient.beginZone(string, SharedConstants.IS_RUNNING_IN_IDE)) {
+				try (Zone zone = TracyClient.beginZone(name, SharedConstants.IS_RUNNING_IN_IDE)) {
 					runnable.run();
 				}
 			}) : this.service);
@@ -33,12 +33,12 @@ public record TracingExecutor(ExecutorService service) implements Executor {
 		this.service.execute(wrapUnnamed(runnable));
 	}
 
-	public void shutdownAndAwait(long l, TimeUnit timeUnit) {
+	public void shutdownAndAwait(long timeout, TimeUnit unit) {
 		this.service.shutdown();
 
 		boolean bl;
 		try {
-			bl = this.service.awaitTermination(l, timeUnit);
+			bl = this.service.awaitTermination(timeout, unit);
 		} catch (InterruptedException var6) {
 			bl = false;
 		}
@@ -48,10 +48,10 @@ public record TracingExecutor(ExecutorService service) implements Executor {
 		}
 	}
 
-	private static Runnable wrapUnnamed(Runnable runnable) {
-		return !TracyClient.isAvailable() ? runnable : () -> {
+	private static Runnable wrapUnnamed(Runnable task) {
+		return !TracyClient.isAvailable() ? task : () -> {
 			try (Zone zone = TracyClient.beginZone("task", SharedConstants.IS_RUNNING_IN_IDE)) {
-				runnable.run();
+				task.run();
 			}
 		};
 	}

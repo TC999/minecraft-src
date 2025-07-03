@@ -24,19 +24,19 @@ public class MushroomCowMushroomLayer extends RenderLayer<MushroomCowRenderState
 		this.blockRenderer = blockRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, MushroomCowRenderState mushroomCowRenderState, float f, float g) {
-		if (!mushroomCowRenderState.isBaby) {
-			boolean bl = mushroomCowRenderState.appearsGlowing && mushroomCowRenderState.isInvisible;
-			if (!mushroomCowRenderState.isInvisible || bl) {
-				BlockState blockState = mushroomCowRenderState.variant.getBlockState();
-				int j = LivingEntityRenderer.getOverlayCoords(mushroomCowRenderState, 0.0F);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, MushroomCowRenderState renderState, float yRot, float xRot) {
+		if (!renderState.isBaby) {
+			boolean bl = renderState.appearsGlowing && renderState.isInvisible;
+			if (!renderState.isInvisible || bl) {
+				BlockState blockState = renderState.variant.getBlockState();
+				int i = LivingEntityRenderer.getOverlayCoords(renderState, 0.0F);
 				BakedModel bakedModel = this.blockRenderer.getBlockModel(blockState);
 				poseStack.pushPose();
 				poseStack.translate(0.2F, -0.35F, 0.5F);
 				poseStack.mulPose(Axis.YP.rotationDegrees(-48.0F));
 				poseStack.scale(-1.0F, -1.0F, 1.0F);
 				poseStack.translate(-0.5F, -0.5F, -0.5F);
-				this.renderMushroomBlock(poseStack, multiBufferSource, i, bl, blockState, j, bakedModel);
+				this.renderMushroomBlock(poseStack, bufferSource, packedLight, bl, blockState, i, bakedModel);
 				poseStack.popPose();
 				poseStack.pushPose();
 				poseStack.translate(0.2F, -0.35F, 0.5F);
@@ -45,7 +45,7 @@ public class MushroomCowMushroomLayer extends RenderLayer<MushroomCowRenderState
 				poseStack.mulPose(Axis.YP.rotationDegrees(-48.0F));
 				poseStack.scale(-1.0F, -1.0F, 1.0F);
 				poseStack.translate(-0.5F, -0.5F, -0.5F);
-				this.renderMushroomBlock(poseStack, multiBufferSource, i, bl, blockState, j, bakedModel);
+				this.renderMushroomBlock(poseStack, bufferSource, packedLight, bl, blockState, i, bakedModel);
 				poseStack.popPose();
 				poseStack.pushPose();
 				this.getParentModel().getHead().translateAndRotate(poseStack);
@@ -53,7 +53,7 @@ public class MushroomCowMushroomLayer extends RenderLayer<MushroomCowRenderState
 				poseStack.mulPose(Axis.YP.rotationDegrees(-78.0F));
 				poseStack.scale(-1.0F, -1.0F, 1.0F);
 				poseStack.translate(-0.5F, -0.5F, -0.5F);
-				this.renderMushroomBlock(poseStack, multiBufferSource, i, bl, blockState, j, bakedModel);
+				this.renderMushroomBlock(poseStack, bufferSource, packedLight, bl, blockState, i, bakedModel);
 				poseStack.popPose();
 			}
 		}

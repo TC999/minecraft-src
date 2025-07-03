@@ -16,33 +16,33 @@ public class ZombifiedPiglinRenderer extends HumanoidMobRenderer<ZombifiedPiglin
 
 	public ZombifiedPiglinRenderer(
 		EntityRendererProvider.Context context,
-		ModelLayerLocation modelLayerLocation,
-		ModelLayerLocation modelLayerLocation2,
-		ModelLayerLocation modelLayerLocation3,
-		ModelLayerLocation modelLayerLocation4,
-		ModelLayerLocation modelLayerLocation5,
-		ModelLayerLocation modelLayerLocation6
+		ModelLayerLocation adultModel,
+		ModelLayerLocation babyModel,
+		ModelLayerLocation innerArmorLayer,
+		ModelLayerLocation outerArmorLayer,
+		ModelLayerLocation innerArmorBaby,
+		ModelLayerLocation outerArmorBaby
 	) {
 		super(
 			context,
-			new ZombifiedPiglinModel(context.bakeLayer(modelLayerLocation)),
-			new ZombifiedPiglinModel(context.bakeLayer(modelLayerLocation2)),
+			new ZombifiedPiglinModel(context.bakeLayer(adultModel)),
+			new ZombifiedPiglinModel(context.bakeLayer(babyModel)),
 			0.5F,
 			PiglinRenderer.PIGLIN_CUSTOM_HEAD_TRANSFORMS
 		);
 		this.addLayer(
 			new HumanoidArmorLayer<>(
 				this,
-				new HumanoidArmorModel(context.bakeLayer(modelLayerLocation3)),
-				new HumanoidArmorModel(context.bakeLayer(modelLayerLocation4)),
-				new HumanoidArmorModel(context.bakeLayer(modelLayerLocation5)),
-				new HumanoidArmorModel(context.bakeLayer(modelLayerLocation5)),
+				new HumanoidArmorModel(context.bakeLayer(innerArmorLayer)),
+				new HumanoidArmorModel(context.bakeLayer(outerArmorLayer)),
+				new HumanoidArmorModel(context.bakeLayer(innerArmorBaby)),
+				new HumanoidArmorModel(context.bakeLayer(innerArmorBaby)),
 				context.getEquipmentRenderer()
 			)
 		);
 	}
 
-	public ResourceLocation getTextureLocation(ZombifiedPiglinRenderState zombifiedPiglinRenderState) {
+	public ResourceLocation getTextureLocation(ZombifiedPiglinRenderState renderState) {
 		return ZOMBIFIED_PIGLIN_LOCATION;
 	}
 
@@ -50,8 +50,8 @@ public class ZombifiedPiglinRenderer extends HumanoidMobRenderer<ZombifiedPiglin
 		return new ZombifiedPiglinRenderState();
 	}
 
-	public void extractRenderState(ZombifiedPiglin zombifiedPiglin, ZombifiedPiglinRenderState zombifiedPiglinRenderState, float f) {
-		super.extractRenderState(zombifiedPiglin, zombifiedPiglinRenderState, f);
-		zombifiedPiglinRenderState.isAggressive = zombifiedPiglin.isAggressive();
+	public void extractRenderState(ZombifiedPiglin entity, ZombifiedPiglinRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isAggressive = entity.isAggressive();
 	}
 }

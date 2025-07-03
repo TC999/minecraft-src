@@ -6,18 +6,18 @@ public class BinaryAnimator {
 	private int ticks;
 	private int ticksOld;
 
-	public BinaryAnimator(int i, BinaryAnimator.EasingFunction easingFunction) {
-		this.animationLength = i;
+	public BinaryAnimator(int animationLength, BinaryAnimator.EasingFunction easingFunction) {
+		this.animationLength = animationLength;
 		this.easingFunction = easingFunction;
 	}
 
-	public BinaryAnimator(int i) {
-		this(i, f -> f);
+	public BinaryAnimator(int animationLength) {
+		this(animationLength, f -> f);
 	}
 
-	public void tick(boolean bl) {
+	public void tick(boolean condition) {
 		this.ticksOld = this.ticks;
-		if (bl) {
+		if (condition) {
 			if (this.ticks < this.animationLength) {
 				this.ticks++;
 			}
@@ -26,9 +26,9 @@ public class BinaryAnimator {
 		}
 	}
 
-	public float getFactor(float f) {
-		float g = Mth.lerp(f, (float)this.ticksOld, (float)this.ticks) / this.animationLength;
-		return this.easingFunction.apply(g);
+	public float getFactor(float partialTick) {
+		float f = Mth.lerp(partialTick, (float)this.ticksOld, (float)this.ticks) / this.animationLength;
+		return this.easingFunction.apply(f);
 	}
 
 	public interface EasingFunction {

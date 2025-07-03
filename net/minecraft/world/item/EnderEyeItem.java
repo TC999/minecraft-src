@@ -71,13 +71,13 @@ public class EnderEyeItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		BlockHitResult blockHitResult = getPlayerPOVHitResult(level, player, Fluid.NONE);
 		if (blockHitResult.getType() == Type.BLOCK && level.getBlockState(blockHitResult.getBlockPos()).is(Blocks.END_PORTAL_FRAME)) {
 			return InteractionResult.PASS;
 		} else {
-			player.startUsingItem(interactionHand);
+			player.startUsingItem(hand);
 			if (level instanceof ServerLevel serverLevel) {
 				BlockPos blockPos = serverLevel.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, player.blockPosition(), 100, false);
 				if (blockPos == null) {

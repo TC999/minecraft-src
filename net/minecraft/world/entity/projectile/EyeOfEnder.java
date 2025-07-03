@@ -166,14 +166,14 @@ public class EyeOfEnder extends Entity implements ItemSupplier {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		compound.put("Item", this.getItem().save(this.registryAccess()));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		tag.put("Item", this.getItem().save(this.registryAccess()));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		if (compound.contains("Item", 10)) {
-			this.setItem((ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("Item")).orElse(this.getDefaultItem()));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		if (tag.contains("Item", 10)) {
+			this.setItem((ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("Item")).orElse(this.getDefaultItem()));
 		} else {
 			this.setItem(this.getDefaultItem());
 		}
@@ -194,7 +194,7 @@ public class EyeOfEnder extends Entity implements ItemSupplier {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

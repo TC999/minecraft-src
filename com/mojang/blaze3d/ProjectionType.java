@@ -22,8 +22,8 @@ public enum ProjectionType {
 		return this.vertexSorting;
 	}
 
-	public void applyLayeringTransform(Matrix4f matrix4f, float f) {
-		this.layeringTransform.apply(matrix4f, f);
+	public void applyLayeringTransform(Matrix4f modelViewMatrix, float distance) {
+		this.layeringTransform.apply(modelViewMatrix, distance);
 	}
 
 	@FunctionalInterface

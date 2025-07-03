@@ -74,15 +74,15 @@ public class CodepointMap<T> {
 	}
 
 	@Nullable
-	public T remove(int i) {
-		int j = i >> 8;
-		int k = i & 0xFF;
-		T[] objects = this.blockMap[j];
+	public T remove(int index) {
+		int i = index >> 8;
+		int j = index & 0xFF;
+		T[] objects = this.blockMap[i];
 		if (objects == this.empty) {
 			return null;
 		} else {
-			T object = objects[k];
-			objects[k] = null;
+			T object = objects[j];
+			objects[j] = null;
 			return object;
 		}
 	}

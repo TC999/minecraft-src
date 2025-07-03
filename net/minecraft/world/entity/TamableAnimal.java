@@ -52,23 +52,23 @@ public abstract class TamableAnimal extends Animal implements OwnableEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.getOwnerUUID() != null) {
-			compound.putUUID("Owner", this.getOwnerUUID());
+			tag.putUUID("Owner", this.getOwnerUUID());
 		}
 
-		compound.putBoolean("Sitting", this.orderedToSit);
+		tag.putBoolean("Sitting", this.orderedToSit);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
 		UUID uUID;
-		if (compound.hasUUID("Owner")) {
-			uUID = compound.getUUID("Owner");
+		if (tag.hasUUID("Owner")) {
+			uUID = tag.getUUID("Owner");
 		} else {
-			String string = compound.getString("Owner");
+			String string = tag.getString("Owner");
 			uUID = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), string);
 		}
 
@@ -81,7 +81,7 @@ public abstract class TamableAnimal extends Animal implements OwnableEntity {
 			}
 		}
 
-		this.orderedToSit = compound.getBoolean("Sitting");
+		this.orderedToSit = tag.getBoolean("Sitting");
 		this.setInSittingPose(this.orderedToSit);
 	}
 

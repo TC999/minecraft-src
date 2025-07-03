@@ -20,9 +20,9 @@ import net.minecraft.world.phys.Vec3;
 public class MinecartItem extends Item {
 	private final EntityType<? extends AbstractMinecart> type;
 
-	public MinecartItem(EntityType<? extends AbstractMinecart> entityType, Item.Properties properties) {
+	public MinecartItem(EntityType<? extends AbstractMinecart> type, Item.Properties properties) {
 		super(properties);
-		this.type = entityType;
+		this.type = type;
 	}
 
 	@Override

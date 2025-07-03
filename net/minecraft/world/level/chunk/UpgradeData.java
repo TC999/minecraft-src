@@ -84,14 +84,14 @@ public class UpgradeData {
 		);
 	}
 
-	private UpgradeData(UpgradeData upgradeData) {
-		this.sides.addAll(upgradeData.sides);
-		this.neighborBlockTicks.addAll(upgradeData.neighborBlockTicks);
-		this.neighborFluidTicks.addAll(upgradeData.neighborFluidTicks);
-		this.index = new int[upgradeData.index.length][];
+	private UpgradeData(UpgradeData other) {
+		this.sides.addAll(other.sides);
+		this.neighborBlockTicks.addAll(other.neighborBlockTicks);
+		this.neighborFluidTicks.addAll(other.neighborFluidTicks);
+		this.index = new int[other.index.length][];
 
-		for (int i = 0; i < upgradeData.index.length; i++) {
-			int[] is = upgradeData.index[i];
+		for (int i = 0; i < other.index.length; i++) {
+			int[] is = other.index[i];
 			this.index[i] = is != null ? IntArrays.copy(is) : null;
 		}
 	}

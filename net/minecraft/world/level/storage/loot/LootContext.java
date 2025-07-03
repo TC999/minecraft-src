@@ -34,17 +34,17 @@ public class LootContext {
 		this.lootDataResolver = lootDataResolver;
 	}
 
-	public boolean hasParameter(ContextKey<?> contextKey) {
-		return this.params.contextMap().has(contextKey);
+	public boolean hasParameter(ContextKey<?> parameter) {
+		return this.params.contextMap().has(parameter);
 	}
 
-	public <T> T getParameter(ContextKey<T> contextKey) {
-		return this.params.contextMap().getOrThrow(contextKey);
+	public <T> T getParameter(ContextKey<T> parameter) {
+		return this.params.contextMap().getOrThrow(parameter);
 	}
 
 	@Nullable
-	public <T> T getOptionalParameter(ContextKey<T> contextKey) {
-		return this.params.contextMap().getOptional(contextKey);
+	public <T> T getOptionalParameter(ContextKey<T> parameter) {
+		return this.params.contextMap().getOptional(parameter);
 	}
 
 	/**
@@ -153,9 +153,9 @@ public class LootContext {
 		private final String name;
 		private final ContextKey<? extends Entity> param;
 
-		private EntityTarget(final String string2, final ContextKey<? extends Entity> contextKey) {
-			this.name = string2;
-			this.param = contextKey;
+		private EntityTarget(final String name, final ContextKey<? extends Entity> param) {
+			this.name = name;
+			this.param = param;
 		}
 
 		public ContextKey<? extends Entity> getParam() {

@@ -60,44 +60,50 @@ public class WeatherEffectRenderer {
 		}
 	}
 
-	public void render(Level level, LightTexture lightTexture, int i, float f, Vec3 vec3) {
-		float g = level.getRainLevel(f);
-		if (!(g <= 0.0F)) {
-			int j = Minecraft.useFancyGraphics() ? 10 : 5;
+	public void render(Level level, LightTexture lightTexture, int ticks, float partialTick, Vec3 cameraPosition) {
+		float f = level.getRainLevel(partialTick);
+		if (!(f <= 0.0F)) {
+			int i = Minecraft.useFancyGraphics() ? 10 : 5;
 			List<WeatherEffectRenderer.ColumnInstance> list = new ArrayList();
 			List<WeatherEffectRenderer.ColumnInstance> list2 = new ArrayList();
-			this.collectColumnInstances(level, i, f, vec3, j, list, list2);
+			this.collectColumnInstances(level, ticks, partialTick, cameraPosition, i, list, list2);
 			if (!list.isEmpty() || !list2.isEmpty()) {
-				this.render(lightTexture, vec3, j, g, list, list2);
+				this.render(lightTexture, cameraPosition, i, f, list, list2);
 			}
 		}
 	}
 
 	private void collectColumnInstances(
-		Level level, int i, float f, Vec3 vec3, int j, List<WeatherEffectRenderer.ColumnInstance> list, List<WeatherEffectRenderer.ColumnInstance> list2
+		Level level,
+		int ticks,
+		float partialTick,
+		Vec3 cameraPosition,
+		int radius,
+		List<WeatherEffectRenderer.ColumnInstance> rainColumnInstances,
+		List<WeatherEffectRenderer.ColumnInstance> snowColumnInstances
 	) {
-		int k = Mth.floor(vec3.x);
-		int l = Mth.floor(vec3.y);
-		int m = Mth.floor(vec3.z);
+		int i = Mth.floor(cameraPosition.x);
+		int j = Mth.floor(cameraPosition.y);
+		int k = Mth.floor(cameraPosition.z);
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 		RandomSource randomSource = RandomSource.create();
 
-		for (int n = m - j; n <= m + j; n++) {
-			for (int o = k - j; o <= k + j; o++) {
-				int p = level.getHeight(Heightmap.Types.MOTION_BLOCKING, o, n);
-				int q = Math.max(l - j, p);
-				int r = Math.max(l + j, p);
-				if (r - q != 0) {
-					Biome.Precipitation precipitation = this.getPrecipitationAt(level, mutableBlockPos.set(o, l, n));
+		for (int l = k - radius; l <= k + radius; l++) {
+			for (int m = i - radius; m <= i + radius; m++) {
+				int n = level.getHeight(Heightmap.Types.MOTION_BLOCKING, m, l);
+				int o = Math.max(j - radius, n);
+				int p = Math.max(j + radius, n);
+				if (p - o != 0) {
+					Biome.Precipitation precipitation = this.getPrecipitationAt(level, mutableBlockPos.set(m, j, l));
 					if (precipitation != Biome.Precipitation.NONE) {
-						int s = o * o * 3121 + o * 45238971 ^ n * n * 418711 + n * 13761;
-						randomSource.setSeed(s);
-						int t = Math.max(l, p);
-						int u = LevelRenderer.getLightColor(level, mutableBlockPos.set(o, t, n));
+						int q = m * m * 3121 + m * 45238971 ^ l * l * 418711 + l * 13761;
+						randomSource.setSeed(q);
+						int r = Math.max(j, n);
+						int s = LevelRenderer.getLightColor(level, mutableBlockPos.set(m, r, l));
 						if (precipitation == Biome.Precipitation.RAIN) {
-							list.add(this.createRainColumnInstance(randomSource, i, o, q, r, n, u, f));
+							rainColumnInstances.add(this.createRainColumnInstance(randomSource, ticks, m, o, p, l, s, partialTick));
 						} else if (precipitation == Biome.Precipitation.SNOW) {
-							list2.add(this.createSnowColumnInstance(randomSource, i, o, q, r, n, u, f));
+							snowColumnInstances.add(this.createSnowColumnInstance(randomSource, ticks, m, o, p, l, s, partialTick));
 						}
 					}
 				}
@@ -106,7 +112,12 @@ public class WeatherEffectRenderer {
 	}
 
 	private void render(
-		LightTexture lightTexture, Vec3 vec3, int i, float f, List<WeatherEffectRenderer.ColumnInstance> list, List<WeatherEffectRenderer.ColumnInstance> list2
+		LightTexture lightTexture,
+		Vec3 cameraPosition,
+		int radius,
+		float rainLevel,
+		List<WeatherEffectRenderer.ColumnInstance> rainColumnInstances,
+		List<WeatherEffectRenderer.ColumnInstance> snowCoiumnInstances
 	) {
 		lightTexture.turnOnLightLayer();
 		Tesselator tesselator = Tesselator.getInstance();
@@ -115,14 +126,14 @@ public class WeatherEffectRenderer {
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthMask(Minecraft.useShaderTransparency());
 		RenderSystem.setShader(CoreShaders.PARTICLE);
-		if (!list.isEmpty()) {
+		if (!rainColumnInstances.isEmpty()) {
 			RenderSystem.setShaderTexture(0, RAIN_LOCATION);
-			this.renderInstances(tesselator, list, vec3, 1.0F, i, f);
+			this.renderInstances(tesselator, rainColumnInstances, cameraPosition, 1.0F, radius, rainLevel);
 		}
 
-		if (!list2.isEmpty()) {
+		if (!snowCoiumnInstances.isEmpty()) {
 			RenderSystem.setShaderTexture(0, SNOW_LOCATION);
-			this.renderInstances(tesselator, list2, vec3, 0.8F, i, f);
+			this.renderInstances(tesselator, snowCoiumnInstances, cameraPosition, 0.8F, radius, rainLevel);
 		}
 
 		RenderSystem.depthMask(true);
@@ -131,71 +142,77 @@ public class WeatherEffectRenderer {
 		lightTexture.turnOffLightLayer();
 	}
 
-	private WeatherEffectRenderer.ColumnInstance createRainColumnInstance(RandomSource randomSource, int i, int j, int k, int l, int m, int n, float f) {
-		int o = i & 131071;
-		int p = j * j * 3121 + j * 45238971 + m * m * 418711 + m * 13761 & 0xFF;
-		float g = 3.0F + randomSource.nextFloat();
-		float h = -(o + p + f) / 32.0F * g;
-		float q = h % 32.0F;
-		return new WeatherEffectRenderer.ColumnInstance(j, m, k, l, 0.0F, q, n);
+	private WeatherEffectRenderer.ColumnInstance createRainColumnInstance(
+		RandomSource random, int ticks, int x, int bottomY, int topY, int z, int lightCoords, float partialTick
+	) {
+		int i = ticks & 131071;
+		int j = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761 & 0xFF;
+		float f = 3.0F + random.nextFloat();
+		float g = -(i + j + partialTick) / 32.0F * f;
+		float h = g % 32.0F;
+		return new WeatherEffectRenderer.ColumnInstance(x, z, bottomY, topY, 0.0F, h, lightCoords);
 	}
 
-	private WeatherEffectRenderer.ColumnInstance createSnowColumnInstance(RandomSource randomSource, int i, int j, int k, int l, int m, int n, float f) {
-		float g = i + f;
-		float h = (float)(randomSource.nextDouble() + g * 0.01F * (float)randomSource.nextGaussian());
-		float o = (float)(randomSource.nextDouble() + g * (float)randomSource.nextGaussian() * 0.001F);
-		float p = -((i & 511) + f) / 512.0F;
-		int q = LightTexture.pack((LightTexture.block(n) * 3 + 15) / 4, (LightTexture.sky(n) * 3 + 15) / 4);
-		return new WeatherEffectRenderer.ColumnInstance(j, m, k, l, h, p + o, q);
+	private WeatherEffectRenderer.ColumnInstance createSnowColumnInstance(
+		RandomSource random, int ticks, int x, int bottomY, int topY, int z, int lightCoords, float partialTick
+	) {
+		float f = ticks + partialTick;
+		float g = (float)(random.nextDouble() + f * 0.01F * (float)random.nextGaussian());
+		float h = (float)(random.nextDouble() + f * (float)random.nextGaussian() * 0.001F);
+		float i = -((ticks & 511) + partialTick) / 512.0F;
+		int j = LightTexture.pack((LightTexture.block(lightCoords) * 3 + 15) / 4, (LightTexture.sky(lightCoords) * 3 + 15) / 4);
+		return new WeatherEffectRenderer.ColumnInstance(x, z, bottomY, topY, g, i + h, j);
 	}
 
-	private void renderInstances(Tesselator tesselator, List<WeatherEffectRenderer.ColumnInstance> list, Vec3 vec3, float f, int i, float g) {
+	private void renderInstances(
+		Tesselator tesselator, List<WeatherEffectRenderer.ColumnInstance> instances, Vec3 cameraPosition, float amount, int radius, float rainLevel
+	) {
 		BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
 
-		for (WeatherEffectRenderer.ColumnInstance columnInstance : list) {
-			float h = (float)(columnInstance.x + 0.5 - vec3.x);
-			float j = (float)(columnInstance.z + 0.5 - vec3.z);
-			float k = (float)Mth.lengthSquared(h, j);
-			float l = Mth.lerp(k / (i * i), f, 0.5F) * g;
-			int m = ARGB.white(l);
-			int n = (columnInstance.z - Mth.floor(vec3.z) + 16) * 32 + columnInstance.x - Mth.floor(vec3.x) + 16;
-			float o = this.columnSizeX[n] / 2.0F;
-			float p = this.columnSizeZ[n] / 2.0F;
-			float q = h - o;
-			float r = h + o;
-			float s = (float)(columnInstance.topY - vec3.y);
-			float t = (float)(columnInstance.bottomY - vec3.y);
-			float u = j - p;
-			float v = j + p;
-			float w = columnInstance.uOffset + 0.0F;
-			float x = columnInstance.uOffset + 1.0F;
-			float y = columnInstance.bottomY * 0.25F + columnInstance.vOffset;
-			float z = columnInstance.topY * 0.25F + columnInstance.vOffset;
-			bufferBuilder.addVertex(q, s, u).setUv(w, y).setColor(m).setLight(columnInstance.lightCoords);
-			bufferBuilder.addVertex(r, s, v).setUv(x, y).setColor(m).setLight(columnInstance.lightCoords);
-			bufferBuilder.addVertex(r, t, v).setUv(x, z).setColor(m).setLight(columnInstance.lightCoords);
-			bufferBuilder.addVertex(q, t, u).setUv(w, z).setColor(m).setLight(columnInstance.lightCoords);
+		for (WeatherEffectRenderer.ColumnInstance columnInstance : instances) {
+			float f = (float)(columnInstance.x + 0.5 - cameraPosition.x);
+			float g = (float)(columnInstance.z + 0.5 - cameraPosition.z);
+			float h = (float)Mth.lengthSquared(f, g);
+			float i = Mth.lerp(h / (radius * radius), amount, 0.5F) * rainLevel;
+			int j = ARGB.white(i);
+			int k = (columnInstance.z - Mth.floor(cameraPosition.z) + 16) * 32 + columnInstance.x - Mth.floor(cameraPosition.x) + 16;
+			float l = this.columnSizeX[k] / 2.0F;
+			float m = this.columnSizeZ[k] / 2.0F;
+			float n = f - l;
+			float o = f + l;
+			float p = (float)(columnInstance.topY - cameraPosition.y);
+			float q = (float)(columnInstance.bottomY - cameraPosition.y);
+			float r = g - m;
+			float s = g + m;
+			float t = columnInstance.uOffset + 0.0F;
+			float u = columnInstance.uOffset + 1.0F;
+			float v = columnInstance.bottomY * 0.25F + columnInstance.vOffset;
+			float w = columnInstance.topY * 0.25F + columnInstance.vOffset;
+			bufferBuilder.addVertex(n, p, r).setUv(t, v).setColor(j).setLight(columnInstance.lightCoords);
+			bufferBuilder.addVertex(o, p, s).setUv(u, v).setColor(j).setLight(columnInstance.lightCoords);
+			bufferBuilder.addVertex(o, q, s).setUv(u, w).setColor(j).setLight(columnInstance.lightCoords);
+			bufferBuilder.addVertex(n, q, r).setUv(t, w).setColor(j).setLight(columnInstance.lightCoords);
 		}
 
 		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
 	}
 
-	public void tickRainParticles(ClientLevel clientLevel, Camera camera, int i, ParticleStatus particleStatus) {
-		float f = clientLevel.getRainLevel(1.0F) / (Minecraft.useFancyGraphics() ? 1.0F : 2.0F);
+	public void tickRainParticles(ClientLevel level, Camera camera, int ticks, ParticleStatus particleStatus) {
+		float f = level.getRainLevel(1.0F) / (Minecraft.useFancyGraphics() ? 1.0F : 2.0F);
 		if (!(f <= 0.0F)) {
-			RandomSource randomSource = RandomSource.create(i * 312987231L);
+			RandomSource randomSource = RandomSource.create(ticks * 312987231L);
 			BlockPos blockPos = BlockPos.containing(camera.getPosition());
 			BlockPos blockPos2 = null;
-			int j = (int)(100.0F * f * f) / (particleStatus == ParticleStatus.DECREASED ? 2 : 1);
+			int i = (int)(100.0F * f * f) / (particleStatus == ParticleStatus.DECREASED ? 2 : 1);
 
-			for (int k = 0; k < j; k++) {
+			for (int j = 0; j < i; j++) {
+				int k = randomSource.nextInt(21) - 10;
 				int l = randomSource.nextInt(21) - 10;
-				int m = randomSource.nextInt(21) - 10;
-				BlockPos blockPos3 = clientLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos.offset(l, 0, m));
-				if (blockPos3.getY() > clientLevel.getMinY()
+				BlockPos blockPos3 = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos.offset(k, 0, l));
+				if (blockPos3.getY() > level.getMinY()
 					&& blockPos3.getY() <= blockPos.getY() + 10
 					&& blockPos3.getY() >= blockPos.getY() - 10
-					&& this.getPrecipitationAt(clientLevel, blockPos3) == Biome.Precipitation.RAIN) {
+					&& this.getPrecipitationAt(level, blockPos3) == Biome.Precipitation.RAIN) {
 					blockPos2 = blockPos3.below();
 					if (particleStatus == ParticleStatus.MINIMAL) {
 						break;
@@ -203,37 +220,36 @@ public class WeatherEffectRenderer {
 
 					double d = randomSource.nextDouble();
 					double e = randomSource.nextDouble();
-					BlockState blockState = clientLevel.getBlockState(blockPos2);
-					FluidState fluidState = clientLevel.getFluidState(blockPos2);
-					VoxelShape voxelShape = blockState.getCollisionShape(clientLevel, blockPos2);
+					BlockState blockState = level.getBlockState(blockPos2);
+					FluidState fluidState = level.getFluidState(blockPos2);
+					VoxelShape voxelShape = blockState.getCollisionShape(level, blockPos2);
 					double g = voxelShape.max(Direction.Axis.Y, d, e);
-					double h = fluidState.getHeight(clientLevel, blockPos2);
-					double n = Math.max(g, h);
+					double h = fluidState.getHeight(level, blockPos2);
+					double m = Math.max(g, h);
 					ParticleOptions particleOptions = !fluidState.is(FluidTags.LAVA) && !blockState.is(Blocks.MAGMA_BLOCK) && !CampfireBlock.isLitCampfire(blockState)
 						? ParticleTypes.RAIN
 						: ParticleTypes.SMOKE;
-					clientLevel.addParticle(particleOptions, blockPos2.getX() + d, blockPos2.getY() + n, blockPos2.getZ() + e, 0.0, 0.0, 0.0);
+					level.addParticle(particleOptions, blockPos2.getX() + d, blockPos2.getY() + m, blockPos2.getZ() + e, 0.0, 0.0, 0.0);
 				}
 			}
 
 			if (blockPos2 != null && randomSource.nextInt(3) < this.rainSoundTime++) {
 				this.rainSoundTime = 0;
-				if (blockPos2.getY() > blockPos.getY() + 1
-					&& clientLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos).getY() > Mth.floor((float)blockPos.getY())) {
-					clientLevel.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 0.1F, 0.5F, false);
+				if (blockPos2.getY() > blockPos.getY() + 1 && level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos).getY() > Mth.floor((float)blockPos.getY())) {
+					level.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 0.1F, 0.5F, false);
 				} else {
-					clientLevel.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, 0.2F, 1.0F, false);
+					level.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, 0.2F, 1.0F, false);
 				}
 			}
 		}
 	}
 
-	private Biome.Precipitation getPrecipitationAt(Level level, BlockPos blockPos) {
-		if (!level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(blockPos.getX()), SectionPos.blockToSectionCoord(blockPos.getZ()))) {
+	private Biome.Precipitation getPrecipitationAt(Level level, BlockPos pos) {
+		if (!level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))) {
 			return Biome.Precipitation.NONE;
 		} else {
-			Biome biome = level.getBiome(blockPos).value();
-			return biome.getPrecipitationAt(blockPos, level.getSeaLevel());
+			Biome biome = level.getBiome(pos).value();
+			return biome.getPrecipitationAt(pos, level.getSeaLevel());
 		}
 	}
 

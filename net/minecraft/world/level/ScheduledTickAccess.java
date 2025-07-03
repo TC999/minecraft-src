@@ -8,27 +8,27 @@ import net.minecraft.world.ticks.ScheduledTick;
 import net.minecraft.world.ticks.TickPriority;
 
 public interface ScheduledTickAccess {
-	<T> ScheduledTick<T> createTick(BlockPos blockPos, T object, int i, TickPriority tickPriority);
+	<T> ScheduledTick<T> createTick(BlockPos pos, T type, int delay, TickPriority priority);
 
-	<T> ScheduledTick<T> createTick(BlockPos blockPos, T object, int i);
+	<T> ScheduledTick<T> createTick(BlockPos pos, T type, int delay);
 
 	LevelTickAccess<Block> getBlockTicks();
 
-	default void scheduleTick(BlockPos blockPos, Block block, int i, TickPriority tickPriority) {
-		this.getBlockTicks().schedule(this.createTick(blockPos, block, i, tickPriority));
+	default void scheduleTick(BlockPos pos, Block block, int delay, TickPriority priority) {
+		this.getBlockTicks().schedule(this.createTick(pos, block, delay, priority));
 	}
 
-	default void scheduleTick(BlockPos blockPos, Block block, int i) {
-		this.getBlockTicks().schedule(this.createTick(blockPos, block, i));
+	default void scheduleTick(BlockPos pos, Block block, int delay) {
+		this.getBlockTicks().schedule(this.createTick(pos, block, delay));
 	}
 
 	LevelTickAccess<Fluid> getFluidTicks();
 
-	default void scheduleTick(BlockPos blockPos, Fluid fluid, int i, TickPriority tickPriority) {
-		this.getFluidTicks().schedule(this.createTick(blockPos, fluid, i, tickPriority));
+	default void scheduleTick(BlockPos pos, Fluid fluid, int delay, TickPriority priority) {
+		this.getFluidTicks().schedule(this.createTick(pos, fluid, delay, priority));
 	}
 
-	default void scheduleTick(BlockPos blockPos, Fluid fluid, int i) {
-		this.getFluidTicks().schedule(this.createTick(blockPos, fluid, i));
+	default void scheduleTick(BlockPos pos, Fluid fluid, int delay) {
+		this.getFluidTicks().schedule(this.createTick(pos, fluid, delay));
 	}
 }

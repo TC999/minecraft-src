@@ -41,8 +41,8 @@ public class SmithingMenu extends ItemCombinerMenu {
 		this(containerId, playerInventory, access, playerInventory.player.level());
 	}
 
-	private SmithingMenu(int i, Inventory inventory, ContainerLevelAccess containerLevelAccess, Level level) {
-		super(MenuType.SMITHING, i, inventory, containerLevelAccess, createInputSlotDefinitions(level.recipeAccess()));
+	private SmithingMenu(int containerId, Inventory playerInventory, ContainerLevelAccess access, Level level) {
+		super(MenuType.SMITHING, containerId, playerInventory, access, createInputSlotDefinitions(level.recipeAccess()));
 		this.level = level;
 		this.baseItemTest = level.recipeAccess().propertySet(RecipePropertySet.SMITHING_BASE);
 		this.templateItemTest = level.recipeAccess().propertySet(RecipePropertySet.SMITHING_TEMPLATE);
@@ -50,10 +50,10 @@ public class SmithingMenu extends ItemCombinerMenu {
 		this.addDataSlot(this.hasRecipeError).set(0);
 	}
 
-	private static ItemCombinerMenuSlotDefinition createInputSlotDefinitions(RecipeAccess recipeAccess) {
-		RecipePropertySet recipePropertySet = recipeAccess.propertySet(RecipePropertySet.SMITHING_BASE);
-		RecipePropertySet recipePropertySet2 = recipeAccess.propertySet(RecipePropertySet.SMITHING_TEMPLATE);
-		RecipePropertySet recipePropertySet3 = recipeAccess.propertySet(RecipePropertySet.SMITHING_ADDITION);
+	private static ItemCombinerMenuSlotDefinition createInputSlotDefinitions(RecipeAccess access) {
+		RecipePropertySet recipePropertySet = access.propertySet(RecipePropertySet.SMITHING_BASE);
+		RecipePropertySet recipePropertySet2 = access.propertySet(RecipePropertySet.SMITHING_TEMPLATE);
+		RecipePropertySet recipePropertySet3 = access.propertySet(RecipePropertySet.SMITHING_ADDITION);
 		return ItemCombinerMenuSlotDefinition.create()
 			.withSlot(0, 8, 48, recipePropertySet2::test)
 			.withSlot(1, 26, 48, recipePropertySet::test)

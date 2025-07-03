@@ -33,16 +33,16 @@ public final class BundleContents implements TooltipComponent {
 	final Fraction weight;
 	final int selectedItem;
 
-	BundleContents(List<ItemStack> list, Fraction fraction, int i) {
-		this.items = list;
-		this.weight = fraction;
-		this.selectedItem = i;
+	BundleContents(List<ItemStack> items, Fraction weight, int selectedItem) {
+		this.items = items;
+		this.weight = weight;
+		this.selectedItem = selectedItem;
 	}
 
-	private static DataResult<BundleContents> checkAndCreate(List<ItemStack> list) {
+	private static DataResult<BundleContents> checkAndCreate(List<ItemStack> items) {
 		try {
-			Fraction fraction = computeContentWeight(list);
-			return DataResult.success(new BundleContents(list, fraction, -1));
+			Fraction fraction = computeContentWeight(items);
+			return DataResult.success(new BundleContents(items, fraction, -1));
 		} catch (ArithmeticException var2) {
 			return DataResult.error(() -> "Excessive total bundle weight");
 		}
@@ -72,8 +72,8 @@ public final class BundleContents implements TooltipComponent {
 		}
 	}
 
-	public static boolean canItemBeInBundle(ItemStack itemStack) {
-		return !itemStack.isEmpty() && itemStack.getItem().canFitInsideContainerItems();
+	public static boolean canItemBeInBundle(ItemStack stack) {
+		return !stack.isEmpty() && stack.getItem().canFitInsideContainerItems();
 	}
 
 	public int getNumberOfItemsToShow() {
@@ -205,8 +205,8 @@ public final class BundleContents implements TooltipComponent {
 			return BundleContents.canItemBeInBundle(itemStack) ? this.tryInsert(slot.safeTake(itemStack.getCount(), i, player)) : 0;
 		}
 
-		public void toggleSelectedItem(int i) {
-			this.selectedItem = this.selectedItem != i && i < this.items.size() ? i : -1;
+		public void toggleSelectedItem(int selectedItem) {
+			this.selectedItem = this.selectedItem != selectedItem && selectedItem < this.items.size() ? selectedItem : -1;
 		}
 
 		@Nullable

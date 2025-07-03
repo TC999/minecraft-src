@@ -95,17 +95,17 @@ public class BookEditScreen extends Screen {
 	private Component pageMsg = CommonComponents.EMPTY;
 	private final Component ownerText;
 
-	public BookEditScreen(Player player, ItemStack itemStack, InteractionHand interactionHand, WritableBookContent writableBookContent) {
+	public BookEditScreen(Player owner, ItemStack book, InteractionHand hand, WritableBookContent content) {
 		super(GameNarrator.NO_TITLE);
-		this.owner = player;
-		this.book = itemStack;
-		this.hand = interactionHand;
-		writableBookContent.getPages(Minecraft.getInstance().isTextFilteringEnabled()).forEach(this.pages::add);
+		this.owner = owner;
+		this.book = book;
+		this.hand = hand;
+		content.getPages(Minecraft.getInstance().isTextFilteringEnabled()).forEach(this.pages::add);
 		if (this.pages.isEmpty()) {
 			this.pages.add("");
 		}
 
-		this.ownerText = Component.translatable("book.byAuthor", player.getName()).withStyle(ChatFormatting.DARK_GRAY);
+		this.ownerText = Component.translatable("book.byAuthor", owner.getName()).withStyle(ChatFormatting.DARK_GRAY);
 	}
 
 	private void setClipboard(String clipboardValue) {

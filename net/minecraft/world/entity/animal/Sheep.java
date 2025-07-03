@@ -101,9 +101,9 @@ public class Sheep extends Animal implements Shearable {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		this.eatAnimationTick = this.eatBlockGoal.getEatAnimationTick();
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -171,15 +171,15 @@ public class Sheep extends Animal implements Shearable {
 	}
 
 	@Override
-	public void shear(ServerLevel serverLevel, SoundSource soundSource, ItemStack itemStack) {
-		serverLevel.playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
+	public void shear(ServerLevel level, SoundSource soundSource, ItemStack shears) {
+		level.playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
 		this.dropFromShearingLootTable(
-			serverLevel,
+			level,
 			BuiltInLootTables.SHEAR_SHEEP,
-			itemStack,
-			(serverLevelx, itemStackx) -> {
-				for (int i = 0; i < itemStackx.getCount(); i++) {
-					ItemEntity itemEntity = this.spawnAtLocation(serverLevelx, itemStackx.copyWithCount(1), 1.0F);
+			shears,
+			(serverLevel, itemStack) -> {
+				for (int i = 0; i < itemStack.getCount(); i++) {
+					ItemEntity itemEntity = this.spawnAtLocation(serverLevel, itemStack.copyWithCount(1), 1.0F);
 					if (itemEntity != null) {
 						itemEntity.setDeltaMovement(
 							itemEntity.getDeltaMovement()
@@ -202,17 +202,17 @@ public class Sheep extends Animal implements Shearable {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("Sheared", this.isSheared());
-		compound.putByte("Color", (byte)this.getColor().getId());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("Sheared", this.isSheared());
+		tag.putByte("Color", (byte)this.getColor().getId());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setSheared(compound.getBoolean("Sheared"));
-		this.setColor(DyeColor.byId(compound.getByte("Color")));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setSheared(tag.getBoolean("Sheared"));
+		this.setColor(DyeColor.byId(tag.getByte("Color")));
 	}
 
 	@Override
@@ -306,24 +306,24 @@ public class Sheep extends Animal implements Shearable {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		this.setColor(getRandomSheepColor(serverLevelAccessor.getRandom()));
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		this.setColor(getRandomSheepColor(level.getRandom()));
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
-	private DyeColor getOffspringColor(ServerLevel serverLevel, Sheep sheep, Sheep sheep2) {
-		DyeColor dyeColor = sheep.getColor();
-		DyeColor dyeColor2 = sheep2.getColor();
+	private DyeColor getOffspringColor(ServerLevel level, Sheep father, Sheep mother) {
+		DyeColor dyeColor = father.getColor();
+		DyeColor dyeColor2 = mother.getColor();
 		CraftingInput craftingInput = makeCraftInput(dyeColor, dyeColor2);
-		return (DyeColor)serverLevel.recipeAccess()
-			.getRecipeFor(RecipeType.CRAFTING, craftingInput, serverLevel)
-			.map(recipeHolder -> ((CraftingRecipe)recipeHolder.value()).assemble(craftingInput, serverLevel.registryAccess()))
+		return (DyeColor)level.recipeAccess()
+			.getRecipeFor(RecipeType.CRAFTING, craftingInput, level)
+			.map(recipeHolder -> ((CraftingRecipe)recipeHolder.value()).assemble(craftingInput, level.registryAccess()))
 			.map(ItemStack::getItem)
 			.filter(DyeItem.class::isInstance)
 			.map(DyeItem.class::cast)
 			.map(DyeItem::getDyeColor)
-			.orElseGet(() -> serverLevel.random.nextBoolean() ? dyeColor : dyeColor2);
+			.orElseGet(() -> level.random.nextBoolean() ? dyeColor : dyeColor2);
 	}
 
 	private static CraftingInput makeCraftInput(DyeColor color1, DyeColor color2) {

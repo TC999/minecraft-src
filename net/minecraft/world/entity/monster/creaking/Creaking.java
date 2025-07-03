@@ -100,13 +100,13 @@ public class Creaking extends Monster {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		if (!(entity instanceof LivingEntity)) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		if (!(source instanceof LivingEntity)) {
 			return false;
 		} else {
 			this.attackAnimationRemainingTicks = 20;
 			this.level().broadcastEntityEvent(this, (byte)4);
-			return super.doHurtTarget(serverLevel, entity);
+			return super.doHurtTarget(level, source);
 		}
 	}
 
@@ -121,7 +121,7 @@ public class Creaking extends Monster {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("creakingBrain");
 		this.getBrain().tick((ServerLevel)this.level(), this);
@@ -254,8 +254,8 @@ public class Creaking extends Monster {
 		}
 	}
 
-	public void setIsActive(boolean bl) {
-		this.entityData.set(IS_ACTIVE, bl);
+	public void setIsActive(boolean isActive) {
+		this.entityData.set(IS_ACTIVE, isActive);
 	}
 
 	public boolean isActive() {
@@ -268,8 +268,8 @@ public class Creaking extends Monster {
 	}
 
 	class CreakingBodyRotationControl extends BodyRotationControl {
-		public CreakingBodyRotationControl(final Creaking creaking2) {
-			super(creaking2);
+		public CreakingBodyRotationControl(final Creaking creaking) {
+			super(creaking);
 		}
 
 		@Override
@@ -281,8 +281,8 @@ public class Creaking extends Monster {
 	}
 
 	class CreakingJumpControl extends JumpControl {
-		public CreakingJumpControl(final Creaking creaking2) {
-			super(creaking2);
+		public CreakingJumpControl(final Creaking creaking) {
+			super(creaking);
 		}
 
 		@Override
@@ -296,8 +296,8 @@ public class Creaking extends Monster {
 	}
 
 	class CreakingLookControl extends LookControl {
-		public CreakingLookControl(final Creaking creaking2) {
-			super(creaking2);
+		public CreakingLookControl(final Creaking creaking) {
+			super(creaking);
 		}
 
 		@Override
@@ -309,8 +309,8 @@ public class Creaking extends Monster {
 	}
 
 	class CreakingMoveControl extends MoveControl {
-		public CreakingMoveControl(final Creaking creaking2) {
-			super(creaking2);
+		public CreakingMoveControl(final Creaking creaking) {
+			super(creaking);
 		}
 
 		@Override

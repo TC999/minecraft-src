@@ -24,8 +24,8 @@ public record PlaySoundConsumeEffect(Holder<SoundEvent> sound) implements Consum
 	}
 
 	@Override
-	public boolean apply(Level level, ItemStack itemStack, LivingEntity livingEntity) {
-		level.playSound(null, livingEntity.blockPosition(), this.sound.value(), livingEntity.getSoundSource(), 1.0F, 1.0F);
+	public boolean apply(Level level, ItemStack stack, LivingEntity entity) {
+		level.playSound(null, entity.blockPosition(), this.sound.value(), entity.getSoundSource(), 1.0F, 1.0F);
 		return true;
 	}
 }

@@ -9,8 +9,8 @@ import com.mojang.serialization.Dynamic;
 import java.util.Optional;
 
 public class CarvingStepRemoveFix extends DataFix {
-	public CarvingStepRemoveFix(Schema schema) {
-		super(schema, false);
+	public CarvingStepRemoveFix(Schema outputSchema) {
+		super(outputSchema, false);
 	}
 
 	@Override
@@ -18,8 +18,8 @@ public class CarvingStepRemoveFix extends DataFix {
 		return this.fixTypeEverywhereTyped("CarvingStepRemoveFix", this.getInputSchema().getType(References.CHUNK), CarvingStepRemoveFix::fixChunk);
 	}
 
-	private static Typed<?> fixChunk(Typed<?> typed) {
-		return typed.update(DSL.remainderFinder(), dynamic -> {
+	private static Typed<?> fixChunk(Typed<?> chunkTag) {
+		return chunkTag.update(DSL.remainderFinder(), dynamic -> {
 			Dynamic<?> dynamic2 = dynamic;
 			Optional<? extends Dynamic<?>> optional = dynamic.get("CarvingMasks").result();
 			if (optional.isPresent()) {

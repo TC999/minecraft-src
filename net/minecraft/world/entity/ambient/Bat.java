@@ -128,31 +128,31 @@ public class Bat extends AmbientCreature {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
-		super.customServerAiStep(serverLevel);
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		BlockPos blockPos = this.blockPosition();
 		BlockPos blockPos2 = blockPos.above();
 		if (this.isResting()) {
 			boolean bl = this.isSilent();
-			if (serverLevel.getBlockState(blockPos2).isRedstoneConductor(serverLevel, blockPos)) {
+			if (level.getBlockState(blockPos2).isRedstoneConductor(level, blockPos)) {
 				if (this.random.nextInt(200) == 0) {
 					this.yHeadRot = this.random.nextInt(360);
 				}
 
-				if (serverLevel.getNearestPlayer(BAT_RESTING_TARGETING, this) != null) {
+				if (level.getNearestPlayer(BAT_RESTING_TARGETING, this) != null) {
 					this.setResting(false);
 					if (!bl) {
-						serverLevel.levelEvent(null, 1025, blockPos, 0);
+						level.levelEvent(null, 1025, blockPos, 0);
 					}
 				}
 			} else {
 				this.setResting(false);
 				if (!bl) {
-					serverLevel.levelEvent(null, 1025, blockPos, 0);
+					level.levelEvent(null, 1025, blockPos, 0);
 				}
 			}
 		} else {
-			if (this.targetPosition != null && (!serverLevel.isEmptyBlock(this.targetPosition) || this.targetPosition.getY() <= serverLevel.getMinY())) {
+			if (this.targetPosition != null && (!level.isEmptyBlock(this.targetPosition) || this.targetPosition.getY() <= level.getMinY())) {
 				this.targetPosition = null;
 			}
 
@@ -174,7 +174,7 @@ public class Bat extends AmbientCreature {
 			float h = Mth.wrapDegrees(g - this.getYRot());
 			this.zza = 0.5F;
 			this.setYRot(this.getYRot() + h);
-			if (this.random.nextInt(100) == 0 && serverLevel.getBlockState(blockPos2).isRedstoneConductor(serverLevel, blockPos2)) {
+			if (this.random.nextInt(100) == 0 && level.getBlockState(blockPos2).isRedstoneConductor(level, blockPos2)) {
 				this.setResting(true);
 			}
 		}
@@ -195,37 +195,37 @@ public class Bat extends AmbientCreature {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (this.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else {
 			if (this.isResting()) {
 				this.setResting(false);
 			}
 
-			return super.hurtServer(serverLevel, damageSource, f);
+			return super.hurtServer(level, damageSource, amount);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.entityData.set(DATA_ID_FLAGS, compound.getByte("BatFlags"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.entityData.set(DATA_ID_FLAGS, tag.getByte("BatFlags"));
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putByte("BatFlags", this.entityData.get(DATA_ID_FLAGS));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putByte("BatFlags", this.entityData.get(DATA_ID_FLAGS));
 	}
 
 	public static boolean checkBatSpawnRules(
-		EntityType<Bat> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Bat> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource randomSource
 	) {
-		if (blockPos.getY() >= levelAccessor.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, blockPos).getY()) {
+		if (pos.getY() >= level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).getY()) {
 			return false;
 		} else {
-			int i = levelAccessor.getMaxLocalRawBrightness(blockPos);
+			int i = level.getMaxLocalRawBrightness(pos);
 			int j = 4;
 			if (isHalloween()) {
 				j = 7;
@@ -236,9 +236,7 @@ public class Bat extends AmbientCreature {
 			if (i > randomSource.nextInt(j)) {
 				return false;
 			} else {
-				return !levelAccessor.getBlockState(blockPos.below()).is(BlockTags.BATS_SPAWNABLE_ON)
-					? false
-					: checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+				return !level.getBlockState(pos.below()).is(BlockTags.BATS_SPAWNABLE_ON) ? false : checkMobSpawnRules(entityType, level, spawnReason, pos, randomSource);
 			}
 		}
 	}

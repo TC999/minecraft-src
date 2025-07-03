@@ -9,8 +9,8 @@ class WitherMobEffect extends MobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		livingEntity.hurtServer(serverLevel, livingEntity.damageSources().wither(), 1.0F);
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		entity.hurtServer(level, entity.damageSources().wither(), 1.0F);
 		return true;
 	}
 

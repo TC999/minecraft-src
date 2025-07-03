@@ -48,9 +48,9 @@ public class WindChargeModel extends EntityModel<EntityRenderState> {
 	}
 
 	@Override
-	public void setupAnim(EntityRenderState entityRenderState) {
-		super.setupAnim(entityRenderState);
-		this.windCharge.yRot = -entityRenderState.ageInTicks * 16.0F * (float) (Math.PI / 180.0);
-		this.wind.yRot = entityRenderState.ageInTicks * 16.0F * (float) (Math.PI / 180.0);
+	public void setupAnim(EntityRenderState renderState) {
+		super.setupAnim(renderState);
+		this.windCharge.yRot = -renderState.ageInTicks * 16.0F * (float) (Math.PI / 180.0);
+		this.wind.yRot = renderState.ageInTicks * 16.0F * (float) (Math.PI / 180.0);
 	}
 }

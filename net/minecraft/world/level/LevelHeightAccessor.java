@@ -24,8 +24,8 @@ public interface LevelHeightAccessor {
 		return SectionPos.blockToSectionCoord(this.getMaxY());
 	}
 
-	default boolean isInsideBuildHeight(int i) {
-		return i >= this.getMinY() && i <= this.getMaxY();
+	default boolean isInsideBuildHeight(int y) {
+		return y >= this.getMinY() && y <= this.getMaxY();
 	}
 
 	default boolean isOutsideBuildHeight(BlockPos pos) {

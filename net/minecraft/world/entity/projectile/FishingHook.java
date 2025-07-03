@@ -77,23 +77,23 @@ public class FishingHook extends Projectile {
 		this(entityType, level, 0, 0);
 	}
 
-	public FishingHook(Player player, Level level, int i, int j, ItemStack itemStack) {
-		this(EntityType.FISHING_BOBBER, level, i, j);
+	public FishingHook(Player player, Level level, int luck, int lureSpeed, ItemStack spawnedFrom) {
+		this(EntityType.FISHING_BOBBER, level, luck, lureSpeed);
 		this.setOwner(player);
 		float f = player.getXRot();
 		float g = player.getYRot();
 		float h = Mth.cos(-g * (float) (Math.PI / 180.0) - (float) Math.PI);
-		float k = Mth.sin(-g * (float) (Math.PI / 180.0) - (float) Math.PI);
-		float l = -Mth.cos(-f * (float) (Math.PI / 180.0));
-		float m = Mth.sin(-f * (float) (Math.PI / 180.0));
-		double d = player.getX() - k * 0.3;
+		float i = Mth.sin(-g * (float) (Math.PI / 180.0) - (float) Math.PI);
+		float j = -Mth.cos(-f * (float) (Math.PI / 180.0));
+		float k = Mth.sin(-f * (float) (Math.PI / 180.0));
+		double d = player.getX() - i * 0.3;
 		double e = player.getEyeY();
-		double n = player.getZ() - h * 0.3;
-		this.moveTo(d, e, n, g, f);
-		Vec3 vec3 = new Vec3(-k, Mth.clamp(-(m / l), -5.0F, 5.0F), -h);
-		double o = vec3.length();
+		double l = player.getZ() - h * 0.3;
+		this.moveTo(d, e, l, g, f);
+		Vec3 vec3 = new Vec3(-i, Mth.clamp(-(k / j), -5.0F, 5.0F), -h);
+		double m = vec3.length();
 		vec3 = vec3.multiply(
-			0.6 / o + this.random.triangle(0.5, 0.0103365), 0.6 / o + this.random.triangle(0.5, 0.0103365), 0.6 / o + this.random.triangle(0.5, 0.0103365)
+			0.6 / m + this.random.triangle(0.5, 0.0103365), 0.6 / m + this.random.triangle(0.5, 0.0103365), 0.6 / m + this.random.triangle(0.5, 0.0103365)
 		);
 		this.setDeltaMovement(vec3);
 		this.setYRot((float)(Mth.atan2(vec3.x, vec3.z) * 180.0F / (float)Math.PI));
@@ -417,11 +417,11 @@ public class FishingHook extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
+	public void addAdditionalSaveData(CompoundTag tag) {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
+	public void readAdditionalSaveData(CompoundTag tag) {
 	}
 
 	public int retrieve(ItemStack stack) {

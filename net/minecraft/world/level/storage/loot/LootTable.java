@@ -49,12 +49,12 @@ public class LootTable {
 	private final List<LootItemFunction> functions;
 	private final BiFunction<ItemStack, LootContext, ItemStack> compositeFunction;
 
-	LootTable(ContextKeySet contextKeySet, Optional<ResourceLocation> optional, List<LootPool> list, List<LootItemFunction> list2) {
-		this.paramSet = contextKeySet;
-		this.randomSequence = optional;
-		this.pools = list;
-		this.functions = list2;
-		this.compositeFunction = LootItemFunctions.compose(list2);
+	LootTable(ContextKeySet paramSet, Optional<ResourceLocation> randomSequence, List<LootPool> pools, List<LootItemFunction> functions) {
+		this.paramSet = paramSet;
+		this.randomSequence = randomSequence;
+		this.pools = pools;
+		this.functions = functions;
+		this.compositeFunction = LootItemFunctions.compose(functions);
 	}
 
 	public static Consumer<ItemStack> createStackSplitter(ServerLevel level, Consumer<ItemStack> output) {
@@ -239,8 +239,8 @@ public class LootTable {
 			return this;
 		}
 
-		public LootTable.Builder setParamSet(ContextKeySet contextKeySet) {
-			this.paramSet = contextKeySet;
+		public LootTable.Builder setParamSet(ContextKeySet paramSet) {
+			this.paramSet = paramSet;
 			return this;
 		}
 

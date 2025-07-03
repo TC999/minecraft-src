@@ -18,28 +18,28 @@ import net.minecraft.world.item.ItemStack;
 public class FoxHeldItemLayer extends RenderLayer<FoxRenderState, FoxModel> {
 	private final ItemRenderer itemRenderer;
 
-	public FoxHeldItemLayer(RenderLayerParent<FoxRenderState, FoxModel> renderLayerParent, ItemRenderer itemRenderer) {
-		super(renderLayerParent);
+	public FoxHeldItemLayer(RenderLayerParent<FoxRenderState, FoxModel> renderer, ItemRenderer itemRenderer) {
+		super(renderer);
 		this.itemRenderer = itemRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, FoxRenderState foxRenderState, float f, float g) {
-		BakedModel bakedModel = foxRenderState.getMainHandItemModel();
-		ItemStack itemStack = foxRenderState.getMainHandItem();
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, FoxRenderState renderState, float yRot, float xRot) {
+		BakedModel bakedModel = renderState.getMainHandItemModel();
+		ItemStack itemStack = renderState.getMainHandItem();
 		if (bakedModel != null && !itemStack.isEmpty()) {
-			boolean bl = foxRenderState.isSleeping;
-			boolean bl2 = foxRenderState.isBaby;
+			boolean bl = renderState.isSleeping;
+			boolean bl2 = renderState.isBaby;
 			poseStack.pushPose();
 			poseStack.translate(this.getParentModel().head.x / 16.0F, this.getParentModel().head.y / 16.0F, this.getParentModel().head.z / 16.0F);
 			if (bl2) {
-				float h = 0.75F;
+				float f = 0.75F;
 				poseStack.scale(0.75F, 0.75F, 0.75F);
 			}
 
-			poseStack.mulPose(Axis.ZP.rotation(foxRenderState.headRollAngle));
-			poseStack.mulPose(Axis.YP.rotationDegrees(f));
-			poseStack.mulPose(Axis.XP.rotationDegrees(g));
-			if (foxRenderState.isBaby) {
+			poseStack.mulPose(Axis.ZP.rotation(renderState.headRollAngle));
+			poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
+			poseStack.mulPose(Axis.XP.rotationDegrees(xRot));
+			if (renderState.isBaby) {
 				if (bl) {
 					poseStack.translate(0.4F, 0.26F, 0.15F);
 				} else {
@@ -56,7 +56,7 @@ public class FoxHeldItemLayer extends RenderLayer<FoxRenderState, FoxModel> {
 				poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
 			}
 
-			this.itemRenderer.render(itemStack, ItemDisplayContext.GROUND, false, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, bakedModel);
+			this.itemRenderer.render(itemStack, ItemDisplayContext.GROUND, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, bakedModel);
 			poseStack.popPose();
 		}
 	}

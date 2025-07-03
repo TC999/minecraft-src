@@ -16,9 +16,9 @@ public class StainedGlassBlock extends TransparentBlock implements BeaconBeamBlo
 		return CODEC;
 	}
 
-	public StainedGlassBlock(DyeColor dyeColor, BlockBehaviour.Properties properties) {
+	public StainedGlassBlock(DyeColor color, BlockBehaviour.Properties properties) {
 		super(properties);
-		this.color = dyeColor;
+		this.color = color;
 	}
 
 	@Override

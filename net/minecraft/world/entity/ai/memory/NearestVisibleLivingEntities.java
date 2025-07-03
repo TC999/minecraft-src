@@ -20,11 +20,11 @@ public class NearestVisibleLivingEntities {
 		this.lineOfSightTest = livingEntity -> false;
 	}
 
-	public NearestVisibleLivingEntities(ServerLevel serverLevel, LivingEntity livingEntity, List<LivingEntity> list) {
-		this.nearbyEntities = list;
-		Object2BooleanOpenHashMap<LivingEntity> object2BooleanOpenHashMap = new Object2BooleanOpenHashMap<>(list.size());
-		Predicate<LivingEntity> predicate = livingEntity2 -> Sensor.isEntityTargetable(serverLevel, livingEntity, livingEntity2);
-		this.lineOfSightTest = livingEntityx -> object2BooleanOpenHashMap.computeIfAbsent(livingEntityx, predicate);
+	public NearestVisibleLivingEntities(ServerLevel level, LivingEntity entity, List<LivingEntity> nearbyEntities) {
+		this.nearbyEntities = nearbyEntities;
+		Object2BooleanOpenHashMap<LivingEntity> object2BooleanOpenHashMap = new Object2BooleanOpenHashMap<>(nearbyEntities.size());
+		Predicate<LivingEntity> predicate = livingEntity2 -> Sensor.isEntityTargetable(level, entity, livingEntity2);
+		this.lineOfSightTest = livingEntity -> object2BooleanOpenHashMap.computeIfAbsent(livingEntity, predicate);
 	}
 
 	public static NearestVisibleLivingEntities empty() {

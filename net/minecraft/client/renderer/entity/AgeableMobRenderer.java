@@ -14,15 +14,15 @@ public abstract class AgeableMobRenderer<T extends Mob, S extends LivingEntityRe
 	private final M adultModel;
 	private final M babyModel;
 
-	public AgeableMobRenderer(EntityRendererProvider.Context context, M entityModel, M entityModel2, float f) {
-		super(context, entityModel, f);
-		this.adultModel = entityModel;
-		this.babyModel = entityModel2;
+	public AgeableMobRenderer(EntityRendererProvider.Context context, M adultModel, M babyModel, float scale) {
+		super(context, adultModel, scale);
+		this.adultModel = adultModel;
+		this.babyModel = babyModel;
 	}
 
 	@Override
-	public void render(S livingEntityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		this.model = livingEntityRenderState.isBaby ? this.babyModel : this.adultModel;
-		super.render(livingEntityRenderState, poseStack, multiBufferSource, i);
+	public void render(S renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		this.model = renderState.isBaby ? this.babyModel : this.adultModel;
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 }

@@ -406,10 +406,10 @@ public class LocalPlayer extends AbstractClientPlayer {
 		return this.recipeBook;
 	}
 
-	public void removeRecipeHighlight(RecipeDisplayId recipeDisplayId) {
-		if (this.recipeBook.willHighlight(recipeDisplayId)) {
-			this.recipeBook.removeHighlight(recipeDisplayId);
-			this.connection.send(new ServerboundRecipeBookSeenRecipePacket(recipeDisplayId));
+	public void removeRecipeHighlight(RecipeDisplayId recipe) {
+		if (this.recipeBook.willHighlight(recipe)) {
+			this.recipeBook.removeHighlight(recipe);
+			this.connection.send(new ServerboundRecipeBookSeenRecipePacket(recipe));
 		}
 	}
 
@@ -900,10 +900,10 @@ public class LocalPlayer extends AbstractClientPlayer {
 	}
 
 	@Override
-	public void move(MoverType type, Vec3 pos) {
+	public void move(MoverType type, Vec3 movement) {
 		double d = this.getX();
 		double e = this.getZ();
-		super.move(type, pos);
+		super.move(type, movement);
 		float f = (float)(this.getX() - d);
 		float g = (float)(this.getZ() - e);
 		this.updateAutoJump(f, g);
@@ -1143,8 +1143,8 @@ public class LocalPlayer extends AbstractClientPlayer {
 	}
 
 	@Override
-	public void handleCreativeModeItemDrop(ItemStack itemStack) {
-		this.minecraft.gameMode.handleCreativeModeItemDrop(itemStack);
+	public void handleCreativeModeItemDrop(ItemStack stack) {
+		this.minecraft.gameMode.handleCreativeModeItemDrop(stack);
 	}
 
 	@Override

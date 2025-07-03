@@ -38,7 +38,7 @@ public abstract class GrowingPlantBlock extends Block {
 			: this.getBodyBlock().defaultBlockState();
 	}
 
-	public BlockState getStateForPlacement(RandomSource randomSource) {
+	public BlockState getStateForPlacement(RandomSource random) {
 		return this.defaultBlockState();
 	}
 

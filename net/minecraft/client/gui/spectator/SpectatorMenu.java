@@ -37,7 +37,7 @@ public class SpectatorMenu {
 		}
 
 		@Override
-		public void renderIcon(GuiGraphics guiGraphics, float f, float g) {
+		public void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha) {
 		}
 
 		@Override
@@ -128,8 +128,8 @@ public class SpectatorMenu {
 		}
 
 		@Override
-		public void renderIcon(GuiGraphics guiGraphics, float f, float g) {
-			guiGraphics.blitSprite(RenderType::guiTextured, SpectatorMenu.CLOSE_SPRITE, 0, 0, 16, 16, ARGB.colorFromFloat(g, f, f, f));
+		public void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha) {
+			guiGraphics.blitSprite(RenderType::guiTextured, SpectatorMenu.CLOSE_SPRITE, 0, 0, 16, 16, ARGB.colorFromFloat(alpha, brightness, brightness, brightness));
 		}
 
 		@Override
@@ -159,8 +159,8 @@ public class SpectatorMenu {
 		}
 
 		@Override
-		public void renderIcon(GuiGraphics guiGraphics, float f, float g) {
-			int i = ARGB.colorFromFloat(g, f, f, f);
+		public void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha) {
+			int i = ARGB.colorFromFloat(alpha, brightness, brightness, brightness);
 			if (this.direction < 0) {
 				guiGraphics.blitSprite(RenderType::guiTextured, SpectatorMenu.SCROLL_LEFT_SPRITE, 0, 0, 16, 16, i);
 			} else {

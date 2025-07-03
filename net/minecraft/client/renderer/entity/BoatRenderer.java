@@ -21,11 +21,11 @@ public class BoatRenderer extends AbstractBoatRenderer {
 	private final ResourceLocation texture;
 	private final EntityModel<BoatRenderState> model;
 
-	public BoatRenderer(EntityRendererProvider.Context context, ModelLayerLocation modelLayerLocation) {
+	public BoatRenderer(EntityRendererProvider.Context context, ModelLayerLocation modelLayer) {
 		super(context);
-		this.texture = modelLayerLocation.model().withPath((UnaryOperator<String>)(string -> "textures/entity/" + string + ".png"));
+		this.texture = modelLayer.model().withPath((UnaryOperator<String>)(string -> "textures/entity/" + string + ".png"));
 		this.waterPatchModel = new Model.Simple(context.bakeLayer(ModelLayers.BOAT_WATER_PATCH), resourceLocation -> RenderType.waterMask());
-		this.model = new BoatModel(context.bakeLayer(modelLayerLocation));
+		this.model = new BoatModel(context.bakeLayer(modelLayer));
 	}
 
 	@Override
@@ -39,9 +39,10 @@ public class BoatRenderer extends AbstractBoatRenderer {
 	}
 
 	@Override
-	protected void renderTypeAdditions(BoatRenderState boatRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		if (!boatRenderState.isUnderWater) {
-			this.waterPatchModel.renderToBuffer(poseStack, multiBufferSource.getBuffer(this.waterPatchModel.renderType(this.texture)), i, OverlayTexture.NO_OVERLAY);
+	protected void renderTypeAdditions(BoatRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		if (!renderState.isUnderWater) {
+			this.waterPatchModel
+				.renderToBuffer(poseStack, bufferSource.getBuffer(this.waterPatchModel.renderType(this.texture)), packedLight, OverlayTexture.NO_OVERLAY);
 		}
 	}
 }

@@ -13,19 +13,19 @@ import net.minecraft.world.level.Level;
 public class FireworkStarFadeRecipe extends CustomRecipe {
 	private static final Ingredient STAR_INGREDIENT = Ingredient.of(Items.FIREWORK_STAR);
 
-	public FireworkStarFadeRecipe(CraftingBookCategory category) {
-		super(category);
+	public FireworkStarFadeRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() < 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() < 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (itemStack.getItem() instanceof DyeItem) {
 						bl = true;
@@ -47,12 +47,12 @@ public class FireworkStarFadeRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
 		IntList intList = new IntArrayList();
 		ItemStack itemStack = null;
 
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack2 = input.getItem(i);
+		for (int i = 0; i < craftingInput.size(); i++) {
+			ItemStack itemStack2 = craftingInput.getItem(i);
 			if (itemStack2.getItem() instanceof DyeItem dyeItem) {
 				intList.add(dyeItem.getDyeColor().getFireworkColor());
 			} else if (STAR_INGREDIENT.test(itemStack2)) {

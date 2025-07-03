@@ -202,8 +202,8 @@ public abstract class LayerLightSectionStorage<M extends DataLayerStorageMap<M>>
 		return this.columnsWithSources.contains(l);
 	}
 
-	protected boolean lightOnInColumn(long l) {
-		return this.columnsWithSources.contains(l);
+	protected boolean lightOnInColumn(long columnPos) {
+		return this.columnsWithSources.contains(columnPos);
 	}
 
 	public void retainData(long sectionColumnPos, boolean retain) {

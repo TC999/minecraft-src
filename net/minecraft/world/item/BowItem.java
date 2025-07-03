@@ -23,22 +23,22 @@ public class BowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
-		if (!(livingEntity instanceof Player player)) {
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+		if (!(entity instanceof Player player)) {
 			return false;
 		} else {
-			ItemStack itemStack2 = player.getProjectile(itemStack);
-			if (itemStack2.isEmpty()) {
+			ItemStack itemStack = player.getProjectile(stack);
+			if (itemStack.isEmpty()) {
 				return false;
 			} else {
-				int j = this.getUseDuration(itemStack, livingEntity) - i;
-				float f = getPowerForTime(j);
+				int i = this.getUseDuration(stack, entity) - timeLeft;
+				float f = getPowerForTime(i);
 				if (f < 0.1) {
 					return false;
 				} else {
-					List<ItemStack> list = draw(itemStack, itemStack2, player);
+					List<ItemStack> list = draw(stack, itemStack, player);
 					if (level instanceof ServerLevel serverLevel && !list.isEmpty()) {
-						this.shoot(serverLevel, player, player.getUsedItemHand(), itemStack, list, f * 3.0F, 1.0F, f == 1.0F, null);
+						this.shoot(serverLevel, player, player.getUsedItemHand(), stack, list, f * 3.0F, 1.0F, f == 1.0F, null);
 					}
 
 					level.playSound(
@@ -84,18 +84,18 @@ public class BowItem extends ProjectileWeaponItem {
 	}
 
 	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
 		return ItemUseAnimation.BOW;
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		boolean bl = !player.getProjectile(itemStack).isEmpty();
 		if (!player.hasInfiniteMaterials() && !bl) {
 			return InteractionResult.FAIL;
 		} else {
-			player.startUsingItem(interactionHand);
+			player.startUsingItem(hand);
 			return InteractionResult.CONSUME;
 		}
 	}

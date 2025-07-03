@@ -24,22 +24,22 @@ public class PlayerFaceRenderer {
 		draw(guiGraphics, skin, x, y, size, -1);
 	}
 
-	public static void draw(GuiGraphics guiGraphics, PlayerSkin playerSkin, int i, int j, int k, int l) {
-		draw(guiGraphics, playerSkin.texture(), i, j, k, true, false, l);
+	public static void draw(GuiGraphics guiGraphics, PlayerSkin skin, int x, int y, int size, int color) {
+		draw(guiGraphics, skin.texture(), x, y, size, true, false, color);
 	}
 
-	public static void draw(GuiGraphics guiGraphics, ResourceLocation resourceLocation, int i, int j, int k, boolean bl, boolean bl2, int l) {
-		int m = 8 + (bl2 ? 8 : 0);
-		int n = 8 * (bl2 ? -1 : 1);
-		guiGraphics.blit(RenderType::guiTextured, resourceLocation, i, j, 8.0F, m, k, k, 8, n, 64, 64, l);
-		if (bl) {
-			drawHat(guiGraphics, resourceLocation, i, j, k, bl2, l);
+	public static void draw(GuiGraphics guiGraphics, ResourceLocation skinTexture, int x, int y, int size, boolean drawHat, boolean upsideDown, int color) {
+		int i = 8 + (upsideDown ? 8 : 0);
+		int j = 8 * (upsideDown ? -1 : 1);
+		guiGraphics.blit(RenderType::guiTextured, skinTexture, x, y, 8.0F, i, size, size, 8, j, 64, 64, color);
+		if (drawHat) {
+			drawHat(guiGraphics, skinTexture, x, y, size, upsideDown, color);
 		}
 	}
 
-	private static void drawHat(GuiGraphics guiGraphics, ResourceLocation resourceLocation, int i, int j, int k, boolean bl, int l) {
-		int m = 8 + (bl ? 8 : 0);
-		int n = 8 * (bl ? -1 : 1);
-		guiGraphics.blit(RenderType::guiTextured, resourceLocation, i, j, 40.0F, m, k, k, 8, n, 64, 64, l);
+	private static void drawHat(GuiGraphics guiGraphics, ResourceLocation skinTexture, int x, int y, int size, boolean upsideDown, int color) {
+		int i = 8 + (upsideDown ? 8 : 0);
+		int j = 8 * (upsideDown ? -1 : 1);
+		guiGraphics.blit(RenderType::guiTextured, skinTexture, x, y, 40.0F, i, size, size, 8, j, 64, 64, color);
 	}
 }

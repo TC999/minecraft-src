@@ -15,8 +15,10 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.Cloner.Factory;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.Holder.Reference.Type;
 import net.minecraft.core.HolderLookup.RegistryLookup.Delegate;
+import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.RegistrySetBuilder.3.1;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.RegistryOps;
@@ -33,17 +35,14 @@ public class RegistrySetBuilder {
 	static <T> HolderGetter<T> wrapContextLookup(HolderLookup.RegistryLookup<T> owner) {
 		return new RegistrySetBuilder.EmptyTagLookup<T>(owner) {
 			@Override
-			public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey) {
+			public Optional<Reference<T>> get(ResourceKey<T> resourceKey) {
 				return owner.get(resourceKey);
 			}
 		};
 	}
 
 	static <T> HolderLookup.RegistryLookup<T> lookupFromMap(
-		ResourceKey<? extends Registry<? extends T>> registryKey,
-		Lifecycle registryLifecycle,
-		HolderOwner<T> owner,
-		Map<ResourceKey<T>, Holder.Reference<T>> elements
+		ResourceKey<? extends Registry<? extends T>> registryKey, Lifecycle registryLifecycle, HolderOwner<T> owner, Map<ResourceKey<T>, Reference<T>> elements
 	) {
 		return new RegistrySetBuilder.EmptyTagRegistryLookup<T>(owner) {
 			@Override
@@ -57,12 +56,12 @@ public class RegistrySetBuilder {
 			}
 
 			@Override
-			public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey) {
-				return Optional.ofNullable((Holder.Reference)elements.get(resourceKey));
+			public Optional<Reference<T>> get(ResourceKey<T> resourceKey) {
+				return Optional.ofNullable((Reference)elements.get(resourceKey));
 			}
 
 			@Override
-			public Stream<Holder.Reference<T>> listElements() {
+			public Stream<Reference<T>> listElements() {
 				return elements.values().stream();
 			}
 		};
@@ -167,7 +166,7 @@ public class RegistrySetBuilder {
 		if (cloner == null) {
 			throw new NullPointerException("No cloner for " + registryKey.location());
 		} else {
-			Map<ResourceKey<T>, Holder.Reference<T>> map = new HashMap();
+			Map<ResourceKey<T>, Reference<T>> map = new HashMap();
 			HolderLookup.RegistryLookup<T> registryLookup = registryLookupProvider.lookupOrThrow(registryKey);
 			registryLookup.listElements().forEach(reference -> {
 				ResourceKey<T> resourceKey = reference.key();
@@ -264,7 +263,7 @@ public class RegistrySetBuilder {
 		}
 
 		@Override
-		public Optional<HolderSet.Named<T>> get(TagKey<T> tagKey) {
+		public Optional<Named<T>> get(TagKey<T> tagKey) {
 			return Optional.of(HolderSet.emptyNamed(this.owner, tagKey));
 		}
 	}
@@ -288,12 +287,12 @@ public class RegistrySetBuilder {
 		}
 
 		@Override
-		public Stream<HolderSet.Named<T>> listTags() {
+		public Stream<Named<T>> listTags() {
 			throw new UnsupportedOperationException("Tags are not available in datagen");
 		}
 	}
 
-	static class LazyHolder<T> extends Holder.Reference<T> {
+	static class LazyHolder<T> extends Reference<T> {
 		@Nullable
 		Supplier<T> supplier;
 
@@ -333,21 +332,15 @@ public class RegistrySetBuilder {
 	) {
 
 		public HolderLookup.RegistryLookup<T> buildAsLookup(RegistrySetBuilder.UniversalOwner owner) {
-			Map<ResourceKey<T>, Holder.Reference<T>> map = (Map<ResourceKey<T>, Holder.Reference<T>>)this.values
+			Map<ResourceKey<T>, Reference<T>> map = (Map<ResourceKey<T>, Reference<T>>)this.values
 				.entrySet()
 				.stream()
-				.collect(
-					Collectors.toUnmodifiableMap(
-						java.util.Map.Entry::getKey,
-						entry -> {
-							RegistrySetBuilder.ValueAndHolder<T> valueAndHolder = (RegistrySetBuilder.ValueAndHolder<T>)entry.getValue();
-							Holder.Reference<T> reference = (Holder.Reference<T>)valueAndHolder.holder()
-								.orElseGet(() -> Holder.Reference.createStandAlone(owner.cast(), (ResourceKey<T>)entry.getKey()));
-							reference.bindValue(valueAndHolder.value().value());
-							return reference;
-						}
-					)
-				);
+				.collect(Collectors.toUnmodifiableMap(java.util.Map.Entry::getKey, entry -> {
+					RegistrySetBuilder.ValueAndHolder<T> valueAndHolder = (RegistrySetBuilder.ValueAndHolder<T>)entry.getValue();
+					Reference<T> reference = (Reference<T>)valueAndHolder.holder().orElseGet(() -> Reference.createStandAlone(owner.cast(), (ResourceKey<T>)entry.getKey()));
+					reference.bindValue(valueAndHolder.value().value());
+					return reference;
+				}));
 			return RegistrySetBuilder.lookupFromMap(this.key, this.lifecycle, owner.cast(), map);
 		}
 	}
@@ -366,7 +359,7 @@ public class RegistrySetBuilder {
 				ResourceKey<?> resourceKey = (ResourceKey<?>)entry.getKey();
 				if (resourceKey.isFor(this.key)) {
 					RegistrySetBuilder.RegisteredValue<T> registeredValue = (RegistrySetBuilder.RegisteredValue<T>)entry.getValue();
-					Holder.Reference<T> reference = (Holder.Reference<T>)buildState.lookup.holders.remove(resourceKey);
+					Reference<T> reference = (Reference<T>)buildState.lookup.holders.remove(resourceKey);
 					map.put(resourceKey, new RegistrySetBuilder.ValueAndHolder<>(registeredValue, Optional.ofNullable(reference)));
 					iterator.remove();
 				}
@@ -377,19 +370,19 @@ public class RegistrySetBuilder {
 	}
 
 	static class UniversalLookup extends RegistrySetBuilder.EmptyTagLookup<Object> {
-		final Map<ResourceKey<Object>, Holder.Reference<Object>> holders = new HashMap();
+		final Map<ResourceKey<Object>, Reference<Object>> holders = new HashMap();
 
 		public UniversalLookup(HolderOwner<Object> owner) {
 			super(owner);
 		}
 
 		@Override
-		public Optional<Holder.Reference<Object>> get(ResourceKey<Object> resourceKey) {
+		public Optional<Reference<Object>> get(ResourceKey<Object> resourceKey) {
 			return Optional.of(this.getOrCreate(resourceKey));
 		}
 
-		<T> Holder.Reference<T> getOrCreate(ResourceKey<T> key) {
-			return (Holder.Reference<T>)this.holders.computeIfAbsent(key, resourceKey -> Holder.Reference.createStandAlone(this.owner, resourceKey));
+		<T> Reference<T> getOrCreate(ResourceKey<T> key) {
+			return (Reference<T>)this.holders.computeIfAbsent(key, resourceKey -> Reference.createStandAlone(this.owner, resourceKey));
 		}
 	}
 
@@ -399,6 +392,6 @@ public class RegistrySetBuilder {
 		}
 	}
 
-	record ValueAndHolder<T>(RegistrySetBuilder.RegisteredValue<T> value, Optional<Holder.Reference<T>> holder) {
+	record ValueAndHolder<T>(RegistrySetBuilder.RegisteredValue<T> value, Optional<Reference<T>> holder) {
 	}
 }

@@ -21,11 +21,11 @@ public enum EntitySpawnReason {
 	LOAD,
 	DIMENSION_TRAVEL;
 
-	public static boolean isSpawner(EntitySpawnReason entitySpawnReason) {
-		return entitySpawnReason == SPAWNER || entitySpawnReason == TRIAL_SPAWNER;
+	public static boolean isSpawner(EntitySpawnReason reason) {
+		return reason == SPAWNER || reason == TRIAL_SPAWNER;
 	}
 
-	public static boolean ignoresLightRequirements(EntitySpawnReason entitySpawnReason) {
-		return entitySpawnReason == TRIAL_SPAWNER;
+	public static boolean ignoresLightRequirements(EntitySpawnReason reason) {
+		return reason == TRIAL_SPAWNER;
 	}
 }

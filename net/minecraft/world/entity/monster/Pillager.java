@@ -110,9 +110,9 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob, Inve
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.writeInventoryToTag(compound, this.registryAccess());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.writeInventoryToTag(tag, this.registryAccess());
 	}
 
 	@Override
@@ -127,9 +127,9 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob, Inve
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.readInventoryFromTag(compound, this.registryAccess());
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.readInventoryFromTag(tag, this.registryAccess());
 		this.setCanPickUpLoot(true);
 	}
 
@@ -146,12 +146,12 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob, Inve
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		RandomSource randomSource = serverLevelAccessor.getRandom();
-		this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-		this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		RandomSource randomSource = level.getRandom();
+		this.populateDefaultEquipmentSlots(randomSource, difficulty);
+		this.populateDefaultEquipmentEnchantments(level, randomSource, difficulty);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -196,15 +196,15 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob, Inve
 	}
 
 	@Override
-	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
-		ItemStack itemStack = itemEntity.getItem();
+	protected void pickUpItem(ServerLevel level, ItemEntity entity) {
+		ItemStack itemStack = entity.getItem();
 		if (itemStack.getItem() instanceof BannerItem) {
-			super.pickUpItem(serverLevel, itemEntity);
+			super.pickUpItem(level, entity);
 		} else if (this.wantsItem(itemStack)) {
-			this.onItemPickup(itemEntity);
+			this.onItemPickup(entity);
 			ItemStack itemStack2 = this.inventory.addItem(itemStack);
 			if (itemStack2.isEmpty()) {
-				itemEntity.discard();
+				entity.discard();
 			} else {
 				itemStack.setCount(itemStack2.getCount());
 			}

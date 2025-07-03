@@ -47,12 +47,12 @@ public class CreeperModel extends EntityModel<CreeperRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(CreeperRenderState creeperRenderState) {
-		super.setupAnim(creeperRenderState);
-		this.head.yRot = creeperRenderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = creeperRenderState.xRot * (float) (Math.PI / 180.0);
-		float f = creeperRenderState.walkAnimationSpeed;
-		float g = creeperRenderState.walkAnimationPos;
+	public void setupAnim(CreeperRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		float f = renderState.walkAnimationSpeed;
+		float g = renderState.walkAnimationPos;
 		this.rightHindLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
 		this.leftHindLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.rightFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;

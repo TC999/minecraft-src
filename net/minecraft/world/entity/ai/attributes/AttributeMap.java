@@ -117,8 +117,8 @@ public class AttributeMap {
 		});
 	}
 
-	public void assignPermanentModifiers(AttributeMap attributeMap) {
-		attributeMap.attributes.values().forEach(attributeInstance -> {
+	public void assignPermanentModifiers(AttributeMap map) {
+		map.attributes.values().forEach(attributeInstance -> {
 			AttributeInstance attributeInstance2 = this.getInstance(attributeInstance.getAttribute());
 			if (attributeInstance2 != null) {
 				attributeInstance2.addPermanentModifiers(attributeInstance.getPermanentModifiers());

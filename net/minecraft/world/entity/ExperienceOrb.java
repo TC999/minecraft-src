@@ -192,12 +192,12 @@ public class ExperienceOrb extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
 		} else {
 			this.markHurt();
-			this.health = (int)(this.health - f);
+			this.health = (int)(this.health - amount);
 			if (this.health <= 0) {
 				this.discard();
 			}
@@ -207,19 +207,19 @@ public class ExperienceOrb extends Entity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		compound.putShort("Health", (short)this.health);
-		compound.putShort("Age", (short)this.age);
-		compound.putShort("Value", (short)this.value);
-		compound.putInt("Count", this.count);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		tag.putShort("Health", (short)this.health);
+		tag.putShort("Age", (short)this.age);
+		tag.putShort("Value", (short)this.value);
+		tag.putInt("Count", this.count);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		this.health = compound.getShort("Health");
-		this.age = compound.getShort("Age");
-		this.value = compound.getShort("Value");
-		this.count = Math.max(compound.getInt("Count"), 1);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		this.health = tag.getShort("Health");
+		this.age = tag.getShort("Age");
+		this.value = tag.getShort("Value");
+		this.count = Math.max(tag.getInt("Count"), 1);
 	}
 
 	@Override

@@ -24,18 +24,18 @@ public abstract class SimpleJsonResourceReloadListener<T> extends SimplePreparab
 	private final Codec<T> codec;
 	private final String directory;
 
-	protected SimpleJsonResourceReloadListener(HolderLookup.Provider provider, Codec<T> codec, String string) {
-		this(provider.createSerializationContext(JsonOps.INSTANCE), codec, string);
+	protected SimpleJsonResourceReloadListener(HolderLookup.Provider registries, Codec<T> codec, String directory) {
+		this(registries.createSerializationContext(JsonOps.INSTANCE), codec, directory);
 	}
 
-	protected SimpleJsonResourceReloadListener(Codec<T> codec, String string) {
-		this(JsonOps.INSTANCE, codec, string);
+	protected SimpleJsonResourceReloadListener(Codec<T> codec, String directory) {
+		this(JsonOps.INSTANCE, codec, directory);
 	}
 
-	private SimpleJsonResourceReloadListener(DynamicOps<JsonElement> dynamicOps, Codec<T> codec, String string) {
-		this.ops = dynamicOps;
+	private SimpleJsonResourceReloadListener(DynamicOps<JsonElement> ops, Codec<T> codec, String directory) {
+		this.ops = ops;
 		this.codec = codec;
-		this.directory = string;
+		this.directory = directory;
 	}
 
 	/**
@@ -48,9 +48,9 @@ public abstract class SimpleJsonResourceReloadListener<T> extends SimplePreparab
 	}
 
 	public static <T> void scanDirectory(
-		ResourceManager resourceManager, String string, DynamicOps<JsonElement> dynamicOps, Codec<T> codec, Map<ResourceLocation, T> map
+		ResourceManager resourceManager, String directory, DynamicOps<JsonElement> ops, Codec<T> codec, Map<ResourceLocation, T> results
 	) {
-		FileToIdConverter fileToIdConverter = FileToIdConverter.json(string);
+		FileToIdConverter fileToIdConverter = FileToIdConverter.json(directory);
 
 		for (Entry<ResourceLocation, Resource> entry : fileToIdConverter.listMatchingResources(resourceManager).entrySet()) {
 			ResourceLocation resourceLocation = (ResourceLocation)entry.getKey();
@@ -60,8 +60,8 @@ public abstract class SimpleJsonResourceReloadListener<T> extends SimplePreparab
 				Reader reader = ((Resource)entry.getValue()).openAsReader();
 
 				try {
-					codec.parse(dynamicOps, JsonParser.parseReader(reader)).ifSuccess(object -> {
-						if (map.putIfAbsent(resourceLocation2, object) != null) {
+					codec.parse(ops, JsonParser.parseReader(reader)).ifSuccess(object -> {
+						if (results.putIfAbsent(resourceLocation2, object) != null) {
 							throw new IllegalStateException("Duplicate data file ignored with ID " + resourceLocation2);
 						}
 					}).ifError(error -> LOGGER.error("Couldn't parse data file '{}' from '{}': {}", resourceLocation2, resourceLocation, error));

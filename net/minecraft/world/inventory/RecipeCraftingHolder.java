@@ -26,13 +26,13 @@ public interface RecipeCraftingHolder {
 		}
 	}
 
-	default boolean setRecipeUsed(ServerPlayer serverPlayer, RecipeHolder<?> recipeHolder) {
-		if (!recipeHolder.value().isSpecial()
-			&& serverPlayer.serverLevel().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
-			&& !serverPlayer.getRecipeBook().contains(recipeHolder.id())) {
+	default boolean setRecipeUsed(ServerPlayer player, RecipeHolder<?> recipe) {
+		if (!recipe.value().isSpecial()
+			&& player.serverLevel().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
+			&& !player.getRecipeBook().contains(recipe.id())) {
 			return false;
 		} else {
-			this.setRecipeUsed(recipeHolder);
+			this.setRecipeUsed(recipe);
 			return true;
 		}
 	}

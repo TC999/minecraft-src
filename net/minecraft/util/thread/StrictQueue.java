@@ -10,7 +10,7 @@ public interface StrictQueue<T extends Runnable> {
 	@Nullable
 	Runnable pop();
 
-	boolean push(T runnable);
+	boolean push(T task);
 
 	boolean isEmpty();
 
@@ -42,10 +42,10 @@ public interface StrictQueue<T extends Runnable> {
 			return null;
 		}
 
-		public boolean push(StrictQueue.RunnableWithPriority runnableWithPriority) {
-			int i = runnableWithPriority.priority;
+		public boolean push(StrictQueue.RunnableWithPriority task) {
+			int i = task.priority;
 			if (i < this.queues.length && i >= 0) {
-				this.queues[i].add(runnableWithPriority);
+				this.queues[i].add(task);
 				this.size.incrementAndGet();
 				return true;
 			} else {
@@ -78,8 +78,8 @@ public interface StrictQueue<T extends Runnable> {
 		}
 
 		@Override
-		public boolean push(Runnable runnable) {
-			return this.queue.add(runnable);
+		public boolean push(Runnable task) {
+			return this.queue.add(task);
 		}
 
 		@Override

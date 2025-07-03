@@ -143,17 +143,17 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("PlayerCreated", this.isPlayerCreated());
-		this.addPersistentAngerSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("PlayerCreated", this.isPlayerCreated());
+		this.addPersistentAngerSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setPlayerCreated(compound.getBoolean("PlayerCreated"));
-		this.readPersistentAngerSaveData(this.level(), compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setPlayerCreated(tag.getBoolean("PlayerCreated"));
+		this.readPersistentAngerSaveData(this.level(), tag);
 	}
 
 	@Override
@@ -187,18 +187,18 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
 		this.attackAnimationTick = 10;
-		serverLevel.broadcastEntityEvent(this, (byte)4);
+		level.broadcastEntityEvent(this, (byte)4);
 		float f = this.getAttackDamage();
 		float g = (int)f > 0 ? f / 2.0F + this.random.nextInt((int)f) : f;
 		DamageSource damageSource = this.damageSources().mobAttack(this);
-		boolean bl = entity.hurtServer(serverLevel, damageSource, g);
+		boolean bl = source.hurtServer(level, damageSource, g);
 		if (bl) {
-			double d = entity instanceof LivingEntity livingEntity ? livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 0.0;
+			double d = source instanceof LivingEntity livingEntity ? livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 0.0;
 			double e = Math.max(0.0, 1.0 - d);
-			entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, 0.4F * e, 0.0));
-			EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
+			source.setDeltaMovement(source.getDeltaMovement().add(0.0, 0.4F * e, 0.0));
+			EnchantmentHelper.doPostAttackEffects(level, source, damageSource);
 		}
 
 		this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.0F);
@@ -206,10 +206,10 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		net.minecraft.world.entity.Crackiness.Level level = this.getCrackiness();
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
-		if (bl && this.getCrackiness() != level) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		net.minecraft.world.entity.Crackiness.Level level2 = this.getCrackiness();
+		boolean bl = super.hurtServer(level, damageSource, amount);
+		if (bl && this.getCrackiness() != level2) {
 			this.playSound(SoundEvents.IRON_GOLEM_DAMAGE, 1.0F, 1.0F);
 		}
 

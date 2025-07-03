@@ -15,7 +15,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
-import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundMoveMinecartPacket;
 import net.minecraft.network.protocol.game.ClientboundProjectilePowerPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
@@ -27,6 +26,9 @@ import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.network.protocol.game.VecDeltaCodec;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.Pos;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.PosRot;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.Rot;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.util.Mth;
@@ -124,7 +126,7 @@ public class ServerEntity {
 			boolean bl = Math.abs(b - this.lastSentYRot) >= 1 || Math.abs(c - this.lastSentXRot) >= 1;
 			if (this.entity.isPassenger()) {
 				if (bl) {
-					this.broadcast.accept(new ClientboundMoveEntityPacket.Rot(this.entity.getId(), b, c, this.entity.onGround()));
+					this.broadcast.accept(new Rot(this.entity.getId(), b, c, this.entity.onGround()));
 					this.lastSentYRot = b;
 					this.lastSentXRot = c;
 				}
@@ -154,14 +156,14 @@ public class ServerEntity {
 					bl5 = true;
 				} else if ((!bl3 || !bl) && !(this.entity instanceof AbstractArrow)) {
 					if (bl3) {
-						packet2 = new ClientboundMoveEntityPacket.Pos(this.entity.getId(), (short)l, (short)m, (short)n, this.entity.onGround());
+						packet2 = new Pos(this.entity.getId(), (short)l, (short)m, (short)n, this.entity.onGround());
 						bl4 = true;
 					} else if (bl) {
-						packet2 = new ClientboundMoveEntityPacket.Rot(this.entity.getId(), b, c, this.entity.onGround());
+						packet2 = new Rot(this.entity.getId(), b, c, this.entity.onGround());
 						bl5 = true;
 					}
 				} else {
-					packet2 = new ClientboundMoveEntityPacket.PosRot(this.entity.getId(), (short)l, (short)m, (short)n, b, c, this.entity.onGround());
+					packet2 = new PosRot(this.entity.getId(), (short)l, (short)m, (short)n, b, c, this.entity.onGround());
 					bl4 = true;
 					bl5 = true;
 				}
@@ -220,15 +222,15 @@ public class ServerEntity {
 		}
 	}
 
-	private void handleMinecartPosRot(NewMinecartBehavior newMinecartBehavior, byte b, byte c, boolean bl) {
+	private void handleMinecartPosRot(NewMinecartBehavior behavior, byte yRot, byte xRot, boolean dirty) {
 		this.sendDirtyEntityData();
-		if (newMinecartBehavior.lerpSteps.isEmpty()) {
+		if (behavior.lerpSteps.isEmpty()) {
 			Vec3 vec3 = this.entity.getDeltaMovement();
 			double d = vec3.distanceToSqr(this.lastSentMovement);
 			Vec3 vec32 = this.entity.trackingPosition();
-			boolean bl2 = this.positionCodec.delta(vec32).lengthSqr() >= 7.6293945E-6F;
-			boolean bl3 = bl2 || this.tickCount % 60 == 0;
-			if (bl3 || bl || d > 1.0E-7) {
+			boolean bl = this.positionCodec.delta(vec32).lengthSqr() >= 7.6293945E-6F;
+			boolean bl2 = bl || this.tickCount % 60 == 0;
+			if (bl2 || dirty || d > 1.0E-7) {
 				this.broadcast
 					.accept(
 						new ClientboundMoveMinecartPacket(
@@ -238,12 +240,12 @@ public class ServerEntity {
 					);
 			}
 		} else {
-			this.broadcast.accept(new ClientboundMoveMinecartPacket(this.entity.getId(), List.copyOf(newMinecartBehavior.lerpSteps)));
-			newMinecartBehavior.lerpSteps.clear();
+			this.broadcast.accept(new ClientboundMoveMinecartPacket(this.entity.getId(), List.copyOf(behavior.lerpSteps)));
+			behavior.lerpSteps.clear();
 		}
 
-		this.lastSentYRot = b;
-		this.lastSentXRot = c;
+		this.lastSentYRot = yRot;
+		this.lastSentXRot = xRot;
 		this.positionCodec.setBase(this.entity.position());
 	}
 

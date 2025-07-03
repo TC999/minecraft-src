@@ -58,15 +58,15 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Variant", this.getTypeVariant());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Variant", this.getTypeVariant());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setTypeVariant(compound.getInt("Variant"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setTypeVariant(tag.getInt("Variant"));
 	}
 
 	private void setTypeVariant(int typeVariant) {
@@ -213,9 +213,9 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		RandomSource randomSource = serverLevelAccessor.getRandom();
+		RandomSource randomSource = level.getRandom();
 		Variant variant;
 		if (spawnGroupData instanceof Horse.HorseGroupData) {
 			variant = ((Horse.HorseGroupData)spawnGroupData).variant;
@@ -225,7 +225,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 		}
 
 		this.setVariantAndMarkings(variant, Util.getRandom(Markings.values(), randomSource));
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override

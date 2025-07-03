@@ -72,19 +72,19 @@ public class AxolotlModel extends EntityModel<AxolotlRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(AxolotlRenderState axolotlRenderState) {
-		super.setupAnim(axolotlRenderState);
-		float f = axolotlRenderState.playingDeadFactor;
-		float g = axolotlRenderState.inWaterFactor;
-		float h = axolotlRenderState.onGroundFactor;
-		float i = axolotlRenderState.movingFactor;
+	public void setupAnim(AxolotlRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.playingDeadFactor;
+		float g = renderState.inWaterFactor;
+		float h = renderState.onGroundFactor;
+		float i = renderState.movingFactor;
 		float j = 1.0F - i;
 		float k = 1.0F - Math.min(h, i);
-		this.body.yRot = this.body.yRot + axolotlRenderState.yRot * (float) (Math.PI / 180.0);
-		this.setupSwimmingAnimation(axolotlRenderState.ageInTicks, axolotlRenderState.xRot, Math.min(i, g));
-		this.setupWaterHoveringAnimation(axolotlRenderState.ageInTicks, Math.min(j, g));
-		this.setupGroundCrawlingAnimation(axolotlRenderState.ageInTicks, Math.min(i, h));
-		this.setupLayStillOnGroundAnimation(axolotlRenderState.ageInTicks, Math.min(j, h));
+		this.body.yRot = this.body.yRot + renderState.yRot * (float) (Math.PI / 180.0);
+		this.setupSwimmingAnimation(renderState.ageInTicks, renderState.xRot, Math.min(i, g));
+		this.setupWaterHoveringAnimation(renderState.ageInTicks, Math.min(j, g));
+		this.setupGroundCrawlingAnimation(renderState.ageInTicks, Math.min(i, h));
+		this.setupLayStillOnGroundAnimation(renderState.ageInTicks, Math.min(j, h));
 		this.setupPlayDeadAnimation(f);
 		this.applyMirrorLegRotations(k);
 	}
@@ -138,75 +138,75 @@ public class AxolotlModel extends EntityModel<AxolotlRenderState> {
 		}
 	}
 
-	private void setupWaterHoveringAnimation(float f, float g) {
-		if (!(g <= 1.0E-5F)) {
-			float h = f * 0.075F;
-			float i = Mth.cos(h);
-			float j = Mth.sin(h) * 0.15F;
-			float k = (-0.15F + 0.075F * i) * g;
-			this.body.xRot += k;
-			this.body.y -= j * g;
-			this.head.xRot -= k;
-			this.topGills.xRot += 0.2F * i * g;
-			float l = (-0.3F * i - 0.19F) * g;
-			this.leftGills.yRot += l;
-			this.rightGills.yRot -= l;
-			this.leftHindLeg.xRot += ((float) (Math.PI * 3.0 / 4.0) - i * 0.11F) * g;
-			this.leftHindLeg.yRot += 0.47123894F * g;
-			this.leftHindLeg.zRot += 1.7278761F * g;
-			this.leftFrontLeg.xRot += ((float) (Math.PI / 4) - i * 0.2F) * g;
-			this.leftFrontLeg.yRot += 2.042035F * g;
-			this.tail.yRot += 0.5F * i * g;
+	private void setupWaterHoveringAnimation(float ageInTicks, float swimmingFactor) {
+		if (!(swimmingFactor <= 1.0E-5F)) {
+			float f = ageInTicks * 0.075F;
+			float g = Mth.cos(f);
+			float h = Mth.sin(f) * 0.15F;
+			float i = (-0.15F + 0.075F * g) * swimmingFactor;
+			this.body.xRot += i;
+			this.body.y -= h * swimmingFactor;
+			this.head.xRot -= i;
+			this.topGills.xRot += 0.2F * g * swimmingFactor;
+			float j = (-0.3F * g - 0.19F) * swimmingFactor;
+			this.leftGills.yRot += j;
+			this.rightGills.yRot -= j;
+			this.leftHindLeg.xRot += ((float) (Math.PI * 3.0 / 4.0) - g * 0.11F) * swimmingFactor;
+			this.leftHindLeg.yRot += 0.47123894F * swimmingFactor;
+			this.leftHindLeg.zRot += 1.7278761F * swimmingFactor;
+			this.leftFrontLeg.xRot += ((float) (Math.PI / 4) - g * 0.2F) * swimmingFactor;
+			this.leftFrontLeg.yRot += 2.042035F * swimmingFactor;
+			this.tail.yRot += 0.5F * g * swimmingFactor;
 		}
 	}
 
-	private void setupSwimmingAnimation(float f, float g, float h) {
-		if (!(h <= 1.0E-5F)) {
-			float i = f * 0.33F;
-			float j = Mth.sin(i);
-			float k = Mth.cos(i);
-			float l = 0.13F * j;
-			this.body.xRot += (g * (float) (Math.PI / 180.0) + l) * h;
-			this.head.xRot -= l * 1.8F * h;
-			this.body.y -= 0.45F * k * h;
-			this.topGills.xRot += (-0.5F * j - 0.8F) * h;
-			float m = (0.3F * j + 0.9F) * h;
-			this.leftGills.yRot += m;
-			this.rightGills.yRot -= m;
-			this.tail.yRot = this.tail.yRot + 0.3F * Mth.cos(i * 0.9F) * h;
-			this.leftHindLeg.xRot += 1.8849558F * h;
-			this.leftHindLeg.yRot += -0.4F * j * h;
-			this.leftHindLeg.zRot += (float) (Math.PI / 2) * h;
-			this.leftFrontLeg.xRot += 1.8849558F * h;
-			this.leftFrontLeg.yRot += (-0.2F * k - 0.1F) * h;
-			this.leftFrontLeg.zRot += (float) (Math.PI / 2) * h;
+	private void setupSwimmingAnimation(float ageInTicks, float xRot, float movingFactor) {
+		if (!(movingFactor <= 1.0E-5F)) {
+			float f = ageInTicks * 0.33F;
+			float g = Mth.sin(f);
+			float h = Mth.cos(f);
+			float i = 0.13F * g;
+			this.body.xRot += (xRot * (float) (Math.PI / 180.0) + i) * movingFactor;
+			this.head.xRot -= i * 1.8F * movingFactor;
+			this.body.y -= 0.45F * h * movingFactor;
+			this.topGills.xRot += (-0.5F * g - 0.8F) * movingFactor;
+			float j = (0.3F * g + 0.9F) * movingFactor;
+			this.leftGills.yRot += j;
+			this.rightGills.yRot -= j;
+			this.tail.yRot = this.tail.yRot + 0.3F * Mth.cos(f * 0.9F) * movingFactor;
+			this.leftHindLeg.xRot += 1.8849558F * movingFactor;
+			this.leftHindLeg.yRot += -0.4F * g * movingFactor;
+			this.leftHindLeg.zRot += (float) (Math.PI / 2) * movingFactor;
+			this.leftFrontLeg.xRot += 1.8849558F * movingFactor;
+			this.leftFrontLeg.yRot += (-0.2F * h - 0.1F) * movingFactor;
+			this.leftFrontLeg.zRot += (float) (Math.PI / 2) * movingFactor;
 		}
 	}
 
-	private void setupPlayDeadAnimation(float netHeadYaw) {
-		if (!(netHeadYaw <= 1.0E-5F)) {
-			this.leftHindLeg.xRot += 1.4137167F * netHeadYaw;
-			this.leftHindLeg.yRot += 1.0995574F * netHeadYaw;
-			this.leftHindLeg.zRot += (float) (Math.PI / 4) * netHeadYaw;
-			this.leftFrontLeg.xRot += (float) (Math.PI / 4) * netHeadYaw;
-			this.leftFrontLeg.yRot += 2.042035F * netHeadYaw;
-			this.body.xRot += -0.15F * netHeadYaw;
-			this.body.zRot += 0.35F * netHeadYaw;
+	private void setupPlayDeadAnimation(float playingDeadFactor) {
+		if (!(playingDeadFactor <= 1.0E-5F)) {
+			this.leftHindLeg.xRot += 1.4137167F * playingDeadFactor;
+			this.leftHindLeg.yRot += 1.0995574F * playingDeadFactor;
+			this.leftHindLeg.zRot += (float) (Math.PI / 4) * playingDeadFactor;
+			this.leftFrontLeg.xRot += (float) (Math.PI / 4) * playingDeadFactor;
+			this.leftFrontLeg.yRot += 2.042035F * playingDeadFactor;
+			this.body.xRot += -0.15F * playingDeadFactor;
+			this.body.zRot += 0.35F * playingDeadFactor;
 		}
 	}
 
-	private void applyMirrorLegRotations(float f) {
-		if (!(f <= 1.0E-5F)) {
-			this.rightHindLeg.xRot = this.rightHindLeg.xRot + this.leftHindLeg.xRot * f;
+	private void applyMirrorLegRotations(float factor) {
+		if (!(factor <= 1.0E-5F)) {
+			this.rightHindLeg.xRot = this.rightHindLeg.xRot + this.leftHindLeg.xRot * factor;
 			ModelPart var2 = this.rightHindLeg;
-			var2.yRot = var2.yRot + -this.leftHindLeg.yRot * f;
+			var2.yRot = var2.yRot + -this.leftHindLeg.yRot * factor;
 			var2 = this.rightHindLeg;
-			var2.zRot = var2.zRot + -this.leftHindLeg.zRot * f;
-			this.rightFrontLeg.xRot = this.rightFrontLeg.xRot + this.leftFrontLeg.xRot * f;
+			var2.zRot = var2.zRot + -this.leftHindLeg.zRot * factor;
+			this.rightFrontLeg.xRot = this.rightFrontLeg.xRot + this.leftFrontLeg.xRot * factor;
 			var2 = this.rightFrontLeg;
-			var2.yRot = var2.yRot + -this.leftFrontLeg.yRot * f;
+			var2.yRot = var2.yRot + -this.leftFrontLeg.yRot * factor;
 			var2 = this.rightFrontLeg;
-			var2.zRot = var2.zRot + -this.leftFrontLeg.zRot * f;
+			var2.zRot = var2.zRot + -this.leftFrontLeg.zRot * factor;
 		}
 	}
 }

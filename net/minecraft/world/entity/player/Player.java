@@ -693,9 +693,9 @@ public abstract class Player extends LivingEntity {
 	}
 
 	@Override
-	protected void dropEquipment(ServerLevel serverLevel) {
-		super.dropEquipment(serverLevel);
-		if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
+		if (!level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
 			this.destroyVanishingCursedItems();
 			this.inventory.dropAll();
 		}
@@ -720,7 +720,7 @@ public abstract class Player extends LivingEntity {
 		return SoundEvents.PLAYER_DEATH;
 	}
 
-	public void handleCreativeModeItemDrop(ItemStack itemStack) {
+	public void handleCreativeModeItemDrop(ItemStack stack) {
 	}
 
 	/**
@@ -780,104 +780,104 @@ public abstract class Player extends LivingEntity {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
 		this.setUUID(this.gameProfile.getId());
-		ListTag listTag = compound.getList("Inventory", 10);
+		ListTag listTag = tag.getList("Inventory", 10);
 		this.inventory.load(listTag);
-		this.inventory.selected = compound.getInt("SelectedItemSlot");
-		this.sleepCounter = compound.getShort("SleepTimer");
-		this.experienceProgress = compound.getFloat("XpP");
-		this.experienceLevel = compound.getInt("XpLevel");
-		this.totalExperience = compound.getInt("XpTotal");
-		this.enchantmentSeed = compound.getInt("XpSeed");
+		this.inventory.selected = tag.getInt("SelectedItemSlot");
+		this.sleepCounter = tag.getShort("SleepTimer");
+		this.experienceProgress = tag.getFloat("XpP");
+		this.experienceLevel = tag.getInt("XpLevel");
+		this.totalExperience = tag.getInt("XpTotal");
+		this.enchantmentSeed = tag.getInt("XpSeed");
 		if (this.enchantmentSeed == 0) {
 			this.enchantmentSeed = this.random.nextInt();
 		}
 
-		this.setScore(compound.getInt("Score"));
-		this.foodData.readAdditionalSaveData(compound);
-		this.abilities.loadSaveData(compound);
+		this.setScore(tag.getInt("Score"));
+		this.foodData.readAdditionalSaveData(tag);
+		this.abilities.loadSaveData(tag);
 		this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(this.abilities.getWalkingSpeed());
-		if (compound.contains("EnderItems", 9)) {
-			this.enderChestInventory.fromTag(compound.getList("EnderItems", 10), this.registryAccess());
+		if (tag.contains("EnderItems", 9)) {
+			this.enderChestInventory.fromTag(tag.getList("EnderItems", 10), this.registryAccess());
 		}
 
-		if (compound.contains("ShoulderEntityLeft", 10)) {
-			this.setShoulderEntityLeft(compound.getCompound("ShoulderEntityLeft"));
+		if (tag.contains("ShoulderEntityLeft", 10)) {
+			this.setShoulderEntityLeft(tag.getCompound("ShoulderEntityLeft"));
 		}
 
-		if (compound.contains("ShoulderEntityRight", 10)) {
-			this.setShoulderEntityRight(compound.getCompound("ShoulderEntityRight"));
+		if (tag.contains("ShoulderEntityRight", 10)) {
+			this.setShoulderEntityRight(tag.getCompound("ShoulderEntityRight"));
 		}
 
-		if (compound.contains("LastDeathLocation", 10)) {
-			this.setLastDeathLocation(GlobalPos.CODEC.parse(NbtOps.INSTANCE, compound.get("LastDeathLocation")).resultOrPartial(LOGGER::error));
+		if (tag.contains("LastDeathLocation", 10)) {
+			this.setLastDeathLocation(GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("LastDeathLocation")).resultOrPartial(LOGGER::error));
 		}
 
-		if (compound.contains("current_explosion_impact_pos", 9)) {
+		if (tag.contains("current_explosion_impact_pos", 9)) {
 			Vec3.CODEC
-				.parse(NbtOps.INSTANCE, compound.get("current_explosion_impact_pos"))
+				.parse(NbtOps.INSTANCE, tag.get("current_explosion_impact_pos"))
 				.resultOrPartial(LOGGER::error)
 				.ifPresent(vec3 -> this.currentImpulseImpactPos = vec3);
 		}
 
-		this.ignoreFallDamageFromCurrentImpulse = compound.getBoolean("ignore_fall_damage_from_current_explosion");
-		this.currentImpulseContextResetGraceTime = compound.getInt("current_impulse_context_reset_grace_time");
+		this.ignoreFallDamageFromCurrentImpulse = tag.getBoolean("ignore_fall_damage_from_current_explosion");
+		this.currentImpulseContextResetGraceTime = tag.getInt("current_impulse_context_reset_grace_time");
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		NbtUtils.addCurrentDataVersion(compound);
-		compound.put("Inventory", this.inventory.save(new ListTag()));
-		compound.putInt("SelectedItemSlot", this.inventory.selected);
-		compound.putShort("SleepTimer", (short)this.sleepCounter);
-		compound.putFloat("XpP", this.experienceProgress);
-		compound.putInt("XpLevel", this.experienceLevel);
-		compound.putInt("XpTotal", this.totalExperience);
-		compound.putInt("XpSeed", this.enchantmentSeed);
-		compound.putInt("Score", this.getScore());
-		this.foodData.addAdditionalSaveData(compound);
-		this.abilities.addSaveData(compound);
-		compound.put("EnderItems", this.enderChestInventory.createTag(this.registryAccess()));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		NbtUtils.addCurrentDataVersion(tag);
+		tag.put("Inventory", this.inventory.save(new ListTag()));
+		tag.putInt("SelectedItemSlot", this.inventory.selected);
+		tag.putShort("SleepTimer", (short)this.sleepCounter);
+		tag.putFloat("XpP", this.experienceProgress);
+		tag.putInt("XpLevel", this.experienceLevel);
+		tag.putInt("XpTotal", this.totalExperience);
+		tag.putInt("XpSeed", this.enchantmentSeed);
+		tag.putInt("Score", this.getScore());
+		this.foodData.addAdditionalSaveData(tag);
+		this.abilities.addSaveData(tag);
+		tag.put("EnderItems", this.enderChestInventory.createTag(this.registryAccess()));
 		if (!this.getShoulderEntityLeft().isEmpty()) {
-			compound.put("ShoulderEntityLeft", this.getShoulderEntityLeft());
+			tag.put("ShoulderEntityLeft", this.getShoulderEntityLeft());
 		}
 
 		if (!this.getShoulderEntityRight().isEmpty()) {
-			compound.put("ShoulderEntityRight", this.getShoulderEntityRight());
+			tag.put("ShoulderEntityRight", this.getShoulderEntityRight());
 		}
 
 		this.getLastDeathLocation()
 			.flatMap(globalPos -> GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, globalPos).resultOrPartial(LOGGER::error))
-			.ifPresent(tag -> compound.put("LastDeathLocation", tag));
+			.ifPresent(tagx -> tag.put("LastDeathLocation", tagx));
 		if (this.currentImpulseImpactPos != null) {
-			compound.put("current_explosion_impact_pos", Vec3.CODEC.encodeStart(NbtOps.INSTANCE, this.currentImpulseImpactPos).getOrThrow());
+			tag.put("current_explosion_impact_pos", Vec3.CODEC.encodeStart(NbtOps.INSTANCE, this.currentImpulseImpactPos).getOrThrow());
 		}
 
-		compound.putBoolean("ignore_fall_damage_from_current_explosion", this.ignoreFallDamageFromCurrentImpulse);
-		compound.putInt("current_impulse_context_reset_grace_time", this.currentImpulseContextResetGraceTime);
+		tag.putBoolean("ignore_fall_damage_from_current_explosion", this.ignoreFallDamageFromCurrentImpulse);
+		tag.putInt("current_impulse_context_reset_grace_time", this.currentImpulseContextResetGraceTime);
 	}
 
 	@Override
-	public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource damageSource) {
-		if (super.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+		if (super.isInvulnerableTo(level, damageSource)) {
 			return true;
 		} else if (damageSource.is(DamageTypeTags.IS_DROWNING)) {
-			return !serverLevel.getGameRules().getBoolean(GameRules.RULE_DROWNING_DAMAGE);
+			return !level.getGameRules().getBoolean(GameRules.RULE_DROWNING_DAMAGE);
 		} else if (damageSource.is(DamageTypeTags.IS_FALL)) {
-			return !serverLevel.getGameRules().getBoolean(GameRules.RULE_FALL_DAMAGE);
+			return !level.getGameRules().getBoolean(GameRules.RULE_FALL_DAMAGE);
 		} else if (damageSource.is(DamageTypeTags.IS_FIRE)) {
-			return !serverLevel.getGameRules().getBoolean(GameRules.RULE_FIRE_DAMAGE);
+			return !level.getGameRules().getBoolean(GameRules.RULE_FIRE_DAMAGE);
 		} else {
-			return damageSource.is(DamageTypeTags.IS_FREEZING) ? !serverLevel.getGameRules().getBoolean(GameRules.RULE_FREEZE_DAMAGE) : false;
+			return damageSource.is(DamageTypeTags.IS_FREEZING) ? !level.getGameRules().getBoolean(GameRules.RULE_FREEZE_DAMAGE) : false;
 		}
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (this.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else if (this.abilities.invulnerable && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return false;
@@ -888,20 +888,20 @@ public abstract class Player extends LivingEntity {
 			} else {
 				this.removeEntitiesOnShoulder();
 				if (damageSource.scalesWithDifficulty()) {
-					if (serverLevel.getDifficulty() == Difficulty.PEACEFUL) {
-						f = 0.0F;
+					if (level.getDifficulty() == Difficulty.PEACEFUL) {
+						amount = 0.0F;
 					}
 
-					if (serverLevel.getDifficulty() == Difficulty.EASY) {
-						f = Math.min(f / 2.0F + 1.0F, f);
+					if (level.getDifficulty() == Difficulty.EASY) {
+						amount = Math.min(amount / 2.0F + 1.0F, amount);
 					}
 
-					if (serverLevel.getDifficulty() == Difficulty.HARD) {
-						f = f * 3.0F / 2.0F;
+					if (level.getDifficulty() == Difficulty.HARD) {
+						amount = amount * 3.0F / 2.0F;
 					}
 				}
 
-				return f == 0.0F ? false : super.hurtServer(serverLevel, damageSource, f);
+				return amount == 0.0F ? false : super.hurtServer(level, damageSource, amount);
 			}
 		}
 	}
@@ -966,15 +966,15 @@ public abstract class Player extends LivingEntity {
 	}
 
 	@Override
-	protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (!this.isInvulnerableTo(serverLevel, damageSource)) {
-			f = this.getDamageAfterArmorAbsorb(damageSource, f);
-			f = this.getDamageAfterMagicAbsorb(damageSource, f);
-			float var8 = Math.max(f - this.getAbsorptionAmount(), 0.0F);
-			this.setAbsorptionAmount(this.getAbsorptionAmount() - (f - var8));
-			float h = f - var8;
-			if (h > 0.0F && h < 3.4028235E37F) {
-				this.awardStat(Stats.DAMAGE_ABSORBED, Math.round(h * 10.0F));
+	protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
+		if (!this.isInvulnerableTo(level, damageSource)) {
+			amount = this.getDamageAfterArmorAbsorb(damageSource, amount);
+			amount = this.getDamageAfterMagicAbsorb(damageSource, amount);
+			float var8 = Math.max(amount - this.getAbsorptionAmount(), 0.0F);
+			this.setAbsorptionAmount(this.getAbsorptionAmount() - (amount - var8));
+			float g = amount - var8;
+			if (g > 0.0F && g < 3.4028235E37F) {
+				this.awardStat(Stats.DAMAGE_ABSORBED, Math.round(g * 10.0F));
 			}
 
 			if (var8 != 0.0F) {
@@ -1311,8 +1311,8 @@ public abstract class Player extends LivingEntity {
 		this.attack(target);
 	}
 
-	public void disableShield(ItemStack itemStack) {
-		this.getCooldowns().addCooldown(itemStack, 100);
+	public void disableShield(ItemStack stack) {
+		this.getCooldowns().addCooldown(stack, 100);
 		this.stopUsingItem();
 		this.level().broadcastEntityEvent(this, (byte)30);
 	}
@@ -1728,8 +1728,8 @@ public abstract class Player extends LivingEntity {
 	}
 
 	@Override
-	protected int getBaseExperienceReward(ServerLevel serverLevel) {
-		return !serverLevel.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY) && !this.isSpectator() ? Math.min(this.experienceLevel * 7, 100) : 0;
+	protected int getBaseExperienceReward(ServerLevel level) {
+		return !level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY) && !this.isSpectator() ? Math.min(this.experienceLevel * 7, 100) : 0;
 	}
 
 	@Override
@@ -2025,8 +2025,8 @@ public abstract class Player extends LivingEntity {
 		return 0;
 	}
 
-	public boolean hasPermissions(int i) {
-		return this.getPermissionLevel() >= i;
+	public boolean hasPermissions(int permissionLevel) {
+		return this.getPermissionLevel() >= permissionLevel;
 	}
 
 	@Override

@@ -62,8 +62,8 @@ public abstract class TreeDecorator {
 			return this.level.isStateAtPosition(pos, BlockBehaviour.BlockStateBase::isAir);
 		}
 
-		public boolean checkBlock(BlockPos blockPos, Predicate<BlockState> predicate) {
-			return this.level.isStateAtPosition(blockPos, predicate);
+		public boolean checkBlock(BlockPos pos, Predicate<BlockState> predicate) {
+			return this.level.isStateAtPosition(pos, predicate);
 		}
 
 		public LevelSimulatedReader level() {

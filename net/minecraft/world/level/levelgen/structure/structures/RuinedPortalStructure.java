@@ -161,8 +161,8 @@ public class RuinedPortalStructure extends Structure {
 		}
 	}
 
-	private static boolean isCold(BlockPos blockPos, Holder<Biome> holder, int i) {
-		return holder.value().coldEnoughToSnow(blockPos, i);
+	private static boolean isCold(BlockPos pos, Holder<Biome> biome, int seaLevel) {
+		return biome.value().coldEnoughToSnow(pos, seaLevel);
 	}
 
 	private static int findSuitableY(

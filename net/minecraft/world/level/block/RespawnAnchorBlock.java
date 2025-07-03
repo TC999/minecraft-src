@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableList.Builder;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -29,7 +28,7 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -55,7 +54,7 @@ public class RespawnAnchorBlock extends Block {
 		new Vec3i(-1, 0, 1),
 		new Vec3i(1, 0, 1)
 	);
-	private static final ImmutableList<Vec3i> RESPAWN_OFFSETS = new Builder<Vec3i>()
+	private static final ImmutableList<Vec3i> RESPAWN_OFFSETS = new com.google.common.collect.ImmutableList.Builder<Vec3i>()
 		.addAll(RESPAWN_HORIZONTAL_OFFSETS)
 		.addAll(RESPAWN_HORIZONTAL_OFFSETS.stream().map(Vec3i::below).iterator())
 		.addAll(RESPAWN_HORIZONTAL_OFFSETS.stream().map(Vec3i::above).iterator())
@@ -74,16 +73,14 @@ public class RespawnAnchorBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		if (isRespawnFuel(itemStack) && canBeCharged(blockState)) {
-			charge(player, level, blockPos, blockState);
-			itemStack.consume(1, player);
+		if (isRespawnFuel(stack) && canBeCharged(state)) {
+			charge(player, level, pos, state);
+			stack.consume(1, player);
 			return InteractionResult.SUCCESS;
 		} else {
-			return (InteractionResult)(interactionHand == InteractionHand.MAIN_HAND
-					&& isRespawnFuel(player.getItemInHand(InteractionHand.OFF_HAND))
-					&& canBeCharged(blockState)
+			return (InteractionResult)(hand == InteractionHand.MAIN_HAND && isRespawnFuel(player.getItemInHand(InteractionHand.OFF_HAND)) && canBeCharged(state)
 				? InteractionResult.PASS
 				: InteractionResult.TRY_WITH_EMPTY_HAND);
 		}
@@ -181,7 +178,7 @@ public class RespawnAnchorBlock extends Block {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(CHARGE);
 	}
 

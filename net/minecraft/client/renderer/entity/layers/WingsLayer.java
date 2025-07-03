@@ -25,32 +25,32 @@ public class WingsLayer<S extends HumanoidRenderState, M extends EntityModel<S>>
 	private final ElytraModel elytraBabyModel;
 	private final EquipmentLayerRenderer equipmentRenderer;
 
-	public WingsLayer(RenderLayerParent<S, M> renderLayerParent, EntityModelSet entityModelSet, EquipmentLayerRenderer equipmentLayerRenderer) {
-		super(renderLayerParent);
-		this.elytraModel = new ElytraModel(entityModelSet.bakeLayer(ModelLayers.ELYTRA));
-		this.elytraBabyModel = new ElytraModel(entityModelSet.bakeLayer(ModelLayers.ELYTRA_BABY));
-		this.equipmentRenderer = equipmentLayerRenderer;
+	public WingsLayer(RenderLayerParent<S, M> renderer, EntityModelSet models, EquipmentLayerRenderer equipmentRenderer) {
+		super(renderer);
+		this.elytraModel = new ElytraModel(models.bakeLayer(ModelLayers.ELYTRA));
+		this.elytraBabyModel = new ElytraModel(models.bakeLayer(ModelLayers.ELYTRA_BABY));
+		this.equipmentRenderer = equipmentRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S humanoidRenderState, float f, float g) {
-		ItemStack itemStack = humanoidRenderState.chestItem;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		ItemStack itemStack = renderState.chestItem;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 		if (equippable != null && !equippable.model().isEmpty()) {
-			ResourceLocation resourceLocation = getPlayerElytraTexture(humanoidRenderState);
-			ElytraModel elytraModel = humanoidRenderState.isBaby ? this.elytraBabyModel : this.elytraModel;
+			ResourceLocation resourceLocation = getPlayerElytraTexture(renderState);
+			ElytraModel elytraModel = renderState.isBaby ? this.elytraBabyModel : this.elytraModel;
 			ResourceLocation resourceLocation2 = (ResourceLocation)equippable.model().get();
 			poseStack.pushPose();
 			poseStack.translate(0.0F, 0.0F, 0.125F);
-			elytraModel.setupAnim(humanoidRenderState);
+			elytraModel.setupAnim(renderState);
 			this.equipmentRenderer
-				.renderLayers(EquipmentModel.LayerType.WINGS, resourceLocation2, elytraModel, itemStack, poseStack, multiBufferSource, i, resourceLocation);
+				.renderLayers(EquipmentModel.LayerType.WINGS, resourceLocation2, elytraModel, itemStack, poseStack, bufferSource, packedLight, resourceLocation);
 			poseStack.popPose();
 		}
 	}
 
 	@Nullable
-	private static ResourceLocation getPlayerElytraTexture(HumanoidRenderState humanoidRenderState) {
-		if (humanoidRenderState instanceof PlayerRenderState playerRenderState) {
+	private static ResourceLocation getPlayerElytraTexture(HumanoidRenderState renderState) {
+		if (renderState instanceof PlayerRenderState playerRenderState) {
 			PlayerSkin playerSkin = playerRenderState.skin;
 			if (playerSkin.elytraTexture() != null) {
 				return playerSkin.elytraTexture();

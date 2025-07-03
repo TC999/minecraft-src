@@ -55,8 +55,8 @@ public class ItemProperties {
 		((Map)PROPERTIES.computeIfAbsent(item, itemx -> Maps.newHashMap())).put(name, property);
 	}
 
-	private static int honeyLevelProperty(ItemStack itemStack) {
-		BlockItemStateProperties blockItemStateProperties = itemStack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
+	private static int honeyLevelProperty(ItemStack stack) {
+		BlockItemStateProperties blockItemStateProperties = stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
 		Integer integer = blockItemStateProperties.get(BeehiveBlock.HONEY_LEVEL);
 		return integer != null && integer == 5 ? 1 : 0;
 	}

@@ -165,7 +165,7 @@ public class AxolotlAi {
 		return entity.isInWaterOrBubble() ? 0.5F : 0.15F;
 	}
 
-	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel serverLevel, Axolotl axolotl) {
+	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel level, Axolotl axolotl) {
 		return BehaviorUtils.isBreeding(axolotl) ? Optional.empty() : axolotl.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE);
 	}
 

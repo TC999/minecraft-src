@@ -35,9 +35,9 @@ public class TrialSpawnerConfigs {
 	private static final TrialSpawnerConfigs.Keys TRIAL_CHAMBER_SMALL_MELEE_SILVERFISH = TrialSpawnerConfigs.Keys.of("trial_chamber/small_melee/silverfish");
 	private static final TrialSpawnerConfigs.Keys TRIAL_CHAMBER_SMALL_MELEE_SLIME = TrialSpawnerConfigs.Keys.of("trial_chamber/small_melee/slime");
 
-	public static void bootstrap(BootstrapContext<TrialSpawnerConfig> bootstrapContext) {
+	public static void bootstrap(BootstrapContext<TrialSpawnerConfig> context) {
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_BREEZE,
 			TrialSpawnerConfig.builder()
 				.simultaneousMobs(1.0F)
@@ -62,7 +62,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_MELEE_HUSK,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.HUSK))).build(),
 			trialChamberBase()
@@ -76,7 +76,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_MELEE_SPIDER,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.SPIDER))).build(),
 			trialChamberMeleeOminous()
@@ -90,7 +90,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_MELEE_ZOMBIE,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.ZOMBIE))).build(),
 			trialChamberBase()
@@ -104,7 +104,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_RANGED_POISON_SKELETON,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.BOGGED))).build(),
 			trialChamberBase()
@@ -118,7 +118,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_RANGED_SKELETON,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.SKELETON))).build(),
 			trialChamberBase()
@@ -132,7 +132,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_RANGED_STRAY,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.STRAY))).build(),
 			trialChamberBase()
@@ -146,7 +146,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SLOW_RANGED_POISON_SKELETON,
 			trialChamberSlowRanged().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.BOGGED))).build(),
 			trialChamberSlowRanged()
@@ -160,7 +160,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SLOW_RANGED_SKELETON,
 			trialChamberSlowRanged().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.SKELETON))).build(),
 			trialChamberSlowRanged()
@@ -174,7 +174,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SLOW_RANGED_STRAY,
 			trialChamberSlowRanged().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.STRAY))).build(),
 			trialChamberSlowRanged()
@@ -188,7 +188,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SMALL_MELEE_BABY_ZOMBIE,
 			TrialSpawnerConfig.builder()
 				.simultaneousMobsAddedPerPlayer(0.5F)
@@ -214,7 +214,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SMALL_MELEE_CAVE_SPIDER,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.CAVE_SPIDER))).build(),
 			trialChamberMeleeOminous()
@@ -228,7 +228,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SMALL_MELEE_SILVERFISH,
 			trialChamberBase().spawnPotentialsDefinition(SimpleWeightedRandomList.single(spawnData(EntityType.SILVERFISH))).build(),
 			trialChamberMeleeOminous()
@@ -242,7 +242,7 @@ public class TrialSpawnerConfigs {
 				.build()
 		);
 		register(
-			bootstrapContext,
+			context,
 			TRIAL_CHAMBER_SMALL_MELEE_SLIME,
 			trialChamberBase()
 				.spawnPotentialsDefinition(
@@ -273,36 +273,33 @@ public class TrialSpawnerConfigs {
 		return customSpawnDataWithEquipment(entityType, compoundTag -> {}, null);
 	}
 
-	private static <T extends Entity> SpawnData customSpawnData(EntityType<T> entityType, Consumer<CompoundTag> consumer) {
-		return customSpawnDataWithEquipment(entityType, consumer, null);
+	private static <T extends Entity> SpawnData customSpawnData(EntityType<T> entityType, Consumer<CompoundTag> tagConsumer) {
+		return customSpawnDataWithEquipment(entityType, tagConsumer, null);
 	}
 
-	private static <T extends Entity> SpawnData spawnDataWithEquipment(EntityType<T> entityType, ResourceKey<LootTable> resourceKey) {
-		return customSpawnDataWithEquipment(entityType, compoundTag -> {}, resourceKey);
+	private static <T extends Entity> SpawnData spawnDataWithEquipment(EntityType<T> entityType, ResourceKey<LootTable> lootTableKey) {
+		return customSpawnDataWithEquipment(entityType, compoundTag -> {}, lootTableKey);
 	}
 
 	private static <T extends Entity> SpawnData customSpawnDataWithEquipment(
-		EntityType<T> entityType, Consumer<CompoundTag> consumer, @Nullable ResourceKey<LootTable> resourceKey
+		EntityType<T> entityType, Consumer<CompoundTag> tagConsumer, @Nullable ResourceKey<LootTable> lootTableKey
 	) {
 		CompoundTag compoundTag = new CompoundTag();
 		compoundTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(entityType).toString());
-		consumer.accept(compoundTag);
-		Optional<EquipmentTable> optional = Optional.ofNullable(resourceKey).map(resourceKeyx -> new EquipmentTable(resourceKeyx, 0.0F));
+		tagConsumer.accept(compoundTag);
+		Optional<EquipmentTable> optional = Optional.ofNullable(lootTableKey).map(resourceKey -> new EquipmentTable(resourceKey, 0.0F));
 		return new SpawnData(compoundTag, Optional.empty(), optional);
 	}
 
 	private static void register(
-		BootstrapContext<TrialSpawnerConfig> bootstrapContext,
-		TrialSpawnerConfigs.Keys keys,
-		TrialSpawnerConfig trialSpawnerConfig,
-		TrialSpawnerConfig trialSpawnerConfig2
+		BootstrapContext<TrialSpawnerConfig> context, TrialSpawnerConfigs.Keys keys, TrialSpawnerConfig normal, TrialSpawnerConfig ominous
 	) {
-		bootstrapContext.register(keys.normal, trialSpawnerConfig);
-		bootstrapContext.register(keys.ominous, trialSpawnerConfig2);
+		context.register(keys.normal, normal);
+		context.register(keys.ominous, ominous);
 	}
 
-	static ResourceKey<TrialSpawnerConfig> registryKey(String string) {
-		return ResourceKey.create(Registries.TRIAL_SPAWNER_CONFIG, ResourceLocation.withDefaultNamespace(string));
+	static ResourceKey<TrialSpawnerConfig> registryKey(String name) {
+		return ResourceKey.create(Registries.TRIAL_SPAWNER_CONFIG, ResourceLocation.withDefaultNamespace(name));
 	}
 
 	private static TrialSpawnerConfig.Builder trialChamberMeleeOminous() {
@@ -319,8 +316,8 @@ public class TrialSpawnerConfigs {
 
 	record Keys(ResourceKey<TrialSpawnerConfig> normal, ResourceKey<TrialSpawnerConfig> ominous) {
 
-		public static TrialSpawnerConfigs.Keys of(String string) {
-			return new TrialSpawnerConfigs.Keys(TrialSpawnerConfigs.registryKey(string + "/normal"), TrialSpawnerConfigs.registryKey(string + "/ominous"));
+		public static TrialSpawnerConfigs.Keys of(String key) {
+			return new TrialSpawnerConfigs.Keys(TrialSpawnerConfigs.registryKey(key + "/normal"), TrialSpawnerConfigs.registryKey(key + "/ominous"));
 		}
 	}
 }

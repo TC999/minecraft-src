@@ -62,7 +62,6 @@ import net.minecraft.world.level.storage.loot.predicates.ConditionUserBuilder;
 import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
 import net.minecraft.world.level.storage.loot.predicates.LocationCheck;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
 import net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator;
@@ -78,7 +77,7 @@ public abstract class BlockLootSubProvider implements LootTableSubProvider {
 	protected static final float[] NORMAL_LEAVES_SAPLING_CHANCES = new float[]{0.05F, 0.0625F, 0.083333336F, 0.1F};
 	private static final float[] NORMAL_LEAVES_STICK_CHANCES = new float[]{0.02F, 0.022222223F, 0.025F, 0.033333335F, 0.1F};
 
-	protected LootItemCondition.Builder hasSilkTouch() {
+	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder hasSilkTouch() {
 		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return MatchTool.toolMatches(
 			ItemPredicate.Builder.item()
@@ -89,19 +88,19 @@ public abstract class BlockLootSubProvider implements LootTableSubProvider {
 		);
 	}
 
-	protected LootItemCondition.Builder doesNotHaveSilkTouch() {
+	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder doesNotHaveSilkTouch() {
 		return this.hasSilkTouch().invert();
 	}
 
-	protected LootItemCondition.Builder hasShears() {
+	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder hasShears() {
 		return MatchTool.toolMatches(ItemPredicate.Builder.item().of(this.registries.lookupOrThrow(Registries.ITEM), Items.SHEARS));
 	}
 
-	private LootItemCondition.Builder hasShearsOrSilkTouch() {
+	private net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder hasShearsOrSilkTouch() {
 		return this.hasShears().or(this.hasSilkTouch());
 	}
 
-	private LootItemCondition.Builder doesNotHaveShearsOrSilkTouch() {
+	private net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder doesNotHaveShearsOrSilkTouch() {
 		return this.hasShearsOrSilkTouch().invert();
 	}
 
@@ -135,7 +134,9 @@ public abstract class BlockLootSubProvider implements LootTableSubProvider {
 	 * If the condition from {@code conditionBuilder} succeeds, drops 1 {@code block}.
 	 * Otherwise, drops loot specified by {@code alternativeBuilder}.
 	 */
-	private static LootTable.Builder createSelfDropDispatchTable(Block block, LootItemCondition.Builder conditionBuilder, Builder<?> alternativeBuilder) {
+	private static LootTable.Builder createSelfDropDispatchTable(
+		Block block, net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder conditionBuilder, Builder<?> alternativeBuilder
+	) {
 		return LootTable.lootTable()
 			.withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(block).when(conditionBuilder).otherwise(alternativeBuilder)));
 	}
@@ -444,16 +445,16 @@ public abstract class BlockLootSubProvider implements LootTableSubProvider {
 			);
 	}
 
-	protected LootTable.Builder createShearsOnlyDrop(ItemLike itemLike) {
-		return LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).when(this.hasShears()).add(LootItem.lootTableItem(itemLike)));
+	protected LootTable.Builder createShearsOnlyDrop(ItemLike item) {
+		return LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).when(this.hasShears()).add(LootItem.lootTableItem(item)));
 	}
 
-	protected LootTable.Builder createShearsOrSilkTouchOnlyDrop(ItemLike itemLike) {
+	protected LootTable.Builder createShearsOrSilkTouchOnlyDrop(ItemLike item) {
 		return LootTable.lootTable()
-			.withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).when(this.hasShearsOrSilkTouch()).add(LootItem.lootTableItem(itemLike)));
+			.withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).when(this.hasShearsOrSilkTouch()).add(LootItem.lootTableItem(item)));
 	}
 
-	protected LootTable.Builder createMultifaceBlockDrops(Block block, LootItemCondition.Builder builder) {
+	protected LootTable.Builder createMultifaceBlockDrops(Block block, net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder) {
 		return LootTable.lootTable()
 			.withPool(
 				LootPool.lootPool()
@@ -556,7 +557,9 @@ public abstract class BlockLootSubProvider implements LootTableSubProvider {
 	 * If {@code dropGrownCropCondition} fails (i.e. crop is not ready), drops 1 {@code seedsItem}.
 	 * If {@code dropGrownCropCondition} succeeds (i.e. crop is ready), drops 1 {@code grownCropItem}, and 0-3 {@code seedsItem} with fortune applied.
 	 */
-	protected LootTable.Builder createCropDrops(Block cropBlock, Item grownCropItem, Item seedsItem, LootItemCondition.Builder dropGrownCropCondition) {
+	protected LootTable.Builder createCropDrops(
+		Block cropBlock, Item grownCropItem, Item seedsItem, net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder dropGrownCropCondition
+	) {
 		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return this.applyExplosionDecay(
 			cropBlock,

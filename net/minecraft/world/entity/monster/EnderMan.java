@@ -40,6 +40,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
@@ -189,29 +190,29 @@ public class EnderMan extends Monster implements NeutralMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		BlockState blockState = this.getCarriedBlock();
 		if (blockState != null) {
-			compound.put("carriedBlockState", NbtUtils.writeBlockState(blockState));
+			tag.put("carriedBlockState", NbtUtils.writeBlockState(blockState));
 		}
 
-		this.addPersistentAngerSaveData(compound);
+		this.addPersistentAngerSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
 		BlockState blockState = null;
-		if (compound.contains("carriedBlockState", 10)) {
-			blockState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), compound.getCompound("carriedBlockState"));
+		if (tag.contains("carriedBlockState", 10)) {
+			blockState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("carriedBlockState"));
 			if (blockState.isAir()) {
 				blockState = null;
 			}
 		}
 
 		this.setCarriedBlock(blockState);
-		this.readPersistentAngerSaveData(this.level(), compound);
+		this.readPersistentAngerSaveData(this.level(), tag);
 	}
 
 	boolean isBeingStaredBy(Player player) {
@@ -249,16 +250,16 @@ public class EnderMan extends Monster implements NeutralMob {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
-		if (serverLevel.isDay() && this.tickCount >= this.targetChangeTime + 600) {
+	protected void customServerAiStep(ServerLevel level) {
+		if (level.isDay() && this.tickCount >= this.targetChangeTime + 600) {
 			float f = this.getLightLevelDependentMagicValue();
-			if (f > 0.5F && serverLevel.canSeeSky(this.blockPosition()) && this.random.nextFloat() * 30.0F < (f - 0.4F) * 2.0F) {
+			if (f > 0.5F && level.canSeeSky(this.blockPosition()) && this.random.nextFloat() * 30.0F < (f - 0.4F) * 2.0F) {
 				this.setTarget(null);
 				this.teleport();
 			}
 		}
 
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	/**
@@ -363,20 +364,20 @@ public class EnderMan extends Monster implements NeutralMob {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (this.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else {
 			boolean bl = damageSource.getDirectEntity() instanceof ThrownPotion;
 			if (!damageSource.is(DamageTypeTags.IS_PROJECTILE) && !bl) {
-				boolean bl2 = super.hurtServer(serverLevel, damageSource, f);
+				boolean bl2 = super.hurtServer(level, damageSource, amount);
 				if (!(damageSource.getEntity() instanceof LivingEntity) && this.random.nextInt(10) != 0) {
 					this.teleport();
 				}
 
 				return bl2;
 			} else {
-				boolean bl2 = bl && this.hurtWithCleanWater(serverLevel, damageSource, (ThrownPotion)damageSource.getDirectEntity(), f);
+				boolean bl2 = bl && this.hurtWithCleanWater(level, damageSource, (ThrownPotion)damageSource.getDirectEntity(), amount);
 
 				for (int i = 0; i < 64; i++) {
 					if (this.teleport()) {
@@ -389,10 +390,10 @@ public class EnderMan extends Monster implements NeutralMob {
 		}
 	}
 
-	private boolean hurtWithCleanWater(ServerLevel serverLevel, DamageSource damageSource, ThrownPotion thrownPotion, float f) {
-		ItemStack itemStack = thrownPotion.getItem();
+	private boolean hurtWithCleanWater(ServerLevel level, DamageSource damageSource, ThrownPotion potion, float amount) {
+		ItemStack itemStack = potion.getItem();
 		PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-		return potionContents.is(Potions.WATER) ? super.hurtServer(serverLevel, damageSource, f) : false;
+		return potionContents.is(Potions.WATER) ? super.hurtServer(level, damageSource, amount) : false;
 	}
 
 	public boolean isCreepy() {
@@ -419,7 +420,7 @@ public class EnderMan extends Monster implements NeutralMob {
 
 		public EndermanFreezeWhenLookedAt(EnderMan enderman) {
 			this.enderman = enderman;
-			this.setFlags(EnumSet.of(Goal.Flag.JUMP, Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
 		}
 
 		@Override
@@ -509,11 +510,11 @@ public class EnderMan extends Monster implements NeutralMob {
 		private final TargetingConditions continueAggroTargetConditions = TargetingConditions.forCombat().ignoreLineOfSight();
 		private final TargetingConditions.Selector isAngerInducing;
 
-		public EndermanLookForPlayerGoal(EnderMan enderMan, @Nullable TargetingConditions.Selector selector) {
-			super(enderMan, Player.class, 10, false, false, selector);
-			this.enderman = enderMan;
-			this.isAngerInducing = (livingEntity, serverLevel) -> (enderMan.isBeingStaredBy((Player)livingEntity) || enderMan.isAngryAt(livingEntity, serverLevel))
-				&& !enderMan.hasIndirectPassenger(livingEntity);
+		public EndermanLookForPlayerGoal(EnderMan enderman, @Nullable TargetingConditions.Selector selector) {
+			super(enderman, Player.class, 10, false, false, selector);
+			this.enderman = enderman;
+			this.isAngerInducing = (livingEntity, serverLevel) -> (enderman.isBeingStaredBy((Player)livingEntity) || enderman.isAngryAt(livingEntity, serverLevel))
+				&& !enderman.hasIndirectPassenger(livingEntity);
 			this.startAggroTargetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector(this.isAngerInducing);
 		}
 

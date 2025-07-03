@@ -10,9 +10,9 @@ class SaturationMobEffect extends InstantenousMobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		if (livingEntity instanceof Player player) {
-			player.getFoodData().eat(i + 1, 1.0F);
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		if (entity instanceof Player player) {
+			player.getFoodData().eat(amplifier + 1, 1.0F);
 		}
 
 		return true;

@@ -6,7 +6,7 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.HolderSet;
+import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -29,9 +29,9 @@ import net.minecraft.world.level.gameevent.GameEvent.Context;
 public class InstrumentItem extends Item {
 	private final TagKey<Instrument> instruments;
 
-	public InstrumentItem(TagKey<Instrument> tagKey, Item.Properties properties) {
+	public InstrumentItem(TagKey<Instrument> instruments, Item.Properties properties) {
 		super(properties);
-		this.instruments = tagKey;
+		this.instruments = instruments;
 	}
 
 	@Override
@@ -55,12 +55,12 @@ public class InstrumentItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		Optional<? extends Holder<Instrument>> optional = this.getInstrument(itemStack, player.registryAccess());
 		if (optional.isPresent()) {
 			Instrument instrument = (Instrument)((Holder)optional.get()).value();
-			player.startUsingItem(interactionHand);
+			player.startUsingItem(hand);
 			play(level, player, instrument);
 			player.getCooldowns().addCooldown(itemStack, Mth.floor(instrument.useDuration() * 20.0F));
 			player.awardStat(Stats.ITEM_USED.get(this));
@@ -76,14 +76,14 @@ public class InstrumentItem extends Item {
 		return (Integer)optional.map(holder -> Mth.floor(((Instrument)holder.value()).useDuration() * 20.0F)).orElse(0);
 	}
 
-	private Optional<Holder<Instrument>> getInstrument(ItemStack itemStack, HolderLookup.Provider provider) {
-		Holder<Instrument> holder = itemStack.get(DataComponents.INSTRUMENT);
+	private Optional<Holder<Instrument>> getInstrument(ItemStack stack, HolderLookup.Provider registries) {
+		Holder<Instrument> holder = stack.get(DataComponents.INSTRUMENT);
 		if (holder != null) {
 			return Optional.of(holder);
 		} else {
-			Optional<HolderSet.Named<Instrument>> optional = provider.lookupOrThrow(Registries.INSTRUMENT).get(this.instruments);
+			Optional<Named<Instrument>> optional = registries.lookupOrThrow(Registries.INSTRUMENT).get(this.instruments);
 			if (optional.isPresent()) {
-				Iterator<Holder<Instrument>> iterator = ((HolderSet.Named)optional.get()).iterator();
+				Iterator<Holder<Instrument>> iterator = ((Named)optional.get()).iterator();
 				if (iterator.hasNext()) {
 					return Optional.of((Holder)iterator.next());
 				}
@@ -94,7 +94,7 @@ public class InstrumentItem extends Item {
 	}
 
 	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
 		return ItemUseAnimation.TOOT_HORN;
 	}
 

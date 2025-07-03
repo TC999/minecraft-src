@@ -38,7 +38,6 @@ import net.minecraft.world.level.storage.loot.entries.AlternativesEntry;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.Builder;
 
@@ -82,10 +81,10 @@ public abstract class EntityLootSubProvider implements LootTableSubProvider {
 		this.registries = registries;
 	}
 
-	public static net.minecraft.world.level.storage.loot.LootPool.Builder createSheepDispatchPool(Map<DyeColor, ResourceKey<LootTable>> map) {
+	public static net.minecraft.world.level.storage.loot.LootPool.Builder createSheepDispatchPool(Map<DyeColor, ResourceKey<LootTable>> lootTables) {
 		net.minecraft.world.level.storage.loot.entries.AlternativesEntry.Builder builder = AlternativesEntry.alternatives();
 
-		for (Entry<DyeColor, ResourceKey<LootTable>> entry : map.entrySet()) {
+		for (Entry<DyeColor, ResourceKey<LootTable>> entry : lootTables.entrySet()) {
 			builder = builder.otherwise(
 				NestedLootTable.lootTableReference((ResourceKey<LootTable>)entry.getValue())
 					.when(
@@ -148,19 +147,22 @@ public abstract class EntityLootSubProvider implements LootTableSubProvider {
 		}
 	}
 
-	protected LootItemCondition.Builder killedByFrog(HolderGetter<EntityType<?>> holderGetter) {
+	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder killedByFrog(HolderGetter<EntityType<?>> entityTypeRegistry) {
 		return DamageSourceCondition.hasDamageSource(
-			net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType().source(EntityPredicate.Builder.entity().of(holderGetter, EntityType.FROG))
+			net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType()
+				.source(EntityPredicate.Builder.entity().of(entityTypeRegistry, EntityType.FROG))
 		);
 	}
 
-	protected LootItemCondition.Builder killedByFrogVariant(HolderGetter<EntityType<?>> holderGetter, ResourceKey<FrogVariant> resourceKey) {
+	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder killedByFrogVariant(
+		HolderGetter<EntityType<?>> entityTypeRegistry, ResourceKey<FrogVariant> frogVariant
+	) {
 		return DamageSourceCondition.hasDamageSource(
 			net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType()
 				.source(
 					EntityPredicate.Builder.entity()
-						.of(holderGetter, EntityType.FROG)
-						.subPredicate(EntitySubPredicates.frogVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(resourceKey)))
+						.of(entityTypeRegistry, EntityType.FROG)
+						.subPredicate(EntitySubPredicates.frogVariant(BuiltInRegistries.FROG_VARIANT.getOrThrow(frogVariant)))
 				)
 		);
 	}

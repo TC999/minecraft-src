@@ -44,18 +44,18 @@ public class BiomeGenerationSettings {
 	private final Supplier<List<ConfiguredFeature<?, ?>>> flowerFeatures;
 	private final Supplier<Set<PlacedFeature>> featureSet;
 
-	BiomeGenerationSettings(HolderSet<ConfiguredWorldCarver<?>> holderSet, List<HolderSet<PlacedFeature>> list) {
-		this.carvers = holderSet;
-		this.features = list;
+	BiomeGenerationSettings(HolderSet<ConfiguredWorldCarver<?>> carvers, List<HolderSet<PlacedFeature>> features) {
+		this.carvers = carvers;
+		this.features = features;
 		this.flowerFeatures = Suppliers.memoize(
-			() -> (List<ConfiguredFeature<?, ?>>)list.stream()
+			() -> (List<ConfiguredFeature<?, ?>>)features.stream()
 				.flatMap(HolderSet::stream)
 				.map(Holder::value)
 				.flatMap(PlacedFeature::getFeatures)
 				.filter(configuredFeature -> configuredFeature.feature() == Feature.FLOWER)
 				.collect(ImmutableList.toImmutableList())
 		);
-		this.featureSet = Suppliers.memoize(() -> (Set<PlacedFeature>)list.stream().flatMap(HolderSet::stream).map(Holder::value).collect(Collectors.toSet()));
+		this.featureSet = Suppliers.memoize(() -> (Set<PlacedFeature>)features.stream().flatMap(HolderSet::stream).map(Holder::value).collect(Collectors.toSet()));
 	}
 
 	public Iterable<Holder<ConfiguredWorldCarver<?>>> getCarvers() {
@@ -88,8 +88,8 @@ public class BiomeGenerationSettings {
 			return this;
 		}
 
-		public BiomeGenerationSettings.Builder addCarver(ResourceKey<ConfiguredWorldCarver<?>> resourceKey) {
-			this.addCarver(this.worldCarvers.getOrThrow(resourceKey));
+		public BiomeGenerationSettings.Builder addCarver(ResourceKey<ConfiguredWorldCarver<?>> carver) {
+			this.addCarver(this.worldCarvers.getOrThrow(carver));
 			return this;
 		}
 	}
@@ -108,8 +108,8 @@ public class BiomeGenerationSettings {
 			return this;
 		}
 
-		public BiomeGenerationSettings.PlainBuilder addCarver(Holder<ConfiguredWorldCarver<?>> holder) {
-			this.carvers.add(holder);
+		public BiomeGenerationSettings.PlainBuilder addCarver(Holder<ConfiguredWorldCarver<?>> carver) {
+			this.carvers.add(carver);
 			return this;
 		}
 

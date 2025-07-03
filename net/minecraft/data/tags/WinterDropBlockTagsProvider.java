@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.Blocks;
 
 public class WinterDropBlockTagsProvider extends IntrinsicHolderTagsProvider<Block> {
 	public WinterDropBlockTagsProvider(
-		PackOutput packOutput, CompletableFuture<HolderLookup.Provider> completableFuture, CompletableFuture<TagsProvider.TagLookup<Block>> completableFuture2
+		PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, CompletableFuture<TagsProvider.TagLookup<Block>> parentProvider
 	) {
-		super(packOutput, Registries.BLOCK, completableFuture, completableFuture2, block -> block.builtInRegistryHolder().key());
+		super(output, Registries.BLOCK, lookupProvider, parentProvider, block -> block.builtInRegistryHolder().key());
 	}
 
 	@Override

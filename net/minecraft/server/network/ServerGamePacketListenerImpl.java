@@ -52,6 +52,7 @@ import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.chat.RemoteChatSession;
 import net.minecraft.network.chat.SignableCommand;
 import net.minecraft.network.chat.SignedMessageBody;
+import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.network.chat.LastSeenMessages.Update;
 import net.minecraft.network.chat.RemoteChatSession.Data;
 import net.minecraft.network.chat.SignableCommand.Argument;
@@ -156,6 +157,7 @@ import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.ProfilePublicKey;
+import net.minecraft.world.entity.player.ProfilePublicKey.ValidationException;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -505,8 +507,8 @@ public class ServerGamePacketListenerImpl
 	}
 
 	@Override
-	public void handleBundleItemSelectedPacket(ServerboundSelectBundleItemPacket serverboundSelectBundleItemPacket) {
-		this.player.containerMenu.setSelectedBundleItemIndex(serverboundSelectBundleItemPacket.slotId(), serverboundSelectBundleItemPacket.selectedItemIndex());
+	public void handleBundleItemSelectedPacket(ServerboundSelectBundleItemPacket packet) {
+		this.player.containerMenu.setSelectedBundleItemIndex(packet.slotId(), packet.selectedItemIndex());
 	}
 
 	@Override
@@ -959,7 +961,7 @@ public class ServerGamePacketListenerImpl
 		}
 	}
 
-	private boolean shouldCheckPlayerMovement(boolean bl) {
+	private boolean shouldCheckPlayerMovement(boolean isElytraMovement) {
 		if (this.isSingleplayerOwner()) {
 			return false;
 		} else if (this.player.isChangingDimension()) {
@@ -968,7 +970,7 @@ public class ServerGamePacketListenerImpl
 			GameRules gameRules = this.player.serverLevel().getGameRules();
 			return gameRules.getBoolean(GameRules.RULE_DISABLE_PLAYER_MOVEMENT_CHECK)
 				? false
-				: !bl || !gameRules.getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK);
+				: !isElytraMovement || !gameRules.getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK);
 		}
 	}
 
@@ -1006,15 +1008,15 @@ public class ServerGamePacketListenerImpl
 		this.teleport(new PositionMoveRotation(new Vec3(x, y, z), Vec3.ZERO, yaw, pitch), Collections.emptySet());
 	}
 
-	public void teleport(PositionMoveRotation positionMoveRotation, Set<Relative> set) {
+	public void teleport(PositionMoveRotation posMoveRotation, Set<Relative> relatives) {
 		this.awaitingTeleportTime = this.tickCount;
 		if (++this.awaitingTeleport == Integer.MAX_VALUE) {
 			this.awaitingTeleport = 0;
 		}
 
-		this.player.teleportSetPosition(positionMoveRotation, set);
+		this.player.teleportSetPosition(posMoveRotation, relatives);
 		this.awaitingPositionFromClient = this.player.position();
-		this.player.connection.send(ClientboundPlayerPositionPacket.of(this.awaitingTeleport, positionMoveRotation, set));
+		this.player.connection.send(ClientboundPlayerPositionPacket.of(this.awaitingTeleport, posMoveRotation, relatives));
 	}
 
 	@Override
@@ -1462,7 +1464,7 @@ public class ServerGamePacketListenerImpl
 		}
 	}
 
-	public void sendPlayerChatMessage(PlayerChatMessage chatMessage, ChatType.Bound boundType) {
+	public void sendPlayerChatMessage(PlayerChatMessage chatMessage, Bound boundType) {
 		this.send(
 			new ClientboundPlayerChatPacket(
 				chatMessage.link().sender(),
@@ -1477,7 +1479,7 @@ public class ServerGamePacketListenerImpl
 		this.addPendingMessage(chatMessage);
 	}
 
-	public void sendDisguisedChatMessage(Component message, ChatType.Bound boundType) {
+	public void sendDisguisedChatMessage(Component message, Bound boundType) {
 		this.send(new ClientboundDisguisedChatPacket(message, boundType));
 	}
 
@@ -1765,8 +1767,8 @@ public class ServerGamePacketListenerImpl
 	public void handleChatSessionUpdate(ServerboundChatSessionUpdatePacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
 		Data data = packet.chatSession();
-		ProfilePublicKey.Data data2 = this.chatSession != null ? this.chatSession.profilePublicKey().data() : null;
-		ProfilePublicKey.Data data3 = data.profilePublicKey();
+		net.minecraft.world.entity.player.ProfilePublicKey.Data data2 = this.chatSession != null ? this.chatSession.profilePublicKey().data() : null;
+		net.minecraft.world.entity.player.ProfilePublicKey.Data data3 = data.profilePublicKey();
 		if (!Objects.equals(data2, data3)) {
 			if (data2 != null && data3.expiresAt().isBefore(data2.expiresAt())) {
 				this.disconnect(ProfilePublicKey.EXPIRED_PROFILE_PUBLIC_KEY);
@@ -1779,7 +1781,7 @@ public class ServerGamePacketListenerImpl
 					}
 
 					this.resetPlayerChatState(data.validate(this.player.getGameProfile(), signatureValidator));
-				} catch (ProfilePublicKey.ValidationException var6) {
+				} catch (ValidationException var6) {
 					LOGGER.error("Failed to validate profile key: {}", var6.getMessage());
 					this.disconnect(var6.getComponent());
 				}
@@ -1821,7 +1823,11 @@ public class ServerGamePacketListenerImpl
 					this.player.setChatSession(chatSession);
 					this.server
 						.getPlayerList()
-						.broadcastAll(new ClientboundPlayerInfoUpdatePacket(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.INITIALIZE_CHAT), List.of(this.player)));
+						.broadcastAll(
+							new ClientboundPlayerInfoUpdatePacket(
+								EnumSet.of(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.INITIALIZE_CHAT), List.of(this.player)
+							)
+						);
 				}
 			);
 	}
@@ -1831,8 +1837,8 @@ public class ServerGamePacketListenerImpl
 	}
 
 	@Override
-	public void handleClientTickEnd(ServerboundClientTickEndPacket serverboundClientTickEndPacket) {
-		PacketUtils.ensureRunningOnSameThread(serverboundClientTickEndPacket, this, this.player.serverLevel());
+	public void handleClientTickEnd(ServerboundClientTickEndPacket packet) {
+		PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
 		if (!this.receivedMovementThisTick) {
 			this.player.setKnownMovement(Vec3.ZERO);
 		}
@@ -1840,12 +1846,12 @@ public class ServerGamePacketListenerImpl
 		this.receivedMovementThisTick = false;
 	}
 
-	private void handlePlayerKnownMovement(Vec3 vec3) {
-		if (vec3.lengthSqr() > 1.0E-5F) {
+	private void handlePlayerKnownMovement(Vec3 movement) {
+		if (movement.lengthSqr() > 1.0E-5F) {
 			this.player.resetLastActionTime();
 		}
 
-		this.player.setKnownMovement(vec3);
+		this.player.setKnownMovement(movement);
 		this.receivedMovementThisTick = true;
 	}
 

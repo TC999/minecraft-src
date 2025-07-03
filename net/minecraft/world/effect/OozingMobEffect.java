@@ -32,14 +32,14 @@ class OozingMobEffect extends MobEffect {
 	}
 
 	@Override
-	public void onMobRemoved(ServerLevel serverLevel, LivingEntity livingEntity, int i, Entity.RemovalReason removalReason) {
-		if (removalReason == Entity.RemovalReason.KILLED) {
-			int j = this.spawnedCount.applyAsInt(livingEntity.getRandom());
-			int k = serverLevel.getGameRules().getInt(GameRules.RULE_MAX_ENTITY_CRAMMING);
-			int l = numberOfSlimesToSpawn(k, OozingMobEffect.NearbySlimes.closeTo(livingEntity), j);
+	public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+		if (reason == Entity.RemovalReason.KILLED) {
+			int i = this.spawnedCount.applyAsInt(entity.getRandom());
+			int j = level.getGameRules().getInt(GameRules.RULE_MAX_ENTITY_CRAMMING);
+			int k = numberOfSlimesToSpawn(j, OozingMobEffect.NearbySlimes.closeTo(entity), i);
 
-			for (int m = 0; m < l; m++) {
-				this.spawnSlimeOffspring(livingEntity.level(), livingEntity.getX(), livingEntity.getY() + 0.5, livingEntity.getZ());
+			for (int l = 0; l < k; l++) {
+				this.spawnSlimeOffspring(entity.level(), entity.getX(), entity.getY() + 0.5, entity.getZ());
 			}
 		}
 	}

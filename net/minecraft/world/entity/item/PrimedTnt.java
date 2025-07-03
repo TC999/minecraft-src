@@ -132,23 +132,23 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putShort("fuse", (short)this.getFuse());
-		compound.put("block_state", NbtUtils.writeBlockState(this.getBlockState()));
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		tag.putShort("fuse", (short)this.getFuse());
+		tag.put("block_state", NbtUtils.writeBlockState(this.getBlockState()));
 		if (this.explosionPower != 4.0F) {
-			compound.putFloat("explosion_power", this.explosionPower);
+			tag.putFloat("explosion_power", this.explosionPower);
 		}
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.setFuse(compound.getShort("fuse"));
-		if (compound.contains("block_state", 10)) {
-			this.setBlockState(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), compound.getCompound("block_state")));
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		this.setFuse(tag.getShort("fuse"));
+		if (tag.contains("block_state", 10)) {
+			this.setBlockState(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("block_state")));
 		}
 
-		if (compound.contains("explosion_power", 99)) {
-			this.explosionPower = Mth.clamp(compound.getFloat("explosion_power"), 0.0F, 128.0F);
+		if (tag.contains("explosion_power", 99)) {
+			this.explosionPower = Mth.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
 		}
 	}
 
@@ -203,7 +203,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

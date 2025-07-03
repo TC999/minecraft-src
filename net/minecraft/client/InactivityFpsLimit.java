@@ -16,10 +16,10 @@ public enum InactivityFpsLimit implements OptionEnum, StringRepresentable {
 	private final String serializedName;
 	private final String key;
 
-	private InactivityFpsLimit(final int j, final String string2, final String string3) {
-		this.id = j;
-		this.serializedName = string2;
-		this.key = string3;
+	private InactivityFpsLimit(final int id, final String serializedName, final String key) {
+		this.id = id;
+		this.serializedName = serializedName;
+		this.key = key;
 	}
 
 	@Override

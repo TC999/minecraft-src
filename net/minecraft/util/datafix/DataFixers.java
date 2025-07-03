@@ -106,6 +106,7 @@ import net.minecraft.util.datafix.fixes.EntityPufferfishRenameFix;
 import net.minecraft.util.datafix.fixes.EntityRavagerRenameFix;
 import net.minecraft.util.datafix.fixes.EntityRedundantChanceTagsFix;
 import net.minecraft.util.datafix.fixes.EntityRidingToPassengersFix;
+import net.minecraft.util.datafix.fixes.EntitySalmonSizeFix;
 import net.minecraft.util.datafix.fixes.EntityShulkerColorFix;
 import net.minecraft.util.datafix.fixes.EntityShulkerRotationFix;
 import net.minecraft.util.datafix.fixes.EntitySkeletonSplitFix;
@@ -1346,6 +1347,8 @@ public class DataFixers {
 		Schema schema236 = builder.addSchema(4071, V4071::new);
 		builder.addFixer(new AddNewChoices(schema236, "Added Creaking", References.ENTITY));
 		builder.addFixer(new AddNewChoices(schema236, "Added Creaking Heart", References.BLOCK_ENTITY));
+		Schema schema237 = builder.addSchema(4081, SAME_NAMESPACED);
+		builder.addFixer(new EntitySalmonSizeFix(schema237));
 	}
 
 	private static UnaryOperator<String> createRenamerNoNamespace(Map<String, String> renameMap) {

@@ -7,20 +7,20 @@ import net.minecraft.util.datafix.schemas.NamespacedSchema;
 public class AttributeIdPrefixFix extends AttributesRenameFix {
 	private static final List<String> PREFIXES = List.of("generic.", "horse.", "player.", "zombie.");
 
-	public AttributeIdPrefixFix(Schema schema) {
-		super(schema, "AttributeIdPrefixFix", AttributeIdPrefixFix::replaceId);
+	public AttributeIdPrefixFix(Schema outputSchema) {
+		super(outputSchema, "AttributeIdPrefixFix", AttributeIdPrefixFix::replaceId);
 	}
 
-	private static String replaceId(String string) {
-		String string2 = NamespacedSchema.ensureNamespaced(string);
+	private static String replaceId(String id) {
+		String string = NamespacedSchema.ensureNamespaced(id);
 
-		for (String string3 : PREFIXES) {
-			String string4 = NamespacedSchema.ensureNamespaced(string3);
-			if (string2.startsWith(string4)) {
-				return "minecraft:" + string2.substring(string4.length());
+		for (String string2 : PREFIXES) {
+			String string3 = NamespacedSchema.ensureNamespaced(string2);
+			if (string.startsWith(string3)) {
+				return "minecraft:" + string.substring(string3.length());
 			}
 		}
 
-		return string;
+		return id;
 	}
 }

@@ -39,12 +39,12 @@ public class FireworkStarRecipe extends CustomRecipe {
 	private static final Ingredient TWINKLE_INGREDIENT = Ingredient.of(Items.GLOWSTONE_DUST);
 	private static final Ingredient GUNPOWDER_INGREDIENT = Ingredient.of(Items.GUNPOWDER);
 
-	public FireworkStarRecipe(CraftingBookCategory category) {
-		super(category);
+	public FireworkStarRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() < 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() < 2) {
 			return false;
 		} else {
 			boolean bl = false;
@@ -53,8 +53,8 @@ public class FireworkStarRecipe extends CustomRecipe {
 			boolean bl4 = false;
 			boolean bl5 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (SHAPE_BY_ITEM.containsKey(itemStack.getItem())) {
 						if (bl3) {
@@ -94,14 +94,14 @@ public class FireworkStarRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
 		FireworkExplosion.Shape shape = FireworkExplosion.Shape.SMALL_BALL;
 		boolean bl = false;
 		boolean bl2 = false;
 		IntList intList = new IntArrayList();
 
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack = input.getItem(i);
+		for (int i = 0; i < craftingInput.size(); i++) {
+			ItemStack itemStack = craftingInput.getItem(i);
 			if (!itemStack.isEmpty()) {
 				FireworkExplosion.Shape shape2 = (FireworkExplosion.Shape)SHAPE_BY_ITEM.get(itemStack.getItem());
 				if (shape2 != null) {

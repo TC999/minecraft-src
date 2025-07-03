@@ -87,8 +87,8 @@ public interface StringRepresentable {
 			return (E)Objects.requireNonNullElse(this.byName(name), defaultValue);
 		}
 
-		public E byName(@Nullable String string, Supplier<? extends E> supplier) {
-			return (E)Objects.requireNonNullElseGet(this.byName(string), supplier);
+		public E byName(@Nullable String name, Supplier<? extends E> defaultValue) {
+			return (E)Objects.requireNonNullElseGet(this.byName(name), defaultValue);
 		}
 	}
 

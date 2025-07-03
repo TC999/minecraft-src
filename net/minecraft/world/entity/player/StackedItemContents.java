@@ -14,25 +14,25 @@ import org.jetbrains.annotations.Nullable;
 public class StackedItemContents {
 	private final StackedContents<Holder<Item>> raw = new StackedContents<>();
 
-	public void accountSimpleStack(ItemStack itemStack) {
-		if (Inventory.isUsableForCrafting(itemStack)) {
-			this.accountStack(itemStack);
+	public void accountSimpleStack(ItemStack stack) {
+		if (Inventory.isUsableForCrafting(stack)) {
+			this.accountStack(stack);
 		}
 	}
 
-	public void accountStack(ItemStack itemStack) {
-		this.accountStack(itemStack, itemStack.getMaxStackSize());
+	public void accountStack(ItemStack stack) {
+		this.accountStack(stack, stack.getMaxStackSize());
 	}
 
-	public void accountStack(ItemStack itemStack, int i) {
-		if (!itemStack.isEmpty()) {
-			int j = Math.min(i, itemStack.getCount());
-			this.raw.account(itemStack.getItemHolder(), j);
+	public void accountStack(ItemStack stack, int maxStackSize) {
+		if (!stack.isEmpty()) {
+			int i = Math.min(maxStackSize, stack.getCount());
+			this.raw.account(stack.getItemHolder(), i);
 		}
 	}
 
-	public static StackedContents.IngredientInfo<Holder<Item>> convertIngredientContents(Stream<Holder<Item>> stream) {
-		List<Holder<Item>> list = stream.sorted(Comparator.comparingInt(holder -> BuiltInRegistries.ITEM.getId((Item)holder.value()))).toList();
+	public static StackedContents.IngredientInfo<Holder<Item>> convertIngredientContents(Stream<Holder<Item>> items) {
+		List<Holder<Item>> list = items.sorted(Comparator.comparingInt(holder -> BuiltInRegistries.ITEM.getId((Item)holder.value()))).toList();
 		return new StackedContents.IngredientInfo<>(list);
 	}
 
@@ -40,25 +40,25 @@ public class StackedItemContents {
 		return this.canCraft(recipe, 1, output);
 	}
 
-	public boolean canCraft(Recipe<?> recipe, int i, @Nullable StackedContents.Output<Holder<Item>> output) {
+	public boolean canCraft(Recipe<?> recipe, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
 		PlacementInfo placementInfo = recipe.placementInfo();
-		return placementInfo.isImpossibleToPlace() ? false : this.canCraft(placementInfo.unpackedIngredients(), i, output);
+		return placementInfo.isImpossibleToPlace() ? false : this.canCraft(placementInfo.unpackedIngredients(), maxCount, output);
 	}
 
-	public boolean canCraft(List<StackedContents.IngredientInfo<Holder<Item>>> list, @Nullable StackedContents.Output<Holder<Item>> output) {
-		return this.canCraft(list, 1, output);
+	public boolean canCraft(List<StackedContents.IngredientInfo<Holder<Item>>> ingredients, @Nullable StackedContents.Output<Holder<Item>> output) {
+		return this.canCraft(ingredients, 1, output);
 	}
 
-	private boolean canCraft(List<StackedContents.IngredientInfo<Holder<Item>>> list, int i, @Nullable StackedContents.Output<Holder<Item>> output) {
-		return this.raw.tryPick(list, i, output);
+	private boolean canCraft(List<StackedContents.IngredientInfo<Holder<Item>>> ingredients, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
+		return this.raw.tryPick(ingredients, maxCount, output);
 	}
 
 	public int getBiggestCraftableStack(Recipe<?> recipe, @Nullable StackedContents.Output<Holder<Item>> output) {
 		return this.getBiggestCraftableStack(recipe, Integer.MAX_VALUE, output);
 	}
 
-	public int getBiggestCraftableStack(Recipe<?> recipe, int i, @Nullable StackedContents.Output<Holder<Item>> output) {
-		return this.raw.tryPickAll(recipe.placementInfo().unpackedIngredients(), i, output);
+	public int getBiggestCraftableStack(Recipe<?> recipe, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
+		return this.raw.tryPickAll(recipe.placementInfo().unpackedIngredients(), maxCount, output);
 	}
 
 	public void clear() {

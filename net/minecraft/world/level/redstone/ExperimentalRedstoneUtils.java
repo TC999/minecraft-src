@@ -7,15 +7,15 @@ import org.jetbrains.annotations.Nullable;
 
 public class ExperimentalRedstoneUtils {
 	@Nullable
-	public static Orientation initialOrientation(Level level, @Nullable Direction direction, @Nullable Direction direction2) {
+	public static Orientation initialOrientation(Level level, @Nullable Direction front, @Nullable Direction up) {
 		if (level.enabledFeatures().contains(FeatureFlags.REDSTONE_EXPERIMENTS)) {
 			Orientation orientation = Orientation.random(level.random).withSideBias(Orientation.SideBias.LEFT);
-			if (direction2 != null) {
-				orientation = orientation.withUp(direction2);
+			if (up != null) {
+				orientation = orientation.withUp(up);
 			}
 
-			if (direction != null) {
-				orientation = orientation.withFront(direction);
+			if (front != null) {
+				orientation = orientation.withFront(front);
 			}
 
 			return orientation;

@@ -59,18 +59,18 @@ public record JukeboxPlayable(EitherHolder<JukeboxSong> song, boolean showInTool
 		return new JukeboxPlayable(this.song, showInTooltip);
 	}
 
-	public static InteractionResult tryInsertIntoJukebox(Level level, BlockPos blockPos, ItemStack itemStack, Player player) {
-		JukeboxPlayable jukeboxPlayable = itemStack.get(DataComponents.JUKEBOX_PLAYABLE);
+	public static InteractionResult tryInsertIntoJukebox(Level level, BlockPos pos, ItemStack stack, Player player) {
+		JukeboxPlayable jukeboxPlayable = stack.get(DataComponents.JUKEBOX_PLAYABLE);
 		if (jukeboxPlayable == null) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		} else {
-			BlockState blockState = level.getBlockState(blockPos);
+			BlockState blockState = level.getBlockState(pos);
 			if (blockState.is(Blocks.JUKEBOX) && !(Boolean)blockState.getValue(JukeboxBlock.HAS_RECORD)) {
 				if (!level.isClientSide) {
-					ItemStack itemStack2 = itemStack.consumeAndReturn(1, player);
-					if (level.getBlockEntity(blockPos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
-						jukeboxBlockEntity.setTheItem(itemStack2);
-						level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(player, blockState));
+					ItemStack itemStack = stack.consumeAndReturn(1, player);
+					if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+						jukeboxBlockEntity.setTheItem(itemStack);
+						level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(player, blockState));
 					}
 
 					player.awardStat(Stats.PLAY_RECORD);

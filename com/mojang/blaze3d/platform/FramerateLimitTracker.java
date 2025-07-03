@@ -46,8 +46,8 @@ public class FramerateLimitTracker {
 		}
 	}
 
-	public void setFramerateLimit(int i) {
-		this.framerateLimit = i;
+	public void setFramerateLimit(int framerateLimit) {
+		this.framerateLimit = framerateLimit;
 	}
 
 	public void onInputReceived() {

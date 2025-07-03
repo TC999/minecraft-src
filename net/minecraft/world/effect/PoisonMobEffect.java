@@ -9,9 +9,9 @@ class PoisonMobEffect extends MobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		if (livingEntity.getHealth() > 1.0F) {
-			livingEntity.hurtServer(serverLevel, livingEntity.damageSources().magic(), 1.0F);
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		if (entity.getHealth() > 1.0F) {
+			entity.hurtServer(level, entity.damageSources().magic(), 1.0F);
 		}
 
 		return true;

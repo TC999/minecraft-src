@@ -256,12 +256,12 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
 		this.effect.value().onEffectStarted(entity, this.amplifier);
 	}
 
-	public void onMobRemoved(ServerLevel serverLevel, LivingEntity livingEntity, Entity.RemovalReason removalReason) {
-		this.effect.value().onMobRemoved(serverLevel, livingEntity, this.amplifier, removalReason);
+	public void onMobRemoved(ServerLevel level, LivingEntity entity, Entity.RemovalReason reason) {
+		this.effect.value().onMobRemoved(level, entity, this.amplifier, reason);
 	}
 
-	public void onMobHurt(ServerLevel serverLevel, LivingEntity livingEntity, DamageSource damageSource, float f) {
-		this.effect.value().onMobHurt(serverLevel, livingEntity, this.amplifier, damageSource, f);
+	public void onMobHurt(ServerLevel level, LivingEntity entity, DamageSource damageSource, float amount) {
+		this.effect.value().onMobHurt(level, entity, this.amplifier, damageSource, amount);
 	}
 
 	public String getDescriptionId() {

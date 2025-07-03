@@ -8,8 +8,8 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 
 public class WinterDropEntityTypeTagsProvider extends IntrinsicHolderTagsProvider<EntityType<?>> {
-	public WinterDropEntityTypeTagsProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> completableFuture) {
-		super(packOutput, Registries.ENTITY_TYPE, completableFuture, entityType -> entityType.builtInRegistryHolder().key());
+	public WinterDropEntityTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, Registries.ENTITY_TYPE, registries, entityType -> entityType.builtInRegistryHolder().key());
 	}
 
 	@Override

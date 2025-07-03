@@ -71,16 +71,16 @@ public class SnowGolem extends AbstractGolem implements Shearable, RangedAttackM
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("Pumpkin", this.hasPumpkin());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("Pumpkin", this.hasPumpkin());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("Pumpkin")) {
-			this.setPumpkin(compound.getBoolean("Pumpkin"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("Pumpkin")) {
+			this.setPumpkin(tag.getBoolean("Pumpkin"));
 		}
 	}
 
@@ -149,14 +149,11 @@ public class SnowGolem extends AbstractGolem implements Shearable, RangedAttackM
 	}
 
 	@Override
-	public void shear(ServerLevel serverLevel, SoundSource soundSource, ItemStack itemStack) {
-		serverLevel.playSound(null, this, SoundEvents.SNOW_GOLEM_SHEAR, soundSource, 1.0F, 1.0F);
+	public void shear(ServerLevel level, SoundSource soundSource, ItemStack shears) {
+		level.playSound(null, this, SoundEvents.SNOW_GOLEM_SHEAR, soundSource, 1.0F, 1.0F);
 		this.setPumpkin(false);
 		this.dropFromShearingLootTable(
-			serverLevel,
-			BuiltInLootTables.SHEAR_SNOW_GOLEM,
-			itemStack,
-			(serverLevelx, itemStackx) -> this.spawnAtLocation(serverLevelx, itemStackx, this.getEyeHeight())
+			level, BuiltInLootTables.SHEAR_SNOW_GOLEM, shears, (serverLevel, itemStack) -> this.spawnAtLocation(serverLevel, itemStack, this.getEyeHeight())
 		);
 	}
 

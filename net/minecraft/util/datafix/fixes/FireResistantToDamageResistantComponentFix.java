@@ -4,8 +4,8 @@ import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 
 public class FireResistantToDamageResistantComponentFix extends ItemStackComponentRemainderFix {
-	public FireResistantToDamageResistantComponentFix(Schema schema) {
-		super(schema, "FireResistantToDamageResistantComponentFix", "minecraft:fire_resistant", "minecraft:damage_resistant");
+	public FireResistantToDamageResistantComponentFix(Schema outputSchema) {
+		super(outputSchema, "FireResistantToDamageResistantComponentFix", "minecraft:fire_resistant", "minecraft:damage_resistant");
 	}
 
 	@Override

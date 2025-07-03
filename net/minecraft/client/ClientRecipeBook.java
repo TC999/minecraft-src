@@ -29,13 +29,13 @@ public class ClientRecipeBook extends RecipeBook {
 	private Map<ExtendedRecipeBookCategory, List<RecipeCollection>> collectionsByTab = Map.of();
 	private List<RecipeCollection> allCollections = List.of();
 
-	public void add(RecipeDisplayEntry recipeDisplayEntry) {
-		this.known.put(recipeDisplayEntry.id(), recipeDisplayEntry);
+	public void add(RecipeDisplayEntry recipe) {
+		this.known.put(recipe.id(), recipe);
 	}
 
-	public void remove(RecipeDisplayId recipeDisplayId) {
-		this.known.remove(recipeDisplayId);
-		this.highlight.remove(recipeDisplayId);
+	public void remove(RecipeDisplayId recipe) {
+		this.known.remove(recipe);
+		this.highlight.remove(recipe);
 	}
 
 	public void clear() {
@@ -43,16 +43,16 @@ public class ClientRecipeBook extends RecipeBook {
 		this.highlight.clear();
 	}
 
-	public boolean willHighlight(RecipeDisplayId recipeDisplayId) {
-		return this.highlight.contains(recipeDisplayId);
+	public boolean willHighlight(RecipeDisplayId recipe) {
+		return this.highlight.contains(recipe);
 	}
 
-	public void removeHighlight(RecipeDisplayId recipeDisplayId) {
-		this.highlight.remove(recipeDisplayId);
+	public void removeHighlight(RecipeDisplayId recipe) {
+		this.highlight.remove(recipe);
 	}
 
-	public void addHighlight(RecipeDisplayId recipeDisplayId) {
-		this.highlight.add(recipeDisplayId);
+	public void addHighlight(RecipeDisplayId recipe) {
+		this.highlight.add(recipe);
 	}
 
 	public void rebuildCollections() {
@@ -107,7 +107,7 @@ public class ClientRecipeBook extends RecipeBook {
 		return this.allCollections;
 	}
 
-	public List<RecipeCollection> getCollection(ExtendedRecipeBookCategory extendedRecipeBookCategory) {
-		return (List<RecipeCollection>)this.collectionsByTab.getOrDefault(extendedRecipeBookCategory, Collections.emptyList());
+	public List<RecipeCollection> getCollection(ExtendedRecipeBookCategory category) {
+		return (List<RecipeCollection>)this.collectionsByTab.getOrDefault(category, Collections.emptyList());
 	}
 }

@@ -12,12 +12,12 @@ public class FrogAttackablesSensor extends NearestVisibleLivingEntitySensor {
 	public static final float TARGET_DETECTION_DISTANCE = 10.0F;
 
 	@Override
-	protected boolean isMatchingEntity(ServerLevel serverLevel, LivingEntity livingEntity, LivingEntity livingEntity2) {
-		return !livingEntity.getBrain().hasMemoryValue(MemoryModuleType.HAS_HUNTING_COOLDOWN)
-				&& Sensor.isEntityAttackable(serverLevel, livingEntity, livingEntity2)
-				&& Frog.canEat(livingEntity2)
-				&& !this.isUnreachableAttackTarget(livingEntity, livingEntity2)
-			? livingEntity2.closerThan(livingEntity, 10.0)
+	protected boolean isMatchingEntity(ServerLevel level, LivingEntity entity, LivingEntity target) {
+		return !entity.getBrain().hasMemoryValue(MemoryModuleType.HAS_HUNTING_COOLDOWN)
+				&& Sensor.isEntityAttackable(level, entity, target)
+				&& Frog.canEat(target)
+				&& !this.isUnreachableAttackTarget(entity, target)
+			? target.closerThan(entity, 10.0)
 			: false;
 	}
 

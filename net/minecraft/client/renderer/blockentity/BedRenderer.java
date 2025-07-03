@@ -102,16 +102,16 @@ public class BedRenderer implements BlockEntityRenderer<BedBlockEntity> {
 	}
 
 	private void renderPiece(
-		PoseStack poseStack, MultiBufferSource multiBufferSource, Model model, Direction direction, Material material, int i, int j, boolean bl
+		PoseStack poseStack, MultiBufferSource bufferSource, Model model, Direction direction, Material material, int packedLight, int packedOverlay, boolean isFeet
 	) {
 		poseStack.pushPose();
-		poseStack.translate(0.0F, 0.5625F, bl ? -1.0F : 0.0F);
+		poseStack.translate(0.0F, 0.5625F, isFeet ? -1.0F : 0.0F);
 		poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
 		poseStack.translate(0.5F, 0.5F, 0.5F);
 		poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F + direction.toYRot()));
 		poseStack.translate(-0.5F, -0.5F, -0.5F);
-		VertexConsumer vertexConsumer = material.buffer(multiBufferSource, RenderType::entitySolid);
-		model.renderToBuffer(poseStack, vertexConsumer, i, j);
+		VertexConsumer vertexConsumer = material.buffer(bufferSource, RenderType::entitySolid);
+		model.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 		poseStack.popPose();
 	}
 }

@@ -27,13 +27,13 @@ public class EffectsInInventory {
 	private final AbstractContainerScreen<?> screen;
 	private final Minecraft minecraft;
 
-	public EffectsInInventory(AbstractContainerScreen<?> abstractContainerScreen) {
-		this.screen = abstractContainerScreen;
+	public EffectsInInventory(AbstractContainerScreen<?> screen) {
+		this.screen = screen;
 		this.minecraft = Minecraft.getInstance();
 	}
 
-	public void render(GuiGraphics guiGraphics, int i, int j, float f) {
-		this.renderEffects(guiGraphics, i, j);
+	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+		this.renderEffects(guiGraphics, mouseX, mouseY);
 	}
 
 	public boolean canSeeEffects() {
@@ -42,86 +42,86 @@ public class EffectsInInventory {
 		return j >= 32;
 	}
 
-	private void renderEffects(GuiGraphics guiGraphics, int i, int j) {
-		int k = this.screen.leftPos + this.screen.imageWidth + 2;
-		int l = this.screen.width - k;
+	private void renderEffects(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+		int i = this.screen.leftPos + this.screen.imageWidth + 2;
+		int j = this.screen.width - i;
 		Collection<MobEffectInstance> collection = this.minecraft.player.getActiveEffects();
-		if (!collection.isEmpty() && l >= 32) {
-			boolean bl = l >= 120;
-			int m = 33;
+		if (!collection.isEmpty() && j >= 32) {
+			boolean bl = j >= 120;
+			int k = 33;
 			if (collection.size() > 5) {
-				m = 132 / (collection.size() - 1);
+				k = 132 / (collection.size() - 1);
 			}
 
 			Iterable<MobEffectInstance> iterable = Ordering.natural().<MobEffectInstance>sortedCopy(collection);
-			this.renderBackgrounds(guiGraphics, k, m, iterable, bl);
-			this.renderIcons(guiGraphics, k, m, iterable, bl);
+			this.renderBackgrounds(guiGraphics, i, k, iterable, bl);
+			this.renderIcons(guiGraphics, i, k, iterable, bl);
 			if (bl) {
-				this.renderLabels(guiGraphics, k, m, iterable);
-			} else if (i >= k && i <= k + 33) {
-				int n = this.screen.topPos;
+				this.renderLabels(guiGraphics, i, k, iterable);
+			} else if (mouseX >= i && mouseX <= i + 33) {
+				int l = this.screen.topPos;
 				MobEffectInstance mobEffectInstance = null;
 
 				for (MobEffectInstance mobEffectInstance2 : iterable) {
-					if (j >= n && j <= n + m) {
+					if (mouseY >= l && mouseY <= l + k) {
 						mobEffectInstance = mobEffectInstance2;
 					}
 
-					n += m;
+					l += k;
 				}
 
 				if (mobEffectInstance != null) {
 					List<Component> list = List.of(
 						this.getEffectName(mobEffectInstance), MobEffectUtil.formatDuration(mobEffectInstance, 1.0F, this.minecraft.level.tickRateManager().tickrate())
 					);
-					guiGraphics.renderTooltip(this.screen.getFont(), list, Optional.empty(), i, j);
+					guiGraphics.renderTooltip(this.screen.getFont(), list, Optional.empty(), mouseX, mouseY);
 				}
 			}
 		}
 	}
 
-	private void renderBackgrounds(GuiGraphics guiGraphics, int i, int j, Iterable<MobEffectInstance> iterable, boolean bl) {
-		int k = this.screen.topPos;
+	private void renderBackgrounds(GuiGraphics guiGraphics, int x, int y, Iterable<MobEffectInstance> activeEffects, boolean large) {
+		int i = this.screen.topPos;
 
-		for (MobEffectInstance mobEffectInstance : iterable) {
-			if (bl) {
-				guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_LARGE_SPRITE, i, k, 120, 32);
+		for (MobEffectInstance mobEffectInstance : activeEffects) {
+			if (large) {
+				guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_LARGE_SPRITE, x, i, 120, 32);
 			} else {
-				guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_SMALL_SPRITE, i, k, 32, 32);
+				guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_SMALL_SPRITE, x, i, 32, 32);
 			}
 
-			k += j;
+			i += y;
 		}
 	}
 
-	private void renderIcons(GuiGraphics guiGraphics, int i, int j, Iterable<MobEffectInstance> iterable, boolean bl) {
+	private void renderIcons(GuiGraphics guiGraphics, int x, int y, Iterable<MobEffectInstance> activeEffects, boolean large) {
 		MobEffectTextureManager mobEffectTextureManager = this.minecraft.getMobEffectTextures();
-		int k = this.screen.topPos;
+		int i = this.screen.topPos;
 
-		for (MobEffectInstance mobEffectInstance : iterable) {
+		for (MobEffectInstance mobEffectInstance : activeEffects) {
 			Holder<MobEffect> holder = mobEffectInstance.getEffect();
 			TextureAtlasSprite textureAtlasSprite = mobEffectTextureManager.get(holder);
-			guiGraphics.blitSprite(RenderType::guiTextured, textureAtlasSprite, i + (bl ? 6 : 7), k + 7, 18, 18);
-			k += j;
+			guiGraphics.blitSprite(RenderType::guiTextured, textureAtlasSprite, x + (large ? 6 : 7), i + 7, 18, 18);
+			i += y;
 		}
 	}
 
-	private void renderLabels(GuiGraphics guiGraphics, int i, int j, Iterable<MobEffectInstance> iterable) {
-		int k = this.screen.topPos;
+	private void renderLabels(GuiGraphics guiGraphics, int x, int y, Iterable<MobEffectInstance> activeEffects) {
+		int i = this.screen.topPos;
 
-		for (MobEffectInstance mobEffectInstance : iterable) {
+		for (MobEffectInstance mobEffectInstance : activeEffects) {
 			Component component = this.getEffectName(mobEffectInstance);
-			guiGraphics.drawString(this.screen.getFont(), component, i + 10 + 18, k + 6, 16777215);
+			guiGraphics.drawString(this.screen.getFont(), component, x + 10 + 18, i + 6, 16777215);
 			Component component2 = MobEffectUtil.formatDuration(mobEffectInstance, 1.0F, this.minecraft.level.tickRateManager().tickrate());
-			guiGraphics.drawString(this.screen.getFont(), component2, i + 10 + 18, k + 6 + 10, 8355711);
-			k += j;
+			guiGraphics.drawString(this.screen.getFont(), component2, x + 10 + 18, i + 6 + 10, 8355711);
+			i += y;
 		}
 	}
 
-	private Component getEffectName(MobEffectInstance mobEffectInstance) {
-		MutableComponent mutableComponent = mobEffectInstance.getEffect().value().getDisplayName().copy();
-		if (mobEffectInstance.getAmplifier() >= 1 && mobEffectInstance.getAmplifier() <= 9) {
-			mutableComponent.append(CommonComponents.SPACE).append(Component.translatable("enchantment.level." + (mobEffectInstance.getAmplifier() + 1)));
+	private Component getEffectName(MobEffectInstance effect) {
+		MutableComponent mutableComponent = effect.getEffect().value().getDisplayName().copy();
+		if (effect.getAmplifier() >= 1 && effect.getAmplifier() <= 9) {
+			mutableComponent.append(CommonComponents.SPACE).append(Component.translatable("enchantment.level." + (effect.getAmplifier() + 1)));
 		}
 
 		return mutableComponent;

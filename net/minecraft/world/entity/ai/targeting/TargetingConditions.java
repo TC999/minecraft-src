@@ -57,34 +57,33 @@ public class TargetingConditions {
 		return this;
 	}
 
-	public boolean test(ServerLevel serverLevel, @Nullable LivingEntity livingEntity, LivingEntity livingEntity2) {
-		if (livingEntity == livingEntity2) {
+	public boolean test(ServerLevel level, @Nullable LivingEntity entity, LivingEntity target) {
+		if (entity == target) {
 			return false;
-		} else if (!livingEntity2.canBeSeenByAnyone()) {
+		} else if (!target.canBeSeenByAnyone()) {
 			return false;
-		} else if (this.selector != null && !this.selector.test(livingEntity2, serverLevel)) {
+		} else if (this.selector != null && !this.selector.test(target, level)) {
 			return false;
 		} else {
-			if (livingEntity == null) {
-				if (this.isCombat && (!livingEntity2.canBeSeenAsEnemy() || serverLevel.getDifficulty() == Difficulty.PEACEFUL)) {
+			if (entity == null) {
+				if (this.isCombat && (!target.canBeSeenAsEnemy() || level.getDifficulty() == Difficulty.PEACEFUL)) {
 					return false;
 				}
 			} else {
-				if (this.isCombat
-					&& (!livingEntity.canAttack(livingEntity2) || !livingEntity.canAttackType(livingEntity2.getType()) || livingEntity.isAlliedTo(livingEntity2))) {
+				if (this.isCombat && (!entity.canAttack(target) || !entity.canAttackType(target.getType()) || entity.isAlliedTo(target))) {
 					return false;
 				}
 
 				if (this.range > 0.0) {
-					double d = this.testInvisible ? livingEntity2.getVisibilityPercent(livingEntity) : 1.0;
+					double d = this.testInvisible ? target.getVisibilityPercent(entity) : 1.0;
 					double e = Math.max(this.range * d, 2.0);
-					double f = livingEntity.distanceToSqr(livingEntity2.getX(), livingEntity2.getY(), livingEntity2.getZ());
+					double f = entity.distanceToSqr(target.getX(), target.getY(), target.getZ());
 					if (f > e * e) {
 						return false;
 					}
 				}
 
-				if (this.checkLineOfSight && livingEntity instanceof Mob mob && !mob.getSensing().hasLineOfSight(livingEntity2)) {
+				if (this.checkLineOfSight && entity instanceof Mob mob && !mob.getSensing().hasLineOfSight(target)) {
 					return false;
 				}
 			}
@@ -95,6 +94,6 @@ public class TargetingConditions {
 
 	@FunctionalInterface
 	public interface Selector {
-		boolean test(LivingEntity livingEntity, ServerLevel serverLevel);
+		boolean test(LivingEntity entity, ServerLevel level);
 	}
 }

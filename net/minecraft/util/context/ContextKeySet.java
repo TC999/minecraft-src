@@ -8,9 +8,9 @@ public class ContextKeySet {
 	private final Set<ContextKey<?>> required;
 	private final Set<ContextKey<?>> allowed;
 
-	ContextKeySet(Set<ContextKey<?>> set, Set<ContextKey<?>> set2) {
-		this.required = Set.copyOf(set);
-		this.allowed = Set.copyOf(Sets.union(set, set2));
+	ContextKeySet(Set<ContextKey<?>> required, Set<ContextKey<?>> allowed) {
+		this.required = Set.copyOf(required);
+		this.allowed = Set.copyOf(Sets.union(required, allowed));
 	}
 
 	public Set<ContextKey<?>> required() {
@@ -31,20 +31,20 @@ public class ContextKeySet {
 		private final Set<ContextKey<?>> required = Sets.newIdentityHashSet();
 		private final Set<ContextKey<?>> optional = Sets.newIdentityHashSet();
 
-		public ContextKeySet.Builder required(ContextKey<?> contextKey) {
-			if (this.optional.contains(contextKey)) {
-				throw new IllegalArgumentException("Parameter " + contextKey.name() + " is already optional");
+		public ContextKeySet.Builder required(ContextKey<?> key) {
+			if (this.optional.contains(key)) {
+				throw new IllegalArgumentException("Parameter " + key.name() + " is already optional");
 			} else {
-				this.required.add(contextKey);
+				this.required.add(key);
 				return this;
 			}
 		}
 
-		public ContextKeySet.Builder optional(ContextKey<?> contextKey) {
-			if (this.required.contains(contextKey)) {
-				throw new IllegalArgumentException("Parameter " + contextKey.name() + " is already required");
+		public ContextKeySet.Builder optional(ContextKey<?> key) {
+			if (this.required.contains(key)) {
+				throw new IllegalArgumentException("Parameter " + key.name() + " is already required");
 			} else {
-				this.optional.add(contextKey);
+				this.optional.add(key);
 				return this;
 			}
 		}

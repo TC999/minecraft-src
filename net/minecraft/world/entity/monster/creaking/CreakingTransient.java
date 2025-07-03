@@ -35,17 +35,17 @@ public class CreakingTransient extends Creaking {
 		super(entityType, level);
 	}
 
-	public void bindToCreakingHeart(BlockPos blockPos) {
-		this.homePos = blockPos;
+	public void bindToCreakingHeart(BlockPos homePos) {
+		this.homePos = homePos;
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.level().isClientSide) {
-			return super.hurtServer(serverLevel, damageSource, f);
+			return super.hurtServer(level, damageSource, amount);
 		} else if (damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurtServer(serverLevel, damageSource, f);
-		} else if (!this.isInvulnerableTo(serverLevel, damageSource) && this.invulnerabilityAnimationRemainingTicks <= 0) {
+			return super.hurtServer(level, damageSource, amount);
+		} else if (!this.isInvulnerableTo(level, damageSource) && this.invulnerabilityAnimationRemainingTicks <= 0) {
 			this.invulnerabilityAnimationRemainingTicks = 8;
 			this.level().broadcastEntityEvent(this, (byte)66);
 			if (this.level().getBlockEntity(this.homePos) instanceof CreakingHeartBlockEntity creakingHeartBlockEntity && creakingHeartBlockEntity.isProtector(this)) {

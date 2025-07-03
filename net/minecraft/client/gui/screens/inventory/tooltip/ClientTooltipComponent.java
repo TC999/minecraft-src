@@ -4,7 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.tooltip.BundleTooltip;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -32,9 +32,9 @@ public interface ClientTooltipComponent {
 		return false;
 	}
 
-	default void renderText(Font font, int mouseX, int mouseY, Matrix4f matrix, MultiBufferSource.BufferSource bufferSource) {
+	default void renderText(Font font, int mouseX, int mouseY, Matrix4f matrix, BufferSource bufferSource) {
 	}
 
-	default void renderImage(Font font, int i, int j, int k, int l, GuiGraphics guiGraphics) {
+	default void renderImage(Font font, int x, int y, int width, int height, GuiGraphics guiGraphics) {
 	}
 }

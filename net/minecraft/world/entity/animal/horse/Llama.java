@@ -97,17 +97,17 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Variant", this.getVariant().id);
-		compound.putInt("Strength", this.getStrength());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Variant", this.getVariant().id);
+		tag.putInt("Strength", this.getStrength());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		this.setStrength(compound.getInt("Strength"));
-		super.readAdditionalSaveData(compound);
-		this.setVariant(Llama.Variant.byId(compound.getInt("Variant")));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		this.setStrength(tag.getInt("Strength"));
+		super.readAdditionalSaveData(tag);
+		this.setVariant(Llama.Variant.byId(tag.getInt("Variant")));
 	}
 
 	@Override
@@ -220,9 +220,9 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		RandomSource randomSource = serverLevelAccessor.getRandom();
+		RandomSource randomSource = level.getRandom();
 		this.setRandomStrength(randomSource);
 		Llama.Variant variant;
 		if (spawnGroupData instanceof Llama.LlamaGroupData) {
@@ -233,7 +233,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		}
 
 		this.setVariant(variant);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -408,9 +408,9 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Override
-	protected void followMommy(ServerLevel serverLevel) {
+	protected void followMommy(ServerLevel level) {
 		if (!this.inCaravan() && this.isBaby()) {
-			super.followMommy(serverLevel);
+			super.followMommy(level);
 		}
 	}
 

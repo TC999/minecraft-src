@@ -23,14 +23,14 @@ public class LeashKnotRenderer extends EntityRenderer<LeashFenceKnotEntity, Enti
 	}
 
 	@Override
-	public void render(EntityRenderState entityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+	public void render(EntityRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
 		poseStack.pushPose();
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
-		this.model.setupAnim(entityRenderState);
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(this.model.renderType(KNOT_LOCATION));
-		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+		this.model.setupAnim(renderState);
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(this.model.renderType(KNOT_LOCATION));
+		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
-		super.render(entityRenderState, poseStack, multiBufferSource, i);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
 	@Override

@@ -75,8 +75,8 @@ public abstract class PathNavigation {
 		this.pathFinder.setMaxVisitedNodes(i);
 	}
 
-	public void setRequiredPathLength(float f) {
-		this.requiredPathLength = f;
+	public void setRequiredPathLength(float requiredPathLength) {
+		this.requiredPathLength = requiredPathLength;
 		this.updatePathfinderMaxVisitedNodes();
 	}
 

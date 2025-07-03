@@ -20,10 +20,10 @@ public abstract class AbstractConsecutiveExecutor<T extends Runnable> implements
 	private final Executor executor;
 	private final String name;
 
-	public AbstractConsecutiveExecutor(StrictQueue<T> strictQueue, Executor executor, String string) {
+	public AbstractConsecutiveExecutor(StrictQueue<T> queue, Executor executor, String name) {
 		this.executor = executor;
-		this.queue = strictQueue;
-		this.name = string;
+		this.queue = queue;
+		this.name = name;
 		MetricsRegistry.INSTANCE.add(this);
 	}
 
@@ -70,8 +70,8 @@ public abstract class AbstractConsecutiveExecutor<T extends Runnable> implements
 	}
 
 	@Override
-	public void schedule(T runnable) {
-		this.queue.push(runnable);
+	public void schedule(T task) {
+		this.queue.push(task);
 		this.registerForExecution();
 	}
 

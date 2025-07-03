@@ -32,7 +32,7 @@ public abstract class WaterAnimal extends PathfinderMob {
 	}
 
 	@Override
-	protected int getBaseExperienceReward(ServerLevel serverLevel) {
+	protected int getBaseExperienceReward(ServerLevel level) {
 		return 1 + this.random.nextInt(3);
 	}
 
@@ -66,13 +66,10 @@ public abstract class WaterAnimal extends PathfinderMob {
 	}
 
 	public static boolean checkSurfaceWaterAnimalSpawnRules(
-		EntityType<? extends WaterAnimal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends WaterAnimal> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		int i = levelAccessor.getSeaLevel();
+		int i = level.getSeaLevel();
 		int j = i - 13;
-		return blockPos.getY() >= j
-			&& blockPos.getY() <= i
-			&& levelAccessor.getFluidState(blockPos.below()).is(FluidTags.WATER)
-			&& levelAccessor.getBlockState(blockPos.above()).is(Blocks.WATER);
+		return pos.getY() >= j && pos.getY() <= i && level.getFluidState(pos.below()).is(FluidTags.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER);
 	}
 }

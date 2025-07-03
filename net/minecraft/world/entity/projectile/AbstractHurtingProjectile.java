@@ -124,7 +124,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 
@@ -154,16 +154,16 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putDouble("acceleration_power", this.accelerationPower);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putDouble("acceleration_power", this.accelerationPower);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("acceleration_power", 6)) {
-			this.accelerationPower = compound.getDouble("acceleration_power");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("acceleration_power", 6)) {
+			this.accelerationPower = tag.getDouble("acceleration_power");
 		}
 	}
 

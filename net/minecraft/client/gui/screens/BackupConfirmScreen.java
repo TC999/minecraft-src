@@ -27,14 +27,14 @@ public class BackupConfirmScreen extends Screen {
 	}
 
 	public BackupConfirmScreen(
-		Runnable runnable, BackupConfirmScreen.Listener listener, Component component, Component component2, Component component3, boolean bl
+		Runnable onCancel, BackupConfirmScreen.Listener onProceed, Component title, Component description, Component confirmation, boolean promptForCacheErase
 	) {
-		super(component);
-		this.onCancel = runnable;
-		this.onProceed = listener;
-		this.description = component2;
-		this.promptForCacheErase = bl;
-		this.confirmation = component3;
+		super(title);
+		this.onCancel = onCancel;
+		this.onProceed = onProceed;
+		this.description = description;
+		this.promptForCacheErase = promptForCacheErase;
+		this.confirmation = confirmation;
 	}
 
 	@Override

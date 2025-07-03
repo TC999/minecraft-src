@@ -36,33 +36,31 @@ public class WolfArmorLayer extends RenderLayer<WolfRenderState, WolfModel> {
 		ResourceLocation.withDefaultNamespace("textures/entity/wolf/wolf_armor_crackiness_high.png")
 	);
 
-	public WolfArmorLayer(
-		RenderLayerParent<WolfRenderState, WolfModel> renderLayerParent, EntityModelSet entityModelSet, EquipmentLayerRenderer equipmentLayerRenderer
-	) {
-		super(renderLayerParent);
-		this.adultModel = new WolfModel(entityModelSet.bakeLayer(ModelLayers.WOLF_ARMOR));
-		this.babyModel = new WolfModel(entityModelSet.bakeLayer(ModelLayers.WOLF_BABY_ARMOR));
-		this.equipmentRenderer = equipmentLayerRenderer;
+	public WolfArmorLayer(RenderLayerParent<WolfRenderState, WolfModel> renderer, EntityModelSet entityModels, EquipmentLayerRenderer equipmentRenderer) {
+		super(renderer);
+		this.adultModel = new WolfModel(entityModels.bakeLayer(ModelLayers.WOLF_ARMOR));
+		this.babyModel = new WolfModel(entityModels.bakeLayer(ModelLayers.WOLF_BABY_ARMOR));
+		this.equipmentRenderer = equipmentRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, WolfRenderState wolfRenderState, float f, float g) {
-		ItemStack itemStack = wolfRenderState.bodyArmorItem;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, WolfRenderState renderState, float yRot, float xRot) {
+		ItemStack itemStack = renderState.bodyArmorItem;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 		if (equippable != null && !equippable.model().isEmpty()) {
-			WolfModel wolfModel = wolfRenderState.isBaby ? this.babyModel : this.adultModel;
+			WolfModel wolfModel = renderState.isBaby ? this.babyModel : this.adultModel;
 			ResourceLocation resourceLocation = (ResourceLocation)equippable.model().get();
-			wolfModel.setupAnim(wolfRenderState);
-			this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.WOLF_BODY, resourceLocation, wolfModel, itemStack, poseStack, multiBufferSource, i);
-			this.maybeRenderCracks(poseStack, multiBufferSource, i, itemStack, wolfModel);
+			wolfModel.setupAnim(renderState);
+			this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.WOLF_BODY, resourceLocation, wolfModel, itemStack, poseStack, bufferSource, packedLight);
+			this.maybeRenderCracks(poseStack, bufferSource, packedLight, itemStack, wolfModel);
 		}
 	}
 
-	private void maybeRenderCracks(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, ItemStack itemStack, Model model) {
-		Level level = Crackiness.WOLF_ARMOR.byDamage(itemStack);
+	private void maybeRenderCracks(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, ItemStack armorItem, Model model) {
+		Level level = Crackiness.WOLF_ARMOR.byDamage(armorItem);
 		if (level != Level.NONE) {
 			ResourceLocation resourceLocation = (ResourceLocation)ARMOR_CRACK_LOCATIONS.get(level);
-			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.armorTranslucent(resourceLocation));
-			model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.armorTranslucent(resourceLocation));
+			model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 		}
 	}
 }

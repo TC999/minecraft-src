@@ -41,11 +41,11 @@ public final class DataComponentPredicate implements Predicate<DataComponentMap>
 		return new DataComponentPredicate(ImmutableList.copyOf(expectedComponents));
 	}
 
-	public static DataComponentPredicate someOf(DataComponentMap dataComponentMap, DataComponentType<?>... dataComponentTypes) {
+	public static DataComponentPredicate someOf(DataComponentMap expectedComponents, DataComponentType<?>... types) {
 		DataComponentPredicate.Builder builder = new DataComponentPredicate.Builder();
 
-		for (DataComponentType<?> dataComponentType : dataComponentTypes) {
-			TypedDataComponent<?> typedDataComponent = dataComponentMap.getTyped(dataComponentType);
+		for (DataComponentType<?> dataComponentType : types) {
+			TypedDataComponent<?> typedDataComponent = expectedComponents.getTyped(dataComponentType);
 			if (typedDataComponent != null) {
 				builder.expect(typedDataComponent);
 			}
@@ -101,8 +101,8 @@ public final class DataComponentPredicate implements Predicate<DataComponentMap>
 		Builder() {
 		}
 
-		public <T> DataComponentPredicate.Builder expect(TypedDataComponent<T> typedDataComponent) {
-			return this.expect(typedDataComponent.type(), typedDataComponent.value());
+		public <T> DataComponentPredicate.Builder expect(TypedDataComponent<T> component) {
+			return this.expect(component.type(), component.value());
 		}
 
 		public <T> DataComponentPredicate.Builder expect(DataComponentType<? super T> component, T value) {

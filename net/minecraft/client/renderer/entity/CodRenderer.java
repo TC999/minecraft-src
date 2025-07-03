@@ -20,7 +20,7 @@ public class CodRenderer extends MobRenderer<Cod, LivingEntityRenderState, CodMo
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return COD_LOCATION;
 	}
 
@@ -29,11 +29,11 @@ public class CodRenderer extends MobRenderer<Cod, LivingEntityRenderState, CodMo
 	}
 
 	@Override
-	protected void setupRotations(LivingEntityRenderState livingEntityRenderState, PoseStack poseStack, float f, float g) {
-		super.setupRotations(livingEntityRenderState, poseStack, f, g);
-		float h = 4.3F * Mth.sin(0.6F * livingEntityRenderState.ageInTicks);
-		poseStack.mulPose(Axis.YP.rotationDegrees(h));
-		if (!livingEntityRenderState.isInWater) {
+	protected void setupRotations(LivingEntityRenderState renderState, PoseStack poseStack, float bodyRot, float scale) {
+		super.setupRotations(renderState, poseStack, bodyRot, scale);
+		float f = 4.3F * Mth.sin(0.6F * renderState.ageInTicks);
+		poseStack.mulPose(Axis.YP.rotationDegrees(f));
+		if (!renderState.isInWater) {
 			poseStack.translate(0.1F, 0.1F, -0.1F);
 			poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
 		}

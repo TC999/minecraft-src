@@ -14,12 +14,12 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 public record BabyModelTransform(
 	boolean scaleHead, float babyYHeadOffset, float babyZHeadOffset, float babyHeadScale, float babyBodyScale, float bodyYOffset, Set<String> headParts
 ) implements MeshTransformer {
-	public BabyModelTransform(Set<String> set) {
-		this(false, 5.0F, 2.0F, set);
+	public BabyModelTransform(Set<String> headParts) {
+		this(false, 5.0F, 2.0F, headParts);
 	}
 
-	public BabyModelTransform(boolean bl, float f, float g, Set<String> set) {
-		this(bl, f, g, 2.0F, 2.0F, 24.0F, set);
+	public BabyModelTransform(boolean scaleHead, float babyYHeadOffset, float babyZHeadOffset, Set<String> headParts) {
+		this(scaleHead, babyYHeadOffset, babyZHeadOffset, 2.0F, 2.0F, 24.0F, headParts);
 	}
 
 	@Override

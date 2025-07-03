@@ -2781,8 +2781,8 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		}
 
 		@Override
-		protected RecipeProvider createRecipeProvider(HolderLookup.Provider provider, RecipeOutput recipeOutput) {
-			return new VanillaRecipeProvider(provider, recipeOutput);
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+			return new VanillaRecipeProvider(registries, output);
 		}
 
 		@Override

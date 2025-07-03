@@ -67,35 +67,35 @@ public class ShulkerBullet extends Projectile {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.finalTarget != null) {
-			compound.putUUID("Target", this.finalTarget.getUUID());
+			tag.putUUID("Target", this.finalTarget.getUUID());
 		}
 
 		if (this.currentMoveDirection != null) {
-			compound.putInt("Dir", this.currentMoveDirection.get3DDataValue());
+			tag.putInt("Dir", this.currentMoveDirection.get3DDataValue());
 		}
 
-		compound.putInt("Steps", this.flightSteps);
-		compound.putDouble("TXD", this.targetDeltaX);
-		compound.putDouble("TYD", this.targetDeltaY);
-		compound.putDouble("TZD", this.targetDeltaZ);
+		tag.putInt("Steps", this.flightSteps);
+		tag.putDouble("TXD", this.targetDeltaX);
+		tag.putDouble("TYD", this.targetDeltaY);
+		tag.putDouble("TZD", this.targetDeltaZ);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.flightSteps = compound.getInt("Steps");
-		this.targetDeltaX = compound.getDouble("TXD");
-		this.targetDeltaY = compound.getDouble("TYD");
-		this.targetDeltaZ = compound.getDouble("TZD");
-		if (compound.contains("Dir", 99)) {
-			this.currentMoveDirection = Direction.from3DDataValue(compound.getInt("Dir"));
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.flightSteps = tag.getInt("Steps");
+		this.targetDeltaX = tag.getDouble("TXD");
+		this.targetDeltaY = tag.getDouble("TYD");
+		this.targetDeltaZ = tag.getDouble("TZD");
+		if (tag.contains("Dir", 99)) {
+			this.currentMoveDirection = Direction.from3DDataValue(tag.getInt("Dir"));
 		}
 
-		if (compound.hasUUID("Target")) {
-			this.targetId = compound.getUUID("Target");
+		if (tag.hasUUID("Target")) {
+			this.targetId = tag.getUUID("Target");
 		}
 	}
 
@@ -330,9 +330,9 @@ public class ShulkerBullet extends Projectile {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		this.playSound(SoundEvents.SHULKER_BULLET_HURT, 1.0F, 1.0F);
-		serverLevel.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 15, 0.2, 0.2, 0.2, 0.0);
+		level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 15, 0.2, 0.2, 0.2, 0.0);
 		this.destroy();
 		return true;
 	}

@@ -310,13 +310,13 @@ public class VaultBlockEntity extends BlockEntity {
 			setVaultState(level, pos, state, state.setValue(VaultBlock.STATE, VaultState.UNLOCKING), config, sharedData);
 		}
 
-		private static List<ItemStack> resolveItemsToEject(ServerLevel serverLevel, VaultConfig vaultConfig, BlockPos blockPos, Player player, ItemStack itemStack) {
-			LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(vaultConfig.lootTable());
-			LootParams lootParams = new LootParams.Builder(serverLevel)
-				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos))
+		private static List<ItemStack> resolveItemsToEject(ServerLevel level, VaultConfig config, BlockPos pos, Player player, ItemStack key) {
+			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(config.lootTable());
+			LootParams lootParams = new LootParams.Builder(level)
+				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 				.withLuck(player.getLuck())
 				.withParameter(LootContextParams.THIS_ENTITY, player)
-				.withParameter(LootContextParams.TOOL, itemStack)
+				.withParameter(LootContextParams.TOOL, key)
 				.create(LootContextParamSets.VAULT);
 			return lootTable.getRandomItems(lootParams);
 		}

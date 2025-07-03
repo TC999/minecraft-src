@@ -7,29 +7,29 @@ import java.util.function.Consumer;
 public interface TaskScheduler<R extends Runnable> extends AutoCloseable {
 	String name();
 
-	void schedule(R runnable);
+	void schedule(R task);
 
 	default void close() {
 	}
 
 	R wrapRunnable(Runnable runnable);
 
-	default <Source> CompletableFuture<Source> scheduleWithResult(Consumer<CompletableFuture<Source>> consumer) {
+	default <Source> CompletableFuture<Source> scheduleWithResult(Consumer<CompletableFuture<Source>> resultConsumer) {
 		CompletableFuture<Source> completableFuture = new CompletableFuture();
-		this.schedule(this.wrapRunnable(() -> consumer.accept(completableFuture)));
+		this.schedule(this.wrapRunnable(() -> resultConsumer.accept(completableFuture)));
 		return completableFuture;
 	}
 
-	static TaskScheduler<Runnable> wrapExecutor(String string, Executor executor) {
+	static TaskScheduler<Runnable> wrapExecutor(String name, Executor executor) {
 		return new TaskScheduler<Runnable>() {
 			@Override
 			public String name() {
-				return string;
+				return name;
 			}
 
 			@Override
-			public void schedule(Runnable runnable) {
-				executor.execute(runnable);
+			public void schedule(Runnable task) {
+				executor.execute(task);
 			}
 
 			@Override
@@ -38,7 +38,7 @@ public interface TaskScheduler<R extends Runnable> extends AutoCloseable {
 			}
 
 			public String toString() {
-				return string;
+				return name;
 			}
 		};
 	}

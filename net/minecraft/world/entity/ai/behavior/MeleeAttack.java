@@ -11,11 +11,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ProjectileWeaponItem;
 
 public class MeleeAttack {
-	public static <T extends Mob> OneShot<T> create(int cooldownBetweenAttacks) {
-		return create(mob -> true, cooldownBetweenAttacks);
+	public static <T extends Mob> OneShot<T> create(int attackCooldown) {
+		return create(mob -> true, attackCooldown);
 	}
 
-	public static <T extends Mob> OneShot<T> create(Predicate<T> predicate, int i) {
+	public static <T extends Mob> OneShot<T> create(Predicate<T> canAttack, int attackCooldown) {
 		return BehaviorBuilder.create(
 			instance -> instance.group(
 					instance.registered(MemoryModuleType.LOOK_TARGET),
@@ -27,14 +27,14 @@ public class MeleeAttack {
 					instance,
 					(memoryAccessor, memoryAccessor2, memoryAccessor3, memoryAccessor4) -> (serverLevel, mob, l) -> {
 						LivingEntity livingEntity = instance.get(memoryAccessor2);
-						if (predicate.test(mob)
+						if (canAttack.test(mob)
 							&& !isHoldingUsableProjectileWeapon(mob)
 							&& mob.isWithinMeleeAttackRange(livingEntity)
 							&& instance.<NearestVisibleLivingEntities>get(memoryAccessor4).contains(livingEntity)) {
 							memoryAccessor.set(new EntityTracker(livingEntity, true));
 							mob.swing(InteractionHand.MAIN_HAND);
 							mob.doHurtTarget(serverLevel, livingEntity);
-							memoryAccessor3.setWithExpiry(true, i);
+							memoryAccessor3.setWithExpiry(true, attackCooldown);
 							return true;
 						} else {
 							return false;

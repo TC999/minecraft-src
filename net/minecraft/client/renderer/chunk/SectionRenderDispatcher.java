@@ -4,10 +4,10 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Queues;
 import com.google.common.collect.Sets;
 import com.mojang.blaze3d.buffers.BufferUsage;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder.Result;
 import com.mojang.blaze3d.vertex.MeshData.SortState;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import java.util.Collection;
@@ -68,21 +68,21 @@ public class SectionRenderDispatcher {
 	final SectionCompiler sectionCompiler;
 
 	public SectionRenderDispatcher(
-		ClientLevel clientLevel,
-		LevelRenderer levelRenderer,
-		TracingExecutor tracingExecutor,
-		RenderBuffers renderBuffers,
-		BlockRenderDispatcher blockRenderDispatcher,
-		BlockEntityRenderDispatcher blockEntityRenderDispatcher
+		ClientLevel level,
+		LevelRenderer renderer,
+		TracingExecutor executor,
+		RenderBuffers buffer,
+		BlockRenderDispatcher blockRenderer,
+		BlockEntityRenderDispatcher blockEntityRenderer
 	) {
-		this.level = clientLevel;
-		this.renderer = levelRenderer;
-		this.fixedBuffers = renderBuffers.fixedBufferPack();
-		this.bufferPool = renderBuffers.sectionBufferPool();
-		this.executor = tracingExecutor;
-		this.consecutiveExecutor = new ConsecutiveExecutor(tracingExecutor, "Section Renderer");
+		this.level = level;
+		this.renderer = renderer;
+		this.fixedBuffers = buffer.fixedBufferPack();
+		this.bufferPool = buffer.sectionBufferPool();
+		this.executor = executor;
+		this.consecutiveExecutor = new ConsecutiveExecutor(executor, "Section Renderer");
 		this.consecutiveExecutor.schedule(this::runTask);
-		this.sectionCompiler = new SectionCompiler(blockRenderDispatcher, blockEntityRenderDispatcher);
+		this.sectionCompiler = new SectionCompiler(blockRenderer, blockEntityRenderer);
 	}
 
 	public void setLevel(ClientLevel level) {
@@ -183,7 +183,7 @@ public class SectionRenderDispatcher {
 		}, this.toUpload::add);
 	}
 
-	public CompletableFuture<Void> uploadSectionIndexBuffer(ByteBufferBuilder.Result result, VertexBuffer vertexBuffer) {
+	public CompletableFuture<Void> uploadSectionIndexBuffer(Result result, VertexBuffer vertexBuffer) {
 		return this.closed ? CompletableFuture.completedFuture(null) : CompletableFuture.runAsync(() -> {
 			if (vertexBuffer.isInvalid()) {
 				result.close();
@@ -259,13 +259,13 @@ public class SectionRenderDispatcher {
 		final BlockPos.MutableBlockPos origin = new BlockPos.MutableBlockPos(-1, -1, -1);
 		private boolean playerChanged;
 
-		public RenderSection(final int i, final long l) {
-			this.index = i;
-			this.setSectionNode(l);
+		public RenderSection(final int index, final long sectionNode) {
+			this.index = index;
+			this.setSectionNode(sectionNode);
 		}
 
-		private boolean doesChunkExistAt(long l) {
-			return SectionRenderDispatcher.this.level.getChunk(SectionPos.x(l), SectionPos.z(l), ChunkStatus.FULL, false) != null;
+		private boolean doesChunkExistAt(long pos) {
+			return SectionRenderDispatcher.this.level.getChunk(SectionPos.x(pos), SectionPos.z(pos), ChunkStatus.FULL, false) != null;
 		}
 
 		public boolean hasAllNeighbors() {
@@ -286,12 +286,12 @@ public class SectionRenderDispatcher {
 			return (VertexBuffer)this.buffers.get(renderType);
 		}
 
-		public void setSectionNode(long l) {
+		public void setSectionNode(long sectionNode) {
 			this.reset();
-			this.sectionNode = l;
-			int i = SectionPos.sectionToBlockCoord(SectionPos.x(l));
-			int j = SectionPos.sectionToBlockCoord(SectionPos.y(l));
-			int k = SectionPos.sectionToBlockCoord(SectionPos.z(l));
+			this.sectionNode = sectionNode;
+			int i = SectionPos.sectionToBlockCoord(SectionPos.x(sectionNode));
+			int j = SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode));
+			int k = SectionPos.sectionToBlockCoord(SectionPos.z(sectionNode));
 			this.origin.set(i, j, k);
 			this.bb = new AABB(i, j, k, i + 16, j + 16, k + 16);
 		}
@@ -351,9 +351,9 @@ public class SectionRenderDispatcher {
 			return SectionPos.offset(this.sectionNode, direction);
 		}
 
-		public void resortTransparency(SectionRenderDispatcher sectionRenderDispatcher) {
+		public void resortTransparency(SectionRenderDispatcher dispatcher) {
 			this.lastResortTransparencyTask = new ResortTransparencyTask(this, this.getCompiled());
-			sectionRenderDispatcher.schedule(this.lastResortTransparencyTask);
+			dispatcher.schedule(this.lastResortTransparencyTask);
 		}
 
 		public boolean hasTranslucentGeometry() {
@@ -431,20 +431,20 @@ public class SectionRenderDispatcher {
 		private int y;
 		private int z;
 
-		public static SectionRenderDispatcher.TranslucencyPointOfView of(Vec3 vec3, long l) {
-			return new SectionRenderDispatcher.TranslucencyPointOfView().set(vec3, l);
+		public static SectionRenderDispatcher.TranslucencyPointOfView of(Vec3 cameraPosition, long sectionNode) {
+			return new SectionRenderDispatcher.TranslucencyPointOfView().set(cameraPosition, sectionNode);
 		}
 
-		public SectionRenderDispatcher.TranslucencyPointOfView set(Vec3 vec3, long l) {
-			this.x = getCoordinate(vec3.x(), SectionPos.x(l));
-			this.y = getCoordinate(vec3.y(), SectionPos.y(l));
-			this.z = getCoordinate(vec3.z(), SectionPos.z(l));
+		public SectionRenderDispatcher.TranslucencyPointOfView set(Vec3 cameraPosition, long sectionNode) {
+			this.x = getCoordinate(cameraPosition.x(), SectionPos.x(sectionNode));
+			this.y = getCoordinate(cameraPosition.y(), SectionPos.y(sectionNode));
+			this.z = getCoordinate(cameraPosition.z(), SectionPos.z(sectionNode));
 			return this;
 		}
 
-		private static int getCoordinate(double d, int i) {
-			int j = SectionPos.blockToSectionCoord(d) - i;
-			return Mth.clamp(j, -1, 1);
+		private static int getCoordinate(double cameraCoord, int sectionCoord) {
+			int i = SectionPos.blockToSectionCoord(cameraCoord) - sectionCoord;
+			return Mth.clamp(i, -1, 1);
 		}
 
 		public boolean isAxisAligned() {

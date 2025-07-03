@@ -22,36 +22,30 @@ public abstract class RenderLayer<S extends EntityRenderState, M extends EntityM
 	}
 
 	protected static <S extends LivingEntityRenderState> void coloredCutoutModelCopyLayerRender(
-		EntityModel<S> entityModel,
-		ResourceLocation resourceLocation,
-		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		S livingEntityRenderState,
-		int j
+		EntityModel<S> model, ResourceLocation textureLocation, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, int color
 	) {
-		if (!livingEntityRenderState.isInvisible) {
-			entityModel.setupAnim(livingEntityRenderState);
-			renderColoredCutoutModel(entityModel, resourceLocation, poseStack, multiBufferSource, i, livingEntityRenderState, j);
+		if (!renderState.isInvisible) {
+			model.setupAnim(renderState);
+			renderColoredCutoutModel(model, textureLocation, poseStack, bufferSource, packedLight, renderState, color);
 		}
 	}
 
 	protected static void renderColoredCutoutModel(
-		EntityModel<?> entityModel,
-		ResourceLocation resourceLocation,
+		EntityModel<?> model,
+		ResourceLocation textureLocation,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		LivingEntityRenderState livingEntityRenderState,
-		int j
+		MultiBufferSource bufferSource,
+		int packedLight,
+		LivingEntityRenderState renderState,
+		int color
 	) {
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entityCutoutNoCull(resourceLocation));
-		entityModel.renderToBuffer(poseStack, vertexConsumer, i, LivingEntityRenderer.getOverlayCoords(livingEntityRenderState, 0.0F), j);
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(textureLocation));
+		model.renderToBuffer(poseStack, vertexConsumer, packedLight, LivingEntityRenderer.getOverlayCoords(renderState, 0.0F), color);
 	}
 
 	public M getParentModel() {
 		return this.renderer.getModel();
 	}
 
-	public abstract void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S entityRenderState, float f, float g);
+	public abstract void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot);
 }

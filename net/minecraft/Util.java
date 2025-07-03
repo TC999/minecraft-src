@@ -146,7 +146,7 @@ public class Util {
 		return FILENAME_DATE_TIME_FORMATTER.format(ZonedDateTime.now());
 	}
 
-	private static TracingExecutor makeExecutor(String string) {
+	private static TracingExecutor makeExecutor(String name) {
 		int i = Mth.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, getMaxThreads());
 		ExecutorService executorService;
 		if (i <= 0) {
@@ -154,10 +154,10 @@ public class Util {
 		} else {
 			AtomicInteger atomicInteger = new AtomicInteger(1);
 			executorService = new ForkJoinPool(i, forkJoinPool -> {
-				final String string2 = "Worker-" + string + "-" + atomicInteger.getAndIncrement();
+				final String string2 = "Worker-" + name + "-" + atomicInteger.getAndIncrement();
 				ForkJoinWorkerThread forkJoinWorkerThread = new ForkJoinWorkerThread(forkJoinPool) {
 					protected void onStart() {
-						TracyClient.setThreadName(string2, string.hashCode());
+						TracyClient.setThreadName(string2, name.hashCode());
 						super.onStart();
 					}
 
@@ -214,14 +214,14 @@ public class Util {
 		IO_POOL.shutdownAndAwait(3L, TimeUnit.SECONDS);
 	}
 
-	private static TracingExecutor makeIoExecutor(String string, boolean bl) {
+	private static TracingExecutor makeIoExecutor(String name, boolean daemon) {
 		AtomicInteger atomicInteger = new AtomicInteger(1);
 		return new TracingExecutor(Executors.newCachedThreadPool(runnable -> {
 			Thread thread = new Thread(runnable);
-			String string2 = string + atomicInteger.getAndIncrement();
-			TracyClient.setThreadName(string2, string.hashCode());
+			String string2 = name + atomicInteger.getAndIncrement();
+			TracyClient.setThreadName(string2, name.hashCode());
 			thread.setName(string2);
-			thread.setDaemon(bl);
+			thread.setDaemon(daemon);
 			thread.setUncaughtExceptionHandler(Util::onThreadException);
 			return thread;
 		}));
@@ -268,20 +268,20 @@ public class Util {
 		return type2;
 	}
 
-	public static void runNamed(Runnable runnable, String string) {
+	public static void runNamed(Runnable task, String name) {
 		if (SharedConstants.IS_RUNNING_IN_IDE) {
 			Thread thread = Thread.currentThread();
-			String string2 = thread.getName();
-			thread.setName(string);
+			String string = thread.getName();
+			thread.setName(name);
 
-			try (Zone zone = TracyClient.beginZone(string, SharedConstants.IS_RUNNING_IN_IDE)) {
-				runnable.run();
+			try (Zone zone = TracyClient.beginZone(name, SharedConstants.IS_RUNNING_IN_IDE)) {
+				task.run();
 			} finally {
-				thread.setName(string2);
+				thread.setName(string);
 			}
 		} else {
-			try (Zone zone2 = TracyClient.beginZone(string, SharedConstants.IS_RUNNING_IN_IDE)) {
-				runnable.run();
+			try (Zone zone2 = TracyClient.beginZone(name, SharedConstants.IS_RUNNING_IN_IDE)) {
+				task.run();
 			}
 		}
 	}
@@ -299,28 +299,28 @@ public class Util {
 		return (Predicate<T>)predicate;
 	}
 
-	public static <T> Predicate<T> allOf(Predicate<? super T> predicate, Predicate<? super T> predicate2) {
-		return object -> predicate.test(object) && predicate2.test(object);
+	public static <T> Predicate<T> allOf(Predicate<? super T> predicate1, Predicate<? super T> predicate2) {
+		return object -> predicate1.test(object) && predicate2.test(object);
 	}
 
-	public static <T> Predicate<T> allOf(Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3) {
-		return object -> predicate.test(object) && predicate2.test(object) && predicate3.test(object);
+	public static <T> Predicate<T> allOf(Predicate<? super T> predicate1, Predicate<? super T> predicate2, Predicate<? super T> predicate3) {
+		return object -> predicate1.test(object) && predicate2.test(object) && predicate3.test(object);
 	}
 
 	public static <T> Predicate<T> allOf(
-		Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3, Predicate<? super T> predicate4
+		Predicate<? super T> predicate1, Predicate<? super T> predicate2, Predicate<? super T> predicate3, Predicate<? super T> predicate4
 	) {
-		return object -> predicate.test(object) && predicate2.test(object) && predicate3.test(object) && predicate4.test(object);
+		return object -> predicate1.test(object) && predicate2.test(object) && predicate3.test(object) && predicate4.test(object);
 	}
 
 	public static <T> Predicate<T> allOf(
-		Predicate<? super T> predicate,
+		Predicate<? super T> predicate1,
 		Predicate<? super T> predicate2,
 		Predicate<? super T> predicate3,
 		Predicate<? super T> predicate4,
 		Predicate<? super T> predicate5
 	) {
-		return object -> predicate.test(object) && predicate2.test(object) && predicate3.test(object) && predicate4.test(object) && predicate5.test(object);
+		return object -> predicate1.test(object) && predicate2.test(object) && predicate3.test(object) && predicate4.test(object) && predicate5.test(object);
 	}
 
 	@SafeVarargs
@@ -370,28 +370,28 @@ public class Util {
 		return (Predicate<T>)predicate;
 	}
 
-	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate, Predicate<? super T> predicate2) {
-		return object -> predicate.test(object) || predicate2.test(object);
+	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate1, Predicate<? super T> predicate2) {
+		return object -> predicate1.test(object) || predicate2.test(object);
 	}
 
-	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3) {
-		return object -> predicate.test(object) || predicate2.test(object) || predicate3.test(object);
+	public static <T> Predicate<T> anyOf(Predicate<? super T> predicate1, Predicate<? super T> predicate2, Predicate<? super T> predicate3) {
+		return object -> predicate1.test(object) || predicate2.test(object) || predicate3.test(object);
 	}
 
 	public static <T> Predicate<T> anyOf(
-		Predicate<? super T> predicate, Predicate<? super T> predicate2, Predicate<? super T> predicate3, Predicate<? super T> predicate4
+		Predicate<? super T> predicate1, Predicate<? super T> predicate2, Predicate<? super T> predicate3, Predicate<? super T> predicate4
 	) {
-		return object -> predicate.test(object) || predicate2.test(object) || predicate3.test(object) || predicate4.test(object);
+		return object -> predicate1.test(object) || predicate2.test(object) || predicate3.test(object) || predicate4.test(object);
 	}
 
 	public static <T> Predicate<T> anyOf(
-		Predicate<? super T> predicate,
+		Predicate<? super T> predicate1,
 		Predicate<? super T> predicate2,
 		Predicate<? super T> predicate3,
 		Predicate<? super T> predicate4,
 		Predicate<? super T> predicate5
 	) {
-		return object -> predicate.test(object) || predicate2.test(object) || predicate3.test(object) || predicate4.test(object) || predicate5.test(object);
+		return object -> predicate1.test(object) || predicate2.test(object) || predicate3.test(object) || predicate4.test(object) || predicate5.test(object);
 	}
 
 	@SafeVarargs
@@ -543,11 +543,11 @@ public class Util {
 		return object;
 	}
 
-	public static <K extends Enum<K>, V> EnumMap<K, V> makeEnumMap(Class<K> class_, Function<K, V> function) {
-		EnumMap<K, V> enumMap = new EnumMap(class_);
+	public static <K extends Enum<K>, V> EnumMap<K, V> makeEnumMap(Class<K> enumClass, Function<K, V> valueGetter) {
+		EnumMap<K, V> enumMap = new EnumMap(enumClass);
 
-		for (K enum_ : (Enum[])class_.getEnumConstants()) {
-			enumMap.put(enum_, function.apply(enum_));
+		for (K enum_ : (Enum[])enumClass.getEnumConstants()) {
+			enumMap.put(enum_, valueGetter.apply(enum_));
 		}
 
 		return enumMap;
@@ -768,13 +768,13 @@ public class Util {
 		safeReplaceOrMoveFile(current, latest, oldBackup, false);
 	}
 
-	public static boolean safeReplaceOrMoveFile(Path current, Path latest, Path oldBackup, boolean bl) {
+	public static boolean safeReplaceOrMoveFile(Path current, Path latest, Path oldBackup, boolean restore) {
 		if (Files.exists(current, new LinkOption[0])
 			&& !runWithRetries(10, "create backup " + oldBackup, createDeleter(oldBackup), createRenamer(current, oldBackup), createFileCreatedCheck(oldBackup))) {
 			return false;
 		} else if (!runWithRetries(10, "remove old " + current, createDeleter(current), createFileDeletedCheck(current))) {
 			return false;
-		} else if (!runWithRetries(10, "replace " + current + " with " + latest, createRenamer(latest, current), createFileCreatedCheck(current)) && !bl) {
+		} else if (!runWithRetries(10, "replace " + current + " with " + latest, createRenamer(latest, current), createFileCreatedCheck(current)) && !restore) {
 			runWithRetries(10, "restore " + current + " from " + oldBackup, createRenamer(oldBackup, current), createFileCreatedCheck(current));
 			return false;
 		} else {

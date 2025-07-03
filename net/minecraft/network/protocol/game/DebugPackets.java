@@ -82,9 +82,9 @@ public class DebugPackets {
 	public static void sendNeighborsUpdatePacket(Level level, BlockPos pos) {
 	}
 
-	public static void sendWireUpdates(Level level, RedstoneWireOrientationsDebugPayload redstoneWireOrientationsDebugPayload) {
+	public static void sendWireUpdates(Level level, RedstoneWireOrientationsDebugPayload payload) {
 		if (level instanceof ServerLevel serverLevel) {
-			sendPacketToAllPlayers(serverLevel, redstoneWireOrientationsDebugPayload);
+			sendPacketToAllPlayers(serverLevel, payload);
 		}
 	}
 

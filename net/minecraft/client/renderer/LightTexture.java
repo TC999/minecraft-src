@@ -131,10 +131,10 @@ public class LightTexture implements AutoCloseable {
 		return getBrightness(dimensionType.ambientLight(), lightLevel);
 	}
 
-	public static float getBrightness(float f, int i) {
-		float g = i / 15.0F;
-		float h = g / (4.0F - 3.0F * g);
-		return Mth.lerp(f, h, 1.0F);
+	public static float getBrightness(float ambientLight, int lightLevel) {
+		float f = lightLevel / 15.0F;
+		float g = f / (4.0F - 3.0F * f);
+		return Mth.lerp(ambientLight, g, 1.0F);
 	}
 
 	public static int pack(int blockLight, int skyLight) {
@@ -149,13 +149,13 @@ public class LightTexture implements AutoCloseable {
 		return packedLight >>> 20 & 15;
 	}
 
-	public static int lightCoordsWithEmission(int i, int j) {
-		if (j == 0) {
-			return i;
+	public static int lightCoordsWithEmission(int packedLight, int emmision) {
+		if (emmision == 0) {
+			return packedLight;
 		} else {
-			int k = Math.max(sky(i), j);
-			int l = Math.max(block(i), j);
-			return pack(l, k);
+			int i = Math.max(sky(packedLight), emmision);
+			int j = Math.max(block(packedLight), emmision);
+			return pack(j, i);
 		}
 	}
 }

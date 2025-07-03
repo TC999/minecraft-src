@@ -15,12 +15,12 @@ public class CompileTaskDynamicQueue {
 	private int recompileQuota = 2;
 	private final List<CompileTask> tasks = new ObjectArrayList<>();
 
-	public synchronized void add(CompileTask compileTask) {
-		this.tasks.add(compileTask);
+	public synchronized void add(CompileTask task) {
+		this.tasks.add(task);
 	}
 
 	@Nullable
-	public synchronized CompileTask poll(Vec3 vec3) {
+	public synchronized CompileTask poll(Vec3 cameraPosition) {
 		int i = -1;
 		int j = -1;
 		double d = Double.MAX_VALUE;
@@ -33,7 +33,7 @@ public class CompileTaskDynamicQueue {
 			if (compileTask.isCancelled.get()) {
 				listIterator.remove();
 			} else {
-				double f = compileTask.getOrigin().distToCenterSqr(vec3);
+				double f = compileTask.getOrigin().distToCenterSqr(cameraPosition);
 				if (!compileTask.isRecompile() && f < d) {
 					d = f;
 					i = k;
@@ -62,8 +62,8 @@ public class CompileTaskDynamicQueue {
 	}
 
 	@Nullable
-	private CompileTask removeTaskByIndex(int i) {
-		return i >= 0 ? (CompileTask)this.tasks.remove(i) : null;
+	private CompileTask removeTaskByIndex(int index) {
+		return index >= 0 ? (CompileTask)this.tasks.remove(index) : null;
 	}
 
 	public synchronized void clear() {

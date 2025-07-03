@@ -27,9 +27,9 @@ public enum ItemUseAnimation implements StringRepresentable {
 	private final int id;
 	private final String name;
 
-	private ItemUseAnimation(final int j, final String string2) {
-		this.id = j;
-		this.name = string2;
+	private ItemUseAnimation(final int id, final String name) {
+		this.id = id;
+		this.name = name;
 	}
 
 	public int getId() {

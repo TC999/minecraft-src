@@ -94,8 +94,8 @@ public class PoiRecord {
 				.apply(instance, PoiRecord.Packed::new)
 		);
 
-		public PoiRecord unpack(Runnable runnable) {
-			return new PoiRecord(this.pos, this.poiType, this.freeTickets, runnable);
+		public PoiRecord unpack(Runnable setDirty) {
+			return new PoiRecord(this.pos, this.poiType, this.freeTickets, setDirty);
 		}
 	}
 }

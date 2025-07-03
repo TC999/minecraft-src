@@ -51,7 +51,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -105,11 +105,9 @@ public class BeehiveBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void onExplosionHit(
-		BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer
-	) {
-		super.onExplosionHit(blockState, serverLevel, blockPos, explosion, biConsumer);
-		this.angerNearbyBees(serverLevel, blockPos);
+	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
+		super.onExplosionHit(state, level, pos, explosion, dropConsumer);
+		this.angerNearbyBees(level, pos);
 	}
 
 	private void angerNearbyBees(Level level, BlockPos pos) {
@@ -136,29 +134,29 @@ public class BeehiveBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		int i = (Integer)blockState.getValue(HONEY_LEVEL);
+		int i = (Integer)state.getValue(HONEY_LEVEL);
 		boolean bl = false;
 		if (i >= 5) {
-			Item item = itemStack.getItem();
-			if (itemStack.is(Items.SHEARS)) {
+			Item item = stack.getItem();
+			if (stack.is(Items.SHEARS)) {
 				level.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.0F);
-				dropHoneycomb(level, blockPos);
-				itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(interactionHand));
+				dropHoneycomb(level, pos);
+				stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 				bl = true;
-				level.gameEvent(player, GameEvent.SHEAR, blockPos);
-			} else if (itemStack.is(Items.GLASS_BOTTLE)) {
-				itemStack.shrink(1);
+				level.gameEvent(player, GameEvent.SHEAR, pos);
+			} else if (stack.is(Items.GLASS_BOTTLE)) {
+				stack.shrink(1);
 				level.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-				if (itemStack.isEmpty()) {
-					player.setItemInHand(interactionHand, new ItemStack(Items.HONEY_BOTTLE));
+				if (stack.isEmpty()) {
+					player.setItemInHand(hand, new ItemStack(Items.HONEY_BOTTLE));
 				} else if (!player.getInventory().add(new ItemStack(Items.HONEY_BOTTLE))) {
 					player.drop(new ItemStack(Items.HONEY_BOTTLE), false);
 				}
 
 				bl = true;
-				level.gameEvent(player, GameEvent.FLUID_PICKUP, blockPos);
+				level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
 			}
 
 			if (!level.isClientSide() && bl) {
@@ -167,19 +165,19 @@ public class BeehiveBlock extends BaseEntityBlock {
 		}
 
 		if (bl) {
-			if (!CampfireBlock.isSmokeyPos(level, blockPos)) {
-				if (this.hiveContainsBees(level, blockPos)) {
-					this.angerNearbyBees(level, blockPos);
+			if (!CampfireBlock.isSmokeyPos(level, pos)) {
+				if (this.hiveContainsBees(level, pos)) {
+					this.angerNearbyBees(level, pos);
 				}
 
-				this.releaseBeesAndResetHoneyLevel(level, blockState, blockPos, player, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+				this.releaseBeesAndResetHoneyLevel(level, state, pos, player, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
 			} else {
-				this.resetHoneyLevel(level, blockState, blockPos);
+				this.resetHoneyLevel(level, state, pos);
 			}
 
 			return InteractionResult.SUCCESS;
 		} else {
-			return super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult);
+			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		}
 	}
 
@@ -253,7 +251,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(HONEY_LEVEL, FACING);
 	}
 
@@ -314,21 +312,20 @@ public class BeehiveBlock extends BaseEntityBlock {
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (levelReader.getBlockState(blockPos2).getBlock() instanceof FireBlock
-			&& levelReader.getBlockEntity(blockPos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
-			beehiveBlockEntity.emptyAllLivingFromHive(null, blockState, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+		if (level.getBlockState(neighborPos).getBlock() instanceof FireBlock && level.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
+			beehiveBlockEntity.emptyAllLivingFromHive(null, state, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override

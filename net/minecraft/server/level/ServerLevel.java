@@ -43,6 +43,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -807,13 +808,13 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		}
 	}
 
-	private void saveLevelData(boolean bl) {
+	private void saveLevelData(boolean join) {
 		if (this.dragonFight != null) {
 			this.server.getWorldData().setEndDragonFightData(this.dragonFight.saveData());
 		}
 
 		DimensionDataStorage dimensionDataStorage = this.getChunkSource().getDataStorage();
-		if (bl) {
+		if (join) {
 			dimensionDataStorage.saveAndJoin();
 		} else {
 			dimensionDataStorage.scheduleSave();
@@ -1061,23 +1062,23 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 	}
 
 	@Override
-	public void updateNeighborsAt(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
-		this.neighborUpdater.updateNeighborsAtExceptFromFacing(blockPos, block, null, orientation);
+	public void updateNeighborsAt(BlockPos pos, Block block, @Nullable Orientation orientation) {
+		this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, block, null, orientation);
 	}
 
 	@Override
-	public void updateNeighborsAtExceptFromFacing(BlockPos blockPos, Block block, Direction direction, @Nullable Orientation orientation) {
-		this.neighborUpdater.updateNeighborsAtExceptFromFacing(blockPos, block, direction, orientation);
+	public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block block, Direction facing, @Nullable Orientation orientation) {
+		this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, block, facing, orientation);
 	}
 
 	@Override
-	public void neighborChanged(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
-		this.neighborUpdater.neighborChanged(blockPos, block, orientation);
+	public void neighborChanged(BlockPos pos, Block block, @Nullable Orientation orientation) {
+		this.neighborUpdater.neighborChanged(pos, block, orientation);
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		this.neighborUpdater.neighborChanged(blockState, blockPos, block, orientation, bl);
+	public void neighborChanged(BlockState state, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+		this.neighborUpdater.neighborChanged(state, pos, block, orientation, movedByPiston);
 	}
 
 	@Override
@@ -1099,18 +1100,18 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 
 	@Override
 	public void explode(
-		@Nullable Entity entity,
+		@Nullable Entity source,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
-		double d,
-		double e,
-		double f,
-		float g,
-		boolean bl,
+		@Nullable ExplosionDamageCalculator damageCalculator,
+		double x,
+		double y,
+		double z,
+		float radius,
+		boolean fire,
 		Level.ExplosionInteraction explosionInteraction,
-		ParticleOptions particleOptions,
-		ParticleOptions particleOptions2,
-		Holder<SoundEvent> holder
+		ParticleOptions smallExplosionParticles,
+		ParticleOptions largeExplosionParticles,
+		Holder<SoundEvent> explosionSound
 	) {
 		Explosion.BlockInteraction blockInteraction = switch (explosionInteraction) {
 			case NONE -> Explosion.BlockInteraction.KEEP;
@@ -1121,21 +1122,21 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 			case TNT -> this.getDestroyType(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY);
 			case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
 		};
-		Vec3 vec3 = new Vec3(d, e, f);
-		ServerExplosion serverExplosion = new ServerExplosion(this, entity, damageSource, explosionDamageCalculator, vec3, g, bl, blockInteraction);
+		Vec3 vec3 = new Vec3(x, y, z);
+		ServerExplosion serverExplosion = new ServerExplosion(this, source, damageSource, damageCalculator, vec3, radius, fire, blockInteraction);
 		serverExplosion.explode();
-		ParticleOptions particleOptions3 = serverExplosion.isSmall() ? particleOptions : particleOptions2;
+		ParticleOptions particleOptions = serverExplosion.isSmall() ? smallExplosionParticles : largeExplosionParticles;
 
 		for (ServerPlayer serverPlayer : this.players) {
 			if (serverPlayer.distanceToSqr(vec3) < 4096.0) {
 				Optional<Vec3> optional = Optional.ofNullable((Vec3)serverExplosion.getHitPlayers().get(serverPlayer));
-				serverPlayer.connection.send(new ClientboundExplodePacket(vec3, optional, particleOptions3, holder));
+				serverPlayer.connection.send(new ClientboundExplodePacket(vec3, optional, particleOptions, explosionSound));
 			}
 		}
 	}
 
-	private Explosion.BlockInteraction getDestroyType(GameRules.Key<GameRules.BooleanValue> key) {
-		return this.getGameRules().getBoolean(key) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+	private Explosion.BlockInteraction getDestroyType(GameRules.Key<GameRules.BooleanValue> decayGameRule) {
+		return this.getGameRules().getBoolean(decayGameRule) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
 	}
 
 	@Override
@@ -1271,7 +1272,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		if (!this.server.getWorldData().worldGenOptions().generateStructures()) {
 			return null;
 		} else {
-			Optional<HolderSet.Named<Structure>> optional = this.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(structureTag);
+			Optional<Named<Structure>> optional = this.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(structureTag);
 			if (optional.isEmpty()) {
 				return null;
 			} else {

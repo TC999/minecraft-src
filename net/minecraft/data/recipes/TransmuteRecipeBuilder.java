@@ -25,24 +25,24 @@ public class TransmuteRecipeBuilder implements RecipeBuilder {
 	@Nullable
 	private String group;
 
-	private TransmuteRecipeBuilder(RecipeCategory recipeCategory, Holder<Item> holder, Ingredient ingredient, Ingredient ingredient2) {
-		this.category = recipeCategory;
-		this.result = holder;
-		this.input = ingredient;
-		this.material = ingredient2;
+	private TransmuteRecipeBuilder(RecipeCategory category, Holder<Item> result, Ingredient input, Ingredient material) {
+		this.category = category;
+		this.result = result;
+		this.input = input;
+		this.material = material;
 	}
 
-	public static TransmuteRecipeBuilder transmute(RecipeCategory recipeCategory, Ingredient ingredient, Ingredient ingredient2, Item item) {
-		return new TransmuteRecipeBuilder(recipeCategory, item.builtInRegistryHolder(), ingredient, ingredient2);
+	public static TransmuteRecipeBuilder transmute(RecipeCategory category, Ingredient input, Ingredient material, Item result) {
+		return new TransmuteRecipeBuilder(category, result.builtInRegistryHolder(), input, material);
 	}
 
-	public TransmuteRecipeBuilder unlockedBy(String string, Criterion<?> criterion) {
-		this.criteria.put(string, criterion);
+	public TransmuteRecipeBuilder unlockedBy(String name, Criterion<?> criterion) {
+		this.criteria.put(name, criterion);
 		return this;
 	}
 
-	public TransmuteRecipeBuilder group(@Nullable String string) {
-		this.group = string;
+	public TransmuteRecipeBuilder group(@Nullable String groupName) {
+		this.group = groupName;
 		return this;
 	}
 
@@ -52,9 +52,9 @@ public class TransmuteRecipeBuilder implements RecipeBuilder {
 	}
 
 	@Override
-	public void save(RecipeOutput recipeOutput, ResourceKey<Recipe<?>> resourceKey) {
+	public void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey) {
 		this.ensureValid(resourceKey);
-		Builder builder = recipeOutput.advancement()
+		Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
 			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
 			.requirements(Strategy.OR);
@@ -62,12 +62,12 @@ public class TransmuteRecipeBuilder implements RecipeBuilder {
 		TransmuteRecipe transmuteRecipe = new TransmuteRecipe(
 			(String)Objects.requireNonNullElse(this.group, ""), RecipeBuilder.determineBookCategory(this.category), this.input, this.material, this.result
 		);
-		recipeOutput.accept(resourceKey, transmuteRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
+		output.accept(resourceKey, transmuteRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}
 
-	private void ensureValid(ResourceKey<Recipe<?>> resourceKey) {
+	private void ensureValid(ResourceKey<Recipe<?>> recipe) {
 		if (this.criteria.isEmpty()) {
-			throw new IllegalStateException("No way of obtaining recipe " + resourceKey.location());
+			throw new IllegalStateException("No way of obtaining recipe " + recipe.location());
 		}
 	}
 }

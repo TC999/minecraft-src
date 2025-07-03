@@ -35,10 +35,10 @@ public class PaleMossDecorator extends TreeDecorator {
 		return TreeDecoratorType.PALE_MOSS;
 	}
 
-	public PaleMossDecorator(float f, float g, float h) {
-		this.leavesProbability = f;
-		this.trunkProbability = g;
-		this.groundProbability = h;
+	public PaleMossDecorator(float leavesProbability, float trunkProbability, float groundProbability) {
+		this.leavesProbability = leavesProbability;
+		this.trunkProbability = trunkProbability;
+		this.groundProbability = groundProbability;
 	}
 
 	@Override
@@ -90,12 +90,12 @@ public class PaleMossDecorator extends TreeDecorator {
 		}
 	}
 
-	private static void addMossHanger(BlockPos blockPos, TreeDecorator.Context context) {
-		while (context.isAir(blockPos.below()) && !(context.random().nextFloat() < 0.5)) {
-			context.setBlock(blockPos, Blocks.PALE_HANGING_MOSS.defaultBlockState().setValue(HangingMossBlock.TIP, false));
-			blockPos = blockPos.below();
+	private static void addMossHanger(BlockPos pos, TreeDecorator.Context context) {
+		while (context.isAir(pos.below()) && !(context.random().nextFloat() < 0.5)) {
+			context.setBlock(pos, Blocks.PALE_HANGING_MOSS.defaultBlockState().setValue(HangingMossBlock.TIP, false));
+			pos = pos.below();
 		}
 
-		context.setBlock(blockPos, Blocks.PALE_HANGING_MOSS.defaultBlockState().setValue(HangingMossBlock.TIP, true));
+		context.setBlock(pos, Blocks.PALE_HANGING_MOSS.defaultBlockState().setValue(HangingMossBlock.TIP, true));
 	}
 }

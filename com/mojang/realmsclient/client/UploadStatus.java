@@ -12,8 +12,8 @@ public class UploadStatus {
 	private long previousBytesWritten;
 	private long bytesPerSecond;
 
-	public void setTotalBytes(long l) {
-		this.totalBytes = l;
+	public void setTotalBytes(long totalBytes) {
+		this.totalBytes = totalBytes;
 	}
 
 	public long getTotalBytes() {
@@ -24,8 +24,8 @@ public class UploadStatus {
 		return this.bytesWritten;
 	}
 
-	public void onWrite(long l) {
-		this.bytesWritten += l;
+	public void onWrite(long bytes) {
+		this.bytesWritten += bytes;
 	}
 
 	public boolean uploadStarted() {

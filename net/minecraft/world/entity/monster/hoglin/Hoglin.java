@@ -94,8 +94,8 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@VisibleForTesting
-	public void setTimeInOverworld(int i) {
-		this.timeInOverworld = i;
+	public void setTimeInOverworld(int timeInOverworld) {
+		this.timeInOverworld = timeInOverworld;
 	}
 
 	@Override
@@ -113,13 +113,13 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		if (entity instanceof LivingEntity livingEntity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		if (source instanceof LivingEntity livingEntity) {
 			this.attackAnimationRemainingTicks = 10;
 			this.level().broadcastEntityEvent(this, (byte)4);
 			this.makeSound(SoundEvents.HOGLIN_ATTACK);
 			HoglinAi.onHitTarget(this, livingEntity);
-			return HoglinBase.hurtAndThrowTarget(serverLevel, this, livingEntity);
+			return HoglinBase.hurtAndThrowTarget(level, this, livingEntity);
 		} else {
 			return false;
 		}
@@ -133,10 +133,10 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl && damageSource.getEntity() instanceof LivingEntity livingEntity) {
-			HoglinAi.wasHurtBy(serverLevel, this, livingEntity);
+			HoglinAi.wasHurtBy(level, this, livingEntity);
 		}
 
 		return bl;
@@ -158,10 +158,10 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("hoglinBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		HoglinAi.updateActivity(this);
 		if (this.isConverting()) {
@@ -196,21 +196,21 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	public static boolean checkHoglinSpawnRules(
-		EntityType<Hoglin> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Hoglin> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return !levelAccessor.getBlockState(blockPos.below()).is(Blocks.NETHER_WART_BLOCK);
+		return !level.getBlockState(pos.below()).is(Blocks.NETHER_WART_BLOCK);
 	}
 
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		if (serverLevelAccessor.getRandom().nextFloat() < 0.2F) {
+		if (level.getRandom().nextFloat() < 0.2F) {
 			this.setBaby(true);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
@@ -258,7 +258,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected int getBaseExperienceReward(ServerLevel serverLevel) {
+	protected int getBaseExperienceReward(ServerLevel level) {
 		return this.xpReward;
 	}
 
@@ -282,24 +282,24 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.isImmuneToZombification()) {
-			compound.putBoolean("IsImmuneToZombification", true);
+			tag.putBoolean("IsImmuneToZombification", true);
 		}
 
-		compound.putInt("TimeInOverworld", this.timeInOverworld);
+		tag.putInt("TimeInOverworld", this.timeInOverworld);
 		if (this.cannotBeHunted) {
-			compound.putBoolean("CannotBeHunted", true);
+			tag.putBoolean("CannotBeHunted", true);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setImmuneToZombification(compound.getBoolean("IsImmuneToZombification"));
-		this.timeInOverworld = compound.getInt("TimeInOverworld");
-		this.setCannotBeHunted(compound.getBoolean("CannotBeHunted"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setImmuneToZombification(tag.getBoolean("IsImmuneToZombification"));
+		this.timeInOverworld = tag.getInt("TimeInOverworld");
+		this.setCannotBeHunted(tag.getBoolean("CannotBeHunted"));
 	}
 
 	public void setImmuneToZombification(boolean immuneToZombification) {

@@ -34,8 +34,8 @@ public class WinterDropRecipeProvider extends RecipeProvider {
 		}
 
 		@Override
-		protected RecipeProvider createRecipeProvider(HolderLookup.Provider provider, RecipeOutput recipeOutput) {
-			return new WinterDropRecipeProvider(provider, recipeOutput);
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+			return new WinterDropRecipeProvider(registries, output);
 		}
 
 		@Override

@@ -69,7 +69,7 @@ public abstract class Property<T extends Comparable<T>> {
 
 	public abstract Optional<T> getValue(String value);
 
-	public abstract int getInternalIndex(T comparable);
+	public abstract int getInternalIndex(T value);
 
 	public String toString() {
 		return MoreObjects.toStringHelper(this).add("name", this.name).add("clazz", this.clazz).add("values", this.getPossibleValues()).toString();

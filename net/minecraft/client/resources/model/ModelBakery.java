@@ -46,10 +46,10 @@ public class ModelBakery {
 	final Map<ResourceLocation, UnbakedModel> unbakedModels;
 	final UnbakedModel missingModel;
 
-	public ModelBakery(Map<ModelResourceLocation, UnbakedModel> map, Map<ResourceLocation, UnbakedModel> map2, UnbakedModel unbakedModel) {
-		this.topModels = map;
-		this.unbakedModels = map2;
-		this.missingModel = unbakedModel;
+	public ModelBakery(Map<ModelResourceLocation, UnbakedModel> topModels, Map<ResourceLocation, UnbakedModel> unbackedModels, UnbakedModel missingModel) {
+		this.topModels = topModels;
+		this.unbakedModels = unbackedModels;
+		this.missingModel = missingModel;
 	}
 
 	public void bakeModels(ModelBakery.TextureGetter textureGetter) {
@@ -84,10 +84,10 @@ public class ModelBakery {
 			this.modelTextureGetter = material -> textureGetter.get(modelLocation, material);
 		}
 
-		private UnbakedModel getModel(ResourceLocation location) {
-			UnbakedModel unbakedModel = (UnbakedModel)ModelBakery.this.unbakedModels.get(location);
+		private UnbakedModel getModel(ResourceLocation name) {
+			UnbakedModel unbakedModel = (UnbakedModel)ModelBakery.this.unbakedModels.get(name);
 			if (unbakedModel == null) {
-				ModelBakery.LOGGER.warn("Requested a model that was not discovered previously: {}", location);
+				ModelBakery.LOGGER.warn("Requested a model that was not discovered previously: {}", name);
 				return ModelBakery.this.missingModel;
 			} else {
 				return unbakedModel;

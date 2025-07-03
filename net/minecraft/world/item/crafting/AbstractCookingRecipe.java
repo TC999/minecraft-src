@@ -18,11 +18,11 @@ public abstract class AbstractCookingRecipe extends SingleItemRecipe {
 	private final float experience;
 	private final int cookingTime;
 
-	public AbstractCookingRecipe(String string, CookingBookCategory cookingBookCategory, Ingredient ingredient, ItemStack itemStack, float f, int i) {
-		super(string, ingredient, itemStack);
-		this.category = cookingBookCategory;
-		this.experience = f;
-		this.cookingTime = i;
+	public AbstractCookingRecipe(String group, CookingBookCategory category, Ingredient input, ItemStack result, float experience, int cookingTime) {
+		super(group, input, result);
+		this.category = category;
+		this.experience = experience;
+		this.cookingTime = cookingTime;
 	}
 
 	@Override
@@ -68,7 +68,7 @@ public abstract class AbstractCookingRecipe extends SingleItemRecipe {
 		private final MapCodec<T> codec;
 		private final StreamCodec<RegistryFriendlyByteBuf, T> streamCodec;
 
-		public Serializer(AbstractCookingRecipe.Factory<T> factory, int i) {
+		public Serializer(AbstractCookingRecipe.Factory<T> factory, int defaultCookingTime) {
 			this.codec = RecordCodecBuilder.mapCodec(
 				instance -> instance.group(
 						Codec.STRING.optionalFieldOf("group", "").forGetter(SingleItemRecipe::group),
@@ -76,7 +76,7 @@ public abstract class AbstractCookingRecipe extends SingleItemRecipe {
 						Ingredient.CODEC.fieldOf("ingredient").forGetter(SingleItemRecipe::input),
 						ItemStack.STRICT_SINGLE_ITEM_CODEC.fieldOf("result").forGetter(SingleItemRecipe::result),
 						Codec.FLOAT.fieldOf("experience").orElse(0.0F).forGetter(AbstractCookingRecipe::experience),
-						Codec.INT.fieldOf("cookingtime").orElse(i).forGetter(AbstractCookingRecipe::cookingTime)
+						Codec.INT.fieldOf("cookingtime").orElse(defaultCookingTime).forGetter(AbstractCookingRecipe::cookingTime)
 					)
 					.apply(instance, factory::create)
 			);

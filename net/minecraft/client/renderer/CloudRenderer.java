@@ -49,7 +49,10 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
 	private final VertexBuffer vertexBuffer = new VertexBuffer(BufferUsage.STATIC_WRITE);
 	private boolean vertexBufferEmpty;
 
-	protected Optional<CloudRenderer.TextureData> prepare(ResourceManager resourceManager, ProfilerFiller profilerFiller) {
+	/**
+	 * Performs any reloading that can be done off-thread, such as file IO
+	 */
+	protected Optional<CloudRenderer.TextureData> prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
 		try {
 			InputStream inputStream = resourceManager.open(TEXTURE_LOCATION);
 
@@ -98,71 +101,71 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
 		}
 	}
 
-	protected void apply(Optional<CloudRenderer.TextureData> optional, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-		this.texture = (CloudRenderer.TextureData)optional.orElse(null);
+	protected void apply(Optional<CloudRenderer.TextureData> object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		this.texture = (CloudRenderer.TextureData)object.orElse(null);
 		this.needsRebuild = true;
 	}
 
-	private static boolean isCellEmpty(int i) {
-		return ARGB.alpha(i) < 10;
+	private static boolean isCellEmpty(int color) {
+		return ARGB.alpha(color) < 10;
 	}
 
-	private static long packCellData(int i, boolean bl, boolean bl2, boolean bl3, boolean bl4) {
-		return (long)i << 4 | (bl ? 1 : 0) << 3 | (bl2 ? 1 : 0) << 2 | (bl3 ? 1 : 0) << 1 | (bl4 ? 1 : 0) << 0;
+	private static long packCellData(int color, boolean northEmpty, boolean eastEmpty, boolean southEmpty, boolean westEmpty) {
+		return (long)color << 4 | (northEmpty ? 1 : 0) << 3 | (eastEmpty ? 1 : 0) << 2 | (southEmpty ? 1 : 0) << 1 | (westEmpty ? 1 : 0) << 0;
 	}
 
-	private static int getColor(long l) {
-		return (int)(l >> 4 & 4294967295L);
+	private static int getColor(long cellData) {
+		return (int)(cellData >> 4 & 4294967295L);
 	}
 
-	private static boolean isNorthEmpty(long l) {
-		return (l >> 3 & 1L) != 0L;
+	private static boolean isNorthEmpty(long cellData) {
+		return (cellData >> 3 & 1L) != 0L;
 	}
 
-	private static boolean isEastEmpty(long l) {
-		return (l >> 2 & 1L) != 0L;
+	private static boolean isEastEmpty(long cellData) {
+		return (cellData >> 2 & 1L) != 0L;
 	}
 
-	private static boolean isSouthEmpty(long l) {
-		return (l >> 1 & 1L) != 0L;
+	private static boolean isSouthEmpty(long cellData) {
+		return (cellData >> 1 & 1L) != 0L;
 	}
 
-	private static boolean isWestEmpty(long l) {
-		return (l >> 0 & 1L) != 0L;
+	private static boolean isWestEmpty(long cellData) {
+		return (cellData >> 0 & 1L) != 0L;
 	}
 
-	public void render(int i, CloudStatus cloudStatus, float f, Matrix4f matrix4f, Matrix4f matrix4f2, Vec3 vec3, float g) {
+	public void render(int height, CloudStatus cloudStatus, float color, Matrix4f frustumMatrix, Matrix4f projectionMatrix, Vec3 cameraPosiiton, float ticks) {
 		if (this.texture != null) {
-			float h = (float)(f - vec3.y);
-			float j = h + 4.0F;
+			float f = (float)(color - cameraPosiiton.y);
+			float g = f + 4.0F;
 			CloudRenderer.RelativeCameraPos relativeCameraPos;
-			if (j < 0.0F) {
+			if (g < 0.0F) {
 				relativeCameraPos = CloudRenderer.RelativeCameraPos.ABOVE_CLOUDS;
-			} else if (h > 0.0F) {
+			} else if (f > 0.0F) {
 				relativeCameraPos = CloudRenderer.RelativeCameraPos.BELOW_CLOUDS;
 			} else {
 				relativeCameraPos = CloudRenderer.RelativeCameraPos.INSIDE_CLOUDS;
 			}
 
-			double d = vec3.x + g * 0.030000001F;
-			double e = vec3.z + 3.96F;
-			double k = this.texture.width * 12.0;
-			double l = this.texture.height * 12.0;
-			d -= Mth.floor(d / k) * k;
-			e -= Mth.floor(e / l) * l;
-			int m = Mth.floor(d / 12.0);
-			int n = Mth.floor(e / 12.0);
-			float o = (float)(d - m * 12.0F);
-			float p = (float)(e - n * 12.0F);
+			double d = cameraPosiiton.x + ticks * 0.030000001F;
+			double e = cameraPosiiton.z + 3.96F;
+			double h = this.texture.width * 12.0;
+			double i = this.texture.height * 12.0;
+			d -= Mth.floor(d / h) * h;
+			e -= Mth.floor(e / i) * i;
+			int j = Mth.floor(d / 12.0);
+			int k = Mth.floor(e / 12.0);
+			float l = (float)(d - j * 12.0F);
+			float m = (float)(e - k * 12.0F);
 			RenderType renderType = cloudStatus == CloudStatus.FANCY ? RenderType.clouds() : RenderType.flatClouds();
 			this.vertexBuffer.bind();
-			if (this.needsRebuild || m != this.prevCellX || n != this.prevCellZ || relativeCameraPos != this.prevRelativeCameraPos || cloudStatus != this.prevType) {
+			if (this.needsRebuild || j != this.prevCellX || k != this.prevCellZ || relativeCameraPos != this.prevRelativeCameraPos || cloudStatus != this.prevType) {
 				this.needsRebuild = false;
-				this.prevCellX = m;
-				this.prevCellZ = n;
+				this.prevCellX = j;
+				this.prevCellZ = k;
 				this.prevRelativeCameraPos = relativeCameraPos;
 				this.prevType = cloudStatus;
-				MeshData meshData = this.buildMesh(Tesselator.getInstance(), m, n, cloudStatus, relativeCameraPos, renderType);
+				MeshData meshData = this.buildMesh(Tesselator.getInstance(), j, k, cloudStatus, relativeCameraPos, renderType);
 				if (meshData != null) {
 					this.vertexBuffer.upload(meshData);
 					this.vertexBufferEmpty = false;
@@ -172,61 +175,81 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
 			}
 
 			if (!this.vertexBufferEmpty) {
-				RenderSystem.setShaderColor(ARGB.from8BitChannel(ARGB.red(i)), ARGB.from8BitChannel(ARGB.green(i)), ARGB.from8BitChannel(ARGB.blue(i)), 1.0F);
+				RenderSystem.setShaderColor(ARGB.from8BitChannel(ARGB.red(height)), ARGB.from8BitChannel(ARGB.green(height)), ARGB.from8BitChannel(ARGB.blue(height)), 1.0F);
 				if (cloudStatus == CloudStatus.FANCY) {
-					this.drawWithRenderType(RenderType.cloudsDepthOnly(), matrix4f, matrix4f2, o, h, p);
+					this.drawWithRenderType(RenderType.cloudsDepthOnly(), frustumMatrix, projectionMatrix, l, f, m);
 				}
 
-				this.drawWithRenderType(renderType, matrix4f, matrix4f2, o, h, p);
+				this.drawWithRenderType(renderType, frustumMatrix, projectionMatrix, l, f, m);
 				VertexBuffer.unbind();
 				RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 			}
 		}
 	}
 
-	private void drawWithRenderType(RenderType renderType, Matrix4f matrix4f, Matrix4f matrix4f2, float f, float g, float h) {
+	private void drawWithRenderType(RenderType renderType, Matrix4f frustumMatrix, Matrix4f projectionMatrix, float x, float y, float z) {
 		renderType.setupRenderState();
 		CompiledShaderProgram compiledShaderProgram = RenderSystem.getShader();
 		if (compiledShaderProgram != null && compiledShaderProgram.MODEL_OFFSET != null) {
-			compiledShaderProgram.MODEL_OFFSET.set(-f, g, -h);
+			compiledShaderProgram.MODEL_OFFSET.set(-x, y, -z);
 		}
 
-		this.vertexBuffer.drawWithShader(matrix4f, matrix4f2, compiledShaderProgram);
+		this.vertexBuffer.drawWithShader(frustumMatrix, projectionMatrix, compiledShaderProgram);
 		renderType.clearRenderState();
 	}
 
 	@Nullable
 	private MeshData buildMesh(
-		Tesselator tesselator, int i, int j, CloudStatus cloudStatus, CloudRenderer.RelativeCameraPos relativeCameraPos, RenderType renderType
+		Tesselator tesselator, int cellX, int cellZ, CloudStatus cloudStatus, CloudRenderer.RelativeCameraPos relativeCameraPos, RenderType renderType
 	) {
 		float f = 0.8F;
-		int k = ARGB.colorFromFloat(0.8F, 1.0F, 1.0F, 1.0F);
-		int l = ARGB.colorFromFloat(0.8F, 0.9F, 0.9F, 0.9F);
-		int m = ARGB.colorFromFloat(0.8F, 0.7F, 0.7F, 0.7F);
-		int n = ARGB.colorFromFloat(0.8F, 0.8F, 0.8F, 0.8F);
+		int i = ARGB.colorFromFloat(0.8F, 1.0F, 1.0F, 1.0F);
+		int j = ARGB.colorFromFloat(0.8F, 0.9F, 0.9F, 0.9F);
+		int k = ARGB.colorFromFloat(0.8F, 0.7F, 0.7F, 0.7F);
+		int l = ARGB.colorFromFloat(0.8F, 0.8F, 0.8F, 0.8F);
 		BufferBuilder bufferBuilder = tesselator.begin(renderType.mode(), renderType.format());
-		this.buildMesh(relativeCameraPos, bufferBuilder, i, j, m, k, l, n, cloudStatus == CloudStatus.FANCY);
+		this.buildMesh(relativeCameraPos, bufferBuilder, cellX, cellZ, k, i, j, l, cloudStatus == CloudStatus.FANCY);
 		return bufferBuilder.build();
 	}
 
-	private void buildMesh(CloudRenderer.RelativeCameraPos relativeCameraPos, BufferBuilder bufferBuilder, int i, int j, int k, int l, int m, int n, boolean bl) {
+	private void buildMesh(
+		CloudRenderer.RelativeCameraPos relativeCameraPos,
+		BufferBuilder bufferBuilder,
+		int cellX,
+		int cellZ,
+		int bottomColor,
+		int topColor,
+		int sideColor,
+		int frontColor,
+		boolean fancyClouds
+	) {
 		if (this.texture != null) {
-			int o = 32;
+			int i = 32;
 			long[] ls = this.texture.cells;
-			int p = this.texture.width;
-			int q = this.texture.height;
+			int j = this.texture.width;
+			int k = this.texture.height;
 
-			for (int r = -32; r <= 32; r++) {
-				for (int s = -32; s <= 32; s++) {
-					int t = Math.floorMod(i + s, p);
-					int u = Math.floorMod(j + r, q);
-					long v = ls[t + u * p];
-					if (v != 0L) {
-						int w = getColor(v);
-						if (bl) {
-							this.buildExtrudedCell(relativeCameraPos, bufferBuilder, ARGB.multiply(k, w), ARGB.multiply(l, w), ARGB.multiply(m, w), ARGB.multiply(n, w), s, r, v);
+			for (int l = -32; l <= 32; l++) {
+				for (int m = -32; m <= 32; m++) {
+					int n = Math.floorMod(cellX + m, j);
+					int o = Math.floorMod(cellZ + l, k);
+					long p = ls[n + o * j];
+					if (p != 0L) {
+						int q = getColor(p);
+						if (fancyClouds) {
+							this.buildExtrudedCell(
+								relativeCameraPos,
+								bufferBuilder,
+								ARGB.multiply(bottomColor, q),
+								ARGB.multiply(topColor, q),
+								ARGB.multiply(sideColor, q),
+								ARGB.multiply(frontColor, q),
+								m,
+								l,
+								p
+							);
 						} else {
-							this.buildFlatCell(bufferBuilder, ARGB.multiply(l, w), s, r);
+							this.buildFlatCell(bufferBuilder, ARGB.multiply(topColor, q), m, l);
 						}
 					}
 				}
@@ -234,94 +257,102 @@ public class CloudRenderer extends SimplePreparableReloadListener<Optional<Cloud
 		}
 	}
 
-	private void buildFlatCell(BufferBuilder bufferBuilder, int i, int j, int k) {
-		float f = j * 12.0F;
+	private void buildFlatCell(BufferBuilder bufferBuilder, int color, int x, int y) {
+		float f = x * 12.0F;
 		float g = f + 12.0F;
-		float h = k * 12.0F;
-		float l = h + 12.0F;
-		bufferBuilder.addVertex(f, 0.0F, h).setColor(i);
-		bufferBuilder.addVertex(f, 0.0F, l).setColor(i);
-		bufferBuilder.addVertex(g, 0.0F, l).setColor(i);
-		bufferBuilder.addVertex(g, 0.0F, h).setColor(i);
+		float h = y * 12.0F;
+		float i = h + 12.0F;
+		bufferBuilder.addVertex(f, 0.0F, h).setColor(color);
+		bufferBuilder.addVertex(f, 0.0F, i).setColor(color);
+		bufferBuilder.addVertex(g, 0.0F, i).setColor(color);
+		bufferBuilder.addVertex(g, 0.0F, h).setColor(color);
 	}
 
 	private void buildExtrudedCell(
-		CloudRenderer.RelativeCameraPos relativeCameraPos, BufferBuilder bufferBuilder, int i, int j, int k, int l, int m, int n, long o
+		CloudRenderer.RelativeCameraPos relativeCameraPos,
+		BufferBuilder bufferBuilder,
+		int bottomColor,
+		int topColor,
+		int sideColor,
+		int frontColor,
+		int x,
+		int y,
+		long cellData
 	) {
-		float f = m * 12.0F;
+		float f = x * 12.0F;
 		float g = f + 12.0F;
 		float h = 0.0F;
-		float p = 4.0F;
-		float q = n * 12.0F;
-		float r = q + 12.0F;
+		float i = 4.0F;
+		float j = y * 12.0F;
+		float k = j + 12.0F;
 		if (relativeCameraPos != CloudRenderer.RelativeCameraPos.BELOW_CLOUDS) {
-			bufferBuilder.addVertex(f, 4.0F, q).setColor(j);
-			bufferBuilder.addVertex(f, 4.0F, r).setColor(j);
-			bufferBuilder.addVertex(g, 4.0F, r).setColor(j);
-			bufferBuilder.addVertex(g, 4.0F, q).setColor(j);
+			bufferBuilder.addVertex(f, 4.0F, j).setColor(topColor);
+			bufferBuilder.addVertex(f, 4.0F, k).setColor(topColor);
+			bufferBuilder.addVertex(g, 4.0F, k).setColor(topColor);
+			bufferBuilder.addVertex(g, 4.0F, j).setColor(topColor);
 		}
 
 		if (relativeCameraPos != CloudRenderer.RelativeCameraPos.ABOVE_CLOUDS) {
-			bufferBuilder.addVertex(g, 0.0F, q).setColor(i);
-			bufferBuilder.addVertex(g, 0.0F, r).setColor(i);
-			bufferBuilder.addVertex(f, 0.0F, r).setColor(i);
-			bufferBuilder.addVertex(f, 0.0F, q).setColor(i);
+			bufferBuilder.addVertex(g, 0.0F, j).setColor(bottomColor);
+			bufferBuilder.addVertex(g, 0.0F, k).setColor(bottomColor);
+			bufferBuilder.addVertex(f, 0.0F, k).setColor(bottomColor);
+			bufferBuilder.addVertex(f, 0.0F, j).setColor(bottomColor);
 		}
 
-		if (isNorthEmpty(o) && n > 0) {
-			bufferBuilder.addVertex(f, 0.0F, q).setColor(l);
-			bufferBuilder.addVertex(f, 4.0F, q).setColor(l);
-			bufferBuilder.addVertex(g, 4.0F, q).setColor(l);
-			bufferBuilder.addVertex(g, 0.0F, q).setColor(l);
+		if (isNorthEmpty(cellData) && y > 0) {
+			bufferBuilder.addVertex(f, 0.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(f, 4.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(g, 4.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(g, 0.0F, j).setColor(frontColor);
 		}
 
-		if (isSouthEmpty(o) && n < 0) {
-			bufferBuilder.addVertex(g, 0.0F, r).setColor(l);
-			bufferBuilder.addVertex(g, 4.0F, r).setColor(l);
-			bufferBuilder.addVertex(f, 4.0F, r).setColor(l);
-			bufferBuilder.addVertex(f, 0.0F, r).setColor(l);
+		if (isSouthEmpty(cellData) && y < 0) {
+			bufferBuilder.addVertex(g, 0.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(g, 4.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(f, 4.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(f, 0.0F, k).setColor(frontColor);
 		}
 
-		if (isWestEmpty(o) && m > 0) {
-			bufferBuilder.addVertex(f, 0.0F, r).setColor(k);
-			bufferBuilder.addVertex(f, 4.0F, r).setColor(k);
-			bufferBuilder.addVertex(f, 4.0F, q).setColor(k);
-			bufferBuilder.addVertex(f, 0.0F, q).setColor(k);
+		if (isWestEmpty(cellData) && x > 0) {
+			bufferBuilder.addVertex(f, 0.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(f, 4.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(f, 4.0F, j).setColor(sideColor);
+			bufferBuilder.addVertex(f, 0.0F, j).setColor(sideColor);
 		}
 
-		if (isEastEmpty(o) && m < 0) {
-			bufferBuilder.addVertex(g, 0.0F, q).setColor(k);
-			bufferBuilder.addVertex(g, 4.0F, q).setColor(k);
-			bufferBuilder.addVertex(g, 4.0F, r).setColor(k);
-			bufferBuilder.addVertex(g, 0.0F, r).setColor(k);
+		if (isEastEmpty(cellData) && x < 0) {
+			bufferBuilder.addVertex(g, 0.0F, j).setColor(sideColor);
+			bufferBuilder.addVertex(g, 4.0F, j).setColor(sideColor);
+			bufferBuilder.addVertex(g, 4.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(g, 0.0F, k).setColor(sideColor);
 		}
 
-		boolean bl = Math.abs(m) <= 1 && Math.abs(n) <= 1;
+		boolean bl = Math.abs(x) <= 1 && Math.abs(y) <= 1;
 		if (bl) {
-			bufferBuilder.addVertex(g, 4.0F, q).setColor(j);
-			bufferBuilder.addVertex(g, 4.0F, r).setColor(j);
-			bufferBuilder.addVertex(f, 4.0F, r).setColor(j);
-			bufferBuilder.addVertex(f, 4.0F, q).setColor(j);
-			bufferBuilder.addVertex(f, 0.0F, q).setColor(i);
-			bufferBuilder.addVertex(f, 0.0F, r).setColor(i);
-			bufferBuilder.addVertex(g, 0.0F, r).setColor(i);
-			bufferBuilder.addVertex(g, 0.0F, q).setColor(i);
-			bufferBuilder.addVertex(g, 0.0F, q).setColor(l);
-			bufferBuilder.addVertex(g, 4.0F, q).setColor(l);
-			bufferBuilder.addVertex(f, 4.0F, q).setColor(l);
-			bufferBuilder.addVertex(f, 0.0F, q).setColor(l);
-			bufferBuilder.addVertex(f, 0.0F, r).setColor(l);
-			bufferBuilder.addVertex(f, 4.0F, r).setColor(l);
-			bufferBuilder.addVertex(g, 4.0F, r).setColor(l);
-			bufferBuilder.addVertex(g, 0.0F, r).setColor(l);
-			bufferBuilder.addVertex(f, 0.0F, q).setColor(k);
-			bufferBuilder.addVertex(f, 4.0F, q).setColor(k);
-			bufferBuilder.addVertex(f, 4.0F, r).setColor(k);
-			bufferBuilder.addVertex(f, 0.0F, r).setColor(k);
-			bufferBuilder.addVertex(g, 0.0F, r).setColor(k);
-			bufferBuilder.addVertex(g, 4.0F, r).setColor(k);
-			bufferBuilder.addVertex(g, 4.0F, q).setColor(k);
-			bufferBuilder.addVertex(g, 0.0F, q).setColor(k);
+			bufferBuilder.addVertex(g, 4.0F, j).setColor(topColor);
+			bufferBuilder.addVertex(g, 4.0F, k).setColor(topColor);
+			bufferBuilder.addVertex(f, 4.0F, k).setColor(topColor);
+			bufferBuilder.addVertex(f, 4.0F, j).setColor(topColor);
+			bufferBuilder.addVertex(f, 0.0F, j).setColor(bottomColor);
+			bufferBuilder.addVertex(f, 0.0F, k).setColor(bottomColor);
+			bufferBuilder.addVertex(g, 0.0F, k).setColor(bottomColor);
+			bufferBuilder.addVertex(g, 0.0F, j).setColor(bottomColor);
+			bufferBuilder.addVertex(g, 0.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(g, 4.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(f, 4.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(f, 0.0F, j).setColor(frontColor);
+			bufferBuilder.addVertex(f, 0.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(f, 4.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(g, 4.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(g, 0.0F, k).setColor(frontColor);
+			bufferBuilder.addVertex(f, 0.0F, j).setColor(sideColor);
+			bufferBuilder.addVertex(f, 4.0F, j).setColor(sideColor);
+			bufferBuilder.addVertex(f, 4.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(f, 0.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(g, 0.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(g, 4.0F, k).setColor(sideColor);
+			bufferBuilder.addVertex(g, 4.0F, j).setColor(sideColor);
+			bufferBuilder.addVertex(g, 0.0F, j).setColor(sideColor);
 		}
 	}
 

@@ -14,27 +14,29 @@ class HealOrHarmMobEffect extends InstantenousMobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		if (this.isHarm == livingEntity.isInvertedHealAndHarm()) {
-			livingEntity.heal(Math.max(4 << i, 0));
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		if (this.isHarm == entity.isInvertedHealAndHarm()) {
+			entity.heal(Math.max(4 << amplifier, 0));
 		} else {
-			livingEntity.hurtServer(serverLevel, livingEntity.damageSources().magic(), 6 << i);
+			entity.hurtServer(level, entity.damageSources().magic(), 6 << amplifier);
 		}
 
 		return true;
 	}
 
 	@Override
-	public void applyInstantenousEffect(ServerLevel serverLevel, @Nullable Entity entity, @Nullable Entity entity2, LivingEntity livingEntity, int i, double d) {
-		if (this.isHarm == livingEntity.isInvertedHealAndHarm()) {
-			int j = (int)(d * (4 << i) + 0.5);
-			livingEntity.heal(j);
+	public void applyInstantenousEffect(
+		ServerLevel level, @Nullable Entity source, @Nullable Entity indirectSource, LivingEntity entity, int amplifier, double health
+	) {
+		if (this.isHarm == entity.isInvertedHealAndHarm()) {
+			int i = (int)(health * (4 << amplifier) + 0.5);
+			entity.heal(i);
 		} else {
-			int j = (int)(d * (6 << i) + 0.5);
-			if (entity == null) {
-				livingEntity.hurtServer(serverLevel, livingEntity.damageSources().magic(), j);
+			int i = (int)(health * (6 << amplifier) + 0.5);
+			if (source == null) {
+				entity.hurtServer(level, entity.damageSources().magic(), i);
 			} else {
-				livingEntity.hurtServer(serverLevel, livingEntity.damageSources().indirectMagic(entity, entity2), j);
+				entity.hurtServer(level, entity.damageSources().indirectMagic(source, indirectSource), i);
 			}
 		}
 	}

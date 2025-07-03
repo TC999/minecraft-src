@@ -15,8 +15,8 @@ public class ItemModel implements UnbakedModel {
 	private final ResourceLocation id;
 	private List<ItemOverride> overrides = List.of();
 
-	public ItemModel(ResourceLocation resourceLocation) {
-		this.id = resourceLocation;
+	public ItemModel(ResourceLocation id) {
+		this.id = id;
 	}
 
 	@Override
@@ -42,9 +42,9 @@ public class ItemModel implements UnbakedModel {
 	static class BakedModelWithOverrides extends DelegateBakedModel {
 		private final BakedOverrides overrides;
 
-		public BakedModelWithOverrides(BakedModel bakedModel, BakedOverrides bakedOverrides) {
-			super(bakedModel);
-			this.overrides = bakedOverrides;
+		public BakedModelWithOverrides(BakedModel parent, BakedOverrides overrides) {
+			super(parent);
+			this.overrides = overrides;
 		}
 
 		@Override

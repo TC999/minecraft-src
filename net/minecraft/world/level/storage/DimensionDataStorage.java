@@ -36,14 +36,14 @@ public class DimensionDataStorage implements AutoCloseable {
 	private final Path dataFolder;
 	private CompletableFuture<?> pendingWriteFuture = CompletableFuture.completedFuture(null);
 
-	public DimensionDataStorage(Path path, DataFixer dataFixer, HolderLookup.Provider provider) {
-		this.fixerUpper = dataFixer;
-		this.dataFolder = path;
-		this.registries = provider;
+	public DimensionDataStorage(Path dataFolder, DataFixer fixerUpper, HolderLookup.Provider registries) {
+		this.fixerUpper = fixerUpper;
+		this.dataFolder = dataFolder;
+		this.registries = registries;
 	}
 
-	private Path getDataFile(String string) {
-		return this.dataFolder.resolve(string + ".dat");
+	private Path getDataFile(String filename) {
+		return this.dataFolder.resolve(filename + ".dat");
 	}
 
 	public <T extends SavedData> T computeIfAbsent(SavedData.Factory<T> factory, String name) {
@@ -194,10 +194,10 @@ public class DimensionDataStorage implements AutoCloseable {
 		return map;
 	}
 
-	private static CompletableFuture<Void> tryWriteAsync(Path path, CompoundTag compoundTag) {
+	private static CompletableFuture<Void> tryWriteAsync(Path path, CompoundTag tag) {
 		return CompletableFuture.runAsync(() -> {
 			try {
-				NbtIo.writeCompressed(compoundTag, path);
+				NbtIo.writeCompressed(tag, path);
 			} catch (IOException var3) {
 				LOGGER.error("Could not save data to {}", path.getFileName(), var3);
 			}

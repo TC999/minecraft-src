@@ -124,8 +124,8 @@ public class PlayerInfo {
 		return this.tabListDisplayName;
 	}
 
-	public void setTabListOrder(int i) {
-		this.tabListOrder = i;
+	public void setTabListOrder(int tabListOrder) {
+		this.tabListOrder = tabListOrder;
 	}
 
 	public int getTabListOrder() {

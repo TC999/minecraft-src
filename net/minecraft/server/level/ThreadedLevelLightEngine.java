@@ -33,11 +33,11 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
 	private final AtomicBoolean scheduled = new AtomicBoolean();
 
 	public ThreadedLevelLightEngine(
-		LightChunkGetter lightChunkGetter, ChunkMap chunkMap, boolean bl, ConsecutiveExecutor consecutiveExecutor, ChunkTaskDispatcher chunkTaskDispatcher
+		LightChunkGetter lightChunkGetter, ChunkMap chunkMap, boolean skyLight, ConsecutiveExecutor consecutiveExecutor, ChunkTaskDispatcher taskDispatcher
 	) {
-		super(lightChunkGetter, true, bl);
+		super(lightChunkGetter, true, skyLight);
 		this.chunkMap = chunkMap;
-		this.taskDispatcher = chunkTaskDispatcher;
+		this.taskDispatcher = taskDispatcher;
 		this.consecutiveExecutor = consecutiveExecutor;
 	}
 

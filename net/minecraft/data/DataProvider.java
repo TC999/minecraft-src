@@ -42,11 +42,11 @@ public interface DataProvider {
 	 */
 	String getName();
 
-	static <T> CompletableFuture<?> saveAll(CachedOutput cachedOutput, Codec<T> codec, PathProvider pathProvider, Map<ResourceLocation, T> map) {
+	static <T> CompletableFuture<?> saveAll(CachedOutput output, Codec<T> codec, PathProvider pathProvider, Map<ResourceLocation, T> entries) {
 		return CompletableFuture.allOf(
-			(CompletableFuture[])map.entrySet()
+			(CompletableFuture[])entries.entrySet()
 				.stream()
-				.map(entry -> saveStable(cachedOutput, codec, (T)entry.getValue(), pathProvider.json((ResourceLocation)entry.getKey())))
+				.map(entry -> saveStable(output, codec, (T)entry.getValue(), pathProvider.json((ResourceLocation)entry.getKey())))
 				.toArray(CompletableFuture[]::new)
 		);
 	}
@@ -56,13 +56,13 @@ public interface DataProvider {
 		return saveStable(output, registryOps, codec, value, path);
 	}
 
-	static <T> CompletableFuture<?> saveStable(CachedOutput cachedOutput, Codec<T> codec, T object, Path path) {
-		return saveStable(cachedOutput, JsonOps.INSTANCE, codec, object, path);
+	static <T> CompletableFuture<?> saveStable(CachedOutput output, Codec<T> codec, T value, Path path) {
+		return saveStable(output, JsonOps.INSTANCE, codec, value, path);
 	}
 
-	private static <T> CompletableFuture<?> saveStable(CachedOutput cachedOutput, DynamicOps<JsonElement> dynamicOps, Codec<T> codec, T object, Path path) {
-		JsonElement jsonElement = codec.encodeStart(dynamicOps, object).getOrThrow();
-		return saveStable(cachedOutput, jsonElement, path);
+	private static <T> CompletableFuture<?> saveStable(CachedOutput output, DynamicOps<JsonElement> ops, Codec<T> codec, T value, Path path) {
+		JsonElement jsonElement = codec.encodeStart(ops, value).getOrThrow();
+		return saveStable(output, jsonElement, path);
 	}
 
 	static CompletableFuture<?> saveStable(CachedOutput output, JsonElement json, Path path) {

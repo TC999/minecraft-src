@@ -13,23 +13,23 @@ public abstract class AbstractZombieRenderer<T extends Zombie, S extends ZombieR
 	private static final ResourceLocation ZOMBIE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/zombie/zombie.png");
 
 	protected AbstractZombieRenderer(
-		EntityRendererProvider.Context context, M zombieModel, M zombieModel2, M zombieModel3, M zombieModel4, M zombieModel5, M zombieModel6
+		EntityRendererProvider.Context context, M adultModel, M babyModel, M innerModel, M outerModel, M innerModelBaby, M outerModelBaby
 	) {
-		super(context, zombieModel, zombieModel2, 0.5F);
-		this.addLayer(new HumanoidArmorLayer<>(this, zombieModel3, zombieModel4, zombieModel5, zombieModel6, context.getEquipmentRenderer()));
+		super(context, adultModel, babyModel, 0.5F);
+		this.addLayer(new HumanoidArmorLayer<>(this, innerModel, outerModel, innerModelBaby, outerModelBaby, context.getEquipmentRenderer()));
 	}
 
-	public ResourceLocation getTextureLocation(S zombieRenderState) {
+	public ResourceLocation getTextureLocation(S renderState) {
 		return ZOMBIE_LOCATION;
 	}
 
-	public void extractRenderState(T zombie, S zombieRenderState, float f) {
-		super.extractRenderState(zombie, zombieRenderState, f);
-		zombieRenderState.isAggressive = zombie.isAggressive();
-		zombieRenderState.isConverting = zombie.isUnderWaterConverting();
+	public void extractRenderState(T entity, S reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isAggressive = entity.isAggressive();
+		reusedState.isConverting = entity.isUnderWaterConverting();
 	}
 
-	protected boolean isShaking(S zombieRenderState) {
-		return super.isShaking(zombieRenderState) || zombieRenderState.isConverting;
+	protected boolean isShaking(S renderState) {
+		return super.isShaking(renderState) || renderState.isConverting;
 	}
 }

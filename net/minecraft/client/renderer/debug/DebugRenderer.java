@@ -12,6 +12,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
@@ -121,20 +122,20 @@ public class DebugRenderer {
 		return this.renderOctree = !this.renderOctree;
 	}
 
-	public void render(PoseStack poseStack, Frustum frustum, MultiBufferSource.BufferSource bufferSource, double d, double e, double f) {
+	public void render(PoseStack poseStack, Frustum frustum, BufferSource bufferSource, double camX, double camY, double camZ) {
 		if (this.renderChunkborder && !Minecraft.getInstance().showOnlyReducedInfo()) {
-			this.chunkBorderRenderer.render(poseStack, bufferSource, d, e, f);
+			this.chunkBorderRenderer.render(poseStack, bufferSource, camX, camY, camZ);
 		}
 
 		if (this.renderOctree) {
-			this.octreeDebugRenderer.render(poseStack, frustum, bufferSource, d, e, f);
+			this.octreeDebugRenderer.render(poseStack, frustum, bufferSource, camX, camY, camZ);
 		}
 
-		this.gameTestDebugRenderer.render(poseStack, bufferSource, d, e, f);
+		this.gameTestDebugRenderer.render(poseStack, bufferSource, camX, camY, camZ);
 	}
 
-	public void renderAfterTranslucents(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, double d, double e, double f) {
-		this.chunkCullingDebugRenderer.render(poseStack, bufferSource, d, e, f);
+	public void renderAfterTranslucents(PoseStack poseStack, BufferSource bufferSource, double camX, double camY, double camZ) {
+		this.chunkCullingDebugRenderer.render(poseStack, bufferSource, camX, camY, camZ);
 	}
 
 	public static Optional<Entity> getTargetedEntity(@Nullable Entity entity, int distance) {
@@ -226,8 +227,8 @@ public class DebugRenderer {
 		double z,
 		int color,
 		float scale,
-		boolean bl,
-		float f,
+		boolean center,
+		float xOffset,
 		boolean transparent
 	) {
 		Minecraft minecraft = Minecraft.getInstance();
@@ -236,58 +237,68 @@ public class DebugRenderer {
 			Font font = minecraft.font;
 			double d = camera.getPosition().x;
 			double e = camera.getPosition().y;
-			double g = camera.getPosition().z;
+			double f = camera.getPosition().z;
 			poseStack.pushPose();
-			poseStack.translate((float)(x - d), (float)(y - e) + 0.07F, (float)(z - g));
+			poseStack.translate((float)(x - d), (float)(y - e) + 0.07F, (float)(z - f));
 			poseStack.mulPose(camera.rotation());
 			poseStack.scale(scale, -scale, scale);
-			float h = bl ? -font.width(text) / 2.0F : 0.0F;
-			h -= f / scale;
+			float g = center ? -font.width(text) / 2.0F : 0.0F;
+			g -= xOffset / scale;
 			font.drawInBatch(
-				text, h, 0.0F, color, false, poseStack.last().pose(), bufferSource, transparent ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, 15728880
+				text, g, 0.0F, color, false, poseStack.last().pose(), bufferSource, transparent ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, 15728880
 			);
 			poseStack.popPose();
 		}
 	}
 
-	private static Vec3 mixColor(float f) {
-		float g = 5.99999F;
-		int i = (int)(Mth.clamp(f, 0.0F, 1.0F) * 5.99999F);
-		float h = f * 5.99999F - i;
+	private static Vec3 mixColor(float shift) {
+		float f = 5.99999F;
+		int i = (int)(Mth.clamp(shift, 0.0F, 1.0F) * 5.99999F);
+		float g = shift * 5.99999F - i;
 
 		return switch (i) {
-			case 0 -> new Vec3(1.0, h, 0.0);
-			case 1 -> new Vec3(1.0F - h, 1.0, 0.0);
-			case 2 -> new Vec3(0.0, 1.0, h);
-			case 3 -> new Vec3(0.0, 1.0 - h, 1.0);
-			case 4 -> new Vec3(h, 0.0, 1.0);
-			case 5 -> new Vec3(1.0, 0.0, 1.0 - h);
+			case 0 -> new Vec3(1.0, g, 0.0);
+			case 1 -> new Vec3(1.0F - g, 1.0, 0.0);
+			case 2 -> new Vec3(0.0, 1.0, g);
+			case 3 -> new Vec3(0.0, 1.0 - g, 1.0);
+			case 4 -> new Vec3(g, 0.0, 1.0);
+			case 5 -> new Vec3(1.0, 0.0, 1.0 - g);
 			default -> throw new IllegalStateException("Unexpected value: " + i);
 		};
 	}
 
-	private static Vec3 shiftHue(float f, float g, float h, float i) {
-		Vec3 vec3 = mixColor(i).scale(f);
-		Vec3 vec32 = mixColor((i + 0.33333334F) % 1.0F).scale(g);
-		Vec3 vec33 = mixColor((i + 0.6666667F) % 1.0F).scale(h);
+	private static Vec3 shiftHue(float red, float green, float blue, float shift) {
+		Vec3 vec3 = mixColor(shift).scale(red);
+		Vec3 vec32 = mixColor((shift + 0.33333334F) % 1.0F).scale(green);
+		Vec3 vec33 = mixColor((shift + 0.6666667F) % 1.0F).scale(blue);
 		Vec3 vec34 = vec3.add(vec32).add(vec33);
 		double d = Math.max(Math.max(1.0, vec34.x), Math.max(vec34.y, vec34.z));
 		return new Vec3(vec34.x / d, vec34.y / d, vec34.z / d);
 	}
 
 	public static void renderVoxelShape(
-		PoseStack poseStack, VertexConsumer vertexConsumer, VoxelShape voxelShape, double d, double e, double f, float g, float h, float i, float j, boolean bl
+		PoseStack poseStack,
+		VertexConsumer buffer,
+		VoxelShape shape,
+		double x,
+		double y,
+		double z,
+		float red,
+		float green,
+		float blue,
+		float alpha,
+		boolean lowerColorVariance
 	) {
-		List<AABB> list = voxelShape.toAabbs();
+		List<AABB> list = shape.toAabbs();
 		if (!list.isEmpty()) {
-			int k = bl ? list.size() : list.size() * 8;
-			ShapeRenderer.renderShape(poseStack, vertexConsumer, Shapes.create((AABB)list.get(0)), d, e, f, ARGB.colorFromFloat(j, g, h, i));
+			int i = lowerColorVariance ? list.size() : list.size() * 8;
+			ShapeRenderer.renderShape(poseStack, buffer, Shapes.create((AABB)list.get(0)), x, y, z, ARGB.colorFromFloat(alpha, red, green, blue));
 
-			for (int l = 1; l < list.size(); l++) {
-				AABB aABB = (AABB)list.get(l);
-				float m = (float)l / k;
-				Vec3 vec3 = shiftHue(g, h, i, m);
-				ShapeRenderer.renderShape(poseStack, vertexConsumer, Shapes.create(aABB), d, e, f, ARGB.colorFromFloat(j, (float)vec3.x, (float)vec3.y, (float)vec3.z));
+			for (int j = 1; j < list.size(); j++) {
+				AABB aABB = (AABB)list.get(j);
+				float f = (float)j / i;
+				Vec3 vec3 = shiftHue(red, green, blue, f);
+				ShapeRenderer.renderShape(poseStack, buffer, Shapes.create(aABB), x, y, z, ARGB.colorFromFloat(alpha, (float)vec3.x, (float)vec3.y, (float)vec3.z));
 			}
 		}
 	}

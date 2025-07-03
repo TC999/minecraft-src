@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 public class FoodToConsumableFix extends DataFix {
-	public FoodToConsumableFix(Schema schema) {
-		super(schema, true);
+	public FoodToConsumableFix(Schema outputSchema) {
+		super(outputSchema, true);
 	}
 
 	@Override

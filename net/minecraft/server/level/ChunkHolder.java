@@ -122,32 +122,32 @@ public class ChunkHolder extends GenerationChunkHolder {
 	}
 
 	@Override
-	protected void addSaveDependency(CompletableFuture<?> completableFuture) {
+	protected void addSaveDependency(CompletableFuture<?> saveDependency) {
 		if (this.saveSync.isDone()) {
-			this.saveSync = completableFuture;
+			this.saveSync = saveDependency;
 		} else {
-			this.saveSync = this.saveSync.thenCombine(completableFuture, (object, object2) -> null);
+			this.saveSync = this.saveSync.thenCombine(saveDependency, (object, object2) -> null);
 		}
 	}
 
-	public boolean blockChanged(BlockPos blockPos) {
+	public boolean blockChanged(BlockPos pos) {
 		LevelChunk levelChunk = this.getTickingChunk();
 		if (levelChunk == null) {
 			return false;
 		} else {
 			boolean bl = this.hasChangedSections;
-			int i = this.levelHeightAccessor.getSectionIndex(blockPos.getY());
+			int i = this.levelHeightAccessor.getSectionIndex(pos.getY());
 			if (this.changedBlocksPerSection[i] == null) {
 				this.hasChangedSections = true;
 				this.changedBlocksPerSection[i] = new ShortOpenHashSet();
 			}
 
-			this.changedBlocksPerSection[i].add(SectionPos.sectionRelativePos(blockPos));
+			this.changedBlocksPerSection[i].add(SectionPos.sectionRelativePos(pos));
 			return !bl;
 		}
 	}
 
-	public boolean sectionLightChanged(LightLayer lightLayer, int i) {
+	public boolean sectionLightChanged(LightLayer lightLayer, int y) {
 		ChunkAccess chunkAccess = this.getChunkIfPresent(ChunkStatus.INITIALIZE_LIGHT);
 		if (chunkAccess == null) {
 			return false;
@@ -157,13 +157,13 @@ public class ChunkHolder extends GenerationChunkHolder {
 			if (levelChunk == null) {
 				return false;
 			} else {
-				int j = this.lightEngine.getMinLightSection();
-				int k = this.lightEngine.getMaxLightSection();
-				if (i >= j && i <= k) {
+				int i = this.lightEngine.getMinLightSection();
+				int j = this.lightEngine.getMaxLightSection();
+				if (y >= i && y <= j) {
 					BitSet bitSet = lightLayer == LightLayer.SKY ? this.skyChangedLightSectionFilter : this.blockChangedLightSectionFilter;
-					int l = i - j;
-					if (!bitSet.get(l)) {
-						bitSet.set(l);
+					int k = y - i;
+					if (!bitSet.get(k)) {
+						bitSet.set(k);
 						return true;
 					} else {
 						return false;

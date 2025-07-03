@@ -40,11 +40,11 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
 	 */
 	void handleAwardStats(ClientboundAwardStatsPacket packet);
 
-	void handleRecipeBookAdd(ClientboundRecipeBookAddPacket clientboundRecipeBookAddPacket);
+	void handleRecipeBookAdd(ClientboundRecipeBookAddPacket packet);
 
-	void handleRecipeBookRemove(ClientboundRecipeBookRemovePacket clientboundRecipeBookRemovePacket);
+	void handleRecipeBookRemove(ClientboundRecipeBookRemovePacket packet);
 
-	void handleRecipeBookSettings(ClientboundRecipeBookSettingsPacket clientboundRecipeBookSettingsPacket);
+	void handleRecipeBookSettings(ClientboundRecipeBookSettingsPacket packet);
 
 	/**
 	 * Updates all registered IWorldAccess instances with destroyBlockInWorldPartially
@@ -145,11 +145,11 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
 	 */
 	void handleMoveEntity(ClientboundMoveEntityPacket packet);
 
-	void handleMinecartAlongTrack(ClientboundMoveMinecartPacket clientboundMoveMinecartPacket);
+	void handleMinecartAlongTrack(ClientboundMoveMinecartPacket packet);
 
 	void handleMovePlayer(ClientboundPlayerPositionPacket packet);
 
-	void handleRotatePlayer(ClientboundPlayerRotationPacket clientboundPlayerRotationPacket);
+	void handleRotatePlayer(ClientboundPlayerRotationPacket packet);
 
 	/**
 	 * Spawns a specified number of particles at the specified location with a randomized displacement according to specified bounds
@@ -173,7 +173,7 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
 	 */
 	void handleRotateMob(ClientboundRotateHeadPacket packet);
 
-	void handleSetHeldSlot(ClientboundSetHeldSlotPacket clientboundSetHeldSlotPacket);
+	void handleSetHeldSlot(ClientboundSetHeldSlotPacket packet);
 
 	/**
 	 * Removes or sets the ScoreObjective to be displayed at a particular scoreboard position (list, sidebar, below name)
@@ -218,7 +218,7 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
 
 	void handleTakeItemEntity(ClientboundTakeItemEntityPacket packet);
 
-	void handleEntityPositionSync(ClientboundEntityPositionSyncPacket clientboundEntityPositionSyncPacket);
+	void handleEntityPositionSync(ClientboundEntityPositionSyncPacket packet);
 
 	/**
 	 * Updates an entity's position and rotation as specified by the packet
@@ -331,7 +331,7 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
 
 	void handleProjectilePowerPacket(ClientboundProjectilePowerPacket packet);
 
-	void handleSetCursorItem(ClientboundSetCursorItemPacket clientboundSetCursorItemPacket);
+	void handleSetCursorItem(ClientboundSetCursorItemPacket packet);
 
-	void handleSetPlayerInventory(ClientboundSetPlayerInventoryPacket clientboundSetPlayerInventoryPacket);
+	void handleSetPlayerInventory(ClientboundSetPlayerInventoryPacket packet);
 }

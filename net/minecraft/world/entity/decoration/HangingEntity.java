@@ -84,9 +84,9 @@ public abstract class HangingEntity extends BlockAttachedEntity {
 	public abstract void playPlacementSound();
 
 	@Override
-	public ItemEntity spawnAtLocation(ServerLevel serverLevel, ItemStack itemStack, float f) {
+	public ItemEntity spawnAtLocation(ServerLevel level, ItemStack stack, float yOffset) {
 		ItemEntity itemEntity = new ItemEntity(
-			this.level(), this.getX() + this.direction.getStepX() * 0.15F, this.getY() + f, this.getZ() + this.direction.getStepZ() * 0.15F, itemStack
+			this.level(), this.getX() + this.direction.getStepX() * 0.15F, this.getY() + yOffset, this.getZ() + this.direction.getStepZ() * 0.15F, stack
 		);
 		itemEntity.setDefaultPickUpDelay();
 		this.level().addFreshEntity(itemEntity);

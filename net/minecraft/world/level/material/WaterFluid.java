@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class WaterFluid extends FlowingFluid {
@@ -71,8 +71,8 @@ public abstract class WaterFluid extends FlowingFluid {
 	}
 
 	@Override
-	protected boolean canConvertToSource(ServerLevel serverLevel) {
-		return serverLevel.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION);
+	protected boolean canConvertToSource(ServerLevel level) {
+		return level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION);
 	}
 
 	@Override
@@ -123,7 +123,7 @@ public abstract class WaterFluid extends FlowingFluid {
 
 	public static class Flowing extends WaterFluid {
 		@Override
-		protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
+		protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
 			super.createFluidStateDefinition(builder);
 			builder.add(LEVEL);
 		}

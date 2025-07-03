@@ -18,37 +18,39 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 	protected final boolean hasPos;
 	protected final boolean hasRot;
 
-	static int packFlags(boolean bl, boolean bl2) {
+	static int packFlags(boolean onGround, boolean horizontalCollision) {
 		int i = 0;
-		if (bl) {
+		if (onGround) {
 			i |= 1;
 		}
 
-		if (bl2) {
+		if (horizontalCollision) {
 			i |= 2;
 		}
 
 		return i;
 	}
 
-	static boolean unpackOnGround(int i) {
-		return (i & 1) != 0;
+	static boolean unpackOnGround(int flags) {
+		return (flags & 1) != 0;
 	}
 
-	static boolean unpackHorizontalCollision(int i) {
-		return (i & 2) != 0;
+	static boolean unpackHorizontalCollision(int flags) {
+		return (flags & 2) != 0;
 	}
 
-	protected ServerboundMovePlayerPacket(double d, double e, double f, float g, float h, boolean bl, boolean bl2, boolean bl3, boolean bl4) {
-		this.x = d;
-		this.y = e;
-		this.z = f;
-		this.yRot = g;
-		this.xRot = h;
-		this.onGround = bl;
-		this.horizontalCollision = bl2;
-		this.hasPos = bl3;
-		this.hasRot = bl4;
+	protected ServerboundMovePlayerPacket(
+		double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision, boolean hasPos, boolean hasRot
+	) {
+		this.x = x;
+		this.y = y;
+		this.z = z;
+		this.yRot = yRot;
+		this.xRot = xRot;
+		this.onGround = onGround;
+		this.horizontalCollision = horizontalCollision;
+		this.hasPos = hasPos;
+		this.hasRot = hasRot;
 	}
 
 	@Override
@@ -102,8 +104,8 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 			ServerboundMovePlayerPacket.Pos::write, ServerboundMovePlayerPacket.Pos::read
 		);
 
-		public Pos(double d, double e, double f, boolean bl, boolean bl2) {
-			super(d, e, f, 0.0F, 0.0F, bl, bl2, true, false);
+		public Pos(double x, double y, double z, boolean onGround, boolean horizontalCollision) {
+			super(x, y, z, 0.0F, 0.0F, onGround, horizontalCollision, true, false);
 		}
 
 		private static ServerboundMovePlayerPacket.Pos read(FriendlyByteBuf buffer) {
@@ -137,8 +139,8 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 			ServerboundMovePlayerPacket.PosRot::write, ServerboundMovePlayerPacket.PosRot::read
 		);
 
-		public PosRot(double d, double e, double f, float g, float h, boolean bl, boolean bl2) {
-			super(d, e, f, g, h, bl, bl2, true, true);
+		public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision) {
+			super(x, y, z, yRot, xRot, onGround, horizontalCollision, true, true);
 		}
 
 		private static ServerboundMovePlayerPacket.PosRot read(FriendlyByteBuf buffer) {
@@ -176,8 +178,8 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 			ServerboundMovePlayerPacket.Rot::write, ServerboundMovePlayerPacket.Rot::read
 		);
 
-		public Rot(float f, float g, boolean bl, boolean bl2) {
-			super(0.0, 0.0, 0.0, f, g, bl, bl2, false, true);
+		public Rot(float yRot, float xRot, boolean onGround, boolean horizontalCollision) {
+			super(0.0, 0.0, 0.0, yRot, xRot, onGround, horizontalCollision, false, true);
 		}
 
 		private static ServerboundMovePlayerPacket.Rot read(FriendlyByteBuf buffer) {
@@ -209,8 +211,8 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 			ServerboundMovePlayerPacket.StatusOnly::write, ServerboundMovePlayerPacket.StatusOnly::read
 		);
 
-		public StatusOnly(boolean bl, boolean bl2) {
-			super(0.0, 0.0, 0.0, 0.0F, 0.0F, bl, bl2, false, false);
+		public StatusOnly(boolean onGround, boolean horizontalCollision) {
+			super(0.0, 0.0, 0.0, 0.0F, 0.0F, onGround, horizontalCollision, false, false);
 		}
 
 		private static ServerboundMovePlayerPacket.StatusOnly read(FriendlyByteBuf buffer) {

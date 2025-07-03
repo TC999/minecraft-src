@@ -54,7 +54,7 @@ public record ShapedCraftingRecipeDisplay(int width, int height, List<SlotDispla
 	}
 
 	@Override
-	public boolean isEnabled(FeatureFlagSet featureFlagSet) {
-		return this.ingredients.stream().allMatch(slotDisplay -> slotDisplay.isEnabled(featureFlagSet)) && RecipeDisplay.super.isEnabled(featureFlagSet);
+	public boolean isEnabled(FeatureFlagSet enabledFeatures) {
+		return this.ingredients.stream().allMatch(slotDisplay -> slotDisplay.isEnabled(enabledFeatures)) && RecipeDisplay.super.isEnabled(enabledFeatures);
 	}
 }

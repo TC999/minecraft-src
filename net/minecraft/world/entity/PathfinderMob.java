@@ -1,9 +1,9 @@
 package net.minecraft.world.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -26,8 +26,8 @@ public abstract class PathfinderMob extends Mob {
 	}
 
 	@Override
-	public boolean checkSpawnRules(LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason) {
-		return this.getWalkTargetValue(this.blockPosition(), levelAccessor) >= 0.0F;
+	public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason spawnReason) {
+		return this.getWalkTargetValue(this.blockPosition(), level) >= 0.0F;
 	}
 
 	/**
@@ -59,7 +59,7 @@ public abstract class PathfinderMob extends Mob {
 	public void closeRangeLeashBehaviour(Entity entity) {
 		super.closeRangeLeashBehaviour(entity);
 		if (this.shouldStayCloseToLeashHolder() && !this.isPanicking()) {
-			this.goalSelector.enableControlFlag(Goal.Flag.MOVE);
+			this.goalSelector.enableControlFlag(Flag.MOVE);
 			float f = 2.0F;
 			float g = this.distanceTo(entity);
 			Vec3 vec3 = new Vec3(entity.getX() - this.getX(), entity.getY() - this.getY(), entity.getZ() - this.getZ()).normalize().scale(Math.max(g - 2.0F, 0.0F));

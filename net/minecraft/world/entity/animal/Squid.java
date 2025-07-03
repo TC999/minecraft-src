@@ -172,8 +172,8 @@ public class Squid extends AgeableWaterCreature {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (super.hurtServer(serverLevel, damageSource, f) && this.getLastHurtByMob() != null) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (super.hurtServer(level, damageSource, amount) && this.getLastHurtByMob() != null) {
 			this.spawnInk();
 			return true;
 		} else {
@@ -225,10 +225,10 @@ public class Squid extends AgeableWaterCreature {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMob.AgeableMobGroupData(0.05F));
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData2);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData2);
 	}
 
 	class SquidFleeGoal extends Goal {

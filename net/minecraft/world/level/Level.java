@@ -122,20 +122,20 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	private long subTickCount;
 
 	protected Level(
-		WritableLevelData writableLevelData,
-		ResourceKey<Level> resourceKey,
+		WritableLevelData levelData,
+		ResourceKey<Level> dimension,
 		RegistryAccess registryAccess,
-		Holder<DimensionType> holder,
-		boolean bl,
-		boolean bl2,
-		long l,
-		int i
+		Holder<DimensionType> dimensionTypeRegistration,
+		boolean isClientSide,
+		boolean isDebug,
+		long biomeZoomSeed,
+		int maxChainedNeighborUpdates
 	) {
-		this.levelData = writableLevelData;
-		this.dimensionTypeRegistration = holder;
-		final DimensionType dimensionType = holder.value();
-		this.dimension = resourceKey;
-		this.isClientSide = bl;
+		this.levelData = levelData;
+		this.dimensionTypeRegistration = dimensionTypeRegistration;
+		final DimensionType dimensionType = dimensionTypeRegistration.value();
+		this.dimension = dimension;
+		this.isClientSide = isClientSide;
 		if (dimensionType.coordinateScale() != 1.0) {
 			this.worldBorder = new WorldBorder() {
 				@Override
@@ -153,9 +153,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		}
 
 		this.thread = Thread.currentThread();
-		this.biomeManager = new BiomeManager(this, l);
-		this.isDebug = bl2;
-		this.neighborUpdater = new CollectingNeighborUpdater(this, i);
+		this.biomeManager = new BiomeManager(this, biomeZoomSeed);
+		this.isDebug = isDebug;
+		this.neighborUpdater = new CollectingNeighborUpdater(this, maxChainedNeighborUpdates);
 		this.registryAccess = registryAccess;
 		this.damageSources = new DamageSources(registryAccess);
 	}
@@ -316,21 +316,21 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	public void updateNeighborsAt(BlockPos pos, Block block) {
 	}
 
-	public void updateNeighborsAt(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
+	public void updateNeighborsAt(BlockPos pos, Block block, @Nullable Orientation orientation) {
 	}
 
-	public void updateNeighborsAtExceptFromFacing(BlockPos blockPos, Block block, Direction direction, @Nullable Orientation orientation) {
+	public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block block, Direction facing, @Nullable Orientation orientation) {
 	}
 
-	public void neighborChanged(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
+	public void neighborChanged(BlockPos pos, Block block, @Nullable Orientation orientation) {
 	}
 
-	public void neighborChanged(BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+	public void neighborChanged(BlockState state, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
 	}
 
 	@Override
-	public void neighborShapeChanged(Direction direction, BlockPos blockPos, BlockPos blockPos2, BlockState blockState, int i, int j) {
-		this.neighborUpdater.shapeUpdate(direction, blockState, blockPos, blockPos2, i, j);
+	public void neighborShapeChanged(Direction direction, BlockPos pos, BlockPos neighborPos, BlockState neighborState, int flags, int recursionLeft) {
+		this.neighborUpdater.shapeUpdate(direction, neighborState, pos, neighborPos, flags, recursionLeft);
 	}
 
 	@Override
@@ -509,15 +509,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		return this.shouldTickBlocksAt(ChunkPos.asLong(pos));
 	}
 
-	public void explode(@Nullable Entity entity, double d, double e, double f, float g, Level.ExplosionInteraction explosionInteraction) {
+	public void explode(@Nullable Entity source, double x, double y, double z, float radius, Level.ExplosionInteraction explosionInteraction) {
 		this.explode(
-			entity,
-			Explosion.getDefaultDamageSource(this, entity),
+			source,
+			Explosion.getDefaultDamageSource(this, source),
 			null,
-			d,
-			e,
-			f,
-			g,
+			x,
+			y,
+			z,
+			radius,
 			false,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
@@ -526,16 +526,16 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		);
 	}
 
-	public void explode(@Nullable Entity entity, double d, double e, double f, float g, boolean bl, Level.ExplosionInteraction explosionInteraction) {
+	public void explode(@Nullable Entity source, double x, double y, double z, float radius, boolean fire, Level.ExplosionInteraction explosionInteraction) {
 		this.explode(
-			entity,
-			Explosion.getDefaultDamageSource(this, entity),
+			source,
+			Explosion.getDefaultDamageSource(this, source),
 			null,
-			d,
-			e,
-			f,
-			g,
-			bl,
+			x,
+			y,
+			z,
+			radius,
+			fire,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
 			ParticleTypes.EXPLOSION_EMITTER,
@@ -544,23 +544,23 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	}
 
 	public void explode(
-		@Nullable Entity entity,
+		@Nullable Entity source,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
-		Vec3 vec3,
-		float f,
-		boolean bl,
+		@Nullable ExplosionDamageCalculator damageCalculator,
+		Vec3 pos,
+		float radius,
+		boolean fire,
 		Level.ExplosionInteraction explosionInteraction
 	) {
 		this.explode(
-			entity,
+			source,
 			damageSource,
-			explosionDamageCalculator,
-			vec3.x(),
-			vec3.y(),
-			vec3.z(),
-			f,
-			bl,
+			damageCalculator,
+			pos.x(),
+			pos.y(),
+			pos.z(),
+			radius,
+			fire,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
 			ParticleTypes.EXPLOSION_EMITTER,
@@ -569,25 +569,25 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	}
 
 	public void explode(
-		@Nullable Entity entity,
+		@Nullable Entity source,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
-		double d,
-		double e,
-		double f,
-		float g,
-		boolean bl,
+		@Nullable ExplosionDamageCalculator damageCalculator,
+		double x,
+		double y,
+		double z,
+		float radius,
+		boolean fire,
 		Level.ExplosionInteraction explosionInteraction
 	) {
 		this.explode(
-			entity,
+			source,
 			damageSource,
-			explosionDamageCalculator,
-			d,
-			e,
-			f,
-			g,
-			bl,
+			damageCalculator,
+			x,
+			y,
+			z,
+			radius,
+			fire,
 			explosionInteraction,
 			ParticleTypes.EXPLOSION,
 			ParticleTypes.EXPLOSION_EMITTER,
@@ -596,18 +596,18 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	}
 
 	public abstract void explode(
-		@Nullable Entity entity,
+		@Nullable Entity source,
 		@Nullable DamageSource damageSource,
-		@Nullable ExplosionDamageCalculator explosionDamageCalculator,
-		double d,
-		double e,
-		double f,
-		float g,
-		boolean bl,
+		@Nullable ExplosionDamageCalculator damageCalculator,
+		double x,
+		double y,
+		double z,
+		float radius,
+		boolean fire,
 		Level.ExplosionInteraction explosionInteraction,
-		ParticleOptions particleOptions,
-		ParticleOptions particleOptions2,
-		Holder<SoundEvent> holder
+		ParticleOptions smallExplosionParticles,
+		ParticleOptions largeExplosionParticles,
+		Holder<SoundEvent> explosionSound
 	);
 
 	/**
@@ -669,8 +669,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 		this.skyDarken = (int)((1.0 - f * d * e) * 11.0);
 	}
 
-	public void setSpawnSettings(boolean bl) {
-		this.getChunkSource().setSpawnSettings(bl);
+	public void setSpawnSettings(boolean spawnSettings) {
+		this.getChunkSource().setSpawnSettings(spawnSettings);
 	}
 
 	public BlockPos getSharedSpawnPos() {
@@ -819,8 +819,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 
 	public abstract TickRateManager tickRateManager();
 
-	public float getThunderLevel(float delta) {
-		return Mth.lerp(delta, this.oThunderLevel, this.thunderLevel) * this.getRainLevel(delta);
+	public float getThunderLevel(float partialTick) {
+		return Mth.lerp(partialTick, this.oThunderLevel, this.thunderLevel) * this.getRainLevel(partialTick);
 	}
 
 	/**
@@ -835,8 +835,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	/**
 	 * Returns rain strength.
 	 */
-	public float getRainLevel(float delta) {
-		return Mth.lerp(delta, this.oRainLevel, this.rainLevel);
+	public float getRainLevel(float partialTick) {
+		return Mth.lerp(partialTick, this.oRainLevel, this.rainLevel);
 	}
 
 	/**

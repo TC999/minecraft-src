@@ -29,7 +29,7 @@ public class ShieldItem extends Item {
 	}
 
 	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
 		return ItemUseAnimation.BLOCK;
 	}
 
@@ -39,8 +39,8 @@ public class ShieldItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		player.startUsingItem(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
 	}
 }

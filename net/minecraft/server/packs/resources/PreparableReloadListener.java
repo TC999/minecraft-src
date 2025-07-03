@@ -5,7 +5,7 @@ import java.util.concurrent.Executor;
 
 public interface PreparableReloadListener {
 	CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
 	);
 
 	default String getName() {

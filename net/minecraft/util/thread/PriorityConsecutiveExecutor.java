@@ -6,8 +6,8 @@ import java.util.function.Consumer;
 import net.minecraft.util.profiling.metrics.MetricsRegistry;
 
 public class PriorityConsecutiveExecutor extends AbstractConsecutiveExecutor<StrictQueue.RunnableWithPriority> {
-	public PriorityConsecutiveExecutor(int i, Executor executor, String string) {
-		super(new StrictQueue.FixedPriorityQueue(i), executor, string);
+	public PriorityConsecutiveExecutor(int size, Executor executor, String name) {
+		super(new StrictQueue.FixedPriorityQueue(size), executor, name);
 		MetricsRegistry.INSTANCE.add(this);
 	}
 
@@ -15,9 +15,9 @@ public class PriorityConsecutiveExecutor extends AbstractConsecutiveExecutor<Str
 		return new StrictQueue.RunnableWithPriority(0, runnable);
 	}
 
-	public <Source> CompletableFuture<Source> scheduleWithResult(int i, Consumer<CompletableFuture<Source>> consumer) {
+	public <Source> CompletableFuture<Source> scheduleWithResult(int priority, Consumer<CompletableFuture<Source>> resultConsumer) {
 		CompletableFuture<Source> completableFuture = new CompletableFuture();
-		this.schedule(new StrictQueue.RunnableWithPriority(i, () -> consumer.accept(completableFuture)));
+		this.schedule(new StrictQueue.RunnableWithPriority(priority, () -> resultConsumer.accept(completableFuture)));
 		return completableFuture;
 	}
 }

@@ -192,27 +192,27 @@ public interface CauldronInteraction {
 	}
 
 	static InteractionResult fillBucket(
-		BlockState blockState,
+		BlockState state,
 		Level level,
-		BlockPos blockPos,
+		BlockPos pos,
 		Player player,
-		InteractionHand interactionHand,
-		ItemStack itemStack,
-		ItemStack itemStack2,
-		Predicate<BlockState> predicate,
-		SoundEvent soundEvent
+		InteractionHand hand,
+		ItemStack emptyStack,
+		ItemStack filledStack,
+		Predicate<BlockState> statePredicate,
+		SoundEvent fillSound
 	) {
-		if (!predicate.test(blockState)) {
+		if (!statePredicate.test(state)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		} else {
 			if (!level.isClientSide) {
-				Item item = itemStack.getItem();
-				player.setItemInHand(interactionHand, ItemUtils.createFilledResult(itemStack, player, itemStack2));
+				Item item = emptyStack.getItem();
+				player.setItemInHand(hand, ItemUtils.createFilledResult(emptyStack, player, filledStack));
 				player.awardStat(Stats.USE_CAULDRON);
 				player.awardStat(Stats.ITEM_USED.get(item));
-				level.setBlockAndUpdate(blockPos, Blocks.CAULDRON.defaultBlockState());
-				level.playSound(null, blockPos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
-				level.gameEvent(null, GameEvent.FLUID_PICKUP, blockPos);
+				level.setBlockAndUpdate(pos, Blocks.CAULDRON.defaultBlockState());
+				level.playSound(null, pos, fillSound, SoundSource.BLOCKS, 1.0F, 1.0F);
+				level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
 			}
 
 			return InteractionResult.SUCCESS;
@@ -220,116 +220,100 @@ public interface CauldronInteraction {
 	}
 
 	static InteractionResult emptyBucket(
-		Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack, BlockState blockState, SoundEvent soundEvent
+		Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack filledStackl, BlockState state, SoundEvent emptySound
 	) {
 		if (!level.isClientSide) {
-			Item item = itemStack.getItem();
-			player.setItemInHand(interactionHand, ItemUtils.createFilledResult(itemStack, player, new ItemStack(Items.BUCKET)));
+			Item item = filledStackl.getItem();
+			player.setItemInHand(hand, ItemUtils.createFilledResult(filledStackl, player, new ItemStack(Items.BUCKET)));
 			player.awardStat(Stats.FILL_CAULDRON);
 			player.awardStat(Stats.ITEM_USED.get(item));
-			level.setBlockAndUpdate(blockPos, blockState);
-			level.playSound(null, blockPos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
-			level.gameEvent(null, GameEvent.FLUID_PLACE, blockPos);
+			level.setBlockAndUpdate(pos, state);
+			level.playSound(null, pos, emptySound, SoundSource.BLOCKS, 1.0F, 1.0F);
+			level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
 		}
 
 		return InteractionResult.SUCCESS;
 	}
 
-	private static InteractionResult fillWaterInteraction(
-		BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack
-	) {
+	private static InteractionResult fillWaterInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack filledStack) {
 		return emptyBucket(
-			level,
-			blockPos,
-			player,
-			interactionHand,
-			itemStack,
-			Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3),
-			SoundEvents.BUCKET_EMPTY
+			level, pos, player, hand, filledStack, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3), SoundEvents.BUCKET_EMPTY
 		);
 	}
 
-	private static InteractionResult fillLavaInteraction(
-		BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack
-	) {
-		return (InteractionResult)(isUnderWater(level, blockPos)
+	private static InteractionResult fillLavaInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack filledStack) {
+		return (InteractionResult)(isUnderWater(level, pos)
 			? InteractionResult.CONSUME
-			: emptyBucket(level, blockPos, player, interactionHand, itemStack, Blocks.LAVA_CAULDRON.defaultBlockState(), SoundEvents.BUCKET_EMPTY_LAVA));
+			: emptyBucket(level, pos, player, hand, filledStack, Blocks.LAVA_CAULDRON.defaultBlockState(), SoundEvents.BUCKET_EMPTY_LAVA));
 	}
 
 	private static InteractionResult fillPowderSnowInteraction(
-		BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack
+		BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack filledStack
 	) {
-		return (InteractionResult)(isUnderWater(level, blockPos)
+		return (InteractionResult)(isUnderWater(level, pos)
 			? InteractionResult.CONSUME
 			: emptyBucket(
 				level,
-				blockPos,
+				pos,
 				player,
-				interactionHand,
-				itemStack,
+				hand,
+				filledStack,
 				Blocks.POWDER_SNOW_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3),
 				SoundEvents.BUCKET_EMPTY_POWDER_SNOW
 			));
 	}
 
-	private static InteractionResult shulkerBoxInteraction(
-		BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack
-	) {
-		Block block = Block.byItem(itemStack.getItem());
+	private static InteractionResult shulkerBoxInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack stack) {
+		Block block = Block.byItem(stack.getItem());
 		if (!(block instanceof ShulkerBoxBlock)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		} else {
 			if (!level.isClientSide) {
-				ItemStack itemStack2 = itemStack.transmuteCopy(Blocks.SHULKER_BOX, 1);
-				player.setItemInHand(interactionHand, ItemUtils.createFilledResult(itemStack, player, itemStack2, false));
+				ItemStack itemStack = stack.transmuteCopy(Blocks.SHULKER_BOX, 1);
+				player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, itemStack, false));
 				player.awardStat(Stats.CLEAN_SHULKER_BOX);
-				LayeredCauldronBlock.lowerFillLevel(blockState, level, blockPos);
+				LayeredCauldronBlock.lowerFillLevel(state, level, pos);
 			}
 
 			return InteractionResult.SUCCESS;
 		}
 	}
 
-	private static InteractionResult bannerInteraction(
-		BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack
-	) {
-		BannerPatternLayers bannerPatternLayers = itemStack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
+	private static InteractionResult bannerInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack stack) {
+		BannerPatternLayers bannerPatternLayers = stack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
 		if (bannerPatternLayers.layers().isEmpty()) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		} else {
 			if (!level.isClientSide) {
-				ItemStack itemStack2 = itemStack.copyWithCount(1);
-				itemStack2.set(DataComponents.BANNER_PATTERNS, bannerPatternLayers.removeLast());
-				player.setItemInHand(interactionHand, ItemUtils.createFilledResult(itemStack, player, itemStack2, false));
+				ItemStack itemStack = stack.copyWithCount(1);
+				itemStack.set(DataComponents.BANNER_PATTERNS, bannerPatternLayers.removeLast());
+				player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, itemStack, false));
 				player.awardStat(Stats.CLEAN_BANNER);
-				LayeredCauldronBlock.lowerFillLevel(blockState, level, blockPos);
+				LayeredCauldronBlock.lowerFillLevel(state, level, pos);
 			}
 
 			return InteractionResult.SUCCESS;
 		}
 	}
 
-	private static InteractionResult dyedItemIteration(
-		BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, ItemStack itemStack
-	) {
-		if (!itemStack.is(ItemTags.DYEABLE)) {
+	private static InteractionResult dyedItemIteration(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack stack) {
+		if (!stack.is(ItemTags.DYEABLE)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
-		} else if (!itemStack.has(DataComponents.DYED_COLOR)) {
+		} else if (!stack.has(DataComponents.DYED_COLOR)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		} else {
 			if (!level.isClientSide) {
-				itemStack.remove(DataComponents.DYED_COLOR);
+				stack.remove(DataComponents.DYED_COLOR);
 				player.awardStat(Stats.CLEAN_ARMOR);
-				LayeredCauldronBlock.lowerFillLevel(blockState, level, blockPos);
+				LayeredCauldronBlock.lowerFillLevel(state, level, pos);
 			}
 
 			return InteractionResult.SUCCESS;
 		}
 	}
 
-	private static boolean isUnderWater(Level level, BlockPos blockPos) {
-		FluidState fluidState = level.getFluidState(blockPos.above());
+	private static boolean isUnderWater(Level level, BlockPos pos) {
+		FluidState fluidState = level.getFluidState(pos.above());
 		return fluidState.is(FluidTags.WATER);
 	}
 

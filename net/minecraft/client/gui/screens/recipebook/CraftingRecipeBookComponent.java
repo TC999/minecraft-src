@@ -35,8 +35,8 @@ public class CraftingRecipeBookComponent extends RecipeBookComponent<AbstractCra
 		new RecipeBookComponent.TabInfo(Items.REDSTONE, RecipeBookCategories.CRAFTING_REDSTONE)
 	);
 
-	public CraftingRecipeBookComponent(AbstractCraftingMenu abstractCraftingMenu) {
-		super(abstractCraftingMenu, TABS);
+	public CraftingRecipeBookComponent(AbstractCraftingMenu menu) {
+		super(menu, TABS);
 	}
 
 	@Override
@@ -98,7 +98,7 @@ public class CraftingRecipeBookComponent extends RecipeBookComponent<AbstractCra
 	}
 
 	@Override
-	protected void selectMatchingRecipes(RecipeCollection recipeCollection, StackedItemContents stackedItemContents) {
-		recipeCollection.selectRecipes(stackedItemContents, this::canDisplay);
+	protected void selectMatchingRecipes(RecipeCollection possibleRecipes, StackedItemContents stackedItemContents) {
+		possibleRecipes.selectRecipes(stackedItemContents, this::canDisplay);
 	}
 }

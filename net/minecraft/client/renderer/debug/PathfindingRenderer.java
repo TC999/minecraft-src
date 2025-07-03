@@ -57,13 +57,23 @@ public class PathfindingRenderer implements DebugRenderer.SimpleDebugRenderer {
 		}
 	}
 
-	public static void renderPath(PoseStack poseStack, MultiBufferSource buffer, Path path, float f, boolean bl, boolean bl2, double x, double y, double z) {
-		renderPathLine(poseStack, buffer.getBuffer(RenderType.debugLineStrip(6.0)), path, x, y, z);
+	public static void renderPath(
+		PoseStack poseStack,
+		MultiBufferSource bufferSource,
+		Path path,
+		float nodeSize,
+		boolean renderDebugNodes,
+		boolean renderDebugInfo,
+		double x,
+		double y,
+		double z
+	) {
+		renderPathLine(poseStack, bufferSource.getBuffer(RenderType.debugLineStrip(6.0)), path, x, y, z);
 		BlockPos blockPos = path.getTarget();
 		if (distanceToCamera(blockPos, x, y, z) <= 80.0F) {
 			DebugRenderer.renderFilledBox(
 				poseStack,
-				buffer,
+				bufferSource,
 				new AABB(
 						blockPos.getX() + 0.25F, blockPos.getY() + 0.25F, blockPos.getZ() + 0.25, blockPos.getX() + 0.75F, blockPos.getY() + 0.75F, blockPos.getZ() + 0.75F
 					)
@@ -77,15 +87,18 @@ public class PathfindingRenderer implements DebugRenderer.SimpleDebugRenderer {
 			for (int i = 0; i < path.getNodeCount(); i++) {
 				Node node = path.getNode(i);
 				if (distanceToCamera(node.asBlockPos(), x, y, z) <= 80.0F) {
-					float g = i == path.getNextNodeIndex() ? 1.0F : 0.0F;
-					float h = i == path.getNextNodeIndex() ? 0.0F : 1.0F;
+					float f = i == path.getNextNodeIndex() ? 1.0F : 0.0F;
+					float g = i == path.getNextNodeIndex() ? 0.0F : 1.0F;
 					DebugRenderer.renderFilledBox(
 						poseStack,
-						buffer,
-						new AABB(node.x + 0.5F - f, node.y + 0.01F * i, node.z + 0.5F - f, node.x + 0.5F + f, node.y + 0.25F + 0.01F * i, node.z + 0.5F + f).move(-x, -y, -z),
-						g,
+						bufferSource,
+						new AABB(
+								node.x + 0.5F - nodeSize, node.y + 0.01F * i, node.z + 0.5F - nodeSize, node.x + 0.5F + nodeSize, node.y + 0.25F + 0.01F * i, node.z + 0.5F + nodeSize
+							)
+							.move(-x, -y, -z),
+						f,
 						0.0F,
-						h,
+						g,
 						0.5F
 					);
 				}
@@ -93,13 +106,20 @@ public class PathfindingRenderer implements DebugRenderer.SimpleDebugRenderer {
 		}
 
 		DebugData debugData = path.debugData();
-		if (bl && debugData != null) {
+		if (renderDebugNodes && debugData != null) {
 			for (Node node2 : debugData.closedSet()) {
 				if (distanceToCamera(node2.asBlockPos(), x, y, z) <= 80.0F) {
 					DebugRenderer.renderFilledBox(
 						poseStack,
-						buffer,
-						new AABB(node2.x + 0.5F - f / 2.0F, node2.y + 0.01F, node2.z + 0.5F - f / 2.0F, node2.x + 0.5F + f / 2.0F, node2.y + 0.1, node2.z + 0.5F + f / 2.0F)
+						bufferSource,
+						new AABB(
+								node2.x + 0.5F - nodeSize / 2.0F,
+								node2.y + 0.01F,
+								node2.z + 0.5F - nodeSize / 2.0F,
+								node2.x + 0.5F + nodeSize / 2.0F,
+								node2.y + 0.1,
+								node2.z + 0.5F + nodeSize / 2.0F
+							)
 							.move(-x, -y, -z),
 						1.0F,
 						0.8F,
@@ -113,8 +133,15 @@ public class PathfindingRenderer implements DebugRenderer.SimpleDebugRenderer {
 				if (distanceToCamera(node2x.asBlockPos(), x, y, z) <= 80.0F) {
 					DebugRenderer.renderFilledBox(
 						poseStack,
-						buffer,
-						new AABB(node2x.x + 0.5F - f / 2.0F, node2x.y + 0.01F, node2x.z + 0.5F - f / 2.0F, node2x.x + 0.5F + f / 2.0F, node2x.y + 0.1, node2x.z + 0.5F + f / 2.0F)
+						bufferSource,
+						new AABB(
+								node2x.x + 0.5F - nodeSize / 2.0F,
+								node2x.y + 0.01F,
+								node2x.z + 0.5F - nodeSize / 2.0F,
+								node2x.x + 0.5F + nodeSize / 2.0F,
+								node2x.y + 0.1,
+								node2x.z + 0.5F + nodeSize / 2.0F
+							)
 							.move(-x, -y, -z),
 						0.8F,
 						1.0F,
@@ -125,13 +152,15 @@ public class PathfindingRenderer implements DebugRenderer.SimpleDebugRenderer {
 			}
 		}
 
-		if (bl2) {
+		if (renderDebugInfo) {
 			for (int j = 0; j < path.getNodeCount(); j++) {
 				Node node3 = path.getNode(j);
 				if (distanceToCamera(node3.asBlockPos(), x, y, z) <= 80.0F) {
-					DebugRenderer.renderFloatingText(poseStack, buffer, String.valueOf(node3.type), node3.x + 0.5, node3.y + 0.75, node3.z + 0.5, -1, 0.02F, true, 0.0F, true);
 					DebugRenderer.renderFloatingText(
-						poseStack, buffer, String.format(Locale.ROOT, "%.2f", node3.costMalus), node3.x + 0.5, node3.y + 0.25, node3.z + 0.5, -1, 0.02F, true, 0.0F, true
+						poseStack, bufferSource, String.valueOf(node3.type), node3.x + 0.5, node3.y + 0.75, node3.z + 0.5, -1, 0.02F, true, 0.0F, true
+					);
+					DebugRenderer.renderFloatingText(
+						poseStack, bufferSource, String.format(Locale.ROOT, "%.2f", node3.costMalus), node3.x + 0.5, node3.y + 0.25, node3.z + 0.5, -1, 0.02F, true, 0.0F, true
 					);
 				}
 			}

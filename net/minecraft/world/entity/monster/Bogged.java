@@ -48,15 +48,15 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("sheared", this.isSheared());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("sheared", this.isSheared());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setSheared(compound.getBoolean("sheared"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setSheared(tag.getBoolean("sheared"));
 	}
 
 	public boolean isSheared() {
@@ -124,15 +124,15 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	}
 
 	@Override
-	public void shear(ServerLevel serverLevel, SoundSource soundSource, ItemStack itemStack) {
-		serverLevel.playSound(null, this, SoundEvents.BOGGED_SHEAR, soundSource, 1.0F, 1.0F);
-		this.spawnShearedMushrooms(serverLevel, itemStack);
+	public void shear(ServerLevel level, SoundSource soundSource, ItemStack shears) {
+		level.playSound(null, this, SoundEvents.BOGGED_SHEAR, soundSource, 1.0F, 1.0F);
+		this.spawnShearedMushrooms(level, shears);
 		this.setSheared(true);
 	}
 
-	private void spawnShearedMushrooms(ServerLevel serverLevel, ItemStack itemStack) {
+	private void spawnShearedMushrooms(ServerLevel level, ItemStack stack) {
 		this.dropFromShearingLootTable(
-			serverLevel, BuiltInLootTables.BOGGED_SHEAR, itemStack, (serverLevelx, itemStackx) -> this.spawnAtLocation(serverLevelx, itemStackx, this.getBbHeight())
+			level, BuiltInLootTables.BOGGED_SHEAR, stack, (serverLevel, itemStack) -> this.spawnAtLocation(serverLevel, itemStack, this.getBbHeight())
 		);
 	}
 

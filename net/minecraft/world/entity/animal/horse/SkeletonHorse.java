@@ -44,11 +44,11 @@ public class SkeletonHorse extends AbstractHorse {
 	}
 
 	public static boolean checkSkeletonHorseSpawnRules(
-		EntityType<? extends Animal> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends Animal> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return !EntitySpawnReason.isSpawner(entitySpawnReason)
-			? Animal.checkAnimalSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource)
-			: EntitySpawnReason.ignoresLightRequirements(entitySpawnReason) || isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return !EntitySpawnReason.isSpawner(spawnReason)
+			? Animal.checkAnimalSpawnRules(entityType, level, spawnReason, pos, random)
+			: EntitySpawnReason.ignoresLightRequirements(spawnReason) || isBrightEnoughToSpawn(level, pos);
 	}
 
 	@Override
@@ -127,17 +127,17 @@ public class SkeletonHorse extends AbstractHorse {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("SkeletonTrap", this.isTrap());
-		compound.putInt("SkeletonTrapTime", this.trapTime);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("SkeletonTrap", this.isTrap());
+		tag.putInt("SkeletonTrapTime", this.trapTime);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setTrap(compound.getBoolean("SkeletonTrap"));
-		this.trapTime = compound.getInt("SkeletonTrapTime");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setTrap(tag.getBoolean("SkeletonTrap"));
+		this.trapTime = tag.getInt("SkeletonTrapTime");
 	}
 
 	@Override

@@ -20,8 +20,8 @@ public record ClientboundPlayerPositionPacket(int id, PositionMoveRotation chang
 		ClientboundPlayerPositionPacket::new
 	);
 
-	public static ClientboundPlayerPositionPacket of(int i, PositionMoveRotation positionMoveRotation, Set<Relative> set) {
-		return new ClientboundPlayerPositionPacket(i, positionMoveRotation, set);
+	public static ClientboundPlayerPositionPacket of(int id, PositionMoveRotation positionMoveRotation, Set<Relative> relativeArguments) {
+		return new ClientboundPlayerPositionPacket(id, positionMoveRotation, relativeArguments);
 	}
 
 	@Override

@@ -35,8 +35,8 @@ public class ConsumeItemTrigger extends SimpleCriterionTrigger<ConsumeItemTrigge
 			return CriteriaTriggers.CONSUME_ITEM.createCriterion(new ConsumeItemTrigger.TriggerInstance(Optional.empty(), Optional.empty()));
 		}
 
-		public static Criterion<ConsumeItemTrigger.TriggerInstance> usedItem(HolderGetter<Item> holderGetter, ItemLike itemLike) {
-			return usedItem(ItemPredicate.Builder.item().of(holderGetter, itemLike.asItem()));
+		public static Criterion<ConsumeItemTrigger.TriggerInstance> usedItem(HolderGetter<Item> itemRegistry, ItemLike item) {
+			return usedItem(ItemPredicate.Builder.item().of(itemRegistry, item.asItem()));
 		}
 
 		public static Criterion<ConsumeItemTrigger.TriggerInstance> usedItem(ItemPredicate.Builder item) {

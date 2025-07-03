@@ -32,18 +32,18 @@ public final class HorseRenderer extends AbstractHorseRenderer<Horse, HorseRende
 		this.addLayer(new HorseArmorLayer(this, context.getModelSet(), context.getEquipmentRenderer()));
 	}
 
-	public ResourceLocation getTextureLocation(HorseRenderState horseRenderState) {
-		return (ResourceLocation)LOCATION_BY_VARIANT.get(horseRenderState.variant);
+	public ResourceLocation getTextureLocation(HorseRenderState renderState) {
+		return (ResourceLocation)LOCATION_BY_VARIANT.get(renderState.variant);
 	}
 
 	public HorseRenderState createRenderState() {
 		return new HorseRenderState();
 	}
 
-	public void extractRenderState(Horse horse, HorseRenderState horseRenderState, float f) {
-		super.extractRenderState(horse, horseRenderState, f);
-		horseRenderState.variant = horse.getVariant();
-		horseRenderState.markings = horse.getMarkings();
-		horseRenderState.bodyArmorItem = horse.getBodyArmorItem().copy();
+	public void extractRenderState(Horse entity, HorseRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.variant = entity.getVariant();
+		reusedState.markings = entity.getMarkings();
+		reusedState.bodyArmorItem = entity.getBodyArmorItem().copy();
 	}
 }

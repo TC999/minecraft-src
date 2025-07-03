@@ -74,21 +74,21 @@ public class SmithingTemplateItem extends Item {
 	private final List<ResourceLocation> additionalSlotEmptyIcons;
 
 	public SmithingTemplateItem(
-		Component component,
-		Component component2,
-		Component component3,
-		Component component4,
-		List<ResourceLocation> list,
-		List<ResourceLocation> list2,
+		Component appliesTo,
+		Component ingredients,
+		Component baseSlotDescription,
+		Component additionsSlotDescription,
+		List<ResourceLocation> baseSlotEmptyIcons,
+		List<ResourceLocation> additionalSlotEmptyIcons,
 		Item.Properties properties
 	) {
 		super(properties);
-		this.appliesTo = component;
-		this.ingredients = component2;
-		this.baseSlotDescription = component3;
-		this.additionsSlotDescription = component4;
-		this.baseSlotEmptyIcons = list;
-		this.additionalSlotEmptyIcons = list2;
+		this.appliesTo = appliesTo;
+		this.ingredients = ingredients;
+		this.baseSlotDescription = baseSlotDescription;
+		this.additionsSlotDescription = additionsSlotDescription;
+		this.baseSlotEmptyIcons = baseSlotEmptyIcons;
+		this.additionalSlotEmptyIcons = additionalSlotEmptyIcons;
 	}
 
 	public static SmithingTemplateItem createArmorTrimTemplate(Item.Properties properties) {

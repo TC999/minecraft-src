@@ -84,8 +84,8 @@ public abstract class BlockableEventLoop<R extends Runnable> implements Profiler
 	}
 
 	@Override
-	public void schedule(R runnable) {
-		this.pendingRunnables.add(runnable);
+	public void schedule(R task) {
+		this.pendingRunnables.add(task);
 		LockSupport.unpark(this.getRunningThread());
 	}
 
@@ -160,9 +160,9 @@ public abstract class BlockableEventLoop<R extends Runnable> implements Profiler
 		return ImmutableList.of(MetricSampler.create(this.name + "-pending-tasks", MetricCategory.EVENT_LOOPS, this::getPendingTasksCount));
 	}
 
-	public static boolean isNonRecoverable(Throwable throwable) {
-		return throwable instanceof ReportedException reportedException
+	public static boolean isNonRecoverable(Throwable error) {
+		return error instanceof ReportedException reportedException
 			? isNonRecoverable(reportedException.getCause())
-			: throwable instanceof OutOfMemoryError || throwable instanceof StackOverflowError;
+			: error instanceof OutOfMemoryError || error instanceof StackOverflowError;
 	}
 }

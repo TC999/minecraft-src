@@ -15,12 +15,14 @@ public class UndeadHorseRenderer extends AbstractHorseRenderer<AbstractHorse, Eq
 	private static final ResourceLocation SKELETON_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_skeleton.png");
 	private final ResourceLocation texture;
 
-	public UndeadHorseRenderer(EntityRendererProvider.Context context, ModelLayerLocation modelLayerLocation, ModelLayerLocation modelLayerLocation2, boolean bl) {
-		super(context, new HorseModel(context.bakeLayer(modelLayerLocation)), new HorseModel(context.bakeLayer(modelLayerLocation2)), 1.0F);
-		this.texture = bl ? SKELETON_TEXTURE : ZOMBIE_TEXTURE;
+	public UndeadHorseRenderer(
+		EntityRendererProvider.Context context, ModelLayerLocation adultModelLayer, ModelLayerLocation babyModelLayer, boolean skeletonHorse
+	) {
+		super(context, new HorseModel(context.bakeLayer(adultModelLayer)), new HorseModel(context.bakeLayer(babyModelLayer)), 1.0F);
+		this.texture = skeletonHorse ? SKELETON_TEXTURE : ZOMBIE_TEXTURE;
 	}
 
-	public ResourceLocation getTextureLocation(EquineRenderState equineRenderState) {
+	public ResourceLocation getTextureLocation(EquineRenderState renderState) {
 		return this.texture;
 	}
 

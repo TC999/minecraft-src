@@ -22,14 +22,14 @@ public class WolfRenderState extends LivingEntityRenderState {
 	public DyeColor collarColor;
 	public ItemStack bodyArmorItem = ItemStack.EMPTY;
 
-	public float getBodyRollAngle(float f) {
-		float g = (this.shakeAnim + f) / 1.8F;
-		if (g < 0.0F) {
-			g = 0.0F;
-		} else if (g > 1.0F) {
-			g = 1.0F;
+	public float getBodyRollAngle(float angle) {
+		float f = (this.shakeAnim + angle) / 1.8F;
+		if (f < 0.0F) {
+			f = 0.0F;
+		} else if (f > 1.0F) {
+			f = 1.0F;
 		}
 
-		return Mth.sin(g * (float) Math.PI) * Mth.sin(g * (float) Math.PI * 11.0F) * 0.15F * (float) Math.PI;
+		return Mth.sin(f * (float) Math.PI) * Mth.sin(f * (float) Math.PI * 11.0F) * 0.15F * (float) Math.PI;
 	}
 }

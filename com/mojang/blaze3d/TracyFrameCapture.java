@@ -28,25 +28,25 @@ public class TracyFrameCapture implements AutoCloseable {
 	private int lastCaptureDelay;
 	private boolean capturedThisFrame;
 
-	private void resize(int i, int j) {
-		float f = (float)i / j;
-		if (i > 320) {
-			i = 320;
-			j = (int)(320.0F / f);
+	private void resize(int width, int height) {
+		float f = (float)width / height;
+		if (width > 320) {
+			width = 320;
+			height = (int)(320.0F / f);
 		}
 
-		if (j > 180) {
-			i = (int)(180.0F * f);
-			j = 180;
+		if (height > 180) {
+			width = (int)(180.0F * f);
+			height = 180;
 		}
 
-		i = i / 4 * 4;
-		j = j / 4 * 4;
-		if (this.width != i || this.height != j) {
-			this.width = i;
-			this.height = j;
-			this.frameBuffer.resize(i, j);
-			this.pixelbuffer.resize(i * j * 4);
+		width = width / 4 * 4;
+		height = height / 4 * 4;
+		if (this.width != width || this.height != height) {
+			this.width = width;
+			this.height = height;
+			this.frameBuffer.resize(width, height);
+			this.pixelbuffer.resize(width * height * 4);
 			if (this.fence != null) {
 				this.fence.close();
 				this.fence = null;

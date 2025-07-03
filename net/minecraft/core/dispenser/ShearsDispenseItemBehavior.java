@@ -49,11 +49,11 @@ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
 		return false;
 	}
 
-	private static boolean tryShearLivingEntity(ServerLevel serverLevel, BlockPos blockPos, ItemStack itemStack) {
-		for (LivingEntity livingEntity : serverLevel.getEntitiesOfClass(LivingEntity.class, new AABB(blockPos), EntitySelector.NO_SPECTATORS)) {
+	private static boolean tryShearLivingEntity(ServerLevel level, BlockPos pos, ItemStack stack) {
+		for (LivingEntity livingEntity : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
 			if (livingEntity instanceof Shearable shearable && shearable.readyForShearing()) {
-				shearable.shear(serverLevel, SoundSource.BLOCKS, itemStack);
-				serverLevel.gameEvent(null, GameEvent.SHEAR, blockPos);
+				shearable.shear(level, SoundSource.BLOCKS, stack);
+				level.gameEvent(null, GameEvent.SHEAR, pos);
 				return true;
 			}
 		}

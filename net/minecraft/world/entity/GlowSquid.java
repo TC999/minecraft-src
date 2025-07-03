@@ -64,15 +64,15 @@ public class GlowSquid extends Squid {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("DarkTicksRemaining", this.getDarkTicksRemaining());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("DarkTicksRemaining", this.getDarkTicksRemaining());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setDarkTicks(compound.getInt("DarkTicksRemaining"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setDarkTicks(tag.getInt("DarkTicksRemaining"));
 	}
 
 	@Override
@@ -87,8 +87,8 @@ public class GlowSquid extends Squid {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl) {
 			this.setDarkTicks(100);
 		}
@@ -105,14 +105,8 @@ public class GlowSquid extends Squid {
 	}
 
 	public static boolean checkGlowSquidSpawnRules(
-		EntityType<? extends LivingEntity> entityType,
-		ServerLevelAccessor serverLevelAccessor,
-		EntitySpawnReason entitySpawnReason,
-		BlockPos blockPos,
-		RandomSource randomSource
+		EntityType<? extends LivingEntity> entityType, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return blockPos.getY() <= serverLevelAccessor.getSeaLevel() - 33
-			&& serverLevelAccessor.getRawBrightness(blockPos, 0) == 0
-			&& serverLevelAccessor.getBlockState(blockPos).is(Blocks.WATER);
+		return pos.getY() <= level.getSeaLevel() - 33 && level.getRawBrightness(pos, 0) == 0 && level.getBlockState(pos).is(Blocks.WATER);
 	}
 }

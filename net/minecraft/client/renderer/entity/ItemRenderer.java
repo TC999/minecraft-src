@@ -53,24 +53,24 @@ public class ItemRenderer implements ResourceManagerReloadListener {
 	private final ItemColors itemColors;
 	private final BlockEntityWithoutLevelRenderer blockEntityRenderer;
 
-	public ItemRenderer(ModelManager modelManager, ItemColors itemColors, BlockEntityWithoutLevelRenderer blockEntityWithoutLevelRenderer) {
+	public ItemRenderer(ModelManager modelManager, ItemColors itemColors, BlockEntityWithoutLevelRenderer blockEntityRenderer) {
 		this.modelManager = modelManager;
 		this.itemModelShaper = new ItemModelShaper(modelManager);
-		this.blockEntityRenderer = blockEntityWithoutLevelRenderer;
+		this.blockEntityRenderer = blockEntityRenderer;
 		this.itemColors = itemColors;
 	}
 
-	private void renderModelLists(BakedModel model, ItemStack stack, int combinedLight, int combinedOverlay, PoseStack poseStack, VertexConsumer buffer) {
+	private void renderModelLists(BakedModel model, ItemStack stack, int packedLight, int packedOverlay, PoseStack poseStack, VertexConsumer buffer) {
 		RandomSource randomSource = RandomSource.create();
 		long l = 42L;
 
 		for (Direction direction : Direction.values()) {
 			randomSource.setSeed(42L);
-			this.renderQuadList(poseStack, buffer, model.getQuads(null, direction, randomSource), stack, combinedLight, combinedOverlay);
+			this.renderQuadList(poseStack, buffer, model.getQuads(null, direction, randomSource), stack, packedLight, packedOverlay);
 		}
 
 		randomSource.setSeed(42L);
-		this.renderQuadList(poseStack, buffer, model.getQuads(null, null, randomSource), stack, combinedLight, combinedOverlay);
+		this.renderQuadList(poseStack, buffer, model.getQuads(null, null, randomSource), stack, packedLight, packedOverlay);
 	}
 
 	public void render(
@@ -79,121 +79,121 @@ public class ItemRenderer implements ResourceManagerReloadListener {
 		boolean leftHand,
 		PoseStack poseStack,
 		MultiBufferSource bufferSource,
-		int combinedLight,
-		int combinedOverlay,
+		int packedLIght,
+		int packedOverlay,
 		BakedModel model
 	) {
 		if (!itemStack.isEmpty()) {
 			this.renderSimpleItemModel(
-				itemStack, displayContext, leftHand, poseStack, bufferSource, combinedLight, combinedOverlay, model, shouldRenderItemFlat(displayContext)
+				itemStack, displayContext, leftHand, poseStack, bufferSource, packedLIght, packedOverlay, model, shouldRenderItemFlat(displayContext)
 			);
 		}
 	}
 
 	public void renderBundleItem(
 		ItemStack itemStack,
-		ItemDisplayContext itemDisplayContext,
-		boolean bl,
+		ItemDisplayContext displayContext,
+		boolean leftHand,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		BakedModel bakedModel,
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		BakedModel model,
 		@Nullable Level level,
-		@Nullable LivingEntity livingEntity,
-		int k
+		@Nullable LivingEntity entity,
+		int seed
 	) {
 		if (itemStack.getItem() instanceof BundleItem bundleItem) {
 			if (BundleItem.hasSelectedItem(itemStack)) {
-				boolean bl2 = shouldRenderItemFlat(itemDisplayContext);
-				BakedModel bakedModel2 = this.resolveModelOverride(this.itemModelShaper.getItemModel(bundleItem.openBackModel()), itemStack, level, livingEntity, k);
-				this.renderItemModelRaw(itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, i, j, bakedModel2, bl2, -1.5F);
+				boolean bl = shouldRenderItemFlat(displayContext);
+				BakedModel bakedModel = this.resolveModelOverride(this.itemModelShaper.getItemModel(bundleItem.openBackModel()), itemStack, level, entity, seed);
+				this.renderItemModelRaw(itemStack, displayContext, leftHand, poseStack, bufferSource, packedLight, packedOverlay, bakedModel, bl, -1.5F);
 				ItemStack itemStack2 = BundleItem.getSelectedItemStack(itemStack);
-				BakedModel bakedModel3 = this.getModel(itemStack2, level, livingEntity, k);
-				this.renderSimpleItemModel(itemStack2, itemDisplayContext, bl, poseStack, multiBufferSource, i, j, bakedModel3, bl2);
-				BakedModel bakedModel4 = this.resolveModelOverride(this.itemModelShaper.getItemModel(bundleItem.openFrontModel()), itemStack, level, livingEntity, k);
-				this.renderItemModelRaw(itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, i, j, bakedModel4, bl2, 0.5F);
+				BakedModel bakedModel2 = this.getModel(itemStack2, level, entity, seed);
+				this.renderSimpleItemModel(itemStack2, displayContext, leftHand, poseStack, bufferSource, packedLight, packedOverlay, bakedModel2, bl);
+				BakedModel bakedModel3 = this.resolveModelOverride(this.itemModelShaper.getItemModel(bundleItem.openFrontModel()), itemStack, level, entity, seed);
+				this.renderItemModelRaw(itemStack, displayContext, leftHand, poseStack, bufferSource, packedLight, packedOverlay, bakedModel3, bl, 0.5F);
 			} else {
-				this.render(itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, i, j, bakedModel);
+				this.render(itemStack, displayContext, leftHand, poseStack, bufferSource, packedLight, packedOverlay, model);
 			}
 		}
 	}
 
 	private void renderSimpleItemModel(
 		ItemStack itemStack,
-		ItemDisplayContext itemDisplayContext,
-		boolean bl,
+		ItemDisplayContext displayContext,
+		boolean leftHand,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		BakedModel bakedModel,
-		boolean bl2
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		BakedModel model,
+		boolean renderOpenBundle
 	) {
-		if (bl2) {
+		if (renderOpenBundle) {
 			if (itemStack.is(Items.TRIDENT)) {
-				bakedModel = this.modelManager.getModel(TRIDENT_MODEL);
+				model = this.modelManager.getModel(TRIDENT_MODEL);
 			} else if (itemStack.is(Items.SPYGLASS)) {
-				bakedModel = this.modelManager.getModel(SPYGLASS_MODEL);
+				model = this.modelManager.getModel(SPYGLASS_MODEL);
 			}
 		}
 
-		this.renderItemModelRaw(itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, i, j, bakedModel, bl2, -0.5F);
+		this.renderItemModelRaw(itemStack, displayContext, leftHand, poseStack, bufferSource, packedLight, packedOverlay, model, renderOpenBundle, -0.5F);
 	}
 
 	private void renderItemModelRaw(
 		ItemStack itemStack,
-		ItemDisplayContext itemDisplayContext,
-		boolean bl,
+		ItemDisplayContext displayContext,
+		boolean leftHand,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		BakedModel bakedModel,
-		boolean bl2,
-		float f
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		BakedModel model,
+		boolean renderOpenBundle,
+		float z
 	) {
 		poseStack.pushPose();
-		bakedModel.getTransforms().getTransform(itemDisplayContext).apply(bl, poseStack);
-		poseStack.translate(-0.5F, -0.5F, f);
-		this.renderItem(itemStack, itemDisplayContext, poseStack, multiBufferSource, i, j, bakedModel, bl2);
+		model.getTransforms().getTransform(displayContext).apply(leftHand, poseStack);
+		poseStack.translate(-0.5F, -0.5F, z);
+		this.renderItem(itemStack, displayContext, poseStack, bufferSource, packedLight, packedOverlay, model, renderOpenBundle);
 		poseStack.popPose();
 	}
 
 	private void renderItem(
 		ItemStack itemStack,
-		ItemDisplayContext itemDisplayContext,
+		ItemDisplayContext displayContext,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		BakedModel bakedModel,
-		boolean bl
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		BakedModel model,
+		boolean renderOpenBundle
 	) {
-		if (!bakedModel.isCustomRenderer() && (!itemStack.is(Items.TRIDENT) || bl)) {
+		if (!model.isCustomRenderer() && (!itemStack.is(Items.TRIDENT) || renderOpenBundle)) {
 			RenderType renderType = ItemBlockRenderTypes.getRenderType(itemStack);
 			VertexConsumer vertexConsumer;
 			if (hasAnimatedTexture(itemStack) && itemStack.hasFoil()) {
 				PoseStack.Pose pose = poseStack.last().copy();
-				if (itemDisplayContext == ItemDisplayContext.GUI) {
+				if (displayContext == ItemDisplayContext.GUI) {
 					MatrixUtil.mulComponentWise(pose.pose(), 0.5F);
-				} else if (itemDisplayContext.firstPerson()) {
+				} else if (displayContext.firstPerson()) {
 					MatrixUtil.mulComponentWise(pose.pose(), 0.75F);
 				}
 
-				vertexConsumer = getCompassFoilBuffer(multiBufferSource, renderType, pose);
+				vertexConsumer = getCompassFoilBuffer(bufferSource, renderType, pose);
 			} else {
-				vertexConsumer = getFoilBuffer(multiBufferSource, renderType, true, itemStack.hasFoil());
+				vertexConsumer = getFoilBuffer(bufferSource, renderType, true, itemStack.hasFoil());
 			}
 
-			this.renderModelLists(bakedModel, itemStack, i, j, poseStack, vertexConsumer);
+			this.renderModelLists(model, itemStack, packedLight, packedOverlay, poseStack, vertexConsumer);
 		} else {
-			this.blockEntityRenderer.renderByItem(itemStack, itemDisplayContext, poseStack, multiBufferSource, i, j);
+			this.blockEntityRenderer.renderByItem(itemStack, displayContext, poseStack, bufferSource, packedLight, packedOverlay);
 		}
 	}
 
-	private static boolean shouldRenderItemFlat(ItemDisplayContext itemDisplayContext) {
-		return itemDisplayContext == ItemDisplayContext.GUI || itemDisplayContext == ItemDisplayContext.GROUND || itemDisplayContext == ItemDisplayContext.FIXED;
+	private static boolean shouldRenderItemFlat(ItemDisplayContext displayContent) {
+		return displayContent == ItemDisplayContext.GUI || displayContent == ItemDisplayContext.GROUND || displayContent == ItemDisplayContext.FIXED;
 	}
 
 	private static boolean hasAnimatedTexture(ItemStack stack) {
@@ -282,13 +282,13 @@ public class ItemRenderer implements ResourceManagerReloadListener {
 	}
 
 	@Nullable
-	public BakedModel resolveItemModel(ItemStack itemStack, LivingEntity livingEntity, ItemDisplayContext itemDisplayContext) {
-		return itemStack.isEmpty() ? null : this.getModel(itemStack, livingEntity.level(), livingEntity, livingEntity.getId() + itemDisplayContext.ordinal());
+	public BakedModel resolveItemModel(ItemStack stack, LivingEntity entity, ItemDisplayContext displayContext) {
+		return stack.isEmpty() ? null : this.getModel(stack, entity.level(), entity, entity.getId() + displayContext.ordinal());
 	}
 
-	private BakedModel resolveModelOverride(BakedModel bakedModel, ItemStack itemStack, @Nullable Level level, @Nullable LivingEntity livingEntity, int i) {
+	private BakedModel resolveModelOverride(BakedModel model, ItemStack stack, @Nullable Level level, @Nullable LivingEntity entity, int seed) {
 		ClientLevel clientLevel = level instanceof ClientLevel ? (ClientLevel)level : null;
-		BakedModel bakedModel2 = bakedModel.overrides().findOverride(itemStack, clientLevel, livingEntity, i);
-		return bakedModel2 == null ? bakedModel : bakedModel2;
+		BakedModel bakedModel = model.overrides().findOverride(stack, clientLevel, entity, seed);
+		return bakedModel == null ? model : bakedModel;
 	}
 }

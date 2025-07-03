@@ -33,7 +33,7 @@ public class ProtoChunkTicks<T> implements SerializableTickContainer<T>, TickCon
 	}
 
 	@Override
-	public List<SavedTick<T>> pack(long l) {
+	public List<SavedTick<T>> pack(long gametime) {
 		return this.ticks;
 	}
 
@@ -41,9 +41,9 @@ public class ProtoChunkTicks<T> implements SerializableTickContainer<T>, TickCon
 		return List.copyOf(this.ticks);
 	}
 
-	public static <T> ProtoChunkTicks<T> load(List<SavedTick<T>> list) {
+	public static <T> ProtoChunkTicks<T> load(List<SavedTick<T>> ticks) {
 		ProtoChunkTicks<T> protoChunkTicks = new ProtoChunkTicks<>();
-		list.forEach(protoChunkTicks::schedule);
+		ticks.forEach(protoChunkTicks::schedule);
 		return protoChunkTicks;
 	}
 }

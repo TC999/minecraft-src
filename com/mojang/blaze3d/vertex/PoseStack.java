@@ -29,8 +29,8 @@ public class PoseStack {
 		pose.pose.translate(x, y, z);
 	}
 
-	public void translate(Vec3 vec3) {
-		this.translate(vec3.x, vec3.y, vec3.z);
+	public void translate(Vec3 vector) {
+		this.translate(vector.x, vector.y, vector.z);
 	}
 
 	public void scale(float x, float y, float z) {

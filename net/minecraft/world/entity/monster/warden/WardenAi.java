@@ -189,9 +189,9 @@ public class WardenAi {
 		return warden.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).filter(livingEntity2 -> livingEntity2 == entity).isPresent();
 	}
 
-	private static void onTargetInvalid(ServerLevel serverLevel, Warden warden, LivingEntity livingEntity) {
-		if (!warden.canTargetEntity(livingEntity)) {
-			warden.clearAnger(livingEntity);
+	private static void onTargetInvalid(ServerLevel level, Warden warden, LivingEntity target) {
+		if (!warden.canTargetEntity(target)) {
+			warden.clearAnger(target);
 		}
 
 		setDigCooldown(warden);

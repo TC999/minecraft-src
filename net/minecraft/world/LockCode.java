@@ -19,16 +19,16 @@ public record LockCode(ItemPredicate predicate) {
 		return this.predicate.test(stack);
 	}
 
-	public void addToTag(CompoundTag compoundTag, HolderLookup.Provider provider) {
+	public void addToTag(CompoundTag tag, HolderLookup.Provider registries) {
 		if (this != NO_LOCK) {
-			DataResult<Tag> dataResult = CODEC.encode(this, provider.createSerializationContext(NbtOps.INSTANCE), new CompoundTag());
-			dataResult.result().ifPresent(tag -> compoundTag.put("lock", tag));
+			DataResult<Tag> dataResult = CODEC.encode(this, registries.createSerializationContext(NbtOps.INSTANCE), new CompoundTag());
+			dataResult.result().ifPresent(tagx -> tag.put("lock", tagx));
 		}
 	}
 
-	public static LockCode fromTag(CompoundTag compoundTag, HolderLookup.Provider provider) {
-		if (compoundTag.contains("lock", 10)) {
-			DataResult<Pair<LockCode, Tag>> dataResult = CODEC.decode(provider.createSerializationContext(NbtOps.INSTANCE), compoundTag.get("lock"));
+	public static LockCode fromTag(CompoundTag tag, HolderLookup.Provider registries) {
+		if (tag.contains("lock", 10)) {
+			DataResult<Pair<LockCode, Tag>> dataResult = CODEC.decode(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("lock"));
 			if (dataResult.isSuccess()) {
 				return dataResult.getOrThrow().getFirst();
 			}

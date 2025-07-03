@@ -6,8 +6,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 
 public class DiggerItem extends Item {
-	protected DiggerItem(ToolMaterial toolMaterial, TagKey<Block> tagKey, float f, float g, Item.Properties properties) {
-		super(toolMaterial.applyToolProperties(properties, tagKey, f, g));
+	protected DiggerItem(ToolMaterial material, TagKey<Block> mineableBlocks, float attackDamage, float attackSpeed, Item.Properties properties) {
+		super(material.applyToolProperties(properties, mineableBlocks, attackDamage, attackSpeed));
 	}
 
 	@Override

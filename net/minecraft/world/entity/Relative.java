@@ -35,23 +35,23 @@ public enum Relative {
 		return hashSet;
 	}
 
-	private Relative(final int j) {
-		this.bit = j;
+	private Relative(final int bit) {
+		this.bit = bit;
 	}
 
 	private int getMask() {
 		return 1 << this.bit;
 	}
 
-	private boolean isSet(int i) {
-		return (i & this.getMask()) == this.getMask();
+	private boolean isSet(int data) {
+		return (data & this.getMask()) == this.getMask();
 	}
 
-	public static Set<Relative> unpack(int i) {
+	public static Set<Relative> unpack(int data) {
 		Set<Relative> set = EnumSet.noneOf(Relative.class);
 
 		for (Relative relative : values()) {
-			if (relative.isSet(i)) {
+			if (relative.isSet(data)) {
 				set.add(relative);
 			}
 		}
@@ -59,10 +59,10 @@ public enum Relative {
 		return set;
 	}
 
-	public static int pack(Set<Relative> set) {
+	public static int pack(Set<Relative> relatives) {
 		int i = 0;
 
-		for (Relative relative : set) {
+		for (Relative relative : relatives) {
 			i |= relative.getMask();
 		}
 

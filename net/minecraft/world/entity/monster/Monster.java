@@ -106,21 +106,17 @@ public abstract class Monster extends PathfinderMob implements Enemy {
 	}
 
 	public static boolean checkMonsterSpawnRules(
-		EntityType<? extends Monster> entityType,
-		ServerLevelAccessor serverLevelAccessor,
-		EntitySpawnReason entitySpawnReason,
-		BlockPos blockPos,
-		RandomSource randomSource
+		EntityType<? extends Monster> entityType, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return serverLevelAccessor.getDifficulty() != Difficulty.PEACEFUL
-			&& (EntitySpawnReason.ignoresLightRequirements(entitySpawnReason) || isDarkEnoughToSpawn(serverLevelAccessor, blockPos, randomSource))
-			&& checkMobSpawnRules(entityType, serverLevelAccessor, entitySpawnReason, blockPos, randomSource);
+		return level.getDifficulty() != Difficulty.PEACEFUL
+			&& (EntitySpawnReason.ignoresLightRequirements(spawnReason) || isDarkEnoughToSpawn(level, pos, random))
+			&& checkMobSpawnRules(entityType, level, spawnReason, pos, random);
 	}
 
 	public static boolean checkAnyLightMonsterSpawnRules(
-		EntityType<? extends Monster> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<? extends Monster> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getDifficulty() != Difficulty.PEACEFUL && checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+		return level.getDifficulty() != Difficulty.PEACEFUL && checkMobSpawnRules(entityType, level, spawnReason, pos, random);
 	}
 
 	public static Builder createMonsterAttributes() {
@@ -137,7 +133,7 @@ public abstract class Monster extends PathfinderMob implements Enemy {
 		return true;
 	}
 
-	public boolean isPreventingPlayerRest(ServerLevel serverLevel, Player player) {
+	public boolean isPreventingPlayerRest(ServerLevel level, Player player) {
 		return true;
 	}
 

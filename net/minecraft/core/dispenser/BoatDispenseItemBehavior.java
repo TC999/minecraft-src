@@ -15,8 +15,8 @@ public class BoatDispenseItemBehavior extends DefaultDispenseItemBehavior {
 	private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
 	private final EntityType<? extends AbstractBoat> type;
 
-	public BoatDispenseItemBehavior(EntityType<? extends AbstractBoat> entityType) {
-		this.type = entityType;
+	public BoatDispenseItemBehavior(EntityType<? extends AbstractBoat> type) {
+		this.type = type;
 	}
 
 	@Override

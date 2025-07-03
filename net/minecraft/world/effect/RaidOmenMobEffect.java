@@ -17,11 +17,11 @@ class RaidOmenMobEffect extends MobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		if (livingEntity instanceof ServerPlayer serverPlayer && !livingEntity.isSpectator()) {
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		if (entity instanceof ServerPlayer serverPlayer && !entity.isSpectator()) {
 			BlockPos blockPos = serverPlayer.getRaidOmenPosition();
 			if (blockPos != null) {
-				serverLevel.getRaids().createOrExtendRaid(serverPlayer, blockPos);
+				level.getRaids().createOrExtendRaid(serverPlayer, blockPos);
 				serverPlayer.clearRaidOmenPosition();
 				return false;
 			}

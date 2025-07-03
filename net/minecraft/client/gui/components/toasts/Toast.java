@@ -18,9 +18,9 @@ public interface Toast {
 
 	Toast.Visibility getWantedVisibility();
 
-	void update(ToastManager toastManager, long l);
+	void update(ToastManager toastManager, long visibilityTime);
 
-	void render(GuiGraphics guiGraphics, Font font, long l);
+	void render(GuiGraphics guiGraphics, Font font, long visibilityTime);
 
 	default Object getToken() {
 		return NO_TOKEN;

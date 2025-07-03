@@ -33,7 +33,7 @@ public abstract class VehicleEntity extends Entity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isRemoved()) {
 			return true;
 		} else if (this.isInvulnerableToBase(damageSource)) {
@@ -42,7 +42,7 @@ public abstract class VehicleEntity extends Entity {
 			this.setHurtDir(-this.getHurtDir());
 			this.setHurtTime(10);
 			this.markHurt();
-			this.setDamage(this.getDamage() + f * 10.0F);
+			this.setDamage(this.getDamage() + amount * 10.0F);
 			this.gameEvent(GameEvent.ENTITY_DAMAGE, damageSource.getEntity());
 			boolean bl = damageSource.getEntity() instanceof Player player && player.getAbilities().instabuild;
 			if ((bl || !(this.getDamage() > 40.0F)) && !this.shouldSourceDestroy(damageSource)) {
@@ -50,7 +50,7 @@ public abstract class VehicleEntity extends Entity {
 					this.discard();
 				}
 			} else {
-				this.destroy(serverLevel, damageSource);
+				this.destroy(level, damageSource);
 			}
 
 			return true;
@@ -66,12 +66,12 @@ public abstract class VehicleEntity extends Entity {
 		return explosion.getIndirectSourceEntity() instanceof Mob && !explosion.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 	}
 
-	public void destroy(ServerLevel serverLevel, Item item) {
-		this.kill(serverLevel);
-		if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-			ItemStack itemStack = new ItemStack(item);
+	public void destroy(ServerLevel level, Item dropItem) {
+		this.kill(level);
+		if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+			ItemStack itemStack = new ItemStack(dropItem);
 			itemStack.set(DataComponents.CUSTOM_NAME, this.getCustomName());
-			this.spawnAtLocation(serverLevel, itemStack);
+			this.spawnAtLocation(level, itemStack);
 		}
 	}
 
@@ -106,8 +106,8 @@ public abstract class VehicleEntity extends Entity {
 		return this.entityData.get(DATA_ID_HURTDIR);
 	}
 
-	protected void destroy(ServerLevel serverLevel, DamageSource damageSource) {
-		this.destroy(serverLevel, this.getDropItem());
+	protected void destroy(ServerLevel level, DamageSource damageSource) {
+		this.destroy(level, this.getDropItem());
 	}
 
 	@Override

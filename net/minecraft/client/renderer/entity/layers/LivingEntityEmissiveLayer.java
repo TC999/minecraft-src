@@ -25,33 +25,33 @@ public class LivingEntityEmissiveLayer<S extends LivingEntityRenderState, M exte
 	private final Function<ResourceLocation, RenderType> bufferProvider;
 
 	public LivingEntityEmissiveLayer(
-		RenderLayerParent<S, M> renderLayerParent,
-		ResourceLocation resourceLocation,
+		RenderLayerParent<S, M> renderer,
+		ResourceLocation texture,
 		LivingEntityEmissiveLayer.AlphaFunction<S> alphaFunction,
 		LivingEntityEmissiveLayer.DrawSelector<S, M> drawSelector,
-		Function<ResourceLocation, RenderType> function
+		Function<ResourceLocation, RenderType> bufferProvider
 	) {
-		super(renderLayerParent);
-		this.texture = resourceLocation;
+		super(renderer);
+		this.texture = texture;
 		this.alphaFunction = alphaFunction;
 		this.drawSelector = drawSelector;
-		this.bufferProvider = function;
+		this.bufferProvider = bufferProvider;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
-		if (!livingEntityRenderState.isInvisible) {
-			if (this.onlyDrawSelectedParts(livingEntityRenderState)) {
-				VertexConsumer vertexConsumer = multiBufferSource.getBuffer((RenderType)this.bufferProvider.apply(this.texture));
-				float h = this.alphaFunction.apply(livingEntityRenderState, livingEntityRenderState.ageInTicks);
-				int j = ARGB.color(Mth.floor(h * 255.0F), 255, 255, 255);
-				this.getParentModel().renderToBuffer(poseStack, vertexConsumer, i, LivingEntityRenderer.getOverlayCoords(livingEntityRenderState, 0.0F), j);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		if (!renderState.isInvisible) {
+			if (this.onlyDrawSelectedParts(renderState)) {
+				VertexConsumer vertexConsumer = bufferSource.getBuffer((RenderType)this.bufferProvider.apply(this.texture));
+				float f = this.alphaFunction.apply(renderState, renderState.ageInTicks);
+				int i = ARGB.color(Mth.floor(f * 255.0F), 255, 255, 255);
+				this.getParentModel().renderToBuffer(poseStack, vertexConsumer, packedLight, LivingEntityRenderer.getOverlayCoords(renderState, 0.0F), i);
 				this.resetDrawForAllParts();
 			}
 		}
 	}
 
-	private boolean onlyDrawSelectedParts(S livingEntityRenderState) {
-		List<ModelPart> list = this.drawSelector.getPartsToDraw(this.getParentModel(), livingEntityRenderState);
+	private boolean onlyDrawSelectedParts(S renderState) {
+		List<ModelPart> list = this.drawSelector.getPartsToDraw(this.getParentModel(), renderState);
 		if (list.isEmpty()) {
 			return false;
 		} else {

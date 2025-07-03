@@ -27,8 +27,8 @@ public record OminousBottleAmplifier(int value) implements ConsumableListener, T
 	);
 
 	@Override
-	public void onConsume(Level level, LivingEntity livingEntity, ItemStack itemStack, Consumable consumable) {
-		livingEntity.addEffect(new MobEffectInstance(MobEffects.BAD_OMEN, 120000, this.value, false, false, true));
+	public void onConsume(Level level, LivingEntity entity, ItemStack stack, Consumable consumable) {
+		entity.addEffect(new MobEffectInstance(MobEffects.BAD_OMEN, 120000, this.value, false, false, true));
 	}
 
 	@Override

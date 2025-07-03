@@ -4,8 +4,8 @@ import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
 public record ConversionParams(ConversionType type, boolean keepEquipment, boolean preserveCanPickUpLoot, @Nullable PlayerTeam team) {
-	public static ConversionParams single(Mob mob, boolean bl, boolean bl2) {
-		return new ConversionParams(ConversionType.SINGLE, bl, bl2, mob.getTeam());
+	public static ConversionParams single(Mob mob, boolean keepEquipment, boolean preserveCanPickUpLoot) {
+		return new ConversionParams(ConversionType.SINGLE, keepEquipment, preserveCanPickUpLoot, mob.getTeam());
 	}
 
 	@FunctionalInterface

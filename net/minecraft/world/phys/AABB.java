@@ -120,17 +120,17 @@ public class AABB {
 	}
 
 	/**
-	 * Creates a new {@link AxisAlignedBB} that has been contracted by the given amount, with positive changes decreasing max values and negative changes increasing min values.
+	 * Creates a new {@link AABB} that has been contracted by the given amount, with positive changes decreasing max values and negative changes increasing min values.
 	 * <br/>
 	 * If the amount to contract by is larger than the length of a side, then the side will wrap (still creating a valid AABB - see last sample).
 	 * 
 	 * <h3>Samples:</h3>
 	 * <table>
 	 * <tr><th>Input</th><th>Result</th></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(0, 0, 0, 4, 4, 4).contract(2, 2, 2)</code></pre></td><td><pre><samp>box[0.0, 0.0, 0.0 -> 2.0, 2.0, 2.0]</samp></pre></td></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(0, 0, 0, 4, 4, 4).contract(-2, -2, -2)</code></pre></td><td><pre><samp>box[2.0, 2.0, 2.0 -> 4.0, 4.0, 4.0]</samp></pre></td></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(5, 5, 5, 7, 7, 7).contract(0, 1, -1)</code></pre></td><td><pre><samp>box[5.0, 5.0, 6.0 -> 7.0, 6.0, 7.0]</samp></pre></td></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(-2, -2, -2, 2, 2, 2).contract(4, -4, 0)</code></pre></td><td><pre><samp>box[-8.0, 2.0, -2.0 -> -2.0, 8.0, 2.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(0, 0, 0, 4, 4, 4).contract(2, 2, 2)</code></pre></td><td><pre><samp>box[0.0, 0.0, 0.0 -> 2.0, 2.0, 2.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(0, 0, 0, 4, 4, 4).contract(-2, -2, -2)</code></pre></td><td><pre><samp>box[2.0, 2.0, 2.0 -> 4.0, 4.0, 4.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(5, 5, 5, 7, 7, 7).contract(0, 1, -1)</code></pre></td><td><pre><samp>box[5.0, 5.0, 6.0 -> 7.0, 6.0, 7.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(-2, -2, -2, 2, 2, 2).contract(4, -4, 0)</code></pre></td><td><pre><samp>box[-8.0, 2.0, -2.0 -> -2.0, 8.0, 2.0]</samp></pre></td></tr>
 	 * </table>
 	 * 
 	 * <h3>See Also:</h3>
@@ -175,14 +175,14 @@ public class AABB {
 	}
 
 	/**
-	 * Creates a new {@link AxisAlignedBB} that has been expanded by the given amount, with positive changes increasing max values and negative changes decreasing min values.
+	 * Creates a new {@link AABB} that has been expanded by the given amount, with positive changes increasing max values and negative changes decreasing min values.
 	 * 
 	 * <h3>Samples:</h3>
 	 * <table>
 	 * <tr><th>Input</th><th>Result</th></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(0, 0, 0, 1, 1, 1).expand(2, 2, 2)</code></pre></td><td><pre><samp>box[0, 0, 0 -> 3, 3, 3]</samp></pre></td><td>
-	 * <tr><td><pre><code>new AxisAlignedBB(0, 0, 0, 1, 1, 1).expand(-2, -2, -2)</code></pre></td><td><pre><samp>box[-2, -2, -2 -> 1, 1, 1]</samp></pre></td><td>
-	 * <tr><td><pre><code>new AxisAlignedBB(5, 5, 5, 7, 7, 7).expand(0, 1, -1)</code></pre></td><td><pre><samp>box[5, 5, 4, 7, 8, 7]</samp></pre></td><td>
+	 * <tr><td><pre><code>new AABB(0, 0, 0, 1, 1, 1).expand(2, 2, 2)</code></pre></td><td><pre><samp>box[0, 0, 0 -> 3, 3, 3]</samp></pre></td><td>
+	 * <tr><td><pre><code>new AABB(0, 0, 0, 1, 1, 1).expand(-2, -2, -2)</code></pre></td><td><pre><samp>box[-2, -2, -2 -> 1, 1, 1]</samp></pre></td><td>
+	 * <tr><td><pre><code>new AABB(5, 5, 5, 7, 7, 7).expand(0, 1, -1)</code></pre></td><td><pre><samp>box[5, 5, 4, 7, 8, 7]</samp></pre></td><td>
 	 * </table>
 	 * 
 	 * <h3>See Also:</h3>
@@ -223,7 +223,7 @@ public class AABB {
 	}
 
 	/**
-	 * Creates a new {@link AxisAlignedBB} that has been contracted by the given amount in both directions. Negative values will shrink the AABB instead of expanding it.
+	 * Creates a new {@link AABB} that has been contracted by the given amount in both directions. Negative values will shrink the AABB instead of expanding it.
 	 * <br/>
 	 * Side lengths will be increased by 2 times the value of the parameters, since both min and max are changed.
 	 * <br/>
@@ -232,10 +232,10 @@ public class AABB {
 	 * <h3>Samples:</h3>
 	 * <table>
 	 * <tr><th>Input</th><th>Result</th></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(0, 0, 0, 1, 1, 1).grow(2, 2, 2)</code></pre></td><td><pre><samp>box[-2.0, -2.0, -2.0 -> 3.0, 3.0, 3.0]</samp></pre></td></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(0, 0, 0, 6, 6, 6).grow(-2, -2, -2)</code></pre></td><td><pre><samp>box[2.0, 2.0, 2.0 -> 4.0, 4.0, 4.0]</samp></pre></td></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(5, 5, 5, 7, 7, 7).grow(0, 1, -1)</code></pre></td><td><pre><samp>box[5.0, 4.0, 6.0 -> 7.0, 8.0, 6.0]</samp></pre></td></tr>
-	 * <tr><td><pre><code>new AxisAlignedBB(1, 1, 1, 3, 3, 3).grow(-4, -2, -3)</code></pre></td><td><pre><samp>box[-1.0, 1.0, 0.0 -> 5.0, 3.0, 4.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(0, 0, 0, 1, 1, 1).grow(2, 2, 2)</code></pre></td><td><pre><samp>box[-2.0, -2.0, -2.0 -> 3.0, 3.0, 3.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(0, 0, 0, 6, 6, 6).grow(-2, -2, -2)</code></pre></td><td><pre><samp>box[2.0, 2.0, 2.0 -> 4.0, 4.0, 4.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(5, 5, 5, 7, 7, 7).grow(0, 1, -1)</code></pre></td><td><pre><samp>box[5.0, 4.0, 6.0 -> 7.0, 8.0, 6.0]</samp></pre></td></tr>
+	 * <tr><td><pre><code>new AABB(1, 1, 1, 3, 3, 3).grow(-4, -2, -3)</code></pre></td><td><pre><samp>box[-1.0, 1.0, 0.0 -> 5.0, 3.0, 4.0]</samp></pre></td></tr>
 	 * </table>
 	 * 
 	 * <h3>See Also:</h3>
@@ -259,7 +259,7 @@ public class AABB {
 	}
 
 	/**
-	 * Creates a new {@link AxisAlignedBB} that is expanded by the given value in all directions. Equivalent to {@link #grow(double, double, double)} with the given value for all 3 params. Negative values will shrink the AABB.
+	 * Creates a new {@link AABB} that is expanded by the given value in all directions. Equivalent to {@link #grow(double, double, double)} with the given value for all 3 params. Negative values will shrink the AABB.
 	 * <br/>
 	 * Side lengths will be increased by 2 times the value of the parameter, since both min and max are changed.
 	 * <br/>
@@ -367,7 +367,7 @@ public class AABB {
 	}
 
 	/**
-	 * Creates a new {@link AxisAlignedBB} that is expanded by the given value in all directions. Equivalent to {@link #grow(double)} with value set to the negative of the value provided here. Passing a negative value to this method values will grow the AABB.
+	 * Creates a new {@link AABB} that is expanded by the given value in all directions. Equivalent to {@link #grow(double)} with value set to the negative of the value provided here. Passing a negative value to this method values will grow the AABB.
 	 * <br/>
 	 * Side lengths will be decreased by 2 times the value of the parameter, since both min and max are changed.
 	 * <br/>
@@ -383,17 +383,17 @@ public class AABB {
 		return clip(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ, from, to);
 	}
 
-	public static Optional<Vec3> clip(double d, double e, double f, double g, double h, double i, Vec3 vec3, Vec3 vec32) {
+	public static Optional<Vec3> clip(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, Vec3 from, Vec3 to) {
 		double[] ds = new double[]{1.0};
-		double j = vec32.x - vec3.x;
-		double k = vec32.y - vec3.y;
-		double l = vec32.z - vec3.z;
-		Direction direction = getDirection(d, e, f, g, h, i, vec3, ds, null, j, k, l);
+		double d = to.x - from.x;
+		double e = to.y - from.y;
+		double f = to.z - from.z;
+		Direction direction = getDirection(minX, minY, minZ, maxX, maxY, maxZ, from, ds, null, d, e, f);
 		if (direction == null) {
 			return Optional.empty();
 		} else {
-			double m = ds[0];
-			return Optional.of(vec3.add(m * j, m * k, m * l));
+			double g = ds[0];
+			return Optional.of(from.add(g * d, g * e, g * f));
 		}
 	}
 
@@ -424,27 +424,38 @@ public class AABB {
 
 	@Nullable
 	private static Direction getDirection(
-		double d, double e, double f, double g, double h, double i, Vec3 vec3, double[] ds, @Nullable Direction direction, double j, double k, double l
+		double minX,
+		double minY,
+		double minZ,
+		double maxX,
+		double maxY,
+		double maxZ,
+		Vec3 start,
+		double[] mineDistance,
+		@Nullable Direction facing,
+		double deltaX,
+		double deltaY,
+		double deltaZ
 	) {
-		if (j > 1.0E-7) {
-			direction = clipPoint(ds, direction, j, k, l, d, e, h, f, i, Direction.WEST, vec3.x, vec3.y, vec3.z);
-		} else if (j < -1.0E-7) {
-			direction = clipPoint(ds, direction, j, k, l, g, e, h, f, i, Direction.EAST, vec3.x, vec3.y, vec3.z);
+		if (deltaX > 1.0E-7) {
+			facing = clipPoint(mineDistance, facing, deltaX, deltaY, deltaZ, minX, minY, maxY, minZ, maxZ, Direction.WEST, start.x, start.y, start.z);
+		} else if (deltaX < -1.0E-7) {
+			facing = clipPoint(mineDistance, facing, deltaX, deltaY, deltaZ, maxX, minY, maxY, minZ, maxZ, Direction.EAST, start.x, start.y, start.z);
 		}
 
-		if (k > 1.0E-7) {
-			direction = clipPoint(ds, direction, k, l, j, e, f, i, d, g, Direction.DOWN, vec3.y, vec3.z, vec3.x);
-		} else if (k < -1.0E-7) {
-			direction = clipPoint(ds, direction, k, l, j, h, f, i, d, g, Direction.UP, vec3.y, vec3.z, vec3.x);
+		if (deltaY > 1.0E-7) {
+			facing = clipPoint(mineDistance, facing, deltaY, deltaZ, deltaX, minY, minZ, maxZ, minX, maxX, Direction.DOWN, start.y, start.z, start.x);
+		} else if (deltaY < -1.0E-7) {
+			facing = clipPoint(mineDistance, facing, deltaY, deltaZ, deltaX, maxY, minZ, maxZ, minX, maxX, Direction.UP, start.y, start.z, start.x);
 		}
 
-		if (l > 1.0E-7) {
-			direction = clipPoint(ds, direction, l, j, k, f, d, g, e, h, Direction.NORTH, vec3.z, vec3.x, vec3.y);
-		} else if (l < -1.0E-7) {
-			direction = clipPoint(ds, direction, l, j, k, i, d, g, e, h, Direction.SOUTH, vec3.z, vec3.x, vec3.y);
+		if (deltaZ > 1.0E-7) {
+			facing = clipPoint(mineDistance, facing, deltaZ, deltaX, deltaY, minZ, minX, maxX, minY, maxY, Direction.NORTH, start.z, start.x, start.y);
+		} else if (deltaZ < -1.0E-7) {
+			facing = clipPoint(mineDistance, facing, deltaZ, deltaX, deltaY, maxZ, minX, maxX, minY, maxY, Direction.SOUTH, start.z, start.x, start.y);
 		}
 
-		return direction;
+		return facing;
 	}
 
 	@Nullable
@@ -475,17 +486,17 @@ public class AABB {
 		}
 	}
 
-	public boolean collidedAlongVector(Vec3 vec3, List<AABB> list) {
-		Vec3 vec32 = this.getCenter();
-		Vec3 vec33 = vec32.add(vec3);
+	public boolean collidedAlongVector(Vec3 vector, List<AABB> boxes) {
+		Vec3 vec3 = this.getCenter();
+		Vec3 vec32 = vec3.add(vector);
 
-		for (AABB aABB : list) {
+		for (AABB aABB : boxes) {
 			AABB aABB2 = aABB.inflate(this.getXsize() * 0.5, this.getYsize() * 0.5, this.getZsize() * 0.5);
-			if (aABB2.contains(vec33) || aABB2.contains(vec32)) {
+			if (aABB2.contains(vec32) || aABB2.contains(vec3)) {
 				return true;
 			}
 
-			if (aABB2.clip(vec32, vec33).isPresent()) {
+			if (aABB2.clip(vec3, vec32).isPresent()) {
 				return true;
 			}
 		}

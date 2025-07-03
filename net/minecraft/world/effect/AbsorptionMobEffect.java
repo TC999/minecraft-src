@@ -9,8 +9,8 @@ class AbsorptionMobEffect extends MobEffect {
 	}
 
 	@Override
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
-		return livingEntity.getAbsorptionAmount() > 0.0F;
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		return entity.getAbsorptionAmount() > 0.0F;
 	}
 
 	@Override
@@ -19,8 +19,8 @@ class AbsorptionMobEffect extends MobEffect {
 	}
 
 	@Override
-	public void onEffectStarted(LivingEntity livingEntity, int amplifier) {
-		super.onEffectStarted(livingEntity, amplifier);
-		livingEntity.setAbsorptionAmount(Math.max(livingEntity.getAbsorptionAmount(), 4 * (1 + amplifier)));
+	public void onEffectStarted(LivingEntity entity, int amplifier) {
+		super.onEffectStarted(entity, amplifier);
+		entity.setAbsorptionAmount(Math.max(entity.getAbsorptionAmount(), 4 * (1 + amplifier)));
 	}
 }

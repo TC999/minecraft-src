@@ -17,14 +17,14 @@ public class RepairItemRecipe extends CustomRecipe {
 	}
 
 	@Nullable
-	private static Pair<ItemStack, ItemStack> getItemsToCombine(CraftingInput craftingInput) {
-		if (craftingInput.ingredientCount() != 2) {
+	private static Pair<ItemStack, ItemStack> getItemsToCombine(CraftingInput input) {
+		if (input.ingredientCount() != 2) {
 			return null;
 		} else {
 			ItemStack itemStack = null;
 
-			for (int i = 0; i < craftingInput.size(); i++) {
-				ItemStack itemStack2 = craftingInput.getItem(i);
+			for (int i = 0; i < input.size(); i++) {
+				ItemStack itemStack2 = input.getItem(i);
 				if (!itemStack2.isEmpty()) {
 					if (itemStack != null) {
 						return canCombine(itemStack, itemStack2) ? Pair.of(itemStack, itemStack2) : null;

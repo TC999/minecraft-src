@@ -2316,12 +2316,12 @@ public class Items {
 		return properties -> new BlockItem(block, properties.useItemDescriptionPrefix());
 	}
 
-	private static ResourceKey<Item> vanillaItemId(String string) {
-		return ResourceKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace(string));
+	private static ResourceKey<Item> vanillaItemId(String name) {
+		return ResourceKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace(name));
 	}
 
-	private static ResourceKey<Item> blockIdToItemId(ResourceKey<Block> resourceKey) {
-		return ResourceKey.create(Registries.ITEM, resourceKey.location());
+	private static ResourceKey<Item> blockIdToItemId(ResourceKey<Block> blockId) {
+		return ResourceKey.create(Registries.ITEM, blockId.location());
 	}
 
 	public static Item registerBlock(Block block) {
@@ -2348,42 +2348,42 @@ public class Items {
 		return item;
 	}
 
-	public static Item registerBlock(Block block, BiFunction<Block, Item.Properties, Item> biFunction) {
-		return registerBlock(block, biFunction, new Item.Properties());
+	public static Item registerBlock(Block block, BiFunction<Block, Item.Properties, Item> factory) {
+		return registerBlock(block, factory, new Item.Properties());
 	}
 
-	public static Item registerBlock(Block block, BiFunction<Block, Item.Properties, Item> biFunction, Item.Properties properties) {
+	public static Item registerBlock(Block block, BiFunction<Block, Item.Properties, Item> factory, Item.Properties properties) {
 		return registerItem(
-			blockIdToItemId(block.builtInRegistryHolder().key()), propertiesx -> (Item)biFunction.apply(block, propertiesx), properties.useBlockDescriptionPrefix()
+			blockIdToItemId(block.builtInRegistryHolder().key()), propertiesx -> (Item)factory.apply(block, propertiesx), properties.useBlockDescriptionPrefix()
 		);
 	}
 
-	public static Item registerItem(String string, Function<Item.Properties, Item> function) {
-		return registerItem(vanillaItemId(string), function, new Item.Properties());
+	public static Item registerItem(String name, Function<Item.Properties, Item> factory) {
+		return registerItem(vanillaItemId(name), factory, new Item.Properties());
 	}
 
-	public static Item registerItem(String string, Function<Item.Properties, Item> function, Item.Properties properties) {
-		return registerItem(vanillaItemId(string), function, properties);
+	public static Item registerItem(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
+		return registerItem(vanillaItemId(name), factory, properties);
 	}
 
-	public static Item registerItem(String string, Item.Properties properties) {
-		return registerItem(vanillaItemId(string), Item::new, properties);
+	public static Item registerItem(String name, Item.Properties properties) {
+		return registerItem(vanillaItemId(name), Item::new, properties);
 	}
 
-	public static Item registerItem(String string) {
-		return registerItem(vanillaItemId(string), Item::new, new Item.Properties());
+	public static Item registerItem(String name) {
+		return registerItem(vanillaItemId(name), Item::new, new Item.Properties());
 	}
 
-	public static Item registerItem(ResourceKey<Item> resourceKey, Function<Item.Properties, Item> function) {
-		return registerItem(resourceKey, function, new Item.Properties());
+	public static Item registerItem(ResourceKey<Item> key, Function<Item.Properties, Item> factory) {
+		return registerItem(key, factory, new Item.Properties());
 	}
 
-	public static Item registerItem(ResourceKey<Item> resourceKey, Function<Item.Properties, Item> function, Item.Properties properties) {
-		Item item = (Item)function.apply(properties.setId(resourceKey));
+	public static Item registerItem(ResourceKey<Item> key, Function<Item.Properties, Item> factory, Item.Properties properties) {
+		Item item = (Item)factory.apply(properties.setId(key));
 		if (item instanceof BlockItem blockItem) {
 			blockItem.registerBlocks(Item.BY_BLOCK, item);
 		}
 
-		return Registry.register(BuiltInRegistries.ITEM, resourceKey, item);
+		return Registry.register(BuiltInRegistries.ITEM, key, item);
 	}
 }

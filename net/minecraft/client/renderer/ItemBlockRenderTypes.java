@@ -370,13 +370,13 @@ public class ItemBlockRenderTypes {
 		}
 	}
 
-	public static RenderType getRenderType(BlockState blockState) {
-		RenderType renderType = getChunkRenderType(blockState);
+	public static RenderType getRenderType(BlockState state) {
+		RenderType renderType = getChunkRenderType(state);
 		return renderType == RenderType.translucent() ? Sheets.translucentItemSheet() : Sheets.cutoutBlockSheet();
 	}
 
-	public static RenderType getRenderType(ItemStack itemStack) {
-		if (itemStack.getItem() instanceof BlockItem blockItem) {
+	public static RenderType getRenderType(ItemStack stack) {
+		if (stack.getItem() instanceof BlockItem blockItem) {
 			Block block = blockItem.getBlock();
 			return getRenderType(block.defaultBlockState());
 		} else {

@@ -19,8 +19,8 @@ public class CreakingHeartDecorator extends TreeDecorator {
 		.xmap(CreakingHeartDecorator::new, creakingHeartDecorator -> creakingHeartDecorator.probability);
 	private final float probability;
 
-	public CreakingHeartDecorator(float f) {
-		this.probability = f;
+	public CreakingHeartDecorator(float probability) {
+		this.probability = probability;
 	}
 
 	@Override

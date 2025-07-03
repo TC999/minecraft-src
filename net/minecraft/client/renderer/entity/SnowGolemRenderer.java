@@ -22,7 +22,7 @@ public class SnowGolemRenderer extends MobRenderer<SnowGolem, LivingEntityRender
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return SNOW_GOLEM_LOCATION;
 	}
 

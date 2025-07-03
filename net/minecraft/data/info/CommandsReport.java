@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
@@ -24,14 +25,10 @@ public class CommandsReport implements DataProvider {
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
 		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("commands.json");
-		return this.registries
-			.thenCompose(
-				provider -> {
-					CommandDispatcher<CommandSourceStack> commandDispatcher = new Commands(Commands.CommandSelection.ALL, Commands.createValidationContext(provider))
-						.getDispatcher();
-					return DataProvider.saveStable(output, ArgumentUtils.serializeNodeToJson(commandDispatcher, commandDispatcher.getRoot()), path);
-				}
-			);
+		return this.registries.thenCompose(provider -> {
+			CommandDispatcher<CommandSourceStack> commandDispatcher = new Commands(CommandSelection.ALL, Commands.createValidationContext(provider)).getDispatcher();
+			return DataProvider.saveStable(output, ArgumentUtils.serializeNodeToJson(commandDispatcher, commandDispatcher.getRoot()), path);
+		});
 	}
 
 	@Override

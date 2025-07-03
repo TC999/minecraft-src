@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -139,9 +139,9 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	}
 
 	@Override
-	public void updateEntityMovementAfterFallOn(BlockGetter blockGetter, Entity entity) {
+	public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) {
 		if (entity.isSuppressingBounce()) {
-			super.updateEntityMovementAfterFallOn(blockGetter, entity);
+			super.updateEntityMovementAfterFallOn(level, entity);
 		} else {
 			this.bounceUp(entity);
 		}
@@ -157,21 +157,21 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if (direction == getNeighbourDirection(blockState.getValue(PART), blockState.getValue(FACING))) {
-			return blockState2.is(this) && blockState2.getValue(PART) != blockState.getValue(PART)
-				? blockState.setValue(OCCUPIED, (Boolean)blockState2.getValue(OCCUPIED))
+		if (direction == getNeighbourDirection(state.getValue(PART), state.getValue(FACING))) {
+			return neighborState.is(this) && neighborState.getValue(PART) != state.getValue(PART)
+				? state.setValue(OCCUPIED, (Boolean)neighborState.getValue(OCCUPIED))
 				: Blocks.AIR.defaultBlockState();
 		} else {
-			return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+			return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 		}
 	}
 
@@ -304,7 +304,7 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, PART, OCCUPIED);
 	}
 

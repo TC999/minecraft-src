@@ -33,9 +33,9 @@ public class DrownedModel extends ZombieModel<ZombieRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	protected HumanoidModel.ArmPose getArmPose(ZombieRenderState zombieRenderState, HumanoidArm humanoidArm) {
-		ItemStack itemStack = humanoidArm == HumanoidArm.RIGHT ? zombieRenderState.rightHandItem : zombieRenderState.leftHandItem;
-		return itemStack.is(Items.TRIDENT) && zombieRenderState.isAggressive && zombieRenderState.mainArm == humanoidArm
+	protected HumanoidModel.ArmPose getArmPose(ZombieRenderState renderState, HumanoidArm arm) {
+		ItemStack itemStack = arm == HumanoidArm.RIGHT ? renderState.rightHandItem : renderState.leftHandItem;
+		return itemStack.is(Items.TRIDENT) && renderState.isAggressive && renderState.mainArm == arm
 			? HumanoidModel.ArmPose.THROW_SPEAR
 			: HumanoidModel.ArmPose.EMPTY;
 	}

@@ -13,21 +13,21 @@ public interface HoglinBase {
 
 	int getAttackAnimationRemainingTicks();
 
-	static boolean hurtAndThrowTarget(ServerLevel serverLevel, LivingEntity livingEntity, LivingEntity livingEntity2) {
-		float f = (float)livingEntity.getAttributeValue(Attributes.ATTACK_DAMAGE);
+	static boolean hurtAndThrowTarget(ServerLevel level, LivingEntity entity, LivingEntity target) {
+		float f = (float)entity.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		float g;
-		if (!livingEntity.isBaby() && (int)f > 0) {
-			g = f / 2.0F + serverLevel.random.nextInt((int)f);
+		if (!entity.isBaby() && (int)f > 0) {
+			g = f / 2.0F + level.random.nextInt((int)f);
 		} else {
 			g = f;
 		}
 
-		DamageSource damageSource = livingEntity.damageSources().mobAttack(livingEntity);
-		boolean bl = livingEntity2.hurtServer(serverLevel, damageSource, g);
+		DamageSource damageSource = entity.damageSources().mobAttack(entity);
+		boolean bl = target.hurtServer(level, damageSource, g);
 		if (bl) {
-			EnchantmentHelper.doPostAttackEffects(serverLevel, livingEntity2, damageSource);
-			if (!livingEntity.isBaby()) {
-				throwTarget(livingEntity, livingEntity2);
+			EnchantmentHelper.doPostAttackEffects(level, target, damageSource);
+			if (!entity.isBaby()) {
+				throwTarget(entity, target);
 			}
 		}
 

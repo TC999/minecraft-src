@@ -22,8 +22,8 @@ public interface CollisionContext {
 		});
 	}
 
-	static CollisionContext of(Entity entity, boolean bl) {
-		return new EntityCollisionContext(entity, bl);
+	static CollisionContext of(Entity entity, boolean canStandOnFluid) {
+		return new EntityCollisionContext(entity, canStandOnFluid);
 	}
 
 	boolean isDescending();
@@ -34,5 +34,5 @@ public interface CollisionContext {
 
 	boolean canStandOnFluid(FluidState fluid1, FluidState fluid2);
 
-	VoxelShape getCollisionShape(BlockState blockState, CollisionGetter collisionGetter, BlockPos blockPos);
+	VoxelShape getCollisionShape(BlockState state, CollisionGetter collisionGetter, BlockPos pos);
 }

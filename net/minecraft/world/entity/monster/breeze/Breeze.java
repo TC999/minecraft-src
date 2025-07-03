@@ -235,14 +235,14 @@ public class Breeze extends Monster {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("breezeBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.popPush("breezeActivityUpdate");
 		BreezeAi.updateActivity(this);
 		profilerFiller.pop();
-		super.customServerAiStep(serverLevel);
+		super.customServerAiStep(level);
 	}
 
 	@Override
@@ -272,8 +272,8 @@ public class Breeze extends Monster {
 	}
 
 	@Override
-	public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource damageSource) {
-		return damageSource.getEntity() instanceof Breeze || super.isInvulnerableTo(serverLevel, damageSource);
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+		return damageSource.getEntity() instanceof Breeze || super.isInvulnerableTo(level, damageSource);
 	}
 
 	@Override

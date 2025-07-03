@@ -32,6 +32,7 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
@@ -151,30 +152,30 @@ public class Phantom extends FlyingMob implements Enemy {
 
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		this.anchorPoint = this.blockPosition().above(5);
 		this.setPhantomSize(0);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("AX")) {
-			this.anchorPoint = new BlockPos(compound.getInt("AX"), compound.getInt("AY"), compound.getInt("AZ"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("AX")) {
+			this.anchorPoint = new BlockPos(tag.getInt("AX"), tag.getInt("AY"), tag.getInt("AZ"));
 		}
 
-		this.setPhantomSize(compound.getInt("Size"));
+		this.setPhantomSize(tag.getInt("Size"));
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("AX", this.anchorPoint.getX());
-		compound.putInt("AY", this.anchorPoint.getY());
-		compound.putInt("AZ", this.anchorPoint.getZ());
-		compound.putInt("Size", this.getPhantomSize());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("AX", this.anchorPoint.getX());
+		tag.putInt("AY", this.anchorPoint.getY());
+		tag.putInt("AZ", this.anchorPoint.getZ());
+		tag.putInt("Size", this.getPhantomSize());
 	}
 
 	@Override
@@ -219,8 +220,8 @@ public class Phantom extends FlyingMob implements Enemy {
 		return entityDimensions.scale(1.0F + 0.15F * i);
 	}
 
-	boolean canAttack(ServerLevel serverLevel, LivingEntity livingEntity, TargetingConditions targetingConditions) {
-		return targetingConditions.test(serverLevel, this, livingEntity);
+	boolean canAttack(ServerLevel level, LivingEntity entity, TargetingConditions targetingConditions) {
+		return targetingConditions.test(level, this, entity);
 	}
 
 	static enum AttackPhase {
@@ -443,7 +444,7 @@ public class Phantom extends FlyingMob implements Enemy {
 
 	abstract class PhantomMoveTargetGoal extends Goal {
 		public PhantomMoveTargetGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		protected boolean touchingTarget() {

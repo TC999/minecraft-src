@@ -87,18 +87,18 @@ public class FrogModel extends EntityModel<FrogRenderState> {
 		return LayerDefinition.create(meshDefinition, 48, 48);
 	}
 
-	public void setupAnim(FrogRenderState frogRenderState) {
-		super.setupAnim(frogRenderState);
-		this.animate(frogRenderState.jumpAnimationState, FrogAnimation.FROG_JUMP, frogRenderState.ageInTicks);
-		this.animate(frogRenderState.croakAnimationState, FrogAnimation.FROG_CROAK, frogRenderState.ageInTicks);
-		this.animate(frogRenderState.tongueAnimationState, FrogAnimation.FROG_TONGUE, frogRenderState.ageInTicks);
-		if (frogRenderState.isSwimming) {
-			this.animateWalk(FrogAnimation.FROG_SWIM, frogRenderState.walkAnimationPos, frogRenderState.walkAnimationSpeed, 1.0F, 2.5F);
+	public void setupAnim(FrogRenderState renderState) {
+		super.setupAnim(renderState);
+		this.animate(renderState.jumpAnimationState, FrogAnimation.FROG_JUMP, renderState.ageInTicks);
+		this.animate(renderState.croakAnimationState, FrogAnimation.FROG_CROAK, renderState.ageInTicks);
+		this.animate(renderState.tongueAnimationState, FrogAnimation.FROG_TONGUE, renderState.ageInTicks);
+		if (renderState.isSwimming) {
+			this.animateWalk(FrogAnimation.FROG_SWIM, renderState.walkAnimationPos, renderState.walkAnimationSpeed, 1.0F, 2.5F);
 		} else {
-			this.animateWalk(FrogAnimation.FROG_WALK, frogRenderState.walkAnimationPos, frogRenderState.walkAnimationSpeed, 1.5F, 2.5F);
+			this.animateWalk(FrogAnimation.FROG_WALK, renderState.walkAnimationPos, renderState.walkAnimationSpeed, 1.5F, 2.5F);
 		}
 
-		this.animate(frogRenderState.swimIdleAnimationState, FrogAnimation.FROG_IDLE_WATER, frogRenderState.ageInTicks);
-		this.croakingBody.visible = frogRenderState.croakAnimationState.isStarted();
+		this.animate(renderState.swimIdleAnimationState, FrogAnimation.FROG_IDLE_WATER, renderState.ageInTicks);
+		this.croakingBody.visible = renderState.croakAnimationState.isStarted();
 	}
 }

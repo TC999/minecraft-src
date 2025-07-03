@@ -64,8 +64,8 @@ public class TeleportToTeamMenuCategory implements SpectatorMenuCategory, Specta
 	}
 
 	@Override
-	public void renderIcon(GuiGraphics guiGraphics, float f, float g) {
-		guiGraphics.blitSprite(RenderType::guiTextured, TELEPORT_TO_TEAM_SPRITE, 0, 0, 16, 16, ARGB.colorFromFloat(g, f, f, f));
+	public void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha) {
+		guiGraphics.blitSprite(RenderType::guiTextured, TELEPORT_TO_TEAM_SPRITE, 0, 0, 16, 16, ARGB.colorFromFloat(alpha, brightness, brightness, brightness));
 	}
 
 	@Override
@@ -115,16 +115,16 @@ public class TeleportToTeamMenuCategory implements SpectatorMenuCategory, Specta
 		}
 
 		@Override
-		public void renderIcon(GuiGraphics guiGraphics, float f, float g) {
+		public void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha) {
 			Integer integer = this.team.getColor().getColor();
 			if (integer != null) {
-				float h = (integer >> 16 & 0xFF) / 255.0F;
-				float i = (integer >> 8 & 0xFF) / 255.0F;
-				float j = (integer & 0xFF) / 255.0F;
-				guiGraphics.fill(1, 1, 15, 15, ARGB.colorFromFloat(g, h * f, i * f, j * f));
+				float f = (integer >> 16 & 0xFF) / 255.0F;
+				float g = (integer >> 8 & 0xFF) / 255.0F;
+				float h = (integer & 0xFF) / 255.0F;
+				guiGraphics.fill(1, 1, 15, 15, ARGB.colorFromFloat(alpha, f * brightness, g * brightness, h * brightness));
 			}
 
-			PlayerFaceRenderer.draw(guiGraphics, (PlayerSkin)this.iconSkin.get(), 2, 2, 12, ARGB.colorFromFloat(g, f, f, f));
+			PlayerFaceRenderer.draw(guiGraphics, (PlayerSkin)this.iconSkin.get(), 2, 2, 12, ARGB.colorFromFloat(alpha, brightness, brightness, brightness));
 		}
 
 		@Override

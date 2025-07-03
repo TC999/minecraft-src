@@ -37,19 +37,19 @@ public final class Ingredient implements Predicate<ItemStack> {
 	@Nullable
 	private List<Holder<Item>> items;
 
-	private Ingredient(HolderSet<Item> holderSet) {
-		holderSet.unwrap().ifRight(list -> {
+	private Ingredient(HolderSet<Item> values) {
+		values.unwrap().ifRight(list -> {
 			if (list.isEmpty()) {
 				throw new UnsupportedOperationException("Ingredients can't be empty");
 			} else if (list.contains(Items.AIR.builtInRegistryHolder())) {
 				throw new UnsupportedOperationException("Ingredient can't contain air");
 			}
 		});
-		this.values = holderSet;
+		this.values = values;
 	}
 
-	public static boolean testOptionalIngredient(Optional<Ingredient> optional, ItemStack itemStack) {
-		return (Boolean)optional.map(ingredient -> ingredient.test(itemStack)).orElseGet(itemStack::isEmpty);
+	public static boolean testOptionalIngredient(Optional<Ingredient> ingredient, ItemStack stack) {
+		return (Boolean)ingredient.map(ingredientx -> ingredientx.test(stack)).orElseGet(stack::isEmpty);
 	}
 
 	public List<Holder<Item>> items() {
@@ -76,20 +76,20 @@ public final class Ingredient implements Predicate<ItemStack> {
 		return object instanceof Ingredient ingredient ? Objects.equals(this.values, ingredient.values) : false;
 	}
 
-	public static Ingredient of(ItemLike itemLike) {
-		return new Ingredient(HolderSet.direct(itemLike.asItem().builtInRegistryHolder()));
+	public static Ingredient of(ItemLike item) {
+		return new Ingredient(HolderSet.direct(item.asItem().builtInRegistryHolder()));
 	}
 
 	public static Ingredient of(ItemLike... items) {
 		return of(Arrays.stream(items));
 	}
 
-	public static Ingredient of(Stream<? extends ItemLike> stacks) {
-		return new Ingredient(HolderSet.direct(stacks.map(itemLike -> itemLike.asItem().builtInRegistryHolder()).toList()));
+	public static Ingredient of(Stream<? extends ItemLike> items) {
+		return new Ingredient(HolderSet.direct(items.map(itemLike -> itemLike.asItem().builtInRegistryHolder()).toList()));
 	}
 
-	public static Ingredient of(HolderSet<Item> holderSet) {
-		return new Ingredient(holderSet);
+	public static Ingredient of(HolderSet<Item> items) {
+		return new Ingredient(items);
 	}
 
 	public SlotDisplay display() {
@@ -98,13 +98,13 @@ public final class Ingredient implements Predicate<ItemStack> {
 			.map(SlotDisplay.TagSlotDisplay::new, list -> new SlotDisplay.Composite(list.stream().map(Ingredient::displayForSingleItem).toList()));
 	}
 
-	public static SlotDisplay optionalIngredientToDisplay(Optional<Ingredient> optional) {
-		return (SlotDisplay)optional.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE);
+	public static SlotDisplay optionalIngredientToDisplay(Optional<Ingredient> ingredient) {
+		return (SlotDisplay)ingredient.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE);
 	}
 
-	private static SlotDisplay displayForSingleItem(Holder<Item> holder) {
-		SlotDisplay slotDisplay = new SlotDisplay.ItemSlotDisplay(holder);
-		ItemStack itemStack = holder.value().getCraftingRemainder();
+	private static SlotDisplay displayForSingleItem(Holder<Item> item) {
+		SlotDisplay slotDisplay = new SlotDisplay.ItemSlotDisplay(item);
+		ItemStack itemStack = item.value().getCraftingRemainder();
 		if (!itemStack.isEmpty()) {
 			SlotDisplay slotDisplay2 = new SlotDisplay.ItemStackSlotDisplay(itemStack);
 			return new SlotDisplay.WithRemainder(slotDisplay, slotDisplay2);

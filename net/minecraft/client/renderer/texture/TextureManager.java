@@ -153,10 +153,10 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
 	) {
 		CompletableFuture<Void> completableFuture = new CompletableFuture();
-		TitleScreen.preloadResources(this, executor).thenCompose(preparationBarrier::wait).thenAcceptAsync(void_ -> {
+		TitleScreen.preloadResources(this, backgroundExecutor).thenCompose(barrier::wait).thenAcceptAsync(void_ -> {
 			MissingTextureAtlasSprite.getTexture();
 			AddRealmPopupScreen.updateCarouselImages(this.resourceManager);
 			Iterator<Entry<ResourceLocation, AbstractTexture>> iterator = this.byPath.entrySet().iterator();
@@ -168,7 +168,7 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 				if (abstractTexture == MissingTextureAtlasSprite.getTexture() && !resourceLocation.equals(MissingTextureAtlasSprite.getLocation())) {
 					iterator.remove();
 				} else {
-					abstractTexture.reset(this, resourceManager, resourceLocation, executor2);
+					abstractTexture.reset(this, manager, resourceLocation, gameExecutor);
 				}
 			}
 

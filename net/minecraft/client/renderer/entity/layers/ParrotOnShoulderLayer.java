@@ -26,31 +26,38 @@ public class ParrotOnShoulderLayer extends RenderLayer<PlayerRenderState, Player
 		this.parrotState.pose = ParrotModel.Pose.ON_SHOULDER;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
-		Parrot.Variant variant = playerRenderState.parrotOnLeftShoulder;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
+		Parrot.Variant variant = renderState.parrotOnLeftShoulder;
 		if (variant != null) {
-			this.renderOnShoulder(poseStack, multiBufferSource, i, playerRenderState, variant, f, g, true);
+			this.renderOnShoulder(poseStack, bufferSource, packedLight, renderState, variant, yRot, xRot, true);
 		}
 
-		Parrot.Variant variant2 = playerRenderState.parrotOnRightShoulder;
+		Parrot.Variant variant2 = renderState.parrotOnRightShoulder;
 		if (variant2 != null) {
-			this.renderOnShoulder(poseStack, multiBufferSource, i, playerRenderState, variant2, f, g, false);
+			this.renderOnShoulder(poseStack, bufferSource, packedLight, renderState, variant2, yRot, xRot, false);
 		}
 	}
 
 	private void renderOnShoulder(
-		PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, Parrot.Variant variant, float f, float g, boolean bl
+		PoseStack poseStack,
+		MultiBufferSource buffer,
+		int packedLight,
+		PlayerRenderState renderState,
+		Parrot.Variant variant,
+		float yRot,
+		float xRot,
+		boolean leftShoulder
 	) {
 		poseStack.pushPose();
-		poseStack.translate(bl ? 0.4F : -0.4F, playerRenderState.isCrouching ? -1.3F : -1.5F, 0.0F);
-		this.parrotState.ageInTicks = playerRenderState.ageInTicks;
-		this.parrotState.walkAnimationPos = playerRenderState.walkAnimationPos;
-		this.parrotState.walkAnimationSpeed = playerRenderState.walkAnimationSpeed;
-		this.parrotState.yRot = f;
-		this.parrotState.xRot = g;
+		poseStack.translate(leftShoulder ? 0.4F : -0.4F, renderState.isCrouching ? -1.3F : -1.5F, 0.0F);
+		this.parrotState.ageInTicks = renderState.ageInTicks;
+		this.parrotState.walkAnimationPos = renderState.walkAnimationPos;
+		this.parrotState.walkAnimationSpeed = renderState.walkAnimationSpeed;
+		this.parrotState.yRot = yRot;
+		this.parrotState.xRot = xRot;
 		this.model.setupAnim(this.parrotState);
 		this.model
-			.renderToBuffer(poseStack, multiBufferSource.getBuffer(this.model.renderType(ParrotRenderer.getVariantTexture(variant))), i, OverlayTexture.NO_OVERLAY);
+			.renderToBuffer(poseStack, buffer.getBuffer(this.model.renderType(ParrotRenderer.getVariantTexture(variant))), packedLight, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
 	}
 }

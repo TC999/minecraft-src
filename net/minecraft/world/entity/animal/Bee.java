@@ -53,6 +53,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
@@ -187,44 +188,44 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.hasHive()) {
-			compound.put("hive_pos", NbtUtils.writeBlockPos(this.getHivePos()));
+			tag.put("hive_pos", NbtUtils.writeBlockPos(this.getHivePos()));
 		}
 
 		if (this.hasSavedFlowerPos()) {
-			compound.put("flower_pos", NbtUtils.writeBlockPos(this.getSavedFlowerPos()));
+			tag.put("flower_pos", NbtUtils.writeBlockPos(this.getSavedFlowerPos()));
 		}
 
-		compound.putBoolean("HasNectar", this.hasNectar());
-		compound.putBoolean("HasStung", this.hasStung());
-		compound.putInt("TicksSincePollination", this.ticksWithoutNectarSinceExitingHive);
-		compound.putInt("CannotEnterHiveTicks", this.stayOutOfHiveCountdown);
-		compound.putInt("CropsGrownSincePollination", this.numCropsGrownSincePollination);
-		this.addPersistentAngerSaveData(compound);
+		tag.putBoolean("HasNectar", this.hasNectar());
+		tag.putBoolean("HasStung", this.hasStung());
+		tag.putInt("TicksSincePollination", this.ticksWithoutNectarSinceExitingHive);
+		tag.putInt("CannotEnterHiveTicks", this.stayOutOfHiveCountdown);
+		tag.putInt("CropsGrownSincePollination", this.numCropsGrownSincePollination);
+		this.addPersistentAngerSaveData(tag);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setHasNectar(compound.getBoolean("HasNectar"));
-		this.setHasStung(compound.getBoolean("HasStung"));
-		this.ticksWithoutNectarSinceExitingHive = compound.getInt("TicksSincePollination");
-		this.stayOutOfHiveCountdown = compound.getInt("CannotEnterHiveTicks");
-		this.numCropsGrownSincePollination = compound.getInt("CropsGrownSincePollination");
-		this.hivePos = (BlockPos)NbtUtils.readBlockPos(compound, "hive_pos").orElse(null);
-		this.savedFlowerPos = (BlockPos)NbtUtils.readBlockPos(compound, "flower_pos").orElse(null);
-		this.readPersistentAngerSaveData(this.level(), compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setHasNectar(tag.getBoolean("HasNectar"));
+		this.setHasStung(tag.getBoolean("HasStung"));
+		this.ticksWithoutNectarSinceExitingHive = tag.getInt("TicksSincePollination");
+		this.stayOutOfHiveCountdown = tag.getInt("CannotEnterHiveTicks");
+		this.numCropsGrownSincePollination = tag.getInt("CropsGrownSincePollination");
+		this.hivePos = (BlockPos)NbtUtils.readBlockPos(tag, "hive_pos").orElse(null);
+		this.savedFlowerPos = (BlockPos)NbtUtils.readBlockPos(tag, "flower_pos").orElse(null);
+		this.readPersistentAngerSaveData(this.level(), tag);
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
 		DamageSource damageSource = this.damageSources().sting(this);
-		boolean bl = entity.hurtServer(serverLevel, damageSource, (int)this.getAttributeValue(Attributes.ATTACK_DAMAGE));
+		boolean bl = source.hurtServer(level, damageSource, (int)this.getAttributeValue(Attributes.ATTACK_DAMAGE));
 		if (bl) {
-			EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
-			if (entity instanceof LivingEntity livingEntity) {
+			EnchantmentHelper.doPostAttackEffects(level, source, damageSource);
+			if (source instanceof LivingEntity livingEntity) {
 				livingEntity.setStingerCount(livingEntity.getStingerCount() + 1);
 				int i = 0;
 				if (this.level().getDifficulty() == Difficulty.NORMAL) {
@@ -358,7 +359,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		boolean bl = this.hasStung();
 		if (this.isInWaterOrBubble()) {
 			this.underWaterTicks++;
@@ -367,13 +368,13 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		}
 
 		if (this.underWaterTicks > 20) {
-			this.hurtServer(serverLevel, this.damageSources().drown(), 1.0F);
+			this.hurtServer(level, this.damageSources().drown(), 1.0F);
 		}
 
 		if (bl) {
 			this.timeSinceSting++;
 			if (this.timeSinceSting % 5 == 0 && this.random.nextInt(Mth.clamp(1200 - this.timeSinceSting, 1, 1200)) == 0) {
-				this.hurtServer(serverLevel, this.damageSources().generic(), this.getHealth());
+				this.hurtServer(level, this.damageSources().generic(), this.getHealth());
 			}
 		}
 
@@ -381,7 +382,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 			this.ticksWithoutNectarSinceExitingHive++;
 		}
 
-		this.updatePersistentAnger(serverLevel, false);
+		this.updatePersistentAnger(level, false);
 	}
 
 	public void resetTicksWithoutNectarSinceExitingHive() {
@@ -623,12 +624,12 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		if (this.isInvulnerableTo(serverLevel, damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else {
 			this.beePollinateGoal.stopPollinating();
-			return super.hurtServer(serverLevel, damageSource, f);
+			return super.hurtServer(level, damageSource, amount);
 		}
 	}
 
@@ -752,7 +753,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		private int ticksStuck;
 
 		BeeGoToHiveGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -862,7 +863,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		int travellingTicks = Bee.this.level().random.nextInt(10);
 
 		BeeGoToKnownFlowerGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -1070,7 +1071,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		private Long2LongOpenHashMap unreachableFlowerCache = new Long2LongOpenHashMap();
 
 		BeePollinateGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -1227,7 +1228,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
 	class BeeWanderGoal extends Goal {
 		BeeWanderGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -1292,8 +1293,8 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 			return false;
 		}
 
-		private boolean isFlower(BlockPos blockPos) {
-			return Bee.this.level().getBlockState(blockPos).is(BlockTags.FLOWERS);
+		private boolean isFlower(BlockPos pos) {
+			return Bee.this.level().getBlockState(pos).is(BlockTags.FLOWERS);
 		}
 	}
 

@@ -7,15 +7,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 public class TippedArrowRecipe extends CustomRecipe {
-	public TippedArrowRecipe(CraftingBookCategory category) {
-		super(category);
+	public TippedArrowRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.width() == 3 && input.height() == 3 && input.ingredientCount() == 9) {
-			for (int i = 0; i < input.height(); i++) {
-				for (int j = 0; j < input.width(); j++) {
-					ItemStack itemStack = input.getItem(j, i);
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.width() == 3 && craftingInput.height() == 3 && craftingInput.ingredientCount() == 9) {
+			for (int i = 0; i < craftingInput.height(); i++) {
+				for (int j = 0; j < craftingInput.width(); j++) {
+					ItemStack itemStack = craftingInput.getItem(j, i);
 					if (itemStack.isEmpty()) {
 						return false;
 					}
@@ -36,8 +36,8 @@ public class TippedArrowRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-		ItemStack itemStack = input.getItem(1, 1);
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
+		ItemStack itemStack = craftingInput.getItem(1, 1);
 		if (!itemStack.is(Items.LINGERING_POTION)) {
 			return ItemStack.EMPTY;
 		} else {

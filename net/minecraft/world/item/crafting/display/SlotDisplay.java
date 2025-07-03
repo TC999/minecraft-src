@@ -27,20 +27,20 @@ public interface SlotDisplay {
 	StreamCodec<RegistryFriendlyByteBuf, SlotDisplay> STREAM_CODEC = ByteBufCodecs.registry(Registries.SLOT_DISPLAY)
 		.dispatch(SlotDisplay::type, SlotDisplay.Type::streamCodec);
 
-	<T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory);
+	<T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output);
 
 	SlotDisplay.Type<? extends SlotDisplay> type();
 
-	default boolean isEnabled(FeatureFlagSet featureFlagSet) {
+	default boolean isEnabled(FeatureFlagSet enabledFeatures) {
 		return true;
 	}
 
-	default List<ItemStack> resolveForStacks(ContextMap contextMap) {
-		return this.resolve(contextMap, SlotDisplay.ItemStackContentsFactory.INSTANCE).toList();
+	default List<ItemStack> resolveForStacks(ContextMap context) {
+		return this.resolve(context, SlotDisplay.ItemStackContentsFactory.INSTANCE).toList();
 	}
 
-	default ItemStack resolveForFirstStack(ContextMap contextMap) {
-		return (ItemStack)this.resolve(contextMap, SlotDisplay.ItemStackContentsFactory.INSTANCE).findFirst().orElse(ItemStack.EMPTY);
+	default ItemStack resolveForFirstStack(ContextMap context) {
+		return (ItemStack)this.resolve(context, SlotDisplay.ItemStackContentsFactory.INSTANCE).findFirst().orElse(ItemStack.EMPTY);
 	}
 
 	public static class AnyFuel implements SlotDisplay {
@@ -62,9 +62,9 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			if (displayContentsFactory instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
-				FuelValues fuelValues = contextMap.getOptional(SlotDisplayContext.FUEL_VALUES);
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
+				FuelValues fuelValues = context.getOptional(SlotDisplayContext.FUEL_VALUES);
 				if (fuelValues != null) {
 					return fuelValues.fuelItems().stream().map(forStacks::forStack);
 				}
@@ -90,13 +90,13 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			return this.contents.stream().flatMap(slotDisplay -> slotDisplay.resolve(contextMap, displayContentsFactory));
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			return this.contents.stream().flatMap(slotDisplay -> slotDisplay.resolve(context, output));
 		}
 
 		@Override
-		public boolean isEnabled(FeatureFlagSet featureFlagSet) {
-			return this.contents.stream().allMatch(slotDisplay -> slotDisplay.isEnabled(featureFlagSet));
+		public boolean isEnabled(FeatureFlagSet enabledFeatures) {
+			return this.contents.stream().allMatch(slotDisplay -> slotDisplay.isEnabled(enabledFeatures));
 		}
 	}
 
@@ -119,7 +119,7 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
 			return Stream.empty();
 		}
 	}
@@ -143,13 +143,13 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			return displayContentsFactory instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.item)) : Stream.empty();
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			return output instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.item)) : Stream.empty();
 		}
 
 		@Override
-		public boolean isEnabled(FeatureFlagSet featureFlagSet) {
-			return this.item.value().isEnabled(featureFlagSet);
+		public boolean isEnabled(FeatureFlagSet enabledFeatures) {
+			return this.item.value().isEnabled(enabledFeatures);
 		}
 	}
 
@@ -177,8 +177,8 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			return displayContentsFactory instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.stack)) : Stream.empty();
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			return output instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.stack)) : Stream.empty();
 		}
 
 		public boolean equals(Object object) {
@@ -187,8 +187,8 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public boolean isEnabled(FeatureFlagSet featureFlagSet) {
-			return this.stack.getItem().isEnabled(featureFlagSet);
+		public boolean isEnabled(FeatureFlagSet enabledFeatures) {
+			return this.stack.getItem().isEnabled(enabledFeatures);
 		}
 	}
 
@@ -218,22 +218,22 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			if (displayContentsFactory instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
-				HolderLookup.Provider provider = contextMap.getOptional(SlotDisplayContext.REGISTRIES);
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
+				HolderLookup.Provider provider = context.getOptional(SlotDisplayContext.REGISTRIES);
 				if (provider != null) {
 					RandomSource randomSource = RandomSource.create(System.identityHashCode(this));
-					List<ItemStack> list = this.base.resolveForStacks(contextMap);
+					List<ItemStack> list = this.base.resolveForStacks(context);
 					if (list.isEmpty()) {
 						return Stream.empty();
 					}
 
-					List<ItemStack> list2 = this.material.resolveForStacks(contextMap);
+					List<ItemStack> list2 = this.material.resolveForStacks(context);
 					if (list2.isEmpty()) {
 						return Stream.empty();
 					}
 
-					List<ItemStack> list3 = this.pattern.resolveForStacks(contextMap);
+					List<ItemStack> list3 = this.pattern.resolveForStacks(context);
 					if (list3.isEmpty()) {
 						return Stream.empty();
 					}
@@ -267,9 +267,9 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			if (displayContentsFactory instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
-				HolderLookup.Provider provider = contextMap.getOptional(SlotDisplayContext.REGISTRIES);
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
+				HolderLookup.Provider provider = context.getOptional(SlotDisplayContext.REGISTRIES);
 				if (provider != null) {
 					return provider.lookupOrThrow(Registries.ITEM).get(this.tag).map(named -> named.stream().map(forStacks::forStack)).stream().flatMap(stream -> stream);
 				}
@@ -301,18 +301,18 @@ public interface SlotDisplay {
 		}
 
 		@Override
-		public <T> Stream<T> resolve(ContextMap contextMap, DisplayContentsFactory<T> displayContentsFactory) {
-			if (displayContentsFactory instanceof DisplayContentsFactory.ForRemainders<T> forRemainders) {
-				List<T> list = this.remainder.resolve(contextMap, displayContentsFactory).toList();
-				return this.input.resolve(contextMap, displayContentsFactory).map(object -> forRemainders.addRemainder((T)object, list));
+		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
+			if (output instanceof DisplayContentsFactory.ForRemainders<T> forRemainders) {
+				List<T> list = this.remainder.resolve(context, output).toList();
+				return this.input.resolve(context, output).map(object -> forRemainders.addRemainder((T)object, list));
 			} else {
-				return this.input.resolve(contextMap, displayContentsFactory);
+				return this.input.resolve(context, output);
 			}
 		}
 
 		@Override
-		public boolean isEnabled(FeatureFlagSet featureFlagSet) {
-			return this.input.isEnabled(featureFlagSet) && this.remainder.isEnabled(featureFlagSet);
+		public boolean isEnabled(FeatureFlagSet enabledFeatures) {
+			return this.input.isEnabled(enabledFeatures) && this.remainder.isEnabled(enabledFeatures);
 		}
 	}
 }

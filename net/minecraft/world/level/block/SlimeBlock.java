@@ -30,9 +30,9 @@ public class SlimeBlock extends HalfTransparentBlock {
 	}
 
 	@Override
-	public void updateEntityMovementAfterFallOn(BlockGetter blockGetter, Entity entity) {
+	public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) {
 		if (entity.isSuppressingBounce()) {
-			super.updateEntityMovementAfterFallOn(blockGetter, entity);
+			super.updateEntityMovementAfterFallOn(level, entity);
 		} else {
 			this.bounceUp(entity);
 		}

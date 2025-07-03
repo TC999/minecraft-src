@@ -7,19 +7,19 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 public class MapCloningRecipe extends CustomRecipe {
-	public MapCloningRecipe(CraftingBookCategory category) {
-		super(category);
+	public MapCloningRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() < 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() < 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (itemStack.has(DataComponents.MAP_ID)) {
 						if (bl2) {
@@ -41,12 +41,12 @@ public class MapCloningRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
 		int i = 0;
 		ItemStack itemStack = ItemStack.EMPTY;
 
-		for (int j = 0; j < input.size(); j++) {
-			ItemStack itemStack2 = input.getItem(j);
+		for (int j = 0; j < craftingInput.size(); j++) {
+			ItemStack itemStack2 = craftingInput.getItem(j);
 			if (!itemStack2.isEmpty()) {
 				if (itemStack2.has(DataComponents.MAP_ID)) {
 					if (!itemStack.isEmpty()) {

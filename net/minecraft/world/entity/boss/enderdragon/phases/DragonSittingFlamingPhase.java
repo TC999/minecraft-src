@@ -49,7 +49,7 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		this.flameTicks++;
 		if (this.flameTicks >= 200) {
 			if (this.flameCount >= 4) {
@@ -66,7 +66,7 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
 			double h = g;
 			BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos(d, g, e);
 
-			while (serverLevel.isEmptyBlock(mutableBlockPos)) {
+			while (level.isEmptyBlock(mutableBlockPos)) {
 				if (--h < 0.0) {
 					h = g;
 					break;
@@ -76,13 +76,13 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
 			}
 
 			h = Mth.floor(h) + 1;
-			this.flame = new AreaEffectCloud(serverLevel, d, h, e);
+			this.flame = new AreaEffectCloud(level, d, h, e);
 			this.flame.setOwner(this.dragon);
 			this.flame.setRadius(5.0F);
 			this.flame.setDuration(200);
 			this.flame.setParticle(ParticleTypes.DRAGON_BREATH);
 			this.flame.addEffect(new MobEffectInstance(MobEffects.HARM));
-			serverLevel.addFreshEntity(this.flame);
+			level.addFreshEntity(this.flame);
 		}
 	}
 

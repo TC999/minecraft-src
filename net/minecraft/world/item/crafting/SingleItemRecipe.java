@@ -18,10 +18,10 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public SingleItemRecipe(String string, Ingredient ingredient, ItemStack itemStack) {
-		this.group = string;
-		this.input = ingredient;
-		this.result = itemStack;
+	public SingleItemRecipe(String group, Ingredient input, ItemStack result) {
+		this.group = group;
+		this.input = input;
+		this.result = result;
 	}
 
 	@Override
@@ -30,8 +30,8 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
 	@Override
 	public abstract RecipeType<? extends SingleItemRecipe> getType();
 
-	public boolean matches(SingleRecipeInput singleRecipeInput, Level level) {
-		return this.input.test(singleRecipeInput.item());
+	public boolean matches(SingleRecipeInput input, Level level) {
+		return this.input.test(input.item());
 	}
 
 	@Override

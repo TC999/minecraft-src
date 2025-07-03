@@ -58,10 +58,10 @@ public class ChestMenu extends AbstractContainerMenu {
 		this.addStandardInventorySlots(playerInventory, 8, j);
 	}
 
-	private void addChestGrid(Container container, int i, int j) {
-		for (int k = 0; k < this.containerRows; k++) {
-			for (int l = 0; l < 9; l++) {
-				this.addSlot(new Slot(container, l + k * 9, i + l * 18, j + k * 18));
+	private void addChestGrid(Container container, int x, int y) {
+		for (int i = 0; i < this.containerRows; i++) {
+			for (int j = 0; j < 9; j++) {
+				this.addSlot(new Slot(container, j + i * 9, x + j * 18, y + i * 18));
 			}
 		}
 	}

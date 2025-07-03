@@ -9,8 +9,8 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V4070 extends NamespacedSchema {
-	public V4070(int i, Schema schema) {
-		super(i, schema);
+	public V4070(int versionKey, Schema parent) {
+		super(versionKey, parent);
 	}
 
 	@Override

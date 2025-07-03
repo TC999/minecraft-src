@@ -230,8 +230,8 @@ public class SculkSpreader {
 			return this.pos;
 		}
 
-		boolean isPosUnreasonable(BlockPos blockPos) {
-			return this.pos.distChessboard(blockPos) > 1024;
+		boolean isPosUnreasonable(BlockPos pos) {
+			return this.pos.distChessboard(pos) > 1024;
 		}
 
 		public int getCharge() {

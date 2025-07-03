@@ -47,9 +47,9 @@ public abstract class StateHolder<O, S> {
 		return this.setValue(property, findNextInCollection(property.getPossibleValues(), this.getValue(property)));
 	}
 
-	protected static <T> T findNextInCollection(List<T> list, T object) {
-		int i = list.indexOf(object) + 1;
-		return (T)(i == list.size() ? list.getFirst() : list.get(i));
+	protected static <T> T findNextInCollection(List<T> possibleValues, T currentValue) {
+		int i = possibleValues.indexOf(currentValue) + 1;
+		return (T)(i == possibleValues.size() ? possibleValues.getFirst() : possibleValues.get(i));
 	}
 
 	public String toString() {
@@ -91,8 +91,8 @@ public abstract class StateHolder<O, S> {
 		return Optional.ofNullable(this.getNullableValue(property));
 	}
 
-	public <T extends Comparable<T>> T getValueOrElse(Property<T> property, T comparable) {
-		return (T)Objects.requireNonNullElse(this.getNullableValue(property), comparable);
+	public <T extends Comparable<T>> T getValueOrElse(Property<T> property, T defaultValue) {
+		return (T)Objects.requireNonNullElse(this.getNullableValue(property), defaultValue);
 	}
 
 	@Nullable
@@ -115,13 +115,13 @@ public abstract class StateHolder<O, S> {
 		return (S)(comparable == null ? this : this.setValueInternal(property, value, comparable));
 	}
 
-	private <T extends Comparable<T>, V extends T> S setValueInternal(Property<T> property, V comparable, Comparable<?> comparable2) {
-		if (comparable2.equals(comparable)) {
+	private <T extends Comparable<T>, V extends T> S setValueInternal(Property<T> property, V value, Comparable<?> comparable) {
+		if (comparable.equals(value)) {
 			return (S)this;
 		} else {
-			int i = property.getInternalIndex((T)comparable);
+			int i = property.getInternalIndex((T)value);
 			if (i < 0) {
-				throw new IllegalArgumentException("Cannot set property " + property + " to " + comparable + " on " + this.owner + ", it is not an allowed value");
+				throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner + ", it is not an allowed value");
 			} else {
 				return (S)this.neighbours.get(property)[i];
 			}

@@ -147,22 +147,22 @@ public class StonecutterMenu extends AbstractContainerMenu {
 		}
 	}
 
-	private void setupRecipeList(ItemStack itemStack) {
+	private void setupRecipeList(ItemStack stack) {
 		this.selectedRecipeIndex.set(-1);
 		this.resultSlot.set(ItemStack.EMPTY);
-		if (!itemStack.isEmpty()) {
-			this.recipesForInput = this.level.recipeAccess().stonecutterRecipes().selectByInput(itemStack);
+		if (!stack.isEmpty()) {
+			this.recipesForInput = this.level.recipeAccess().stonecutterRecipes().selectByInput(stack);
 		} else {
 			this.recipesForInput = SelectableRecipe.SingleInputSet.empty();
 		}
 	}
 
-	void setupResultSlot(int i) {
+	void setupResultSlot(int id) {
 		Optional<RecipeHolder<StonecutterRecipe>> optional;
-		if (!this.recipesForInput.isEmpty() && this.isValidRecipeIndex(i)) {
+		if (!this.recipesForInput.isEmpty() && this.isValidRecipeIndex(id)) {
 			SelectableRecipe.SingleInputEntry<StonecutterRecipe> singleInputEntry = (SelectableRecipe.SingleInputEntry<StonecutterRecipe>)this.recipesForInput
 				.entries()
-				.get(i);
+				.get(id);
 			optional = singleInputEntry.recipe().recipe();
 		} else {
 			optional = Optional.empty();

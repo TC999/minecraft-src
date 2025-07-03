@@ -38,38 +38,38 @@ public abstract class AbstractFurnaceMenu extends RecipeBookMenu {
 	protected AbstractFurnaceMenu(
 		MenuType<?> menuType,
 		RecipeType<? extends AbstractCookingRecipe> recipeType,
-		ResourceKey<RecipePropertySet> resourceKey,
+		ResourceKey<RecipePropertySet> acceptedInputs,
 		RecipeBookType recipeBookType,
-		int i,
+		int containerId,
 		Inventory inventory
 	) {
-		this(menuType, recipeType, resourceKey, recipeBookType, i, inventory, new SimpleContainer(3), new SimpleContainerData(4));
+		this(menuType, recipeType, acceptedInputs, recipeBookType, containerId, inventory, new SimpleContainer(3), new SimpleContainerData(4));
 	}
 
 	protected AbstractFurnaceMenu(
 		MenuType<?> menuType,
 		RecipeType<? extends AbstractCookingRecipe> recipeType,
-		ResourceKey<RecipePropertySet> resourceKey,
+		ResourceKey<RecipePropertySet> acceptedInputs,
 		RecipeBookType recipeBookType,
-		int i,
+		int containerId,
 		Inventory inventory,
 		Container container,
-		ContainerData containerData
+		ContainerData data
 	) {
-		super(menuType, i);
+		super(menuType, containerId);
 		this.recipeType = recipeType;
 		this.recipeBookType = recipeBookType;
 		checkContainerSize(container, 3);
-		checkContainerDataCount(containerData, 4);
+		checkContainerDataCount(data, 4);
 		this.container = container;
-		this.data = containerData;
+		this.data = data;
 		this.level = inventory.player.level();
-		this.acceptedInputs = this.level.recipeAccess().propertySet(resourceKey);
+		this.acceptedInputs = this.level.recipeAccess().propertySet(acceptedInputs);
 		this.addSlot(new Slot(container, 0, 56, 17));
 		this.addSlot(new FurnaceFuelSlot(this, container, 1, 56, 53));
 		this.addSlot(new FurnaceResultSlot(inventory.player, container, 2, 116, 35));
 		this.addStandardInventorySlots(inventory, 8, 84);
-		this.addDataSlots(containerData);
+		this.addDataSlots(data);
 	}
 
 	@Override
@@ -170,7 +170,9 @@ public abstract class AbstractFurnaceMenu extends RecipeBookMenu {
 	}
 
 	@Override
-	public RecipeBookMenu.PostPlaceAction handlePlacement(boolean bl, boolean bl2, RecipeHolder<?> recipeHolder, ServerLevel serverLevel, Inventory inventory) {
+	public RecipeBookMenu.PostPlaceAction handlePlacement(
+		boolean useMaxItems, boolean isCreative, RecipeHolder<?> recipe, ServerLevel level, Inventory playerInventory
+	) {
 		final List<Slot> list = List.of(this.getSlot(0), this.getSlot(2));
 		return ServerPlaceRecipe.placeRecipe(new ServerPlaceRecipe.CraftingMenuAccess<AbstractCookingRecipe>() {
 			@Override
@@ -184,9 +186,9 @@ public abstract class AbstractFurnaceMenu extends RecipeBookMenu {
 			}
 
 			@Override
-			public boolean recipeMatches(RecipeHolder<AbstractCookingRecipe> recipeHolder) {
-				return recipeHolder.value().matches(new SingleRecipeInput(AbstractFurnaceMenu.this.container.getItem(0)), serverLevel);
+			public boolean recipeMatches(RecipeHolder<AbstractCookingRecipe> recipe) {
+				return recipe.value().matches(new SingleRecipeInput(AbstractFurnaceMenu.this.container.getItem(0)), level);
 			}
-		}, 1, 1, List.of(this.getSlot(0)), list, inventory, (RecipeHolder<AbstractCookingRecipe>)recipeHolder, bl, bl2);
+		}, 1, 1, List.of(this.getSlot(0)), list, playerInventory, (RecipeHolder<AbstractCookingRecipe>)recipe, useMaxItems, isCreative);
 	}
 }

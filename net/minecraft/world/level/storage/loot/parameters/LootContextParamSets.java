@@ -122,11 +122,11 @@ public class LootContextParamSets {
 			.required(LootContextParams.BLOCK_STATE)
 	);
 
-	private static ContextKeySet register(String string, Consumer<ContextKeySet.Builder> consumer) {
+	private static ContextKeySet register(String name, Consumer<ContextKeySet.Builder> constructor) {
 		ContextKeySet.Builder builder = new ContextKeySet.Builder();
-		consumer.accept(builder);
+		constructor.accept(builder);
 		ContextKeySet contextKeySet = builder.build();
-		ResourceLocation resourceLocation = ResourceLocation.withDefaultNamespace(string);
+		ResourceLocation resourceLocation = ResourceLocation.withDefaultNamespace(name);
 		ContextKeySet contextKeySet2 = REGISTRY.put(resourceLocation, contextKeySet);
 		if (contextKeySet2 != null) {
 			throw new IllegalStateException("Loot table parameter set " + resourceLocation + " is already registered");

@@ -65,18 +65,18 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 	}
 
 	@Override
-	protected void dropEquipment(ServerLevel serverLevel) {
-		super.dropEquipment(serverLevel);
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
 		if (this.hasChest()) {
-			this.spawnAtLocation(serverLevel, Blocks.CHEST);
+			this.spawnAtLocation(level, Blocks.CHEST);
 			this.setChest(false);
 		}
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("ChestedHorse", this.hasChest());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("ChestedHorse", this.hasChest());
 		if (this.hasChest()) {
 			ListTag listTag = new ListTag();
 
@@ -89,17 +89,17 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 				}
 			}
 
-			compound.put("Items", listTag);
+			tag.put("Items", listTag);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setChest(compound.getBoolean("ChestedHorse"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setChest(tag.getBoolean("ChestedHorse"));
 		this.createInventory();
 		if (this.hasChest()) {
-			ListTag listTag = compound.getList("Items", 10);
+			ListTag listTag = tag.getList("Items", 10);
 
 			for (int i = 0; i < listTag.size(); i++) {
 				CompoundTag compoundTag = listTag.getCompound(i);

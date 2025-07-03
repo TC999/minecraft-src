@@ -51,7 +51,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.WorldLoader;
+import net.minecraft.server.WorldLoader.PackConfig;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.util.DirectoryLock;
 import net.minecraft.util.MemoryReserve;
@@ -146,20 +146,20 @@ public class LevelStorageSource {
 		return (WorldDataConfiguration)WorldDataConfiguration.CODEC.parse(dynamic).resultOrPartial(LOGGER::error).orElse(WorldDataConfiguration.DEFAULT);
 	}
 
-	public static WorldLoader.PackConfig getPackConfig(Dynamic<?> dynamic, PackRepository packRepository, boolean safeMode) {
-		return new WorldLoader.PackConfig(packRepository, readDataConfig(dynamic), safeMode, false);
+	public static PackConfig getPackConfig(Dynamic<?> dynamic, PackRepository packRepository, boolean safeMode) {
+		return new PackConfig(packRepository, readDataConfig(dynamic), safeMode, false);
 	}
 
 	public static LevelDataAndDimensions getLevelDataAndDimensions(
-		Dynamic<?> dynamic, WorldDataConfiguration worldDataConfiguration, Registry<LevelStem> registry, HolderLookup.Provider provider
+		Dynamic<?> levelData, WorldDataConfiguration dataConfiguration, Registry<LevelStem> levelStemRegistry, HolderLookup.Provider registries
 	) {
-		Dynamic<?> dynamic2 = RegistryOps.injectRegistryContext(dynamic, provider);
-		Dynamic<?> dynamic3 = dynamic2.get("WorldGenSettings").orElseEmptyMap();
-		WorldGenSettings worldGenSettings = WorldGenSettings.CODEC.parse(dynamic3).getOrThrow();
-		LevelSettings levelSettings = LevelSettings.parse(dynamic2, worldDataConfiguration);
-		WorldDimensions.Complete complete = worldGenSettings.dimensions().bake(registry);
-		Lifecycle lifecycle = complete.lifecycle().add(provider.allRegistriesLifecycle());
-		PrimaryLevelData primaryLevelData = PrimaryLevelData.parse(dynamic2, levelSettings, complete.specialWorldProperty(), worldGenSettings.options(), lifecycle);
+		Dynamic<?> dynamic = RegistryOps.injectRegistryContext(levelData, registries);
+		Dynamic<?> dynamic2 = dynamic.get("WorldGenSettings").orElseEmptyMap();
+		WorldGenSettings worldGenSettings = WorldGenSettings.CODEC.parse(dynamic2).getOrThrow();
+		LevelSettings levelSettings = LevelSettings.parse(dynamic, dataConfiguration);
+		WorldDimensions.Complete complete = worldGenSettings.dimensions().bake(levelStemRegistry);
+		Lifecycle lifecycle = complete.lifecycle().add(registries.allRegistriesLifecycle());
+		PrimaryLevelData primaryLevelData = PrimaryLevelData.parse(dynamic, levelSettings, complete.specialWorldProperty(), worldGenSettings.options(), lifecycle);
 		return new LevelDataAndDimensions(primaryLevelData, complete);
 	}
 

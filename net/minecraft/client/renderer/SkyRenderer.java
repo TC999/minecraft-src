@@ -82,22 +82,22 @@ public class SkyRenderer implements AutoCloseable {
 		return bufferBuilder.buildOrThrow();
 	}
 
-	private MeshData buildSkyDisc(Tesselator tesselator, float f) {
-		float g = Math.signum(f) * 512.0F;
+	private MeshData buildSkyDisc(Tesselator tesselator, float y) {
+		float f = Math.signum(y) * 512.0F;
 		BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION);
-		bufferBuilder.addVertex(0.0F, f, 0.0F);
+		bufferBuilder.addVertex(0.0F, y, 0.0F);
 
 		for (int i = -180; i <= 180; i += 45) {
-			bufferBuilder.addVertex(g * Mth.cos(i * (float) (Math.PI / 180.0)), f, 512.0F * Mth.sin(i * (float) (Math.PI / 180.0)));
+			bufferBuilder.addVertex(f * Mth.cos(i * (float) (Math.PI / 180.0)), y, 512.0F * Mth.sin(i * (float) (Math.PI / 180.0)));
 		}
 
 		return bufferBuilder.buildOrThrow();
 	}
 
-	public void renderSkyDisc(float f, float g, float h) {
+	public void renderSkyDisc(float red, float green, float blue) {
 		RenderSystem.depthMask(false);
 		RenderSystem.setShader(CoreShaders.POSITION);
-		RenderSystem.setShaderColor(f, g, h, 1.0F);
+		RenderSystem.setShaderColor(red, green, blue, 1.0F);
 		this.topSkyBuffer.bind();
 		this.topSkyBuffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
 		VertexBuffer.unbind();
@@ -119,28 +119,30 @@ public class SkyRenderer implements AutoCloseable {
 		RenderSystem.depthMask(true);
 	}
 
-	public void renderSunMoonAndStars(PoseStack poseStack, Tesselator tesselator, float f, int i, float g, float h, FogParameters fogParameters) {
+	public void renderSunMoonAndStars(
+		PoseStack poseStack, Tesselator tesselator, float timeOfDay, int moonPhase, float rainLevel, float starBrightness, FogParameters fog
+	) {
 		poseStack.pushPose();
 		poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
-		poseStack.mulPose(Axis.XP.rotationDegrees(f * 360.0F));
-		this.renderSun(g, tesselator, poseStack);
-		this.renderMoon(i, g, tesselator, poseStack);
-		if (h > 0.0F) {
-			this.renderStars(fogParameters, h, poseStack);
+		poseStack.mulPose(Axis.XP.rotationDegrees(timeOfDay * 360.0F));
+		this.renderSun(rainLevel, tesselator, poseStack);
+		this.renderMoon(moonPhase, rainLevel, tesselator, poseStack);
+		if (starBrightness > 0.0F) {
+			this.renderStars(fog, starBrightness, poseStack);
 		}
 
 		poseStack.popPose();
 	}
 
-	private void renderSun(float f, Tesselator tesselator, PoseStack poseStack) {
-		float g = 30.0F;
-		float h = 100.0F;
+	private void renderSun(float alpha, Tesselator tesselator, PoseStack poseStack) {
+		float f = 30.0F;
+		float g = 100.0F;
 		BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 		Matrix4f matrix4f = poseStack.last().pose();
 		RenderSystem.depthMask(false);
 		RenderSystem.overlayBlendFunc();
 		RenderSystem.setShader(CoreShaders.POSITION_TEX);
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, f);
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
 		RenderSystem.setShaderTexture(0, SUN_LOCATION);
 		RenderSystem.enableBlend();
 		bufferBuilder.addVertex(matrix4f, -30.0F, 100.0F, -30.0F).setUv(0.0F, 0.0F);
@@ -154,27 +156,27 @@ public class SkyRenderer implements AutoCloseable {
 		RenderSystem.depthMask(true);
 	}
 
-	private void renderMoon(int i, float f, Tesselator tesselator, PoseStack poseStack) {
-		float g = 20.0F;
-		int j = i % 4;
-		int k = i / 4 % 2;
-		float h = (j + 0) / 4.0F;
-		float l = (k + 0) / 2.0F;
-		float m = (j + 1) / 4.0F;
-		float n = (k + 1) / 2.0F;
-		float o = 100.0F;
+	private void renderMoon(int phase, float alpha, Tesselator tesselator, PoseStack poseStack) {
+		float f = 20.0F;
+		int i = phase % 4;
+		int j = phase / 4 % 2;
+		float g = (i + 0) / 4.0F;
+		float h = (j + 0) / 2.0F;
+		float k = (i + 1) / 4.0F;
+		float l = (j + 1) / 2.0F;
+		float m = 100.0F;
 		BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 		RenderSystem.depthMask(false);
 		RenderSystem.overlayBlendFunc();
 		RenderSystem.setShader(CoreShaders.POSITION_TEX);
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, f);
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
 		RenderSystem.setShaderTexture(0, MOON_LOCATION);
 		RenderSystem.enableBlend();
 		Matrix4f matrix4f = poseStack.last().pose();
-		bufferBuilder.addVertex(matrix4f, -20.0F, -100.0F, 20.0F).setUv(m, n);
-		bufferBuilder.addVertex(matrix4f, 20.0F, -100.0F, 20.0F).setUv(h, n);
-		bufferBuilder.addVertex(matrix4f, 20.0F, -100.0F, -20.0F).setUv(h, l);
-		bufferBuilder.addVertex(matrix4f, -20.0F, -100.0F, -20.0F).setUv(m, l);
+		bufferBuilder.addVertex(matrix4f, -20.0F, -100.0F, 20.0F).setUv(k, l);
+		bufferBuilder.addVertex(matrix4f, 20.0F, -100.0F, 20.0F).setUv(g, l);
+		bufferBuilder.addVertex(matrix4f, 20.0F, -100.0F, -20.0F).setUv(g, h);
+		bufferBuilder.addVertex(matrix4f, -20.0F, -100.0F, -20.0F).setUv(k, h);
 		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		RenderSystem.disableBlend();
@@ -182,20 +184,20 @@ public class SkyRenderer implements AutoCloseable {
 		RenderSystem.depthMask(true);
 	}
 
-	private void renderStars(FogParameters fogParameters, float f, PoseStack poseStack) {
+	private void renderStars(FogParameters fog, float starBrightness, PoseStack poseStack) {
 		Matrix4fStack matrix4fStack = RenderSystem.getModelViewStack();
 		matrix4fStack.pushMatrix();
 		matrix4fStack.mul(poseStack.last().pose());
 		RenderSystem.depthMask(false);
 		RenderSystem.overlayBlendFunc();
 		RenderSystem.setShader(CoreShaders.POSITION);
-		RenderSystem.setShaderColor(f, f, f, f);
+		RenderSystem.setShaderColor(starBrightness, starBrightness, starBrightness, starBrightness);
 		RenderSystem.enableBlend();
 		RenderSystem.setShaderFog(FogParameters.NO_FOG);
 		this.starBuffer.bind();
 		this.starBuffer.drawWithShader(matrix4fStack, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
 		VertexBuffer.unbind();
-		RenderSystem.setShaderFog(fogParameters);
+		RenderSystem.setShaderFog(fog);
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		RenderSystem.disableBlend();
 		RenderSystem.defaultBlendFunc();
@@ -203,27 +205,27 @@ public class SkyRenderer implements AutoCloseable {
 		matrix4fStack.popMatrix();
 	}
 
-	public void renderSunriseAndSunset(PoseStack poseStack, Tesselator tesselator, float f, int i) {
+	public void renderSunriseAndSunset(PoseStack poseStack, Tesselator tesselator, float sunAngle, int color) {
 		RenderSystem.setShader(CoreShaders.POSITION_COLOR);
 		RenderSystem.depthMask(false);
 		RenderSystem.enableBlend();
 		poseStack.pushPose();
 		poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-		float g = Mth.sin(f) < 0.0F ? 180.0F : 0.0F;
-		poseStack.mulPose(Axis.ZP.rotationDegrees(g));
+		float f = Mth.sin(sunAngle) < 0.0F ? 180.0F : 0.0F;
+		poseStack.mulPose(Axis.ZP.rotationDegrees(f));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
 		Matrix4f matrix4f = poseStack.last().pose();
 		BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-		float h = ARGB.from8BitChannel(ARGB.alpha(i));
-		bufferBuilder.addVertex(matrix4f, 0.0F, 100.0F, 0.0F).setColor(i);
-		int j = ARGB.transparent(i);
-		int k = 16;
+		float g = ARGB.from8BitChannel(ARGB.alpha(color));
+		bufferBuilder.addVertex(matrix4f, 0.0F, 100.0F, 0.0F).setColor(color);
+		int i = ARGB.transparent(color);
+		int j = 16;
 
-		for (int l = 0; l <= 16; l++) {
-			float m = l * (float) (Math.PI * 2) / 16.0F;
-			float n = Mth.sin(m);
-			float o = Mth.cos(m);
-			bufferBuilder.addVertex(matrix4f, n * 120.0F, o * 120.0F, -o * 40.0F * h).setColor(j);
+		for (int k = 0; k <= 16; k++) {
+			float h = k * (float) (Math.PI * 2) / 16.0F;
+			float l = Mth.sin(h);
+			float m = Mth.cos(h);
+			bufferBuilder.addVertex(matrix4f, l * 120.0F, m * 120.0F, -m * 40.0F * g).setColor(i);
 		}
 
 		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());

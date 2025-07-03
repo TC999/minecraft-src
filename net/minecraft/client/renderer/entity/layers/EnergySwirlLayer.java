@@ -19,17 +19,17 @@ public abstract class EnergySwirlLayer<S extends EntityRenderState, M extends En
 	}
 
 	@Override
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S entityRenderState, float f, float g) {
-		if (this.isPowered(entityRenderState)) {
-			float h = entityRenderState.ageInTicks;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		if (this.isPowered(renderState)) {
+			float f = renderState.ageInTicks;
 			M entityModel = this.model();
-			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.energySwirl(this.getTextureLocation(), this.xOffset(h) % 1.0F, h * 0.01F % 1.0F));
-			entityModel.setupAnim(entityRenderState);
-			entityModel.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY, -8355712);
+			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.energySwirl(this.getTextureLocation(), this.xOffset(f) % 1.0F, f * 0.01F % 1.0F));
+			entityModel.setupAnim(renderState);
+			entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, -8355712);
 		}
 	}
 
-	protected abstract boolean isPowered(S entityRenderState);
+	protected abstract boolean isPowered(S renderState);
 
 	protected abstract float xOffset(float tickCount);
 

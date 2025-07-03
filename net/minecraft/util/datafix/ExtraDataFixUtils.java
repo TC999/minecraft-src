@@ -35,15 +35,15 @@ public class ExtraDataFixUtils {
 		return new Typed<>(type, data.getOps(), (R)data.getValue());
 	}
 
-	public static Type<?> patchSubType(Type<?> type, Type<?> type2, Type<?> type3) {
-		return type.all(typePatcher(type2, type3), true, false).view().newType();
+	public static Type<?> patchSubType(Type<?> type, Type<?> oldSubType, Type<?> newSubType) {
+		return type.all(typePatcher(oldSubType, newSubType), true, false).view().newType();
 	}
 
-	private static <A, B> TypeRewriteRule typePatcher(Type<A> type, Type<B> type2) {
-		RewriteResult<A, B> rewriteResult = RewriteResult.create(View.create("Patcher", type, type2, dynamicOps -> object -> {
+	private static <A, B> TypeRewriteRule typePatcher(Type<A> oldType, Type<B> newType) {
+		RewriteResult<A, B> rewriteResult = RewriteResult.create(View.create("Patcher", oldType, newType, dynamicOps -> object -> {
 			throw new UnsupportedOperationException();
 		}), new BitSet());
-		return TypeRewriteRule.everywhere(TypeRewriteRule.ifSame(type, rewriteResult), PointFreeRule.nop(), true, true);
+		return TypeRewriteRule.everywhere(TypeRewriteRule.ifSame(oldType, rewriteResult), PointFreeRule.nop(), true, true);
 	}
 
 	@SafeVarargs
@@ -57,14 +57,14 @@ public class ExtraDataFixUtils {
 		};
 	}
 
-	public static Dynamic<?> blockState(String string, Map<String, String> map) {
+	public static Dynamic<?> blockState(String blockId, Map<String, String> properties) {
 		Dynamic<Tag> dynamic = new Dynamic<>(NbtOps.INSTANCE, new CompoundTag());
-		Dynamic<Tag> dynamic2 = dynamic.set("Name", dynamic.createString(string));
-		if (!map.isEmpty()) {
+		Dynamic<Tag> dynamic2 = dynamic.set("Name", dynamic.createString(blockId));
+		if (!properties.isEmpty()) {
 			dynamic2 = dynamic2.set(
 				"Properties",
 				dynamic.createMap(
-					(Map<? extends Dynamic<?>, ? extends Dynamic<?>>)map.entrySet()
+					(Map<? extends Dynamic<?>, ? extends Dynamic<?>>)properties.entrySet()
 						.stream()
 						.collect(Collectors.toMap(entry -> dynamic.createString((String)entry.getKey()), entry -> dynamic.createString((String)entry.getValue())))
 				)
@@ -74,11 +74,11 @@ public class ExtraDataFixUtils {
 		return dynamic2;
 	}
 
-	public static Dynamic<?> blockState(String string) {
-		return blockState(string, Map.of());
+	public static Dynamic<?> blockState(String blockId) {
+		return blockState(blockId, Map.of());
 	}
 
-	public static Dynamic<?> fixStringField(Dynamic<?> dynamic, String string, UnaryOperator<String> unaryOperator) {
-		return dynamic.update(string, dynamic2 -> DataFixUtils.orElse(dynamic2.asString().map(unaryOperator).map(dynamic::createString).result(), dynamic2));
+	public static Dynamic<?> fixStringField(Dynamic<?> data, String fieldName, UnaryOperator<String> fixer) {
+		return data.update(fieldName, dynamic2 -> DataFixUtils.orElse(dynamic2.asString().map(fixer).map(data::createString).result(), dynamic2));
 	}
 }

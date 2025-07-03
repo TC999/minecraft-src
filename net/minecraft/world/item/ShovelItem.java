@@ -35,8 +35,8 @@ public class ShovelItem extends DiggerItem {
 			.build()
 	);
 
-	public ShovelItem(ToolMaterial toolMaterial, float f, float g, Item.Properties properties) {
-		super(toolMaterial, BlockTags.MINEABLE_WITH_SHOVEL, f, g, properties);
+	public ShovelItem(ToolMaterial material, float attackDamage, float attackSpeed, Item.Properties properties) {
+		super(material, BlockTags.MINEABLE_WITH_SHOVEL, attackDamage, attackSpeed, properties);
 	}
 
 	@Override

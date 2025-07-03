@@ -85,17 +85,17 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	private Leashable.LeashData leashData;
 	private final Supplier<Item> dropItem;
 
-	public AbstractBoat(EntityType<? extends AbstractBoat> entityType, Level level, Supplier<Item> supplier) {
+	public AbstractBoat(EntityType<? extends AbstractBoat> entityType, Level level, Supplier<Item> dropItem) {
 		super(entityType, level);
-		this.dropItem = supplier;
+		this.dropItem = dropItem;
 		this.blocksBuilding = true;
 	}
 
-	public void setInitialPos(double d, double e, double f) {
-		this.setPos(d, e, f);
-		this.xo = d;
-		this.yo = e;
-		this.zo = f;
+	public void setInitialPos(double x, double y, double z) {
+		this.setPos(x, y, z);
+		this.xo = x;
+		this.yo = y;
+		this.zo = z;
 	}
 
 	@Override
@@ -116,8 +116,8 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 		return canVehicleCollide(this, entity);
 	}
 
-	public static boolean canVehicleCollide(Entity entity, Entity entity2) {
-		return (entity2.canBeCollidedWith() || entity2.isPushable()) && !entity.isPassengerOfSameVehicle(entity2);
+	public static boolean canVehicleCollide(Entity first, Entity second) {
+		return (second.canBeCollidedWith() || second.isPushable()) && !first.isPassengerOfSameVehicle(second);
 	}
 
 	@Override
@@ -135,7 +135,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 		return LivingEntity.resetForwardDirectionOfRelativePortalPosition(super.getRelativePortalPosition(axis, portal));
 	}
 
-	protected abstract double rideHeight(EntityDimensions entityDimensions);
+	protected abstract double rideHeight(EntityDimensions dimensions);
 
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity entity, EntityDimensions dimensions, float partialTick) {
@@ -390,13 +390,13 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 		}
 	}
 
-	public void setPaddleState(boolean bl, boolean bl2) {
-		this.entityData.set(DATA_ID_PADDLE_LEFT, bl);
-		this.entityData.set(DATA_ID_PADDLE_RIGHT, bl2);
+	public void setPaddleState(boolean left, boolean right) {
+		this.entityData.set(DATA_ID_PADDLE_LEFT, left);
+		this.entityData.set(DATA_ID_PADDLE_RIGHT, right);
 	}
 
-	public float getRowingTime(int i, float f) {
-		return this.getPaddleState(i) ? Mth.clampedLerp(this.paddlePositions[i] - (float) (Math.PI / 8), this.paddlePositions[i], f) : 0.0F;
+	public float getRowingTime(int side, float partialTick) {
+		return this.getPaddleState(side) ? Mth.clampedLerp(this.paddlePositions[side] - (float) (Math.PI / 8), this.paddlePositions[side], partialTick) : 0.0F;
 	}
 
 	@Nullable
@@ -723,13 +723,13 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		this.writeLeashData(compound, this.leashData);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		this.writeLeashData(tag, this.leashData);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.leashData = this.readLeashData(compound);
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		this.leashData = this.readLeashData(tag);
 	}
 
 	@Override
@@ -765,20 +765,20 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 		}
 	}
 
-	public boolean getPaddleState(int i) {
-		return this.entityData.get(i == 0 ? DATA_ID_PADDLE_LEFT : DATA_ID_PADDLE_RIGHT) && this.getControllingPassenger() != null;
+	public boolean getPaddleState(int side) {
+		return this.entityData.get(side == 0 ? DATA_ID_PADDLE_LEFT : DATA_ID_PADDLE_RIGHT) && this.getControllingPassenger() != null;
 	}
 
-	private void setBubbleTime(int i) {
-		this.entityData.set(DATA_ID_BUBBLE_TIME, i);
+	private void setBubbleTime(int bubbleTime) {
+		this.entityData.set(DATA_ID_BUBBLE_TIME, bubbleTime);
 	}
 
 	private int getBubbleTime() {
 		return this.entityData.get(DATA_ID_BUBBLE_TIME);
 	}
 
-	public float getBubbleAngle(float f) {
-		return Mth.lerp(f, this.bubbleAngleO, this.bubbleAngle);
+	public float getBubbleAngle(float partialTick) {
+		return Mth.lerp(partialTick, this.bubbleAngleO, this.bubbleAngle);
 	}
 
 	@Override
@@ -796,11 +796,11 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 		return this.getFirstPassenger() instanceof LivingEntity livingEntity ? livingEntity : super.getControllingPassenger();
 	}
 
-	public void setInput(boolean bl, boolean bl2, boolean bl3, boolean bl4) {
-		this.inputLeft = bl;
-		this.inputRight = bl2;
-		this.inputUp = bl3;
-		this.inputDown = bl4;
+	public void setInput(boolean left, boolean right, boolean up, boolean down) {
+		this.inputLeft = left;
+		this.inputRight = right;
+		this.inputUp = up;
+		this.inputDown = down;
 	}
 
 	@Override

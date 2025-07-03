@@ -70,16 +70,16 @@ public class Skeleton extends AbstractSkeleton {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("StrayConversionTime", this.isFreezeConverting() ? this.conversionTime : -1);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("StrayConversionTime", this.isFreezeConverting() ? this.conversionTime : -1);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("StrayConversionTime", 99) && compound.getInt("StrayConversionTime") > -1) {
-			this.startFreezeConversion(compound.getInt("StrayConversionTime"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("StrayConversionTime", 99) && tag.getInt("StrayConversionTime") > -1) {
+			this.startFreezeConversion(tag.getInt("StrayConversionTime"));
 		}
 	}
 

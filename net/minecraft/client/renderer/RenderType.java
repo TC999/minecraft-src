@@ -938,16 +938,16 @@ public abstract class RenderType extends RenderStateShard {
 		return createArmorCutoutNoCull("armor_decal_cutout_no_cull", id, true);
 	}
 
-	public static RenderType armorTranslucent(ResourceLocation resourceLocation) {
-		return (RenderType)ARMOR_TRANSLUCENT.apply(resourceLocation);
+	public static RenderType armorTranslucent(ResourceLocation id) {
+		return (RenderType)ARMOR_TRANSLUCENT.apply(id);
 	}
 
 	public static RenderType entitySolid(ResourceLocation location) {
 		return (RenderType)ENTITY_SOLID.apply(location);
 	}
 
-	public static RenderType entitySolidZOffsetForward(ResourceLocation resourceLocation) {
-		return (RenderType)ENTITY_SOLID_Z_OFFSET_FORWARD.apply(resourceLocation);
+	public static RenderType entitySolidZOffsetForward(ResourceLocation location) {
+		return (RenderType)ENTITY_SOLID_Z_OFFSET_FORWARD.apply(location);
 	}
 
 	public static RenderType entityCutout(ResourceLocation location) {
@@ -1160,7 +1160,7 @@ public abstract class RenderType extends RenderStateShard {
 		return END_GATEWAY;
 	}
 
-	private static RenderType.CompositeRenderType createClouds(boolean bl, boolean bl2) {
+	private static RenderType.CompositeRenderType createClouds(boolean color, boolean cull) {
 		return create(
 			"clouds",
 			DefaultVertexFormat.POSITION_COLOR,
@@ -1171,8 +1171,8 @@ public abstract class RenderType extends RenderStateShard {
 			RenderType.CompositeState.builder()
 				.setShaderState(RENDERTYPE_CLOUDS_SHADER)
 				.setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-				.setCullState(bl2 ? CULL : NO_CULL)
-				.setWriteMaskState(bl ? DEPTH_WRITE : COLOR_DEPTH_WRITE)
+				.setCullState(cull ? CULL : NO_CULL)
+				.setWriteMaskState(color ? DEPTH_WRITE : COLOR_DEPTH_WRITE)
 				.setOutputState(CLOUDS_TARGET)
 				.createCompositeState(true)
 		);
@@ -1234,12 +1234,12 @@ public abstract class RenderType extends RenderStateShard {
 		return GUI_OVERLAY;
 	}
 
-	public static RenderType guiTexturedOverlay(ResourceLocation resourceLocation) {
-		return (RenderType)GUI_TEXTURED_OVERLAY.apply(resourceLocation);
+	public static RenderType guiTexturedOverlay(ResourceLocation location) {
+		return (RenderType)GUI_TEXTURED_OVERLAY.apply(location);
 	}
 
-	public static RenderType guiOpaqueTexturedBackground(ResourceLocation resourceLocation) {
-		return (RenderType)GUI_OPAQUE_TEXTURED_BACKGROUND.apply(resourceLocation);
+	public static RenderType guiOpaqueTexturedBackground(ResourceLocation location) {
+		return (RenderType)GUI_OPAQUE_TEXTURED_BACKGROUND.apply(location);
 	}
 
 	public static RenderType guiNauseaOverlay() {
@@ -1254,16 +1254,16 @@ public abstract class RenderType extends RenderStateShard {
 		return GUI_GHOST_RECIPE_OVERLAY;
 	}
 
-	public static RenderType guiTextured(ResourceLocation resourceLocation) {
-		return (RenderType)GUI_TEXTURED.apply(resourceLocation);
+	public static RenderType guiTextured(ResourceLocation location) {
+		return (RenderType)GUI_TEXTURED.apply(location);
 	}
 
-	public static RenderType vignette(ResourceLocation resourceLocation) {
-		return (RenderType)VIGNETTE.apply(resourceLocation);
+	public static RenderType vignette(ResourceLocation location) {
+		return (RenderType)VIGNETTE.apply(location);
 	}
 
-	public static RenderType crosshair(ResourceLocation resourceLocation) {
-		return (RenderType)CROSSHAIR.apply(resourceLocation);
+	public static RenderType crosshair(ResourceLocation location) {
+		return (RenderType)CROSSHAIR.apply(location);
 	}
 
 	public static RenderType mojangLogo() {

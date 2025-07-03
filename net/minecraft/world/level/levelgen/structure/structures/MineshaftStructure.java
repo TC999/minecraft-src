@@ -24,6 +24,7 @@ import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
 import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.structures.MineshaftPieces.MineShaftRoom;
 
 public class MineshaftStructure extends Structure {
 	public static final MapCodec<MineshaftStructure> CODEC = RecordCodecBuilder.mapCodec(
@@ -53,7 +54,7 @@ public class MineshaftStructure extends Structure {
 		ChunkPos chunkPos = context.chunkPos();
 		WorldgenRandom worldgenRandom = context.random();
 		ChunkGenerator chunkGenerator = context.chunkGenerator();
-		MineshaftPieces.MineShaftRoom mineShaftRoom = new MineshaftPieces.MineShaftRoom(0, worldgenRandom, chunkPos.getBlockX(2), chunkPos.getBlockZ(2), this.type);
+		MineShaftRoom mineShaftRoom = new MineShaftRoom(0, worldgenRandom, chunkPos.getBlockX(2), chunkPos.getBlockZ(2), this.type);
 		builder.addPiece(mineShaftRoom);
 		mineShaftRoom.addChildren(mineShaftRoom, builder, worldgenRandom);
 		int i = chunkGenerator.getSeaLevel();

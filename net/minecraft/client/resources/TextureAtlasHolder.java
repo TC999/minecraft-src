@@ -45,18 +45,18 @@ public abstract class TextureAtlasHolder implements PreparableReloadListener, Au
 
 	@Override
 	public final CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
 	) {
 		return SpriteLoader.create(this.textureAtlas)
-			.loadAndStitch(resourceManager, this.atlasInfoLocation, 0, executor, this.metadataSections)
+			.loadAndStitch(manager, this.atlasInfoLocation, 0, backgroundExecutor, this.metadataSections)
 			.thenCompose(Preparations::waitForUpload)
-			.thenCompose(preparationBarrier::wait)
-			.thenAcceptAsync(this::apply, executor2);
+			.thenCompose(barrier::wait)
+			.thenAcceptAsync(this::apply, gameExecutor);
 	}
 
-	private void apply(Preparations preparations) {
+	private void apply(Preparations preperations) {
 		try (Zone zone = Profiler.get().zone("upload")) {
-			this.textureAtlas.upload(preparations);
+			this.textureAtlas.upload(preperations);
 		}
 	}
 

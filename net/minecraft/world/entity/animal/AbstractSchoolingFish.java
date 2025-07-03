@@ -101,9 +101,9 @@ public abstract class AbstractSchoolingFish extends AbstractFish {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 		if (spawnGroupData == null) {
 			spawnGroupData = new AbstractSchoolingFish.SchoolSpawnGroupData(this);
 		} else {

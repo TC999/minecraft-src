@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.state.CatRenderState;
 public class CatModel extends FelineModel<CatRenderState> {
 	public static final MeshTransformer CAT_TRANSFORMER = MeshTransformer.scaling(0.8F);
 
-	public CatModel(ModelPart root) {
-		super(root);
+	public CatModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 }

@@ -7,8 +7,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.WorldGenRegion;
@@ -46,7 +46,7 @@ public class DebugLevelSource extends ChunkGenerator {
 	public static final int HEIGHT = 70;
 	public static final int BARRIER_HEIGHT = 60;
 
-	public DebugLevelSource(Holder.Reference<Biome> biome) {
+	public DebugLevelSource(Reference<Biome> biome) {
 		super(new FixedBiomeSource(biome));
 	}
 
@@ -113,9 +113,7 @@ public class DebugLevelSource extends ChunkGenerator {
 	}
 
 	@Override
-	public void applyCarvers(
-		WorldGenRegion worldGenRegion, long l, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess
-	) {
+	public void applyCarvers(WorldGenRegion level, long seed, RandomState random, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunk) {
 	}
 
 	@Override

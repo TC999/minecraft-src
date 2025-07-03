@@ -7,8 +7,8 @@ import net.minecraft.client.renderer.RenderType;
 
 @Environment(EnvType.CLIENT)
 public abstract class SkullModelBase extends Model {
-	public SkullModelBase(ModelPart modelPart) {
-		super(modelPart, RenderType::entityTranslucent);
+	public SkullModelBase(ModelPart root) {
+		super(root, RenderType::entityTranslucent);
 	}
 
 	public abstract void setupAnim(float mouthAnimation, float yRot, float xRot);

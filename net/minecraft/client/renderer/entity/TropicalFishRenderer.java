@@ -17,7 +17,13 @@ import net.minecraft.world.entity.animal.TropicalFish;
 
 @Environment(EnvType.CLIENT)
 public class TropicalFishRenderer extends MobRenderer<TropicalFish, TropicalFishRenderState, EntityModel<TropicalFishRenderState>> {
+	/**
+	 * Breaking recompile intentionally since modelA/B incorrectly mapped.
+	 */
 	private final EntityModel<TropicalFishRenderState> modelA = this.getModel();
+	/**
+	 * Breaking recompile intentionally since modelA/B incorrectly mapped.
+	 */
 	private final EntityModel<TropicalFishRenderState> modelB;
 	private static final ResourceLocation MODEL_A_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_a.png");
 	private static final ResourceLocation MODEL_B_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_b.png");
@@ -28,8 +34,8 @@ public class TropicalFishRenderer extends MobRenderer<TropicalFish, TropicalFish
 		this.addLayer(new TropicalFishPatternLayer(this, context.getModelSet()));
 	}
 
-	public ResourceLocation getTextureLocation(TropicalFishRenderState tropicalFishRenderState) {
-		return switch (tropicalFishRenderState.variant.base()) {
+	public ResourceLocation getTextureLocation(TropicalFishRenderState renderState) {
+		return switch (renderState.variant.base()) {
 			case SMALL -> MODEL_A_TEXTURE;
 			case LARGE -> MODEL_B_TEXTURE;
 		};
@@ -39,30 +45,30 @@ public class TropicalFishRenderer extends MobRenderer<TropicalFish, TropicalFish
 		return new TropicalFishRenderState();
 	}
 
-	public void extractRenderState(TropicalFish tropicalFish, TropicalFishRenderState tropicalFishRenderState, float f) {
-		super.extractRenderState(tropicalFish, tropicalFishRenderState, f);
-		tropicalFishRenderState.variant = tropicalFish.getVariant();
-		tropicalFishRenderState.baseColor = tropicalFish.getBaseColor().getTextureDiffuseColor();
-		tropicalFishRenderState.patternColor = tropicalFish.getPatternColor().getTextureDiffuseColor();
+	public void extractRenderState(TropicalFish entity, TropicalFishRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.variant = entity.getVariant();
+		reusedState.baseColor = entity.getBaseColor().getTextureDiffuseColor();
+		reusedState.patternColor = entity.getPatternColor().getTextureDiffuseColor();
 	}
 
-	public void render(TropicalFishRenderState tropicalFishRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		this.model = switch (tropicalFishRenderState.variant.base()) {
+	public void render(TropicalFishRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		this.model = switch (renderState.variant.base()) {
 			case SMALL -> this.modelA;
 			case LARGE -> this.modelB;
 		};
-		super.render(tropicalFishRenderState, poseStack, multiBufferSource, i);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
-	protected int getModelTint(TropicalFishRenderState tropicalFishRenderState) {
-		return tropicalFishRenderState.baseColor;
+	protected int getModelTint(TropicalFishRenderState renderState) {
+		return renderState.baseColor;
 	}
 
-	protected void setupRotations(TropicalFishRenderState tropicalFishRenderState, PoseStack poseStack, float f, float g) {
-		super.setupRotations(tropicalFishRenderState, poseStack, f, g);
-		float h = 4.3F * Mth.sin(0.6F * tropicalFishRenderState.ageInTicks);
-		poseStack.mulPose(Axis.YP.rotationDegrees(h));
-		if (!tropicalFishRenderState.isInWater) {
+	protected void setupRotations(TropicalFishRenderState renderState, PoseStack poseStack, float bodyRot, float scale) {
+		super.setupRotations(renderState, poseStack, bodyRot, scale);
+		float f = 4.3F * Mth.sin(0.6F * renderState.ageInTicks);
+		poseStack.mulPose(Axis.YP.rotationDegrees(f));
+		if (!renderState.isInWater) {
 			poseStack.translate(0.2F, 0.1F, 0.0F);
 			poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
 		}

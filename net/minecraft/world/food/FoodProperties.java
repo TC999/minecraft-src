@@ -37,19 +37,10 @@ public record FoodProperties(int nutrition, float saturation, boolean canAlwaysE
 	);
 
 	@Override
-	public void onConsume(Level level, LivingEntity livingEntity, ItemStack itemStack, Consumable consumable) {
-		RandomSource randomSource = livingEntity.getRandom();
-		level.playSound(
-			null,
-			livingEntity.getX(),
-			livingEntity.getY(),
-			livingEntity.getZ(),
-			consumable.sound().value(),
-			SoundSource.NEUTRAL,
-			1.0F,
-			randomSource.triangle(1.0F, 0.4F)
-		);
-		if (livingEntity instanceof Player player) {
+	public void onConsume(Level level, LivingEntity entity, ItemStack stack, Consumable consumable) {
+		RandomSource randomSource = entity.getRandom();
+		level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), consumable.sound().value(), SoundSource.NEUTRAL, 1.0F, randomSource.triangle(1.0F, 0.4F));
+		if (entity instanceof Player player) {
 			player.getFoodData().eat(this);
 			level.playSound(
 				null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.5F, Mth.randomBetween(randomSource, 0.9F, 1.0F)

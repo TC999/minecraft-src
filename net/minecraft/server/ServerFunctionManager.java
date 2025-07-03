@@ -91,12 +91,12 @@ public class ServerFunctionManager {
 		return this.server.createCommandSourceStack().withPermission(2).withSuppressedOutput();
 	}
 
-	public Optional<CommandFunction<CommandSourceStack>> get(ResourceLocation functionIdentifier) {
-		return this.library.getFunction(functionIdentifier);
+	public Optional<CommandFunction<CommandSourceStack>> get(ResourceLocation function) {
+		return this.library.getFunction(function);
 	}
 
-	public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation resourceLocation) {
-		return this.library.getTag(resourceLocation);
+	public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation tag) {
+		return this.library.getTag(tag);
 	}
 
 	public Iterable<ResourceLocation> getFunctionNames() {

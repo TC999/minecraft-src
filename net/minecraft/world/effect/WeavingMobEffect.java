@@ -23,31 +23,29 @@ class WeavingMobEffect extends MobEffect {
 	}
 
 	@Override
-	public void onMobRemoved(ServerLevel serverLevel, LivingEntity livingEntity, int i, Entity.RemovalReason removalReason) {
-		if (removalReason == Entity.RemovalReason.KILLED && (livingEntity instanceof Player || serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))) {
-			this.spawnCobwebsRandomlyAround(serverLevel, livingEntity.getRandom(), livingEntity.blockPosition());
+	public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+		if (reason == Entity.RemovalReason.KILLED && (entity instanceof Player || level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))) {
+			this.spawnCobwebsRandomlyAround(level, entity.getRandom(), entity.blockPosition());
 		}
 	}
 
-	private void spawnCobwebsRandomlyAround(ServerLevel serverLevel, RandomSource randomSource, BlockPos blockPos) {
+	private void spawnCobwebsRandomlyAround(ServerLevel level, RandomSource random, BlockPos pos) {
 		Set<BlockPos> set = Sets.<BlockPos>newHashSet();
-		int i = this.maxCobwebs.applyAsInt(randomSource);
+		int i = this.maxCobwebs.applyAsInt(random);
 
-		for (BlockPos blockPos2 : BlockPos.randomInCube(randomSource, 15, blockPos, 1)) {
-			BlockPos blockPos3 = blockPos2.below();
-			if (!set.contains(blockPos2)
-				&& serverLevel.getBlockState(blockPos2).canBeReplaced()
-				&& serverLevel.getBlockState(blockPos3).isFaceSturdy(serverLevel, blockPos3, Direction.UP)) {
-				set.add(blockPos2.immutable());
+		for (BlockPos blockPos : BlockPos.randomInCube(random, 15, pos, 1)) {
+			BlockPos blockPos2 = blockPos.below();
+			if (!set.contains(blockPos) && level.getBlockState(blockPos).canBeReplaced() && level.getBlockState(blockPos2).isFaceSturdy(level, blockPos2, Direction.UP)) {
+				set.add(blockPos.immutable());
 				if (set.size() >= i) {
 					break;
 				}
 			}
 		}
 
-		for (BlockPos blockPos2x : set) {
-			serverLevel.setBlock(blockPos2x, Blocks.COBWEB.defaultBlockState(), 3);
-			serverLevel.levelEvent(3018, blockPos2x, 0);
+		for (BlockPos blockPosx : set) {
+			level.setBlock(blockPosx, Blocks.COBWEB.defaultBlockState(), 3);
+			level.levelEvent(3018, blockPosx, 0);
 		}
 	}
 }

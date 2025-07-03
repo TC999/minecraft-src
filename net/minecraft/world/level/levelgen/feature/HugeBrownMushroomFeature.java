@@ -53,7 +53,7 @@ public class HugeBrownMushroomFeature extends AbstractHugeMushroomFeature {
 	}
 
 	@Override
-	protected int getTreeRadiusForHeight(int i, int height, int foliageRadius, int y) {
+	protected int getTreeRadiusForHeight(int unused, int height, int foliageRadius, int y) {
 		return y <= 3 ? 0 : foliageRadius;
 	}
 }

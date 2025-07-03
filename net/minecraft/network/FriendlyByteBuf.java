@@ -442,12 +442,12 @@ public class FriendlyByteBuf extends ByteBuf {
 		return this;
 	}
 
-	public static ChunkPos readChunkPos(ByteBuf byteBuf) {
-		return new ChunkPos(byteBuf.readLong());
+	public static ChunkPos readChunkPos(ByteBuf buffer) {
+		return new ChunkPos(buffer.readLong());
 	}
 
-	public static void writeChunkPos(ByteBuf byteBuf, ChunkPos chunkPos) {
-		byteBuf.writeLong(chunkPos.toLong());
+	public static void writeChunkPos(ByteBuf buffer, ChunkPos chunkPos) {
+		buffer.writeLong(chunkPos.toLong());
 	}
 
 	/**
@@ -517,18 +517,18 @@ public class FriendlyByteBuf extends ByteBuf {
 		buffer.writeFloat(quaternion.w);
 	}
 
-	public static Vec3 readVec3(ByteBuf byteBuf) {
-		return new Vec3(byteBuf.readDouble(), byteBuf.readDouble(), byteBuf.readDouble());
+	public static Vec3 readVec3(ByteBuf buffer) {
+		return new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
 	}
 
 	public Vec3 readVec3() {
 		return readVec3(this);
 	}
 
-	public static void writeVec3(ByteBuf byteBuf, Vec3 vec3) {
-		byteBuf.writeDouble(vec3.x());
-		byteBuf.writeDouble(vec3.y());
-		byteBuf.writeDouble(vec3.z());
+	public static void writeVec3(ByteBuf buffer, Vec3 vec3) {
+		buffer.writeDouble(vec3.x());
+		buffer.writeDouble(vec3.y());
+		buffer.writeDouble(vec3.z());
 	}
 
 	public void writeVec3(Vec3 vec3) {
@@ -859,20 +859,20 @@ public class FriendlyByteBuf extends ByteBuf {
 		}
 	}
 
-	public static int readContainerId(ByteBuf byteBuf) {
-		return VarInt.read(byteBuf);
+	public static int readContainerId(ByteBuf buffer) {
+		return VarInt.read(buffer);
 	}
 
 	public int readContainerId() {
 		return readContainerId(this.source);
 	}
 
-	public static void writeContainerId(ByteBuf byteBuf, int i) {
-		VarInt.write(byteBuf, i);
+	public static void writeContainerId(ByteBuf buffer, int containerId) {
+		VarInt.write(buffer, containerId);
 	}
 
-	public void writeContainerId(int i) {
-		writeContainerId(this.source, i);
+	public void writeContainerId(int containerId) {
+		writeContainerId(this.source, containerId);
 	}
 
 	@Override

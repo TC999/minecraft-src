@@ -11,7 +11,7 @@ public class ClientInput {
 	public float leftImpulse;
 	public float forwardImpulse;
 
-	public void tick(boolean bl, float f) {
+	public void tick(boolean isSneaking, float sneakingSpeed) {
 	}
 
 	public Vec2 getMoveVector() {

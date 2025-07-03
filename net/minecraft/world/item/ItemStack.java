@@ -372,10 +372,10 @@ public final class ItemStack implements DataComponentHolder {
 		return this.getItem().getDestroySpeed(this, state);
 	}
 
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack itemStack = this.copy();
 		boolean bl = this.getUseDuration(player) <= 0;
-		InteractionResult interactionResult = this.getItem().use(level, player, interactionHand);
+		InteractionResult interactionResult = this.getItem().use(level, player, hand);
 		return (InteractionResult)(bl && interactionResult instanceof InteractionResult.Success success
 			? success.heldItemTransformedTo(
 				success.heldItemTransformedTo() == null
@@ -394,20 +394,20 @@ public final class ItemStack implements DataComponentHolder {
 		return itemStack2.applyAfterUseComponentSideEffects(livingEntity, itemStack);
 	}
 
-	private ItemStack applyAfterUseComponentSideEffects(LivingEntity livingEntity, ItemStack itemStack) {
-		UseRemainder useRemainder = itemStack.get(DataComponents.USE_REMAINDER);
-		UseCooldown useCooldown = itemStack.get(DataComponents.USE_COOLDOWN);
-		int i = itemStack.getCount();
-		ItemStack itemStack2 = this;
+	private ItemStack applyAfterUseComponentSideEffects(LivingEntity entity, ItemStack stack) {
+		UseRemainder useRemainder = stack.get(DataComponents.USE_REMAINDER);
+		UseCooldown useCooldown = stack.get(DataComponents.USE_COOLDOWN);
+		int i = stack.getCount();
+		ItemStack itemStack = this;
 		if (useRemainder != null) {
-			itemStack2 = useRemainder.convertIntoRemainder(this, i, livingEntity.hasInfiniteMaterials(), livingEntity::handleExtraItemsCreatedOnUse);
+			itemStack = useRemainder.convertIntoRemainder(this, i, entity.hasInfiniteMaterials(), entity::handleExtraItemsCreatedOnUse);
 		}
 
 		if (useCooldown != null) {
-			useCooldown.apply(itemStack, livingEntity);
+			useCooldown.apply(stack, entity);
 		}
 
-		return itemStack2;
+		return itemStack;
 	}
 
 	public Tag save(HolderLookup.Provider levelRegistryAccess, Tag outputTag) {
@@ -488,38 +488,38 @@ public final class ItemStack implements DataComponentHolder {
 		}
 	}
 
-	private int processDurabilityChange(int i, ServerLevel serverLevel, @Nullable ServerPlayer serverPlayer) {
+	private int processDurabilityChange(int damage, ServerLevel level, @Nullable ServerPlayer player) {
 		if (!this.isDamageableItem()) {
 			return 0;
-		} else if (serverPlayer != null && serverPlayer.hasInfiniteMaterials()) {
+		} else if (player != null && player.hasInfiniteMaterials()) {
 			return 0;
 		} else {
-			return i > 0 ? EnchantmentHelper.processDurabilityChange(serverLevel, this, i) : i;
+			return damage > 0 ? EnchantmentHelper.processDurabilityChange(level, this, damage) : damage;
 		}
 	}
 
-	private void applyDamage(int i, @Nullable ServerPlayer serverPlayer, Consumer<Item> consumer) {
-		if (serverPlayer != null) {
-			CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(serverPlayer, this, i);
+	private void applyDamage(int damage, @Nullable ServerPlayer player, Consumer<Item> onBreak) {
+		if (player != null) {
+			CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(player, this, damage);
 		}
 
-		this.setDamageValue(i);
+		this.setDamageValue(damage);
 		if (this.isBroken()) {
 			Item item = this.getItem();
 			this.shrink(1);
-			consumer.accept(item);
+			onBreak.accept(item);
 		}
 	}
 
-	public void hurtWithoutBreaking(int i, Player player) {
+	public void hurtWithoutBreaking(int damage, Player player) {
 		if (player instanceof ServerPlayer serverPlayer) {
-			int j = this.processDurabilityChange(i, serverPlayer.serverLevel(), serverPlayer);
-			if (j == 0) {
+			int i = this.processDurabilityChange(damage, serverPlayer.serverLevel(), serverPlayer);
+			if (i == 0) {
 				return;
 			}
 
-			int k = Math.min(this.getDamageValue() + j, this.getMaxDamage() - 1);
-			this.applyDamage(k, serverPlayer, item -> {});
+			int j = Math.min(this.getDamageValue() + i, this.getMaxDamage() - 1);
+			this.applyDamage(j, serverPlayer, item -> {});
 		}
 	}
 
@@ -563,10 +563,10 @@ public final class ItemStack implements DataComponentHolder {
 		return this.getItem().overrideOtherStackedOnMe(this, stack, slot, action, player, access);
 	}
 
-	public boolean hurtEnemy(LivingEntity livingEntity, LivingEntity livingEntity2) {
+	public boolean hurtEnemy(LivingEntity enemy, LivingEntity attacker) {
 		Item item = this.getItem();
-		if (item.hurtEnemy(this, livingEntity, livingEntity2)) {
-			if (livingEntity2 instanceof Player player) {
+		if (item.hurtEnemy(this, enemy, attacker)) {
+			if (attacker instanceof Player player) {
 				player.awardStat(Stats.ITEM_USED.get(item));
 			}
 
@@ -576,8 +576,8 @@ public final class ItemStack implements DataComponentHolder {
 		}
 	}
 
-	public void postHurtEnemy(LivingEntity livingEntity, LivingEntity livingEntity2) {
-		this.getItem().postHurtEnemy(this, livingEntity, livingEntity2);
+	public void postHurtEnemy(LivingEntity enemy, LivingEntity attacker) {
+		this.getItem().postHurtEnemy(this, enemy, attacker);
 	}
 
 	/**
@@ -1126,13 +1126,13 @@ public final class ItemStack implements DataComponentHolder {
 	/**
 	 * Called as the stack is being used by an entity.
 	 */
-	public void onUseTick(Level level, LivingEntity livingEntity, int count) {
+	public void onUseTick(Level level, LivingEntity livingEntity, int remainingUseDuration) {
 		Consumable consumable = this.get(DataComponents.CONSUMABLE);
-		if (consumable != null && consumable.shouldEmitParticlesAndSounds(count)) {
+		if (consumable != null && consumable.shouldEmitParticlesAndSounds(remainingUseDuration)) {
 			consumable.emitParticlesAndSounds(livingEntity.getRandom(), livingEntity, this, 5);
 		}
 
-		this.getItem().onUseTick(level, livingEntity, this, count);
+		this.getItem().onUseTick(level, livingEntity, this, remainingUseDuration);
 	}
 
 	public void onDestroyed(ItemEntity itemEntity) {
@@ -1148,8 +1148,8 @@ public final class ItemStack implements DataComponentHolder {
 		return damageResistant == null || !damageResistant.isResistantTo(damageSource);
 	}
 
-	public boolean isValidRepairItem(ItemStack itemStack) {
+	public boolean isValidRepairItem(ItemStack item) {
 		Repairable repairable = this.get(DataComponents.REPAIRABLE);
-		return repairable != null && repairable.isValidRepairItem(itemStack);
+		return repairable != null && repairable.isValidRepairItem(item);
 	}
 }

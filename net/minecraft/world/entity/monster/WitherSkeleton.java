@@ -78,21 +78,21 @@ public class WitherSkeleton extends AbstractSkeleton {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(4.0);
 		this.reassessWeaponGoal();
 		return spawnGroupData2;
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		if (!super.doHurtTarget(serverLevel, entity)) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		if (!super.doHurtTarget(level, source)) {
 			return false;
 		} else {
-			if (entity instanceof LivingEntity) {
-				((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
+			if (source instanceof LivingEntity) {
+				((LivingEntity)source).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
 			}
 
 			return true;

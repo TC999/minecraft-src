@@ -16,6 +16,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -86,7 +87,7 @@ public class Item implements FeatureElement, ItemLike {
 	public static final int DEFAULT_MAX_STACK_SIZE = 64;
 	public static final int ABSOLUTE_MAX_STACK_SIZE = 99;
 	public static final int MAX_BAR_WIDTH = 13;
-	private final Holder.Reference<Item> builtInRegistryHolder = BuiltInRegistries.ITEM.createIntrusiveHolder(this);
+	private final Reference<Item> builtInRegistryHolder = BuiltInRegistries.ITEM.createIntrusiveHolder(this);
 	private final DataComponentMap components;
 	@Nullable
 	private final Item craftingRemainingItem;
@@ -120,7 +121,7 @@ public class Item implements FeatureElement, ItemLike {
 	}
 
 	@Deprecated
-	public Holder.Reference<Item> builtInRegistryHolder() {
+	public Reference<Item> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 
@@ -165,11 +166,11 @@ public class Item implements FeatureElement, ItemLike {
 		return tool != null ? tool.getMiningSpeed(state) : 1.0F;
 	}
 
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		Consumable consumable = itemStack.get(DataComponents.CONSUMABLE);
 		if (consumable != null) {
-			return consumable.startConsuming(player, itemStack, interactionHand);
+			return consumable.startConsuming(player, itemStack, hand);
 		} else {
 			Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 			return (InteractionResult)(equippable != null && equippable.swappable() ? equippable.swapWithEquipmentSlot(itemStack, player) : InteractionResult.PASS);
@@ -211,7 +212,7 @@ public class Item implements FeatureElement, ItemLike {
 	}
 
 	@Nullable
-	public DamageSource getDamageSource(LivingEntity livingEntity) {
+	public DamageSource getDamageSource(LivingEntity entity) {
 		return null;
 	}
 
@@ -277,8 +278,8 @@ public class Item implements FeatureElement, ItemLike {
 	public void onCraftedPostProcess(ItemStack stack, Level level) {
 	}
 
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
-		Consumable consumable = itemStack.get(DataComponents.CONSUMABLE);
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
+		Consumable consumable = stack.get(DataComponents.CONSUMABLE);
 		return consumable != null ? consumable.animation() : ItemUseAnimation.NONE;
 	}
 
@@ -287,7 +288,7 @@ public class Item implements FeatureElement, ItemLike {
 		return consumable != null ? consumable.consumeTicks() : 0;
 	}
 
-	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
 		return false;
 	}
 
@@ -369,16 +370,16 @@ public class Item implements FeatureElement, ItemLike {
 			return this.food(food, Consumables.DEFAULT_FOOD);
 		}
 
-		public Item.Properties food(FoodProperties foodProperties, Consumable consumable) {
-			return this.component(DataComponents.FOOD, foodProperties).component(DataComponents.CONSUMABLE, consumable);
+		public Item.Properties food(FoodProperties food, Consumable consumable) {
+			return this.component(DataComponents.FOOD, food).component(DataComponents.CONSUMABLE, consumable);
 		}
 
-		public Item.Properties usingConvertsTo(Item item) {
-			return this.component(DataComponents.USE_REMAINDER, new UseRemainder(new ItemStack(item)));
+		public Item.Properties usingConvertsTo(Item usingConvertsTo) {
+			return this.component(DataComponents.USE_REMAINDER, new UseRemainder(new ItemStack(usingConvertsTo)));
 		}
 
-		public Item.Properties useCooldown(float f) {
-			return this.component(DataComponents.USE_COOLDOWN, new UseCooldown(f));
+		public Item.Properties useCooldown(float useCooldown) {
+			return this.component(DataComponents.USE_COOLDOWN, new UseCooldown(useCooldown));
 		}
 
 		public Item.Properties stacksTo(int maxStackSize) {
@@ -409,25 +410,25 @@ public class Item implements FeatureElement, ItemLike {
 			return this.component(DataComponents.JUKEBOX_PLAYABLE, new JukeboxPlayable(new EitherHolder<>(song), true));
 		}
 
-		public Item.Properties enchantable(int i) {
-			return this.component(DataComponents.ENCHANTABLE, new Enchantable(i));
+		public Item.Properties enchantable(int enchantmentValue) {
+			return this.component(DataComponents.ENCHANTABLE, new Enchantable(enchantmentValue));
 		}
 
-		public Item.Properties repairable(Item item) {
-			return this.component(DataComponents.REPAIRABLE, new Repairable(HolderSet.direct(item.builtInRegistryHolder())));
+		public Item.Properties repairable(Item repairItem) {
+			return this.component(DataComponents.REPAIRABLE, new Repairable(HolderSet.direct(repairItem.builtInRegistryHolder())));
 		}
 
-		public Item.Properties repairable(TagKey<Item> tagKey) {
+		public Item.Properties repairable(TagKey<Item> repairItems) {
 			HolderGetter<Item> holderGetter = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.ITEM);
-			return this.component(DataComponents.REPAIRABLE, new Repairable(holderGetter.getOrThrow(tagKey)));
+			return this.component(DataComponents.REPAIRABLE, new Repairable(holderGetter.getOrThrow(repairItems)));
 		}
 
-		public Item.Properties equippable(EquipmentSlot equipmentSlot) {
-			return this.component(DataComponents.EQUIPPABLE, Equippable.builder(equipmentSlot).build());
+		public Item.Properties equippable(EquipmentSlot slot) {
+			return this.component(DataComponents.EQUIPPABLE, Equippable.builder(slot).build());
 		}
 
-		public Item.Properties equippableUnswappable(EquipmentSlot equipmentSlot) {
-			return this.component(DataComponents.EQUIPPABLE, Equippable.builder(equipmentSlot).setSwappable(false).build());
+		public Item.Properties equippableUnswappable(EquipmentSlot slot) {
+			return this.component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setSwappable(false).build());
 		}
 
 		public Item.Properties requiredFeatures(FeatureFlag... requiredFeatures) {
@@ -435,13 +436,13 @@ public class Item implements FeatureElement, ItemLike {
 			return this;
 		}
 
-		public Item.Properties setId(ResourceKey<Item> resourceKey) {
-			this.id = resourceKey;
+		public Item.Properties setId(ResourceKey<Item> id) {
+			this.id = id;
 			return this;
 		}
 
-		public Item.Properties overrideDescription(String string) {
-			this.descriptionId = DependantName.fixed(string);
+		public Item.Properties overrideDescription(String description) {
+			this.descriptionId = DependantName.fixed(description);
 			return this;
 		}
 
@@ -459,8 +460,8 @@ public class Item implements FeatureElement, ItemLike {
 			return this.descriptionId.get((ResourceKey<Item>)Objects.requireNonNull(this.id, "Item id not set"));
 		}
 
-		public Item.Properties overrideModel(ResourceLocation resourceLocation) {
-			this.model = DependantName.fixed(resourceLocation);
+		public Item.Properties overrideModel(ResourceLocation model) {
+			this.model = DependantName.fixed(model);
 			return this;
 		}
 
@@ -477,8 +478,8 @@ public class Item implements FeatureElement, ItemLike {
 			return this.component(DataComponents.ATTRIBUTE_MODIFIERS, attributes);
 		}
 
-		DataComponentMap buildAndValidateComponents(Component component, ResourceLocation resourceLocation) {
-			DataComponentMap dataComponentMap = this.components.set(DataComponents.ITEM_NAME, component).set(DataComponents.ITEM_MODEL, resourceLocation).build();
+		DataComponentMap buildAndValidateComponents(Component itemName, ResourceLocation itemModel) {
+			DataComponentMap dataComponentMap = this.components.set(DataComponents.ITEM_NAME, itemName).set(DataComponents.ITEM_MODEL, itemModel).build();
 			if (dataComponentMap.has(DataComponents.DAMAGE) && dataComponentMap.getOrDefault(DataComponents.MAX_STACK_SIZE, 1) > 1) {
 				throw new IllegalStateException("Item cannot have both durability and be stackable");
 			} else {

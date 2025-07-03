@@ -175,9 +175,9 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 	}
 
 	@Override
-	public void handleLoginFinished(ClientboundLoginFinishedPacket clientboundLoginFinishedPacket) {
+	public void handleLoginFinished(ClientboundLoginFinishedPacket packet) {
 		this.switchState(ClientHandshakePacketListenerImpl.State.JOINING);
-		GameProfile gameProfile = clientboundLoginFinishedPacket.gameProfile();
+		GameProfile gameProfile = packet.gameProfile();
 		this.connection
 			.setupInboundProtocol(
 				ConfigurationProtocols.CLIENTBOUND,

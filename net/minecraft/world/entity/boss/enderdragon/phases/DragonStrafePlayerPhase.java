@@ -30,7 +30,7 @@ public class DragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		if (this.attackTarget == null) {
 			LOGGER.warn("Skipping player strafe phase because no player was found");
 			this.dragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
@@ -71,12 +71,12 @@ public class DragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
 						double q = this.attackTarget.getZ() - n;
 						Vec3 vec34 = new Vec3(o, p, q);
 						if (!this.dragon.isSilent()) {
-							serverLevel.levelEvent(null, 1017, this.dragon.blockPosition(), 0);
+							level.levelEvent(null, 1017, this.dragon.blockPosition(), 0);
 						}
 
-						DragonFireball dragonFireball = new DragonFireball(serverLevel, this.dragon, vec34.normalize());
+						DragonFireball dragonFireball = new DragonFireball(level, this.dragon, vec34.normalize());
 						dragonFireball.moveTo(l, m, n, 0.0F, 0.0F);
-						serverLevel.addFreshEntity(dragonFireball);
+						level.addFreshEntity(dragonFireball);
 						this.fireballCharge = 0;
 						if (this.currentPath != null) {
 							while (!this.currentPath.isDone()) {

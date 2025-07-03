@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 
 @Environment(EnvType.CLIENT)
 public class GiantZombieModel extends AbstractZombieModel<ZombieRenderState> {
-	public GiantZombieModel(ModelPart root) {
-		super(root);
+	public GiantZombieModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 }

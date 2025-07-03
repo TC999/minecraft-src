@@ -71,29 +71,29 @@ public class AllayModel extends EntityModel<AllayRenderState> implements ArmedMo
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(AllayRenderState allayRenderState) {
-		super.setupAnim(allayRenderState);
-		float f = allayRenderState.walkAnimationSpeed;
-		float g = allayRenderState.walkAnimationPos;
-		float h = allayRenderState.ageInTicks * 20.0F * (float) (Math.PI / 180.0) + g;
+	public void setupAnim(AllayRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.walkAnimationSpeed;
+		float g = renderState.walkAnimationPos;
+		float h = renderState.ageInTicks * 20.0F * (float) (Math.PI / 180.0) + g;
 		float i = Mth.cos(h) * (float) Math.PI * 0.15F + f;
-		float j = allayRenderState.ageInTicks * 9.0F * (float) (Math.PI / 180.0);
+		float j = renderState.ageInTicks * 9.0F * (float) (Math.PI / 180.0);
 		float k = Math.min(f / 0.3F, 1.0F);
 		float l = 1.0F - k;
-		float m = allayRenderState.holdingAnimationProgress;
-		if (allayRenderState.isDancing) {
-			float n = allayRenderState.ageInTicks * 8.0F * (float) (Math.PI / 180.0) + f;
+		float m = renderState.holdingAnimationProgress;
+		if (renderState.isDancing) {
+			float n = renderState.ageInTicks * 8.0F * (float) (Math.PI / 180.0) + f;
 			float o = Mth.cos(n) * 16.0F * (float) (Math.PI / 180.0);
-			float p = allayRenderState.spinningProgress;
+			float p = renderState.spinningProgress;
 			float q = Mth.cos(n) * 14.0F * (float) (Math.PI / 180.0);
 			float r = Mth.cos(n) * 30.0F * (float) (Math.PI / 180.0);
-			this.root.yRot = allayRenderState.isSpinning ? (float) (Math.PI * 4) * p : this.root.yRot;
+			this.root.yRot = renderState.isSpinning ? (float) (Math.PI * 4) * p : this.root.yRot;
 			this.root.zRot = o * (1.0F - p);
 			this.head.yRot = r * (1.0F - p);
 			this.head.zRot = q * (1.0F - p);
 		} else {
-			this.head.xRot = allayRenderState.xRot * (float) (Math.PI / 180.0);
-			this.head.yRot = allayRenderState.yRot * (float) (Math.PI / 180.0);
+			this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+			this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
 		}
 
 		this.right_wing.xRot = 0.43633232F * (1.0F - k);

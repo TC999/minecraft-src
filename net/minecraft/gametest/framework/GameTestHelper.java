@@ -138,8 +138,8 @@ public class GameTestHelper {
 		}
 	}
 
-	public void hurt(Entity entity, DamageSource damageSource, float f) {
-		entity.hurtServer(this.getLevel(), damageSource, f);
+	public void hurt(Entity entity, DamageSource damageSource, float amount) {
+		entity.hurtServer(this.getLevel(), damageSource, amount);
 	}
 
 	public void kill(Entity entity) {
@@ -450,12 +450,12 @@ public class GameTestHelper {
 		}
 	}
 
-	public void assertEntityPresent(EntityType<?> entityType, AABB aABB) {
-		AABB aABB2 = this.absoluteAABB(aABB);
-		List<? extends Entity> list = this.getLevel().getEntities(entityType, aABB2, Entity::isAlive);
+	public void assertEntityPresent(EntityType<?> type, AABB box) {
+		AABB aABB = this.absoluteAABB(box);
+		List<? extends Entity> list = this.getLevel().getEntities(type, aABB, Entity::isAlive);
 		if (list.isEmpty()) {
 			throw new GameTestAssertPosException(
-				"Expected " + entityType.toShortString(), BlockPos.containing(aABB2.getCenter()), BlockPos.containing(aABB.getCenter()), this.testInfo.getTick()
+				"Expected " + type.toShortString(), BlockPos.containing(aABB.getCenter()), BlockPos.containing(box.getCenter()), this.testInfo.getTick()
 			);
 		}
 	}
@@ -592,12 +592,12 @@ public class GameTestHelper {
 		}
 	}
 
-	public void assertEntityNotPresent(EntityType<?> entityType, AABB aABB) {
-		AABB aABB2 = this.absoluteAABB(aABB);
-		List<? extends Entity> list = this.getLevel().getEntities(entityType, aABB2, Entity::isAlive);
+	public void assertEntityNotPresent(EntityType<?> type, AABB box) {
+		AABB aABB = this.absoluteAABB(box);
+		List<? extends Entity> list = this.getLevel().getEntities(type, aABB, Entity::isAlive);
 		if (!list.isEmpty()) {
 			throw new GameTestAssertPosException(
-				"Did not expect " + entityType.toShortString(), BlockPos.containing(aABB2.getCenter()), BlockPos.containing(aABB.getCenter()), this.testInfo.getTick()
+				"Did not expect " + type.toShortString(), BlockPos.containing(aABB.getCenter()), BlockPos.containing(box.getCenter()), this.testInfo.getTick()
 			);
 		}
 	}
@@ -622,11 +622,11 @@ public class GameTestHelper {
 		}
 	}
 
-	public <E extends Entity, T> void assertEntityData(BlockPos blockPos, EntityType<E> entityType, Predicate<E> predicate) {
-		BlockPos blockPos2 = this.absolutePos(blockPos);
-		List<E> list = this.getLevel().getEntities(entityType, new AABB(blockPos2), Entity::isAlive);
+	public <E extends Entity, T> void assertEntityData(BlockPos pos, EntityType<E> type, Predicate<E> predicate) {
+		BlockPos blockPos = this.absolutePos(pos);
+		List<E> list = this.getLevel().getEntities(type, new AABB(blockPos), Entity::isAlive);
 		if (list.isEmpty()) {
-			throw new GameTestAssertPosException("Expected " + entityType.toShortString(), blockPos2, blockPos, this.testInfo.getTick());
+			throw new GameTestAssertPosException("Expected " + type.toShortString(), blockPos, pos, this.testInfo.getTick());
 		} else {
 			for (E entity : list) {
 				if (!predicate.test(entity)) {
@@ -874,15 +874,15 @@ public class GameTestHelper {
 		return blockPos2.subtract(blockPos);
 	}
 
-	public AABB absoluteAABB(AABB aABB) {
-		Vec3 vec3 = this.absoluteVec(aABB.getMinPosition());
-		Vec3 vec32 = this.absoluteVec(aABB.getMaxPosition());
+	public AABB absoluteAABB(AABB aabb) {
+		Vec3 vec3 = this.absoluteVec(aabb.getMinPosition());
+		Vec3 vec32 = this.absoluteVec(aabb.getMaxPosition());
 		return new AABB(vec3, vec32);
 	}
 
-	public AABB relativeAABB(AABB aABB) {
-		Vec3 vec3 = this.relativeVec(aABB.getMinPosition());
-		Vec3 vec32 = this.relativeVec(aABB.getMaxPosition());
+	public AABB relativeAABB(AABB aabb) {
+		Vec3 vec3 = this.relativeVec(aabb.getMinPosition());
+		Vec3 vec32 = this.relativeVec(aabb.getMaxPosition());
 		return new AABB(vec3, vec32);
 	}
 

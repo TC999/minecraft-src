@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.CraftingInput.Positioned;
 import net.minecraft.world.level.Level;
 
 public class ResultSlot extends Slot {
@@ -59,29 +60,29 @@ public class ResultSlot extends Slot {
 		this.removeCount = 0;
 	}
 
-	private static NonNullList<ItemStack> copyAllInputItems(CraftingInput craftingInput) {
-		NonNullList<ItemStack> nonNullList = NonNullList.withSize(craftingInput.size(), ItemStack.EMPTY);
+	private static NonNullList<ItemStack> copyAllInputItems(CraftingInput input) {
+		NonNullList<ItemStack> nonNullList = NonNullList.withSize(input.size(), ItemStack.EMPTY);
 
 		for (int i = 0; i < nonNullList.size(); i++) {
-			nonNullList.set(i, craftingInput.getItem(i));
+			nonNullList.set(i, input.getItem(i));
 		}
 
 		return nonNullList;
 	}
 
-	private NonNullList<ItemStack> getRemainingItems(CraftingInput craftingInput, Level level) {
+	private NonNullList<ItemStack> getRemainingItems(CraftingInput input, Level level) {
 		return level instanceof ServerLevel serverLevel
 			? (NonNullList)serverLevel.recipeAccess()
-				.getRecipeFor(RecipeType.CRAFTING, craftingInput, serverLevel)
-				.map(recipeHolder -> ((CraftingRecipe)recipeHolder.value()).getRemainingItems(craftingInput))
-				.orElseGet(() -> copyAllInputItems(craftingInput))
-			: CraftingRecipe.defaultCraftingReminder(craftingInput);
+				.getRecipeFor(RecipeType.CRAFTING, input, serverLevel)
+				.map(recipeHolder -> ((CraftingRecipe)recipeHolder.value()).getRemainingItems(input))
+				.orElseGet(() -> copyAllInputItems(input))
+			: CraftingRecipe.defaultCraftingReminder(input);
 	}
 
 	@Override
 	public void onTake(Player player, ItemStack stack) {
 		this.checkTakeAchievements(stack);
-		CraftingInput.Positioned positioned = this.craftSlots.asPositionedCraftInput();
+		Positioned positioned = this.craftSlots.asPositionedCraftInput();
 		CraftingInput craftingInput = positioned.input();
 		int i = positioned.left();
 		int j = positioned.top();

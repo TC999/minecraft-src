@@ -7,8 +7,8 @@ import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 
 public class ContainerBlockEntityLockPredicateFix extends DataFix {
-	public ContainerBlockEntityLockPredicateFix(Schema schema) {
-		super(schema, false);
+	public ContainerBlockEntityLockPredicateFix(Schema outputSchema) {
+		super(outputSchema, false);
 	}
 
 	@Override
@@ -18,7 +18,7 @@ public class ContainerBlockEntityLockPredicateFix extends DataFix {
 		);
 	}
 
-	private static Typed<?> fixBlockEntity(Typed<?> typed) {
-		return typed.update(DSL.remainderFinder(), dynamic -> dynamic.renameAndFixField("Lock", "lock", LockComponentPredicateFix::fixLock));
+	private static Typed<?> fixBlockEntity(Typed<?> data) {
+		return data.update(DSL.remainderFinder(), dynamic -> dynamic.renameAndFixField("Lock", "lock", LockComponentPredicateFix::fixLock));
 	}
 }

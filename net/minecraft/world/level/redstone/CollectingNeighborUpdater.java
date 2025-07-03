@@ -32,18 +32,18 @@ public class CollectingNeighborUpdater implements NeighborUpdater {
 	}
 
 	@Override
-	public void neighborChanged(BlockPos blockPos, Block block, @Nullable Orientation orientation) {
-		this.addAndRun(blockPos, new CollectingNeighborUpdater.SimpleNeighborUpdate(blockPos, block, orientation));
+	public void neighborChanged(BlockPos pos, Block neighborBlock, @Nullable Orientation orientation) {
+		this.addAndRun(pos, new CollectingNeighborUpdater.SimpleNeighborUpdate(pos, neighborBlock, orientation));
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		this.addAndRun(blockPos, new CollectingNeighborUpdater.FullNeighborUpdate(blockState, blockPos.immutable(), block, orientation, bl));
+	public void neighborChanged(BlockState state, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		this.addAndRun(pos, new CollectingNeighborUpdater.FullNeighborUpdate(state, pos.immutable(), neighborBlock, orientation, movedByPiston));
 	}
 
 	@Override
-	public void updateNeighborsAtExceptFromFacing(BlockPos blockPos, Block block, @Nullable Direction direction, @Nullable Orientation orientation) {
-		this.addAndRun(blockPos, new CollectingNeighborUpdater.MultiNeighborUpdate(blockPos.immutable(), block, orientation, direction));
+	public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block block, @Nullable Direction facing, @Nullable Orientation orientation) {
+		this.addAndRun(pos, new CollectingNeighborUpdater.MultiNeighborUpdate(pos.immutable(), block, orientation, facing));
 	}
 
 	private void addAndRun(BlockPos pos, CollectingNeighborUpdater.NeighborUpdates updates) {
@@ -107,12 +107,12 @@ public class CollectingNeighborUpdater implements NeighborUpdater {
 		private final Direction skipDirection;
 		private int idx = 0;
 
-		MultiNeighborUpdate(BlockPos blockPos, Block block, @Nullable Orientation orientation, @Nullable Direction direction) {
-			this.sourcePos = blockPos;
-			this.sourceBlock = block;
+		MultiNeighborUpdate(BlockPos sourcePos, Block sourceBlock, @Nullable Orientation orientation, @Nullable Direction skipDirection) {
+			this.sourcePos = sourcePos;
+			this.sourceBlock = sourceBlock;
 			this.orientation = orientation;
-			this.skipDirection = direction;
-			if (NeighborUpdater.UPDATE_ORDER[this.idx] == direction) {
+			this.skipDirection = skipDirection;
+			if (NeighborUpdater.UPDATE_ORDER[this.idx] == skipDirection) {
 				this.idx++;
 			}
 		}

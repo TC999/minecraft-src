@@ -117,15 +117,15 @@ public class PaintingVariants {
 		register(context, key, width, height, true);
 	}
 
-	private static void register(BootstrapContext<PaintingVariant> bootstrapContext, ResourceKey<PaintingVariant> resourceKey, int i, int j, boolean bl) {
-		bootstrapContext.register(
-			resourceKey,
+	private static void register(BootstrapContext<PaintingVariant> context, ResourceKey<PaintingVariant> key, int width, int height, boolean hasAuthor) {
+		context.register(
+			key,
 			new PaintingVariant(
-				i,
-				j,
-				resourceKey.location(),
-				Optional.of(Component.translatable(resourceKey.location().toLanguageKey("painting", "title")).withStyle(ChatFormatting.YELLOW)),
-				bl ? Optional.of(Component.translatable(resourceKey.location().toLanguageKey("painting", "author")).withStyle(ChatFormatting.GRAY)) : Optional.empty()
+				width,
+				height,
+				key.location(),
+				Optional.of(Component.translatable(key.location().toLanguageKey("painting", "title")).withStyle(ChatFormatting.YELLOW)),
+				hasAuthor ? Optional.of(Component.translatable(key.location().toLanguageKey("painting", "author")).withStyle(ChatFormatting.GRAY)) : Optional.empty()
 			)
 		);
 	}

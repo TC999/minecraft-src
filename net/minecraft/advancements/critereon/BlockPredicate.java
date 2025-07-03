@@ -84,17 +84,17 @@ public record BlockPredicate(Optional<HolderSet<Block>> blocks, Optional<StatePr
 			return new BlockPredicate.Builder();
 		}
 
-		public BlockPredicate.Builder of(HolderGetter<Block> holderGetter, Block... blocks) {
-			return this.of(holderGetter, Arrays.asList(blocks));
+		public BlockPredicate.Builder of(HolderGetter<Block> blockRegistry, Block... blocks) {
+			return this.of(blockRegistry, Arrays.asList(blocks));
 		}
 
-		public BlockPredicate.Builder of(HolderGetter<Block> holderGetter, Collection<Block> collection) {
-			this.blocks = Optional.of(HolderSet.direct(Block::builtInRegistryHolder, collection));
+		public BlockPredicate.Builder of(HolderGetter<Block> blockRegistry, Collection<Block> blocks) {
+			this.blocks = Optional.of(HolderSet.direct(Block::builtInRegistryHolder, blocks));
 			return this;
 		}
 
-		public BlockPredicate.Builder of(HolderGetter<Block> holderGetter, TagKey<Block> tagKey) {
-			this.blocks = Optional.of(holderGetter.getOrThrow(tagKey));
+		public BlockPredicate.Builder of(HolderGetter<Block> blockRegistry, TagKey<Block> blockTag) {
+			this.blocks = Optional.of(blockRegistry.getOrThrow(blockTag));
 			return this;
 		}
 

@@ -16,6 +16,7 @@ import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.Screen.NarratableSearchResult;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -196,7 +197,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 
 		void updateNarration(NarrationElementOutput narrationElementOutput) {
 			List<? extends NarratableEntry> list = this.narratables();
-			Screen.NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, this.lastNarratable);
+			NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, this.lastNarratable);
 			if (narratableSearchResult != null) {
 				if (narratableSearchResult.priority.isTerminal()) {
 					this.lastNarratable = narratableSearchResult.entry;

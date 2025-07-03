@@ -34,6 +34,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
@@ -112,17 +113,17 @@ public class Slime extends Mob implements Enemy {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Size", this.getSize() - 1);
-		compound.putBoolean("wasOnGround", this.wasOnGround);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Size", this.getSize() - 1);
+		tag.putBoolean("wasOnGround", this.wasOnGround);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		this.setSize(compound.getInt("Size") + 1, false);
-		super.readAdditionalSaveData(compound);
-		this.wasOnGround = compound.getBoolean("wasOnGround");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		this.setSize(tag.getInt("Size") + 1, false);
+		super.readAdditionalSaveData(tag);
+		this.wasOnGround = tag.getBoolean("wasOnGround");
 	}
 
 	public boolean isTiny() {
@@ -282,31 +283,29 @@ public class Slime extends Mob implements Enemy {
 		return this.isTiny() ? SoundEvents.SLIME_SQUISH_SMALL : SoundEvents.SLIME_SQUISH;
 	}
 
-	public static boolean checkSlimeSpawnRules(
-		EntityType<Slime> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
-	) {
-		if (levelAccessor.getDifficulty() != Difficulty.PEACEFUL) {
-			if (EntitySpawnReason.isSpawner(entitySpawnReason)) {
-				return checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+	public static boolean checkSlimeSpawnRules(EntityType<Slime> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
+		if (level.getDifficulty() != Difficulty.PEACEFUL) {
+			if (EntitySpawnReason.isSpawner(spawnReason)) {
+				return checkMobSpawnRules(entityType, level, spawnReason, pos, random);
 			}
 
-			if (levelAccessor.getBiome(blockPos).is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS)
-				&& blockPos.getY() > 50
-				&& blockPos.getY() < 70
-				&& randomSource.nextFloat() < 0.5F
-				&& randomSource.nextFloat() < levelAccessor.getMoonBrightness()
-				&& levelAccessor.getMaxLocalRawBrightness(blockPos) <= randomSource.nextInt(8)) {
-				return checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+			if (level.getBiome(pos).is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS)
+				&& pos.getY() > 50
+				&& pos.getY() < 70
+				&& random.nextFloat() < 0.5F
+				&& random.nextFloat() < level.getMoonBrightness()
+				&& level.getMaxLocalRawBrightness(pos) <= random.nextInt(8)) {
+				return checkMobSpawnRules(entityType, level, spawnReason, pos, random);
 			}
 
-			if (!(levelAccessor instanceof WorldGenLevel)) {
+			if (!(level instanceof WorldGenLevel)) {
 				return false;
 			}
 
-			ChunkPos chunkPos = new ChunkPos(blockPos);
-			boolean bl = WorldgenRandom.seedSlimeChunk(chunkPos.x, chunkPos.z, ((WorldGenLevel)levelAccessor).getSeed(), 987234911L).nextInt(10) == 0;
-			if (randomSource.nextInt(10) == 0 && bl && blockPos.getY() < 40) {
-				return checkMobSpawnRules(entityType, levelAccessor, entitySpawnReason, blockPos, randomSource);
+			ChunkPos chunkPos = new ChunkPos(pos);
+			boolean bl = WorldgenRandom.seedSlimeChunk(chunkPos.x, chunkPos.z, ((WorldGenLevel)level).getSeed(), 987234911L).nextInt(10) == 0;
+			if (random.nextInt(10) == 0 && bl && pos.getY() < 40) {
+				return checkMobSpawnRules(entityType, level, spawnReason, pos, random);
 			}
 		}
 
@@ -340,17 +339,17 @@ public class Slime extends Mob implements Enemy {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		RandomSource randomSource = serverLevelAccessor.getRandom();
+		RandomSource randomSource = level.getRandom();
 		int i = randomSource.nextInt(3);
-		if (i < 2 && randomSource.nextFloat() < 0.5F * difficultyInstance.getSpecialMultiplier()) {
+		if (i < 2 && randomSource.nextFloat() < 0.5F * difficulty.getSpecialMultiplier()) {
 			i++;
 		}
 
 		int j = 1 << i;
 		this.setSize(j, true);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	float getSoundPitch() {
@@ -373,7 +372,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeAttackGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.LOOK));
 		}
 
 		@Override
@@ -425,7 +424,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeFloatGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Goal.Flag.JUMP, Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
 			slime.getNavigation().setCanFloat(true);
 		}
 
@@ -456,7 +455,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeKeepOnJumpingGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Goal.Flag.JUMP, Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
 		}
 
 		@Override
@@ -534,7 +533,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeRandomDirectionGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.LOOK));
 		}
 
 		@Override

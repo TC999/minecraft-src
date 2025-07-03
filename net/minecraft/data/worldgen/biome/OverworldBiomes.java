@@ -557,30 +557,30 @@ public class OverworldBiomes {
 		return biome(true, f, isCold ? 0.4F : 0.8F, isCold ? 4020182 : 4159204, 329011, null, null, builder, builder2, NORMAL_MUSIC);
 	}
 
-	public static Biome darkForest(HolderGetter<PlacedFeature> holderGetter, HolderGetter<ConfiguredWorldCarver<?>> holderGetter2, boolean bl) {
+	public static Biome darkForest(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers, boolean isPaleGarden) {
 		Builder builder = new Builder();
-		if (!bl) {
+		if (!isPaleGarden) {
 			BiomeDefaultFeatures.farmAnimals(builder);
 		}
 
 		BiomeDefaultFeatures.commonSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(holderGetter, holderGetter2);
+		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
 		globalOverworldGeneration(builder2);
 		builder2.addFeature(
-			GenerationStep.Decoration.VEGETAL_DECORATION, bl ? VegetationPlacements.PALE_GARDEN_VEGETATION : VegetationPlacements.DARK_FOREST_VEGETATION
+			GenerationStep.Decoration.VEGETAL_DECORATION, isPaleGarden ? VegetationPlacements.PALE_GARDEN_VEGETATION : VegetationPlacements.DARK_FOREST_VEGETATION
 		);
-		if (!bl) {
+		if (!isPaleGarden) {
 			BiomeDefaultFeatures.addForestFlowers(builder2);
 		}
 
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
-		if (!bl) {
+		if (!isPaleGarden) {
 			BiomeDefaultFeatures.addDefaultFlowers(builder2);
 		}
 
 		BiomeDefaultFeatures.addForestGrass(builder2);
-		if (!bl) {
+		if (!isPaleGarden) {
 			BiomeDefaultFeatures.addDefaultMushrooms(builder2);
 		}
 
@@ -591,7 +591,7 @@ public class OverworldBiomes {
 			.temperature(0.7F)
 			.downfall(0.8F)
 			.specialEffects(
-				bl
+				isPaleGarden
 					? new BiomeSpecialEffects.Builder()
 						.waterColor(7768221)
 						.waterFogColor(5597568)

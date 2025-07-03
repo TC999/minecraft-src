@@ -14,6 +14,6 @@ public interface UnbakedModel {
 
 	@Environment(EnvType.CLIENT)
 	public interface Resolver {
-		UnbakedModel resolve(ResourceLocation resourceLocation);
+		UnbakedModel resolve(ResourceLocation modelLocation);
 	}
 }

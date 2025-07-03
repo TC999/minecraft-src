@@ -11,7 +11,7 @@ public interface SpectatorMenuItem {
 
 	Component getName();
 
-	void renderIcon(GuiGraphics guiGraphics, float f, float g);
+	void renderIcon(GuiGraphics guiGraphics, float brightness, float alpha);
 
 	boolean isEnabled();
 }

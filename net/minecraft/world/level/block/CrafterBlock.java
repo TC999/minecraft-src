@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -70,16 +70,16 @@ public class CrafterBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		boolean bl2 = level.hasNeighborSignal(blockPos);
-		boolean bl3 = (Boolean)blockState.getValue(TRIGGERED);
-		BlockEntity blockEntity = level.getBlockEntity(blockPos);
-		if (bl2 && !bl3) {
-			level.scheduleTick(blockPos, this, 4);
-			level.setBlock(blockPos, blockState.setValue(TRIGGERED, true), 2);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		boolean bl = level.hasNeighborSignal(pos);
+		boolean bl2 = (Boolean)state.getValue(TRIGGERED);
+		BlockEntity blockEntity = level.getBlockEntity(pos);
+		if (bl && !bl2) {
+			level.scheduleTick(pos, this, 4);
+			level.setBlock(pos, state.setValue(TRIGGERED, true), 2);
 			this.setBlockEntityTriggered(blockEntity, true);
-		} else if (!bl2 && bl3) {
-			level.setBlock(blockPos, blockState.setValue(TRIGGERED, false).setValue(CRAFTING, false), 2);
+		} else if (!bl && bl2) {
+			level.setBlock(pos, state.setValue(TRIGGERED, false).setValue(CRAFTING, false), 2);
 			this.setBlockEntityTriggered(blockEntity, false);
 		}
 	}
@@ -178,8 +178,8 @@ public class CrafterBlock extends BaseEntityBlock {
 		}
 	}
 
-	public static Optional<RecipeHolder<CraftingRecipe>> getPotentialResults(ServerLevel serverLevel, CraftingInput craftingInput) {
-		return RECIPE_CACHE.get(serverLevel, craftingInput);
+	public static Optional<RecipeHolder<CraftingRecipe>> getPotentialResults(ServerLevel level, CraftingInput craftingInput) {
+		return RECIPE_CACHE.get(level, craftingInput);
 	}
 
 	private void dispenseItem(ServerLevel level, BlockPos pos, CrafterBlockEntity crafter, ItemStack stack, BlockState state, RecipeHolder<?> recipe) {
@@ -236,7 +236,7 @@ public class CrafterBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(ORIENTATION, TRIGGERED, CRAFTING);
 	}
 }

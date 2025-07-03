@@ -28,13 +28,13 @@ public class Marker extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.data = compound.getCompound("data");
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		this.data = tag.getCompound("data");
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.put("data", this.data.copy());
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		tag.put("data", this.data.copy());
 	}
 
 	@Override
@@ -68,7 +68,7 @@ public class Marker extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

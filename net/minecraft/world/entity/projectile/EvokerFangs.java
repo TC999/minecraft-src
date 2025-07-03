@@ -62,18 +62,18 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.warmupDelayTicks = compound.getInt("Warmup");
-		if (compound.hasUUID("Owner")) {
-			this.ownerUUID = compound.getUUID("Owner");
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		this.warmupDelayTicks = tag.getInt("Warmup");
+		if (tag.hasUUID("Owner")) {
+			this.ownerUUID = tag.getUUID("Owner");
 		}
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putInt("Warmup", this.warmupDelayTicks);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		tag.putInt("Warmup", this.warmupDelayTicks);
 		if (this.ownerUUID != null) {
-			compound.putUUID("Owner", this.ownerUUID);
+			tag.putUUID("Owner", this.ownerUUID);
 		}
 	}
 
@@ -155,7 +155,7 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

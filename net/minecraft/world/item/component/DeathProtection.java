@@ -35,9 +35,9 @@ public record DeathProtection(List<ConsumeEffect> deathEffects) {
 		)
 	);
 
-	public void applyEffects(ItemStack itemStack, LivingEntity livingEntity) {
+	public void applyEffects(ItemStack stack, LivingEntity entity) {
 		for (ConsumeEffect consumeEffect : this.deathEffects) {
-			consumeEffect.apply(livingEntity.level(), itemStack, livingEntity);
+			consumeEffect.apply(entity.level(), stack, entity);
 		}
 	}
 }

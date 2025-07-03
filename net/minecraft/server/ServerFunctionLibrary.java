@@ -54,8 +54,8 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 		return this.functions;
 	}
 
-	public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation resourceLocation) {
-		return (List<CommandFunction<CommandSourceStack>>)this.tags.getOrDefault(resourceLocation, List.of());
+	public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation location) {
+		return (List<CommandFunction<CommandSourceStack>>)this.tags.getOrDefault(location, List.of());
 	}
 
 	public Iterable<ResourceLocation> getAvailableTags() {
@@ -69,13 +69,13 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
 	) {
 		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> completableFuture = CompletableFuture.supplyAsync(
-			() -> this.tagsLoader.load(resourceManager), executor
+			() -> this.tagsLoader.load(manager), backgroundExecutor
 		);
 		CompletableFuture<Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>>> completableFuture2 = CompletableFuture.supplyAsync(
-				() -> LISTER.listMatchingResources(resourceManager), executor
+				() -> LISTER.listMatchingResources(manager), backgroundExecutor
 			)
 			.thenCompose(
 				map -> {
@@ -90,7 +90,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 						map2.put(resourceLocation2, CompletableFuture.supplyAsync(() -> {
 							List<String> list = readLines((Resource)entry.getValue());
 							return CommandFunction.fromLines(resourceLocation2, this.dispatcher, commandSourceStack, list);
-						}, executor));
+						}, backgroundExecutor));
 					}
 
 					CompletableFuture<?>[] completableFutures = (CompletableFuture<?>[])map2.values().toArray(new CompletableFuture[0]);
@@ -98,7 +98,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 				}
 			);
 		return completableFuture.thenCombine(completableFuture2, Pair::of)
-			.thenCompose(preparationBarrier::wait)
+			.thenCompose(barrier::wait)
 			.thenAcceptAsync(
 				pair -> {
 					Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>> map = (Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>>)pair.getSecond();
@@ -115,7 +115,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 					this.functions = builder.build();
 					this.tags = this.tagsLoader.build((Map<ResourceLocation, List<TagLoader.EntryWithSource>>)pair.getFirst());
 				},
-				executor2
+				gameExecutor
 			);
 	}
 

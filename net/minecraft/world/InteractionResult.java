@@ -36,8 +36,8 @@ public sealed interface InteractionResult
 			return true;
 		}
 
-		public InteractionResult.Success heldItemTransformedTo(ItemStack itemStack) {
-			return new InteractionResult.Success(this.swingSource, new InteractionResult.ItemContext(true, itemStack));
+		public InteractionResult.Success heldItemTransformedTo(ItemStack stack) {
+			return new InteractionResult.Success(this.swingSource, new InteractionResult.ItemContext(true, stack));
 		}
 
 		public InteractionResult.Success withoutItem() {

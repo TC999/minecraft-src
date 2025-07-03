@@ -13,52 +13,52 @@ public interface ServerEntityGetter extends EntityGetter {
 	ServerLevel getLevel();
 
 	@Nullable
-	default Player getNearestPlayer(TargetingConditions targetingConditions, LivingEntity livingEntity) {
-		return this.getNearestEntity(this.players(), targetingConditions, livingEntity, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ());
+	default Player getNearestPlayer(TargetingConditions targetingConditions, LivingEntity source) {
+		return this.getNearestEntity(this.players(), targetingConditions, source, source.getX(), source.getY(), source.getZ());
 	}
 
 	@Nullable
-	default Player getNearestPlayer(TargetingConditions targetingConditions, LivingEntity livingEntity, double d, double e, double f) {
-		return this.getNearestEntity(this.players(), targetingConditions, livingEntity, d, e, f);
+	default Player getNearestPlayer(TargetingConditions targetingConditions, LivingEntity source, double x, double y, double z) {
+		return this.getNearestEntity(this.players(), targetingConditions, source, x, y, z);
 	}
 
 	@Nullable
-	default Player getNearestPlayer(TargetingConditions targetingConditions, double d, double e, double f) {
-		return this.getNearestEntity(this.players(), targetingConditions, null, d, e, f);
-	}
-
-	@Nullable
-	default <T extends LivingEntity> T getNearestEntity(
-		Class<? extends T> class_, TargetingConditions targetingConditions, @Nullable LivingEntity livingEntity, double d, double e, double f, AABB aABB
-	) {
-		return this.getNearestEntity(this.getEntitiesOfClass(class_, aABB, livingEntityx -> true), targetingConditions, livingEntity, d, e, f);
+	default Player getNearestPlayer(TargetingConditions targetingConditions, double x, double y, double z) {
+		return this.getNearestEntity(this.players(), targetingConditions, null, x, y, z);
 	}
 
 	@Nullable
 	default <T extends LivingEntity> T getNearestEntity(
-		List<? extends T> list, TargetingConditions targetingConditions, @Nullable LivingEntity livingEntity, double d, double e, double f
+		Class<? extends T> entityClass, TargetingConditions targetingConditions, @Nullable LivingEntity source, double x, double y, double z, AABB area
 	) {
-		double g = -1.0;
-		T livingEntity2 = null;
+		return this.getNearestEntity(this.getEntitiesOfClass(entityClass, area, livingEntity -> true), targetingConditions, source, x, y, z);
+	}
 
-		for (T livingEntity3 : list) {
-			if (targetingConditions.test(this.getLevel(), livingEntity, livingEntity3)) {
-				double h = livingEntity3.distanceToSqr(d, e, f);
-				if (g == -1.0 || h < g) {
-					g = h;
-					livingEntity2 = livingEntity3;
+	@Nullable
+	default <T extends LivingEntity> T getNearestEntity(
+		List<? extends T> entities, TargetingConditions targetingConditions, @Nullable LivingEntity source, double x, double y, double z
+	) {
+		double d = -1.0;
+		T livingEntity = null;
+
+		for (T livingEntity2 : entities) {
+			if (targetingConditions.test(this.getLevel(), source, livingEntity2)) {
+				double e = livingEntity2.distanceToSqr(x, y, z);
+				if (d == -1.0 || e < d) {
+					d = e;
+					livingEntity = livingEntity2;
 				}
 			}
 		}
 
-		return livingEntity2;
+		return livingEntity;
 	}
 
-	default List<Player> getNearbyPlayers(TargetingConditions targetingConditions, LivingEntity livingEntity, AABB aABB) {
+	default List<Player> getNearbyPlayers(TargetingConditions targetingConditions, LivingEntity source, AABB area) {
 		List<Player> list = new ArrayList();
 
 		for (Player player : this.players()) {
-			if (aABB.contains(player.getX(), player.getY(), player.getZ()) && targetingConditions.test(this.getLevel(), livingEntity, player)) {
+			if (area.contains(player.getX(), player.getY(), player.getZ()) && targetingConditions.test(this.getLevel(), source, player)) {
 				list.add(player);
 			}
 		}
@@ -66,13 +66,13 @@ public interface ServerEntityGetter extends EntityGetter {
 		return list;
 	}
 
-	default <T extends LivingEntity> List<T> getNearbyEntities(Class<T> class_, TargetingConditions targetingConditions, LivingEntity livingEntity, AABB aABB) {
-		List<T> list = this.getEntitiesOfClass(class_, aABB, livingEntityx -> true);
+	default <T extends LivingEntity> List<T> getNearbyEntities(Class<T> entityClass, TargetingConditions targetingConditions, LivingEntity source, AABB area) {
+		List<T> list = this.getEntitiesOfClass(entityClass, area, livingEntityx -> true);
 		List<T> list2 = new ArrayList();
 
-		for (T livingEntity2 : list) {
-			if (targetingConditions.test(this.getLevel(), livingEntity, livingEntity2)) {
-				list2.add(livingEntity2);
+		for (T livingEntity : list) {
+			if (targetingConditions.test(this.getLevel(), source, livingEntity)) {
+				list2.add(livingEntity);
 			}
 		}
 

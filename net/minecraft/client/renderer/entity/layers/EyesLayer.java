@@ -13,14 +13,14 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 @Environment(EnvType.CLIENT)
 public abstract class EyesLayer<S extends EntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
-	public EyesLayer(RenderLayerParent<S, M> renderer) {
-		super(renderer);
+	public EyesLayer(RenderLayerParent<S, M> renderLayerParent) {
+		super(renderLayerParent);
 	}
 
 	@Override
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S entityRenderState, float f, float g) {
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(this.renderType());
-		this.getParentModel().renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(this.renderType());
+		this.getParentModel().renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 	}
 
 	public abstract RenderType renderType();

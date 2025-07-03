@@ -7,7 +7,9 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.HolderLookup.Provider.1;
+import net.minecraft.core.HolderSet.Named;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -15,16 +17,16 @@ import net.minecraft.world.flag.FeatureElement;
 import net.minecraft.world.flag.FeatureFlagSet;
 
 public interface HolderLookup<T> extends HolderGetter<T> {
-	Stream<Holder.Reference<T>> listElements();
+	Stream<Reference<T>> listElements();
 
 	default Stream<ResourceKey<T>> listElementIds() {
-		return this.listElements().map(Holder.Reference::key);
+		return this.listElements().map(Reference::key);
 	}
 
-	Stream<HolderSet.Named<T>> listTags();
+	Stream<Named<T>> listTags();
 
 	default Stream<TagKey<T>> listTagIds() {
-		return this.listTags().map(HolderSet.Named::key);
+		return this.listTags().map(Named::key);
 	}
 
 	public interface Provider extends HolderGetter.Provider {

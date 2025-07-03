@@ -192,13 +192,13 @@ public record EntityPredicate(
 			return new EntityPredicate.Builder();
 		}
 
-		public EntityPredicate.Builder of(HolderGetter<EntityType<?>> holderGetter, EntityType<?> entityType) {
-			this.entityType = Optional.of(EntityTypePredicate.of(holderGetter, entityType));
+		public EntityPredicate.Builder of(HolderGetter<EntityType<?>> entityTypeRegistry, EntityType<?> entityType) {
+			this.entityType = Optional.of(EntityTypePredicate.of(entityTypeRegistry, entityType));
 			return this;
 		}
 
-		public EntityPredicate.Builder of(HolderGetter<EntityType<?>> holderGetter, TagKey<EntityType<?>> tagKey) {
-			this.entityType = Optional.of(EntityTypePredicate.of(holderGetter, tagKey));
+		public EntityPredicate.Builder of(HolderGetter<EntityType<?>> entityTypeRegistry, TagKey<EntityType<?>> entityTypeTag) {
+			this.entityType = Optional.of(EntityTypePredicate.of(entityTypeRegistry, entityTypeTag));
 			return this;
 		}
 

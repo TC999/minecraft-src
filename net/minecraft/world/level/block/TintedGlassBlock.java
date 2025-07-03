@@ -17,12 +17,12 @@ public class TintedGlassBlock extends TransparentBlock {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState blockState) {
+	protected boolean propagatesSkylightDown(BlockState state) {
 		return false;
 	}
 
 	@Override
-	protected int getLightBlock(BlockState blockState) {
+	protected int getLightBlock(BlockState state) {
 		return 15;
 	}
 }

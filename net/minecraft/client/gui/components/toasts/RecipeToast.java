@@ -35,25 +35,27 @@ public class RecipeToast implements Toast {
 	}
 
 	@Override
-	public void update(ToastManager toastManager, long l) {
+	public void update(ToastManager toastManager, long visibilityTime) {
 		if (this.changed) {
-			this.lastChanged = l;
+			this.lastChanged = visibilityTime;
 			this.changed = false;
 		}
 
 		if (this.recipeItems.isEmpty()) {
 			this.wantedVisibility = Toast.Visibility.HIDE;
 		} else {
-			this.wantedVisibility = l - this.lastChanged >= 5000.0 * toastManager.getNotificationDisplayTimeMultiplier() ? Toast.Visibility.HIDE : Toast.Visibility.SHOW;
+			this.wantedVisibility = visibilityTime - this.lastChanged >= 5000.0 * toastManager.getNotificationDisplayTimeMultiplier()
+				? Toast.Visibility.HIDE
+				: Toast.Visibility.SHOW;
 		}
 
 		this.displayedRecipeIndex = (int)(
-			l / Math.max(1.0, 5000.0 * toastManager.getNotificationDisplayTimeMultiplier() / this.recipeItems.size()) % this.recipeItems.size()
+			visibilityTime / Math.max(1.0, 5000.0 * toastManager.getNotificationDisplayTimeMultiplier() / this.recipeItems.size()) % this.recipeItems.size()
 		);
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, Font font, long l) {
+	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
 		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
 		guiGraphics.drawString(font, TITLE_TEXT, 30, 7, -11534256, false);
 		guiGraphics.drawString(font, DESCRIPTION_TEXT, 30, 18, -16777216, false);
@@ -65,8 +67,8 @@ public class RecipeToast implements Toast {
 		guiGraphics.renderFakeItem(entry.unlockedItem(), 8, 8);
 	}
 
-	private void addItem(ItemStack itemStack, ItemStack itemStack2) {
-		this.recipeItems.add(new RecipeToast.Entry(itemStack, itemStack2));
+	private void addItem(ItemStack categoryItem, ItemStack unlockedItem) {
+		this.recipeItems.add(new RecipeToast.Entry(categoryItem, unlockedItem));
 		this.changed = true;
 	}
 

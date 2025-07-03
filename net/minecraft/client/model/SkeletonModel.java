@@ -44,17 +44,17 @@ public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<
 		);
 	}
 
-	protected HumanoidModel.ArmPose getArmPose(S skeletonRenderState, HumanoidArm humanoidArm) {
-		return skeletonRenderState.getMainHandItem().is(Items.BOW) && skeletonRenderState.isAggressive && skeletonRenderState.mainArm == humanoidArm
+	protected HumanoidModel.ArmPose getArmPose(S renderState, HumanoidArm arm) {
+		return renderState.getMainHandItem().is(Items.BOW) && renderState.isAggressive && renderState.mainArm == arm
 			? HumanoidModel.ArmPose.BOW_AND_ARROW
 			: HumanoidModel.ArmPose.EMPTY;
 	}
 
-	public void setupAnim(S skeletonRenderState) {
-		super.setupAnim(skeletonRenderState);
-		ItemStack itemStack = skeletonRenderState.getMainHandItem();
-		if (skeletonRenderState.isAggressive && !itemStack.is(Items.BOW)) {
-			float f = skeletonRenderState.attackTime;
+	public void setupAnim(S renderState) {
+		super.setupAnim(renderState);
+		ItemStack itemStack = renderState.getMainHandItem();
+		if (renderState.isAggressive && !itemStack.is(Items.BOW)) {
+			float f = renderState.attackTime;
 			float g = Mth.sin(f * (float) Math.PI);
 			float h = Mth.sin((1.0F - (1.0F - f) * (1.0F - f)) * (float) Math.PI);
 			this.rightArm.zRot = 0.0F;
@@ -65,7 +65,7 @@ public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<
 			this.leftArm.xRot = (float) (-Math.PI / 2);
 			this.rightArm.xRot -= g * 1.2F - h * 0.4F;
 			this.leftArm.xRot -= g * 1.2F - h * 0.4F;
-			AnimationUtils.bobArms(this.rightArm, this.leftArm, skeletonRenderState.ageInTicks);
+			AnimationUtils.bobArms(this.rightArm, this.leftArm, renderState.ageInTicks);
 		}
 	}
 

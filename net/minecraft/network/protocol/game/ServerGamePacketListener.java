@@ -107,7 +107,7 @@ public interface ServerGamePacketListener extends ServerCommonPacketListener, Se
 
 	void handleRecipeBookSeenRecipePacket(ServerboundRecipeBookSeenRecipePacket packet);
 
-	void handleBundleItemSelectedPacket(ServerboundSelectBundleItemPacket serverboundSelectBundleItemPacket);
+	void handleBundleItemSelectedPacket(ServerboundSelectBundleItemPacket packet);
 
 	void handleRecipeBookChangeSettingsPacket(ServerboundRecipeBookChangeSettingsPacket packet);
 
@@ -156,5 +156,5 @@ public interface ServerGamePacketListener extends ServerCommonPacketListener, Se
 
 	void handleDebugSampleSubscription(ServerboundDebugSampleSubscriptionPacket packet);
 
-	void handleClientTickEnd(ServerboundClientTickEndPacket serverboundClientTickEndPacket);
+	void handleClientTickEnd(ServerboundClientTickEndPacket packet);
 }

@@ -29,38 +29,38 @@ public class FaceBakery {
 	public static final int UV_INDEX = 4;
 
 	public BakedQuad bakeQuad(
-		Vector3f vector3f,
-		Vector3f vector3f2,
-		BlockElementFace blockElementFace,
-		TextureAtlasSprite textureAtlasSprite,
-		Direction direction,
-		ModelState modelState,
-		@Nullable BlockElementRotation blockElementRotation,
-		boolean bl,
-		int i
+		Vector3f posFrom,
+		Vector3f posTo,
+		BlockElementFace face,
+		TextureAtlasSprite sprite,
+		Direction facing,
+		ModelState transform,
+		@Nullable BlockElementRotation rotation,
+		boolean shade,
+		int lightEmission
 	) {
-		BlockFaceUV blockFaceUV = blockElementFace.uv();
-		if (modelState.isUvLocked()) {
-			blockFaceUV = recomputeUVs(blockElementFace.uv(), direction, modelState.getRotation());
+		BlockFaceUV blockFaceUV = face.uv();
+		if (transform.isUvLocked()) {
+			blockFaceUV = recomputeUVs(face.uv(), facing, transform.getRotation());
 		}
 
 		float[] fs = new float[blockFaceUV.uvs.length];
 		System.arraycopy(blockFaceUV.uvs, 0, fs, 0, fs.length);
-		float f = textureAtlasSprite.uvShrinkRatio();
+		float f = sprite.uvShrinkRatio();
 		float g = (blockFaceUV.uvs[0] + blockFaceUV.uvs[0] + blockFaceUV.uvs[2] + blockFaceUV.uvs[2]) / 4.0F;
 		float h = (blockFaceUV.uvs[1] + blockFaceUV.uvs[1] + blockFaceUV.uvs[3] + blockFaceUV.uvs[3]) / 4.0F;
 		blockFaceUV.uvs[0] = Mth.lerp(f, blockFaceUV.uvs[0], g);
 		blockFaceUV.uvs[2] = Mth.lerp(f, blockFaceUV.uvs[2], g);
 		blockFaceUV.uvs[1] = Mth.lerp(f, blockFaceUV.uvs[1], h);
 		blockFaceUV.uvs[3] = Mth.lerp(f, blockFaceUV.uvs[3], h);
-		int[] is = this.makeVertices(blockFaceUV, textureAtlasSprite, direction, this.setupShape(vector3f, vector3f2), modelState.getRotation(), blockElementRotation);
-		Direction direction2 = calculateFacing(is);
+		int[] is = this.makeVertices(blockFaceUV, sprite, facing, this.setupShape(posFrom, posTo), transform.getRotation(), rotation);
+		Direction direction = calculateFacing(is);
 		System.arraycopy(fs, 0, blockFaceUV.uvs, 0, fs.length);
-		if (blockElementRotation == null) {
-			this.recalculateWinding(is, direction2);
+		if (rotation == null) {
+			this.recalculateWinding(is, direction);
 		}
 
-		return new BakedQuad(is, blockElementFace.tintIndex(), direction2, textureAtlasSprite, bl, i);
+		return new BakedQuad(is, face.tintIndex(), direction, sprite, shade, lightEmission);
 	}
 
 	public static BlockFaceUV recomputeUVs(BlockFaceUV uv, Direction facing, Transformation rotation) {
@@ -103,17 +103,17 @@ public class FaceBakery {
 	}
 
 	private int[] makeVertices(
-		BlockFaceUV blockFaceUV,
-		TextureAtlasSprite textureAtlasSprite,
-		Direction direction,
-		float[] fs,
+		BlockFaceUV uvs,
+		TextureAtlasSprite sprite,
+		Direction orientation,
+		float[] posDiv16,
 		Transformation transformation,
-		@Nullable BlockElementRotation blockElementRotation
+		@Nullable BlockElementRotation partRotation
 	) {
 		int[] is = new int[32];
 
 		for (int i = 0; i < 4; i++) {
-			this.bakeVertex(is, i, direction, blockFaceUV, fs, textureAtlasSprite, transformation, blockElementRotation);
+			this.bakeVertex(is, i, orientation, uvs, posDiv16, sprite, transformation, partRotation);
 		}
 
 		return is;
@@ -131,20 +131,20 @@ public class FaceBakery {
 	}
 
 	private void bakeVertex(
-		int[] is,
-		int i,
-		Direction direction,
+		int[] vertexData,
+		int vertexIndex,
+		Direction facing,
 		BlockFaceUV blockFaceUV,
-		float[] fs,
-		TextureAtlasSprite textureAtlasSprite,
+		float[] posDiv16,
+		TextureAtlasSprite sprite,
 		Transformation transformation,
-		@Nullable BlockElementRotation blockElementRotation
+		@Nullable BlockElementRotation partRotation
 	) {
-		VertexInfo vertexInfo = FaceInfo.fromFacing(direction).getVertexInfo(i);
-		Vector3f vector3f = new Vector3f(fs[vertexInfo.xFace], fs[vertexInfo.yFace], fs[vertexInfo.zFace]);
-		this.applyElementRotation(vector3f, blockElementRotation);
+		VertexInfo vertexInfo = FaceInfo.fromFacing(facing).getVertexInfo(vertexIndex);
+		Vector3f vector3f = new Vector3f(posDiv16[vertexInfo.xFace], posDiv16[vertexInfo.yFace], posDiv16[vertexInfo.zFace]);
+		this.applyElementRotation(vector3f, partRotation);
 		this.applyModelRotation(vector3f, transformation);
-		this.fillVertex(is, i, vector3f, textureAtlasSprite, blockFaceUV);
+		this.fillVertex(vertexData, vertexIndex, vector3f, sprite, blockFaceUV);
 	}
 
 	private void fillVertex(int[] vertexData, int vertexIndex, Vector3f vector, TextureAtlasSprite sprite, BlockFaceUV blockFaceUV) {

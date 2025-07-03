@@ -23,8 +23,8 @@ public record ClientboundTeleportEntityPacket(int id, PositionMoveRotation chang
 		ClientboundTeleportEntityPacket::new
 	);
 
-	public static ClientboundTeleportEntityPacket teleport(int i, PositionMoveRotation positionMoveRotation, Set<Relative> set, boolean bl) {
-		return new ClientboundTeleportEntityPacket(i, positionMoveRotation, set, bl);
+	public static ClientboundTeleportEntityPacket teleport(int id, PositionMoveRotation change, Set<Relative> relatives, boolean onGround) {
+		return new ClientboundTeleportEntityPacket(id, change, relatives, onGround);
 	}
 
 	@Override

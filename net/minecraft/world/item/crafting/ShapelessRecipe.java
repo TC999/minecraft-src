@@ -24,11 +24,11 @@ public class ShapelessRecipe implements CraftingRecipe {
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public ShapelessRecipe(String string, CraftingBookCategory craftingBookCategory, ItemStack itemStack, List<Ingredient> list) {
-		this.group = string;
-		this.category = craftingBookCategory;
-		this.result = itemStack;
-		this.ingredients = list;
+	public ShapelessRecipe(String group, CraftingBookCategory category, ItemStack result, List<Ingredient> ingredients) {
+		this.group = group;
+		this.category = category;
+		this.result = result;
+		this.ingredients = ingredients;
 	}
 
 	@Override

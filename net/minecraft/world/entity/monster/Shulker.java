@@ -38,6 +38,7 @@ import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.AbstractGolem;
@@ -148,21 +149,21 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setAttachFace(Direction.from3DDataValue(compound.getByte("AttachFace")));
-		this.entityData.set(DATA_PEEK_ID, compound.getByte("Peek"));
-		if (compound.contains("Color", 99)) {
-			this.entityData.set(DATA_COLOR_ID, compound.getByte("Color"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setAttachFace(Direction.from3DDataValue(tag.getByte("AttachFace")));
+		this.entityData.set(DATA_PEEK_ID, tag.getByte("Peek"));
+		if (tag.contains("Color", 99)) {
+			this.entityData.set(DATA_COLOR_ID, tag.getByte("Color"));
 		}
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putByte("AttachFace", (byte)this.getAttachFace().get3DDataValue());
-		compound.putByte("Peek", this.entityData.get(DATA_PEEK_ID));
-		compound.putByte("Color", this.entityData.get(DATA_COLOR_ID));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putByte("AttachFace", (byte)this.getAttachFace().get3DDataValue());
+		tag.putByte("Peek", this.entityData.get(DATA_PEEK_ID));
+		tag.putByte("Color", this.entityData.get(DATA_COLOR_ID));
 	}
 
 	@Override
@@ -281,20 +282,20 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		this.setYRot(0.0F);
 		this.yHeadRot = this.getYRot();
 		this.setOldPosAndRot();
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override
-	public void move(MoverType type, Vec3 pos) {
+	public void move(MoverType type, Vec3 movement) {
 		if (type == MoverType.SHULKER_BOX) {
 			this.teleportSomewhere();
 		} else {
-			super.move(type, pos);
+			super.move(type, movement);
 		}
 	}
 
@@ -407,7 +408,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.isClosed()) {
 			Entity entity = damageSource.getDirectEntity();
 			if (entity instanceof AbstractArrow) {
@@ -415,7 +416,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 			}
 		}
 
-		if (!super.hurtServer(serverLevel, damageSource, f)) {
+		if (!super.hurtServer(level, damageSource, amount)) {
 			return false;
 		} else {
 			if (this.getHealth() < this.getMaxHealth() * 0.5 && this.random.nextInt(4) == 0) {
@@ -523,16 +524,16 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 	}
 
 	@Nullable
-	public Vec3 getRenderPosition(float f) {
+	public Vec3 getRenderPosition(float partialTick) {
 		if (this.clientOldAttachPosition != null && this.clientSideTeleportInterpolation > 0) {
-			double d = (this.clientSideTeleportInterpolation - f) / 6.0;
+			double d = (this.clientSideTeleportInterpolation - partialTick) / 6.0;
 			d *= d;
 			d *= this.getScale();
 			BlockPos blockPos = this.blockPosition();
 			double e = (blockPos.getX() - this.clientOldAttachPosition.getX()) * d;
-			double g = (blockPos.getY() - this.clientOldAttachPosition.getY()) * d;
-			double h = (blockPos.getZ() - this.clientOldAttachPosition.getZ()) * d;
-			return new Vec3(-e, -g, -h);
+			double f = (blockPos.getY() - this.clientOldAttachPosition.getY()) * d;
+			double g = (blockPos.getZ() - this.clientOldAttachPosition.getZ()) * d;
+			return new Vec3(-e, -f, -g);
 		} else {
 			return null;
 		}
@@ -561,7 +562,7 @@ public class Shulker extends AbstractGolem implements VariantHolder<Optional<Dye
 		private int attackTime;
 
 		public ShulkerAttackGoal() {
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override

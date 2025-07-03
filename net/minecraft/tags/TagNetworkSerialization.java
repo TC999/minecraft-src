@@ -12,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistrySynchronization;
+import net.minecraft.core.Holder.Kind;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +34,7 @@ public class TagNetworkSerialization {
 			IntList intList = new IntArrayList(named.size());
 
 			for (Holder<T> holder : named) {
-				if (holder.kind() != Holder.Kind.REFERENCE) {
+				if (holder.kind() != Kind.REFERENCE) {
 					throw new IllegalStateException("Can't serialize unregistered value " + holder);
 				}
 
@@ -45,10 +46,10 @@ public class TagNetworkSerialization {
 		return new TagNetworkSerialization.NetworkPayload(map);
 	}
 
-	static <T> TagLoader.LoadResult<T> deserializeTagsFromNetwork(Registry<T> registry, TagNetworkSerialization.NetworkPayload networkPayload) {
+	static <T> TagLoader.LoadResult<T> deserializeTagsFromNetwork(Registry<T> registry, TagNetworkSerialization.NetworkPayload payload) {
 		ResourceKey<? extends Registry<T>> resourceKey = registry.key();
 		Map<TagKey<T>, List<Holder<T>>> map = new HashMap();
-		networkPayload.tags.forEach((resourceLocation, intList) -> {
+		payload.tags.forEach((resourceLocation, intList) -> {
 			TagKey<T> tagKey = TagKey.create(resourceKey, resourceLocation);
 			List<Holder<T>> list = (List<Holder<T>>)intList.intStream().mapToObj(registry::get).flatMap(Optional::stream).collect(Collectors.toUnmodifiableList());
 			map.put(tagKey, list);

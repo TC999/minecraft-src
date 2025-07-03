@@ -58,12 +58,12 @@ public class PlayerTrigger extends SimpleCriterionTrigger<PlayerTrigger.TriggerI
 		}
 
 		public static Criterion<PlayerTrigger.TriggerInstance> walkOnBlockWithEquipment(
-			HolderGetter<Block> holderGetter, HolderGetter<Item> holderGetter2, Block block, Item item
+			HolderGetter<Block> blockRegistry, HolderGetter<Item> itemRegistry, Block block, Item equipment
 		) {
 			return located(
 				EntityPredicate.Builder.entity()
-					.equipment(EntityEquipmentPredicate.Builder.equipment().feet(ItemPredicate.Builder.item().of(holderGetter2, item)))
-					.steppingOn(Builder.location().setBlock(BlockPredicate.Builder.block().of(holderGetter, block)))
+					.equipment(EntityEquipmentPredicate.Builder.equipment().feet(ItemPredicate.Builder.item().of(itemRegistry, equipment)))
+					.steppingOn(Builder.location().setBlock(BlockPredicate.Builder.block().of(blockRegistry, block)))
 			);
 		}
 	}

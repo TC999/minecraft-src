@@ -28,7 +28,7 @@ public abstract class AgeableMob extends PathfinderMob {
 
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(true);
@@ -37,12 +37,12 @@ public abstract class AgeableMob extends PathfinderMob {
 		AgeableMob.AgeableMobGroupData ageableMobGroupData = (AgeableMob.AgeableMobGroupData)spawnGroupData;
 		if (ageableMobGroupData.isShouldSpawnBaby()
 			&& ageableMobGroupData.getGroupSize() > 0
-			&& serverLevelAccessor.getRandom().nextFloat() <= ageableMobGroupData.getBabySpawnChance()) {
+			&& level.getRandom().nextFloat() <= ageableMobGroupData.getBabySpawnChance()) {
 			this.setAge(-24000);
 		}
 
 		ageableMobGroupData.increaseGroupSizeByOne();
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Nullable
@@ -101,17 +101,17 @@ public abstract class AgeableMob extends PathfinderMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Age", this.getAge());
-		compound.putInt("ForcedAge", this.forcedAge);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Age", this.getAge());
+		tag.putInt("ForcedAge", this.forcedAge);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setAge(compound.getInt("Age"));
-		this.forcedAge = compound.getInt("ForcedAge");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setAge(tag.getInt("Age"));
+		this.forcedAge = tag.getInt("ForcedAge");
 	}
 
 	@Override

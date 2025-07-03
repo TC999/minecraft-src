@@ -81,16 +81,16 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		if (blockState.canSurvive(level, blockPos)) {
-			this.checkTickOnNeighbor(level, blockPos, blockState);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		if (state.canSurvive(level, pos)) {
+			this.checkTickOnNeighbor(level, pos, state);
 		} else {
-			BlockEntity blockEntity = blockState.hasBlockEntity() ? level.getBlockEntity(blockPos) : null;
-			dropResources(blockState, level, blockPos, blockEntity);
-			level.removeBlock(blockPos, false);
+			BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
+			dropResources(state, level, pos, blockEntity);
+			level.removeBlock(pos, false);
 
 			for (Direction direction : Direction.values()) {
-				level.updateNeighborsAt(blockPos.relative(direction), this);
+				level.updateNeighborsAt(pos.relative(direction), this);
 			}
 		}
 	}

@@ -19,7 +19,7 @@ public interface ConsumeEffect {
 
 	ConsumeEffect.Type<? extends ConsumeEffect> getType();
 
-	boolean apply(Level level, ItemStack itemStack, LivingEntity livingEntity);
+	boolean apply(Level level, ItemStack stack, LivingEntity entity);
 
 	public record Type<T extends ConsumeEffect>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
 		public static final ConsumeEffect.Type<ApplyStatusEffectsConsumeEffect> APPLY_EFFECTS = register(
@@ -38,10 +38,8 @@ public interface ConsumeEffect {
 			"play_sound", PlaySoundConsumeEffect.CODEC, PlaySoundConsumeEffect.STREAM_CODEC
 		);
 
-		private static <T extends ConsumeEffect> ConsumeEffect.Type<T> register(
-			String string, MapCodec<T> mapCodec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec
-		) {
-			return Registry.register(BuiltInRegistries.CONSUME_EFFECT_TYPE, string, new ConsumeEffect.Type<>(mapCodec, streamCodec));
+		private static <T extends ConsumeEffect> ConsumeEffect.Type<T> register(String name, MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
+			return Registry.register(BuiltInRegistries.CONSUME_EFFECT_TYPE, name, new ConsumeEffect.Type<>(codec, streamCodec));
 		}
 	}
 }

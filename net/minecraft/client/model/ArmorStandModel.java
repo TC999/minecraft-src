@@ -62,21 +62,21 @@ public class ArmorStandModel extends ArmorStandArmorModel {
 	}
 
 	@Override
-	public void setupAnim(ArmorStandRenderState armorStandRenderState) {
-		super.setupAnim(armorStandRenderState);
-		this.basePlate.yRot = (float) (Math.PI / 180.0) * -armorStandRenderState.yRot;
-		this.leftArm.visible = armorStandRenderState.showArms;
-		this.rightArm.visible = armorStandRenderState.showArms;
-		this.basePlate.visible = armorStandRenderState.showBasePlate;
-		this.rightBodyStick.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getX();
-		this.rightBodyStick.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getY();
-		this.rightBodyStick.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getZ();
-		this.leftBodyStick.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getX();
-		this.leftBodyStick.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getY();
-		this.leftBodyStick.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getZ();
-		this.shoulderStick.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getX();
-		this.shoulderStick.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getY();
-		this.shoulderStick.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.getZ();
+	public void setupAnim(ArmorStandRenderState renderState) {
+		super.setupAnim(renderState);
+		this.basePlate.yRot = (float) (Math.PI / 180.0) * -renderState.yRot;
+		this.leftArm.visible = renderState.showArms;
+		this.rightArm.visible = renderState.showArms;
+		this.basePlate.visible = renderState.showBasePlate;
+		this.rightBodyStick.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getX();
+		this.rightBodyStick.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getY();
+		this.rightBodyStick.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getZ();
+		this.leftBodyStick.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getX();
+		this.leftBodyStick.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getY();
+		this.leftBodyStick.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getZ();
+		this.shoulderStick.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getX();
+		this.shoulderStick.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getY();
+		this.shoulderStick.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.getZ();
 	}
 
 	@Override

@@ -23,8 +23,8 @@ public interface EquipmentModels {
 	);
 	ResourceLocation TRADER_LLAMA = ResourceLocation.withDefaultNamespace("trader_llama");
 
-	static void bootstrap(BiConsumer<ResourceLocation, EquipmentModel> biConsumer) {
-		biConsumer.accept(
+	static void bootstrap(BiConsumer<ResourceLocation, EquipmentModel> output) {
+		output.accept(
 			LEATHER,
 			EquipmentModel.builder()
 				.addHumanoidLayers(ResourceLocation.withDefaultNamespace("leather"), true)
@@ -32,20 +32,20 @@ public interface EquipmentModels {
 				.addLayers(EquipmentModel.LayerType.HORSE_BODY, EquipmentModel.Layer.leatherDyeable(ResourceLocation.withDefaultNamespace("leather"), true))
 				.build()
 		);
-		biConsumer.accept(CHAINMAIL, onlyHumanoid("chainmail"));
-		biConsumer.accept(IRON, humanoidAndHorse("iron"));
-		biConsumer.accept(GOLD, humanoidAndHorse("gold"));
-		biConsumer.accept(DIAMOND, humanoidAndHorse("diamond"));
-		biConsumer.accept(TURTLE_SCUTE, EquipmentModel.builder().addMainHumanoidLayer(ResourceLocation.withDefaultNamespace("turtle_scute"), false).build());
-		biConsumer.accept(NETHERITE, onlyHumanoid("netherite"));
-		biConsumer.accept(
+		output.accept(CHAINMAIL, onlyHumanoid("chainmail"));
+		output.accept(IRON, humanoidAndHorse("iron"));
+		output.accept(GOLD, humanoidAndHorse("gold"));
+		output.accept(DIAMOND, humanoidAndHorse("diamond"));
+		output.accept(TURTLE_SCUTE, EquipmentModel.builder().addMainHumanoidLayer(ResourceLocation.withDefaultNamespace("turtle_scute"), false).build());
+		output.accept(NETHERITE, onlyHumanoid("netherite"));
+		output.accept(
 			ARMADILLO_SCUTE,
 			EquipmentModel.builder()
 				.addLayers(EquipmentModel.LayerType.WOLF_BODY, EquipmentModel.Layer.onlyIfDyed(ResourceLocation.withDefaultNamespace("armadillo_scute"), false))
 				.addLayers(EquipmentModel.LayerType.WOLF_BODY, EquipmentModel.Layer.onlyIfDyed(ResourceLocation.withDefaultNamespace("armadillo_scute_overlay"), true))
 				.build()
 		);
-		biConsumer.accept(
+		output.accept(
 			ELYTRA,
 			EquipmentModel.builder()
 				.addLayers(EquipmentModel.LayerType.WINGS, new EquipmentModel.Layer(ResourceLocation.withDefaultNamespace("elytra"), Optional.empty(), true))
@@ -55,7 +55,7 @@ public interface EquipmentModels {
 		for (Entry<DyeColor, ResourceLocation> entry : CARPETS.entrySet()) {
 			DyeColor dyeColor = (DyeColor)entry.getKey();
 			ResourceLocation resourceLocation = (ResourceLocation)entry.getValue();
-			biConsumer.accept(
+			output.accept(
 				resourceLocation,
 				EquipmentModel.builder()
 					.addLayers(EquipmentModel.LayerType.LLAMA_BODY, new EquipmentModel.Layer(ResourceLocation.withDefaultNamespace(dyeColor.getSerializedName())))
@@ -63,7 +63,7 @@ public interface EquipmentModels {
 			);
 		}
 
-		biConsumer.accept(
+		output.accept(
 			TRADER_LLAMA,
 			EquipmentModel.builder()
 				.addLayers(EquipmentModel.LayerType.LLAMA_BODY, new EquipmentModel.Layer(ResourceLocation.withDefaultNamespace("trader_llama")))
@@ -71,14 +71,14 @@ public interface EquipmentModels {
 		);
 	}
 
-	private static EquipmentModel onlyHumanoid(String string) {
-		return EquipmentModel.builder().addHumanoidLayers(ResourceLocation.withDefaultNamespace(string)).build();
+	private static EquipmentModel onlyHumanoid(String name) {
+		return EquipmentModel.builder().addHumanoidLayers(ResourceLocation.withDefaultNamespace(name)).build();
 	}
 
-	private static EquipmentModel humanoidAndHorse(String string) {
+	private static EquipmentModel humanoidAndHorse(String name) {
 		return EquipmentModel.builder()
-			.addHumanoidLayers(ResourceLocation.withDefaultNamespace(string))
-			.addLayers(EquipmentModel.LayerType.HORSE_BODY, EquipmentModel.Layer.leatherDyeable(ResourceLocation.withDefaultNamespace(string), false))
+			.addHumanoidLayers(ResourceLocation.withDefaultNamespace(name))
+			.addLayers(EquipmentModel.LayerType.HORSE_BODY, EquipmentModel.Layer.leatherDyeable(ResourceLocation.withDefaultNamespace(name), false))
 			.build();
 	}
 }

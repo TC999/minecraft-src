@@ -54,28 +54,28 @@ public class BrushableBlockEntity extends BlockEntity {
 		super(BlockEntityType.BRUSHABLE_BLOCK, pos, blockState);
 	}
 
-	public boolean brush(long l, ServerLevel serverLevel, Player player, Direction direction, ItemStack itemStack) {
+	public boolean brush(long startTick, ServerLevel level, Player player, Direction hitDirection, ItemStack stack) {
 		if (this.hitDirection == null) {
-			this.hitDirection = direction;
+			this.hitDirection = hitDirection;
 		}
 
-		this.brushCountResetsAtTick = l + 40L;
-		if (l < this.coolDownEndsAtTick) {
+		this.brushCountResetsAtTick = startTick + 40L;
+		if (startTick < this.coolDownEndsAtTick) {
 			return false;
 		} else {
-			this.coolDownEndsAtTick = l + 10L;
-			this.unpackLootTable(serverLevel, player, itemStack);
+			this.coolDownEndsAtTick = startTick + 10L;
+			this.unpackLootTable(level, player, stack);
 			int i = this.getCompletionState();
 			if (++this.brushCount >= 10) {
-				this.brushingCompleted(serverLevel, player, itemStack);
+				this.brushingCompleted(level, player, stack);
 				return true;
 			} else {
-				serverLevel.scheduleTick(this.getBlockPos(), this.getBlockState().getBlock(), 2);
+				level.scheduleTick(this.getBlockPos(), this.getBlockState().getBlock(), 2);
 				int j = this.getCompletionState();
 				if (i != j) {
 					BlockState blockState = this.getBlockState();
 					BlockState blockState2 = blockState.setValue(BlockStateProperties.DUSTED, j);
-					serverLevel.setBlock(this.getBlockPos(), blockState2, 3);
+					level.setBlock(this.getBlockPos(), blockState2, 3);
 				}
 
 				return false;
@@ -83,18 +83,18 @@ public class BrushableBlockEntity extends BlockEntity {
 		}
 	}
 
-	private void unpackLootTable(ServerLevel serverLevel, Player player, ItemStack itemStack) {
+	private void unpackLootTable(ServerLevel level, Player player, ItemStack stack) {
 		if (this.lootTable != null) {
-			LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(this.lootTable);
+			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(this.lootTable);
 			if (player instanceof ServerPlayer serverPlayer) {
 				CriteriaTriggers.GENERATE_LOOT.trigger(serverPlayer, this.lootTable);
 			}
 
-			LootParams lootParams = new LootParams.Builder(serverLevel)
+			LootParams lootParams = new LootParams.Builder(level)
 				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(this.worldPosition))
 				.withLuck(player.getLuck())
 				.withParameter(LootContextParams.THIS_ENTITY, player)
-				.withParameter(LootContextParams.TOOL, itemStack)
+				.withParameter(LootContextParams.TOOL, stack)
 				.create(LootContextParamSets.ARCHAEOLOGY);
 			ObjectArrayList<ItemStack> objectArrayList = lootTable.getRandomItems(lootParams, this.lootTableSeed);
 
@@ -111,10 +111,10 @@ public class BrushableBlockEntity extends BlockEntity {
 		}
 	}
 
-	private void brushingCompleted(ServerLevel serverLevel, Player player, ItemStack itemStack) {
-		this.dropContent(serverLevel, player, itemStack);
+	private void brushingCompleted(ServerLevel level, Player player, ItemStack stack) {
+		this.dropContent(level, player, stack);
 		BlockState blockState = this.getBlockState();
-		serverLevel.levelEvent(3008, this.getBlockPos(), Block.getId(blockState));
+		level.levelEvent(3008, this.getBlockPos(), Block.getId(blockState));
 		Block block2;
 		if (this.getBlockState().getBlock() instanceof BrushableBlock brushableBlock) {
 			block2 = brushableBlock.getTurnsInto();
@@ -122,11 +122,11 @@ public class BrushableBlockEntity extends BlockEntity {
 			block2 = Blocks.AIR;
 		}
 
-		serverLevel.setBlock(this.worldPosition, block2.defaultBlockState(), 3);
+		level.setBlock(this.worldPosition, block2.defaultBlockState(), 3);
 	}
 
-	private void dropContent(ServerLevel serverLevel, Player player, ItemStack itemStack) {
-		this.unpackLootTable(serverLevel, player, itemStack);
+	private void dropContent(ServerLevel level, Player player, ItemStack stack) {
+		this.unpackLootTable(level, player, stack);
 		if (!this.item.isEmpty()) {
 			double d = EntityType.ITEM.getWidth();
 			double e = 1.0 - d;
@@ -136,24 +136,24 @@ public class BrushableBlockEntity extends BlockEntity {
 			double g = blockPos.getX() + 0.5 * e + f;
 			double h = blockPos.getY() + 0.5 + EntityType.ITEM.getHeight() / 2.0F;
 			double i = blockPos.getZ() + 0.5 * e + f;
-			ItemEntity itemEntity = new ItemEntity(serverLevel, g, h, i, this.item.split(serverLevel.random.nextInt(21) + 10));
+			ItemEntity itemEntity = new ItemEntity(level, g, h, i, this.item.split(level.random.nextInt(21) + 10));
 			itemEntity.setDeltaMovement(Vec3.ZERO);
-			serverLevel.addFreshEntity(itemEntity);
+			level.addFreshEntity(itemEntity);
 			this.item = ItemStack.EMPTY;
 		}
 	}
 
-	public void checkReset(ServerLevel serverLevel) {
-		if (this.brushCount != 0 && serverLevel.getGameTime() >= this.brushCountResetsAtTick) {
+	public void checkReset(ServerLevel level) {
+		if (this.brushCount != 0 && level.getGameTime() >= this.brushCountResetsAtTick) {
 			int i = this.getCompletionState();
 			this.brushCount = Math.max(0, this.brushCount - 2);
 			int j = this.getCompletionState();
 			if (i != j) {
-				serverLevel.setBlock(this.getBlockPos(), this.getBlockState().setValue(BlockStateProperties.DUSTED, j), 3);
+				level.setBlock(this.getBlockPos(), this.getBlockState().setValue(BlockStateProperties.DUSTED, j), 3);
 			}
 
 			int k = 4;
-			this.brushCountResetsAtTick = serverLevel.getGameTime() + 4L;
+			this.brushCountResetsAtTick = level.getGameTime() + 4L;
 		}
 
 		if (this.brushCount == 0) {
@@ -161,7 +161,7 @@ public class BrushableBlockEntity extends BlockEntity {
 			this.brushCountResetsAtTick = 0L;
 			this.coolDownEndsAtTick = 0L;
 		} else {
-			serverLevel.scheduleTick(this.getBlockPos(), this.getBlockState().getBlock(), 2);
+			level.scheduleTick(this.getBlockPos(), this.getBlockState().getBlock(), 2);
 		}
 	}
 

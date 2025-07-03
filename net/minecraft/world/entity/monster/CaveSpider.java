@@ -27,9 +27,9 @@ public class CaveSpider extends Spider {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		if (super.doHurtTarget(serverLevel, entity)) {
-			if (entity instanceof LivingEntity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		if (super.doHurtTarget(level, source)) {
+			if (source instanceof LivingEntity) {
 				int i = 0;
 				if (this.level().getDifficulty() == Difficulty.NORMAL) {
 					i = 7;
@@ -38,7 +38,7 @@ public class CaveSpider extends Spider {
 				}
 
 				if (i > 0) {
-					((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
+					((LivingEntity)source).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
 				}
 			}
 
@@ -51,7 +51,7 @@ public class CaveSpider extends Spider {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		return spawnGroupData;
 	}

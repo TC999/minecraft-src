@@ -23,8 +23,8 @@ public interface EntityGetter {
 
 	<T extends Entity> List<T> getEntities(EntityTypeTest<Entity, T> entityTypeTest, AABB bounds, Predicate<? super T> predicate);
 
-	default <T extends Entity> List<T> getEntitiesOfClass(Class<T> clazz, AABB area, Predicate<? super T> filter) {
-		return this.getEntities(EntityTypeTest.forClass(clazz), area, filter);
+	default <T extends Entity> List<T> getEntitiesOfClass(Class<T> entityClass, AABB area, Predicate<? super T> filter) {
+		return this.getEntities(EntityTypeTest.forClass(entityClass), area, filter);
 	}
 
 	List<? extends Player> players();

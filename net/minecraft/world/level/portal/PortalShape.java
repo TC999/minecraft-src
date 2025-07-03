@@ -38,13 +38,13 @@ public class PortalShape {
 	private final int height;
 	private final int width;
 
-	private PortalShape(Direction.Axis axis, int i, Direction direction, BlockPos blockPos, int j, int k) {
+	private PortalShape(Direction.Axis axis, int numPortalBlocks, Direction rightDir, BlockPos bottomLeft, int width, int height) {
 		this.axis = axis;
-		this.numPortalBlocks = i;
-		this.rightDir = direction;
-		this.bottomLeft = blockPos;
-		this.width = j;
-		this.height = k;
+		this.numPortalBlocks = numPortalBlocks;
+		this.rightDir = rightDir;
+		this.bottomLeft = bottomLeft;
+		this.width = width;
+		this.height = height;
 	}
 
 	public static Optional<PortalShape> findEmptyPortalShape(LevelAccessor level, BlockPos bottomLeft, Direction.Axis axis) {
@@ -61,56 +61,56 @@ public class PortalShape {
 		}
 	}
 
-	public static PortalShape findAnyShape(BlockGetter blockGetter, BlockPos blockPos, Direction.Axis axis) {
+	public static PortalShape findAnyShape(BlockGetter level, BlockPos bottomLeft, Direction.Axis axis) {
 		Direction direction = axis == Direction.Axis.X ? Direction.WEST : Direction.SOUTH;
-		BlockPos blockPos2 = calculateBottomLeft(blockGetter, direction, blockPos);
-		if (blockPos2 == null) {
-			return new PortalShape(axis, 0, direction, blockPos, 0, 0);
+		BlockPos blockPos = calculateBottomLeft(level, direction, bottomLeft);
+		if (blockPos == null) {
+			return new PortalShape(axis, 0, direction, bottomLeft, 0, 0);
 		} else {
-			int i = calculateWidth(blockGetter, blockPos2, direction);
+			int i = calculateWidth(level, blockPos, direction);
 			if (i == 0) {
-				return new PortalShape(axis, 0, direction, blockPos2, 0, 0);
+				return new PortalShape(axis, 0, direction, blockPos, 0, 0);
 			} else {
 				MutableInt mutableInt = new MutableInt();
-				int j = calculateHeight(blockGetter, blockPos2, direction, i, mutableInt);
-				return new PortalShape(axis, mutableInt.getValue(), direction, blockPos2, i, j);
+				int j = calculateHeight(level, blockPos, direction, i, mutableInt);
+				return new PortalShape(axis, mutableInt.getValue(), direction, blockPos, i, j);
 			}
 		}
 	}
 
 	@Nullable
-	private static BlockPos calculateBottomLeft(BlockGetter blockGetter, Direction direction, BlockPos blockPos) {
-		int i = Math.max(blockGetter.getMinY(), blockPos.getY() - 21);
+	private static BlockPos calculateBottomLeft(BlockGetter level, Direction direction, BlockPos pos) {
+		int i = Math.max(level.getMinY(), pos.getY() - 21);
 
-		while (blockPos.getY() > i && isEmpty(blockGetter.getBlockState(blockPos.below()))) {
-			blockPos = blockPos.below();
+		while (pos.getY() > i && isEmpty(level.getBlockState(pos.below()))) {
+			pos = pos.below();
 		}
 
 		Direction direction2 = direction.getOpposite();
-		int j = getDistanceUntilEdgeAboveFrame(blockGetter, blockPos, direction2) - 1;
-		return j < 0 ? null : blockPos.relative(direction2, j);
+		int j = getDistanceUntilEdgeAboveFrame(level, pos, direction2) - 1;
+		return j < 0 ? null : pos.relative(direction2, j);
 	}
 
-	private static int calculateWidth(BlockGetter blockGetter, BlockPos blockPos, Direction direction) {
-		int i = getDistanceUntilEdgeAboveFrame(blockGetter, blockPos, direction);
+	private static int calculateWidth(BlockGetter level, BlockPos bottomLeft, Direction direction) {
+		int i = getDistanceUntilEdgeAboveFrame(level, bottomLeft, direction);
 		return i >= 2 && i <= 21 ? i : 0;
 	}
 
-	private static int getDistanceUntilEdgeAboveFrame(BlockGetter blockGetter, BlockPos blockPos, Direction direction) {
+	private static int getDistanceUntilEdgeAboveFrame(BlockGetter level, BlockPos pos, Direction direction) {
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
 		for (int i = 0; i <= 21; i++) {
-			mutableBlockPos.set(blockPos).move(direction, i);
-			BlockState blockState = blockGetter.getBlockState(mutableBlockPos);
+			mutableBlockPos.set(pos).move(direction, i);
+			BlockState blockState = level.getBlockState(mutableBlockPos);
 			if (!isEmpty(blockState)) {
-				if (FRAME.test(blockState, blockGetter, mutableBlockPos)) {
+				if (FRAME.test(blockState, level, mutableBlockPos)) {
 					return i;
 				}
 				break;
 			}
 
-			BlockState blockState2 = blockGetter.getBlockState(mutableBlockPos.move(Direction.DOWN));
-			if (!FRAME.test(blockState2, blockGetter, mutableBlockPos)) {
+			BlockState blockState2 = level.getBlockState(mutableBlockPos.move(Direction.DOWN));
+			if (!FRAME.test(blockState2, level, mutableBlockPos)) {
 				break;
 			}
 		}
@@ -118,16 +118,16 @@ public class PortalShape {
 		return 0;
 	}
 
-	private static int calculateHeight(BlockGetter blockGetter, BlockPos blockPos, Direction direction, int i, MutableInt mutableInt) {
+	private static int calculateHeight(BlockGetter level, BlockPos pos, Direction direction, int width, MutableInt portalBlocks) {
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-		int j = getDistanceUntilTop(blockGetter, blockPos, direction, mutableBlockPos, i, mutableInt);
-		return j >= 3 && j <= 21 && hasTopFrame(blockGetter, blockPos, direction, mutableBlockPos, i, j) ? j : 0;
+		int i = getDistanceUntilTop(level, pos, direction, mutableBlockPos, width, portalBlocks);
+		return i >= 3 && i <= 21 && hasTopFrame(level, pos, direction, mutableBlockPos, width, i) ? i : 0;
 	}
 
-	private static boolean hasTopFrame(BlockGetter blockGetter, BlockPos blockPos, Direction direction, BlockPos.MutableBlockPos mutableBlockPos, int i, int j) {
-		for (int k = 0; k < i; k++) {
-			BlockPos.MutableBlockPos mutableBlockPos2 = mutableBlockPos.set(blockPos).move(Direction.UP, j).move(direction, k);
-			if (!FRAME.test(blockGetter.getBlockState(mutableBlockPos2), blockGetter, mutableBlockPos2)) {
+	private static boolean hasTopFrame(BlockGetter level, BlockPos pos, Direction direction, BlockPos.MutableBlockPos checkPos, int width, int distanceUntilTop) {
+		for (int i = 0; i < width; i++) {
+			BlockPos.MutableBlockPos mutableBlockPos = checkPos.set(pos).move(Direction.UP, distanceUntilTop).move(direction, i);
+			if (!FRAME.test(level.getBlockState(mutableBlockPos), level, mutableBlockPos)) {
 				return false;
 			}
 		}
@@ -136,28 +136,28 @@ public class PortalShape {
 	}
 
 	private static int getDistanceUntilTop(
-		BlockGetter blockGetter, BlockPos blockPos, Direction direction, BlockPos.MutableBlockPos mutableBlockPos, int i, MutableInt mutableInt
+		BlockGetter level, BlockPos pos, Direction direction, BlockPos.MutableBlockPos checkPos, int width, MutableInt portalBlocks
 	) {
-		for (int j = 0; j < 21; j++) {
-			mutableBlockPos.set(blockPos).move(Direction.UP, j).move(direction, -1);
-			if (!FRAME.test(blockGetter.getBlockState(mutableBlockPos), blockGetter, mutableBlockPos)) {
-				return j;
+		for (int i = 0; i < 21; i++) {
+			checkPos.set(pos).move(Direction.UP, i).move(direction, -1);
+			if (!FRAME.test(level.getBlockState(checkPos), level, checkPos)) {
+				return i;
 			}
 
-			mutableBlockPos.set(blockPos).move(Direction.UP, j).move(direction, i);
-			if (!FRAME.test(blockGetter.getBlockState(mutableBlockPos), blockGetter, mutableBlockPos)) {
-				return j;
+			checkPos.set(pos).move(Direction.UP, i).move(direction, width);
+			if (!FRAME.test(level.getBlockState(checkPos), level, checkPos)) {
+				return i;
 			}
 
-			for (int k = 0; k < i; k++) {
-				mutableBlockPos.set(blockPos).move(Direction.UP, j).move(direction, k);
-				BlockState blockState = blockGetter.getBlockState(mutableBlockPos);
+			for (int j = 0; j < width; j++) {
+				checkPos.set(pos).move(Direction.UP, i).move(direction, j);
+				BlockState blockState = level.getBlockState(checkPos);
 				if (!isEmpty(blockState)) {
-					return j;
+					return i;
 				}
 
 				if (blockState.is(Blocks.NETHER_PORTAL)) {
-					mutableInt.increment();
+					portalBlocks.increment();
 				}
 			}
 		}
@@ -173,10 +173,10 @@ public class PortalShape {
 		return this.width >= 2 && this.width <= 21 && this.height >= 3 && this.height <= 21;
 	}
 
-	public void createPortalBlocks(LevelAccessor levelAccessor) {
+	public void createPortalBlocks(LevelAccessor level) {
 		BlockState blockState = Blocks.NETHER_PORTAL.defaultBlockState().setValue(NetherPortalBlock.AXIS, this.axis);
 		BlockPos.betweenClosed(this.bottomLeft, this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1))
-			.forEach(blockPos -> levelAccessor.setBlock(blockPos, blockState, 18));
+			.forEach(blockPos -> level.setBlock(blockPos, blockState, 18));
 	}
 
 	public boolean isComplete() {

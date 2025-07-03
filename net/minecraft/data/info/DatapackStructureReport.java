@@ -46,8 +46,8 @@ public class DatapackStructureReport implements DataProvider {
 	);
 	static final Codec<ResourceKey<? extends Registry<?>>> REGISTRY_KEY_CODEC = ResourceLocation.CODEC.xmap(ResourceKey::createRegistryKey, ResourceKey::location);
 
-	public DatapackStructureReport(PackOutput packOutput) {
-		this.output = packOutput;
+	public DatapackStructureReport(PackOutput output) {
+		this.output = output;
 	}
 
 	@Override
@@ -64,12 +64,12 @@ public class DatapackStructureReport implements DataProvider {
 
 	private void putIfNotPresent(
 		Map<ResourceKey<? extends Registry<?>>, DatapackStructureReport.Entry> map,
-		ResourceKey<? extends Registry<?>> resourceKey,
+		ResourceKey<? extends Registry<?>> registryKey,
 		DatapackStructureReport.Entry entry
 	) {
-		DatapackStructureReport.Entry entry2 = (DatapackStructureReport.Entry)map.putIfAbsent(resourceKey, entry);
+		DatapackStructureReport.Entry entry2 = (DatapackStructureReport.Entry)map.putIfAbsent(registryKey, entry);
 		if (entry2 != null) {
-			throw new IllegalStateException("Duplicate entry for key " + resourceKey.location());
+			throw new IllegalStateException("Duplicate entry for key " + registryKey.location());
 		}
 	}
 
@@ -111,8 +111,8 @@ public class DatapackStructureReport implements DataProvider {
 		public static final Codec<DatapackStructureReport.Format> CODEC = StringRepresentable.fromEnum(DatapackStructureReport.Format::values);
 		private final String name;
 
-		private Format(final String string2) {
-			this.name = string2;
+		private Format(final String name) {
+			this.name = name;
 		}
 
 		@Override

@@ -40,28 +40,30 @@ public abstract class RowButton {
 
 	public abstract void onClick(int index);
 
-	public static void drawButtonsInRow(GuiGraphics guiGraphics, List<RowButton> list, AbstractSelectionList<?> abstractSelectionList, int i, int j, int k, int l) {
-		for (RowButton rowButton : list) {
-			if (abstractSelectionList.getRowWidth() > rowButton.getRight()) {
-				rowButton.drawForRowAt(guiGraphics, i, j, k, l);
+	public static void drawButtonsInRow(
+		GuiGraphics guiGraphics, List<RowButton> rowButtons, AbstractSelectionList<?> pendingInvitations, int x, int y, int mouseX, int mouseY
+	) {
+		for (RowButton rowButton : rowButtons) {
+			if (pendingInvitations.getRowWidth() > rowButton.getRight()) {
+				rowButton.drawForRowAt(guiGraphics, x, y, mouseX, mouseY);
 			}
 		}
 	}
 
 	public static void rowButtonMouseClicked(
-		AbstractSelectionList<?> abstractSelectionList, ObjectSelectionList.Entry<?> entry, List<RowButton> list, int i, double d, double e
+		AbstractSelectionList<?> pendingInvitations, ObjectSelectionList.Entry<?> entry, List<RowButton> rowButtons, int button, double mouseX, double mouseY
 	) {
-		int j = abstractSelectionList.children().indexOf(entry);
-		if (j > -1) {
-			abstractSelectionList.setSelectedIndex(j);
-			int k = abstractSelectionList.getRowLeft();
-			int l = abstractSelectionList.getRowTop(j);
-			int m = (int)(d - k);
-			int n = (int)(e - l);
+		int i = pendingInvitations.children().indexOf(entry);
+		if (i > -1) {
+			pendingInvitations.setSelectedIndex(i);
+			int j = pendingInvitations.getRowLeft();
+			int k = pendingInvitations.getRowTop(i);
+			int l = (int)(mouseX - j);
+			int m = (int)(mouseY - k);
 
-			for (RowButton rowButton : list) {
-				if (m >= rowButton.xOffset && m <= rowButton.getRight() && n >= rowButton.yOffset && n <= rowButton.getBottom()) {
-					rowButton.onClick(j);
+			for (RowButton rowButton : rowButtons) {
+				if (l >= rowButton.xOffset && l <= rowButton.getRight() && m >= rowButton.yOffset && m <= rowButton.getBottom()) {
+					rowButton.onClick(i);
 				}
 			}
 		}

@@ -16,9 +16,9 @@ import org.jetbrains.annotations.Nullable;
 public class WeightedBakedModel extends DelegateBakedModel {
 	private final SimpleWeightedRandomList<BakedModel> list;
 
-	public WeightedBakedModel(SimpleWeightedRandomList<BakedModel> simpleWeightedRandomList) {
-		super((BakedModel)((Wrapper)simpleWeightedRandomList.unwrap().getFirst()).data());
-		this.list = simpleWeightedRandomList;
+	public WeightedBakedModel(SimpleWeightedRandomList<BakedModel> list) {
+		super((BakedModel)((Wrapper)list.unwrap().getFirst()).data());
+		this.list = list;
 	}
 
 	@Override

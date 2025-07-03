@@ -40,16 +40,16 @@ public class AnimationState {
 		}
 	}
 
-	public long getTimeInMillis(float f) {
-		float g = f - this.startTick;
-		return (long)(g * 50.0F);
+	public long getTimeInMillis(float gmaetime) {
+		float f = gmaetime - this.startTick;
+		return (long)(f * 50.0F);
 	}
 
 	public boolean isStarted() {
 		return this.startTick != Integer.MIN_VALUE;
 	}
 
-	public void copyFrom(AnimationState animationState) {
-		this.startTick = animationState.startTick;
+	public void copyFrom(AnimationState other) {
+		this.startTick = other.startTick;
 	}
 }

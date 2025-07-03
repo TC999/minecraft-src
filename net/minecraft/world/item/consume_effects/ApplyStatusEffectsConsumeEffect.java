@@ -28,16 +28,16 @@ public record ApplyStatusEffectsConsumeEffect(List<MobEffectInstance> effects, f
 		ApplyStatusEffectsConsumeEffect::new
 	);
 
-	public ApplyStatusEffectsConsumeEffect(MobEffectInstance mobEffectInstance, float f) {
-		this(List.of(mobEffectInstance), f);
+	public ApplyStatusEffectsConsumeEffect(MobEffectInstance effect, float probability) {
+		this(List.of(effect), probability);
 	}
 
-	public ApplyStatusEffectsConsumeEffect(List<MobEffectInstance> list) {
-		this(list, 1.0F);
+	public ApplyStatusEffectsConsumeEffect(List<MobEffectInstance> effects) {
+		this(effects, 1.0F);
 	}
 
-	public ApplyStatusEffectsConsumeEffect(MobEffectInstance mobEffectInstance) {
-		this(mobEffectInstance, 1.0F);
+	public ApplyStatusEffectsConsumeEffect(MobEffectInstance effect) {
+		this(effect, 1.0F);
 	}
 
 	@Override
@@ -46,14 +46,14 @@ public record ApplyStatusEffectsConsumeEffect(List<MobEffectInstance> effects, f
 	}
 
 	@Override
-	public boolean apply(Level level, ItemStack itemStack, LivingEntity livingEntity) {
-		if (livingEntity.getRandom().nextFloat() >= this.probability) {
+	public boolean apply(Level level, ItemStack stack, LivingEntity entity) {
+		if (entity.getRandom().nextFloat() >= this.probability) {
 			return false;
 		} else {
 			boolean bl = false;
 
 			for (MobEffectInstance mobEffectInstance : this.effects) {
-				if (livingEntity.addEffect(new MobEffectInstance(mobEffectInstance))) {
+				if (entity.addEffect(new MobEffectInstance(mobEffectInstance))) {
 					bl = true;
 				}
 			}

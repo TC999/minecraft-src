@@ -23,8 +23,8 @@ public record RemoveStatusEffectsConsumeEffect(HolderSet<MobEffect> effects) imp
 		ByteBufCodecs.holderSet(Registries.MOB_EFFECT), RemoveStatusEffectsConsumeEffect::effects, RemoveStatusEffectsConsumeEffect::new
 	);
 
-	public RemoveStatusEffectsConsumeEffect(Holder<MobEffect> holder) {
-		this(HolderSet.direct(holder));
+	public RemoveStatusEffectsConsumeEffect(Holder<MobEffect> effects) {
+		this(HolderSet.direct(effects));
 	}
 
 	@Override
@@ -33,11 +33,11 @@ public record RemoveStatusEffectsConsumeEffect(HolderSet<MobEffect> effects) imp
 	}
 
 	@Override
-	public boolean apply(Level level, ItemStack itemStack, LivingEntity livingEntity) {
+	public boolean apply(Level level, ItemStack stack, LivingEntity entity) {
 		boolean bl = false;
 
 		for (Holder<MobEffect> holder : this.effects) {
-			if (livingEntity.removeEffect(holder)) {
+			if (entity.removeEffect(holder)) {
 				bl = true;
 			}
 		}

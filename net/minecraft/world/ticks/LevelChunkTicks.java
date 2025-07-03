@@ -96,23 +96,23 @@ public class LevelChunkTicks<T> implements SerializableTickContainer<T>, TickCon
 	}
 
 	@Override
-	public List<SavedTick<T>> pack(long l) {
+	public List<SavedTick<T>> pack(long gametime) {
 		List<SavedTick<T>> list = new ArrayList(this.tickQueue.size());
 		if (this.pendingTicks != null) {
 			list.addAll(this.pendingTicks);
 		}
 
 		for (ScheduledTick<T> scheduledTick : this.tickQueue) {
-			list.add(scheduledTick.toSavedTick(l));
+			list.add(scheduledTick.toSavedTick(gametime));
 		}
 
 		return list;
 	}
 
-	public ListTag save(long gameTime, Function<T, String> idGetter) {
+	public ListTag save(long gametime, Function<T, String> idGetter) {
 		ListTag listTag = new ListTag();
 
-		for (SavedTick<T> savedTick : this.pack(gameTime)) {
+		for (SavedTick<T> savedTick : this.pack(gametime)) {
 			listTag.add(savedTick.save(idGetter));
 		}
 

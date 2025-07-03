@@ -183,7 +183,7 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
 		}
 	}
 
-	private void serverTick(ServerLevel serverLevel) {
+	private void serverTick(ServerLevel level) {
 		if (this.tickCount >= this.waitTime + this.duration) {
 			this.discard();
 		} else {
@@ -238,9 +238,7 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
 
 										for (MobEffectInstance mobEffectInstance2 : list) {
 											if (mobEffectInstance2.getEffect().value().isInstantenous()) {
-												mobEffectInstance2.getEffect()
-													.value()
-													.applyInstantenousEffect(serverLevel, this, this.getOwner(), livingEntity, mobEffectInstance2.getAmplifier(), 0.5);
+												mobEffectInstance2.getEffect().value().applyInstantenousEffect(level, this, this.getOwner(), livingEntity, mobEffectInstance2.getAmplifier(), 0.5);
 											} else {
 												livingEntity.addEffect(new MobEffectInstance(mobEffectInstance2), this);
 											}
@@ -323,54 +321,54 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.tickCount = compound.getInt("Age");
-		this.duration = compound.getInt("Duration");
-		this.waitTime = compound.getInt("WaitTime");
-		this.reapplicationDelay = compound.getInt("ReapplicationDelay");
-		this.durationOnUse = compound.getInt("DurationOnUse");
-		this.radiusOnUse = compound.getFloat("RadiusOnUse");
-		this.radiusPerTick = compound.getFloat("RadiusPerTick");
-		this.setRadius(compound.getFloat("Radius"));
-		if (compound.hasUUID("Owner")) {
-			this.ownerUUID = compound.getUUID("Owner");
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		this.tickCount = tag.getInt("Age");
+		this.duration = tag.getInt("Duration");
+		this.waitTime = tag.getInt("WaitTime");
+		this.reapplicationDelay = tag.getInt("ReapplicationDelay");
+		this.durationOnUse = tag.getInt("DurationOnUse");
+		this.radiusOnUse = tag.getFloat("RadiusOnUse");
+		this.radiusPerTick = tag.getFloat("RadiusPerTick");
+		this.setRadius(tag.getFloat("Radius"));
+		if (tag.hasUUID("Owner")) {
+			this.ownerUUID = tag.getUUID("Owner");
 		}
 
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		if (compound.contains("Particle", 10)) {
+		if (tag.contains("Particle", 10)) {
 			ParticleTypes.CODEC
-				.parse(registryOps, compound.get("Particle"))
+				.parse(registryOps, tag.get("Particle"))
 				.resultOrPartial(string -> LOGGER.warn("Failed to parse area effect cloud particle options: '{}'", string))
 				.ifPresent(this::setParticle);
 		}
 
-		if (compound.contains("potion_contents")) {
+		if (tag.contains("potion_contents")) {
 			PotionContents.CODEC
-				.parse(registryOps, compound.get("potion_contents"))
+				.parse(registryOps, tag.get("potion_contents"))
 				.resultOrPartial(string -> LOGGER.warn("Failed to parse area effect cloud potions: '{}'", string))
 				.ifPresent(this::setPotionContents);
 		}
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.putInt("Age", this.tickCount);
-		compound.putInt("Duration", this.duration);
-		compound.putInt("WaitTime", this.waitTime);
-		compound.putInt("ReapplicationDelay", this.reapplicationDelay);
-		compound.putInt("DurationOnUse", this.durationOnUse);
-		compound.putFloat("RadiusOnUse", this.radiusOnUse);
-		compound.putFloat("RadiusPerTick", this.radiusPerTick);
-		compound.putFloat("Radius", this.getRadius());
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		tag.putInt("Age", this.tickCount);
+		tag.putInt("Duration", this.duration);
+		tag.putInt("WaitTime", this.waitTime);
+		tag.putInt("ReapplicationDelay", this.reapplicationDelay);
+		tag.putInt("DurationOnUse", this.durationOnUse);
+		tag.putFloat("RadiusOnUse", this.radiusOnUse);
+		tag.putFloat("RadiusPerTick", this.radiusPerTick);
+		tag.putFloat("Radius", this.getRadius());
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		compound.put("Particle", ParticleTypes.CODEC.encodeStart(registryOps, this.getParticle()).getOrThrow());
+		tag.put("Particle", ParticleTypes.CODEC.encodeStart(registryOps, this.getParticle()).getOrThrow());
 		if (this.ownerUUID != null) {
-			compound.putUUID("Owner", this.ownerUUID);
+			tag.putUUID("Owner", this.ownerUUID);
 		}
 
 		if (!this.potionContents.equals(PotionContents.EMPTY)) {
-			Tag tag = PotionContents.CODEC.encodeStart(registryOps, this.potionContents).getOrThrow();
-			compound.put("potion_contents", tag);
+			Tag tag2 = PotionContents.CODEC.encodeStart(registryOps, this.potionContents).getOrThrow();
+			tag.put("potion_contents", tag2);
 		}
 	}
 
@@ -394,7 +392,7 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		return false;
 	}
 }

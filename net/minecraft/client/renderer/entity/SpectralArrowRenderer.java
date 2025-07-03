@@ -15,7 +15,7 @@ public class SpectralArrowRenderer extends ArrowRenderer<SpectralArrow, ArrowRen
 	}
 
 	@Override
-	protected ResourceLocation getTextureLocation(ArrowRenderState arrowRenderState) {
+	protected ResourceLocation getTextureLocation(ArrowRenderState renderState) {
 		return SPECTRAL_ARROW_LOCATION;
 	}
 

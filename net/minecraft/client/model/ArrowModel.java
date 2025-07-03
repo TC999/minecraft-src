@@ -15,8 +15,8 @@ import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class ArrowModel extends EntityModel<ArrowRenderState> {
-	public ArrowModel(ModelPart modelPart) {
-		super(modelPart, RenderType::entityCutout);
+	public ArrowModel(ModelPart root) {
+		super(root, RenderType::entityCutout);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -33,10 +33,10 @@ public class ArrowModel extends EntityModel<ArrowRenderState> {
 		return LayerDefinition.create(meshDefinition.transformed(partPose -> partPose.scaled(0.9F)), 32, 32);
 	}
 
-	public void setupAnim(ArrowRenderState arrowRenderState) {
-		super.setupAnim(arrowRenderState);
-		if (arrowRenderState.shake > 0.0F) {
-			float f = -Mth.sin(arrowRenderState.shake * 3.0F) * arrowRenderState.shake;
+	public void setupAnim(ArrowRenderState renderState) {
+		super.setupAnim(renderState);
+		if (renderState.shake > 0.0F) {
+			float f = -Mth.sin(renderState.shake * 3.0F) * renderState.shake;
 			this.root.zRot += f * (float) (Math.PI / 180.0);
 		}
 	}

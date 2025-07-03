@@ -35,22 +35,20 @@ public class CustomHeadLayer<S extends LivingEntityRenderState, M extends Entity
 	private final Map<SkullBlock.Type, SkullModelBase> skullModels;
 	private final ItemRenderer itemRenderer;
 
-	public CustomHeadLayer(RenderLayerParent<S, M> renderLayerParent, EntityModelSet entityModelSet, ItemRenderer itemRenderer) {
-		this(renderLayerParent, entityModelSet, CustomHeadLayer.Transforms.DEFAULT, itemRenderer);
+	public CustomHeadLayer(RenderLayerParent<S, M> renderer, EntityModelSet modelSet, ItemRenderer itemRenderer) {
+		this(renderer, modelSet, CustomHeadLayer.Transforms.DEFAULT, itemRenderer);
 	}
 
-	public CustomHeadLayer(
-		RenderLayerParent<S, M> renderLayerParent, EntityModelSet entityModelSet, CustomHeadLayer.Transforms transforms, ItemRenderer itemRenderer
-	) {
-		super(renderLayerParent);
+	public CustomHeadLayer(RenderLayerParent<S, M> renderer, EntityModelSet modelSet, CustomHeadLayer.Transforms transforms, ItemRenderer itemRenderer) {
+		super(renderer);
 		this.transforms = transforms;
-		this.skullModels = SkullBlockRenderer.createSkullRenderers(entityModelSet);
+		this.skullModels = SkullBlockRenderer.createSkullRenderers(modelSet);
 		this.itemRenderer = itemRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
-		ItemStack itemStack = livingEntityRenderState.headItem;
-		BakedModel bakedModel = livingEntityRenderState.headItemModel;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		ItemStack itemStack = renderState.headItem;
+		BakedModel bakedModel = renderState.headItemModel;
 		if (!itemStack.isEmpty() && bakedModel != null) {
 			Item item = itemStack.getItem();
 			poseStack.pushPose();
@@ -66,10 +64,10 @@ public class CustomHeadLayer<S extends LivingEntityRenderState, M extends Entity
 				SkullBlock.Type type = abstractSkullBlock.getType();
 				SkullModelBase skullModelBase = (SkullModelBase)this.skullModels.get(type);
 				RenderType renderType = SkullBlockRenderer.getRenderType(type, resolvableProfile);
-				SkullBlockRenderer.renderSkull(null, 180.0F, livingEntityRenderState.wornHeadAnimationPos, poseStack, multiBufferSource, i, skullModelBase, renderType);
+				SkullBlockRenderer.renderSkull(null, 180.0F, renderState.wornHeadAnimationPos, poseStack, bufferSource, packedLight, skullModelBase, renderType);
 			} else if (!HumanoidArmorLayer.shouldRender(itemStack, EquipmentSlot.HEAD)) {
 				translateToHead(poseStack, this.transforms);
-				this.itemRenderer.render(itemStack, ItemDisplayContext.HEAD, false, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, bakedModel);
+				this.itemRenderer.render(itemStack, ItemDisplayContext.HEAD, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, bakedModel);
 			}
 
 			poseStack.popPose();

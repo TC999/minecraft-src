@@ -12,24 +12,24 @@ import net.minecraft.util.datafix.ExtraDataFixUtils;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 public class BoatSplitFix extends DataFix {
-	public BoatSplitFix(Schema schema) {
-		super(schema, true);
+	public BoatSplitFix(Schema outputSchema) {
+		super(outputSchema, true);
 	}
 
-	private static boolean isNormalBoat(String string) {
-		return string.equals("minecraft:boat");
+	private static boolean isNormalBoat(String id) {
+		return id.equals("minecraft:boat");
 	}
 
-	private static boolean isChestBoat(String string) {
-		return string.equals("minecraft:chest_boat");
+	private static boolean isChestBoat(String id) {
+		return id.equals("minecraft:chest_boat");
 	}
 
-	private static boolean isAnyBoat(String string) {
-		return isNormalBoat(string) || isChestBoat(string);
+	private static boolean isAnyBoat(String id) {
+		return isNormalBoat(id) || isChestBoat(id);
 	}
 
-	private static String mapVariantToNormalBoat(String string) {
-		return switch (string) {
+	private static String mapVariantToNormalBoat(String variant) {
+		return switch (variant) {
 			case "spruce" -> "minecraft:spruce_boat";
 			case "birch" -> "minecraft:birch_boat";
 			case "jungle" -> "minecraft:jungle_boat";
@@ -42,8 +42,8 @@ public class BoatSplitFix extends DataFix {
 		};
 	}
 
-	private static String mapVariantToChestBoat(String string) {
-		return switch (string) {
+	private static String mapVariantToChestBoat(String variant) {
+		return switch (variant) {
 			case "spruce" -> "minecraft:spruce_chest_boat";
 			case "birch" -> "minecraft:birch_chest_boat";
 			case "jungle" -> "minecraft:jungle_chest_boat";

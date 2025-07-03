@@ -193,7 +193,7 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 		return stack;
 	}
 
-	private CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel serverLevel) {
+	private CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel level) {
 		String string;
 		Component component;
 		if (player == null) {
@@ -205,7 +205,7 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 		}
 
 		Vec3 vec3 = Vec3.atCenterOf(this.worldPosition);
-		return new CommandSourceStack(CommandSource.NULL, vec3, Vec2.ZERO, serverLevel, 2, string, component, serverLevel.getServer(), player);
+		return new CommandSourceStack(CommandSource.NULL, vec3, Vec2.ZERO, level, 2, string, component, level.getServer(), player);
 	}
 
 	@Override

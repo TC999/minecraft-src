@@ -21,25 +21,25 @@ import org.slf4j.Logger;
 public class TrialSpawnerConfigInRegistryFix extends NamedEntityFix {
 	private static final Logger LOGGER = LogUtils.getLogger();
 
-	public TrialSpawnerConfigInRegistryFix(Schema schema) {
-		super(schema, false, "TrialSpawnerConfigInRegistryFix", References.BLOCK_ENTITY, "minecraft:trial_spawner");
+	public TrialSpawnerConfigInRegistryFix(Schema outputSchema) {
+		super(outputSchema, false, "TrialSpawnerConfigInRegistryFix", References.BLOCK_ENTITY, "minecraft:trial_spawner");
 	}
 
-	public Dynamic<?> fixTag(Dynamic<Tag> dynamic) {
-		Optional<Dynamic<Tag>> optional = dynamic.get("normal_config").result();
+	public Dynamic<?> fixTag(Dynamic<Tag> tag) {
+		Optional<Dynamic<Tag>> optional = tag.get("normal_config").result();
 		if (optional.isEmpty()) {
-			return dynamic;
+			return tag;
 		} else {
-			Optional<Dynamic<Tag>> optional2 = dynamic.get("ominous_config").result();
+			Optional<Dynamic<Tag>> optional2 = tag.get("ominous_config").result();
 			if (optional2.isEmpty()) {
-				return dynamic;
+				return tag;
 			} else {
 				ResourceLocation resourceLocation = (ResourceLocation)TrialSpawnerConfigInRegistryFix.VanillaTrialChambers.CONFIGS_TO_KEY
 					.get(Pair.of((Dynamic)optional.get(), (Dynamic)optional2.get()));
 				return resourceLocation == null
-					? dynamic
-					: dynamic.set("normal_config", dynamic.createString(resourceLocation.withSuffix("/normal").toString()))
-						.set("ominous_config", dynamic.createString(resourceLocation.withSuffix("/ominous").toString()));
+					? tag
+					: tag.set("normal_config", tag.createString(resourceLocation.withSuffix("/normal").toString()))
+						.set("ominous_config", tag.createString(resourceLocation.withSuffix("/ominous").toString()));
 			}
 		}
 	}
@@ -59,59 +59,59 @@ public class TrialSpawnerConfigInRegistryFix extends NamedEntityFix {
 		private VanillaTrialChambers() {
 		}
 
-		private static void register(ResourceLocation resourceLocation, String string, String string2) {
+		private static void register(ResourceLocation name, String normal, String ominous) {
 			try {
-				CompoundTag compoundTag = parse(string);
-				CompoundTag compoundTag2 = parse(string2);
+				CompoundTag compoundTag = parse(normal);
+				CompoundTag compoundTag2 = parse(ominous);
 				CompoundTag compoundTag3 = compoundTag.copy().merge(compoundTag2);
 				CompoundTag compoundTag4 = removeDefaults(compoundTag3.copy());
 				Dynamic<Tag> dynamic = asDynamic(compoundTag);
-				CONFIGS_TO_KEY.put(Pair.of(dynamic, asDynamic(compoundTag2)), resourceLocation);
-				CONFIGS_TO_KEY.put(Pair.of(dynamic, asDynamic(compoundTag3)), resourceLocation);
-				CONFIGS_TO_KEY.put(Pair.of(dynamic, asDynamic(compoundTag4)), resourceLocation);
+				CONFIGS_TO_KEY.put(Pair.of(dynamic, asDynamic(compoundTag2)), name);
+				CONFIGS_TO_KEY.put(Pair.of(dynamic, asDynamic(compoundTag3)), name);
+				CONFIGS_TO_KEY.put(Pair.of(dynamic, asDynamic(compoundTag4)), name);
 			} catch (RuntimeException var8) {
-				throw new IllegalStateException("Failed to parse NBT for " + resourceLocation, var8);
+				throw new IllegalStateException("Failed to parse NBT for " + name, var8);
 			}
 		}
 
-		private static Dynamic<Tag> asDynamic(CompoundTag compoundTag) {
-			return new Dynamic<>(NbtOps.INSTANCE, compoundTag);
+		private static Dynamic<Tag> asDynamic(CompoundTag tag) {
+			return new Dynamic<>(NbtOps.INSTANCE, tag);
 		}
 
-		private static CompoundTag parse(String string) {
+		private static CompoundTag parse(String config) {
 			try {
-				return TagParser.parseTag(string);
+				return TagParser.parseTag(config);
 			} catch (CommandSyntaxException var2) {
-				throw new IllegalArgumentException("Failed to parse Trial Spawner NBT config: " + string, var2);
+				throw new IllegalArgumentException("Failed to parse Trial Spawner NBT config: " + config, var2);
 			}
 		}
 
-		private static CompoundTag removeDefaults(CompoundTag compoundTag) {
-			if (compoundTag.getInt("spawn_range") == 4) {
-				compoundTag.remove("spawn_range");
+		private static CompoundTag removeDefaults(CompoundTag tag) {
+			if (tag.getInt("spawn_range") == 4) {
+				tag.remove("spawn_range");
 			}
 
-			if (compoundTag.getFloat("total_mobs") == 6.0F) {
-				compoundTag.remove("total_mobs");
+			if (tag.getFloat("total_mobs") == 6.0F) {
+				tag.remove("total_mobs");
 			}
 
-			if (compoundTag.getFloat("simultaneous_mobs") == 2.0F) {
-				compoundTag.remove("simultaneous_mobs");
+			if (tag.getFloat("simultaneous_mobs") == 2.0F) {
+				tag.remove("simultaneous_mobs");
 			}
 
-			if (compoundTag.getFloat("total_mobs_added_per_player") == 2.0F) {
-				compoundTag.remove("total_mobs_added_per_player");
+			if (tag.getFloat("total_mobs_added_per_player") == 2.0F) {
+				tag.remove("total_mobs_added_per_player");
 			}
 
-			if (compoundTag.getFloat("simultaneous_mobs_added_per_player") == 1.0F) {
-				compoundTag.remove("simultaneous_mobs_added_per_player");
+			if (tag.getFloat("simultaneous_mobs_added_per_player") == 1.0F) {
+				tag.remove("simultaneous_mobs_added_per_player");
 			}
 
-			if (compoundTag.getInt("ticks_between_spawn") == 40) {
-				compoundTag.remove("ticks_between_spawn");
+			if (tag.getInt("ticks_between_spawn") == 40) {
+				tag.remove("ticks_between_spawn");
 			}
 
-			return compoundTag;
+			return tag;
 		}
 
 		static {

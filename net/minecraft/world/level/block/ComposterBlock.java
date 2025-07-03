@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -236,20 +236,20 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		int i = (Integer)blockState.getValue(LEVEL);
-		if (i < 8 && COMPOSTABLES.containsKey(itemStack.getItem())) {
+		int i = (Integer)state.getValue(LEVEL);
+		if (i < 8 && COMPOSTABLES.containsKey(stack.getItem())) {
 			if (i < 7 && !level.isClientSide) {
-				BlockState blockState2 = addItem(player, blockState, level, blockPos, itemStack);
-				level.levelEvent(1500, blockPos, blockState != blockState2 ? 1 : 0);
-				player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
-				itemStack.consume(1, player);
+				BlockState blockState = addItem(player, state, level, pos, stack);
+				level.levelEvent(1500, pos, state != blockState ? 1 : 0);
+				player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
+				stack.consume(1, player);
 			}
 
 			return InteractionResult.SUCCESS;
 		} else {
-			return super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult);
+			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		}
 	}
 
@@ -332,7 +332,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(LEVEL);
 	}
 

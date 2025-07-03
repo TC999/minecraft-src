@@ -20,12 +20,12 @@ public class FishingRodItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		if (player.fishing != null) {
 			if (!level.isClientSide) {
 				int i = player.fishing.retrieve(itemStack);
-				itemStack.hurtAndBreak(i, player, LivingEntity.getSlotForHand(interactionHand));
+				itemStack.hurtAndBreak(i, player, LivingEntity.getSlotForHand(hand));
 			}
 
 			level.playSound(

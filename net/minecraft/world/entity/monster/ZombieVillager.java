@@ -85,50 +85,50 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		VillagerData.CODEC.encodeStart(NbtOps.INSTANCE, this.getVillagerData()).resultOrPartial(LOGGER::error).ifPresent(tag -> compound.put("VillagerData", tag));
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		VillagerData.CODEC.encodeStart(NbtOps.INSTANCE, this.getVillagerData()).resultOrPartial(LOGGER::error).ifPresent(tagx -> tag.put("VillagerData", tagx));
 		if (this.tradeOffers != null) {
-			compound.put("Offers", MerchantOffers.CODEC.encodeStart(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), this.tradeOffers).getOrThrow());
+			tag.put("Offers", MerchantOffers.CODEC.encodeStart(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), this.tradeOffers).getOrThrow());
 		}
 
 		if (this.gossips != null) {
-			compound.put("Gossips", this.gossips);
+			tag.put("Gossips", this.gossips);
 		}
 
-		compound.putInt("ConversionTime", this.isConverting() ? this.villagerConversionTime : -1);
+		tag.putInt("ConversionTime", this.isConverting() ? this.villagerConversionTime : -1);
 		if (this.conversionStarter != null) {
-			compound.putUUID("ConversionPlayer", this.conversionStarter);
+			tag.putUUID("ConversionPlayer", this.conversionStarter);
 		}
 
-		compound.putInt("Xp", this.villagerXp);
+		tag.putInt("Xp", this.villagerXp);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("VillagerData", 10)) {
-			DataResult<VillagerData> dataResult = VillagerData.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, compound.get("VillagerData")));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("VillagerData", 10)) {
+			DataResult<VillagerData> dataResult = VillagerData.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, tag.get("VillagerData")));
 			dataResult.resultOrPartial(LOGGER::error).ifPresent(this::setVillagerData);
 		}
 
-		if (compound.contains("Offers")) {
+		if (tag.contains("Offers")) {
 			MerchantOffers.CODEC
-				.parse(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), compound.get("Offers"))
+				.parse(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), tag.get("Offers"))
 				.resultOrPartial(Util.prefix("Failed to load offers: ", LOGGER::warn))
 				.ifPresent(merchantOffers -> this.tradeOffers = merchantOffers);
 		}
 
-		if (compound.contains("Gossips", 9)) {
-			this.gossips = compound.getList("Gossips", 10);
+		if (tag.contains("Gossips", 9)) {
+			this.gossips = tag.getList("Gossips", 10);
 		}
 
-		if (compound.contains("ConversionTime", 99) && compound.getInt("ConversionTime") > -1) {
-			this.startConverting(compound.hasUUID("ConversionPlayer") ? compound.getUUID("ConversionPlayer") : null, compound.getInt("ConversionTime"));
+		if (tag.contains("ConversionTime", 99) && tag.getInt("ConversionTime") > -1) {
+			this.startConverting(tag.hasUUID("ConversionPlayer") ? tag.getUUID("ConversionPlayer") : null, tag.getInt("ConversionTime"));
 		}
 
-		if (compound.contains("Xp", 3)) {
-			this.villagerXp = compound.getInt("Xp");
+		if (tag.contains("Xp", 3)) {
+			this.villagerXp = tag.getInt("Xp");
 		}
 	}
 
@@ -255,8 +255,8 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
 	}
 
 	@VisibleForTesting
-	public void setVillagerConversionTime(int i) {
-		this.villagerConversionTime = i;
+	public void setVillagerConversionTime(int villagerConversionTime) {
+		this.villagerConversionTime = villagerConversionTime;
 	}
 
 	private int getConversionProgress() {
@@ -325,10 +325,10 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		this.setVillagerData(this.getVillagerData().setType(VillagerType.byBiome(serverLevelAccessor.getBiome(this.blockPosition()))));
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		this.setVillagerData(this.getVillagerData().setType(VillagerType.byBiome(level.getBiome(this.blockPosition()))));
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	@Override

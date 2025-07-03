@@ -12,7 +12,7 @@ public interface Portal {
 	}
 
 	@Nullable
-	TeleportTransition getPortalDestination(ServerLevel serverLevel, Entity entity, BlockPos blockPos);
+	TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos);
 
 	default Portal.Transition getLocalTransition() {
 		return Portal.Transition.NONE;

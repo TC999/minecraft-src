@@ -139,23 +139,23 @@ public class BlockModel implements UnbakedModel {
 		return this.bake(spriteGetter, state, true);
 	}
 
-	public BakedModel bake(Function<Material, TextureAtlasSprite> function, ModelState modelState, boolean bl) {
-		TextureAtlasSprite textureAtlasSprite = (TextureAtlasSprite)function.apply(this.getMaterial("particle"));
+	public BakedModel bake(Function<Material, TextureAtlasSprite> spriteGetter, ModelState state, boolean isGui3d) {
+		TextureAtlasSprite textureAtlasSprite = (TextureAtlasSprite)spriteGetter.apply(this.getMaterial("particle"));
 		if (this.getRootModel() == SpecialModels.BLOCK_ENTITY_MARKER) {
 			return new BuiltInModel(this.getTransforms(), textureAtlasSprite, this.getGuiLight().lightLikeBlock());
 		} else {
-			SimpleBakedModel.Builder builder = new SimpleBakedModel.Builder(this, bl).particle(textureAtlasSprite);
+			SimpleBakedModel.Builder builder = new SimpleBakedModel.Builder(this, isGui3d).particle(textureAtlasSprite);
 
 			for (BlockElement blockElement : this.getElements()) {
 				for (Direction direction : blockElement.faces.keySet()) {
 					BlockElementFace blockElementFace = (BlockElementFace)blockElement.faces.get(direction);
-					TextureAtlasSprite textureAtlasSprite2 = (TextureAtlasSprite)function.apply(this.getMaterial(blockElementFace.texture()));
+					TextureAtlasSprite textureAtlasSprite2 = (TextureAtlasSprite)spriteGetter.apply(this.getMaterial(blockElementFace.texture()));
 					if (blockElementFace.cullForDirection() == null) {
-						builder.addUnculledFace(bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, modelState));
+						builder.addUnculledFace(bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, state));
 					} else {
 						builder.addCulledFace(
-							Direction.rotate(modelState.getRotation().getMatrix(), blockElementFace.cullForDirection()),
-							bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, modelState)
+							Direction.rotate(state.getRotation().getMatrix(), blockElementFace.cullForDirection()),
+							bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, state)
 						);
 					}
 				}

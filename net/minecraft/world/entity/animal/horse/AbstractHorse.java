@@ -263,8 +263,8 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 	}
 
 	@Override
-	protected boolean canDispenserEquipIntoSlot(EquipmentSlot equipmentSlot) {
-		return equipmentSlot == EquipmentSlot.BODY && this.isTamed() || super.canDispenserEquipIntoSlot(equipmentSlot);
+	protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
+		return slot == EquipmentSlot.BODY && this.isTamed() || super.canDispenserEquipIntoSlot(slot);
 	}
 
 	@Override
@@ -369,8 +369,8 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl && this.random.nextInt(3) == 0) {
 			this.standIfPossible();
 		}
@@ -562,13 +562,13 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 	}
 
 	@Override
-	protected void dropEquipment(ServerLevel serverLevel) {
-		super.dropEquipment(serverLevel);
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
 		if (this.inventory != null) {
 			for (int i = 0; i < this.inventory.getContainerSize(); i++) {
 				ItemStack itemStack = this.inventory.getItem(i);
 				if (!itemStack.isEmpty() && !EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
-					this.spawnAtLocation(serverLevel, itemStack);
+					this.spawnAtLocation(level, itemStack);
 				}
 			}
 		}
@@ -604,9 +604,9 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 		}
 	}
 
-	protected void followMommy(ServerLevel serverLevel) {
+	protected void followMommy(ServerLevel level) {
 		if (this.isBred() && this.isBaby() && !this.isEating()) {
-			LivingEntity livingEntity = serverLevel.getNearestEntity(
+			LivingEntity livingEntity = level.getNearestEntity(
 				AbstractHorse.class, MOMMY_TARGETING, this, this.getX(), this.getY(), this.getZ(), this.getBoundingBox().inflate(16.0)
 			);
 			if (livingEntity != null && this.distanceToSqr(livingEntity) > 4.0) {
@@ -825,33 +825,33 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("EatingHaystack", this.isEating());
-		compound.putBoolean("Bred", this.isBred());
-		compound.putInt("Temper", this.getTemper());
-		compound.putBoolean("Tame", this.isTamed());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean("EatingHaystack", this.isEating());
+		tag.putBoolean("Bred", this.isBred());
+		tag.putInt("Temper", this.getTemper());
+		tag.putBoolean("Tame", this.isTamed());
 		if (this.getOwnerUUID() != null) {
-			compound.putUUID("Owner", this.getOwnerUUID());
+			tag.putUUID("Owner", this.getOwnerUUID());
 		}
 
 		if (!this.inventory.getItem(0).isEmpty()) {
-			compound.put("SaddleItem", this.inventory.getItem(0).save(this.registryAccess()));
+			tag.put("SaddleItem", this.inventory.getItem(0).save(this.registryAccess()));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setEating(compound.getBoolean("EatingHaystack"));
-		this.setBred(compound.getBoolean("Bred"));
-		this.setTemper(compound.getInt("Temper"));
-		this.setTamed(compound.getBoolean("Tame"));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setEating(tag.getBoolean("EatingHaystack"));
+		this.setBred(tag.getBoolean("Bred"));
+		this.setTemper(tag.getInt("Temper"));
+		this.setTamed(tag.getBoolean("Tame"));
 		UUID uUID;
-		if (compound.hasUUID("Owner")) {
-			uUID = compound.getUUID("Owner");
+		if (tag.hasUUID("Owner")) {
+			uUID = tag.getUUID("Owner");
 		} else {
-			String string = compound.getString("Owner");
+			String string = tag.getString("Owner");
 			uUID = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), string);
 		}
 
@@ -859,8 +859,8 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 			this.setOwnerUUID(uUID);
 		}
 
-		if (compound.contains("SaddleItem", 10)) {
-			ItemStack itemStack = (ItemStack)ItemStack.parse(this.registryAccess(), compound.getCompound("SaddleItem")).orElse(ItemStack.EMPTY);
+		if (tag.contains("SaddleItem", 10)) {
+			ItemStack itemStack = (ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("SaddleItem")).orElse(ItemStack.EMPTY);
 			if (itemStack.is(Items.SADDLE)) {
 				this.inventory.setItem(0, itemStack);
 			}
@@ -1108,14 +1108,14 @@ public abstract class AbstractHorse extends Animal implements ContainerListener,
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(0.2F);
 		}
 
-		this.randomizeAttributes(serverLevelAccessor.getRandom());
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		this.randomizeAttributes(level.getRandom());
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public boolean hasInventoryChanged(Container inventory) {

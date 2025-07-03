@@ -7,17 +7,17 @@ import net.fabricmc.api.Environment;
 public interface GraphicsResourceAllocator {
 	GraphicsResourceAllocator UNPOOLED = new GraphicsResourceAllocator() {
 		@Override
-		public <T> T acquire(ResourceDescriptor<T> resourceDescriptor) {
-			return resourceDescriptor.allocate();
+		public <T> T acquire(ResourceDescriptor<T> descriptor) {
+			return descriptor.allocate();
 		}
 
 		@Override
-		public <T> void release(ResourceDescriptor<T> resourceDescriptor, T object) {
-			resourceDescriptor.free(object);
+		public <T> void release(ResourceDescriptor<T> descriptor, T value) {
+			descriptor.free(value);
 		}
 	};
 
-	<T> T acquire(ResourceDescriptor<T> resourceDescriptor);
+	<T> T acquire(ResourceDescriptor<T> descriptor);
 
-	<T> void release(ResourceDescriptor<T> resourceDescriptor, T object);
+	<T> void release(ResourceDescriptor<T> descriptor, T value);
 }

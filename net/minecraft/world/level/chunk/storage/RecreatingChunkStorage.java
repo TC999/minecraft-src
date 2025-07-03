@@ -20,9 +20,9 @@ public class RecreatingChunkStorage extends ChunkStorage {
 	}
 
 	@Override
-	public CompletableFuture<Void> write(ChunkPos chunkPos, Supplier<CompoundTag> supplier) {
-		this.handleLegacyStructureIndex(chunkPos);
-		return this.writeWorker.store(chunkPos, supplier);
+	public CompletableFuture<Void> write(ChunkPos pos, Supplier<CompoundTag> tagSupplier) {
+		this.handleLegacyStructureIndex(pos);
+		return this.writeWorker.store(pos, tagSupplier);
 	}
 
 	@Override

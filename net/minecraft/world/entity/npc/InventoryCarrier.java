@@ -13,10 +13,10 @@ public interface InventoryCarrier {
 
 	SimpleContainer getInventory();
 
-	static void pickUpItem(ServerLevel serverLevel, Mob mob, InventoryCarrier inventoryCarrier, ItemEntity itemEntity) {
+	static void pickUpItem(ServerLevel level, Mob mob, InventoryCarrier carrier, ItemEntity itemEntity) {
 		ItemStack itemStack = itemEntity.getItem();
-		if (mob.wantsToPickUp(serverLevel, itemStack)) {
-			SimpleContainer simpleContainer = inventoryCarrier.getInventory();
+		if (mob.wantsToPickUp(level, itemStack)) {
+			SimpleContainer simpleContainer = carrier.getInventory();
 			boolean bl = simpleContainer.canAddItem(itemStack);
 			if (!bl) {
 				return;

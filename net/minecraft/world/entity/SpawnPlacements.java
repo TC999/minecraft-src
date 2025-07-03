@@ -71,10 +71,10 @@ public class SpawnPlacements {
 	}
 
 	public static <T extends Entity> boolean checkSpawnRules(
-		EntityType<T> entityType, ServerLevelAccessor serverLevelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<T> entityType, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
 		SpawnPlacements.Data data = (SpawnPlacements.Data)DATA_BY_TYPE.get(entityType);
-		return data == null || data.predicate.test(entityType, serverLevelAccessor, entitySpawnReason, blockPos, randomSource);
+		return data == null || data.predicate.test(entityType, level, spawnReason, pos, random);
 	}
 
 	static {

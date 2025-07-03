@@ -26,8 +26,8 @@ public class WitherBossRenderer extends MobRenderer<WitherBoss, WitherRenderStat
 		return 15;
 	}
 
-	public ResourceLocation getTextureLocation(WitherRenderState witherRenderState) {
-		int i = Mth.floor(witherRenderState.invulnerableTicks);
+	public ResourceLocation getTextureLocation(WitherRenderState renderState) {
+		int i = Mth.floor(renderState.invulnerableTicks);
 		return i > 0 && (i > 80 || i / 5 % 2 != 1) ? WITHER_INVULNERABLE_LOCATION : WITHER_LOCATION;
 	}
 
@@ -35,21 +35,21 @@ public class WitherBossRenderer extends MobRenderer<WitherBoss, WitherRenderStat
 		return new WitherRenderState();
 	}
 
-	protected void scale(WitherRenderState witherRenderState, PoseStack poseStack) {
+	protected void scale(WitherRenderState renderState, PoseStack poseStack) {
 		float f = 2.0F;
-		if (witherRenderState.invulnerableTicks > 0.0F) {
-			f -= witherRenderState.invulnerableTicks / 220.0F * 0.5F;
+		if (renderState.invulnerableTicks > 0.0F) {
+			f -= renderState.invulnerableTicks / 220.0F * 0.5F;
 		}
 
 		poseStack.scale(f, f, f);
 	}
 
-	public void extractRenderState(WitherBoss witherBoss, WitherRenderState witherRenderState, float f) {
-		super.extractRenderState(witherBoss, witherRenderState, f);
-		int i = witherBoss.getInvulnerableTicks();
-		witherRenderState.invulnerableTicks = i > 0 ? i - f : 0.0F;
-		System.arraycopy(witherBoss.getHeadXRots(), 0, witherRenderState.xHeadRots, 0, witherRenderState.xHeadRots.length);
-		System.arraycopy(witherBoss.getHeadYRots(), 0, witherRenderState.yHeadRots, 0, witherRenderState.yHeadRots.length);
-		witherRenderState.isPowered = witherBoss.isPowered();
+	public void extractRenderState(WitherBoss entity, WitherRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		int i = entity.getInvulnerableTicks();
+		reusedState.invulnerableTicks = i > 0 ? i - partialTick : 0.0F;
+		System.arraycopy(entity.getHeadXRots(), 0, reusedState.xHeadRots, 0, reusedState.xHeadRots.length);
+		System.arraycopy(entity.getHeadYRots(), 0, reusedState.yHeadRots, 0, reusedState.yHeadRots.length);
+		reusedState.isPowered = entity.isPowered();
 	}
 }

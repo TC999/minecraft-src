@@ -55,10 +55,10 @@ public abstract class AbstractCauldronBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		CauldronInteraction cauldronInteraction = (CauldronInteraction)this.interactions.map().get(itemStack.getItem());
-		return cauldronInteraction.interact(blockState, level, blockPos, player, interactionHand, itemStack);
+		CauldronInteraction cauldronInteraction = (CauldronInteraction)this.interactions.map().get(stack.getItem());
+		return cauldronInteraction.interact(state, level, pos, player, hand, stack);
 	}
 
 	@Override

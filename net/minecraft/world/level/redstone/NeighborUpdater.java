@@ -20,29 +20,31 @@ public interface NeighborUpdater {
 
 	void shapeUpdate(Direction direction, BlockState state, BlockPos pos, BlockPos neighborPos, int flags, int recursionLevel);
 
-	void neighborChanged(BlockPos blockPos, Block block, @Nullable Orientation orientation);
+	void neighborChanged(BlockPos pos, Block neighborBlock, @Nullable Orientation orientation);
 
-	void neighborChanged(BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl);
+	void neighborChanged(BlockState state, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston);
 
-	default void updateNeighborsAtExceptFromFacing(BlockPos blockPos, Block block, @Nullable Direction direction, @Nullable Orientation orientation) {
-		for (Direction direction2 : UPDATE_ORDER) {
-			if (direction2 != direction) {
-				this.neighborChanged(blockPos.relative(direction2), block, null);
+	default void updateNeighborsAtExceptFromFacing(BlockPos pos, Block block, @Nullable Direction facing, @Nullable Orientation orientation) {
+		for (Direction direction : UPDATE_ORDER) {
+			if (direction != facing) {
+				this.neighborChanged(pos.relative(direction), block, null);
 			}
 		}
 	}
 
-	static void executeShapeUpdate(LevelAccessor levelAccessor, Direction direction, BlockPos blockPos, BlockPos blockPos2, BlockState blockState, int i, int j) {
-		BlockState blockState2 = levelAccessor.getBlockState(blockPos);
-		if ((i & 128) == 0 || !blockState2.is(Blocks.REDSTONE_WIRE)) {
-			BlockState blockState3 = blockState2.updateShape(levelAccessor, levelAccessor, blockPos, direction, blockPos2, blockState, levelAccessor.getRandom());
-			Block.updateOrDestroy(blockState2, blockState3, levelAccessor, blockPos, i, j);
+	static void executeShapeUpdate(
+		LevelAccessor level, Direction direction, BlockPos pos, BlockPos neighborPos, BlockState neighborState, int flags, int recursionLeft
+	) {
+		BlockState blockState = level.getBlockState(pos);
+		if ((flags & 128) == 0 || !blockState.is(Blocks.REDSTONE_WIRE)) {
+			BlockState blockState2 = blockState.updateShape(level, level, pos, direction, neighborPos, neighborState, level.getRandom());
+			Block.updateOrDestroy(blockState, blockState2, level, pos, flags, recursionLeft);
 		}
 	}
 
-	static void executeUpdate(Level level, BlockState blockState, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
+	static void executeUpdate(Level level, BlockState state, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
 		try {
-			blockState.handleNeighborChanged(level, blockPos, block, orientation, bl);
+			state.handleNeighborChanged(level, pos, neighborBlock, orientation, movedByPiston);
 		} catch (Throwable var9) {
 			CrashReport crashReport = CrashReport.forThrowable(var9, "Exception while updating neighbours");
 			CrashReportCategory crashReportCategory = crashReport.addCategory("Block being updated");
@@ -51,14 +53,18 @@ public interface NeighborUpdater {
 				(CrashReportDetail<String>)(() -> {
 					try {
 						return String.format(
-							Locale.ROOT, "ID #%s (%s // %s)", BuiltInRegistries.BLOCK.getKey(block), block.getDescriptionId(), block.getClass().getCanonicalName()
+							Locale.ROOT,
+							"ID #%s (%s // %s)",
+							BuiltInRegistries.BLOCK.getKey(neighborBlock),
+							neighborBlock.getDescriptionId(),
+							neighborBlock.getClass().getCanonicalName()
 						);
 					} catch (Throwable var2) {
-						return "ID #" + BuiltInRegistries.BLOCK.getKey(block);
+						return "ID #" + BuiltInRegistries.BLOCK.getKey(neighborBlock);
 					}
 				})
 			);
-			CrashReportCategory.populateBlockDetails(crashReportCategory, level, blockPos, blockState);
+			CrashReportCategory.populateBlockDetails(crashReportCategory, level, pos, state);
 			throw new ReportedException(crashReport);
 		}
 	}

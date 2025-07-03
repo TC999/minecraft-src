@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -33,7 +33,7 @@ public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(ORIENTATION);
 	}
 
@@ -76,14 +76,14 @@ public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
 		}
 	}
 
-	public static boolean canAttach(StructureTemplate.JigsawBlockInfo jigsawBlockInfo, StructureTemplate.JigsawBlockInfo jigsawBlockInfo2) {
-		Direction direction = getFrontFacing(jigsawBlockInfo.info().state());
-		Direction direction2 = getFrontFacing(jigsawBlockInfo2.info().state());
-		Direction direction3 = getTopFacing(jigsawBlockInfo.info().state());
-		Direction direction4 = getTopFacing(jigsawBlockInfo2.info().state());
-		JigsawBlockEntity.JointType jointType = jigsawBlockInfo.jointType();
+	public static boolean canAttach(StructureTemplate.JigsawBlockInfo parent, StructureTemplate.JigsawBlockInfo child) {
+		Direction direction = getFrontFacing(parent.info().state());
+		Direction direction2 = getFrontFacing(child.info().state());
+		Direction direction3 = getTopFacing(parent.info().state());
+		Direction direction4 = getTopFacing(child.info().state());
+		JigsawBlockEntity.JointType jointType = parent.jointType();
 		boolean bl = jointType == JigsawBlockEntity.JointType.ROLLABLE;
-		return direction == direction2.getOpposite() && (bl || direction3 == direction4) && jigsawBlockInfo.target().equals(jigsawBlockInfo2.name());
+		return direction == direction2.getOpposite() && (bl || direction3 == direction4) && parent.target().equals(child.name());
 	}
 
 	/**

@@ -117,10 +117,10 @@ public class IOWorker implements ChunkScanAccess, AutoCloseable {
 		return this.store(chunkPos, () -> chunkData);
 	}
 
-	public CompletableFuture<Void> store(ChunkPos chunkPos, Supplier<CompoundTag> supplier) {
+	public CompletableFuture<Void> store(ChunkPos chunkPos, Supplier<CompoundTag> dataSupplier) {
 		return this.submitTask(
 				() -> {
-					CompoundTag compoundTag = (CompoundTag)supplier.get();
+					CompoundTag compoundTag = (CompoundTag)dataSupplier.get();
 					IOWorker.PendingStore pendingStore = (IOWorker.PendingStore)this.pendingWrites
 						.computeIfAbsent(chunkPos, chunkPosxx -> new IOWorker.PendingStore(compoundTag));
 					pendingStore.data = compoundTag;
@@ -186,11 +186,11 @@ public class IOWorker implements ChunkScanAccess, AutoCloseable {
 		});
 	}
 
-	private <T> CompletableFuture<T> submitThrowingTask(IOWorker.ThrowingSupplier<T> throwingSupplier) {
+	private <T> CompletableFuture<T> submitThrowingTask(IOWorker.ThrowingSupplier<T> task) {
 		return this.consecutiveExecutor.scheduleWithResult(IOWorker.Priority.FOREGROUND.ordinal(), completableFuture -> {
 			if (!this.shutdownRequested.get()) {
 				try {
-					completableFuture.complete(throwingSupplier.get());
+					completableFuture.complete(task.get());
 				} catch (Exception var4) {
 					completableFuture.completeExceptionally(var4);
 				}

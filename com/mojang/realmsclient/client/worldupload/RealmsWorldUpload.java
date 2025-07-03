@@ -37,15 +37,13 @@ public class RealmsWorldUpload {
 	@Nullable
 	private FileUpload uploadTask;
 
-	public RealmsWorldUpload(
-		Path path, RealmsWorldOptions realmsWorldOptions, User user, long l, int i, RealmsWorldUploadStatusTracker realmsWorldUploadStatusTracker
-	) {
-		this.worldFolder = path;
-		this.worldOptions = realmsWorldOptions;
+	public RealmsWorldUpload(Path worldFolder, RealmsWorldOptions worldOptions, User user, long realmId, int slotId, RealmsWorldUploadStatusTracker statusCallback) {
+		this.worldFolder = worldFolder;
+		this.worldOptions = worldOptions;
 		this.user = user;
-		this.realmId = l;
-		this.slotId = i;
-		this.statusCallback = realmsWorldUploadStatusTracker;
+		this.realmId = realmId;
+		this.slotId = slotId;
+		this.statusCallback = statusCallback;
 	}
 
 	public CompletableFuture<?> packAndUpload() {

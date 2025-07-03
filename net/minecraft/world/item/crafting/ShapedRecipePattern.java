@@ -45,17 +45,17 @@ public final class ShapedRecipePattern {
 	private final int ingredientCount;
 	private final boolean symmetrical;
 
-	public ShapedRecipePattern(int i, int j, List<Optional<Ingredient>> list, Optional<ShapedRecipePattern.Data> optional) {
-		this.width = i;
-		this.height = j;
-		this.ingredients = list;
-		this.data = optional;
-		this.ingredientCount = (int)list.stream().flatMap(Optional::stream).count();
-		this.symmetrical = Util.isSymmetrical(i, j, list);
+	public ShapedRecipePattern(int width, int height, List<Optional<Ingredient>> ingredients, Optional<ShapedRecipePattern.Data> data) {
+		this.width = width;
+		this.height = height;
+		this.ingredients = ingredients;
+		this.data = data;
+		this.ingredientCount = (int)ingredients.stream().flatMap(Optional::stream).count();
+		this.symmetrical = Util.isSymmetrical(width, height, ingredients);
 	}
 
-	private static ShapedRecipePattern createFromNetwork(Integer integer, Integer integer2, List<Optional<Ingredient>> list) {
-		return new ShapedRecipePattern(integer, integer2, list, Optional.empty());
+	private static ShapedRecipePattern createFromNetwork(Integer width, Integer height, List<Optional<Ingredient>> ingredients) {
+		return new ShapedRecipePattern(width, height, ingredients, Optional.empty());
 	}
 
 	public static ShapedRecipePattern of(Map<Character, Ingredient> key, String... pattern) {
@@ -135,20 +135,20 @@ public final class ShapedRecipePattern {
 		}
 	}
 
-	private static int firstNonEmpty(String string) {
+	private static int firstNonEmpty(String row) {
 		int i = 0;
 
-		while (i < string.length() && string.charAt(i) == ' ') {
+		while (i < row.length() && row.charAt(i) == ' ') {
 			i++;
 		}
 
 		return i;
 	}
 
-	private static int lastNonEmpty(String string) {
-		int i = string.length() - 1;
+	private static int lastNonEmpty(String row) {
+		int i = row.length() - 1;
 
-		while (i >= 0 && string.charAt(i) == ' ') {
+		while (i >= 0 && row.charAt(i) == ' ') {
 			i--;
 		}
 

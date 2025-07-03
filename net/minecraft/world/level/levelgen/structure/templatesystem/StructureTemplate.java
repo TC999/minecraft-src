@@ -178,12 +178,12 @@ public class StructureTemplate {
 		return this.filterBlocks(pos, settings, block, true);
 	}
 
-	public List<StructureTemplate.JigsawBlockInfo> getJigsaws(BlockPos blockPos, Rotation rotation) {
+	public List<StructureTemplate.JigsawBlockInfo> getJigsaws(BlockPos pos, Rotation rotation) {
 		if (this.palettes.isEmpty()) {
 			return new ArrayList();
 		} else {
 			StructurePlaceSettings structurePlaceSettings = new StructurePlaceSettings().setRotation(rotation);
-			List<StructureTemplate.JigsawBlockInfo> list = structurePlaceSettings.getRandomPalette(this.palettes, blockPos).jigsaws();
+			List<StructureTemplate.JigsawBlockInfo> list = structurePlaceSettings.getRandomPalette(this.palettes, pos).jigsaws();
 			List<StructureTemplate.JigsawBlockInfo> list2 = new ArrayList(list.size());
 
 			for (StructureTemplate.JigsawBlockInfo jigsawBlockInfo : list) {
@@ -191,7 +191,7 @@ public class StructureTemplate {
 				list2.add(
 					jigsawBlockInfo.withInfo(
 						new StructureTemplate.StructureBlockInfo(
-							calculateRelativePosition(structurePlaceSettings, structureBlockInfo.pos()).offset(blockPos),
+							calculateRelativePosition(structurePlaceSettings, structureBlockInfo.pos()).offset(pos),
 							structureBlockInfo.state.rotate(structurePlaceSettings.getRotation()),
 							structureBlockInfo.nbt
 						)
@@ -740,13 +740,11 @@ public class StructureTemplate {
 		return listTag;
 	}
 
-	public static JigsawBlockEntity.JointType getJointType(CompoundTag compoundTag, BlockState blockState) {
+	public static JigsawBlockEntity.JointType getJointType(CompoundTag tag, BlockState state) {
 		return (JigsawBlockEntity.JointType)JigsawBlockEntity.JointType.CODEC
 			.byName(
-				compoundTag.getString("joint"),
-				(Supplier)(() -> JigsawBlock.getFrontFacing(blockState).getAxis().isHorizontal()
-					? JigsawBlockEntity.JointType.ALIGNED
-					: JigsawBlockEntity.JointType.ROLLABLE)
+				tag.getString("joint"),
+				(Supplier)(() -> JigsawBlock.getFrontFacing(state).getAxis().isHorizontal() ? JigsawBlockEntity.JointType.ALIGNED : JigsawBlockEntity.JointType.ROLLABLE)
 			);
 	}
 
@@ -788,10 +786,8 @@ public class StructureTemplate {
 			);
 		}
 
-		public StructureTemplate.JigsawBlockInfo withInfo(StructureTemplate.StructureBlockInfo structureBlockInfo) {
-			return new StructureTemplate.JigsawBlockInfo(
-				structureBlockInfo, this.jointType, this.name, this.pool, this.target, this.placementPriority, this.selectionPriority
-			);
+		public StructureTemplate.JigsawBlockInfo withInfo(StructureTemplate.StructureBlockInfo info) {
+			return new StructureTemplate.JigsawBlockInfo(info, this.jointType, this.name, this.pool, this.target, this.placementPriority, this.selectionPriority);
 		}
 	}
 

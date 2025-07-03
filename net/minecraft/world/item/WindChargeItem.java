@@ -23,8 +23,8 @@ public class WindChargeItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		if (level instanceof ServerLevel serverLevel) {
 			Projectile.spawnProjectileFromRotation(
 				(serverLevelx, livingEntity, itemStackx) -> new WindCharge(player, level, player.position().x(), player.getEyePosition().y(), player.position().z()),

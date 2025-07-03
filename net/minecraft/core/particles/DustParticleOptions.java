@@ -24,9 +24,9 @@ public class DustParticleOptions extends ScalableParticleOptionsBase {
 	);
 	private final int color;
 
-	public DustParticleOptions(int i, float f) {
-		super(f);
-		this.color = i;
+	public DustParticleOptions(int color, float scale) {
+		super(scale);
+		this.color = color;
 	}
 
 	@Override

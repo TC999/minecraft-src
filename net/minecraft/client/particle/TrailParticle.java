@@ -12,14 +12,14 @@ import net.minecraft.world.phys.Vec3;
 public class TrailParticle extends TextureSheetParticle {
 	private final Vec3 target;
 
-	TrailParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i, Vec3 vec3, int j) {
-		super(clientLevel, d, e, f, g, h, i);
-		j = ARGB.scaleRGB(j, 0.875F + this.random.nextFloat() * 0.25F, 0.875F + this.random.nextFloat() * 0.25F, 0.875F + this.random.nextFloat() * 0.25F);
-		this.rCol = ARGB.red(j) / 255.0F;
-		this.gCol = ARGB.green(j) / 255.0F;
-		this.bCol = ARGB.blue(j) / 255.0F;
+	TrailParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, Vec3 target, int color) {
+		super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+		color = ARGB.scaleRGB(color, 0.875F + this.random.nextFloat() * 0.25F, 0.875F + this.random.nextFloat() * 0.25F, 0.875F + this.random.nextFloat() * 0.25F);
+		this.rCol = ARGB.red(color) / 255.0F;
+		this.gCol = ARGB.green(color) / 255.0F;
+		this.bCol = ARGB.blue(color) / 255.0F;
 		this.quadSize = 0.26F;
-		this.target = vec3;
+		this.target = target;
 	}
 
 	@Override
@@ -52,16 +52,14 @@ public class TrailParticle extends TextureSheetParticle {
 	public static class Provider implements ParticleProvider<TargetColorParticleOption> {
 		private final SpriteSet sprite;
 
-		public Provider(SpriteSet spriteSet) {
-			this.sprite = spriteSet;
+		public Provider(SpriteSet sprite) {
+			this.sprite = sprite;
 		}
 
-		public Particle createParticle(
-			TargetColorParticleOption targetColorParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i
-		) {
-			TrailParticle trailParticle = new TrailParticle(clientLevel, d, e, f, g, h, i, targetColorParticleOption.target(), targetColorParticleOption.color());
+		public Particle createParticle(TargetColorParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			TrailParticle trailParticle = new TrailParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, type.target(), type.color());
 			trailParticle.pickSprite(this.sprite);
-			trailParticle.setLifetime(clientLevel.random.nextInt(40) + 10);
+			trailParticle.setLifetime(level.random.nextInt(40) + 10);
 			return trailParticle;
 		}
 	}

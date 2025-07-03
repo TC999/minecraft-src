@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.RenderType;
 
 @Environment(EnvType.CLIENT)
 public class BeeStingerModel extends Model {
-	public BeeStingerModel(ModelPart modelPart) {
-		super(modelPart, RenderType::entityCutout);
+	public BeeStingerModel(ModelPart root) {
+		super(root, RenderType::entityCutout);
 	}
 
 	public static LayerDefinition createBodyLayer() {

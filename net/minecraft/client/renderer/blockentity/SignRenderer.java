@@ -201,16 +201,16 @@ public class SignRenderer implements BlockEntityRenderer<SignBlockEntity> {
 		}
 	}
 
-	public static Model createSignModel(EntityModelSet entityModelSet, WoodType woodType, boolean bl) {
-		ModelLayerLocation modelLayerLocation = bl ? ModelLayers.createStandingSignModelName(woodType) : ModelLayers.createWallSignModelName(woodType);
-		return new Model.Simple(entityModelSet.bakeLayer(modelLayerLocation), RenderType::entityCutoutNoCull);
+	public static Model createSignModel(EntityModelSet modelSet, WoodType woodType, boolean standingSign) {
+		ModelLayerLocation modelLayerLocation = standingSign ? ModelLayers.createStandingSignModelName(woodType) : ModelLayers.createWallSignModelName(woodType);
+		return new Model.Simple(modelSet.bakeLayer(modelLayerLocation), RenderType::entityCutoutNoCull);
 	}
 
-	public static LayerDefinition createSignLayer(boolean bl) {
+	public static LayerDefinition createSignLayer(boolean standingSign) {
 		MeshDefinition meshDefinition = new MeshDefinition();
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		partDefinition.addOrReplaceChild("sign", CubeListBuilder.create().texOffs(0, 0).addBox(-12.0F, -14.0F, -1.0F, 24.0F, 12.0F, 2.0F), PartPose.ZERO);
-		if (bl) {
+		if (standingSign) {
 			partDefinition.addOrReplaceChild("stick", CubeListBuilder.create().texOffs(0, 14).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 14.0F, 2.0F), PartPose.ZERO);
 		}
 

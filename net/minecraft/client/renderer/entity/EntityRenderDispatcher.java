@@ -96,8 +96,8 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		BlockRenderDispatcher blockRenderDispatcher,
 		Font font,
 		Options options,
-		EntityModelSet entityModelSet,
-		EquipmentModelSet equipmentModelSet
+		EntityModelSet entityModels,
+		EquipmentModelSet equipmentModels
 	) {
 		this.textureManager = textureManager;
 		this.itemRenderer = itemRenderer;
@@ -106,8 +106,8 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		this.blockRenderDispatcher = blockRenderDispatcher;
 		this.font = font;
 		this.options = options;
-		this.entityModels = entityModelSet;
-		this.equipmentModels = equipmentModelSet;
+		this.entityModels = entityModels;
+		this.equipmentModels = equipmentModels;
 	}
 
 	public <T extends Entity> EntityRenderer<? super T, ?> getRenderer(T entity) {
@@ -148,25 +148,35 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		return entityRenderer.shouldRender(entity, frustum, camX, camY, camZ);
 	}
 
-	public <E extends Entity> void render(E entity, double d, double e, double f, float g, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+	public <E extends Entity> void render(
+		E entity, double xOffset, double yOffset, double zOffset, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight
+	) {
 		EntityRenderer<? super E, ?> entityRenderer = this.getRenderer(entity);
-		this.render(entity, d, e, f, g, poseStack, multiBufferSource, i, entityRenderer);
+		this.render(entity, xOffset, yOffset, zOffset, partialTick, poseStack, bufferSource, packedLight, entityRenderer);
 	}
 
 	private <E extends Entity, S extends EntityRenderState> void render(
-		E entity, double d, double e, double f, float g, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, EntityRenderer<? super E, S> entityRenderer
+		E entity,
+		double xOffset,
+		double yOffset,
+		double zOffset,
+		float partialTick,
+		PoseStack poseStack,
+		MultiBufferSource bufferSource,
+		int packedLight,
+		EntityRenderer<? super E, S> renderer
 	) {
 		try {
-			S entityRenderState = entityRenderer.createRenderState(entity, g);
-			Vec3 vec3 = entityRenderer.getRenderOffset(entityRenderState);
-			double h = d + vec3.x();
-			double j = e + vec3.y();
-			double k = f + vec3.z();
+			S entityRenderState = renderer.createRenderState(entity, partialTick);
+			Vec3 vec3 = renderer.getRenderOffset(entityRenderState);
+			double d = xOffset + vec3.x();
+			double e = yOffset + vec3.y();
+			double f = zOffset + vec3.z();
 			poseStack.pushPose();
-			poseStack.translate(h, j, k);
-			entityRenderer.render(entityRenderState, poseStack, multiBufferSource, i);
+			poseStack.translate(d, e, f);
+			renderer.render(entityRenderState, poseStack, bufferSource, packedLight);
 			if (entityRenderState.displayFireAnimation) {
-				this.renderFlame(poseStack, multiBufferSource, entityRenderState, Mth.rotationAroundAxis(Mth.Y_AXIS, this.cameraOrientation, new Quaternionf()));
+				this.renderFlame(poseStack, bufferSource, entityRenderState, Mth.rotationAroundAxis(Mth.Y_AXIS, this.cameraOrientation, new Quaternionf()));
 			}
 
 			if (entity instanceof Player) {
@@ -174,12 +184,12 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 			}
 
 			if (this.options.entityShadows().get() && this.shouldRenderShadow && !entityRenderState.isInvisible) {
-				float l = entityRenderer.getShadowRadius(entityRenderState);
-				if (l > 0.0F) {
-					double m = entityRenderState.distanceToCameraSq;
-					float n = (float)((1.0 - m / 256.0) * entityRenderer.shadowStrength);
-					if (n > 0.0F) {
-						renderShadow(poseStack, multiBufferSource, entityRenderState, n, g, this.level, Math.min(l, 32.0F));
+				float g = renderer.getShadowRadius(entityRenderState);
+				if (g > 0.0F) {
+					double h = entityRenderState.distanceToCameraSq;
+					float i = (float)((1.0 - h / 256.0) * renderer.shadowStrength);
+					if (i > 0.0F) {
+						renderShadow(poseStack, bufferSource, entityRenderState, i, partialTick, this.level, Math.min(g, 32.0F));
 					}
 				}
 			}
@@ -189,7 +199,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 			}
 
 			if (this.renderHitBoxes && !entityRenderState.isInvisible && !Minecraft.getInstance().showOnlyReducedInfo()) {
-				renderHitbox(poseStack, multiBufferSource.getBuffer(RenderType.lines()), entity, g, 1.0F, 1.0F, 1.0F);
+				renderHitbox(poseStack, bufferSource.getBuffer(RenderType.lines()), entity, partialTick, 1.0F, 1.0F, 1.0F);
 			}
 
 			poseStack.popPose();
@@ -198,9 +208,9 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 			CrashReportCategory crashReportCategory = crashReport.addCategory("Entity being rendered");
 			entity.fillCrashReportCategory(crashReportCategory);
 			CrashReportCategory crashReportCategory2 = crashReport.addCategory("Renderer details");
-			crashReportCategory2.setDetail("Assigned renderer", entityRenderer);
-			crashReportCategory2.setDetail("Location", CrashReportCategory.formatLocation(this.level, d, e, f));
-			crashReportCategory2.setDetail("Delta", g);
+			crashReportCategory2.setDetail("Assigned renderer", renderer);
+			crashReportCategory2.setDetail("Location", CrashReportCategory.formatLocation(this.level, xOffset, yOffset, zOffset));
+			crashReportCategory2.setDetail("Delta", partialTick);
 			throw new ReportedException(crashReport);
 		}
 	}
@@ -276,21 +286,21 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		ShapeRenderer.renderVector(poseStack, buffer, new Vector3f(0.0F, entity.getEyeHeight(), 0.0F), entity.getViewVector(red).scale(2.0), -16776961);
 	}
 
-	private void renderFlame(PoseStack poseStack, MultiBufferSource multiBufferSource, EntityRenderState entityRenderState, Quaternionf quaternionf) {
+	private void renderFlame(PoseStack poseStack, MultiBufferSource bufferSource, EntityRenderState renderState, Quaternionf quaternion) {
 		TextureAtlasSprite textureAtlasSprite = ModelBakery.FIRE_0.sprite();
 		TextureAtlasSprite textureAtlasSprite2 = ModelBakery.FIRE_1.sprite();
 		poseStack.pushPose();
-		float f = entityRenderState.boundingBoxWidth * 1.4F;
+		float f = renderState.boundingBoxWidth * 1.4F;
 		poseStack.scale(f, f, f);
 		float g = 0.5F;
 		float h = 0.0F;
-		float i = entityRenderState.boundingBoxHeight / f;
+		float i = renderState.boundingBoxHeight / f;
 		float j = 0.0F;
-		poseStack.mulPose(quaternionf);
+		poseStack.mulPose(quaternion);
 		poseStack.translate(0.0F, 0.0F, 0.3F - (int)i * 0.02F);
 		float k = 0.0F;
 		int l = 0;
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(Sheets.cutoutBlockSheet());
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(Sheets.cutoutBlockSheet());
 
 		for (PoseStack.Pose pose = poseStack.last(); i > 0.0F; l++) {
 			TextureAtlasSprite textureAtlasSprite3 = l % 2 == 0 ? textureAtlasSprite : textureAtlasSprite2;
@@ -322,44 +332,35 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 	}
 
 	private static void renderShadow(
-		PoseStack poseStack, MultiBufferSource multiBufferSource, EntityRenderState entityRenderState, float f, float g, LevelReader levelReader, float h
+		PoseStack poseStack, MultiBufferSource bufferSource, EntityRenderState renderState, float shadowStrength, float partialTick, LevelReader level, float size
 	) {
-		float i = Math.min(f / 0.5F, h);
-		int j = Mth.floor(entityRenderState.x - h);
-		int k = Mth.floor(entityRenderState.x + h);
-		int l = Mth.floor(entityRenderState.y - i);
-		int m = Mth.floor(entityRenderState.y);
-		int n = Mth.floor(entityRenderState.z - h);
-		int o = Mth.floor(entityRenderState.z + h);
+		float f = Math.min(shadowStrength / 0.5F, size);
+		int i = Mth.floor(renderState.x - size);
+		int j = Mth.floor(renderState.x + size);
+		int k = Mth.floor(renderState.y - f);
+		int l = Mth.floor(renderState.y);
+		int m = Mth.floor(renderState.z - size);
+		int n = Mth.floor(renderState.z + size);
 		PoseStack.Pose pose = poseStack.last();
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(SHADOW_RENDER_TYPE);
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(SHADOW_RENDER_TYPE);
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
-		for (int p = n; p <= o; p++) {
-			for (int q = j; q <= k; q++) {
-				mutableBlockPos.set(q, 0, p);
-				ChunkAccess chunkAccess = levelReader.getChunk(mutableBlockPos);
+		for (int o = m; o <= n; o++) {
+			for (int p = i; p <= j; p++) {
+				mutableBlockPos.set(p, 0, o);
+				ChunkAccess chunkAccess = level.getChunk(mutableBlockPos);
 
-				for (int r = l; r <= m; r++) {
-					mutableBlockPos.setY(r);
-					float s = f - (float)(entityRenderState.y - mutableBlockPos.getY()) * 0.5F;
-					renderBlockShadow(pose, vertexConsumer, chunkAccess, levelReader, mutableBlockPos, entityRenderState.x, entityRenderState.y, entityRenderState.z, h, s);
+				for (int q = k; q <= l; q++) {
+					mutableBlockPos.setY(q);
+					float g = shadowStrength - (float)(renderState.y - mutableBlockPos.getY()) * 0.5F;
+					renderBlockShadow(pose, vertexConsumer, chunkAccess, level, mutableBlockPos, renderState.x, renderState.y, renderState.z, size, g);
 				}
 			}
 		}
 	}
 
 	private static void renderBlockShadow(
-		PoseStack.Pose pose,
-		VertexConsumer vertexConsumer,
-		ChunkAccess chunk,
-		LevelReader level,
-		BlockPos pos,
-		double x,
-		double y,
-		double z,
-		float size,
-		float weight
+		PoseStack.Pose pose, VertexConsumer buffer, ChunkAccess chunk, LevelReader level, BlockPos pos, double x, double y, double z, float size, float weight
 	) {
 		BlockPos blockPos = pos.below();
 		BlockState blockState = chunk.getBlockState(blockPos);
@@ -390,10 +391,10 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 						float r = -m / 2.0F / size + 0.5F;
 						float s = -o / 2.0F / size + 0.5F;
 						float t = -p / 2.0F / size + 0.5F;
-						shadowVertex(pose, vertexConsumer, i, l, n, o, q, s);
-						shadowVertex(pose, vertexConsumer, i, l, n, p, q, t);
-						shadowVertex(pose, vertexConsumer, i, m, n, p, r, t);
-						shadowVertex(pose, vertexConsumer, i, m, n, o, r, s);
+						shadowVertex(pose, buffer, i, l, n, o, q, s);
+						shadowVertex(pose, buffer, i, l, n, p, q, t);
+						shadowVertex(pose, buffer, i, m, n, p, r, t);
+						shadowVertex(pose, buffer, i, m, n, o, r, s);
 					}
 				}
 			}

@@ -64,11 +64,11 @@ public abstract class AbstractSelectionList<E extends AbstractSelectionList.Entr
 		return this.selected;
 	}
 
-	public void setSelectedIndex(int i) {
-		if (i == -1) {
+	public void setSelectedIndex(int selected) {
+		if (selected == -1) {
 			this.setSelected(null);
 		} else if (this.getItemCount() != 0) {
-			this.setSelected(this.getEntry(i));
+			this.setSelected(this.getEntry(selected));
 		}
 	}
 

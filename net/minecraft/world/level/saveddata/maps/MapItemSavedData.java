@@ -307,51 +307,51 @@ public class MapItemSavedData extends SavedData {
 
 	@Nullable
 	private MapItemSavedData.MapDecorationLocation calculateDecorationLocationAndType(
-		Holder<MapDecorationType> holder, @Nullable LevelAccessor levelAccessor, double d, float f, float g
+		Holder<MapDecorationType> decorationType, @Nullable LevelAccessor level, double yRot, float x, float z
 	) {
-		byte b = clampMapCoordinate(f);
-		byte c = clampMapCoordinate(g);
-		if (holder.is(MapDecorationTypes.PLAYER)) {
-			Pair<Holder<MapDecorationType>, Byte> pair = this.playerDecorationTypeAndRotation(holder, levelAccessor, d, f, g);
+		byte b = clampMapCoordinate(x);
+		byte c = clampMapCoordinate(z);
+		if (decorationType.is(MapDecorationTypes.PLAYER)) {
+			Pair<Holder<MapDecorationType>, Byte> pair = this.playerDecorationTypeAndRotation(decorationType, level, yRot, x, z);
 			return pair == null ? null : new MapItemSavedData.MapDecorationLocation(pair.getFirst(), b, c, pair.getSecond());
 		} else {
-			return !isInsideMap(f, g) && !this.unlimitedTracking
+			return !isInsideMap(x, z) && !this.unlimitedTracking
 				? null
-				: new MapItemSavedData.MapDecorationLocation(holder, b, c, this.calculateRotation(levelAccessor, d));
+				: new MapItemSavedData.MapDecorationLocation(decorationType, b, c, this.calculateRotation(level, yRot));
 		}
 	}
 
 	@Nullable
 	private Pair<Holder<MapDecorationType>, Byte> playerDecorationTypeAndRotation(
-		Holder<MapDecorationType> holder, @Nullable LevelAccessor levelAccessor, double d, float f, float g
+		Holder<MapDecorationType> decorationType, @Nullable LevelAccessor level, double yRot, float x, float z
 	) {
-		if (isInsideMap(f, g)) {
-			return Pair.of(holder, this.calculateRotation(levelAccessor, d));
+		if (isInsideMap(x, z)) {
+			return Pair.of(decorationType, this.calculateRotation(level, yRot));
 		} else {
-			Holder<MapDecorationType> holder2 = this.decorationTypeForPlayerOutsideMap(f, g);
-			return holder2 == null ? null : Pair.of(holder2, (byte)0);
+			Holder<MapDecorationType> holder = this.decorationTypeForPlayerOutsideMap(x, z);
+			return holder == null ? null : Pair.of(holder, (byte)0);
 		}
 	}
 
-	private byte calculateRotation(@Nullable LevelAccessor levelAccessor, double d) {
-		if (this.dimension == Level.NETHER && levelAccessor != null) {
-			int i = (int)(levelAccessor.getLevelData().getDayTime() / 10L);
+	private byte calculateRotation(@Nullable LevelAccessor level, double yRot) {
+		if (this.dimension == Level.NETHER && level != null) {
+			int i = (int)(level.getLevelData().getDayTime() / 10L);
 			return (byte)(i * i * 34187121 + i * 121 >> 15 & 15);
 		} else {
-			double e = d < 0.0 ? d - 8.0 : d + 8.0;
-			return (byte)(e * 16.0 / 360.0);
+			double d = yRot < 0.0 ? yRot - 8.0 : yRot + 8.0;
+			return (byte)(d * 16.0 / 360.0);
 		}
 	}
 
-	private static boolean isInsideMap(float f, float g) {
+	private static boolean isInsideMap(float x, float z) {
 		int i = 63;
-		return f >= -63.0F && g >= -63.0F && f <= 63.0F && g <= 63.0F;
+		return x >= -63.0F && z >= -63.0F && x <= 63.0F && z <= 63.0F;
 	}
 
 	@Nullable
-	private Holder<MapDecorationType> decorationTypeForPlayerOutsideMap(float f, float g) {
+	private Holder<MapDecorationType> decorationTypeForPlayerOutsideMap(float x, float z) {
 		int i = 320;
-		boolean bl = Math.abs(f) < 320.0F && Math.abs(g) < 320.0F;
+		boolean bl = Math.abs(x) < 320.0F && Math.abs(z) < 320.0F;
 		if (bl) {
 			return MapDecorationTypes.PLAYER_OFF_MAP;
 		} else {
@@ -359,12 +359,12 @@ public class MapItemSavedData extends SavedData {
 		}
 	}
 
-	private static byte clampMapCoordinate(float f) {
+	private static byte clampMapCoordinate(float coord) {
 		int i = 63;
-		if (f <= -63.0F) {
+		if (coord <= -63.0F) {
 			return -128;
 		} else {
-			return f >= 63.0F ? 127 : (byte)(f * 2.0F + 0.5);
+			return coord >= 63.0F ? 127 : (byte)(coord * 2.0F + 0.5);
 		}
 	}
 

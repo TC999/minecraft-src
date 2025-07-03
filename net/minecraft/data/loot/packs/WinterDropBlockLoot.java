@@ -8,8 +8,8 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Blocks;
 
 public class WinterDropBlockLoot extends BlockLootSubProvider {
-	public WinterDropBlockLoot(HolderLookup.Provider provider) {
-		super(Set.of(), FeatureFlagSet.of(FeatureFlags.WINTER_DROP), provider);
+	public WinterDropBlockLoot(HolderLookup.Provider registries) {
+		super(Set.of(), FeatureFlagSet.of(FeatureFlags.WINTER_DROP), registries);
 	}
 
 	@Override

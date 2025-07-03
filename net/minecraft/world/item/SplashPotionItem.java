@@ -13,7 +13,7 @@ public class SplashPotionItem extends ThrowablePotionItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		level.playSound(
 			null,
 			player.getX(),
@@ -24,6 +24,6 @@ public class SplashPotionItem extends ThrowablePotionItem {
 			0.5F,
 			0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
 		);
-		return super.use(level, player, interactionHand);
+		return super.use(level, player, hand);
 	}
 }

@@ -146,45 +146,45 @@ public class Turtle extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("HomePosX", this.getHomePos().getX());
-		compound.putInt("HomePosY", this.getHomePos().getY());
-		compound.putInt("HomePosZ", this.getHomePos().getZ());
-		compound.putBoolean("HasEgg", this.hasEgg());
-		compound.putInt("TravelPosX", this.getTravelPos().getX());
-		compound.putInt("TravelPosY", this.getTravelPos().getY());
-		compound.putInt("TravelPosZ", this.getTravelPos().getZ());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("HomePosX", this.getHomePos().getX());
+		tag.putInt("HomePosY", this.getHomePos().getY());
+		tag.putInt("HomePosZ", this.getHomePos().getZ());
+		tag.putBoolean("HasEgg", this.hasEgg());
+		tag.putInt("TravelPosX", this.getTravelPos().getX());
+		tag.putInt("TravelPosY", this.getTravelPos().getY());
+		tag.putInt("TravelPosZ", this.getTravelPos().getZ());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		int i = compound.getInt("HomePosX");
-		int j = compound.getInt("HomePosY");
-		int k = compound.getInt("HomePosZ");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		int i = tag.getInt("HomePosX");
+		int j = tag.getInt("HomePosY");
+		int k = tag.getInt("HomePosZ");
 		this.setHomePos(new BlockPos(i, j, k));
-		super.readAdditionalSaveData(compound);
-		this.setHasEgg(compound.getBoolean("HasEgg"));
-		int l = compound.getInt("TravelPosX");
-		int m = compound.getInt("TravelPosY");
-		int n = compound.getInt("TravelPosZ");
+		super.readAdditionalSaveData(tag);
+		this.setHasEgg(tag.getBoolean("HasEgg"));
+		int l = tag.getInt("TravelPosX");
+		int m = tag.getInt("TravelPosY");
+		int n = tag.getInt("TravelPosZ");
 		this.setTravelPos(new BlockPos(l, m, n));
 	}
 
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		this.setHomePos(this.blockPosition());
 		this.setTravelPos(BlockPos.ZERO);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public static boolean checkTurtleSpawnRules(
-		EntityType<Turtle> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Turtle> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return blockPos.getY() < levelAccessor.getSeaLevel() + 4 && TurtleEggBlock.onSand(levelAccessor, blockPos) && isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return pos.getY() < level.getSeaLevel() + 4 && TurtleEggBlock.onSand(level, pos) && isBrightEnoughToSpawn(level, pos);
 	}
 
 	@Override

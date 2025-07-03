@@ -44,7 +44,7 @@ public record FurnaceRecipeDisplay(SlotDisplay ingredient, SlotDisplay fuel, Slo
 	}
 
 	@Override
-	public boolean isEnabled(FeatureFlagSet featureFlagSet) {
-		return this.ingredient.isEnabled(featureFlagSet) && this.fuel().isEnabled(featureFlagSet) && RecipeDisplay.super.isEnabled(featureFlagSet);
+	public boolean isEnabled(FeatureFlagSet enabledFeatures) {
+		return this.ingredient.isEnabled(enabledFeatures) && this.fuel().isEnabled(enabledFeatures) && RecipeDisplay.super.isEnabled(enabledFeatures);
 	}
 }

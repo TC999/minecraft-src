@@ -19,9 +19,9 @@ public enum BufferUsage {
 	final boolean readable;
 	final boolean writable;
 
-	private BufferUsage(final int j, final boolean bl, final boolean bl2) {
-		this.id = j;
-		this.readable = bl;
-		this.writable = bl2;
+	private BufferUsage(final int id, final boolean readable, final boolean writable) {
+		this.id = id;
+		this.readable = readable;
+		this.writable = writable;
 	}
 }

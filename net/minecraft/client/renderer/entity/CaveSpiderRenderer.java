@@ -17,7 +17,7 @@ public class CaveSpiderRenderer extends SpiderRenderer<CaveSpider> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(LivingEntityRenderState livingEntityRenderState) {
+	public ResourceLocation getTextureLocation(LivingEntityRenderState renderState) {
 		return CAVE_SPIDER_LOCATION;
 	}
 }

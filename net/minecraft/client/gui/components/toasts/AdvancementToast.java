@@ -33,24 +33,24 @@ public class AdvancementToast implements Toast {
 	}
 
 	@Override
-	public void update(ToastManager toastManager, long l) {
+	public void update(ToastManager toastManager, long visibilityTime) {
 		DisplayInfo displayInfo = (DisplayInfo)this.advancement.value().display().orElse(null);
 		if (displayInfo == null) {
 			this.wantedVisibility = Toast.Visibility.HIDE;
 		} else {
-			if (!this.playedSound && l > 0L) {
+			if (!this.playedSound && visibilityTime > 0L) {
 				this.playedSound = true;
 				if (displayInfo.getType() == AdvancementType.CHALLENGE) {
 					toastManager.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F));
 				}
 			}
 
-			this.wantedVisibility = l >= 5000.0 * toastManager.getNotificationDisplayTimeMultiplier() ? Toast.Visibility.HIDE : Toast.Visibility.SHOW;
+			this.wantedVisibility = visibilityTime >= 5000.0 * toastManager.getNotificationDisplayTimeMultiplier() ? Toast.Visibility.HIDE : Toast.Visibility.SHOW;
 		}
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, Font font, long l) {
+	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
 		DisplayInfo displayInfo = (DisplayInfo)this.advancement.value().display().orElse(null);
 		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
 		if (displayInfo != null) {
@@ -62,16 +62,16 @@ public class AdvancementToast implements Toast {
 			} else {
 				int j = 1500;
 				float f = 300.0F;
-				if (l < 1500L) {
-					int k = Mth.floor(Mth.clamp((float)(1500L - l) / 300.0F, 0.0F, 1.0F) * 255.0F) << 24 | 67108864;
+				if (visibilityTime < 1500L) {
+					int k = Mth.floor(Mth.clamp((float)(1500L - visibilityTime) / 300.0F, 0.0F, 1.0F) * 255.0F) << 24 | 67108864;
 					guiGraphics.drawString(font, displayInfo.getType().getDisplayName(), 30, 11, i | k, false);
 				} else {
-					int k = Mth.floor(Mth.clamp((float)(l - 1500L) / 300.0F, 0.0F, 1.0F) * 252.0F) << 24 | 67108864;
-					int m = this.height() / 2 - list.size() * 9 / 2;
+					int k = Mth.floor(Mth.clamp((float)(visibilityTime - 1500L) / 300.0F, 0.0F, 1.0F) * 252.0F) << 24 | 67108864;
+					int l = this.height() / 2 - list.size() * 9 / 2;
 
 					for (FormattedCharSequence formattedCharSequence : list) {
-						guiGraphics.drawString(font, formattedCharSequence, 30, m, 16777215 | k, false);
-						m += 9;
+						guiGraphics.drawString(font, formattedCharSequence, 30, l, 16777215 | k, false);
+						l += 9;
 					}
 				}
 			}

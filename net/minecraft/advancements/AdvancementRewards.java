@@ -112,12 +112,12 @@ public record AdvancementRewards(int experience, List<ResourceKey<LootTable>> lo
 			return this;
 		}
 
-		public static AdvancementRewards.Builder recipe(ResourceKey<Recipe<?>> resourceKey) {
-			return new AdvancementRewards.Builder().addRecipe(resourceKey);
+		public static AdvancementRewards.Builder recipe(ResourceKey<Recipe<?>> recipe) {
+			return new AdvancementRewards.Builder().addRecipe(recipe);
 		}
 
-		public AdvancementRewards.Builder addRecipe(ResourceKey<Recipe<?>> resourceKey) {
-			this.recipes.add(resourceKey);
+		public AdvancementRewards.Builder addRecipe(ResourceKey<Recipe<?>> recipe) {
+			this.recipes.add(recipe);
 			return this;
 		}
 

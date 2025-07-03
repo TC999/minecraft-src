@@ -120,14 +120,14 @@ public class Inventory implements Container, Nameable {
 		return -1;
 	}
 
-	public static boolean isUsableForCrafting(ItemStack itemStack) {
-		return !itemStack.isDamaged() && !itemStack.isEnchanted() && !itemStack.has(DataComponents.CUSTOM_NAME);
+	public static boolean isUsableForCrafting(ItemStack stack) {
+		return !stack.isDamaged() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME);
 	}
 
-	public int findSlotMatchingCraftingIngredient(Holder<Item> holder) {
+	public int findSlotMatchingCraftingIngredient(Holder<Item> ingredient) {
 		for (int i = 0; i < this.items.size(); i++) {
 			ItemStack itemStack = this.items.get(i);
-			if (!itemStack.isEmpty() && itemStack.is(holder) && isUsableForCrafting(itemStack)) {
+			if (!itemStack.isEmpty() && itemStack.is(ingredient) && isUsableForCrafting(itemStack)) {
 				return i;
 			}
 		}
@@ -153,8 +153,8 @@ public class Inventory implements Container, Nameable {
 		return this.selected;
 	}
 
-	public void setSelectedHotbarSlot(int i) {
-		this.selected = i;
+	public void setSelectedHotbarSlot(int selectedHotbarSlot) {
+		this.selected = selectedHotbarSlot;
 	}
 
 	public int clearOrCountMatchingItems(Predicate<ItemStack> stackPredicate, int maxCount, Container inventory) {
@@ -317,8 +317,8 @@ public class Inventory implements Container, Nameable {
 		}
 	}
 
-	public ClientboundSetPlayerInventoryPacket createInventoryUpdatePacket(int i) {
-		return new ClientboundSetPlayerInventoryPacket(i, this.getItem(i).copy());
+	public ClientboundSetPlayerInventoryPacket createInventoryUpdatePacket(int slot) {
+		return new ClientboundSetPlayerInventoryPacket(slot, this.getItem(slot).copy());
 	}
 
 	@Override
@@ -587,9 +587,9 @@ public class Inventory implements Container, Nameable {
 		}
 	}
 
-	public void fillStackedContents(StackedItemContents stackedItemContents) {
+	public void fillStackedContents(StackedItemContents contents) {
 		for (ItemStack itemStack : this.items) {
-			stackedItemContents.accountSimpleStack(itemStack);
+			contents.accountSimpleStack(itemStack);
 		}
 	}
 

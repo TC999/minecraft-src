@@ -100,7 +100,7 @@ public class FallingBlockEntity extends Entity {
 	}
 
 	@Override
-	public final boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public final boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (!this.isInvulnerableToBase(damageSource)) {
 			this.markHurt();
 		}
@@ -273,41 +273,41 @@ public class FallingBlockEntity extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		compound.put("BlockState", NbtUtils.writeBlockState(this.blockState));
-		compound.putInt("Time", this.time);
-		compound.putBoolean("DropItem", this.dropItem);
-		compound.putBoolean("HurtEntities", this.hurtEntities);
-		compound.putFloat("FallHurtAmount", this.fallDamagePerDistance);
-		compound.putInt("FallHurtMax", this.fallDamageMax);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		tag.put("BlockState", NbtUtils.writeBlockState(this.blockState));
+		tag.putInt("Time", this.time);
+		tag.putBoolean("DropItem", this.dropItem);
+		tag.putBoolean("HurtEntities", this.hurtEntities);
+		tag.putFloat("FallHurtAmount", this.fallDamagePerDistance);
+		tag.putInt("FallHurtMax", this.fallDamageMax);
 		if (this.blockData != null) {
-			compound.put("TileEntityData", this.blockData);
+			tag.put("TileEntityData", this.blockData);
 		}
 
-		compound.putBoolean("CancelDrop", this.cancelDrop);
+		tag.putBoolean("CancelDrop", this.cancelDrop);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		this.blockState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), compound.getCompound("BlockState"));
-		this.time = compound.getInt("Time");
-		if (compound.contains("HurtEntities", 99)) {
-			this.hurtEntities = compound.getBoolean("HurtEntities");
-			this.fallDamagePerDistance = compound.getFloat("FallHurtAmount");
-			this.fallDamageMax = compound.getInt("FallHurtMax");
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		this.blockState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("BlockState"));
+		this.time = tag.getInt("Time");
+		if (tag.contains("HurtEntities", 99)) {
+			this.hurtEntities = tag.getBoolean("HurtEntities");
+			this.fallDamagePerDistance = tag.getFloat("FallHurtAmount");
+			this.fallDamageMax = tag.getInt("FallHurtMax");
 		} else if (this.blockState.is(BlockTags.ANVIL)) {
 			this.hurtEntities = true;
 		}
 
-		if (compound.contains("DropItem", 99)) {
-			this.dropItem = compound.getBoolean("DropItem");
+		if (tag.contains("DropItem", 99)) {
+			this.dropItem = tag.getBoolean("DropItem");
 		}
 
-		if (compound.contains("TileEntityData", 10)) {
-			this.blockData = compound.getCompound("TileEntityData").copy();
+		if (tag.contains("TileEntityData", 10)) {
+			this.blockData = tag.getCompound("TileEntityData").copy();
 		}
 
-		this.cancelDrop = compound.getBoolean("CancelDrop");
+		this.cancelDrop = tag.getBoolean("CancelDrop");
 		if (this.blockState.isAir()) {
 			this.blockState = Blocks.SAND.defaultBlockState();
 		}

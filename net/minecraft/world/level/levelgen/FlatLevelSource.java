@@ -121,9 +121,7 @@ public class FlatLevelSource extends ChunkGenerator {
 	}
 
 	@Override
-	public void applyCarvers(
-		WorldGenRegion worldGenRegion, long l, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess
-	) {
+	public void applyCarvers(WorldGenRegion level, long seed, RandomState random, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunk) {
 	}
 
 	@Override

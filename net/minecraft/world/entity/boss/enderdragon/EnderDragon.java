@@ -390,12 +390,12 @@ public class EnderDragon extends Mob implements Enemy {
 		}
 	}
 
-	private void hurt(ServerLevel serverLevel, List<Entity> list) {
-		for (Entity entity : list) {
+	private void hurt(ServerLevel level, List<Entity> entities) {
+		for (Entity entity : entities) {
 			if (entity instanceof LivingEntity) {
 				DamageSource damageSource = this.damageSources().mobAttack(this);
-				entity.hurtServer(serverLevel, damageSource, 10.0F);
-				EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
+				entity.hurtServer(level, damageSource, 10.0F);
+				EnchantmentHelper.doPostAttackEffects(level, entity, damageSource);
 			}
 		}
 	}
@@ -407,13 +407,13 @@ public class EnderDragon extends Mob implements Enemy {
 		return (float)Mth.wrapDegrees(angle);
 	}
 
-	private boolean checkWalls(ServerLevel serverLevel, AABB aABB) {
-		int i = Mth.floor(aABB.minX);
-		int j = Mth.floor(aABB.minY);
-		int k = Mth.floor(aABB.minZ);
-		int l = Mth.floor(aABB.maxX);
-		int m = Mth.floor(aABB.maxY);
-		int n = Mth.floor(aABB.maxZ);
+	private boolean checkWalls(ServerLevel level, AABB box) {
+		int i = Mth.floor(box.minX);
+		int j = Mth.floor(box.minY);
+		int k = Mth.floor(box.minZ);
+		int l = Mth.floor(box.maxX);
+		int m = Mth.floor(box.maxY);
+		int n = Mth.floor(box.maxZ);
 		boolean bl = false;
 		boolean bl2 = false;
 
@@ -421,10 +421,10 @@ public class EnderDragon extends Mob implements Enemy {
 			for (int p = j; p <= m; p++) {
 				for (int q = k; q <= n; q++) {
 					BlockPos blockPos = new BlockPos(o, p, q);
-					BlockState blockState = serverLevel.getBlockState(blockPos);
+					BlockState blockState = level.getBlockState(blockPos);
 					if (!blockState.isAir() && !blockState.is(BlockTags.DRAGON_TRANSPARENT)) {
-						if (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && !blockState.is(BlockTags.DRAGON_IMMUNE)) {
-							bl2 = serverLevel.removeBlock(blockPos, false) || bl2;
+						if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && !blockState.is(BlockTags.DRAGON_IMMUNE)) {
+							bl2 = level.removeBlock(blockPos, false) || bl2;
 						} else {
 							bl = true;
 						}
@@ -435,34 +435,34 @@ public class EnderDragon extends Mob implements Enemy {
 
 		if (bl2) {
 			BlockPos blockPos2 = new BlockPos(i + this.random.nextInt(l - i + 1), j + this.random.nextInt(m - j + 1), k + this.random.nextInt(n - k + 1));
-			serverLevel.levelEvent(2008, blockPos2, 0);
+			level.levelEvent(2008, blockPos2, 0);
 		}
 
 		return bl;
 	}
 
-	public boolean hurt(ServerLevel serverLevel, EnderDragonPart enderDragonPart, DamageSource damageSource, float f) {
+	public boolean hurt(ServerLevel level, EnderDragonPart part, DamageSource damageSource, float amount) {
 		if (this.phaseManager.getCurrentPhase().getPhase() == EnderDragonPhase.DYING) {
 			return false;
 		} else {
-			f = this.phaseManager.getCurrentPhase().onHurt(damageSource, f);
-			if (enderDragonPart != this.head) {
-				f = f / 4.0F + Math.min(f, 1.0F);
+			amount = this.phaseManager.getCurrentPhase().onHurt(damageSource, amount);
+			if (part != this.head) {
+				amount = amount / 4.0F + Math.min(amount, 1.0F);
 			}
 
-			if (f < 0.01F) {
+			if (amount < 0.01F) {
 				return false;
 			} else {
 				if (damageSource.getEntity() instanceof Player || damageSource.is(DamageTypeTags.ALWAYS_HURTS_ENDER_DRAGONS)) {
-					float g = this.getHealth();
-					this.reallyHurt(serverLevel, damageSource, f);
+					float f = this.getHealth();
+					this.reallyHurt(level, damageSource, amount);
 					if (this.isDeadOrDying() && !this.phaseManager.getCurrentPhase().isSitting()) {
 						this.setHealth(1.0F);
 						this.phaseManager.setPhase(EnderDragonPhase.DYING);
 					}
 
 					if (this.phaseManager.getCurrentPhase().isSitting()) {
-						this.sittingDamageReceived = this.sittingDamageReceived + g - this.getHealth();
+						this.sittingDamageReceived = this.sittingDamageReceived + f - this.getHealth();
 						if (this.sittingDamageReceived > 0.25F * this.getMaxHealth()) {
 							this.sittingDamageReceived = 0.0F;
 							this.phaseManager.setPhase(EnderDragonPhase.TAKEOFF);
@@ -476,16 +476,16 @@ public class EnderDragon extends Mob implements Enemy {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		return this.hurt(serverLevel, this.body, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		return this.hurt(level, this.body, damageSource, amount);
 	}
 
-	protected void reallyHurt(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		super.hurtServer(serverLevel, damageSource, f);
+	protected void reallyHurt(ServerLevel level, DamageSource damageSource, float amount) {
+		super.hurtServer(level, damageSource, amount);
 	}
 
 	@Override
-	public void kill(ServerLevel serverLevel) {
+	public void kill(ServerLevel level) {
 		this.remove(Entity.RemovalReason.KILLED);
 		this.gameEvent(GameEvent.ENTITY_DIE);
 		if (this.dragonFight != null) {
@@ -725,21 +725,21 @@ public class EnderDragon extends Mob implements Enemy {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("DragonPhase", this.phaseManager.getCurrentPhase().getPhase().getId());
-		compound.putInt("DragonDeathTime", this.dragonDeathTime);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("DragonPhase", this.phaseManager.getCurrentPhase().getPhase().getId());
+		tag.putInt("DragonDeathTime", this.dragonDeathTime);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("DragonPhase")) {
-			this.phaseManager.setPhase(EnderDragonPhase.getById(compound.getInt("DragonPhase")));
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("DragonPhase")) {
+			this.phaseManager.setPhase(EnderDragonPhase.getById(tag.getInt("DragonPhase")));
 		}
 
-		if (compound.contains("DragonDeathTime")) {
-			this.dragonDeathTime = compound.getInt("DragonDeathTime");
+		if (tag.contains("DragonDeathTime")) {
+			this.dragonDeathTime = tag.getInt("DragonDeathTime");
 		}
 	}
 
@@ -802,19 +802,19 @@ public class EnderDragon extends Mob implements Enemy {
 		return vec3;
 	}
 
-	public void onCrystalDestroyed(ServerLevel serverLevel, EndCrystal endCrystal, BlockPos blockPos, DamageSource damageSource) {
+	public void onCrystalDestroyed(ServerLevel level, EndCrystal crystal, BlockPos pos, DamageSource damageSource) {
 		Player player;
 		if (damageSource.getEntity() instanceof Player) {
 			player = (Player)damageSource.getEntity();
 		} else {
-			player = serverLevel.getNearestPlayer(CRYSTAL_DESTROY_TARGETING, blockPos.getX(), blockPos.getY(), blockPos.getZ());
+			player = level.getNearestPlayer(CRYSTAL_DESTROY_TARGETING, pos.getX(), pos.getY(), pos.getZ());
 		}
 
-		if (endCrystal == this.nearestCrystal) {
-			this.hurt(serverLevel, this.head, this.damageSources().explosion(endCrystal, player), 10.0F);
+		if (crystal == this.nearestCrystal) {
+			this.hurt(level, this.head, this.damageSources().explosion(crystal, player), 10.0F);
 		}
 
-		this.phaseManager.getCurrentPhase().onCrystalDestroyed(endCrystal, blockPos, damageSource, player);
+		this.phaseManager.getCurrentPhase().onCrystalDestroyed(crystal, pos, damageSource, player);
 	}
 
 	@Override

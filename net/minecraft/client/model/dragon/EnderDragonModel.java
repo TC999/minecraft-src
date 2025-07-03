@@ -39,28 +39,28 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 	private final ModelPart rightRearLegTip;
 	private final ModelPart rightRearFoot;
 
-	private static String neckName(int i) {
-		return "neck" + i;
+	private static String neckName(int index) {
+		return "neck" + index;
 	}
 
-	private static String tailName(int i) {
-		return "tail" + i;
+	private static String tailName(int index) {
+		return "tail" + index;
 	}
 
-	public EnderDragonModel(ModelPart modelPart) {
-		super(modelPart);
-		this.head = modelPart.getChild("head");
+	public EnderDragonModel(ModelPart root) {
+		super(root);
+		this.head = root.getChild("head");
 		this.jaw = this.head.getChild("jaw");
 
 		for (int i = 0; i < this.neckParts.length; i++) {
-			this.neckParts[i] = modelPart.getChild(neckName(i));
+			this.neckParts[i] = root.getChild(neckName(i));
 		}
 
 		for (int i = 0; i < this.tailParts.length; i++) {
-			this.tailParts[i] = modelPart.getChild(tailName(i));
+			this.tailParts[i] = root.getChild(tailName(i));
 		}
 
-		this.body = modelPart.getChild("body");
+		this.body = root.getChild("body");
 		this.leftWing = this.body.getChild("left_wing");
 		this.leftWingTip = this.leftWing.getChild("left_wing_tip");
 		this.leftFrontLeg = this.body.getChild("left_front_leg");
@@ -201,9 +201,9 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		return LayerDefinition.create(meshDefinition, 256, 256);
 	}
 
-	public void setupAnim(EnderDragonRenderState enderDragonRenderState) {
-		super.setupAnim(enderDragonRenderState);
-		float f = enderDragonRenderState.flapTime * (float) (Math.PI * 2);
+	public void setupAnim(EnderDragonRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.flapTime * (float) (Math.PI * 2);
 		this.jaw.xRot = (Mth.sin(f) + 1.0F) * 0.2F;
 		float g = Mth.sin(f - 1.0F) + 1.0F;
 		g = (g * g + g * 2.0F) * 0.05F;
@@ -214,16 +214,16 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		float i = this.neckParts[0].y;
 		float j = this.neckParts[0].z;
 		float k = 1.5F;
-		DragonFlightHistory.Sample sample = enderDragonRenderState.getHistoricalPos(6);
-		float l = Mth.wrapDegrees(enderDragonRenderState.getHistoricalPos(5).yRot() - enderDragonRenderState.getHistoricalPos(10).yRot());
-		float m = Mth.wrapDegrees(enderDragonRenderState.getHistoricalPos(5).yRot() + l / 2.0F);
+		DragonFlightHistory.Sample sample = renderState.getHistoricalPos(6);
+		float l = Mth.wrapDegrees(renderState.getHistoricalPos(5).yRot() - renderState.getHistoricalPos(10).yRot());
+		float m = Mth.wrapDegrees(renderState.getHistoricalPos(5).yRot() + l / 2.0F);
 
 		for (int n = 0; n < 5; n++) {
 			ModelPart modelPart = this.neckParts[n];
-			DragonFlightHistory.Sample sample2 = enderDragonRenderState.getHistoricalPos(5 - n);
+			DragonFlightHistory.Sample sample2 = renderState.getHistoricalPos(5 - n);
 			float o = Mth.cos(n * 0.45F + f) * 0.15F;
 			modelPart.yRot = Mth.wrapDegrees(sample2.yRot() - sample.yRot()) * (float) (Math.PI / 180.0) * 1.5F;
-			modelPart.xRot = o + enderDragonRenderState.getHeadPartYOffset(n, sample, sample2) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
+			modelPart.xRot = o + renderState.getHeadPartYOffset(n, sample, sample2) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
 			modelPart.zRot = -Mth.wrapDegrees(sample2.yRot() - m) * (float) (Math.PI / 180.0) * 1.5F;
 			modelPart.y = i;
 			modelPart.z = j;
@@ -236,9 +236,9 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		this.head.y = i;
 		this.head.z = j;
 		this.head.x = h;
-		DragonFlightHistory.Sample sample3 = enderDragonRenderState.getHistoricalPos(0);
+		DragonFlightHistory.Sample sample3 = renderState.getHistoricalPos(0);
 		this.head.yRot = Mth.wrapDegrees(sample3.yRot() - sample.yRot()) * (float) (Math.PI / 180.0);
-		this.head.xRot = Mth.wrapDegrees(enderDragonRenderState.getHeadPartYOffset(6, sample, sample3)) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
+		this.head.xRot = Mth.wrapDegrees(renderState.getHeadPartYOffset(6, sample, sample3)) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
 		this.head.zRot = -Mth.wrapDegrees(sample3.yRot() - m) * (float) (Math.PI / 180.0);
 		this.body.zRot = -l * 1.5F * (float) (Math.PI / 180.0);
 		this.leftWing.xRot = 0.125F - Mth.cos(f) * 0.2F;
@@ -255,10 +255,10 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		i = this.tailParts[0].y;
 		j = this.tailParts[0].z;
 		h = this.tailParts[0].x;
-		sample = enderDragonRenderState.getHistoricalPos(11);
+		sample = renderState.getHistoricalPos(11);
 
 		for (int q = 0; q < 12; q++) {
-			DragonFlightHistory.Sample sample4 = enderDragonRenderState.getHistoricalPos(12 + q);
+			DragonFlightHistory.Sample sample4 = renderState.getHistoricalPos(12 + q);
 			p += Mth.sin(q * 0.45F + f) * 0.05F;
 			ModelPart modelPart2 = this.tailParts[q];
 			modelPart2.yRot = (Mth.wrapDegrees(sample4.yRot() - sample.yRot()) * 1.5F + 180.0F) * (float) (Math.PI / 180.0);
@@ -274,13 +274,13 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 	}
 
 	private void poseLimbs(
-		float f, ModelPart modelPart, ModelPart modelPart2, ModelPart modelPart3, ModelPart modelPart4, ModelPart modelPart5, ModelPart modelPart6
+		float flapAngle, ModelPart frontLeg, ModelPart frontLegTip, ModelPart frontFoot, ModelPart rearLeg, ModelPart rearLegTip, ModelPart rearFoot
 	) {
-		modelPart4.xRot = 1.0F + f * 0.1F;
-		modelPart5.xRot = 0.5F + f * 0.1F;
-		modelPart6.xRot = 0.75F + f * 0.1F;
-		modelPart.xRot = 1.3F + f * 0.1F;
-		modelPart2.xRot = -0.5F - f * 0.1F;
-		modelPart3.xRot = 0.75F + f * 0.1F;
+		rearLeg.xRot = 1.0F + flapAngle * 0.1F;
+		rearLegTip.xRot = 0.5F + flapAngle * 0.1F;
+		rearFoot.xRot = 0.75F + flapAngle * 0.1F;
+		frontLeg.xRot = 1.3F + flapAngle * 0.1F;
+		frontLegTip.xRot = -0.5F - flapAngle * 0.1F;
+		frontFoot.xRot = 0.75F + flapAngle * 0.1F;
 	}
 }

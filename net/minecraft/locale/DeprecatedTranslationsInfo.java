@@ -29,9 +29,9 @@ public record DeprecatedTranslationsInfo(List<String> removed, Map<String, Strin
 		return CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow(string -> new IllegalStateException("Failed to parse deprecated language data: " + string));
 	}
 
-	public static DeprecatedTranslationsInfo loadFromResource(String string) {
+	public static DeprecatedTranslationsInfo loadFromResource(String name) {
 		try {
-			InputStream inputStream = Language.class.getResourceAsStream(string);
+			InputStream inputStream = Language.class.getResourceAsStream(name);
 
 			DeprecatedTranslationsInfo var2;
 			label49: {
@@ -65,7 +65,7 @@ public record DeprecatedTranslationsInfo(List<String> removed, Map<String, Strin
 
 			return var2;
 		} catch (Exception var6) {
-			LOGGER.error("Failed to read {}", string, var6);
+			LOGGER.error("Failed to read {}", name, var6);
 			return EMPTY;
 		}
 	}
@@ -74,18 +74,18 @@ public record DeprecatedTranslationsInfo(List<String> removed, Map<String, Strin
 		return loadFromResource("/assets/minecraft/lang/deprecated.json");
 	}
 
-	public void applyToMap(Map<String, String> map) {
+	public void applyToMap(Map<String, String> translations) {
 		for (String string : this.removed) {
-			map.remove(string);
+			translations.remove(string);
 		}
 
 		this.renamed.forEach((stringx, string2) -> {
-			String string3 = (String)map.remove(stringx);
+			String string3 = (String)translations.remove(stringx);
 			if (string3 == null) {
 				LOGGER.warn("Missing translation key for rename: {}", stringx);
-				map.remove(string2);
+				translations.remove(string2);
 			} else {
-				map.put(string2, string3);
+				translations.put(string2, string3);
 			}
 		});
 	}

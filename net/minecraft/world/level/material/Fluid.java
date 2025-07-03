@@ -3,8 +3,8 @@ package net.minecraft.world.level.material;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -25,16 +26,16 @@ public abstract class Fluid {
 	public static final IdMapper<FluidState> FLUID_STATE_REGISTRY = new IdMapper<>();
 	protected final StateDefinition<Fluid, FluidState> stateDefinition;
 	private FluidState defaultFluidState;
-	private final Holder.Reference<Fluid> builtInRegistryHolder = BuiltInRegistries.FLUID.createIntrusiveHolder(this);
+	private final Reference<Fluid> builtInRegistryHolder = BuiltInRegistries.FLUID.createIntrusiveHolder(this);
 
 	protected Fluid() {
-		StateDefinition.Builder<Fluid, FluidState> builder = new StateDefinition.Builder<>(this);
+		Builder<Fluid, FluidState> builder = new Builder<>(this);
 		this.createFluidStateDefinition(builder);
 		this.stateDefinition = builder.create(Fluid::defaultFluidState, FluidState::new);
 		this.registerDefaultState(this.stateDefinition.any());
 	}
 
-	protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
+	protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
 	}
 
 	public StateDefinition<Fluid, FluidState> getStateDefinition() {
@@ -54,10 +55,10 @@ public abstract class Fluid {
 	protected void animateTick(Level level, BlockPos pos, FluidState state, RandomSource random) {
 	}
 
-	protected void tick(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState, FluidState fluidState) {
+	protected void tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState fluidState) {
 	}
 
-	protected void randomTick(ServerLevel serverLevel, BlockPos blockPos, FluidState fluidState, RandomSource randomSource) {
+	protected void randomTick(ServerLevel level, BlockPos pos, FluidState state, RandomSource random) {
 	}
 
 	@Nullable
@@ -107,7 +108,7 @@ public abstract class Fluid {
 	}
 
 	@Deprecated
-	public Holder.Reference<Fluid> builtInRegistryHolder() {
+	public Reference<Fluid> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 }

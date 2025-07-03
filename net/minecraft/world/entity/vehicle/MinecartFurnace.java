@@ -65,8 +65,8 @@ public class MinecartFurnace extends AbstractMinecart {
 	}
 
 	@Override
-	protected double getMaxSpeed(ServerLevel serverLevel) {
-		return this.isInWater() ? super.getMaxSpeed(serverLevel) * 0.75 : super.getMaxSpeed(serverLevel) * 0.5;
+	protected double getMaxSpeed(ServerLevel level) {
+		return this.isInWater() ? super.getMaxSpeed(level) * 0.75 : super.getMaxSpeed(level) * 0.5;
 	}
 
 	@Override
@@ -80,26 +80,26 @@ public class MinecartFurnace extends AbstractMinecart {
 	}
 
 	@Override
-	protected Vec3 applyNaturalSlowdown(Vec3 vec3) {
-		Vec3 vec32;
+	protected Vec3 applyNaturalSlowdown(Vec3 speed) {
+		Vec3 vec3;
 		if (this.push.lengthSqr() > 1.0E-7) {
-			this.push = this.calculateNewPushAlong(vec3);
-			vec32 = vec3.multiply(0.8, 0.0, 0.8).add(this.push);
+			this.push = this.calculateNewPushAlong(speed);
+			vec3 = speed.multiply(0.8, 0.0, 0.8).add(this.push);
 			if (this.isInWater()) {
-				vec32 = vec32.scale(0.1);
+				vec3 = vec3.scale(0.1);
 			}
 		} else {
-			vec32 = vec3.multiply(0.98, 0.0, 0.98);
+			vec3 = speed.multiply(0.98, 0.0, 0.98);
 		}
 
-		return super.applyNaturalSlowdown(vec32);
+		return super.applyNaturalSlowdown(vec3);
 	}
 
-	private Vec3 calculateNewPushAlong(Vec3 vec3) {
+	private Vec3 calculateNewPushAlong(Vec3 speed) {
 		double d = 1.0E-4;
 		double e = 0.001;
-		return this.push.horizontalDistanceSqr() > 1.0E-4 && vec3.horizontalDistanceSqr() > 0.001
-			? this.push.projectedOn(vec3).normalize().scale(this.push.length())
+		return this.push.horizontalDistanceSqr() > 1.0E-4 && speed.horizontalDistanceSqr() > 0.001
+			? this.push.projectedOn(speed).normalize().scale(this.push.length())
 			: this.push;
 	}
 
@@ -119,20 +119,20 @@ public class MinecartFurnace extends AbstractMinecart {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putDouble("PushX", this.push.x);
-		compound.putDouble("PushZ", this.push.z);
-		compound.putShort("Fuel", (short)this.fuel);
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putDouble("PushX", this.push.x);
+		tag.putDouble("PushZ", this.push.z);
+		tag.putShort("Fuel", (short)this.fuel);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		double d = compound.getDouble("PushX");
-		double e = compound.getDouble("PushZ");
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		double d = tag.getDouble("PushX");
+		double e = tag.getDouble("PushZ");
 		this.push = new Vec3(d, 0.0, e);
-		this.fuel = compound.getShort("Fuel");
+		this.fuel = tag.getShort("Fuel");
 	}
 
 	protected boolean hasFuel() {

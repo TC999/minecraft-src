@@ -29,14 +29,14 @@ public class CriterionValidator {
 		this.validate(entity, LootContextParamSets.ADVANCEMENT_ENTITY, name);
 	}
 
-	public void validate(ContextAwarePredicate contextAwarePredicate, ContextKeySet contextKeySet, String string) {
-		contextAwarePredicate.validate(new ValidationContext(this.reporter.forChild(string), contextKeySet, this.lootData));
+	public void validate(ContextAwarePredicate entity, ContextKeySet contextKeySet, String name) {
+		entity.validate(new ValidationContext(this.reporter.forChild(name), contextKeySet, this.lootData));
 	}
 
-	public void validate(List<ContextAwarePredicate> list, ContextKeySet contextKeySet, String string) {
-		for (int i = 0; i < list.size(); i++) {
-			ContextAwarePredicate contextAwarePredicate = (ContextAwarePredicate)list.get(i);
-			contextAwarePredicate.validate(new ValidationContext(this.reporter.forChild(string + "[" + i + "]"), contextKeySet, this.lootData));
+	public void validate(List<ContextAwarePredicate> entities, ContextKeySet contextKeySet, String name) {
+		for (int i = 0; i < entities.size(); i++) {
+			ContextAwarePredicate contextAwarePredicate = (ContextAwarePredicate)entities.get(i);
+			contextAwarePredicate.validate(new ValidationContext(this.reporter.forChild(name + "[" + i + "]"), contextKeySet, this.lootData));
 		}
 	}
 }

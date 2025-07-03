@@ -49,13 +49,13 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 		this.allDone = this.allDone.thenApplyAsync(this::finish, gameExecutor);
 	}
 
-	private static Executor profiledExecutor(Executor executor, AtomicLong atomicLong, String string) {
+	private static Executor profiledExecutor(Executor executor, AtomicLong timeTaken, String name) {
 		return runnable -> executor.execute(() -> {
 			ProfilerFiller profilerFiller = Profiler.get();
-			profilerFiller.push(string);
+			profilerFiller.push(name);
 			long l = Util.getNanos();
 			runnable.run();
-			atomicLong.addAndGet(Util.getNanos() - l);
+			timeTaken.addAndGet(Util.getNanos() - l);
 			profilerFiller.pop();
 		});
 	}

@@ -75,14 +75,14 @@ public class ServerWatchdog implements Runnable {
 		}
 	}
 
-	public static CrashReport createWatchdogCrashReport(String string, long l) {
+	public static CrashReport createWatchdogCrashReport(String title, long threadId) {
 		ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
 		ThreadInfo[] threadInfos = threadMXBean.dumpAllThreads(true, true);
 		StringBuilder stringBuilder = new StringBuilder();
 		Error error = new Error("Watchdog");
 
 		for (ThreadInfo threadInfo : threadInfos) {
-			if (threadInfo.getThreadId() == l) {
+			if (threadInfo.getThreadId() == threadId) {
 				error.setStackTrace(threadInfo.getStackTrace());
 			}
 
@@ -90,7 +90,7 @@ public class ServerWatchdog implements Runnable {
 			stringBuilder.append("\n");
 		}
 
-		CrashReport crashReport = new CrashReport(string, error);
+		CrashReport crashReport = new CrashReport(title, error);
 		CrashReportCategory crashReportCategory = crashReport.addCategory("Thread Dump");
 		crashReportCategory.setDetail("Threads", stringBuilder);
 		return crashReport;

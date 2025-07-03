@@ -18,19 +18,19 @@ import net.minecraft.world.item.ItemStack;
 public class CrossedArmsItemLayer<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
 	private final ItemRenderer itemRenderer;
 
-	public CrossedArmsItemLayer(RenderLayerParent<S, M> renderLayerParent, ItemRenderer itemRenderer) {
-		super(renderLayerParent);
+	public CrossedArmsItemLayer(RenderLayerParent<S, M> renderer, ItemRenderer itemRenderer) {
+		super(renderer);
 		this.itemRenderer = itemRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
-		BakedModel bakedModel = livingEntityRenderState.getMainHandItemModel();
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		BakedModel bakedModel = renderState.getMainHandItemModel();
 		if (bakedModel != null) {
 			poseStack.pushPose();
 			poseStack.translate(0.0F, 0.4F, -0.4F);
 			poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
-			ItemStack itemStack = livingEntityRenderState.getMainHandItem();
-			this.itemRenderer.render(itemStack, ItemDisplayContext.GROUND, false, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, bakedModel);
+			ItemStack itemStack = renderState.getMainHandItem();
+			this.itemRenderer.render(itemStack, ItemDisplayContext.GROUND, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, bakedModel);
 			poseStack.popPose();
 		}
 	}

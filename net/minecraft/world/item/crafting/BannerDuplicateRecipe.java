@@ -10,20 +10,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 
 public class BannerDuplicateRecipe extends CustomRecipe {
-	public BannerDuplicateRecipe(CraftingBookCategory category) {
-		super(category);
+	public BannerDuplicateRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() != 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() != 2) {
 			return false;
 		} else {
 			DyeColor dyeColor = null;
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (!(itemStack.getItem() instanceof BannerItem bannerItem)) {
 						return false;
@@ -60,9 +60,9 @@ public class BannerDuplicateRecipe extends CustomRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack = input.getItem(i);
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
+		for (int i = 0; i < craftingInput.size(); i++) {
+			ItemStack itemStack = craftingInput.getItem(i);
 			if (!itemStack.isEmpty()) {
 				int j = itemStack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers().size();
 				if (j > 0 && j <= 6) {
@@ -75,11 +75,11 @@ public class BannerDuplicateRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public NonNullList<ItemStack> getRemainingItems(CraftingInput craftingInput) {
-		NonNullList<ItemStack> nonNullList = NonNullList.withSize(craftingInput.size(), ItemStack.EMPTY);
+	public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+		NonNullList<ItemStack> nonNullList = NonNullList.withSize(input.size(), ItemStack.EMPTY);
 
 		for (int i = 0; i < nonNullList.size(); i++) {
-			ItemStack itemStack = craftingInput.getItem(i);
+			ItemStack itemStack = input.getItem(i);
 			if (!itemStack.isEmpty()) {
 				ItemStack itemStack2 = itemStack.getItem().getCraftingRemainder();
 				if (!itemStack2.isEmpty()) {

@@ -47,75 +47,75 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	private Vec3 emitterTarget;
 	private int outputSignal;
 
-	public CreakingHeartBlockEntity(BlockPos blockPos, BlockState blockState) {
-		super(BlockEntityType.CREAKING_HEART, blockPos, blockState);
+	public CreakingHeartBlockEntity(BlockPos pos, BlockState state) {
+		super(BlockEntityType.CREAKING_HEART, pos, state);
 	}
 
-	public static void serverTick(Level level, BlockPos blockPos, BlockState blockState, CreakingHeartBlockEntity creakingHeartBlockEntity) {
-		int i = creakingHeartBlockEntity.computeAnalogOutputSignal();
-		if (creakingHeartBlockEntity.outputSignal != i) {
-			creakingHeartBlockEntity.outputSignal = i;
-			level.updateNeighbourForOutputSignal(blockPos, Blocks.CREAKING_HEART);
+	public static void serverTick(Level level, BlockPos pos, BlockState state, CreakingHeartBlockEntity creakingHeart) {
+		int i = creakingHeart.computeAnalogOutputSignal();
+		if (creakingHeart.outputSignal != i) {
+			creakingHeart.outputSignal = i;
+			level.updateNeighbourForOutputSignal(pos, Blocks.CREAKING_HEART);
 		}
 
-		if (creakingHeartBlockEntity.emitter > 0) {
-			if (creakingHeartBlockEntity.emitter > 50) {
-				creakingHeartBlockEntity.emitParticles((ServerLevel)level, 1, true);
-				creakingHeartBlockEntity.emitParticles((ServerLevel)level, 1, false);
+		if (creakingHeart.emitter > 0) {
+			if (creakingHeart.emitter > 50) {
+				creakingHeart.emitParticles((ServerLevel)level, 1, true);
+				creakingHeart.emitParticles((ServerLevel)level, 1, false);
 			}
 
-			if (creakingHeartBlockEntity.emitter % 10 == 0 && level instanceof ServerLevel serverLevel && creakingHeartBlockEntity.emitterTarget != null) {
-				if (creakingHeartBlockEntity.creaking != null) {
-					creakingHeartBlockEntity.emitterTarget = creakingHeartBlockEntity.creaking.getBoundingBox().getCenter();
+			if (creakingHeart.emitter % 10 == 0 && level instanceof ServerLevel serverLevel && creakingHeart.emitterTarget != null) {
+				if (creakingHeart.creaking != null) {
+					creakingHeart.emitterTarget = creakingHeart.creaking.getBoundingBox().getCenter();
 				}
 
-				Vec3 vec3 = Vec3.atCenterOf(blockPos);
-				float f = 0.2F + 0.8F * (100 - creakingHeartBlockEntity.emitter) / 100.0F;
-				Vec3 vec32 = vec3.subtract(creakingHeartBlockEntity.emitterTarget).scale(f).add(creakingHeartBlockEntity.emitterTarget);
-				BlockPos blockPos2 = BlockPos.containing(vec32);
-				float g = creakingHeartBlockEntity.emitter / 2.0F / 100.0F + 0.5F;
-				serverLevel.playSound(null, blockPos2, SoundEvents.CREAKING_HEART_HURT, SoundSource.BLOCKS, g, 1.0F);
+				Vec3 vec3 = Vec3.atCenterOf(pos);
+				float f = 0.2F + 0.8F * (100 - creakingHeart.emitter) / 100.0F;
+				Vec3 vec32 = vec3.subtract(creakingHeart.emitterTarget).scale(f).add(creakingHeart.emitterTarget);
+				BlockPos blockPos = BlockPos.containing(vec32);
+				float g = creakingHeart.emitter / 2.0F / 100.0F + 0.5F;
+				serverLevel.playSound(null, blockPos, SoundEvents.CREAKING_HEART_HURT, SoundSource.BLOCKS, g, 1.0F);
 			}
 
-			creakingHeartBlockEntity.emitter--;
+			creakingHeart.emitter--;
 		}
 
-		if (creakingHeartBlockEntity.ticker-- < 0) {
-			creakingHeartBlockEntity.ticker = 20;
-			if (creakingHeartBlockEntity.creaking != null) {
-				if (CreakingHeartBlock.canSummonCreaking(level) && !(creakingHeartBlockEntity.distanceToCreaking() > 34.0)) {
-					if (creakingHeartBlockEntity.creaking.isRemoved()) {
-						creakingHeartBlockEntity.creaking = null;
+		if (creakingHeart.ticker-- < 0) {
+			creakingHeart.ticker = 20;
+			if (creakingHeart.creaking != null) {
+				if (CreakingHeartBlock.canSummonCreaking(level) && !(creakingHeart.distanceToCreaking() > 34.0)) {
+					if (creakingHeart.creaking.isRemoved()) {
+						creakingHeart.creaking = null;
 					}
 
-					if (!CreakingHeartBlock.hasRequiredLogs(blockState, level, blockPos) && creakingHeartBlockEntity.creaking == null) {
-						level.setBlock(blockPos, blockState.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DISABLED), 3);
+					if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos) && creakingHeart.creaking == null) {
+						level.setBlock(pos, state.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DISABLED), 3);
 					}
 				} else {
-					creakingHeartBlockEntity.removeProtector(null);
+					creakingHeart.removeProtector(null);
 				}
-			} else if (!CreakingHeartBlock.hasRequiredLogs(blockState, level, blockPos)) {
-				level.setBlock(blockPos, blockState.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DISABLED), 3);
+			} else if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos)) {
+				level.setBlock(pos, state.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DISABLED), 3);
 			} else {
 				if (!CreakingHeartBlock.canSummonCreaking(level)) {
-					if (blockState.getValue(CreakingHeartBlock.CREAKING) == CreakingHeartBlock.CreakingHeartState.ACTIVE) {
-						level.setBlock(blockPos, blockState.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DORMANT), 3);
+					if (state.getValue(CreakingHeartBlock.CREAKING) == CreakingHeartBlock.CreakingHeartState.ACTIVE) {
+						level.setBlock(pos, state.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DORMANT), 3);
 						return;
 					}
-				} else if (blockState.getValue(CreakingHeartBlock.CREAKING) == CreakingHeartBlock.CreakingHeartState.DORMANT) {
-					level.setBlock(blockPos, blockState.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.ACTIVE), 3);
+				} else if (state.getValue(CreakingHeartBlock.CREAKING) == CreakingHeartBlock.CreakingHeartState.DORMANT) {
+					level.setBlock(pos, state.setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.ACTIVE), 3);
 					return;
 				}
 
-				if (blockState.getValue(CreakingHeartBlock.CREAKING) == CreakingHeartBlock.CreakingHeartState.ACTIVE) {
+				if (state.getValue(CreakingHeartBlock.CREAKING) == CreakingHeartBlock.CreakingHeartState.ACTIVE) {
 					if (level.getDifficulty() != Difficulty.PEACEFUL) {
 						if (!(level instanceof ServerLevel serverLevel && !serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING))) {
-							Player player = level.getNearestPlayer(blockPos.getX(), blockPos.getY(), blockPos.getZ(), 32.0, false);
+							Player player = level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 32.0, false);
 							if (player != null) {
-								creakingHeartBlockEntity.creaking = spawnProtector((ServerLevel)level, creakingHeartBlockEntity);
-								if (creakingHeartBlockEntity.creaking != null) {
-									creakingHeartBlockEntity.creaking.makeSound(SoundEvents.CREAKING_SPAWN);
-									level.playSound(null, creakingHeartBlockEntity.getBlockPos(), SoundEvents.CREAKING_HEART_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
+								creakingHeart.creaking = spawnProtector((ServerLevel)level, creakingHeart);
+								if (creakingHeart.creaking != null) {
+									creakingHeart.creaking.makeSound(SoundEvents.CREAKING_SPAWN);
+									level.playSound(null, creakingHeart.getBlockPos(), SoundEvents.CREAKING_HEART_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
 								}
 							}
 						}
@@ -130,17 +130,17 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	}
 
 	@Nullable
-	private static CreakingTransient spawnProtector(ServerLevel serverLevel, CreakingHeartBlockEntity creakingHeartBlockEntity) {
-		BlockPos blockPos = creakingHeartBlockEntity.getBlockPos();
+	private static CreakingTransient spawnProtector(ServerLevel level, CreakingHeartBlockEntity creakingHeart) {
+		BlockPos blockPos = creakingHeart.getBlockPos();
 		Optional<CreakingTransient> optional = SpawnUtil.trySpawnMob(
-			EntityType.CREAKING_TRANSIENT, EntitySpawnReason.SPAWNER, serverLevel, blockPos, 5, 16, 8, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES
+			EntityType.CREAKING_TRANSIENT, EntitySpawnReason.SPAWNER, level, blockPos, 5, 16, 8, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES
 		);
 		if (optional.isEmpty()) {
 			return null;
 		} else {
 			CreakingTransient creakingTransient = (CreakingTransient)optional.get();
-			serverLevel.gameEvent(creakingTransient, GameEvent.ENTITY_PLACE, creakingTransient.position());
-			serverLevel.broadcastEntityEvent(creakingTransient, (byte)60);
+			level.gameEvent(creakingTransient, GameEvent.ENTITY_PLACE, creakingTransient.position());
+			level.broadcastEntityEvent(creakingTransient, (byte)60);
 			creakingTransient.bindToCreakingHeart(blockPos);
 			return creakingTransient;
 		}
@@ -165,12 +165,12 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 		}
 	}
 
-	private void emitParticles(ServerLevel serverLevel, int i, boolean bl) {
+	private void emitParticles(ServerLevel level, int count, boolean reverseDirection) {
 		if (this.creaking != null) {
-			int j = bl ? 16545810 : 6250335;
-			RandomSource randomSource = serverLevel.random;
+			int i = reverseDirection ? 16545810 : 6250335;
+			RandomSource randomSource = level.random;
 
-			for (double d = 0.0; d < i; d++) {
+			for (double d = 0.0; d < count; d++) {
 				Vec3 vec3 = this.creaking
 					.getBoundingBox()
 					.getMinPosition()
@@ -180,14 +180,14 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 						randomSource.nextDouble() * this.creaking.getBoundingBox().getZsize()
 					);
 				Vec3 vec32 = Vec3.atLowerCornerOf(this.getBlockPos()).add(randomSource.nextDouble(), randomSource.nextDouble(), randomSource.nextDouble());
-				if (bl) {
+				if (reverseDirection) {
 					Vec3 vec33 = vec3;
 					vec3 = vec32;
 					vec32 = vec33;
 				}
 
-				TargetColorParticleOption targetColorParticleOption = new TargetColorParticleOption(vec32, j);
-				serverLevel.sendParticles(targetColorParticleOption, vec3.x, vec3.y, vec3.z, 1, 0.0, 0.0, 0.0, 0.0);
+				TargetColorParticleOption targetColorParticleOption = new TargetColorParticleOption(vec32, i);
+				level.sendParticles(targetColorParticleOption, vec3.x, vec3.y, vec3.z, 1, 0.0, 0.0, 0.0, 0.0);
 			}
 		}
 	}

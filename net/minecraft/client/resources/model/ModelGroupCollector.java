@@ -61,19 +61,17 @@ public class ModelGroupCollector {
 
 	@Environment(EnvType.CLIENT)
 	record GroupKey(Object equalityGroup, List<Object> coloringValues) {
-		public static ModelGroupCollector.GroupKey create(BlockState blockState, UnbakedModel unbakedModel, List<Property<?>> list) {
-			List<Object> list2 = getColoringValues(blockState, list);
-			Object object = unbakedModel instanceof UnbakedBlockStateModel unbakedBlockStateModel
-				? unbakedBlockStateModel.visualEqualityGroup(blockState)
-				: unbakedModel;
-			return new ModelGroupCollector.GroupKey(object, list2);
+		public static ModelGroupCollector.GroupKey create(BlockState state, UnbakedModel model, List<Property<?>> properties) {
+			List<Object> list = getColoringValues(state, properties);
+			Object object = model instanceof UnbakedBlockStateModel unbakedBlockStateModel ? unbakedBlockStateModel.visualEqualityGroup(state) : model;
+			return new ModelGroupCollector.GroupKey(object, list);
 		}
 
-		private static List<Object> getColoringValues(BlockState blockState, List<Property<?>> list) {
-			Object[] objects = new Object[list.size()];
+		private static List<Object> getColoringValues(BlockState state, List<Property<?>> properties) {
+			Object[] objects = new Object[properties.size()];
 
-			for (int i = 0; i < list.size(); i++) {
-				objects[i] = blockState.getValue((Property)list.get(i));
+			for (int i = 0; i < properties.size(); i++) {
+				objects[i] = state.getValue((Property)properties.get(i));
 			}
 
 			return List.of(objects);

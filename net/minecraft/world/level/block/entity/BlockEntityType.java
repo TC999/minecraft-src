@@ -4,8 +4,8 @@ import com.mojang.logging.LogUtils;
 import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.fixes.References;
@@ -224,27 +224,25 @@ public class BlockEntityType<T extends BlockEntity> {
 	public static final BlockEntityType<VaultBlockEntity> VAULT = register("vault", VaultBlockEntity::new, Blocks.VAULT);
 	private final BlockEntityType.BlockEntitySupplier<? extends T> factory;
 	private final Set<Block> validBlocks;
-	private final Holder.Reference<BlockEntityType<?>> builtInRegistryHolder = BuiltInRegistries.BLOCK_ENTITY_TYPE.createIntrusiveHolder(this);
+	private final Reference<BlockEntityType<?>> builtInRegistryHolder = BuiltInRegistries.BLOCK_ENTITY_TYPE.createIntrusiveHolder(this);
 
 	@Nullable
 	public static ResourceLocation getKey(BlockEntityType<?> blockEntityType) {
 		return BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntityType);
 	}
 
-	private static <T extends BlockEntity> BlockEntityType<T> register(
-		String string, BlockEntityType.BlockEntitySupplier<? extends T> blockEntitySupplier, Block... blocks
-	) {
-		if (blocks.length == 0) {
-			LOGGER.warn("Block entity type {} requires at least one valid block to be defined!", string);
+	private static <T extends BlockEntity> BlockEntityType<T> register(String name, BlockEntityType.BlockEntitySupplier<? extends T> factory, Block... validBlocks) {
+		if (validBlocks.length == 0) {
+			LOGGER.warn("Block entity type {} requires at least one valid block to be defined!", name);
 		}
 
-		Util.fetchChoiceType(References.BLOCK_ENTITY, string);
-		return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, string, new BlockEntityType<>(blockEntitySupplier, Set.of(blocks)));
+		Util.fetchChoiceType(References.BLOCK_ENTITY, name);
+		return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, name, new BlockEntityType<>(factory, Set.of(validBlocks)));
 	}
 
-	private BlockEntityType(BlockEntityType.BlockEntitySupplier<? extends T> blockEntitySupplier, Set<Block> set) {
-		this.factory = blockEntitySupplier;
-		this.validBlocks = set;
+	private BlockEntityType(BlockEntityType.BlockEntitySupplier<? extends T> factory, Set<Block> validBlocks) {
+		this.factory = factory;
+		this.validBlocks = validBlocks;
 	}
 
 	@Nullable
@@ -257,7 +255,7 @@ public class BlockEntityType<T extends BlockEntity> {
 	}
 
 	@Deprecated
-	public Holder.Reference<BlockEntityType<?>> builtInRegistryHolder() {
+	public Reference<BlockEntityType<?>> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 

@@ -22,7 +22,7 @@ public class KeyboardInput extends ClientInput {
 	}
 
 	@Override
-	public void tick(boolean bl, float f) {
+	public void tick(boolean isSneaking, float sneakingSpeed) {
 		this.keyPresses = new Input(
 			this.options.keyUp.isDown(),
 			this.options.keyDown.isDown(),
@@ -34,9 +34,9 @@ public class KeyboardInput extends ClientInput {
 		);
 		this.forwardImpulse = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
 		this.leftImpulse = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
-		if (bl) {
-			this.leftImpulse *= f;
-			this.forwardImpulse *= f;
+		if (isSneaking) {
+			this.leftImpulse *= sneakingSpeed;
+			this.forwardImpulse *= sneakingSpeed;
 		}
 	}
 }

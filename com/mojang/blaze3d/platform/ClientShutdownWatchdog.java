@@ -12,7 +12,7 @@ import net.minecraft.server.dedicated.ServerWatchdog;
 public class ClientShutdownWatchdog {
 	private static final Duration CRASH_REPORT_PRELOAD_LOAD = Duration.ofSeconds(15L);
 
-	public static void startShutdownWatchdog(File file, long l) {
+	public static void startShutdownWatchdog(File file, long threadId) {
 		Thread thread = new Thread(() -> {
 			try {
 				Thread.sleep(CRASH_REPORT_PRELOAD_LOAD);
@@ -20,7 +20,7 @@ public class ClientShutdownWatchdog {
 				return;
 			}
 
-			CrashReport crashReport = ServerWatchdog.createWatchdogCrashReport("Client shutdown", l);
+			CrashReport crashReport = ServerWatchdog.createWatchdogCrashReport("Client shutdown", threadId);
 			Minecraft.saveReport(file, crashReport);
 		});
 		thread.setDaemon(true);

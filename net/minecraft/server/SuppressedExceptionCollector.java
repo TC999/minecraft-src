@@ -15,16 +15,16 @@ public class SuppressedExceptionCollector {
 		return System.currentTimeMillis();
 	}
 
-	public synchronized void addEntry(String string, Throwable throwable) {
+	public synchronized void addEntry(String id, Throwable throwable) {
 		long l = currentTimeMs();
-		String string2 = throwable.getMessage();
-		this.latestEntries.add(new SuppressedExceptionCollector.LongEntry(l, string, throwable.getClass(), string2));
+		String string = throwable.getMessage();
+		this.latestEntries.add(new SuppressedExceptionCollector.LongEntry(l, id, throwable.getClass(), string));
 
 		while (this.latestEntries.size() > 8) {
 			this.latestEntries.remove();
 		}
 
-		SuppressedExceptionCollector.ShortEntry shortEntry = new SuppressedExceptionCollector.ShortEntry(string, throwable.getClass());
+		SuppressedExceptionCollector.ShortEntry shortEntry = new SuppressedExceptionCollector.ShortEntry(id, throwable.getClass());
 		int i = this.entryCounts.getInt(shortEntry);
 		this.entryCounts.putAndMoveToFirst(shortEntry, i + 1);
 	}

@@ -66,12 +66,12 @@ public class GoatModel extends QuadrupedModel<GoatRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(GoatRenderState goatRenderState) {
-		super.setupAnim(goatRenderState);
-		this.head.getChild("left_horn").visible = goatRenderState.hasLeftHorn;
-		this.head.getChild("right_horn").visible = goatRenderState.hasRightHorn;
-		if (goatRenderState.rammingXHeadRot != 0.0F) {
-			this.head.xRot = goatRenderState.rammingXHeadRot;
+	public void setupAnim(GoatRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.getChild("left_horn").visible = renderState.hasLeftHorn;
+		this.head.getChild("right_horn").visible = renderState.hasRightHorn;
+		if (renderState.rammingXHeadRot != 0.0F) {
+			this.head.xRot = renderState.rammingXHeadRot;
 		}
 	}
 }

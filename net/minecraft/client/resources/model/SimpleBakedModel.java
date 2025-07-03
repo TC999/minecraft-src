@@ -27,21 +27,21 @@ public class SimpleBakedModel implements BakedModel {
 	protected final ItemTransforms transforms;
 
 	public SimpleBakedModel(
-		List<BakedQuad> list,
-		Map<Direction, List<BakedQuad>> map,
-		boolean bl,
-		boolean bl2,
-		boolean bl3,
-		TextureAtlasSprite textureAtlasSprite,
-		ItemTransforms itemTransforms
+		List<BakedQuad> unculledFaces,
+		Map<Direction, List<BakedQuad>> culledFaces,
+		boolean hasAmbientOcclusion,
+		boolean useBlockLight,
+		boolean isGui3d,
+		TextureAtlasSprite particleIcon,
+		ItemTransforms transforms
 	) {
-		this.unculledFaces = list;
-		this.culledFaces = map;
-		this.hasAmbientOcclusion = bl;
-		this.isGui3d = bl3;
-		this.usesBlockLight = bl2;
-		this.particleIcon = textureAtlasSprite;
-		this.transforms = itemTransforms;
+		this.unculledFaces = unculledFaces;
+		this.culledFaces = culledFaces;
+		this.hasAmbientOcclusion = hasAmbientOcclusion;
+		this.isGui3d = isGui3d;
+		this.usesBlockLight = useBlockLight;
+		this.particleIcon = particleIcon;
+		this.transforms = transforms;
 	}
 
 	@Override
@@ -90,15 +90,15 @@ public class SimpleBakedModel implements BakedModel {
 		private final boolean isGui3d;
 		private final ItemTransforms transforms;
 
-		public Builder(BlockModel blockModel, boolean bl) {
-			this(blockModel.hasAmbientOcclusion(), blockModel.getGuiLight().lightLikeBlock(), bl, blockModel.getTransforms());
+		public Builder(BlockModel model, boolean isGui3d) {
+			this(model.hasAmbientOcclusion(), model.getGuiLight().lightLikeBlock(), isGui3d, model.getTransforms());
 		}
 
-		private Builder(boolean bl, boolean bl2, boolean bl3, ItemTransforms itemTransforms) {
-			this.hasAmbientOcclusion = bl;
-			this.usesBlockLight = bl2;
-			this.isGui3d = bl3;
-			this.transforms = itemTransforms;
+		private Builder(boolean hasAmbientOcclusion, boolean useBlockLight, boolean isGui3d, ItemTransforms trnsforms) {
+			this.hasAmbientOcclusion = hasAmbientOcclusion;
+			this.usesBlockLight = useBlockLight;
+			this.isGui3d = isGui3d;
+			this.transforms = trnsforms;
 
 			for (Direction direction : Direction.values()) {
 				this.culledFaces.put(direction, ImmutableList.builder());

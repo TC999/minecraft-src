@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class LavaFluid extends FlowingFluid {
@@ -71,22 +71,22 @@ public abstract class LavaFluid extends FlowingFluid {
 	}
 
 	@Override
-	public void randomTick(ServerLevel serverLevel, BlockPos blockPos, FluidState fluidState, RandomSource randomSource) {
-		if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
-			int i = randomSource.nextInt(3);
+	public void randomTick(ServerLevel level, BlockPos pos, FluidState state, RandomSource random) {
+		if (level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
+			int i = random.nextInt(3);
 			if (i > 0) {
-				BlockPos blockPos2 = blockPos;
+				BlockPos blockPos = pos;
 
 				for (int j = 0; j < i; j++) {
-					blockPos2 = blockPos2.offset(randomSource.nextInt(3) - 1, 1, randomSource.nextInt(3) - 1);
-					if (!serverLevel.isLoaded(blockPos2)) {
+					blockPos = blockPos.offset(random.nextInt(3) - 1, 1, random.nextInt(3) - 1);
+					if (!level.isLoaded(blockPos)) {
 						return;
 					}
 
-					BlockState blockState = serverLevel.getBlockState(blockPos2);
+					BlockState blockState = level.getBlockState(blockPos);
 					if (blockState.isAir()) {
-						if (this.hasFlammableNeighbours(serverLevel, blockPos2)) {
-							serverLevel.setBlockAndUpdate(blockPos2, BaseFireBlock.getState(serverLevel, blockPos2));
+						if (this.hasFlammableNeighbours(level, blockPos)) {
+							level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(level, blockPos));
 							return;
 						}
 					} else if (blockState.blocksMotion()) {
@@ -95,13 +95,13 @@ public abstract class LavaFluid extends FlowingFluid {
 				}
 			} else {
 				for (int k = 0; k < 3; k++) {
-					BlockPos blockPos3 = blockPos.offset(randomSource.nextInt(3) - 1, 0, randomSource.nextInt(3) - 1);
-					if (!serverLevel.isLoaded(blockPos3)) {
+					BlockPos blockPos2 = pos.offset(random.nextInt(3) - 1, 0, random.nextInt(3) - 1);
+					if (!level.isLoaded(blockPos2)) {
 						return;
 					}
 
-					if (serverLevel.isEmptyBlock(blockPos3.above()) && this.isFlammable(serverLevel, blockPos3)) {
-						serverLevel.setBlockAndUpdate(blockPos3.above(), BaseFireBlock.getState(serverLevel, blockPos3));
+					if (level.isEmptyBlock(blockPos2.above()) && this.isFlammable(level, blockPos2)) {
+						level.setBlockAndUpdate(blockPos2.above(), BaseFireBlock.getState(level, blockPos2));
 					}
 				}
 			}
@@ -183,8 +183,8 @@ public abstract class LavaFluid extends FlowingFluid {
 	}
 
 	@Override
-	protected boolean canConvertToSource(ServerLevel serverLevel) {
-		return serverLevel.getGameRules().getBoolean(GameRules.RULE_LAVA_SOURCE_CONVERSION);
+	protected boolean canConvertToSource(ServerLevel level) {
+		return level.getGameRules().getBoolean(GameRules.RULE_LAVA_SOURCE_CONVERSION);
 	}
 
 	@Override
@@ -221,7 +221,7 @@ public abstract class LavaFluid extends FlowingFluid {
 
 	public static class Flowing extends LavaFluid {
 		@Override
-		protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
+		protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
 			super.createFluidStateDefinition(builder);
 			builder.add(LEVEL);
 		}

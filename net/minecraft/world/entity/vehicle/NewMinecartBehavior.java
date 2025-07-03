@@ -40,8 +40,8 @@ public class NewMinecartBehavior extends MinecartBehavior {
 	public double currentLerpStepsTotalWeight = 0.0;
 	public NewMinecartBehavior.MinecartStep oldLerp = NewMinecartBehavior.MinecartStep.ZERO;
 
-	public NewMinecartBehavior(AbstractMinecart abstractMinecart) {
-		super(abstractMinecart);
+	public NewMinecartBehavior(AbstractMinecart minecart) {
+		super(minecart);
 	}
 
 	@Override
@@ -96,43 +96,43 @@ public class NewMinecartBehavior extends MinecartBehavior {
 		return !this.currentLerpSteps.isEmpty();
 	}
 
-	public float getCartLerpXRot(float f) {
-		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(f);
+	public float getCartLerpXRot(float partialTick) {
+		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(partialTick);
 		return Mth.rotLerp(stepPartialTicks.partialTicksInStep, stepPartialTicks.previousStep.xRot, stepPartialTicks.currentStep.xRot);
 	}
 
-	public float getCartLerpYRot(float f) {
-		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(f);
+	public float getCartLerpYRot(float partialTick) {
+		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(partialTick);
 		return Mth.rotLerp(stepPartialTicks.partialTicksInStep, stepPartialTicks.previousStep.yRot, stepPartialTicks.currentStep.yRot);
 	}
 
-	public Vec3 getCartLerpPosition(float f) {
-		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(f);
+	public Vec3 getCartLerpPosition(float partialTick) {
+		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(partialTick);
 		return Mth.lerp(stepPartialTicks.partialTicksInStep, stepPartialTicks.previousStep.position, stepPartialTicks.currentStep.position);
 	}
 
-	public Vec3 getCartLerpMovements(float f) {
-		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(f);
+	public Vec3 getCartLerpMovements(float partialTick) {
+		NewMinecartBehavior.StepPartialTicks stepPartialTicks = this.getCurrentLerpStep(partialTick);
 		return Mth.lerp(stepPartialTicks.partialTicksInStep, stepPartialTicks.previousStep.movement, stepPartialTicks.currentStep.movement);
 	}
 
-	private NewMinecartBehavior.StepPartialTicks getCurrentLerpStep(float f) {
-		if (f == this.cachedPartialTick && this.lerpDelay == this.cachedLerpDelay && this.cacheIndexAlpha != null) {
+	private NewMinecartBehavior.StepPartialTicks getCurrentLerpStep(float partialTick) {
+		if (partialTick == this.cachedPartialTick && this.lerpDelay == this.cachedLerpDelay && this.cacheIndexAlpha != null) {
 			return this.cacheIndexAlpha;
 		} else {
-			float g = (3 - this.lerpDelay + f) / 3.0F;
-			float h = 0.0F;
-			float i = 1.0F;
+			float f = (3 - this.lerpDelay + partialTick) / 3.0F;
+			float g = 0.0F;
+			float h = 1.0F;
 			boolean bl = false;
 
-			int j;
-			for (j = 0; j < this.currentLerpSteps.size(); j++) {
-				float k = ((NewMinecartBehavior.MinecartStep)this.currentLerpSteps.get(j)).weight;
-				if (!(k <= 0.0F)) {
-					h += k;
-					if (h >= this.currentLerpStepsTotalWeight * g) {
-						float l = h - k;
-						i = (float)((g * this.currentLerpStepsTotalWeight - l) / k);
+			int i;
+			for (i = 0; i < this.currentLerpSteps.size(); i++) {
+				float j = ((NewMinecartBehavior.MinecartStep)this.currentLerpSteps.get(i)).weight;
+				if (!(j <= 0.0F)) {
+					g += j;
+					if (g >= this.currentLerpStepsTotalWeight * f) {
+						float k = g - j;
+						h = (float)((f * this.currentLerpStepsTotalWeight - k) / j);
 						bl = true;
 						break;
 					}
@@ -140,21 +140,21 @@ public class NewMinecartBehavior extends MinecartBehavior {
 			}
 
 			if (!bl) {
-				j = this.currentLerpSteps.size() - 1;
+				i = this.currentLerpSteps.size() - 1;
 			}
 
-			NewMinecartBehavior.MinecartStep minecartStep = (NewMinecartBehavior.MinecartStep)this.currentLerpSteps.get(j);
-			NewMinecartBehavior.MinecartStep minecartStep2 = j > 0 ? (NewMinecartBehavior.MinecartStep)this.currentLerpSteps.get(j - 1) : this.oldLerp;
-			this.cacheIndexAlpha = new NewMinecartBehavior.StepPartialTicks(i, minecartStep, minecartStep2);
+			NewMinecartBehavior.MinecartStep minecartStep = (NewMinecartBehavior.MinecartStep)this.currentLerpSteps.get(i);
+			NewMinecartBehavior.MinecartStep minecartStep2 = i > 0 ? (NewMinecartBehavior.MinecartStep)this.currentLerpSteps.get(i - 1) : this.oldLerp;
+			this.cacheIndexAlpha = new NewMinecartBehavior.StepPartialTicks(h, minecartStep, minecartStep2);
 			this.cachedLerpDelay = this.lerpDelay;
-			this.cachedPartialTick = f;
+			this.cachedPartialTick = partialTick;
 			return this.cacheIndexAlpha;
 		}
 	}
 
-	public void adjustToRails(BlockPos blockPos, BlockState blockState, boolean bl) {
-		if (BaseRailBlock.isRail(blockState)) {
-			RailShape railShape = blockState.getValue(((BaseRailBlock)blockState.getBlock()).getShapeProperty());
+	public void adjustToRails(BlockPos pos, BlockState state, boolean snapToStart) {
+		if (BaseRailBlock.isRail(state)) {
+			RailShape railShape = state.getValue(((BaseRailBlock)state.getBlock()).getShapeProperty());
 			Pair<Vec3i, Vec3i> pair = AbstractMinecart.exits(railShape);
 			Vec3 vec3 = new Vec3(pair.getFirst()).scale(0.5);
 			Vec3 vec32 = new Vec3(pair.getSecond()).scale(0.5);
@@ -170,27 +170,27 @@ public class NewMinecartBehavior extends MinecartBehavior {
 			float f = 180.0F - (float)(Math.atan2(vec33.z, vec33.x) * 180.0 / Math.PI);
 			f += this.minecart.isFlipped() ? 180.0F : 0.0F;
 			Vec3 vec36 = this.position();
-			boolean bl2 = vec3.x() != vec32.x() && vec3.z() != vec32.z();
+			boolean bl = vec3.x() != vec32.x() && vec3.z() != vec32.z();
 			Vec3 vec310;
-			if (bl2) {
+			if (bl) {
 				Vec3 vec37 = vec32.subtract(vec3);
-				Vec3 vec38 = vec36.subtract(blockPos.getBottomCenter()).subtract(vec3);
+				Vec3 vec38 = vec36.subtract(pos.getBottomCenter()).subtract(vec3);
 				Vec3 vec39 = vec37.scale(vec37.dot(vec38) / vec37.dot(vec37));
-				vec310 = blockPos.getBottomCenter().add(vec3).add(vec39);
+				vec310 = pos.getBottomCenter().add(vec3).add(vec39);
 				f = 180.0F - (float)(Math.atan2(vec39.z, vec39.x) * 180.0 / Math.PI);
 				f += this.minecart.isFlipped() ? 180.0F : 0.0F;
 			} else {
-				boolean bl3 = vec3.subtract(vec32).x != 0.0;
-				boolean bl4 = vec3.subtract(vec32).z != 0.0;
-				vec310 = new Vec3(bl4 ? blockPos.getCenter().x : vec36.x, blockPos.getY(), bl3 ? blockPos.getCenter().z : vec36.z);
+				boolean bl2 = vec3.subtract(vec32).x != 0.0;
+				boolean bl3 = vec3.subtract(vec32).z != 0.0;
+				vec310 = new Vec3(bl3 ? pos.getCenter().x : vec36.x, pos.getY(), bl2 ? pos.getCenter().z : vec36.z);
 			}
 
 			Vec3 vec37 = vec310.subtract(vec36);
 			this.setPos(vec36.add(vec37));
 			float g = 0.0F;
-			boolean bl5 = vec3.y() != vec32.y();
-			if (bl5) {
-				Vec3 vec311 = blockPos.getBottomCenter().add(vec34);
+			boolean bl4 = vec3.y() != vec32.y();
+			if (bl4) {
+				Vec3 vec311 = pos.getBottomCenter().add(vec34);
 				double d = vec311.distanceTo(this.position());
 				this.setPos(this.position().add(0.0, d + 0.1, 0.0));
 				g = this.minecart.isFlipped() ? 45.0F : -45.0F;
@@ -201,26 +201,27 @@ public class NewMinecartBehavior extends MinecartBehavior {
 			this.setRotation(f, g);
 			double e = vec36.distanceTo(this.position());
 			if (e > 0.0) {
-				this.lerpSteps.add(new NewMinecartBehavior.MinecartStep(this.position(), this.getDeltaMovement(), this.getYRot(), this.getXRot(), bl ? 0.0F : (float)e));
+				this.lerpSteps
+					.add(new NewMinecartBehavior.MinecartStep(this.position(), this.getDeltaMovement(), this.getYRot(), this.getXRot(), snapToStart ? 0.0F : (float)e));
 			}
 		}
 	}
 
-	private void setRotation(float f, float g) {
-		double d = Math.abs(f - this.getYRot());
+	private void setRotation(float yRot, float xRot) {
+		double d = Math.abs(yRot - this.getYRot());
 		if (d >= 175.0 && d <= 185.0) {
 			this.minecart.setFlipped(!this.minecart.isFlipped());
-			f -= 180.0F;
-			g *= -1.0F;
+			yRot -= 180.0F;
+			xRot *= -1.0F;
 		}
 
-		g = Math.clamp(g, -45.0F, 45.0F);
-		this.setXRot(g % 360.0F);
-		this.setYRot(f % 360.0F);
+		xRot = Math.clamp(xRot, -45.0F, 45.0F);
+		this.setXRot(xRot % 360.0F);
+		this.setYRot(yRot % 360.0F);
 	}
 
 	@Override
-	public void moveAlongTrack(ServerLevel serverLevel) {
+	public void moveAlongTrack(ServerLevel level) {
 		for (NewMinecartBehavior.TrackIteration trackIteration = new NewMinecartBehavior.TrackIteration();
 			trackIteration.shouldIterate() && this.minecart.isAlive();
 			trackIteration.firstIteration = false
@@ -242,7 +243,7 @@ public class NewMinecartBehavior extends MinecartBehavior {
 				}
 
 				RailShape railShape = blockState.getValue(((BaseRailBlock)blockState.getBlock()).getShapeProperty());
-				Vec3 vec32 = this.calculateTrackSpeed(serverLevel, vec3.horizontal(), trackIteration, blockPos, blockState, railShape);
+				Vec3 vec32 = this.calculateTrackSpeed(level, vec3.horizontal(), trackIteration, blockPos, blockState, railShape);
 				if (trackIteration.firstIteration) {
 					trackIteration.movementLeft = vec32.horizontalDistance();
 				} else {
@@ -252,7 +253,7 @@ public class NewMinecartBehavior extends MinecartBehavior {
 				this.setDeltaMovement(vec32);
 				trackIteration.movementLeft = this.minecart.makeStepAlongTrack(blockPos, railShape, trackIteration.movementLeft);
 			} else {
-				this.minecart.comeOffTrack(serverLevel);
+				this.minecart.comeOffTrack(level);
 				trackIteration.movementLeft = 0.0;
 			}
 
@@ -275,9 +276,7 @@ public class NewMinecartBehavior extends MinecartBehavior {
 				}
 
 				this.lerpSteps
-					.add(
-						new NewMinecartBehavior.MinecartStep(vec33, this.getDeltaMovement(), this.getYRot(), this.getXRot(), (float)Math.min(d, this.getMaxSpeed(serverLevel)))
-					);
+					.add(new NewMinecartBehavior.MinecartStep(vec33, this.getDeltaMovement(), this.getYRot(), this.getXRot(), (float)Math.min(d, this.getMaxSpeed(level))));
 			} else if (vec3.horizontalDistanceSqr() > 0.0) {
 				this.lerpSteps.add(new NewMinecartBehavior.MinecartStep(vec33, this.getDeltaMovement(), this.getYRot(), this.getXRot(), 1.0F));
 			}
@@ -290,107 +289,107 @@ public class NewMinecartBehavior extends MinecartBehavior {
 	}
 
 	private Vec3 calculateTrackSpeed(
-		ServerLevel serverLevel, Vec3 vec3, NewMinecartBehavior.TrackIteration trackIteration, BlockPos blockPos, BlockState blockState, RailShape railShape
+		ServerLevel level, Vec3 speed, NewMinecartBehavior.TrackIteration trackIteration, BlockPos pos, BlockState state, RailShape railShape
 	) {
-		Vec3 vec32 = vec3;
+		Vec3 vec3 = speed;
 		if (!trackIteration.hasGainedSlopeSpeed) {
-			Vec3 vec33 = this.calculateSlopeSpeed(vec3, railShape);
-			if (vec33.horizontalDistanceSqr() != vec3.horizontalDistanceSqr()) {
+			Vec3 vec32 = this.calculateSlopeSpeed(speed, railShape);
+			if (vec32.horizontalDistanceSqr() != speed.horizontalDistanceSqr()) {
 				trackIteration.hasGainedSlopeSpeed = true;
-				vec32 = vec33;
+				vec3 = vec32;
 			}
 		}
 
 		if (trackIteration.firstIteration) {
-			Vec3 vec33 = this.calculatePlayerInputSpeed(vec32);
-			if (vec33.horizontalDistanceSqr() != vec32.horizontalDistanceSqr()) {
+			Vec3 vec32 = this.calculatePlayerInputSpeed(vec3);
+			if (vec32.horizontalDistanceSqr() != vec3.horizontalDistanceSqr()) {
 				trackIteration.hasHalted = true;
-				vec32 = vec33;
+				vec3 = vec32;
 			}
 		}
 
 		if (!trackIteration.hasHalted) {
-			Vec3 vec33 = this.calculateHaltTrackSpeed(vec32, blockState);
-			if (vec33.horizontalDistanceSqr() != vec32.horizontalDistanceSqr()) {
+			Vec3 vec32 = this.calculateHaltTrackSpeed(vec3, state);
+			if (vec32.horizontalDistanceSqr() != vec3.horizontalDistanceSqr()) {
 				trackIteration.hasHalted = true;
-				vec32 = vec33;
+				vec3 = vec32;
 			}
 		}
 
 		if (trackIteration.firstIteration) {
-			vec32 = this.minecart.applyNaturalSlowdown(vec32);
-			if (vec32.lengthSqr() > 0.0) {
-				double d = Math.min(vec32.length(), this.minecart.getMaxSpeed(serverLevel));
-				vec32 = vec32.normalize().scale(d);
+			vec3 = this.minecart.applyNaturalSlowdown(vec3);
+			if (vec3.lengthSqr() > 0.0) {
+				double d = Math.min(vec3.length(), this.minecart.getMaxSpeed(level));
+				vec3 = vec3.normalize().scale(d);
 			}
 		}
 
 		if (!trackIteration.hasBoosted) {
-			Vec3 vec33 = this.calculateBoostTrackSpeed(vec32, blockPos, blockState);
-			if (vec33.horizontalDistanceSqr() != vec32.horizontalDistanceSqr()) {
+			Vec3 vec32 = this.calculateBoostTrackSpeed(vec3, pos, state);
+			if (vec32.horizontalDistanceSqr() != vec3.horizontalDistanceSqr()) {
 				trackIteration.hasBoosted = true;
-				vec32 = vec33;
+				vec3 = vec32;
 			}
 		}
 
-		return vec32;
+		return vec3;
 	}
 
-	private Vec3 calculateSlopeSpeed(Vec3 vec3, RailShape railShape) {
-		double d = Math.max(0.0078125, vec3.horizontalDistance() * 0.02);
+	private Vec3 calculateSlopeSpeed(Vec3 speed, RailShape railShape) {
+		double d = Math.max(0.0078125, speed.horizontalDistance() * 0.02);
 		if (this.minecart.isInWater()) {
 			d *= 0.2;
 		}
 		return switch (railShape) {
-			case ASCENDING_EAST -> vec3.add(-d, 0.0, 0.0);
-			case ASCENDING_WEST -> vec3.add(d, 0.0, 0.0);
-			case ASCENDING_NORTH -> vec3.add(0.0, 0.0, d);
-			case ASCENDING_SOUTH -> vec3.add(0.0, 0.0, -d);
-			default -> vec3;
+			case ASCENDING_EAST -> speed.add(-d, 0.0, 0.0);
+			case ASCENDING_WEST -> speed.add(d, 0.0, 0.0);
+			case ASCENDING_NORTH -> speed.add(0.0, 0.0, d);
+			case ASCENDING_SOUTH -> speed.add(0.0, 0.0, -d);
+			default -> speed;
 		};
 	}
 
-	private Vec3 calculatePlayerInputSpeed(Vec3 vec3) {
+	private Vec3 calculatePlayerInputSpeed(Vec3 speed) {
 		if (this.minecart.getFirstPassenger() instanceof ServerPlayer serverPlayer) {
-			Vec3 vec32 = serverPlayer.getLastClientMoveIntent();
-			if (vec32.lengthSqr() > 0.0) {
-				Vec3 vec33 = vec32.normalize();
-				double d = vec3.horizontalDistanceSqr();
-				if (vec33.lengthSqr() > 0.0 && d < 0.01) {
-					return vec3.add(new Vec3(vec33.x, 0.0, vec33.z).normalize().scale(0.001));
+			Vec3 vec3 = serverPlayer.getLastClientMoveIntent();
+			if (vec3.lengthSqr() > 0.0) {
+				Vec3 vec32 = vec3.normalize();
+				double d = speed.horizontalDistanceSqr();
+				if (vec32.lengthSqr() > 0.0 && d < 0.01) {
+					return speed.add(new Vec3(vec32.x, 0.0, vec32.z).normalize().scale(0.001));
 				}
 			}
 
-			return vec3;
+			return speed;
 		} else {
-			return vec3;
+			return speed;
 		}
 	}
 
-	private Vec3 calculateHaltTrackSpeed(Vec3 vec3, BlockState blockState) {
-		if (blockState.is(Blocks.POWERED_RAIL) && !(Boolean)blockState.getValue(PoweredRailBlock.POWERED)) {
-			return vec3.length() < 0.03 ? Vec3.ZERO : vec3.scale(0.5);
+	private Vec3 calculateHaltTrackSpeed(Vec3 speed, BlockState state) {
+		if (state.is(Blocks.POWERED_RAIL) && !(Boolean)state.getValue(PoweredRailBlock.POWERED)) {
+			return speed.length() < 0.03 ? Vec3.ZERO : speed.scale(0.5);
 		} else {
-			return vec3;
+			return speed;
 		}
 	}
 
-	private Vec3 calculateBoostTrackSpeed(Vec3 vec3, BlockPos blockPos, BlockState blockState) {
-		if (blockState.is(Blocks.POWERED_RAIL) && (Boolean)blockState.getValue(PoweredRailBlock.POWERED)) {
-			if (vec3.length() > 0.01) {
-				return vec3.normalize().scale(vec3.length() + 0.06);
+	private Vec3 calculateBoostTrackSpeed(Vec3 speed, BlockPos pos, BlockState state) {
+		if (state.is(Blocks.POWERED_RAIL) && (Boolean)state.getValue(PoweredRailBlock.POWERED)) {
+			if (speed.length() > 0.01) {
+				return speed.normalize().scale(speed.length() + 0.06);
 			} else {
-				Vec3 vec32 = this.minecart.getRedstoneDirection(blockPos);
-				return vec32.lengthSqr() <= 0.0 ? vec3 : vec32.scale(vec3.length() + 0.2);
+				Vec3 vec3 = this.minecart.getRedstoneDirection(pos);
+				return vec3.lengthSqr() <= 0.0 ? speed : vec3.scale(speed.length() + 0.2);
 			}
 		} else {
-			return vec3;
+			return speed;
 		}
 	}
 
 	@Override
-	public double stepAlongTrack(BlockPos blockPos, RailShape railShape, double d) {
-		if (d < 1.0E-5F) {
+	public double stepAlongTrack(BlockPos pos, RailShape railShape, double speed) {
+		if (speed < 1.0E-5F) {
 			return 0.0;
 		} else {
 			Vec3 vec3 = this.position();
@@ -409,19 +408,19 @@ public class NewMinecartBehavior extends MinecartBehavior {
 					vec34 = vec33;
 				}
 
-				Vec3 vec35 = blockPos.getBottomCenter().add(vec34).add(0.0, 0.1, 0.0).add(vec34.normalize().scale(1.0E-5F));
+				Vec3 vec35 = pos.getBottomCenter().add(vec34).add(0.0, 0.1, 0.0).add(vec34.normalize().scale(1.0E-5F));
 				if (bl && !this.isDecending(vec32, railShape)) {
 					vec35 = vec35.add(0.0, 1.0, 0.0);
 				}
 
 				Vec3 vec36 = vec35.subtract(this.position()).normalize();
 				vec32 = vec36.scale(vec32.length() / vec36.horizontalDistance());
-				Vec3 vec37 = vec3.add(vec32.normalize().scale(d * (bl ? Mth.SQRT_OF_TWO : 1.0F)));
+				Vec3 vec37 = vec3.add(vec32.normalize().scale(speed * (bl ? Mth.SQRT_OF_TWO : 1.0F)));
 				if (vec3.distanceToSqr(vec35) <= vec3.distanceToSqr(vec37)) {
-					d = vec35.subtract(vec37).horizontalDistance();
+					speed = vec35.subtract(vec37).horizontalDistance();
 					vec37 = vec35;
 				} else {
-					d = 0.0;
+					speed = 0.0;
 				}
 
 				this.minecart.move(MoverType.SELF, vec37.subtract(vec3));
@@ -434,10 +433,10 @@ public class NewMinecartBehavior extends MinecartBehavior {
 						}
 					}
 
-					double e = vec35.horizontal().distanceTo(this.position().horizontal());
-					double f = vec35.y + (this.isDecending(vec32, railShape) ? e : -e);
-					if (this.position().y < f) {
-						this.setPos(this.position().x, f, this.position().z);
+					double d = vec35.horizontal().distanceTo(this.position().horizontal());
+					double e = vec35.y + (this.isDecending(vec32, railShape) ? d : -d);
+					if (this.position().y < e) {
+						this.setPos(this.position().x, e, this.position().z);
 					}
 				}
 
@@ -446,17 +445,17 @@ public class NewMinecartBehavior extends MinecartBehavior {
 					return 0.0;
 				} else {
 					this.setDeltaMovement(vec32);
-					return d;
+					return speed;
 				}
 			}
 		}
 	}
 
-	private boolean restAtVShape(RailShape railShape, RailShape railShape2) {
+	private boolean restAtVShape(RailShape shape1, RailShape shape2) {
 		if (this.getDeltaMovement().lengthSqr() < 0.005
-			&& railShape2.isSlope()
-			&& this.isDecending(this.getDeltaMovement(), railShape)
-			&& !this.isDecending(this.getDeltaMovement(), railShape2)) {
+			&& shape2.isSlope()
+			&& this.isDecending(this.getDeltaMovement(), shape1)
+			&& !this.isDecending(this.getDeltaMovement(), shape2)) {
 			this.setDeltaMovement(Vec3.ZERO);
 			return true;
 		} else {
@@ -465,16 +464,16 @@ public class NewMinecartBehavior extends MinecartBehavior {
 	}
 
 	@Override
-	public double getMaxSpeed(ServerLevel serverLevel) {
-		return serverLevel.getGameRules().getInt(GameRules.RULE_MINECART_MAX_SPEED) * (this.minecart.isInWater() ? 0.5 : 1.0) / 20.0;
+	public double getMaxSpeed(ServerLevel level) {
+		return level.getGameRules().getInt(GameRules.RULE_MINECART_MAX_SPEED) * (this.minecart.isInWater() ? 0.5 : 1.0) / 20.0;
 	}
 
-	private boolean isDecending(Vec3 vec3, RailShape railShape) {
+	private boolean isDecending(Vec3 speed, RailShape railShape) {
 		return switch (railShape) {
-			case ASCENDING_EAST -> vec3.x < 0.0;
-			case ASCENDING_WEST -> vec3.x > 0.0;
-			case ASCENDING_NORTH -> vec3.z > 0.0;
-			case ASCENDING_SOUTH -> vec3.z < 0.0;
+			case ASCENDING_EAST -> speed.x < 0.0;
+			case ASCENDING_WEST -> speed.x > 0.0;
+			case ASCENDING_NORTH -> speed.z > 0.0;
+			case ASCENDING_SOUTH -> speed.z < 0.0;
 			default -> false;
 		};
 	}
@@ -495,9 +494,9 @@ public class NewMinecartBehavior extends MinecartBehavior {
 		}
 	}
 
-	public boolean pickupEntities(AABB aABB) {
+	public boolean pickupEntities(AABB box) {
 		if (this.minecart.isRideable() && !this.minecart.isVehicle()) {
-			List<Entity> list = this.level().getEntities(this.minecart, aABB, EntitySelector.pushableBy(this.minecart));
+			List<Entity> list = this.level().getEntities(this.minecart, box, EntitySelector.pushableBy(this.minecart));
 			if (!list.isEmpty()) {
 				for (Entity entity : list) {
 					if (!(entity instanceof Player)
@@ -517,10 +516,10 @@ public class NewMinecartBehavior extends MinecartBehavior {
 		return false;
 	}
 
-	public boolean pushEntities(AABB aABB) {
+	public boolean pushEntities(AABB box) {
 		boolean bl = false;
 		if (this.minecart.isRideable()) {
-			List<Entity> list = this.level().getEntities(this.minecart, aABB, EntitySelector.pushableBy(this.minecart));
+			List<Entity> list = this.level().getEntities(this.minecart, box, EntitySelector.pushableBy(this.minecart));
 			if (!list.isEmpty()) {
 				for (Entity entity : list) {
 					if (entity instanceof Player || entity instanceof IronGolem || entity instanceof AbstractMinecart || this.minecart.isVehicle() || entity.isPassenger()) {
@@ -530,7 +529,7 @@ public class NewMinecartBehavior extends MinecartBehavior {
 				}
 			}
 		} else {
-			for (Entity entity2 : this.level().getEntities(this.minecart, aABB)) {
+			for (Entity entity2 : this.level().getEntities(this.minecart, box)) {
 				if (!this.minecart.hasPassenger(entity2) && entity2.isPushable() && entity2 instanceof AbstractMinecart) {
 					entity2.push(this.minecart);
 					bl = true;

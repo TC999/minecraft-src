@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 public interface ItemSlotMouseAction {
 	boolean matches(Slot slot);
 
-	boolean onMouseScrolled(double d, double e, int i, ItemStack itemStack);
+	boolean onMouseScrolled(double xOffset, double yOffset, int hoveredSlotIndex, ItemStack hoveredSlotItem);
 
 	void onStopHovering(Slot slot);
 

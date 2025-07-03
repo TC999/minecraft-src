@@ -14,7 +14,7 @@ public class DragonHoverPhase extends AbstractDragonPhaseInstance {
 	}
 
 	@Override
-	public void doServerTick(ServerLevel serverLevel) {
+	public void doServerTick(ServerLevel level) {
 		if (this.targetLocation == null) {
 			this.targetLocation = this.dragon.position();
 		}

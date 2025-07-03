@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -26,19 +26,21 @@ public class NearestAttackableTargetGoal<T extends LivingEntity> extends TargetG
 		this(mob, targetType, 10, mustSee, false, null);
 	}
 
-	public NearestAttackableTargetGoal(Mob mob, Class<T> class_, boolean bl, TargetingConditions.Selector selector) {
-		this(mob, class_, 10, bl, false, selector);
+	public NearestAttackableTargetGoal(Mob mob, Class<T> targetType, boolean mustSee, TargetingConditions.Selector selector) {
+		this(mob, targetType, 10, mustSee, false, selector);
 	}
 
 	public NearestAttackableTargetGoal(Mob mob, Class<T> targetType, boolean mustSee, boolean mustReach) {
 		this(mob, targetType, 10, mustSee, mustReach, null);
 	}
 
-	public NearestAttackableTargetGoal(Mob mob, Class<T> class_, int i, boolean bl, boolean bl2, @Nullable TargetingConditions.Selector selector) {
-		super(mob, bl, bl2);
-		this.targetType = class_;
-		this.randomInterval = reducedTickDelay(i);
-		this.setFlags(EnumSet.of(Goal.Flag.TARGET));
+	public NearestAttackableTargetGoal(
+		Mob mob, Class<T> targetType, int interval, boolean mustSee, boolean mustReach, @Nullable TargetingConditions.Selector selector
+	) {
+		super(mob, mustSee, mustReach);
+		this.targetType = targetType;
+		this.randomInterval = reducedTickDelay(interval);
+		this.setFlags(EnumSet.of(Flag.TARGET));
 		this.targetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector(selector);
 	}
 

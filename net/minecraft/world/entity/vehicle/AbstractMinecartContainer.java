@@ -31,9 +31,9 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 	}
 
 	@Override
-	public void destroy(ServerLevel serverLevel, DamageSource damageSource) {
-		super.destroy(serverLevel, damageSource);
-		this.chestVehicleDestroyed(damageSource, serverLevel, this);
+	public void destroy(ServerLevel level, DamageSource damageSource) {
+		super.destroy(level, damageSource);
+		this.chestVehicleDestroyed(damageSource, level, this);
 	}
 
 	@Override
@@ -80,15 +80,15 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		this.addChestVehicleSaveData(compound, this.registryAccess());
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		this.addChestVehicleSaveData(tag, this.registryAccess());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.readChestVehicleSaveData(compound, this.registryAccess());
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.readChestVehicleSaveData(tag, this.registryAccess());
 	}
 
 	@Override
@@ -97,7 +97,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 	}
 
 	@Override
-	protected Vec3 applyNaturalSlowdown(Vec3 vec3) {
+	protected Vec3 applyNaturalSlowdown(Vec3 speed) {
 		float f = 0.98F;
 		if (this.lootTable == null) {
 			int i = 15 - AbstractContainerMenu.getRedstoneSignalFromContainer(this);
@@ -108,7 +108,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 			f *= 0.95F;
 		}
 
-		return vec3.multiply(f, 0.0, f);
+		return speed.multiply(f, 0.0, f);
 	}
 
 	@Override
@@ -141,8 +141,8 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 	}
 
 	@Override
-	public void setContainerLootTable(@Nullable ResourceKey<LootTable> resourceKey) {
-		this.lootTable = resourceKey;
+	public void setContainerLootTable(@Nullable ResourceKey<LootTable> lootTable) {
+		this.lootTable = lootTable;
 	}
 
 	@Override
@@ -151,8 +151,8 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 	}
 
 	@Override
-	public void setContainerLootTableSeed(long l) {
-		this.lootTableSeed = l;
+	public void setContainerLootTableSeed(long lootTableSeed) {
+		this.lootTableSeed = lootTableSeed;
 	}
 
 	@Override

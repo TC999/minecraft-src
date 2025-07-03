@@ -311,22 +311,26 @@ public class ExtraCodecs {
 		};
 	}
 
-	public static <E> Codec<E> overrideLifecycle(Codec<E> codec, Function<E, Lifecycle> function, Function<E, Lifecycle> function2) {
-		return codec.mapResult(new ResultFunction<E>() {
-			@Override
-			public <T> DataResult<Pair<E, T>> apply(DynamicOps<T> dynamicOps, T object, DataResult<Pair<E, T>> dataResult) {
-				return (DataResult<Pair<E, T>>)dataResult.result().map(pair -> dataResult.setLifecycle((Lifecycle)function.apply(pair.getFirst()))).orElse(dataResult);
-			}
+	public static <E> Codec<E> overrideLifecycle(Codec<E> codec, Function<E, Lifecycle> applyLifecycle, Function<E, Lifecycle> coApplyLifecycle) {
+		return codec.mapResult(
+			new ResultFunction<E>() {
+				@Override
+				public <T> DataResult<Pair<E, T>> apply(DynamicOps<T> dynamicOps, T object, DataResult<Pair<E, T>> dataResult) {
+					return (DataResult<Pair<E, T>>)dataResult.result()
+						.map(pair -> dataResult.setLifecycle((Lifecycle)applyLifecycle.apply(pair.getFirst())))
+						.orElse(dataResult);
+				}
 
-			@Override
-			public <T> DataResult<T> coApply(DynamicOps<T> dynamicOps, E object, DataResult<T> dataResult) {
-				return dataResult.setLifecycle((Lifecycle)function2.apply(object));
-			}
+				@Override
+				public <T> DataResult<T> coApply(DynamicOps<T> dynamicOps, E object, DataResult<T> dataResult) {
+					return dataResult.setLifecycle((Lifecycle)coApplyLifecycle.apply(object));
+				}
 
-			public String toString() {
-				return "WithLifecycle[" + function + " " + function2 + "]";
+				public String toString() {
+					return "WithLifecycle[" + applyLifecycle + " " + coApplyLifecycle + "]";
+				}
 			}
-		});
+		);
 	}
 
 	public static <E> Codec<E> overrideLifecycle(Codec<E> codec, Function<E, Lifecycle> lifecycleGetter) {
@@ -350,10 +354,12 @@ public class ExtraCodecs {
 		return intRangeWithMessage(min, max, integer -> "Value must be within range [" + min + ";" + max + "]: " + integer);
 	}
 
-	private static Codec<Float> floatRangeMinInclusiveWithMessage(float f, float g, Function<Float, String> function) {
+	private static Codec<Float> floatRangeMinInclusiveWithMessage(float min, float max, Function<Float, String> errorMessage) {
 		return Codec.FLOAT
 			.validate(
-				float_ -> float_.compareTo(f) >= 0 && float_.compareTo(g) <= 0 ? DataResult.success(float_) : DataResult.error(() -> (String)function.apply(float_))
+				float_ -> float_.compareTo(min) >= 0 && float_.compareTo(max) <= 0
+					? DataResult.success(float_)
+					: DataResult.error(() -> (String)errorMessage.apply(float_))
 			);
 	}
 
@@ -376,8 +382,8 @@ public class ExtraCodecs {
 		);
 	}
 
-	public static <M extends Map<?, ?>> Codec<M> nonEmptyMap(Codec<M> codec) {
-		return codec.validate(map -> map.isEmpty() ? DataResult.error(() -> "Map must have contents") : DataResult.success(map));
+	public static <M extends Map<?, ?>> Codec<M> nonEmptyMap(Codec<M> mapCodec) {
+		return mapCodec.validate(map -> map.isEmpty() ? DataResult.error(() -> "Map must have contents") : DataResult.success(map));
 	}
 
 	public static <E> MapCodec<E> retrieveContext(Function<DynamicOps<?>, DataResult<E>> retriever) {
@@ -463,19 +469,19 @@ public class ExtraCodecs {
 
 	@Deprecated
 	public static <K, V> MapCodec<V> dispatchOptionalValue(
-		String string, String string2, Codec<K> codec, Function<? super V, ? extends K> keyGetter, Function<? super K, ? extends Codec<? extends V>> codecGetter
+		String key1, String key2, Codec<K> codec, Function<? super V, ? extends K> keyGetter, Function<? super K, ? extends Codec<? extends V>> codecGetter
 	) {
 		return new MapCodec<V>() {
 			@Override
 			public <T> Stream<T> keys(DynamicOps<T> dynamicOps) {
-				return Stream.of(dynamicOps.createString(string), dynamicOps.createString(string2));
+				return Stream.of(dynamicOps.createString(key1), dynamicOps.createString(key2));
 			}
 
 			@Override
 			public <T> DataResult<V> decode(DynamicOps<T> dynamicOps, MapLike<T> mapLike) {
-				T object = mapLike.get(string);
-				return object == null ? DataResult.error(() -> "Missing \"" + string + "\" in: " + mapLike) : codec.decode(dynamicOps, object).flatMap(pair -> {
-					T objectx = (T)Objects.requireNonNullElseGet(mapLike.get(string2), dynamicOps::emptyMap);
+				T object = mapLike.get(key1);
+				return object == null ? DataResult.error(() -> "Missing \"" + key1 + "\" in: " + mapLike) : codec.decode(dynamicOps, object).flatMap(pair -> {
+					T objectx = (T)Objects.requireNonNullElseGet(mapLike.get(key2), dynamicOps::emptyMap);
 					return ((Codec)codecGetter.apply(pair.getFirst())).decode(dynamicOps, objectx).map(Pair::getFirst);
 				});
 			}
@@ -483,10 +489,10 @@ public class ExtraCodecs {
 			@Override
 			public <T> RecordBuilder<T> encode(V object, DynamicOps<T> dynamicOps, RecordBuilder<T> recordBuilder) {
 				K object2 = (K)keyGetter.apply(object);
-				recordBuilder.add(string, codec.encodeStart(dynamicOps, object2));
+				recordBuilder.add(key1, codec.encodeStart(dynamicOps, object2));
 				DataResult<T> dataResult = this.encode((Codec)codecGetter.apply(object2), object, dynamicOps);
 				if (dataResult.result().isEmpty() || !Objects.equals(dataResult.result().get(), dynamicOps.emptyMap())) {
-					recordBuilder.add(string2, dataResult);
+					recordBuilder.add(key2, dataResult);
 				}
 
 				return recordBuilder;

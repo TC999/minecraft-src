@@ -7,6 +7,7 @@ import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.block.model.ItemOverride.Predicate;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.item.ItemPropertyFunction;
 import net.minecraft.client.resources.model.BakedModel;
@@ -29,10 +30,10 @@ public class BakedOverrides {
 		this.properties = new ResourceLocation[0];
 	}
 
-	public BakedOverrides(ModelBaker modelBaker, List<ItemOverride> list) {
-		this.properties = (ResourceLocation[])list.stream()
+	public BakedOverrides(ModelBaker baker, List<ItemOverride> overrides) {
+		this.properties = (ResourceLocation[])overrides.stream()
 			.flatMap(itemOverridex -> itemOverridex.predicates().stream())
-			.map(ItemOverride.Predicate::property)
+			.map(Predicate::property)
 			.distinct()
 			.toArray(ResourceLocation[]::new);
 		Object2IntMap<ResourceLocation> object2IntMap = new Object2IntOpenHashMap<>();
@@ -41,34 +42,34 @@ public class BakedOverrides {
 			object2IntMap.put(this.properties[i], i);
 		}
 
-		List<BakedOverrides.BakedOverride> list2 = Lists.<BakedOverrides.BakedOverride>newArrayList();
+		List<BakedOverrides.BakedOverride> list = Lists.<BakedOverrides.BakedOverride>newArrayList();
 
-		for (int j = list.size() - 1; j >= 0; j--) {
-			ItemOverride itemOverride = (ItemOverride)list.get(j);
-			BakedModel bakedModel = modelBaker.bake(itemOverride.model(), BlockModelRotation.X0_Y0);
+		for (int j = overrides.size() - 1; j >= 0; j--) {
+			ItemOverride itemOverride = (ItemOverride)overrides.get(j);
+			BakedModel bakedModel = baker.bake(itemOverride.model(), BlockModelRotation.X0_Y0);
 			BakedOverrides.PropertyMatcher[] propertyMatchers = (BakedOverrides.PropertyMatcher[])itemOverride.predicates().stream().map(predicate -> {
 				int i = object2IntMap.getInt(predicate.property());
 				return new BakedOverrides.PropertyMatcher(i, predicate.value());
 			}).toArray(BakedOverrides.PropertyMatcher[]::new);
-			list2.add(new BakedOverrides.BakedOverride(propertyMatchers, bakedModel));
+			list.add(new BakedOverrides.BakedOverride(propertyMatchers, bakedModel));
 		}
 
-		this.overrides = (BakedOverrides.BakedOverride[])list2.toArray(new BakedOverrides.BakedOverride[0]);
+		this.overrides = (BakedOverrides.BakedOverride[])list.toArray(new BakedOverrides.BakedOverride[0]);
 	}
 
 	@Nullable
-	public BakedModel findOverride(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i) {
-		int j = this.properties.length;
-		if (j != 0) {
-			float[] fs = new float[j];
+	public BakedModel findOverride(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
+		int i = this.properties.length;
+		if (i != 0) {
+			float[] fs = new float[i];
 
-			for (int k = 0; k < j; k++) {
-				ResourceLocation resourceLocation = this.properties[k];
-				ItemPropertyFunction itemPropertyFunction = ItemProperties.getProperty(itemStack, resourceLocation);
+			for (int j = 0; j < i; j++) {
+				ResourceLocation resourceLocation = this.properties[j];
+				ItemPropertyFunction itemPropertyFunction = ItemProperties.getProperty(stack, resourceLocation);
 				if (itemPropertyFunction != null) {
-					fs[k] = itemPropertyFunction.call(itemStack, clientLevel, livingEntity, i);
+					fs[j] = itemPropertyFunction.call(stack, level, entity, seed);
 				} else {
-					fs[k] = Float.NEGATIVE_INFINITY;
+					fs[j] = Float.NEGATIVE_INFINITY;
 				}
 			}
 
@@ -85,9 +86,9 @@ public class BakedOverrides {
 	@Environment(EnvType.CLIENT)
 	record BakedOverride(BakedOverrides.PropertyMatcher[] matchers, @Nullable BakedModel model) {
 
-		boolean test(float[] fs) {
+		boolean test(float[] values) {
 			for (BakedOverrides.PropertyMatcher propertyMatcher : this.matchers) {
-				float f = fs[propertyMatcher.index];
+				float f = values[propertyMatcher.index];
 				if (f < propertyMatcher.value) {
 					return false;
 				}

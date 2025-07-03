@@ -121,7 +121,7 @@ public interface Leashable {
 		}
 	}
 
-	static <E extends Entity & Leashable> void tickLeash(ServerLevel serverLevel, E entity) {
+	static <E extends Entity & Leashable> void tickLeash(ServerLevel level, E entity) {
 		Leashable.LeashData leashData = entity.getLeashData();
 		if (leashData != null && leashData.delayedLeashInfo != null) {
 			restoreLeashFromSave(entity, leashData);
@@ -129,7 +129,7 @@ public interface Leashable {
 
 		if (leashData != null && leashData.leashHolder != null) {
 			if (!entity.isAlive() || !leashData.leashHolder.isAlive()) {
-				dropLeash(entity, true, serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS));
+				dropLeash(entity, true, level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS));
 			}
 
 			Entity entity2 = entity.getLeashHolder();

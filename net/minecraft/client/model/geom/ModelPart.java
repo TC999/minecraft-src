@@ -126,9 +126,9 @@ public final class ModelPart {
 		}
 	}
 
-	public void rotateBy(Quaternionf quaternionf) {
+	public void rotateBy(Quaternionf quaternion) {
 		Matrix3f matrix3f = new Matrix3f().rotationZYX(this.zRot, this.yRot, this.xRot);
-		Matrix3f matrix3f2 = matrix3f.rotate(quaternionf);
+		Matrix3f matrix3f2 = matrix3f.rotate(quaternion);
 		Vector3f vector3f = matrix3f2.getEulerAnglesZYX(new Vector3f());
 		this.setRotation(vector3f.x, vector3f.y, vector3f.z);
 	}

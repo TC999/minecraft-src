@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.shaders.AbstractUniform;
 import com.mojang.blaze3d.shaders.CompiledShader;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -17,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.ShaderProgramConfig.Sampler;
+import net.minecraft.client.renderer.ShaderProgramConfig.Uniform;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
 import org.joml.Matrix4f;
@@ -25,63 +26,63 @@ import org.joml.Matrix4f;
 public class CompiledShaderProgram implements AutoCloseable {
 	private static final AbstractUniform DUMMY_UNIFORM = new AbstractUniform();
 	private static final int NO_SAMPLER_TEXTURE = -1;
-	private final List<ShaderProgramConfig.Sampler> samplers = new ArrayList();
+	private final List<Sampler> samplers = new ArrayList();
 	private final Object2IntMap<String> samplerTextures = new Object2IntArrayMap<>();
 	private final IntList samplerLocations = new IntArrayList();
-	private final List<Uniform> uniforms = new ArrayList();
-	private final Map<String, Uniform> uniformsByName = new HashMap();
-	private final Map<String, ShaderProgramConfig.Uniform> uniformConfigs = new HashMap();
+	private final List<com.mojang.blaze3d.shaders.Uniform> uniforms = new ArrayList();
+	private final Map<String, com.mojang.blaze3d.shaders.Uniform> uniformsByName = new HashMap();
+	private final Map<String, Uniform> uniformConfigs = new HashMap();
 	private final int programId;
 	@Nullable
-	public Uniform MODEL_VIEW_MATRIX;
+	public com.mojang.blaze3d.shaders.Uniform MODEL_VIEW_MATRIX;
 	@Nullable
-	public Uniform PROJECTION_MATRIX;
+	public com.mojang.blaze3d.shaders.Uniform PROJECTION_MATRIX;
 	@Nullable
-	public Uniform TEXTURE_MATRIX;
+	public com.mojang.blaze3d.shaders.Uniform TEXTURE_MATRIX;
 	@Nullable
-	public Uniform SCREEN_SIZE;
+	public com.mojang.blaze3d.shaders.Uniform SCREEN_SIZE;
 	@Nullable
-	public Uniform COLOR_MODULATOR;
+	public com.mojang.blaze3d.shaders.Uniform COLOR_MODULATOR;
 	@Nullable
-	public Uniform LIGHT0_DIRECTION;
+	public com.mojang.blaze3d.shaders.Uniform LIGHT0_DIRECTION;
 	@Nullable
-	public Uniform LIGHT1_DIRECTION;
+	public com.mojang.blaze3d.shaders.Uniform LIGHT1_DIRECTION;
 	@Nullable
-	public Uniform GLINT_ALPHA;
+	public com.mojang.blaze3d.shaders.Uniform GLINT_ALPHA;
 	@Nullable
-	public Uniform FOG_START;
+	public com.mojang.blaze3d.shaders.Uniform FOG_START;
 	@Nullable
-	public Uniform FOG_END;
+	public com.mojang.blaze3d.shaders.Uniform FOG_END;
 	@Nullable
-	public Uniform FOG_COLOR;
+	public com.mojang.blaze3d.shaders.Uniform FOG_COLOR;
 	@Nullable
-	public Uniform FOG_SHAPE;
+	public com.mojang.blaze3d.shaders.Uniform FOG_SHAPE;
 	@Nullable
-	public Uniform LINE_WIDTH;
+	public com.mojang.blaze3d.shaders.Uniform LINE_WIDTH;
 	@Nullable
-	public Uniform GAME_TIME;
+	public com.mojang.blaze3d.shaders.Uniform GAME_TIME;
 	@Nullable
-	public Uniform MODEL_OFFSET;
+	public com.mojang.blaze3d.shaders.Uniform MODEL_OFFSET;
 
-	private CompiledShaderProgram(int i) {
-		this.programId = i;
+	private CompiledShaderProgram(int programId) {
+		this.programId = programId;
 		this.samplerTextures.defaultReturnValue(-1);
 	}
 
-	public static CompiledShaderProgram link(CompiledShader compiledShader, CompiledShader compiledShader2, VertexFormat vertexFormat) throws ShaderManager.CompilationException {
+	public static CompiledShaderProgram link(CompiledShader vertexShader, CompiledShader fragmentShader, VertexFormat vertexFormat) throws ShaderManager.CompilationException {
 		int i = GlStateManager.glCreateProgram();
 		if (i <= 0) {
 			throw new ShaderManager.CompilationException("Could not create shader program (returned program ID " + i + ")");
 		} else {
 			vertexFormat.bindAttributes(i);
-			GlStateManager.glAttachShader(i, compiledShader.getShaderId());
-			GlStateManager.glAttachShader(i, compiledShader2.getShaderId());
+			GlStateManager.glAttachShader(i, vertexShader.getShaderId());
+			GlStateManager.glAttachShader(i, fragmentShader.getShaderId());
 			GlStateManager.glLinkProgram(i);
 			int j = GlStateManager.glGetProgrami(i, 35714);
 			if (j == 0) {
 				String string = GlStateManager.glGetProgramInfoLog(i, 32768);
 				throw new ShaderManager.CompilationException(
-					"Error encountered when linking program containing VS " + compiledShader.getId() + " and FS " + compiledShader2.getId() + ". Log output: " + string
+					"Error encountered when linking program containing VS " + vertexShader.getId() + " and FS " + fragmentShader.getId() + ". Log output: " + string
 				);
 			} else {
 				return new CompiledShaderProgram(i);
@@ -89,14 +90,14 @@ public class CompiledShaderProgram implements AutoCloseable {
 		}
 	}
 
-	public void setupUniforms(List<ShaderProgramConfig.Uniform> list, List<ShaderProgramConfig.Sampler> list2) {
+	public void setupUniforms(List<Uniform> uniforms, List<Sampler> samplers) {
 		RenderSystem.assertOnRenderThread();
 
-		for (ShaderProgramConfig.Uniform uniform : list) {
+		for (Uniform uniform : uniforms) {
 			String string = uniform.name();
-			int i = Uniform.glGetUniformLocation(this.programId, string);
+			int i = com.mojang.blaze3d.shaders.Uniform.glGetUniformLocation(this.programId, string);
 			if (i != -1) {
-				Uniform uniform2 = this.parseUniformNode(uniform);
+				com.mojang.blaze3d.shaders.Uniform uniform2 = this.parseUniformNode(uniform);
 				uniform2.setLocation(i);
 				this.uniforms.add(uniform2);
 				this.uniformsByName.put(string, uniform2);
@@ -104,8 +105,8 @@ public class CompiledShaderProgram implements AutoCloseable {
 			}
 		}
 
-		for (ShaderProgramConfig.Sampler sampler : list2) {
-			int j = Uniform.glGetUniformLocation(this.programId, sampler.name());
+		for (Sampler sampler : samplers) {
+			int j = com.mojang.blaze3d.shaders.Uniform.glGetUniformLocation(this.programId, sampler.name());
 			if (j != -1) {
 				this.samplers.add(sampler);
 				this.samplerLocations.add(j);
@@ -130,7 +131,7 @@ public class CompiledShaderProgram implements AutoCloseable {
 	}
 
 	public void close() {
-		this.uniforms.forEach(Uniform::close);
+		this.uniforms.forEach(com.mojang.blaze3d.shaders.Uniform::close);
 		GlStateManager.glDeleteProgram(this.programId);
 	}
 
@@ -140,7 +141,7 @@ public class CompiledShaderProgram implements AutoCloseable {
 		int i = GlStateManager._getActiveTexture();
 
 		for (int j = 0; j < this.samplerLocations.size(); j++) {
-			ShaderProgramConfig.Sampler sampler = (ShaderProgramConfig.Sampler)this.samplers.get(j);
+			Sampler sampler = (Sampler)this.samplers.get(j);
 			if (!this.samplerTextures.containsKey(sampler.name())) {
 				GlStateManager._activeTexture(33984 + j);
 				GlStateManager._bindTexture(0);
@@ -156,11 +157,11 @@ public class CompiledShaderProgram implements AutoCloseable {
 		int i = GlStateManager._getActiveTexture();
 
 		for (int j = 0; j < this.samplerLocations.size(); j++) {
-			String string = ((ShaderProgramConfig.Sampler)this.samplers.get(j)).name();
+			String string = ((Sampler)this.samplers.get(j)).name();
 			int k = this.samplerTextures.getInt(string);
 			if (k != -1) {
 				int l = this.samplerLocations.getInt(j);
-				Uniform.uploadInteger(l, j);
+				com.mojang.blaze3d.shaders.Uniform.uploadInteger(l, j);
 				RenderSystem.activeTexture(33984 + j);
 				RenderSystem.bindTexture(k);
 			}
@@ -168,52 +169,52 @@ public class CompiledShaderProgram implements AutoCloseable {
 
 		GlStateManager._activeTexture(i);
 
-		for (Uniform uniform : this.uniforms) {
+		for (com.mojang.blaze3d.shaders.Uniform uniform : this.uniforms) {
 			uniform.upload();
 		}
 	}
 
 	@Nullable
-	public Uniform getUniform(String string) {
+	public com.mojang.blaze3d.shaders.Uniform getUniform(String name) {
 		RenderSystem.assertOnRenderThread();
-		return (Uniform)this.uniformsByName.get(string);
+		return (com.mojang.blaze3d.shaders.Uniform)this.uniformsByName.get(name);
 	}
 
 	@Nullable
-	public ShaderProgramConfig.Uniform getUniformConfig(String string) {
-		return (ShaderProgramConfig.Uniform)this.uniformConfigs.get(string);
+	public Uniform getUniformConfig(String name) {
+		return (Uniform)this.uniformConfigs.get(name);
 	}
 
-	public AbstractUniform safeGetUniform(String string) {
-		Uniform uniform = this.getUniform(string);
+	public AbstractUniform safeGetUniform(String name) {
+		com.mojang.blaze3d.shaders.Uniform uniform = this.getUniform(name);
 		return (AbstractUniform)(uniform == null ? DUMMY_UNIFORM : uniform);
 	}
 
-	public void bindSampler(String string, int i) {
-		this.samplerTextures.put(string, i);
+	public void bindSampler(String samplerName, int textureId) {
+		this.samplerTextures.put(samplerName, textureId);
 	}
 
-	private Uniform parseUniformNode(ShaderProgramConfig.Uniform uniform) {
-		int i = Uniform.getTypeFromString(uniform.type());
+	private com.mojang.blaze3d.shaders.Uniform parseUniformNode(Uniform uniform) {
+		int i = com.mojang.blaze3d.shaders.Uniform.getTypeFromString(uniform.type());
 		int j = uniform.count();
 		int k = j > 1 && j <= 4 && i < 8 ? j - 1 : 0;
-		Uniform uniform2 = new Uniform(uniform.name(), i + k, j);
+		com.mojang.blaze3d.shaders.Uniform uniform2 = new com.mojang.blaze3d.shaders.Uniform(uniform.name(), i + k, j);
 		uniform2.setFromConfig(uniform);
 		return uniform2;
 	}
 
-	public void setDefaultUniforms(VertexFormat.Mode mode, Matrix4f matrix4f, Matrix4f matrix4f2, Window window) {
+	public void setDefaultUniforms(VertexFormat.Mode mode, Matrix4f frustumMatrix, Matrix4f projectionMatrix, Window window) {
 		for (int i = 0; i < 12; i++) {
 			int j = RenderSystem.getShaderTexture(i);
 			this.bindSampler("Sampler" + i, j);
 		}
 
 		if (this.MODEL_VIEW_MATRIX != null) {
-			this.MODEL_VIEW_MATRIX.set(matrix4f);
+			this.MODEL_VIEW_MATRIX.set(frustumMatrix);
 		}
 
 		if (this.PROJECTION_MATRIX != null) {
-			this.PROJECTION_MATRIX.set(matrix4f2);
+			this.PROJECTION_MATRIX.set(projectionMatrix);
 		}
 
 		if (this.COLOR_MODULATOR != null) {
@@ -261,7 +262,7 @@ public class CompiledShaderProgram implements AutoCloseable {
 	}
 
 	@VisibleForTesting
-	public void registerUniform(Uniform uniform) {
+	public void registerUniform(com.mojang.blaze3d.shaders.Uniform uniform) {
 		this.uniforms.add(uniform);
 		this.uniformsByName.put(uniform.getName(), uniform);
 	}

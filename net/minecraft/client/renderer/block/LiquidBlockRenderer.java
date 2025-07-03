@@ -43,29 +43,29 @@ public class LiquidBlockRenderer {
 		return secondState.getType().isSame(firstState.getType());
 	}
 
-	private static boolean isFaceOccludedByState(Direction direction, float f, BlockState blockState) {
-		VoxelShape voxelShape = blockState.getFaceOcclusionShape(direction.getOpposite());
+	private static boolean isFaceOccludedByState(Direction face, float height, BlockState state) {
+		VoxelShape voxelShape = state.getFaceOcclusionShape(face.getOpposite());
 		if (voxelShape == Shapes.empty()) {
 			return false;
 		} else if (voxelShape == Shapes.block()) {
-			boolean bl = f == 1.0F;
-			return direction != Direction.UP || bl;
+			boolean bl = height == 1.0F;
+			return face != Direction.UP || bl;
 		} else {
-			VoxelShape voxelShape2 = Shapes.box(0.0, 0.0, 0.0, 1.0, f, 1.0);
-			return Shapes.blockOccudes(voxelShape2, voxelShape, direction);
+			VoxelShape voxelShape2 = Shapes.box(0.0, 0.0, 0.0, 1.0, height, 1.0);
+			return Shapes.blockOccudes(voxelShape2, voxelShape, face);
 		}
 	}
 
-	private static boolean isFaceOccludedByNeighbor(Direction direction, float f, BlockState blockState) {
-		return isFaceOccludedByState(direction, f, blockState);
+	private static boolean isFaceOccludedByNeighbor(Direction face, float height, BlockState state) {
+		return isFaceOccludedByState(face, height, state);
 	}
 
-	private static boolean isFaceOccludedBySelf(BlockState blockState, Direction direction) {
-		return isFaceOccludedByState(direction.getOpposite(), 1.0F, blockState);
+	private static boolean isFaceOccludedBySelf(BlockState state, Direction face) {
+		return isFaceOccludedByState(face.getOpposite(), 1.0F, state);
 	}
 
-	public static boolean shouldRenderFace(FluidState fluidState, BlockState blockState, Direction direction, FluidState fluidState2) {
-		return !isFaceOccludedBySelf(blockState, direction) && !isNeighborSameFluid(fluidState, fluidState2);
+	public static boolean shouldRenderFace(FluidState fluidState, BlockState blockState, Direction side, FluidState neighborFluid) {
+		return !isFaceOccludedBySelf(blockState, side) && !isNeighborSameFluid(fluidState, neighborFluid);
 	}
 
 	public void tesselate(BlockAndTintGetter level, BlockPos pos, VertexConsumer buffer, BlockState blockState, FluidState fluidState) {

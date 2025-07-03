@@ -9,8 +9,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
@@ -41,16 +41,16 @@ public class TraderLlama extends Llama {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("DespawnDelay", this.despawnDelay);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("DespawnDelay", this.despawnDelay);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.contains("DespawnDelay", 99)) {
-			this.despawnDelay = compound.getInt("DespawnDelay");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("DespawnDelay", 99)) {
+			this.despawnDelay = tag.getInt("DespawnDelay");
 		}
 	}
 
@@ -109,9 +109,9 @@ public class TraderLlama extends Llama {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		if (entitySpawnReason == EntitySpawnReason.EVENT) {
+		if (spawnReason == EntitySpawnReason.EVENT) {
 			this.setAge(0);
 		}
 
@@ -119,7 +119,7 @@ public class TraderLlama extends Llama {
 			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	protected static class TraderLlamaDefendWanderingTraderGoal extends TargetGoal {
@@ -130,7 +130,7 @@ public class TraderLlama extends Llama {
 		public TraderLlamaDefendWanderingTraderGoal(Llama llama) {
 			super(llama, false);
 			this.llama = llama;
-			this.setFlags(EnumSet.of(Goal.Flag.TARGET));
+			this.setFlags(EnumSet.of(Flag.TARGET));
 		}
 
 		@Override

@@ -68,8 +68,8 @@ public class MinecartDispenseItemBehavior extends DefaultDispenseItemBehavior {
 		return item;
 	}
 
-	private static RailShape getRailShape(BlockState blockState) {
-		return blockState.getBlock() instanceof BaseRailBlock baseRailBlock ? blockState.getValue(baseRailBlock.getShapeProperty()) : RailShape.NORTH_SOUTH;
+	private static RailShape getRailShape(BlockState state) {
+		return state.getBlock() instanceof BaseRailBlock baseRailBlock ? state.getValue(baseRailBlock.getShapeProperty()) : RailShape.NORTH_SOUTH;
 	}
 
 	@Override

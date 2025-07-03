@@ -74,7 +74,7 @@ public class WorkAtComposter extends WorkAtPoi {
 		level.levelEvent(1500, pos, postState != preState ? 1 : 0);
 	}
 
-	private void makeBread(ServerLevel serverLevel, Villager villager) {
+	private void makeBread(ServerLevel level, Villager villager) {
 		SimpleContainer simpleContainer = villager.getInventory();
 		if (simpleContainer.countItem(Items.BREAD) <= 36) {
 			int i = simpleContainer.countItem(Items.WHEAT);
@@ -86,7 +86,7 @@ public class WorkAtComposter extends WorkAtPoi {
 				simpleContainer.removeItemType(Items.WHEAT, m);
 				ItemStack itemStack = simpleContainer.addItem(new ItemStack(Items.BREAD, l));
 				if (!itemStack.isEmpty()) {
-					villager.spawnAtLocation(serverLevel, itemStack, 0.5F);
+					villager.spawnAtLocation(level, itemStack, 0.5F);
 				}
 			}
 		}

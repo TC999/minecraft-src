@@ -13,8 +13,8 @@ public class CrossFrameResourcePool implements GraphicsResourceAllocator, AutoCl
 	private final int framesToKeepResource;
 	private final Deque<CrossFrameResourcePool.ResourceEntry<?>> pool = new ArrayDeque();
 
-	public CrossFrameResourcePool(int i) {
-		this.framesToKeepResource = i;
+	public CrossFrameResourcePool(int framesToKeepResource) {
+		this.framesToKeepResource = framesToKeepResource;
 	}
 
 	public void endFrame() {
@@ -30,23 +30,23 @@ public class CrossFrameResourcePool implements GraphicsResourceAllocator, AutoCl
 	}
 
 	@Override
-	public <T> T acquire(ResourceDescriptor<T> resourceDescriptor) {
+	public <T> T acquire(ResourceDescriptor<T> descriptor) {
 		Iterator<? extends CrossFrameResourcePool.ResourceEntry<?>> iterator = this.pool.iterator();
 
 		while (iterator.hasNext()) {
 			CrossFrameResourcePool.ResourceEntry<?> resourceEntry = (CrossFrameResourcePool.ResourceEntry<?>)iterator.next();
-			if (resourceEntry.descriptor.equals(resourceDescriptor)) {
+			if (resourceEntry.descriptor.equals(descriptor)) {
 				iterator.remove();
 				return (T)resourceEntry.value;
 			}
 		}
 
-		return resourceDescriptor.allocate();
+		return descriptor.allocate();
 	}
 
 	@Override
-	public <T> void release(ResourceDescriptor<T> resourceDescriptor, T object) {
-		this.pool.addFirst(new CrossFrameResourcePool.ResourceEntry<>(resourceDescriptor, object, this.framesToKeepResource));
+	public <T> void release(ResourceDescriptor<T> descriptor, T value) {
+		this.pool.addFirst(new CrossFrameResourcePool.ResourceEntry<>(descriptor, value, this.framesToKeepResource));
 	}
 
 	public void clear() {
@@ -70,10 +70,10 @@ public class CrossFrameResourcePool implements GraphicsResourceAllocator, AutoCl
 		final T value;
 		int framesToLive;
 
-		ResourceEntry(ResourceDescriptor<T> resourceDescriptor, T object, int i) {
-			this.descriptor = resourceDescriptor;
-			this.value = object;
-			this.framesToLive = i;
+		ResourceEntry(ResourceDescriptor<T> descriptor, T value, int framesToLive) {
+			this.descriptor = descriptor;
+			this.value = value;
+			this.framesToLive = framesToLive;
 		}
 
 		public void close() {

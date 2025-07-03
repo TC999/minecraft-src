@@ -18,8 +18,8 @@ public class RecipeBookCategories {
 	public static final RecipeBookCategory SMITHING = register("smithing");
 	public static final RecipeBookCategory CAMPFIRE = register("campfire");
 
-	private static RecipeBookCategory register(String string) {
-		return Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, string, new RecipeBookCategory());
+	private static RecipeBookCategory register(String name) {
+		return Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, name, new RecipeBookCategory());
 	}
 
 	public static RecipeBookCategory bootstrap(Registry<RecipeBookCategory> registry) {

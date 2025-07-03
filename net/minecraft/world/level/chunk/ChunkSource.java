@@ -36,7 +36,7 @@ public abstract class ChunkSource implements LightChunkGetter, AutoCloseable {
 
 	public abstract void tick(BooleanSupplier hasTimeLeft, boolean tickChunks);
 
-	public void onSectionEmptinessChanged(int i, int j, int k, boolean bl) {
+	public void onSectionEmptinessChanged(int x, int y, int z, boolean isEmpty) {
 	}
 
 	/**
@@ -51,7 +51,7 @@ public abstract class ChunkSource implements LightChunkGetter, AutoCloseable {
 
 	public abstract LevelLightEngine getLightEngine();
 
-	public void setSpawnSettings(boolean bl) {
+	public void setSpawnSettings(boolean spawnSettings) {
 	}
 
 	public void updateChunkForced(ChunkPos pos, boolean add) {

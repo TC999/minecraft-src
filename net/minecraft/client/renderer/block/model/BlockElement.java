@@ -31,19 +31,19 @@ public class BlockElement {
 	public final boolean shade;
 	public final int lightEmission;
 
-	public BlockElement(Vector3f vector3f, Vector3f vector3f2, Map<Direction, BlockElementFace> map) {
-		this(vector3f, vector3f2, map, null, true, 0);
+	public BlockElement(Vector3f from, Vector3f to, Map<Direction, BlockElementFace> faces) {
+		this(from, to, faces, null, true, 0);
 	}
 
 	public BlockElement(
-		Vector3f vector3f, Vector3f vector3f2, Map<Direction, BlockElementFace> map, @Nullable BlockElementRotation blockElementRotation, boolean bl, int i
+		Vector3f from, Vector3f to, Map<Direction, BlockElementFace> faces, @Nullable BlockElementRotation rotation, boolean shade, int lightEmission
 	) {
-		this.from = vector3f;
-		this.to = vector3f2;
-		this.faces = map;
-		this.rotation = blockElementRotation;
-		this.shade = bl;
-		this.lightEmission = i;
+		this.from = from;
+		this.to = to;
+		this.faces = faces;
+		this.rotation = rotation;
+		this.shade = shade;
+		this.lightEmission = lightEmission;
 		this.fillUvs();
 	}
 

@@ -57,7 +57,7 @@ public class TridentItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
 		return ItemUseAnimation.SPEAR;
 	}
 
@@ -67,28 +67,28 @@ public class TridentItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
-		if (livingEntity instanceof Player player) {
-			int j = this.getUseDuration(itemStack, livingEntity) - i;
-			if (j < 10) {
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+		if (entity instanceof Player player) {
+			int i = this.getUseDuration(stack, entity) - timeLeft;
+			if (i < 10) {
 				return false;
 			} else {
-				float f = EnchantmentHelper.getTridentSpinAttackStrength(itemStack, player);
+				float f = EnchantmentHelper.getTridentSpinAttackStrength(stack, player);
 				if (f > 0.0F && !player.isInWaterOrRain()) {
 					return false;
-				} else if (itemStack.nextDamageWillBreak()) {
+				} else if (stack.nextDamageWillBreak()) {
 					return false;
 				} else {
-					Holder<SoundEvent> holder = (Holder<SoundEvent>)EnchantmentHelper.pickHighestLevel(itemStack, EnchantmentEffectComponents.TRIDENT_SOUND)
+					Holder<SoundEvent> holder = (Holder<SoundEvent>)EnchantmentHelper.pickHighestLevel(stack, EnchantmentEffectComponents.TRIDENT_SOUND)
 						.orElse(SoundEvents.TRIDENT_THROW);
 					if (level instanceof ServerLevel serverLevel) {
-						itemStack.hurtWithoutBreaking(1, player);
+						stack.hurtWithoutBreaking(1, player);
 						if (f == 0.0F) {
-							ThrownTrident thrownTrident = Projectile.spawnProjectileFromRotation(ThrownTrident::new, serverLevel, itemStack, player, 0.0F, 2.5F, 1.0F);
+							ThrownTrident thrownTrident = Projectile.spawnProjectileFromRotation(ThrownTrident::new, serverLevel, stack, player, 0.0F, 2.5F, 1.0F);
 							if (player.hasInfiniteMaterials()) {
 								thrownTrident.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
 							} else {
-								player.getInventory().removeItem(itemStack);
+								player.getInventory().removeItem(stack);
 							}
 
 							level.playSound(null, thrownTrident, holder.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -100,17 +100,17 @@ public class TridentItem extends Item implements ProjectileItem {
 					if (f > 0.0F) {
 						float g = player.getYRot();
 						float h = player.getXRot();
-						float k = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
-						float l = -Mth.sin(h * (float) (Math.PI / 180.0));
-						float m = Mth.cos(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
-						float n = Mth.sqrt(k * k + l * l + m * m);
-						k *= f / n;
-						l *= f / n;
-						m *= f / n;
-						player.push(k, l, m);
-						player.startAutoSpinAttack(20, 8.0F, itemStack);
+						float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
+						float k = -Mth.sin(h * (float) (Math.PI / 180.0));
+						float l = Mth.cos(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
+						float m = Mth.sqrt(j * j + k * k + l * l);
+						j *= f / m;
+						k *= f / m;
+						l *= f / m;
+						player.push(j, k, l);
+						player.startAutoSpinAttack(20, 8.0F, stack);
 						if (player.onGround()) {
-							float o = 1.1999999F;
+							float n = 1.1999999F;
 							player.move(MoverType.SELF, new Vec3(0.0, 1.1999999F, 0.0));
 						}
 
@@ -127,14 +127,14 @@ public class TridentItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
-		ItemStack itemStack = player.getItemInHand(interactionHand);
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		ItemStack itemStack = player.getItemInHand(hand);
 		if (itemStack.nextDamageWillBreak()) {
 			return InteractionResult.FAIL;
 		} else if (EnchantmentHelper.getTridentSpinAttackStrength(itemStack, player) > 0.0F && !player.isInWaterOrRain()) {
 			return InteractionResult.FAIL;
 		} else {
-			player.startUsingItem(interactionHand);
+			player.startUsingItem(hand);
 			return InteractionResult.CONSUME;
 		}
 	}

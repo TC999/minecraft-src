@@ -4,6 +4,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition.SlotDefinition;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -32,24 +33,20 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 	protected abstract boolean isValidBlock(BlockState state);
 
 	public ItemCombinerMenu(
-		@Nullable MenuType<?> menuType,
-		int i,
-		Inventory inventory,
-		ContainerLevelAccess containerLevelAccess,
-		ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition
+		@Nullable MenuType<?> menuType, int containerId, Inventory inventory, ContainerLevelAccess access, ItemCombinerMenuSlotDefinition slotDefinition
 	) {
-		super(menuType, i);
-		this.access = containerLevelAccess;
+		super(menuType, containerId);
+		this.access = access;
 		this.player = inventory.player;
-		this.inputSlots = this.createContainer(itemCombinerMenuSlotDefinition.getNumOfInputSlots());
-		this.resultSlotIndex = itemCombinerMenuSlotDefinition.getResultSlotIndex();
-		this.createInputSlots(itemCombinerMenuSlotDefinition);
-		this.createResultSlot(itemCombinerMenuSlotDefinition);
+		this.inputSlots = this.createContainer(slotDefinition.getNumOfInputSlots());
+		this.resultSlotIndex = slotDefinition.getResultSlotIndex();
+		this.createInputSlots(slotDefinition);
+		this.createResultSlot(slotDefinition);
 		this.addStandardInventorySlots(inventory, 8, 84);
 	}
 
 	private void createInputSlots(ItemCombinerMenuSlotDefinition slotDefinition) {
-		for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition2 : slotDefinition.getSlots()) {
+		for (final SlotDefinition slotDefinition2 : slotDefinition.getSlots()) {
 			this.addSlot(new Slot(this.inputSlots, slotDefinition2.slotIndex(), slotDefinition2.x(), slotDefinition2.y()) {
 				@Override
 				public boolean mayPlace(ItemStack stack) {

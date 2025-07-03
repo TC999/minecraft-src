@@ -20,13 +20,13 @@ public class RealmsUploadWorldPacker {
 	private final BooleanSupplier isCanceled;
 	private final Path directoryToPack;
 
-	public static File pack(Path path, BooleanSupplier booleanSupplier) throws IOException {
-		return new RealmsUploadWorldPacker(path, booleanSupplier).tarGzipArchive();
+	public static File pack(Path directoryToPack, BooleanSupplier isCanceled) throws IOException {
+		return new RealmsUploadWorldPacker(directoryToPack, isCanceled).tarGzipArchive();
 	}
 
-	private RealmsUploadWorldPacker(Path path, BooleanSupplier booleanSupplier) {
-		this.isCanceled = booleanSupplier;
-		this.directoryToPack = path;
+	private RealmsUploadWorldPacker(Path directoryToPack, BooleanSupplier isCanceled) {
+		this.isCanceled = isCanceled;
+		this.directoryToPack = directoryToPack;
 	}
 
 	private File tarGzipArchive() throws IOException {
@@ -54,20 +54,20 @@ public class RealmsUploadWorldPacker {
 		return var3;
 	}
 
-	private void addFileToTarGz(TarArchiveOutputStream tarArchiveOutputStream, Path path, String string, boolean bl) throws IOException {
+	private void addFileToTarGz(TarArchiveOutputStream stream, Path directory, String prefix, boolean isRootDirectory) throws IOException {
 		if (this.isCanceled.getAsBoolean()) {
 			throw new RealmsUploadCanceledException();
 		} else {
-			this.verifyBelowSizeLimit(tarArchiveOutputStream.getBytesWritten());
-			File file = path.toFile();
-			String string2 = bl ? string : string + file.getName();
-			TarArchiveEntry tarArchiveEntry = new TarArchiveEntry(file, string2);
-			tarArchiveOutputStream.putArchiveEntry(tarArchiveEntry);
+			this.verifyBelowSizeLimit(stream.getBytesWritten());
+			File file = directory.toFile();
+			String string = isRootDirectory ? prefix : prefix + file.getName();
+			TarArchiveEntry tarArchiveEntry = new TarArchiveEntry(file, string);
+			stream.putArchiveEntry(tarArchiveEntry);
 			if (file.isFile()) {
 				InputStream inputStream = new FileInputStream(file);
 
 				try {
-					inputStream.transferTo(tarArchiveOutputStream);
+					inputStream.transferTo(stream);
 				} catch (Throwable var14) {
 					try {
 						inputStream.close();
@@ -79,21 +79,21 @@ public class RealmsUploadWorldPacker {
 				}
 
 				inputStream.close();
-				tarArchiveOutputStream.closeArchiveEntry();
+				stream.closeArchiveEntry();
 			} else {
-				tarArchiveOutputStream.closeArchiveEntry();
+				stream.closeArchiveEntry();
 				File[] files = file.listFiles();
 				if (files != null) {
 					for (File file2 : files) {
-						this.addFileToTarGz(tarArchiveOutputStream, file2.toPath(), string2 + "/", false);
+						this.addFileToTarGz(stream, file2.toPath(), string + "/", false);
 					}
 				}
 			}
 		}
 	}
 
-	private void verifyBelowSizeLimit(long l) {
-		if (l > 5368709120L) {
+	private void verifyBelowSizeLimit(long size) {
+		if (size > 5368709120L) {
 			throw new RealmsUploadTooLargeException(5368709120L);
 		}
 	}

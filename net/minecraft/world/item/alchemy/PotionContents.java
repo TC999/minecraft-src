@@ -118,9 +118,9 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 		return getColorOptional(effects).orElse(-13083194);
 	}
 
-	public Component getName(String string) {
-		String string2 = (String)this.customName.or(() -> this.potion.map(holder -> ((Potion)holder.value()).name())).orElse("empty");
-		return Component.translatable(string + string2);
+	public Component getName(String name) {
+		String string = (String)this.customName.or(() -> this.potion.map(holder -> ((Potion)holder.value()).name())).orElse("empty");
+		return Component.translatable(name + string);
 	}
 
 	public static OptionalInt getColorOptional(Iterable<MobEffectInstance> effects) {
@@ -155,14 +155,14 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 		addPotionTooltip(this.getAllEffects(), tooltipAdder, durationFactor, ticksPerSecond);
 	}
 
-	public void applyToLivingEntity(LivingEntity livingEntity) {
-		if (livingEntity.level() instanceof ServerLevel serverLevel) {
-			Player player2 = livingEntity instanceof Player player ? player : null;
+	public void applyToLivingEntity(LivingEntity entity) {
+		if (entity.level() instanceof ServerLevel serverLevel) {
+			Player player2 = entity instanceof Player player ? player : null;
 			this.forEachEffect(mobEffectInstance -> {
 				if (mobEffectInstance.getEffect().value().isInstantenous()) {
-					mobEffectInstance.getEffect().value().applyInstantenousEffect(serverLevel, player2, player2, livingEntity, mobEffectInstance.getAmplifier(), 1.0);
+					mobEffectInstance.getEffect().value().applyInstantenousEffect(serverLevel, player2, player2, entity, mobEffectInstance.getAmplifier(), 1.0);
 				} else {
-					livingEntity.addEffect(mobEffectInstance);
+					entity.addEffect(mobEffectInstance);
 				}
 			});
 		}
@@ -236,7 +236,7 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 	}
 
 	@Override
-	public void onConsume(Level level, LivingEntity livingEntity, ItemStack itemStack, Consumable consumable) {
-		this.applyToLivingEntity(livingEntity);
+	public void onConsume(Level level, LivingEntity entity, ItemStack stack, Consumable consumable) {
+		this.applyToLivingEntity(entity);
 	}
 }

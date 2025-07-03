@@ -77,14 +77,14 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 	}
 
 	@Override
-	protected void neighborChanged(BlockState blockState, Level level, BlockPos blockPos, Block block, @Nullable Orientation orientation, boolean bl) {
-		if (!level.isClientSide && level.getBlockState(blockPos).is(this)) {
-			RailShape railShape = blockState.getValue(this.getShapeProperty());
-			if (shouldBeRemoved(blockPos, level, railShape)) {
-				dropResources(blockState, level, blockPos);
-				level.removeBlock(blockPos, bl);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+		if (!level.isClientSide && level.getBlockState(pos).is(this)) {
+			RailShape railShape = state.getValue(this.getShapeProperty());
+			if (shouldBeRemoved(pos, level, railShape)) {
+				dropResources(state, level, pos);
+				level.removeBlock(pos, movedByPiston);
 			} else {
-				this.updateState(blockState, level, blockPos, block);
+				this.updateState(state, level, pos, neighborBlock);
 			}
 		}
 	}
@@ -149,20 +149,20 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 
 	@Override
 	protected BlockState updateShape(
-		BlockState blockState,
-		LevelReader levelReader,
+		BlockState state,
+		LevelReader level,
 		ScheduledTickAccess scheduledTickAccess,
-		BlockPos blockPos,
+		BlockPos pos,
 		Direction direction,
-		BlockPos blockPos2,
-		BlockState blockState2,
-		RandomSource randomSource
+		BlockPos neighborPos,
+		BlockState neighborState,
+		RandomSource random
 	) {
-		if ((Boolean)blockState.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelReader));
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
 
-		return super.updateShape(blockState, levelReader, scheduledTickAccess, blockPos, direction, blockPos2, blockState2, randomSource);
+		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	@Override

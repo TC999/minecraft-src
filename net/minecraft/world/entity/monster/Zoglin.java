@@ -135,16 +135,16 @@ public class Zoglin extends Monster implements HoglinBase {
 		);
 	}
 
-	private Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel serverLevel) {
+	private Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel level) {
 		return ((NearestVisibleLivingEntities)this.getBrain()
 				.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
 				.orElse(NearestVisibleLivingEntities.empty()))
-			.findClosest(livingEntity -> this.isTargetable(serverLevel, livingEntity));
+			.findClosest(livingEntity -> this.isTargetable(level, livingEntity));
 	}
 
-	private boolean isTargetable(ServerLevel serverLevel, LivingEntity livingEntity) {
-		EntityType<?> entityType = livingEntity.getType();
-		return entityType != EntityType.ZOGLIN && entityType != EntityType.CREEPER && Sensor.isEntityAttackable(serverLevel, this, livingEntity);
+	private boolean isTargetable(ServerLevel level, LivingEntity entity) {
+		EntityType<?> entityType = entity.getType();
+		return entityType != EntityType.ZOGLIN && entityType != EntityType.CREEPER && Sensor.isEntityAttackable(level, this, entity);
 	}
 
 	@Override
@@ -164,13 +164,13 @@ public class Zoglin extends Monster implements HoglinBase {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		if (serverLevelAccessor.getRandom().nextFloat() < 0.2F) {
+		if (level.getRandom().nextFloat() < 0.2F) {
 			this.setBaby(true);
 		}
 
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
@@ -187,12 +187,12 @@ public class Zoglin extends Monster implements HoglinBase {
 	}
 
 	@Override
-	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
-		if (entity instanceof LivingEntity livingEntity) {
+	public boolean doHurtTarget(ServerLevel level, Entity source) {
+		if (source instanceof LivingEntity livingEntity) {
 			this.attackAnimationRemainingTicks = 10;
-			serverLevel.broadcastEntityEvent(this, (byte)4);
+			level.broadcastEntityEvent(this, (byte)4);
 			this.makeSound(SoundEvents.ZOGLIN_ATTACK);
-			return HoglinBase.hurtAndThrowTarget(serverLevel, this, livingEntity);
+			return HoglinBase.hurtAndThrowTarget(level, this, livingEntity);
 		} else {
 			return false;
 		}
@@ -211,8 +211,8 @@ public class Zoglin extends Monster implements HoglinBase {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
-		boolean bl = super.hurtServer(serverLevel, damageSource, f);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl && damageSource.getEntity() instanceof LivingEntity livingEntity) {
 			if (this.canAttack(livingEntity) && !BehaviorUtils.isOtherTargetMuchFurtherAwayThanCurrentAttackTarget(this, livingEntity, 4.0)) {
 				this.setAttackTarget(livingEntity);
@@ -246,10 +246,10 @@ public class Zoglin extends Monster implements HoglinBase {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel serverLevel) {
+	protected void customServerAiStep(ServerLevel level) {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("zoglinBrain");
-		this.getBrain().tick(serverLevel, this);
+		this.getBrain().tick(level, this);
 		profilerFiller.pop();
 		this.updateActivity();
 	}
@@ -332,17 +332,17 @@ public class Zoglin extends Monster implements HoglinBase {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.isBaby()) {
-			compound.putBoolean("IsBaby", true);
+			tag.putBoolean("IsBaby", true);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		if (compound.getBoolean("IsBaby")) {
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.getBoolean("IsBaby")) {
 			this.setBaby(true);
 		}
 	}

@@ -12,11 +12,11 @@ public class WalkAnimationState {
 		this.speed = speed;
 	}
 
-	public void update(float f, float g, float h) {
+	public void update(float movementSpeed, float multiplier, float positionScale) {
 		this.speedOld = this.speed;
-		this.speed = this.speed + (f - this.speed) * g;
+		this.speed = this.speed + (movementSpeed - this.speed) * multiplier;
 		this.position = this.position + this.speed;
-		this.positionScale = h;
+		this.positionScale = positionScale;
 	}
 
 	public void stop() {

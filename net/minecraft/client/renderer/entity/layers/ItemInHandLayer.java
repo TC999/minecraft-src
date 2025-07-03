@@ -21,52 +21,52 @@ import org.jetbrains.annotations.Nullable;
 public class ItemInHandLayer<S extends LivingEntityRenderState, M extends EntityModel<S> & ArmedModel> extends RenderLayer<S, M> {
 	private final ItemRenderer itemRenderer;
 
-	public ItemInHandLayer(RenderLayerParent<S, M> renderLayerParent, ItemRenderer itemRenderer) {
-		super(renderLayerParent);
+	public ItemInHandLayer(RenderLayerParent<S, M> renderer, ItemRenderer itemRenderer) {
+		super(renderer);
 		this.itemRenderer = itemRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
 		this.renderArmWithItem(
-			livingEntityRenderState,
-			livingEntityRenderState.rightHandItemModel,
-			livingEntityRenderState.rightHandItem,
+			renderState,
+			renderState.rightHandItemModel,
+			renderState.rightHandItem,
 			ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
 			HumanoidArm.RIGHT,
 			poseStack,
-			multiBufferSource,
-			i
+			bufferSource,
+			packedLight
 		);
 		this.renderArmWithItem(
-			livingEntityRenderState,
-			livingEntityRenderState.leftHandItemModel,
-			livingEntityRenderState.leftHandItem,
+			renderState,
+			renderState.leftHandItemModel,
+			renderState.leftHandItem,
 			ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
 			HumanoidArm.LEFT,
 			poseStack,
-			multiBufferSource,
-			i
+			bufferSource,
+			packedLight
 		);
 	}
 
 	protected void renderArmWithItem(
-		S livingEntityRenderState,
-		@Nullable BakedModel bakedModel,
-		ItemStack itemStack,
-		ItemDisplayContext itemDisplayContext,
-		HumanoidArm humanoidArm,
+		S renderState,
+		@Nullable BakedModel itemModel,
+		ItemStack item,
+		ItemDisplayContext displayContext,
+		HumanoidArm arm,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i
+		MultiBufferSource bufferSource,
+		int packedLight
 	) {
-		if (bakedModel != null && !itemStack.isEmpty()) {
+		if (itemModel != null && !item.isEmpty()) {
 			poseStack.pushPose();
-			this.getParentModel().translateToHand(humanoidArm, poseStack);
+			this.getParentModel().translateToHand(arm, poseStack);
 			poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-			boolean bl = humanoidArm == HumanoidArm.LEFT;
+			boolean bl = arm == HumanoidArm.LEFT;
 			poseStack.translate((bl ? -1 : 1) / 16.0F, 0.125F, -0.625F);
-			this.itemRenderer.render(itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY, bakedModel);
+			this.itemRenderer.render(item, displayContext, bl, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, itemModel);
 			poseStack.popPose();
 		}
 	}

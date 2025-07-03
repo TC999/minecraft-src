@@ -22,60 +22,45 @@ public class HumanoidArmorLayer<S extends HumanoidRenderState, M extends Humanoi
 	private final A outerModelBaby;
 	private final EquipmentLayerRenderer equipmentRenderer;
 
-	public HumanoidArmorLayer(RenderLayerParent<S, M> renderLayerParent, A humanoidModel, A humanoidModel2, EquipmentLayerRenderer equipmentLayerRenderer) {
-		this(renderLayerParent, humanoidModel, humanoidModel2, humanoidModel, humanoidModel2, equipmentLayerRenderer);
+	public HumanoidArmorLayer(RenderLayerParent<S, M> renderer, A innerModel, A outerModel, EquipmentLayerRenderer equipmentRenderer) {
+		this(renderer, innerModel, outerModel, innerModel, outerModel, equipmentRenderer);
 	}
 
 	public HumanoidArmorLayer(
-		RenderLayerParent<S, M> renderLayerParent,
-		A humanoidModel,
-		A humanoidModel2,
-		A humanoidModel3,
-		A humanoidModel4,
-		EquipmentLayerRenderer equipmentLayerRenderer
+		RenderLayerParent<S, M> renderer, A innerModel, A outerModel, A innerModelBaby, A outerModelBaby, EquipmentLayerRenderer equipmentRenderer
 	) {
-		super(renderLayerParent);
-		this.innerModel = humanoidModel;
-		this.outerModel = humanoidModel2;
-		this.innerModelBaby = humanoidModel3;
-		this.outerModelBaby = humanoidModel4;
-		this.equipmentRenderer = equipmentLayerRenderer;
+		super(renderer);
+		this.innerModel = innerModel;
+		this.outerModel = outerModel;
+		this.innerModelBaby = innerModelBaby;
+		this.outerModelBaby = outerModelBaby;
+		this.equipmentRenderer = equipmentRenderer;
 	}
 
-	public static boolean shouldRender(ItemStack itemStack, EquipmentSlot equipmentSlot) {
-		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-		return equippable != null && shouldRender(equippable, equipmentSlot);
+	public static boolean shouldRender(ItemStack stack, EquipmentSlot slot) {
+		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+		return equippable != null && shouldRender(equippable, slot);
 	}
 
-	private static boolean shouldRender(Equippable equippable, EquipmentSlot equipmentSlot) {
-		return equippable.model().isPresent() && equippable.slot() == equipmentSlot;
+	private static boolean shouldRender(Equippable equippable, EquipmentSlot slot) {
+		return equippable.model().isPresent() && equippable.slot() == slot;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S humanoidRenderState, float f, float g) {
-		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.chestItem, EquipmentSlot.CHEST, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.CHEST)
-		);
-		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.legsItem, EquipmentSlot.LEGS, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.LEGS)
-		);
-		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.feetItem, EquipmentSlot.FEET, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.FEET)
-		);
-		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.headItem, EquipmentSlot.HEAD, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.HEAD)
-		);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		this.renderArmorPiece(poseStack, bufferSource, renderState.chestItem, EquipmentSlot.CHEST, packedLight, this.getArmorModel(renderState, EquipmentSlot.CHEST));
+		this.renderArmorPiece(poseStack, bufferSource, renderState.legsItem, EquipmentSlot.LEGS, packedLight, this.getArmorModel(renderState, EquipmentSlot.LEGS));
+		this.renderArmorPiece(poseStack, bufferSource, renderState.feetItem, EquipmentSlot.FEET, packedLight, this.getArmorModel(renderState, EquipmentSlot.FEET));
+		this.renderArmorPiece(poseStack, bufferSource, renderState.headItem, EquipmentSlot.HEAD, packedLight, this.getArmorModel(renderState, EquipmentSlot.HEAD));
 	}
 
-	private void renderArmorPiece(
-		PoseStack poseStack, MultiBufferSource multiBufferSource, ItemStack itemStack, EquipmentSlot equipmentSlot, int i, A humanoidModel
-	) {
-		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-		if (equippable != null && shouldRender(equippable, equipmentSlot)) {
-			this.getParentModel().copyPropertiesTo(humanoidModel);
-			this.setPartVisibility(humanoidModel, equipmentSlot);
+	private void renderArmorPiece(PoseStack poseStack, MultiBufferSource bufferSource, ItemStack armorItem, EquipmentSlot slot, int packedLight, A model) {
+		Equippable equippable = armorItem.get(DataComponents.EQUIPPABLE);
+		if (equippable != null && shouldRender(equippable, slot)) {
+			this.getParentModel().copyPropertiesTo(model);
+			this.setPartVisibility(model, slot);
 			ResourceLocation resourceLocation = (ResourceLocation)equippable.model().orElseThrow();
-			EquipmentModel.LayerType layerType = this.usesInnerModel(equipmentSlot) ? EquipmentModel.LayerType.HUMANOID_LEGGINGS : EquipmentModel.LayerType.HUMANOID;
-			this.equipmentRenderer.renderLayers(layerType, resourceLocation, humanoidModel, itemStack, poseStack, multiBufferSource, i);
+			EquipmentModel.LayerType layerType = this.usesInnerModel(slot) ? EquipmentModel.LayerType.HUMANOID_LEGGINGS : EquipmentModel.LayerType.HUMANOID;
+			this.equipmentRenderer.renderLayers(layerType, resourceLocation, model, armorItem, poseStack, bufferSource, packedLight);
 		}
 	}
 
@@ -102,11 +87,11 @@ public class HumanoidArmorLayer<S extends HumanoidRenderState, M extends Humanoi
 		}
 	}
 
-	private A getArmorModel(S humanoidRenderState, EquipmentSlot equipmentSlot) {
-		if (this.usesInnerModel(equipmentSlot)) {
-			return humanoidRenderState.isBaby ? this.innerModelBaby : this.innerModel;
+	private A getArmorModel(S renderState, EquipmentSlot slot) {
+		if (this.usesInnerModel(slot)) {
+			return renderState.isBaby ? this.innerModelBaby : this.innerModel;
 		} else {
-			return humanoidRenderState.isBaby ? this.outerModelBaby : this.outerModel;
+			return renderState.isBaby ? this.outerModelBaby : this.outerModel;
 		}
 	}
 

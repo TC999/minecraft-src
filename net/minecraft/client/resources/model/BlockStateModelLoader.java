@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import org.slf4j.Logger;
 
@@ -25,7 +26,7 @@ public class BlockStateModelLoader {
 	private static final String FRAME_MAP_PROPERTY = "map";
 	private static final String FRAME_MAP_PROPERTY_TRUE = "map=true";
 	private static final String FRAME_MAP_PROPERTY_FALSE = "map=false";
-	private static final StateDefinition<Block, BlockState> ITEM_FRAME_FAKE_DEFINITION = new StateDefinition.Builder<Block, BlockState>(Blocks.AIR)
+	private static final StateDefinition<Block, BlockState> ITEM_FRAME_FAKE_DEFINITION = new Builder<Block, BlockState>(Blocks.AIR)
 		.add(BooleanProperty.create("map"))
 		.create(Block::defaultBlockState, BlockState::new);
 	private static final ResourceLocation GLOW_ITEM_FRAME_LOCATION = ResourceLocation.withDefaultNamespace("glow_item_frame");
@@ -39,8 +40,8 @@ public class BlockStateModelLoader {
 	public static final ModelResourceLocation FRAME_LOCATION = new ModelResourceLocation(ITEM_FRAME_LOCATION, "map=false");
 	private final UnbakedModel missingModel;
 
-	public BlockStateModelLoader(UnbakedModel unbakedModel) {
-		this.missingModel = unbakedModel;
+	public BlockStateModelLoader(UnbakedModel missingModel) {
+		this.missingModel = missingModel;
 	}
 
 	public static Function<ResourceLocation, StateDefinition<Block, BlockState>> definitionLocationToBlockMapper() {
@@ -54,30 +55,30 @@ public class BlockStateModelLoader {
 	}
 
 	public BlockStateModelLoader.LoadedModels loadBlockStateDefinitionStack(
-		ResourceLocation resourceLocation, StateDefinition<Block, BlockState> stateDefinition, List<BlockStateModelLoader.LoadedBlockModelDefinition> list
+		ResourceLocation blockStateId, StateDefinition<Block, BlockState> stateDefinition, List<BlockStateModelLoader.LoadedBlockModelDefinition> modelDefinitions
 	) {
-		List<BlockState> list2 = stateDefinition.getPossibleStates();
+		List<BlockState> list = stateDefinition.getPossibleStates();
 		Map<BlockState, BlockStateModelLoader.LoadedModel> map = new HashMap();
 		Map<ModelResourceLocation, BlockStateModelLoader.LoadedModel> map2 = new HashMap();
 
 		try {
-			for (BlockStateModelLoader.LoadedBlockModelDefinition loadedBlockModelDefinition : list) {
+			for (BlockStateModelLoader.LoadedBlockModelDefinition loadedBlockModelDefinition : modelDefinitions) {
 				loadedBlockModelDefinition.contents
-					.instantiate(stateDefinition, resourceLocation + "/" + loadedBlockModelDefinition.source)
+					.instantiate(stateDefinition, blockStateId + "/" + loadedBlockModelDefinition.source)
 					.forEach((blockStatex, unbakedBlockStateModel) -> map.put(blockStatex, new BlockStateModelLoader.LoadedModel(blockStatex, unbakedBlockStateModel)));
 			}
 		} finally {
-			Iterator var12 = list2.iterator();
+			Iterator var12 = list.iterator();
 
 			while (true) {
 				if (!var12.hasNext()) {
 					;
 				} else {
 					BlockState blockState2 = (BlockState)var12.next();
-					ModelResourceLocation modelResourceLocation2 = BlockModelShaper.stateToModelLocation(resourceLocation, blockState2);
+					ModelResourceLocation modelResourceLocation2 = BlockModelShaper.stateToModelLocation(blockStateId, blockState2);
 					BlockStateModelLoader.LoadedModel loadedModel2 = (BlockStateModelLoader.LoadedModel)map.get(blockState2);
 					if (loadedModel2 == null) {
-						LOGGER.warn("Missing blockstate definition: '{}' missing model for variant: '{}'", resourceLocation, modelResourceLocation2);
+						LOGGER.warn("Missing blockstate definition: '{}' missing model for variant: '{}'", blockStateId, modelResourceLocation2);
 						loadedModel2 = new BlockStateModelLoader.LoadedModel(blockState2, this.missingModel);
 					}
 

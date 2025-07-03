@@ -5,11 +5,11 @@ public enum TriState {
 	FALSE,
 	DEFAULT;
 
-	public boolean toBoolean(boolean bl) {
+	public boolean toBoolean(boolean defaultValue) {
 		return switch (this) {
 			case TRUE -> true;
 			case FALSE -> false;
-			default -> bl;
+			default -> defaultValue;
 		};
 	}
 }

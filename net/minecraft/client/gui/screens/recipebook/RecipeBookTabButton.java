@@ -28,12 +28,12 @@ public class RecipeBookTabButton extends StateSwitchingButton {
 		this.initTextureValues(SPRITES);
 	}
 
-	public void startAnimation(ClientRecipeBook clientRecipeBook, boolean bl) {
-		RecipeCollection.CraftableStatus craftableStatus = bl ? RecipeCollection.CraftableStatus.CRAFTABLE : RecipeCollection.CraftableStatus.ANY;
+	public void startAnimation(ClientRecipeBook recipeBook, boolean isFiltering) {
+		RecipeCollection.CraftableStatus craftableStatus = isFiltering ? RecipeCollection.CraftableStatus.CRAFTABLE : RecipeCollection.CraftableStatus.ANY;
 
-		for (RecipeCollection recipeCollection : clientRecipeBook.getCollection(this.tabInfo.category())) {
+		for (RecipeCollection recipeCollection : recipeBook.getCollection(this.tabInfo.category())) {
 			for (RecipeDisplayEntry recipeDisplayEntry : recipeCollection.getSelectedRecipes(craftableStatus)) {
-				if (clientRecipeBook.willHighlight(recipeDisplayEntry.id())) {
+				if (recipeBook.willHighlight(recipeDisplayEntry.id())) {
 					this.animationTime = 15.0F;
 					return;
 				}

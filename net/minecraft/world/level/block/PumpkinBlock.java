@@ -33,30 +33,30 @@ public class PumpkinBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(
-		ItemStack itemStack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult
+		ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
 	) {
-		if (!itemStack.is(Items.SHEARS)) {
-			return super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult);
+		if (!stack.is(Items.SHEARS)) {
+			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		} else if (level.isClientSide) {
 			return InteractionResult.SUCCESS;
 		} else {
-			Direction direction = blockHitResult.getDirection();
+			Direction direction = hitResult.getDirection();
 			Direction direction2 = direction.getAxis() == Direction.Axis.Y ? player.getDirection().getOpposite() : direction;
-			level.playSound(null, blockPos, SoundEvents.PUMPKIN_CARVE, SoundSource.BLOCKS, 1.0F, 1.0F);
-			level.setBlock(blockPos, Blocks.CARVED_PUMPKIN.defaultBlockState().setValue(CarvedPumpkinBlock.FACING, direction2), 11);
+			level.playSound(null, pos, SoundEvents.PUMPKIN_CARVE, SoundSource.BLOCKS, 1.0F, 1.0F);
+			level.setBlock(pos, Blocks.CARVED_PUMPKIN.defaultBlockState().setValue(CarvedPumpkinBlock.FACING, direction2), 11);
 			ItemEntity itemEntity = new ItemEntity(
 				level,
-				blockPos.getX() + 0.5 + direction2.getStepX() * 0.65,
-				blockPos.getY() + 0.1,
-				blockPos.getZ() + 0.5 + direction2.getStepZ() * 0.65,
+				pos.getX() + 0.5 + direction2.getStepX() * 0.65,
+				pos.getY() + 0.1,
+				pos.getZ() + 0.5 + direction2.getStepZ() * 0.65,
 				new ItemStack(Items.PUMPKIN_SEEDS, 4)
 			);
 			itemEntity.setDeltaMovement(
 				0.05 * direction2.getStepX() + level.random.nextDouble() * 0.02, 0.05, 0.05 * direction2.getStepZ() + level.random.nextDouble() * 0.02
 			);
 			level.addFreshEntity(itemEntity);
-			itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(interactionHand));
-			level.gameEvent(player, GameEvent.SHEAR, blockPos);
+			stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+			level.gameEvent(player, GameEvent.SHEAR, pos);
 			player.awardStat(Stats.ITEM_USED.get(Items.SHEARS));
 			return InteractionResult.SUCCESS;
 		}

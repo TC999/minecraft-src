@@ -113,9 +113,9 @@ public class ItemFrame extends HangingEntity {
 	}
 
 	@Override
-	public void move(MoverType type, Vec3 pos) {
+	public void move(MoverType type, Vec3 movement) {
 		if (!this.fixed) {
-			super.move(type, pos);
+			super.move(type, movement);
 		}
 	}
 
@@ -127,9 +127,9 @@ public class ItemFrame extends HangingEntity {
 	}
 
 	@Override
-	public void kill(ServerLevel serverLevel) {
+	public void kill(ServerLevel level) {
 		this.removeFramedMap(this.getItem());
-		super.kill(serverLevel);
+		super.kill(level);
 	}
 
 	private boolean shouldDamageDropItem(DamageSource damageSource) {
@@ -146,20 +146,20 @@ public class ItemFrame extends HangingEntity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (!this.fixed) {
 			if (this.isInvulnerableToBase(damageSource)) {
 				return false;
 			} else if (this.shouldDamageDropItem(damageSource)) {
-				this.dropItem(serverLevel, damageSource.getEntity(), false);
+				this.dropItem(level, damageSource.getEntity(), false);
 				this.gameEvent(GameEvent.BLOCK_CHANGE, damageSource.getEntity());
 				this.playSound(this.getRemoveItemSound(), 1.0F, 1.0F);
 				return true;
 			} else {
-				return super.hurtServer(serverLevel, damageSource, f);
+				return super.hurtServer(level, damageSource, amount);
 			}
 		} else {
-			return canHurtWhenFixed(damageSource) && super.hurtServer(serverLevel, damageSource, f);
+			return canHurtWhenFixed(damageSource) && super.hurtServer(level, damageSource, amount);
 		}
 	}
 
@@ -175,9 +175,9 @@ public class ItemFrame extends HangingEntity {
 	}
 
 	@Override
-	public void dropItem(ServerLevel serverLevel, @Nullable Entity entity) {
+	public void dropItem(ServerLevel level, @Nullable Entity entity) {
 		this.playSound(this.getBreakSound(), 1.0F, 1.0F);
-		this.dropItem(serverLevel, entity, true);
+		this.dropItem(level, entity, true);
 		this.gameEvent(GameEvent.BLOCK_CHANGE, entity);
 	}
 
@@ -194,26 +194,26 @@ public class ItemFrame extends HangingEntity {
 		return SoundEvents.ITEM_FRAME_PLACE;
 	}
 
-	private void dropItem(ServerLevel serverLevel, @Nullable Entity entity, boolean bl) {
+	private void dropItem(ServerLevel level, @Nullable Entity entity, boolean dropItem) {
 		if (!this.fixed) {
 			ItemStack itemStack = this.getItem();
 			this.setItem(ItemStack.EMPTY);
-			if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+			if (!level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
 				if (entity == null) {
 					this.removeFramedMap(itemStack);
 				}
 			} else if (entity instanceof Player player && player.hasInfiniteMaterials()) {
 				this.removeFramedMap(itemStack);
 			} else {
-				if (bl) {
-					this.spawnAtLocation(serverLevel, this.getFrameItemStack());
+				if (dropItem) {
+					this.spawnAtLocation(level, this.getFrameItemStack());
 				}
 
 				if (!itemStack.isEmpty()) {
 					itemStack = itemStack.copy();
 					this.removeFramedMap(itemStack);
 					if (this.random.nextFloat() < this.dropChance) {
-						this.spawnAtLocation(serverLevel, itemStack);
+						this.spawnAtLocation(level, itemStack);
 					}
 				}
 			}
@@ -311,25 +311,25 @@ public class ItemFrame extends HangingEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (!this.getItem().isEmpty()) {
-			compound.put("Item", this.getItem().save(this.registryAccess()));
-			compound.putByte("ItemRotation", (byte)this.getRotation());
-			compound.putFloat("ItemDropChance", this.dropChance);
+			tag.put("Item", this.getItem().save(this.registryAccess()));
+			tag.putByte("ItemRotation", (byte)this.getRotation());
+			tag.putFloat("ItemDropChance", this.dropChance);
 		}
 
-		compound.putByte("Facing", (byte)this.direction.get3DDataValue());
-		compound.putBoolean("Invisible", this.isInvisible());
-		compound.putBoolean("Fixed", this.fixed);
+		tag.putByte("Facing", (byte)this.direction.get3DDataValue());
+		tag.putBoolean("Invisible", this.isInvisible());
+		tag.putBoolean("Fixed", this.fixed);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
 		ItemStack itemStack;
-		if (compound.contains("Item", 10)) {
-			CompoundTag compoundTag = compound.getCompound("Item");
+		if (tag.contains("Item", 10)) {
+			CompoundTag compoundTag = tag.getCompound("Item");
 			itemStack = (ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY);
 		} else {
 			itemStack = ItemStack.EMPTY;
@@ -342,15 +342,15 @@ public class ItemFrame extends HangingEntity {
 
 		this.setItem(itemStack, false);
 		if (!itemStack.isEmpty()) {
-			this.setRotation(compound.getByte("ItemRotation"), false);
-			if (compound.contains("ItemDropChance", 99)) {
-				this.dropChance = compound.getFloat("ItemDropChance");
+			this.setRotation(tag.getByte("ItemRotation"), false);
+			if (tag.contains("ItemDropChance", 99)) {
+				this.dropChance = tag.getFloat("ItemDropChance");
 			}
 		}
 
-		this.setDirection(Direction.from3DDataValue(compound.getByte("Facing")));
-		this.setInvisible(compound.getBoolean("Invisible"));
-		this.fixed = compound.getBoolean("Fixed");
+		this.setDirection(Direction.from3DDataValue(tag.getByte("Facing")));
+		this.setInvisible(tag.getBoolean("Invisible"));
+		this.fixed = tag.getBoolean("Fixed");
 	}
 
 	@Override

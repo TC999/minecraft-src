@@ -29,9 +29,9 @@ public class MagmaCube extends Slime {
 	}
 
 	public static boolean checkMagmaCubeSpawnRules(
-		EntityType<MagmaCube> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<MagmaCube> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getDifficulty() != Difficulty.PEACEFUL;
+		return level.getDifficulty() != Difficulty.PEACEFUL;
 	}
 
 	@Override

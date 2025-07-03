@@ -133,30 +133,32 @@ public class RegistryDataLoader {
 	);
 
 	public static RegistryAccess.Frozen load(
-		ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> list, List<RegistryDataLoader.RegistryData<?>> list2
+		ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> registryLookups, List<RegistryDataLoader.RegistryData<?>> registryData
 	) {
-		return load((loader, registryInfoLookup) -> loader.loadFromResources(resourceManager, registryInfoLookup), list, list2);
+		return load((loader, registryInfoLookup) -> loader.loadFromResources(resourceManager, registryInfoLookup), registryLookups, registryData);
 	}
 
 	public static RegistryAccess.Frozen load(
-		Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> map,
+		Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> elements,
 		ResourceProvider resourceProvider,
-		List<HolderLookup.RegistryLookup<?>> list,
-		List<RegistryDataLoader.RegistryData<?>> list2
+		List<HolderLookup.RegistryLookup<?>> registryLookups,
+		List<RegistryDataLoader.RegistryData<?>> registryData
 	) {
-		return load((loader, registryInfoLookup) -> loader.loadFromNetwork(map, resourceProvider, registryInfoLookup), list, list2);
+		return load((loader, registryInfoLookup) -> loader.loadFromNetwork(elements, resourceProvider, registryInfoLookup), registryLookups, registryData);
 	}
 
 	private static RegistryAccess.Frozen load(
-		RegistryDataLoader.LoadingFunction loadingFunction, List<HolderLookup.RegistryLookup<?>> list, List<RegistryDataLoader.RegistryData<?>> list2
+		RegistryDataLoader.LoadingFunction loadingFunction,
+		List<HolderLookup.RegistryLookup<?>> registryLookups,
+		List<RegistryDataLoader.RegistryData<?>> registryData
 	) {
 		Map<ResourceKey<?>, Exception> map = new HashMap();
-		List<RegistryDataLoader.Loader<?>> list3 = (List<RegistryDataLoader.Loader<?>>)list2.stream()
-			.map(registryData -> registryData.create(Lifecycle.stable(), map))
+		List<RegistryDataLoader.Loader<?>> list = (List<RegistryDataLoader.Loader<?>>)registryData.stream()
+			.map(registryDatax -> registryDatax.create(Lifecycle.stable(), map))
 			.collect(Collectors.toUnmodifiableList());
-		RegistryInfoLookup registryInfoLookup = createContext(list, list3);
-		list3.forEach(loader -> loadingFunction.apply(loader, registryInfoLookup));
-		list3.forEach(loader -> {
+		RegistryInfoLookup registryInfoLookup = createContext(registryLookups, list);
+		list.forEach(loader -> loadingFunction.apply(loader, registryInfoLookup));
+		list.forEach(loader -> {
 			Registry<?> registry = loader.registry();
 
 			try {
@@ -172,14 +174,14 @@ public class RegistryDataLoader {
 		if (!map.isEmpty()) {
 			throw logErrors(map);
 		} else {
-			return new RegistryAccess.ImmutableRegistryAccess(list3.stream().map(RegistryDataLoader.Loader::registry).toList()).freeze();
+			return new RegistryAccess.ImmutableRegistryAccess(list.stream().map(RegistryDataLoader.Loader::registry).toList()).freeze();
 		}
 	}
 
-	private static RegistryInfoLookup createContext(List<HolderLookup.RegistryLookup<?>> list, List<RegistryDataLoader.Loader<?>> list2) {
+	private static RegistryInfoLookup createContext(List<HolderLookup.RegistryLookup<?>> registryLookups, List<RegistryDataLoader.Loader<?>> loaders) {
 		final Map<ResourceKey<? extends Registry<?>>, RegistryInfo<?>> map = new HashMap();
-		list.forEach(registryLookup -> map.put(registryLookup.key(), createInfoForContextRegistry(registryLookup)));
-		list2.forEach(loader -> map.put(loader.registry.key(), createInfoForNewRegistry(loader.registry)));
+		registryLookups.forEach(registryLookup -> map.put(registryLookup.key(), createInfoForContextRegistry(registryLookup)));
+		loaders.forEach(loader -> map.put(loader.registry.key(), createInfoForNewRegistry(loader.registry)));
 		return new RegistryInfoLookup() {
 			@Override
 			public <T> Optional<RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
@@ -196,22 +198,22 @@ public class RegistryDataLoader {
 		return new RegistryInfo<>(registryLookup, registryLookup, registryLookup.registryLifecycle());
 	}
 
-	private static ReportedException logErrors(Map<ResourceKey<?>, Exception> map) {
-		printFullDetailsToLog(map);
-		return createReportWithBriefInfo(map);
+	private static ReportedException logErrors(Map<ResourceKey<?>, Exception> errors) {
+		printFullDetailsToLog(errors);
+		return createReportWithBriefInfo(errors);
 	}
 
-	private static void printFullDetailsToLog(Map<ResourceKey<?>, Exception> map) {
+	private static void printFullDetailsToLog(Map<ResourceKey<?>, Exception> errors) {
 		StringWriter stringWriter = new StringWriter();
 		PrintWriter printWriter = new PrintWriter(stringWriter);
-		Map<ResourceLocation, Map<ResourceLocation, Exception>> map2 = (Map<ResourceLocation, Map<ResourceLocation, Exception>>)map.entrySet()
+		Map<ResourceLocation, Map<ResourceLocation, Exception>> map = (Map<ResourceLocation, Map<ResourceLocation, Exception>>)errors.entrySet()
 			.stream()
 			.collect(
 				Collectors.groupingBy(
 					entry -> ((ResourceKey)entry.getKey()).registry(), Collectors.toMap(entry -> ((ResourceKey)entry.getKey()).location(), Entry::getValue)
 				)
 			);
-		map2.entrySet().stream().sorted(Entry.comparingByKey()).forEach(entry -> {
+		map.entrySet().stream().sorted(Entry.comparingByKey()).forEach(entry -> {
 			printWriter.printf("> Errors in registry %s:%n", entry.getKey());
 			((Map)entry.getValue()).entrySet().stream().sorted(Entry.comparingByKey()).forEach(entryx -> {
 				printWriter.printf(">> Errors in element %s:%n", entryx.getKey());
@@ -222,14 +224,14 @@ public class RegistryDataLoader {
 		LOGGER.error("Registry loading errors:\n{}", stringWriter);
 	}
 
-	private static ReportedException createReportWithBriefInfo(Map<ResourceKey<?>, Exception> map) {
+	private static ReportedException createReportWithBriefInfo(Map<ResourceKey<?>, Exception> errors) {
 		CrashReport crashReport = CrashReport.forThrowable(new IllegalStateException("Failed to load registries due to errors"), "Registry Loading");
 		CrashReportCategory crashReportCategory = crashReport.addCategory("Loading info");
 		crashReportCategory.setDetail(
 			"Errors",
 			(CrashReportDetail<String>)(() -> {
 				StringBuilder stringBuilder = new StringBuilder();
-				map.entrySet()
+				errors.entrySet()
 					.stream()
 					.sorted(Entry.comparingByKey(ERROR_KEY_COMPARATOR))
 					.forEach(

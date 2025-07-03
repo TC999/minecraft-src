@@ -64,6 +64,7 @@ import net.minecraft.Util;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.LayeredRegistryAccess;
@@ -73,8 +74,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.gametest.framework.GameTestTicker;
 import net.minecraft.network.chat.ChatDecorator;
-import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
@@ -1577,7 +1578,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 							this.registries,
 							list,
 							this.worldData.enabledFeatures(),
-							this.isDedicatedServer() ? Commands.CommandSelection.DEDICATED : Commands.CommandSelection.INTEGRATED,
+							this.isDedicatedServer() ? CommandSelection.DEDICATED : CommandSelection.INTEGRATED,
 							this.getFunctionCompilationLevel(),
 							this.executor,
 							this
@@ -2139,7 +2140,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		return 1000000;
 	}
 
-	public void logChatMessage(Component content, ChatType.Bound boundChatType, @Nullable String header) {
+	public void logChatMessage(Component content, Bound boundChatType, @Nullable String header) {
 		String string = boundChatType.decorate(content).getString();
 		if (header != null) {
 			LOGGER.info("[{}] {}", header, string);

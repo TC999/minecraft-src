@@ -18,11 +18,11 @@ public class CreakingModel extends EntityModel<CreakingRenderState> {
 	private final ModelPart head;
 	private final List<ModelPart> headParts;
 
-	public CreakingModel(ModelPart modelPart) {
-		super(modelPart);
-		ModelPart modelPart2 = modelPart.getChild("root");
-		ModelPart modelPart3 = modelPart2.getChild("upper_body");
-		this.head = modelPart3.getChild("head");
+	public CreakingModel(ModelPart root) {
+		super(root);
+		ModelPart modelPart = root.getChild("root");
+		ModelPart modelPart2 = modelPart.getChild("upper_body");
+		this.head = modelPart2.getChild("head");
 		this.headParts = List.of(this.head);
 	}
 
@@ -89,17 +89,17 @@ public class CreakingModel extends EntityModel<CreakingRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(CreakingRenderState creakingRenderState) {
+	public void setupAnim(CreakingRenderState renderState) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		if (creakingRenderState.canMove) {
-			this.animateWalk(CreakingAnimation.CREAKING_WALK, creakingRenderState.walkAnimationPos, creakingRenderState.walkAnimationSpeed, 5.5F, 3.0F);
+		if (renderState.canMove) {
+			this.animateWalk(CreakingAnimation.CREAKING_WALK, renderState.walkAnimationPos, renderState.walkAnimationSpeed, 5.5F, 3.0F);
 		}
 
-		this.animate(creakingRenderState.attackAnimationState, CreakingAnimation.CREAKING_ATTACK, creakingRenderState.ageInTicks);
-		this.animate(creakingRenderState.invulnerabilityAnimationState, CreakingAnimation.CREAKING_INVULNERABLE, creakingRenderState.ageInTicks);
+		this.animate(renderState.attackAnimationState, CreakingAnimation.CREAKING_ATTACK, renderState.ageInTicks);
+		this.animate(renderState.invulnerabilityAnimationState, CreakingAnimation.CREAKING_INVULNERABLE, renderState.ageInTicks);
 	}
 
-	public List<ModelPart> getHeadModelParts(CreakingRenderState creakingRenderState) {
-		return !creakingRenderState.isActive ? NO_PARTS : this.headParts;
+	public List<ModelPart> getHeadModelParts(CreakingRenderState renderState) {
+		return !renderState.isActive ? NO_PARTS : this.headParts;
 	}
 }

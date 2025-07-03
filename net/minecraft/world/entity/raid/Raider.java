@@ -27,6 +27,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PathfindToRaidGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -178,23 +179,23 @@ public abstract class Raider extends PatrollingMonster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("Wave", this.wave);
-		compound.putBoolean("CanJoinRaid", this.canJoinRaid);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Wave", this.wave);
+		tag.putBoolean("CanJoinRaid", this.canJoinRaid);
 		if (this.raid != null) {
-			compound.putInt("RaidId", this.raid.getId());
+			tag.putInt("RaidId", this.raid.getId());
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.wave = compound.getInt("Wave");
-		this.canJoinRaid = compound.getBoolean("CanJoinRaid");
-		if (compound.contains("RaidId", 3)) {
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.wave = tag.getInt("Wave");
+		this.canJoinRaid = tag.getBoolean("CanJoinRaid");
+		if (tag.contains("RaidId", 3)) {
 			if (this.level() instanceof ServerLevel) {
-				this.raid = ((ServerLevel)this.level()).getRaids().get(compound.getInt("RaidId"));
+				this.raid = ((ServerLevel)this.level()).getRaids().get(tag.getInt("RaidId"));
 			}
 
 			if (this.raid != null) {
@@ -207,8 +208,8 @@ public abstract class Raider extends PatrollingMonster {
 	}
 
 	@Override
-	protected void pickUpItem(ServerLevel serverLevel, ItemEntity itemEntity) {
-		ItemStack itemStack = itemEntity.getItem();
+	protected void pickUpItem(ServerLevel level, ItemEntity entity) {
+		ItemStack itemStack = entity.getItem();
 		boolean bl = this.hasActiveRaid() && this.getCurrentRaid().getLeader(this.getWave()) != null;
 		if (this.hasActiveRaid()
 			&& !bl
@@ -217,17 +218,17 @@ public abstract class Raider extends PatrollingMonster {
 			ItemStack itemStack2 = this.getItemBySlot(equipmentSlot);
 			double d = this.getEquipmentDropChance(equipmentSlot);
 			if (!itemStack2.isEmpty() && Math.max(this.random.nextFloat() - 0.1F, 0.0F) < d) {
-				this.spawnAtLocation(serverLevel, itemStack2);
+				this.spawnAtLocation(level, itemStack2);
 			}
 
-			this.onItemPickup(itemEntity);
+			this.onItemPickup(entity);
 			this.setItemSlot(equipmentSlot, itemStack);
-			this.take(itemEntity, itemStack.getCount());
-			itemEntity.discard();
+			this.take(entity, itemStack.getCount());
+			entity.discard();
 			this.getCurrentRaid().setLeader(this.getWave(), this);
 			this.setPatrolLeader(true);
 		} else {
-			super.pickUpItem(serverLevel, itemEntity);
+			super.pickUpItem(level, entity);
 		}
 	}
 
@@ -250,21 +251,21 @@ public abstract class Raider extends PatrollingMonster {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (this.hasActiveRaid()) {
 			this.getCurrentRaid().updateBossbar();
 		}
 
-		return super.hurtServer(serverLevel, damageSource, f);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		this.setCanJoinRaid(this.getType() != EntityType.WITCH || entitySpawnReason != EntitySpawnReason.NATURAL);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		this.setCanJoinRaid(this.getType() != EntityType.WITCH || spawnReason != EntitySpawnReason.NATURAL);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	public abstract SoundEvent getCelebrateSound();
@@ -277,7 +278,7 @@ public abstract class Raider extends PatrollingMonster {
 		public HoldGroundAttackGoal(final AbstractIllager mob, final float hostileRadiusSquare) {
 			this.mob = mob;
 			this.hostileRadiusSqr = hostileRadiusSquare * hostileRadiusSquare;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 
 		@Override
@@ -349,7 +350,7 @@ public abstract class Raider extends PatrollingMonster {
 
 		public ObtainRaidLeaderBannerGoal(final T mob) {
 			this.mob = mob;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -435,7 +436,7 @@ public abstract class Raider extends PatrollingMonster {
 
 		RaiderCelebration(final Raider mob) {
 			this.mob = mob;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
@@ -482,7 +483,7 @@ public abstract class Raider extends PatrollingMonster {
 			this.raider = raider;
 			this.speedModifier = speedModifier;
 			this.distanceToPoi = distanceToPoi;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

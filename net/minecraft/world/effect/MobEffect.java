@@ -72,33 +72,32 @@ public class MobEffect implements FeatureElement {
 		return this.blendDurationTicks;
 	}
 
-	public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int i) {
+	public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
 		return true;
 	}
 
-	public void applyInstantenousEffect(ServerLevel serverLevel, @Nullable Entity entity, @Nullable Entity entity2, LivingEntity livingEntity, int i, double d) {
-		this.applyEffectTick(serverLevel, livingEntity, i);
+	public void applyInstantenousEffect(
+		ServerLevel level, @Nullable Entity source, @Nullable Entity indirectSource, LivingEntity entity, int amplifier, double health
+	) {
+		this.applyEffectTick(level, entity, amplifier);
 	}
 
 	public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
 		return false;
 	}
 
-	public void onEffectStarted(LivingEntity livingEntity, int amplifier) {
+	public void onEffectStarted(LivingEntity entity, int amplifier) {
 	}
 
-	public void onEffectAdded(LivingEntity livingEntity, int amplifier) {
+	public void onEffectAdded(LivingEntity entity, int amplifier) {
 		this.soundOnAdded
-			.ifPresent(
-				soundEvent -> livingEntity.level()
-					.playSound(null, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), soundEvent, livingEntity.getSoundSource(), 1.0F, 1.0F)
-			);
+			.ifPresent(soundEvent -> entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), soundEvent, entity.getSoundSource(), 1.0F, 1.0F));
 	}
 
-	public void onMobRemoved(ServerLevel serverLevel, LivingEntity livingEntity, int i, Entity.RemovalReason removalReason) {
+	public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
 	}
 
-	public void onMobHurt(ServerLevel serverLevel, LivingEntity livingEntity, int i, DamageSource damageSource, float f) {
+	public void onMobHurt(ServerLevel level, LivingEntity entity, int amplifier, DamageSource damageSource, float amount) {
 	}
 
 	/**

@@ -175,7 +175,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	}
 
 	@Override
-	public void customServerAiStep(ServerLevel serverLevel) {
+	public void customServerAiStep(ServerLevel level) {
 		if (this.jumpDelayTicks > 0) {
 			this.jumpDelayTicks--;
 		}
@@ -270,17 +270,17 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putInt("RabbitType", this.getVariant().id);
-		compound.putInt("MoreCarrotTicks", this.moreCarrotTicks);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("RabbitType", this.getVariant().id);
+		tag.putInt("MoreCarrotTicks", this.moreCarrotTicks);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		this.setVariant(Rabbit.Variant.byId(compound.getInt("RabbitType")));
-		this.moreCarrotTicks = compound.getInt("MoreCarrotTicks");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setVariant(Rabbit.Variant.byId(tag.getInt("RabbitType")));
+		this.moreCarrotTicks = tag.getInt("MoreCarrotTicks");
 	}
 
 	protected SoundEvent getJumpSound() {
@@ -364,9 +364,9 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	@Nullable
 	@Override
 	public SpawnGroupData finalizeSpawn(
-		ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason entitySpawnReason, @Nullable SpawnGroupData spawnGroupData
+		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		Rabbit.Variant variant = getRandomRabbitVariant(serverLevelAccessor, this.blockPosition());
+		Rabbit.Variant variant = getRandomRabbitVariant(level, this.blockPosition());
 		if (spawnGroupData instanceof Rabbit.RabbitGroupData) {
 			variant = ((Rabbit.RabbitGroupData)spawnGroupData).variant;
 		} else {
@@ -374,7 +374,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 
 		this.setVariant(variant);
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);
+		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
 	private static Rabbit.Variant getRandomRabbitVariant(LevelAccessor level, BlockPos pos) {
@@ -390,9 +390,9 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	}
 
 	public static boolean checkRabbitSpawnRules(
-		EntityType<Rabbit> entityType, LevelAccessor levelAccessor, EntitySpawnReason entitySpawnReason, BlockPos blockPos, RandomSource randomSource
+		EntityType<Rabbit> entityType, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 	) {
-		return levelAccessor.getBlockState(blockPos.below()).is(BlockTags.RABBITS_SPAWNABLE_ON) && isBrightEnoughToSpawn(levelAccessor, blockPos);
+		return level.getBlockState(pos.below()).is(BlockTags.RABBITS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
 	}
 
 	/**

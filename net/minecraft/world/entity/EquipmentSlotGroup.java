@@ -2,6 +2,8 @@ package net.minecraft.world.entity;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
+import java.util.Iterator;
+import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -10,7 +12,7 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
-public enum EquipmentSlotGroup implements StringRepresentable {
+public enum EquipmentSlotGroup implements StringRepresentable, Iterable<EquipmentSlot> {
 	ANY(0, "any", equipmentSlot -> true),
 	MAINHAND(1, "mainhand", EquipmentSlot.MAINHAND),
 	OFFHAND(2, "offhand", EquipmentSlot.OFFHAND),
@@ -20,7 +22,8 @@ public enum EquipmentSlotGroup implements StringRepresentable {
 	CHEST(6, "chest", EquipmentSlot.CHEST),
 	HEAD(7, "head", EquipmentSlot.HEAD),
 	ARMOR(8, "armor", EquipmentSlot::isArmor),
-	BODY(9, "body", EquipmentSlot.BODY);
+	BODY(9, "body", EquipmentSlot.BODY),
+	SADDLE(10, "saddle", EquipmentSlot.SADDLE);
 
 	public static final IntFunction<EquipmentSlotGroup> BY_ID = ByIdMap.continuous(equipmentSlotGroup -> equipmentSlotGroup.id, values(), OutOfBoundsStrategy.ZERO);
 	public static final Codec<EquipmentSlotGroup> CODEC = StringRepresentable.fromEnum(EquipmentSlotGroup::values);
@@ -28,11 +31,13 @@ public enum EquipmentSlotGroup implements StringRepresentable {
 	private final int id;
 	private final String key;
 	private final Predicate<EquipmentSlot> predicate;
+	private final List<EquipmentSlot> slots;
 
 	private EquipmentSlotGroup(final int id, final String key, final Predicate<EquipmentSlot> predicate) {
 		this.id = id;
 		this.key = key;
 		this.predicate = predicate;
+		this.slots = EquipmentSlot.VALUES.stream().filter(predicate).toList();
 	}
 
 	private EquipmentSlotGroup(final int id, final String key, final EquipmentSlot slot) {
@@ -48,6 +53,7 @@ public enum EquipmentSlotGroup implements StringRepresentable {
 			case CHEST -> CHEST;
 			case HEAD -> HEAD;
 			case BODY -> BODY;
+			case SADDLE -> SADDLE;
 		};
 	}
 
@@ -58,5 +64,13 @@ public enum EquipmentSlotGroup implements StringRepresentable {
 
 	public boolean test(EquipmentSlot slot) {
 		return this.predicate.test(slot);
+	}
+
+	public List<EquipmentSlot> slots() {
+		return this.slots;
+	}
+
+	public Iterator<EquipmentSlot> iterator() {
+		return this.slots.iterator();
 	}
 }

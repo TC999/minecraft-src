@@ -22,7 +22,6 @@ import org.lwjgl.openal.ALC11;
 import org.lwjgl.openal.ALCCapabilities;
 import org.lwjgl.openal.ALCapabilities;
 import org.lwjgl.openal.ALUtil;
-import org.lwjgl.openal.SOFTHRTF;
 import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 
@@ -86,10 +85,8 @@ public class Library {
 		} else if (!aLCCapabilities.OpenALC11) {
 			throw new IllegalStateException("OpenAL 1.1 not supported");
 		} else {
-			this.setHrtf(aLCCapabilities.ALC_SOFT_HRTF && enableHrtf);
-
 			try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-				IntBuffer intBuffer = memoryStack.callocInt(3).put(6554).put(1).put(0).flip();
+				IntBuffer intBuffer = this.createAttributes(memoryStack, aLCCapabilities.ALC_SOFT_HRTF && enableHrtf);
 				this.context = ALC10.alcCreateContext(this.currentDevice, intBuffer);
 			}
 
@@ -120,21 +117,17 @@ public class Library {
 		}
 	}
 
-	/**
-	 * Sets the HRTF (head-related transfer function) for spatial audio, if it is supported by the current device.
-	 * 
-	 * @param enableHrtf Whether to enable HRTF.
-	 */
-	private void setHrtf(boolean enableHrtf) {
-		int i = ALC10.alcGetInteger(this.currentDevice, 6548);
-		if (i > 0) {
-			try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-				IntBuffer intBuffer = memoryStack.callocInt(10).put(6546).put(enableHrtf ? 1 : 0).put(6550).put(0).put(0).flip();
-				if (!SOFTHRTF.alcResetDeviceSOFT(this.currentDevice, intBuffer)) {
-					LOGGER.warn("Failed to reset device: {}", ALC10.alcGetString(this.currentDevice, ALC10.alcGetError(this.currentDevice)));
-				}
-			}
+	private IntBuffer createAttributes(MemoryStack memoryStack, boolean enableHrtf) {
+		int i = 5;
+		IntBuffer intBuffer = memoryStack.callocInt(11);
+		int j = ALC10.alcGetInteger(this.currentDevice, 6548);
+		if (j > 0) {
+			intBuffer.put(6546).put(enableHrtf ? 1 : 0);
+			intBuffer.put(6550).put(0);
 		}
+
+		intBuffer.put(6554).put(1);
+		return intBuffer.put(0).flip();
 	}
 
 	/**

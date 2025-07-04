@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -38,14 +39,14 @@ public class SolidBucketItem extends BlockItem implements DispensibleContainerIt
 	}
 
 	@Override
-	public boolean emptyContents(@Nullable Player player, Level level, BlockPos pos, @Nullable BlockHitResult result) {
+	public boolean emptyContents(@Nullable LivingEntity entity, Level level, BlockPos pos, @Nullable BlockHitResult hitResult) {
 		if (level.isInWorldBounds(pos) && level.isEmptyBlock(pos)) {
 			if (!level.isClientSide) {
 				level.setBlock(pos, this.getBlock().defaultBlockState(), 3);
 			}
 
-			level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
-			level.playSound(player, pos, this.placeSound, SoundSource.BLOCKS, 1.0F, 1.0F);
+			level.gameEvent(entity, GameEvent.FLUID_PLACE, pos);
+			level.playSound(entity, pos, this.placeSound, SoundSource.BLOCKS, 1.0F, 1.0F);
 			return true;
 		} else {
 			return false;

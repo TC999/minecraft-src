@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
@@ -90,18 +91,18 @@ public class LegacyStructureDataHandler {
 	}
 
 	public CompoundTag updateFromLegacy(CompoundTag tag) {
-		CompoundTag compoundTag = tag.getCompound("Level");
-		ChunkPos chunkPos = new ChunkPos(compoundTag.getInt("xPos"), compoundTag.getInt("zPos"));
+		CompoundTag compoundTag = tag.getCompoundOrEmpty("Level");
+		ChunkPos chunkPos = new ChunkPos(compoundTag.getIntOr("xPos", 0), compoundTag.getIntOr("zPos", 0));
 		if (this.isUnhandledStructureStart(chunkPos.x, chunkPos.z)) {
 			tag = this.updateStructureStart(tag, chunkPos);
 		}
 
-		CompoundTag compoundTag2 = compoundTag.getCompound("Structures");
-		CompoundTag compoundTag3 = compoundTag2.getCompound("References");
+		CompoundTag compoundTag2 = compoundTag.getCompoundOrEmpty("Structures");
+		CompoundTag compoundTag3 = compoundTag2.getCompoundOrEmpty("References");
 
 		for (String string : this.currentKeys) {
 			boolean bl = OLD_STRUCTURE_REGISTRY_KEYS.contains(string.toLowerCase(Locale.ROOT));
-			if (!compoundTag3.contains(string, 12) && bl) {
+			if (!compoundTag3.getLongArray(string).isPresent() && bl) {
 				int i = 8;
 				LongList longList = new LongArrayList();
 
@@ -113,7 +114,7 @@ public class LegacyStructureDataHandler {
 					}
 				}
 
-				compoundTag3.putLongArray(string, longList);
+				compoundTag3.putLongArray(string, longList.toLongArray());
 			}
 		}
 
@@ -146,9 +147,9 @@ public class LegacyStructureDataHandler {
 	}
 
 	private CompoundTag updateStructureStart(CompoundTag tag, ChunkPos chunkPos) {
-		CompoundTag compoundTag = tag.getCompound("Level");
-		CompoundTag compoundTag2 = compoundTag.getCompound("Structures");
-		CompoundTag compoundTag3 = compoundTag2.getCompound("Starts");
+		CompoundTag compoundTag = tag.getCompoundOrEmpty("Level");
+		CompoundTag compoundTag2 = compoundTag.getCompoundOrEmpty("Structures");
+		CompoundTag compoundTag3 = compoundTag2.getCompoundOrEmpty("Starts");
 
 		for (String string : this.currentKeys) {
 			Long2ObjectMap<CompoundTag> long2ObjectMap = (Long2ObjectMap<CompoundTag>)this.dataMap.get(string);
@@ -175,39 +176,40 @@ public class LegacyStructureDataHandler {
 				CompoundTag compoundTag = new CompoundTag();
 
 				try {
-					compoundTag = storage.readTagFromDisk(string, DataFixTypes.SAVED_DATA_STRUCTURE_FEATURE_INDICES, 1493).getCompound("data").getCompound("Features");
+					compoundTag = storage.readTagFromDisk(string, DataFixTypes.SAVED_DATA_STRUCTURE_FEATURE_INDICES, 1493)
+						.getCompoundOrEmpty("data")
+						.getCompoundOrEmpty("Features");
 					if (compoundTag.isEmpty()) {
 						continue;
 					}
-				} catch (IOException var13) {
+				} catch (IOException var8) {
 				}
 
-				for (String string2 : compoundTag.getAllKeys()) {
-					CompoundTag compoundTag2 = compoundTag.getCompound(string2);
-					long l = ChunkPos.asLong(compoundTag2.getInt("ChunkX"), compoundTag2.getInt("ChunkZ"));
-					ListTag listTag = compoundTag2.getList("Children", 10);
-					if (!listTag.isEmpty()) {
-						String string3 = listTag.getCompound(0).getString("id");
-						String string4 = (String)LEGACY_TO_CURRENT_MAP.get(string3);
-						if (string4 != null) {
-							compoundTag2.putString("id", string4);
+				compoundTag.forEach(
+					(stringx, tag) -> {
+						if (tag instanceof CompoundTag compoundTagx) {
+							long l = ChunkPos.asLong(compoundTagx.getIntOr("ChunkX", 0), compoundTagx.getIntOr("ChunkZ", 0));
+							ListTag listTag = compoundTagx.getListOrEmpty("Children");
+							if (!listTag.isEmpty()) {
+								Optional<String> optional = listTag.getCompound(0).flatMap(compoundTagxx -> compoundTagxx.getString("id"));
+								optional.map(LEGACY_TO_CURRENT_MAP::get).ifPresent(stringxx -> compoundTagx.putString("id", stringxx));
+							}
+
+							compoundTagx.getString("id")
+								.ifPresent(stringxx -> ((Long2ObjectMap)this.dataMap.computeIfAbsent(stringxx, stringxxx -> new Long2ObjectOpenHashMap())).put(l, compoundTagx));
 						}
 					}
-
-					String string3 = compoundTag2.getString("id");
-					((Long2ObjectMap)this.dataMap.computeIfAbsent(string3, stringx -> new Long2ObjectOpenHashMap())).put(l, compoundTag2);
-				}
-
-				String string5 = string + "_index";
-				StructureFeatureIndexSavedData structureFeatureIndexSavedData = storage.computeIfAbsent(StructureFeatureIndexSavedData.factory(), string5);
+				);
+				String string2 = string + "_index";
+				StructureFeatureIndexSavedData structureFeatureIndexSavedData = storage.computeIfAbsent(StructureFeatureIndexSavedData.type(string2));
 				if (structureFeatureIndexSavedData.getAll().isEmpty()) {
 					StructureFeatureIndexSavedData structureFeatureIndexSavedData2 = new StructureFeatureIndexSavedData();
 					this.indexMap.put(string, structureFeatureIndexSavedData2);
-
-					for (String string6 : compoundTag.getAllKeys()) {
-						CompoundTag compoundTag3 = compoundTag.getCompound(string6);
-						structureFeatureIndexSavedData2.addIndex(ChunkPos.asLong(compoundTag3.getInt("ChunkX"), compoundTag3.getInt("ChunkZ")));
-					}
+					compoundTag.forEach((stringx, tag) -> {
+						if (tag instanceof CompoundTag compoundTagx) {
+							structureFeatureIndexSavedData2.addIndex(ChunkPos.asLong(compoundTagx.getIntOr("ChunkX", 0), compoundTagx.getIntOr("ChunkZ", 0)));
+						}
+					});
 				} else {
 					this.indexMap.put(string, structureFeatureIndexSavedData);
 				}

@@ -1,6 +1,7 @@
 package net.minecraft.world.entity.ai.goal;
 
 import java.util.EnumSet;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.npc.Villager;
@@ -14,12 +15,12 @@ public class OfferFlowerGoal extends Goal {
 
 	public OfferFlowerGoal(IronGolem golem) {
 		this.golem = golem;
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+		this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 	}
 
 	@Override
 	public boolean canUse() {
-		if (!this.golem.level().isDay()) {
+		if (!this.golem.level().isBrightOutside()) {
 			return false;
 		} else if (this.golem.getRandom().nextInt(8000) != 0) {
 			return false;

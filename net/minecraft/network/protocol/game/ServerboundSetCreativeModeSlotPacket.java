@@ -11,7 +11,7 @@ public record ServerboundSetCreativeModeSlotPacket(short slotNum, ItemStack item
 	public static final StreamCodec<RegistryFriendlyByteBuf, ServerboundSetCreativeModeSlotPacket> STREAM_CODEC = StreamCodec.composite(
 		ByteBufCodecs.SHORT,
 		ServerboundSetCreativeModeSlotPacket::slotNum,
-		ItemStack.validatedStreamCodec(ItemStack.OPTIONAL_STREAM_CODEC),
+		ItemStack.validatedStreamCodec(ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC),
 		ServerboundSetCreativeModeSlotPacket::itemStack,
 		ServerboundSetCreativeModeSlotPacket::new
 	);

@@ -14,6 +14,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class LargeFireball extends Fireball {
+	private static final byte DEFAULT_EXPLOSION_POWER = 1;
 	private int explosionPower = 1;
 
 	public LargeFireball(EntityType<? extends LargeFireball> entityType, Level level) {
@@ -56,8 +57,6 @@ public class LargeFireball extends Fireball {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("ExplosionPower", 99)) {
-			this.explosionPower = tag.getByte("ExplosionPower");
-		}
+		this.explosionPower = tag.getByteOr("ExplosionPower", (byte)1);
 	}
 }

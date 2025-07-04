@@ -12,7 +12,7 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
 import java.util.Objects;
 import java.util.Optional;
-import net.minecraft.Util;
+import net.minecraft.util.datafix.ExtraDataFixUtils;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 public class ItemSpawnEggFix extends DataFix {
@@ -97,7 +97,6 @@ public class ItemSpawnEggFix extends DataFix {
 		OpticFinder<?> opticFinder3 = type.findField("tag");
 		OpticFinder<?> opticFinder4 = opticFinder3.type().findField("EntityTag");
 		OpticFinder<?> opticFinder5 = DSL.typeFinder(schema.getTypeRaw(References.ENTITY));
-		Type<?> type2 = this.getOutputSchema().getTypeRaw(References.ENTITY);
 		return this.fixTypeEverywhereTyped("ItemSpawnEggFix", type, typed -> {
 			Optional<Pair<String, String>> optional = typed.getOptional(opticFinder);
 			if (optional.isPresent() && Objects.equals(((Pair)optional.get()).getSecond(), "minecraft:spawn_egg")) {
@@ -111,10 +110,9 @@ public class ItemSpawnEggFix extends DataFix {
 				String string = ID_TO_ENTITY[s & 255];
 				if (string != null && (optional5.isEmpty() || !Objects.equals(optional5.get(), string))) {
 					Typed<?> typed3 = typed.getOrCreateTyped(opticFinder3);
-					Typed<?> typed4 = typed3.getOrCreateTyped(opticFinder4);
-					Typed<?> typed5 = typed4.getOrCreateTyped(opticFinder5);
-					Typed<?> typed6 = Util.writeAndReadTypedOrThrow(typed5, type2, dynamic2 -> dynamic2.set("id", dynamic.createString(string)));
-					typed2 = typed.set(opticFinder3, typed3.set(opticFinder4, typed4.set(opticFinder5, typed6)));
+					Dynamic<?> dynamic2 = DataFixUtils.orElse(typed3.getOptionalTyped(opticFinder4).map(typedx -> typedx.write().getOrThrow()), dynamic.emptyMap());
+					dynamic2 = dynamic2.set("id", dynamic2.createString(string));
+					typed2 = typed.set(opticFinder3, ExtraDataFixUtils.readAndSet(typed3, opticFinder4, dynamic2));
 				}
 
 				if (s != 0) {

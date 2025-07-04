@@ -26,7 +26,9 @@ public abstract class AbstractPiglin extends Monster {
 		AbstractPiglin.class, EntityDataSerializers.BOOLEAN
 	);
 	public static final int CONVERSION_TIME = 300;
-	protected int timeInOverworld;
+	private static final boolean DEFAULT_IMMUNE_TO_ZOMBIFICATION = false;
+	private static final int DEFAULT_TIME_IN_OVERWORLD = 0;
+	protected int timeInOverworld = 0;
 
 	public AbstractPiglin(EntityType<? extends AbstractPiglin> entityType, Level level) {
 		super(entityType, level);
@@ -61,18 +63,19 @@ public abstract class AbstractPiglin extends Monster {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (this.isImmuneToZombification()) {
-			tag.putBoolean("IsImmuneToZombification", true);
-		}
-
+		tag.putBoolean("IsImmuneToZombification", this.isImmuneToZombification());
 		tag.putInt("TimeInOverworld", this.timeInOverworld);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setImmuneToZombification(tag.getBoolean("IsImmuneToZombification"));
-		this.timeInOverworld = tag.getInt("TimeInOverworld");
+		if (!tag.contains("CanPickUpLoot")) {
+			this.setCanPickUpLoot(true);
+		}
+
+		this.setImmuneToZombification(tag.getBooleanOr("IsImmuneToZombification", false));
+		this.timeInOverworld = tag.getIntOr("TimeInOverworld", 0);
 	}
 
 	@Override
@@ -103,7 +106,7 @@ public abstract class AbstractPiglin extends Monster {
 		this.convertTo(
 			EntityType.ZOMBIFIED_PIGLIN,
 			ConversionParams.single(this, true, true),
-			zombifiedPiglin -> zombifiedPiglin.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0))
+			zombifiedPiglin -> zombifiedPiglin.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0))
 		);
 	}
 

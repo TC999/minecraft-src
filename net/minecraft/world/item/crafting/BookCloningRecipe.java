@@ -3,9 +3,8 @@ package net.minecraft.world.item.crafting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.Level;
 
@@ -24,14 +23,14 @@ public class BookCloningRecipe extends CustomRecipe {
 			for (int i = 0; i < craftingInput.size(); i++) {
 				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
-					if (itemStack.is(Items.WRITTEN_BOOK)) {
+					if (itemStack.has(DataComponents.WRITTEN_BOOK_CONTENT)) {
 						if (bl2) {
 							return false;
 						}
 
 						bl2 = true;
 					} else {
-						if (!itemStack.is(Items.WRITABLE_BOOK)) {
+						if (!itemStack.is(ItemTags.BOOK_CLONING_TARGET)) {
 							return false;
 						}
 
@@ -51,14 +50,14 @@ public class BookCloningRecipe extends CustomRecipe {
 		for (int j = 0; j < craftingInput.size(); j++) {
 			ItemStack itemStack2 = craftingInput.getItem(j);
 			if (!itemStack2.isEmpty()) {
-				if (itemStack2.is(Items.WRITTEN_BOOK)) {
+				if (itemStack2.has(DataComponents.WRITTEN_BOOK_CONTENT)) {
 					if (!itemStack.isEmpty()) {
 						return ItemStack.EMPTY;
 					}
 
 					itemStack = itemStack2;
 				} else {
-					if (!itemStack2.is(Items.WRITABLE_BOOK)) {
+					if (!itemStack2.is(ItemTags.BOOK_CLONING_TARGET)) {
 						return ItemStack.EMPTY;
 					}
 
@@ -91,7 +90,7 @@ public class BookCloningRecipe extends CustomRecipe {
 			ItemStack itemStack2 = itemStack.getItem().getCraftingRemainder();
 			if (!itemStack2.isEmpty()) {
 				nonNullList.set(i, itemStack2);
-			} else if (itemStack.getItem() instanceof WrittenBookItem) {
+			} else if (itemStack.has(DataComponents.WRITTEN_BOOK_CONTENT)) {
 				nonNullList.set(i, itemStack.copyWithCount(1));
 				break;
 			}

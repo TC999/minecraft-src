@@ -13,10 +13,10 @@ public class ColoredFallingBlock extends FallingBlock {
 		instance -> instance.group(ColorRGBA.CODEC.fieldOf("falling_dust_color").forGetter(coloredFallingBlock -> coloredFallingBlock.dustColor), propertiesCodec())
 			.apply(instance, ColoredFallingBlock::new)
 	);
-	private final ColorRGBA dustColor;
+	protected final ColorRGBA dustColor;
 
 	@Override
-	public MapCodec<ColoredFallingBlock> codec() {
+	public MapCodec<? extends ColoredFallingBlock> codec() {
 		return CODEC;
 	}
 

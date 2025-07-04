@@ -29,7 +29,6 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.util.Mth;
 import net.minecraft.util.VisibleForDebug;
@@ -37,6 +36,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3d;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -44,6 +44,7 @@ public class SectionOcclusionGraph {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Direction[] DIRECTIONS = Direction.values();
 	private static final int MINIMUM_ADVANCED_CULLING_DISTANCE = 60;
+	private static final int MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE = SectionPos.blockToSectionCoord(60);
 	private static final double CEILED_SECTION_DIAGONAL = Math.ceil(Math.sqrt(3.0) * 16.0);
 	private boolean needsFullUpdate = true;
 	@Nullable
@@ -236,7 +237,7 @@ public class SectionOcclusionGraph {
 				}
 			}
 
-			list.sort(Comparator.comparingDouble(nodex -> blockPos.distSqr(nodex.section.getOrigin().offset(8, 8, 8))));
+			list.sort(Comparator.comparingDouble(nodex -> blockPos.distSqr(SectionPos.of(nodex.section.getSectionNode()).center())));
 			nodeQueue.addAll(list);
 		} else {
 			nodeQueue.add(new SectionOcclusionGraph.Node(renderSection, null, 0));
@@ -251,10 +252,9 @@ public class SectionOcclusionGraph {
 		Consumer<SectionRenderDispatcher.RenderSection> visibleSectionConsumer,
 		LongOpenHashSet loadedEmptySection
 	) {
-		int i = 16;
-		BlockPos blockPos = new BlockPos(Mth.floor(cameraPosition.x / 16.0) * 16, Mth.floor(cameraPosition.y / 16.0) * 16, Mth.floor(cameraPosition.z / 16.0) * 16);
-		long l = SectionPos.asLong(blockPos);
-		BlockPos blockPos2 = blockPos.offset(8, 8, 8);
+		SectionPos sectionPos = SectionPos.of(cameraPosition);
+		long l = sectionPos.asLong();
+		BlockPos blockPos = sectionPos.center();
 
 		while (!queue.isEmpty()) {
 			SectionOcclusionGraph.Node node = (SectionOcclusionGraph.Node)queue.poll();
@@ -267,9 +267,10 @@ public class SectionOcclusionGraph {
 				node.section.compiled.compareAndSet(SectionRenderDispatcher.CompiledSection.UNCOMPILED, SectionRenderDispatcher.CompiledSection.EMPTY);
 			}
 
-			boolean bl = Math.abs(renderSection.getOrigin().getX() - blockPos.getX()) > 60
-				|| Math.abs(renderSection.getOrigin().getY() - blockPos.getY()) > 60
-				|| Math.abs(renderSection.getOrigin().getZ() - blockPos.getZ()) > 60;
+			long m = renderSection.getSectionNode();
+			boolean bl = Math.abs(SectionPos.x(m) - sectionPos.x()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE
+				|| Math.abs(SectionPos.y(m) - sectionPos.y()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE
+				|| Math.abs(SectionPos.z(m) - sectionPos.z()) > MINIMUM_ADVANCED_CULLING_SECTION_DISTANCE;
 
 			for (Direction direction : DIRECTIONS) {
 				SectionRenderDispatcher.RenderSection renderSection2 = this.getRelativeFrom(l, renderSection, direction);
@@ -278,8 +279,8 @@ public class SectionOcclusionGraph {
 						SectionRenderDispatcher.CompiledSection compiledSection = renderSection.getCompiled();
 						boolean bl2 = false;
 
-						for (int j = 0; j < DIRECTIONS.length; j++) {
-							if (node.hasSourceDirection(j) && compiledSection.facesCanSeeEachother(DIRECTIONS[j].getOpposite(), direction)) {
+						for (int i = 0; i < DIRECTIONS.length; i++) {
+							if (node.hasSourceDirection(i) && compiledSection.facesCanSeeEachother(DIRECTIONS[i].getOpposite(), direction)) {
 								bl2 = true;
 								break;
 							}
@@ -291,31 +292,31 @@ public class SectionOcclusionGraph {
 					}
 
 					if (smartCull && bl) {
-						BlockPos blockPos3 = renderSection2.getOrigin();
-						BlockPos blockPos4 = blockPos3.offset(
-							(direction.getAxis() == Axis.X ? blockPos2.getX() <= blockPos3.getX() : blockPos2.getX() >= blockPos3.getX()) ? 0 : 16,
-							(direction.getAxis() == Axis.Y ? blockPos2.getY() <= blockPos3.getY() : blockPos2.getY() >= blockPos3.getY()) ? 0 : 16,
-							(direction.getAxis() == Axis.Z ? blockPos2.getZ() <= blockPos3.getZ() : blockPos2.getZ() >= blockPos3.getZ()) ? 0 : 16
-						);
-						Vec3 vec3 = new Vec3(blockPos4.getX(), blockPos4.getY(), blockPos4.getZ());
-						Vec3 vec32 = cameraPosition.subtract(vec3).normalize().scale(CEILED_SECTION_DIAGONAL);
-						boolean bl3 = true;
+						int j = SectionPos.sectionToBlockCoord(SectionPos.x(m));
+						int k = SectionPos.sectionToBlockCoord(SectionPos.y(m));
+						int ix = SectionPos.sectionToBlockCoord(SectionPos.z(m));
+						boolean bl3 = direction.getAxis() == Direction.Axis.X ? blockPos.getX() > j : blockPos.getX() < j;
+						boolean bl4 = direction.getAxis() == Direction.Axis.Y ? blockPos.getY() > k : blockPos.getY() < k;
+						boolean bl5 = direction.getAxis() == Direction.Axis.Z ? blockPos.getZ() > ix : blockPos.getZ() < ix;
+						Vector3d vector3d = new Vector3d(j + (bl3 ? 16 : 0), k + (bl4 ? 16 : 0), ix + (bl5 ? 16 : 0));
+						Vector3d vector3d2 = new Vector3d(cameraPosition.x, cameraPosition.y, cameraPosition.z).sub(vector3d).normalize().mul(CEILED_SECTION_DIAGONAL);
+						boolean bl6 = true;
 
-						while (cameraPosition.subtract(vec3).lengthSqr() > 3600.0) {
-							vec3 = vec3.add(vec32);
+						while (vector3d.distanceSquared(cameraPosition.x, cameraPosition.y, cameraPosition.z) > 3600.0) {
+							vector3d.add(vector3d2);
 							LevelHeightAccessor levelHeightAccessor = this.viewArea.getLevelHeightAccessor();
-							if (vec3.y > levelHeightAccessor.getMaxY() || vec3.y < levelHeightAccessor.getMinY()) {
+							if (vector3d.y > levelHeightAccessor.getMaxY() || vector3d.y < levelHeightAccessor.getMinY()) {
 								break;
 							}
 
-							SectionRenderDispatcher.RenderSection renderSection3 = this.viewArea.getRenderSectionAt(BlockPos.containing(vec3.x, vec3.y, vec3.z));
+							SectionRenderDispatcher.RenderSection renderSection3 = this.viewArea.getRenderSectionAt(BlockPos.containing(vector3d.x, vector3d.y, vector3d.z));
 							if (renderSection3 == null || storage.sectionToNodeMap.get(renderSection3) == null) {
-								bl3 = false;
+								bl6 = false;
 								break;
 							}
 						}
 
-						if (!bl3) {
+						if (!bl6) {
 							continue;
 						}
 					}
@@ -331,10 +332,9 @@ public class SectionOcclusionGraph {
 							storage.sectionToNodeMap.put(renderSection2, node3);
 						} else if (this.isInViewDistance(l, renderSection2.getSectionNode())) {
 							storage.sectionToNodeMap.put(renderSection2, node3);
+							long n = SectionPos.sectionToChunk(renderSection2.getSectionNode());
 							storage.chunksWaitingForNeighbors
-								.computeIfAbsent(
-									ChunkPos.asLong(renderSection2.getOrigin()), (Long2ObjectFunction<? extends List<SectionRenderDispatcher.RenderSection>>)(lx -> new ArrayList())
-								)
+								.computeIfAbsent(n, (Long2ObjectFunction<? extends List<SectionRenderDispatcher.RenderSection>>)(lx -> new ArrayList()))
 								.add(renderSection2);
 						}
 					}

@@ -51,7 +51,7 @@ public class ChunkStorage implements AutoCloseable {
 			try {
 				if (i < 1493) {
 					chunkData = DataFixTypes.CHUNK.update(this.fixerUpper, chunkData, i, 1493);
-					if (chunkData.getCompound("Level").getBoolean("hasLegacyStructureData")) {
+					if ((Boolean)chunkData.getCompound("Level").flatMap(compoundTag -> compoundTag.getBoolean("hasLegacyStructureData")).orElse(false)) {
 						LegacyStructureDataHandler legacyStructureDataHandler = this.getLegacyStructureHandler(levelKey, storage);
 						chunkData = legacyStructureDataHandler.updateFromLegacy(chunkData);
 					}

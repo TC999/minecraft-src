@@ -1,5 +1,6 @@
 package net.minecraft.world.level.chunk;
 
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.io.IOException;
 import java.util.function.BooleanSupplier;
 import net.minecraft.world.level.ChunkPos;
@@ -54,6 +55,11 @@ public abstract class ChunkSource implements LightChunkGetter, AutoCloseable {
 	public void setSpawnSettings(boolean spawnSettings) {
 	}
 
-	public void updateChunkForced(ChunkPos pos, boolean add) {
+	public boolean updateChunkForced(ChunkPos chunkPos, boolean add) {
+		return false;
+	}
+
+	public LongSet getForceLoadedChunks() {
+		return LongSet.of();
 	}
 }

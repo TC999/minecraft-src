@@ -12,8 +12,6 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,7 +24,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.InstrumentTags;
 import net.minecraft.tags.PaintingVariantTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -37,7 +34,6 @@ import net.minecraft.world.item.CreativeModeTab.TabVisibility;
 import net.minecraft.world.item.CreativeModeTab.Type;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.item.component.OminousBottleAmplifier;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -46,6 +42,8 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.SuspiciousEffectHolder;
+import net.minecraft.world.level.block.TestBlock;
+import net.minecraft.world.level.block.state.properties.TestBlockMode;
 import org.jetbrains.annotations.Nullable;
 
 public class CreativeModeTabs {
@@ -845,6 +843,8 @@ public class CreativeModeTabs {
 					output.accept(Items.WARPED_FUNGUS);
 					output.accept(Items.SHORT_GRASS);
 					output.accept(Items.FERN);
+					output.accept(Items.DRY_SHORT_GRASS);
+					output.accept(Items.BUSH);
 					output.accept(Items.DEAD_BUSH);
 					output.accept(Items.DANDELION);
 					output.accept(Items.POPPY);
@@ -859,11 +859,15 @@ public class CreativeModeTabs {
 					output.accept(Items.CORNFLOWER);
 					output.accept(Items.LILY_OF_THE_VALLEY);
 					output.accept(Items.TORCHFLOWER);
+					output.accept(Items.CACTUS_FLOWER);
 					output.accept(Items.CLOSED_EYEBLOSSOM);
 					output.accept(Items.OPEN_EYEBLOSSOM);
 					output.accept(Items.WITHER_ROSE);
 					output.accept(Items.PINK_PETALS);
+					output.accept(Items.WILDFLOWERS);
+					output.accept(Items.LEAF_LITTER);
 					output.accept(Items.SPORE_BLOSSOM);
+					output.accept(Items.FIREFLY_BUSH);
 					output.accept(Items.BAMBOO);
 					output.accept(Items.SUGAR_CANE);
 					output.accept(Items.CACTUS);
@@ -875,6 +879,7 @@ public class CreativeModeTabs {
 					output.accept(Items.VINE);
 					output.accept(Items.TALL_GRASS);
 					output.accept(Items.LARGE_FERN);
+					output.accept(Items.DRY_TALL_GRASS);
 					output.accept(Items.SUNFLOWER);
 					output.accept(Items.LILAC);
 					output.accept(Items.ROSE_BUSH);
@@ -1466,6 +1471,8 @@ public class CreativeModeTabs {
 						output.accept(Items.END_CRYSTAL);
 						output.accept(Items.SNOWBALL);
 						output.accept(Items.EGG);
+						output.accept(Items.BROWN_EGG);
+						output.accept(Items.BLUE_EGG);
 						output.accept(Items.WIND_CHARGE);
 						output.accept(Items.BOW);
 						output.accept(Items.CROSSBOW);
@@ -1575,6 +1582,8 @@ public class CreativeModeTabs {
 					output.accept(Items.FEATHER);
 					output.accept(Items.SNOWBALL);
 					output.accept(Items.EGG);
+					output.accept(Items.BROWN_EGG);
+					output.accept(Items.BLUE_EGG);
 					output.accept(Items.LEATHER);
 					output.accept(Items.RABBIT_HIDE);
 					output.accept(Items.HONEYCOMB);
@@ -1658,8 +1667,8 @@ public class CreativeModeTabs {
 					output.accept(Items.BREWER_POTTERY_SHERD);
 					output.accept(Items.BURN_POTTERY_SHERD);
 					output.accept(Items.DANGER_POTTERY_SHERD);
-					output.accept(Items.FLOW_POTTERY_SHERD);
 					output.accept(Items.EXPLORER_POTTERY_SHERD);
+					output.accept(Items.FLOW_POTTERY_SHERD);
 					output.accept(Items.FRIEND_POTTERY_SHERD);
 					output.accept(Items.GUSTER_POTTERY_SHERD);
 					output.accept(Items.HEART_POTTERY_SHERD);
@@ -1708,7 +1717,7 @@ public class CreativeModeTabs {
 			SPAWN_EGGS,
 			CreativeModeTab.builder(Row.BOTTOM, 4)
 				.title(Component.translatable("itemGroup.spawnEggs"))
-				.icon(() -> new ItemStack(Items.PIG_SPAWN_EGG))
+				.icon(() -> new ItemStack(Items.CREEPER_SPAWN_EGG))
 				.displayItems((itemDisplayParameters, output) -> {
 					output.accept(Items.SPAWNER);
 					output.accept(Items.TRIAL_SPAWNER);
@@ -1814,6 +1823,11 @@ public class CreativeModeTabs {
 							output.accept(Items.STRUCTURE_VOID);
 							output.accept(Items.BARRIER);
 							output.accept(Items.DEBUG_STICK);
+							output.accept(Items.TEST_INSTANCE_BLOCK);
+
+							for (TestBlockMode testBlockMode : TestBlockMode.values()) {
+								output.accept(TestBlock.setModeOnStack(new ItemStack(Items.TEST_BLOCK), testBlockMode));
+							}
 
 							for (int i = 15; i >= 0; i--) {
 								output.accept(LightBlock.setLightOnStack(new ItemStack(Items.LIGHT), i));
@@ -1925,26 +1939,17 @@ public class CreativeModeTabs {
 
 	private static void generatePresetPaintings(
 		Output output,
-		Provider registries,
-		RegistryLookup<PaintingVariant> paintingVariants,
+		HolderLookup.Provider registries,
+		HolderLookup.RegistryLookup<PaintingVariant> paintingVariants,
 		Predicate<Holder<PaintingVariant>> predicate,
 		TabVisibility tabVisibility
 	) {
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		paintingVariants.listElements()
-			.filter(predicate)
-			.sorted(PAINTING_COMPARATOR)
-			.forEach(
-				reference -> {
-					CustomData customData = CustomData.EMPTY
-						.update(registryOps, Painting.VARIANT_MAP_CODEC, reference)
-						.getOrThrow()
-						.update(compoundTag -> compoundTag.putString("id", "minecraft:painting"));
-					ItemStack itemStack = new ItemStack(Items.PAINTING);
-					itemStack.set(DataComponents.ENTITY_DATA, customData);
-					output.accept(itemStack, tabVisibility);
-				}
-			);
+		paintingVariants.listElements().filter(predicate).sorted(PAINTING_COMPARATOR).forEach(reference -> {
+			ItemStack itemStack = new ItemStack(Items.PAINTING);
+			itemStack.set(DataComponents.PAINTING_VARIANT, reference);
+			output.accept(itemStack, tabVisibility);
+		});
 	}
 
 	public static List<CreativeModeTab> tabs() {
@@ -1968,7 +1973,7 @@ public class CreativeModeTabs {
 		streamAllTabs().filter(creativeModeTab -> creativeModeTab.getType() != Type.CATEGORY).forEach(creativeModeTab -> creativeModeTab.buildContents(parameters));
 	}
 
-	public static boolean tryRebuildTabContents(FeatureFlagSet enabledFeatures, boolean hasPermissions, Provider registries) {
+	public static boolean tryRebuildTabContents(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider registries) {
 		if (CACHED_PARAMETERS != null && !CACHED_PARAMETERS.needsUpdate(enabledFeatures, hasPermissions, registries)) {
 			return false;
 		} else {

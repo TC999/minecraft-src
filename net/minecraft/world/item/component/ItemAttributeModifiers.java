@@ -19,32 +19,17 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
-public record ItemAttributeModifiers(List<ItemAttributeModifiers.Entry> modifiers, boolean showInTooltip) {
-	public static final ItemAttributeModifiers EMPTY = new ItemAttributeModifiers(List.of(), true);
-	private static final Codec<ItemAttributeModifiers> FULL_CODEC = RecordCodecBuilder.create(
-		instance -> instance.group(
-				ItemAttributeModifiers.Entry.CODEC.listOf().fieldOf("modifiers").forGetter(ItemAttributeModifiers::modifiers),
-				Codec.BOOL.optionalFieldOf("show_in_tooltip", true).forGetter(ItemAttributeModifiers::showInTooltip)
-			)
-			.apply(instance, ItemAttributeModifiers::new)
-	);
-	public static final Codec<ItemAttributeModifiers> CODEC = Codec.withAlternative(
-		FULL_CODEC, ItemAttributeModifiers.Entry.CODEC.listOf(), list -> new ItemAttributeModifiers(list, true)
-	);
+public record ItemAttributeModifiers(List<ItemAttributeModifiers.Entry> modifiers) {
+	public static final ItemAttributeModifiers EMPTY = new ItemAttributeModifiers(List.of());
+	public static final Codec<ItemAttributeModifiers> CODEC = ItemAttributeModifiers.Entry.CODEC
+		.listOf()
+		.xmap(ItemAttributeModifiers::new, ItemAttributeModifiers::modifiers);
 	public static final StreamCodec<RegistryFriendlyByteBuf, ItemAttributeModifiers> STREAM_CODEC = StreamCodec.composite(
-		ItemAttributeModifiers.Entry.STREAM_CODEC.apply(ByteBufCodecs.list()),
-		ItemAttributeModifiers::modifiers,
-		ByteBufCodecs.BOOL,
-		ItemAttributeModifiers::showInTooltip,
-		ItemAttributeModifiers::new
+		ItemAttributeModifiers.Entry.STREAM_CODEC.apply(ByteBufCodecs.list()), ItemAttributeModifiers::modifiers, ItemAttributeModifiers::new
 	);
 	public static final DecimalFormat ATTRIBUTE_MODIFIER_FORMAT = Util.make(
 		new DecimalFormat("#.##"), decimalFormat -> decimalFormat.setDecimalFormatSymbols(DecimalFormatSymbols.getInstance(Locale.ROOT))
 	);
-
-	public ItemAttributeModifiers withTooltip(boolean showInTooltip) {
-		return new ItemAttributeModifiers(this.modifiers, showInTooltip);
-	}
 
 	public static ItemAttributeModifiers.Builder builder() {
 		return new ItemAttributeModifiers.Builder();
@@ -60,7 +45,7 @@ public record ItemAttributeModifiers(List<ItemAttributeModifiers.Entry> modifier
 		}
 
 		builder.add(new ItemAttributeModifiers.Entry(attribute, modifier, slot));
-		return new ItemAttributeModifiers(builder.build(), this.showInTooltip);
+		return new ItemAttributeModifiers(builder.build());
 	}
 
 	public void forEach(EquipmentSlotGroup slotGroup, BiConsumer<Holder<Attribute>, AttributeModifier> action) {
@@ -109,7 +94,7 @@ public record ItemAttributeModifiers(List<ItemAttributeModifiers.Entry> modifier
 		}
 
 		public ItemAttributeModifiers build() {
-			return new ItemAttributeModifiers(this.entries.build(), true);
+			return new ItemAttributeModifiers(this.entries.build());
 		}
 	}
 

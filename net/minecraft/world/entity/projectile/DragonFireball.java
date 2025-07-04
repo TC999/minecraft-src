@@ -42,7 +42,8 @@ public class DragonFireball extends AbstractHurtingProjectile {
 				areaEffectCloud.setRadius(3.0F);
 				areaEffectCloud.setDuration(600);
 				areaEffectCloud.setRadiusPerTick((7.0F - areaEffectCloud.getRadius()) / areaEffectCloud.getDuration());
-				areaEffectCloud.addEffect(new MobEffectInstance(MobEffects.HARM, 1, 1));
+				areaEffectCloud.setPotionDurationScale(0.25F);
+				areaEffectCloud.addEffect(new MobEffectInstance(MobEffects.INSTANT_DAMAGE, 1, 1));
 				if (!list.isEmpty()) {
 					for (LivingEntity livingEntity : list) {
 						double d = this.distanceToSqr(livingEntity);

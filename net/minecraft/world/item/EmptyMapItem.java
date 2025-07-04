@@ -1,5 +1,6 @@
 package net.minecraft.world.item;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -15,13 +16,11 @@ public class EmptyMapItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
-		if (level.isClientSide) {
-			return InteractionResult.SUCCESS;
-		} else {
+		if (level instanceof ServerLevel serverLevel) {
 			itemStack.consume(1, player);
 			player.awardStat(Stats.ITEM_USED.get(this));
-			player.level().playSound(null, player, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, player.getSoundSource(), 1.0F, 1.0F);
-			ItemStack itemStack2 = MapItem.create(level, player.getBlockX(), player.getBlockZ(), (byte)0, true, false);
+			serverLevel.playSound(null, player, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, player.getSoundSource(), 1.0F, 1.0F);
+			ItemStack itemStack2 = MapItem.create(serverLevel, player.getBlockX(), player.getBlockZ(), (byte)0, true, false);
 			if (itemStack.isEmpty()) {
 				return InteractionResult.SUCCESS.heldItemTransformedTo(itemStack2);
 			} else {
@@ -31,6 +30,8 @@ public class EmptyMapItem extends Item {
 
 				return InteractionResult.SUCCESS;
 			}
+		} else {
+			return InteractionResult.SUCCESS;
 		}
 	}
 }

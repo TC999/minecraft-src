@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.item.properties.numeric.NeedleDirectionHelper.Wobbler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.util.Mth;
@@ -26,8 +27,8 @@ public class CompassAngleState extends NeedleDirectionHelper {
 			)
 			.apply(instance, CompassAngleState::new)
 	);
-	private final NeedleDirectionHelper.Wobbler wobbler;
-	private final NeedleDirectionHelper.Wobbler noTargetWobbler;
+	private final Wobbler wobbler;
+	private final Wobbler noTargetWobbler;
 	private final CompassAngleState.CompassTarget compassTarget;
 	private final RandomSource random = RandomSource.create();
 

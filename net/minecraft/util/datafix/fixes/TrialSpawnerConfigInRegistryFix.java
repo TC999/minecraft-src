@@ -80,34 +80,34 @@ public class TrialSpawnerConfigInRegistryFix extends NamedEntityFix {
 
 		private static CompoundTag parse(String config) {
 			try {
-				return TagParser.parseTag(config);
+				return TagParser.parseCompoundFully(config);
 			} catch (CommandSyntaxException var2) {
 				throw new IllegalArgumentException("Failed to parse Trial Spawner NBT config: " + config, var2);
 			}
 		}
 
 		private static CompoundTag removeDefaults(CompoundTag tag) {
-			if (tag.getInt("spawn_range") == 4) {
+			if (tag.getIntOr("spawn_range", 0) == 4) {
 				tag.remove("spawn_range");
 			}
 
-			if (tag.getFloat("total_mobs") == 6.0F) {
+			if (tag.getFloatOr("total_mobs", 0.0F) == 6.0F) {
 				tag.remove("total_mobs");
 			}
 
-			if (tag.getFloat("simultaneous_mobs") == 2.0F) {
+			if (tag.getFloatOr("simultaneous_mobs", 0.0F) == 2.0F) {
 				tag.remove("simultaneous_mobs");
 			}
 
-			if (tag.getFloat("total_mobs_added_per_player") == 2.0F) {
+			if (tag.getFloatOr("total_mobs_added_per_player", 0.0F) == 2.0F) {
 				tag.remove("total_mobs_added_per_player");
 			}
 
-			if (tag.getFloat("simultaneous_mobs_added_per_player") == 1.0F) {
+			if (tag.getFloatOr("simultaneous_mobs_added_per_player", 0.0F) == 1.0F) {
 				tag.remove("simultaneous_mobs_added_per_player");
 			}
 
-			if (tag.getInt("ticks_between_spawn") == 40) {
+			if (tag.getIntOr("ticks_between_spawn", 0) == 40) {
 				tag.remove("ticks_between_spawn");
 			}
 

@@ -9,6 +9,7 @@ import net.minecraft.client.model.ArrowModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -18,7 +19,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 public abstract class ArrowRenderer<T extends AbstractArrow, S extends ArrowRenderState> extends EntityRenderer<T, S> {
 	private final ArrowModel model;
 
-	public ArrowRenderer(EntityRendererProvider.Context context) {
+	public ArrowRenderer(Context context) {
 		super(context);
 		this.model = new ArrowModel(context.bakeLayer(ModelLayers.ARROW));
 	}

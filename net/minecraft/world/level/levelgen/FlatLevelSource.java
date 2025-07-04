@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -69,8 +68,8 @@ public class FlatLevelSource extends ChunkGenerator {
 	public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunk) {
 		List<BlockState> list = this.settings.getLayers();
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-		Heightmap heightmap = chunk.getOrCreateHeightmapUnprimed(Types.OCEAN_FLOOR_WG);
-		Heightmap heightmap2 = chunk.getOrCreateHeightmapUnprimed(Types.WORLD_SURFACE_WG);
+		Heightmap heightmap = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
+		Heightmap heightmap2 = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
 
 		for (int i = 0; i < Math.min(chunk.getHeight(), list.size()); i++) {
 			BlockState blockState = (BlockState)list.get(i);
@@ -79,7 +78,7 @@ public class FlatLevelSource extends ChunkGenerator {
 
 				for (int k = 0; k < 16; k++) {
 					for (int l = 0; l < 16; l++) {
-						chunk.setBlockState(mutableBlockPos.set(k, j, l), blockState, false);
+						chunk.setBlockState(mutableBlockPos.set(k, j, l), blockState);
 						heightmap.update(k, j, l, blockState);
 						heightmap2.update(k, j, l, blockState);
 					}
@@ -91,7 +90,7 @@ public class FlatLevelSource extends ChunkGenerator {
 	}
 
 	@Override
-	public int getBaseHeight(int x, int z, Types type, LevelHeightAccessor level, RandomState random) {
+	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
 		List<BlockState> list = this.settings.getLayers();
 
 		for (int i = Math.min(list.size() - 1, level.getMaxY()); i >= 0; i--) {

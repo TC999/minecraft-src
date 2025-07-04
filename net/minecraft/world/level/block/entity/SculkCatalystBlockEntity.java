@@ -6,6 +6,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -41,13 +42,13 @@ public class SculkCatalystBlockEntity extends BlockEntity implements Provider<Sc
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.catalystListener.sculkSpreader.load(tag);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		this.catalystListener.sculkSpreader.save(tag);
 		super.saveAdditional(tag, registries);
 	}

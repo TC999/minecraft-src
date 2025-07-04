@@ -3,19 +3,17 @@ package net.minecraft.nbt;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
-import java.util.Objects;
-import net.minecraft.nbt.StreamTagVisitor.ValueResult;
-import net.minecraft.nbt.TagType.VariableSize;
+import java.util.Optional;
 
-public class StringTag implements Tag {
+public record StringTag(String value) implements PrimitiveTag {
 	private static final int SELF_SIZE_IN_BYTES = 36;
-	public static final TagType<StringTag> TYPE = new VariableSize<StringTag>() {
+	public static final TagType<StringTag> TYPE = new TagType.VariableSize<StringTag>() {
 		public StringTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
 			return StringTag.valueOf(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -40,26 +38,22 @@ public class StringTag implements Tag {
 		public String getPrettyName() {
 			return "TAG_String";
 		}
-
-		@Override
-		public boolean isValue() {
-			return true;
-		}
 	};
 	private static final StringTag EMPTY = new StringTag("");
 	private static final char DOUBLE_QUOTE = '"';
 	private static final char SINGLE_QUOTE = '\'';
 	private static final char ESCAPE = '\\';
 	private static final char NOT_SET = '\u0000';
-	private final String data;
+
+	@Deprecated(
+		forRemoval = true
+	)
+	public StringTag(String value) {
+		this.value = value;
+	}
 
 	public static void skipString(DataInput input) throws IOException {
 		input.skipBytes(input.readUnsignedShort());
-	}
-
-	private StringTag(String data) {
-		Objects.requireNonNull(data, "Null string not allowed");
-		this.data = data;
 	}
 
 	public static StringTag valueOf(String data) {
@@ -68,12 +62,12 @@ public class StringTag implements Tag {
 
 	@Override
 	public void write(DataOutput output) throws IOException {
-		output.writeUTF(this.data);
+		output.writeUTF(this.value);
 	}
 
 	@Override
 	public int sizeInBytes() {
-		return 36 + 2 * this.data.length();
+		return 36 + 2 * this.value.length();
 	}
 
 	@Override
@@ -88,24 +82,18 @@ public class StringTag implements Tag {
 
 	@Override
 	public String toString() {
-		return Tag.super.getAsString();
+		StringTagVisitor stringTagVisitor = new StringTagVisitor();
+		stringTagVisitor.visitString(this);
+		return stringTagVisitor.build();
 	}
 
 	public StringTag copy() {
 		return this;
 	}
 
-	public boolean equals(Object object) {
-		return this == object ? true : object instanceof StringTag && Objects.equals(this.data, ((StringTag)object).data);
-	}
-
-	public int hashCode() {
-		return this.data.hashCode();
-	}
-
 	@Override
-	public String getAsString() {
-		return this.data;
+	public Optional<String> asString() {
+		return Optional.of(this.value);
 	}
 
 	@Override
@@ -114,14 +102,29 @@ public class StringTag implements Tag {
 	}
 
 	public static String quoteAndEscape(String text) {
-		StringBuilder stringBuilder = new StringBuilder(" ");
+		StringBuilder stringBuilder = new StringBuilder();
+		quoteAndEscape(text, stringBuilder);
+		return stringBuilder.toString();
+	}
+
+	public static void quoteAndEscape(String text, StringBuilder stringBuilder) {
+		int i = stringBuilder.length();
+		stringBuilder.append(' ');
 		char c = 0;
 
-		for (int i = 0; i < text.length(); i++) {
-			char d = text.charAt(i);
+		for (int j = 0; j < text.length(); j++) {
+			char d = text.charAt(j);
 			if (d == '\\') {
-				stringBuilder.append('\\');
-			} else if (d == '"' || d == '\'') {
+				stringBuilder.append("\\\\");
+			} else if (d != '"' && d != '\'') {
+				String string = SnbtGrammar.escapeControlCharacters(d);
+				if (string != null) {
+					stringBuilder.append('\\');
+					stringBuilder.append(string);
+				} else {
+					stringBuilder.append(d);
+				}
+			} else {
 				if (c == 0) {
 					c = (char)(d == '"' ? 39 : 34);
 				}
@@ -129,22 +132,21 @@ public class StringTag implements Tag {
 				if (c == d) {
 					stringBuilder.append('\\');
 				}
-			}
 
-			stringBuilder.append(d);
+				stringBuilder.append(d);
+			}
 		}
 
 		if (c == 0) {
 			c = '"';
 		}
 
-		stringBuilder.setCharAt(0, c);
+		stringBuilder.setCharAt(i, c);
 		stringBuilder.append(c);
-		return stringBuilder.toString();
 	}
 
 	@Override
-	public ValueResult accept(StreamTagVisitor visitor) {
-		return visitor.visit(this.data);
+	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+		return visitor.visit(this.value);
 	}
 }

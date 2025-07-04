@@ -21,8 +21,8 @@ public record CustomModelDataProperty(int index) implements ConditionalItemModel
 	);
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-		CustomModelData customModelData = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
+		CustomModelData customModelData = itemStack.get(DataComponents.CUSTOM_MODEL_DATA);
 		return customModelData != null ? customModelData.getBoolean(this.index) == Boolean.TRUE : false;
 	}
 

@@ -1,6 +1,9 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,27 +29,9 @@ public class CocoaBlock extends HorizontalDirectionalBlock implements Bonemealab
 	public static final MapCodec<CocoaBlock> CODEC = simpleCodec(CocoaBlock::new);
 	public static final int MAX_AGE = 2;
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_2;
-	protected static final int AGE_0_WIDTH = 4;
-	protected static final int AGE_0_HEIGHT = 5;
-	protected static final int AGE_0_HALFWIDTH = 2;
-	protected static final int AGE_1_WIDTH = 6;
-	protected static final int AGE_1_HEIGHT = 7;
-	protected static final int AGE_1_HALFWIDTH = 3;
-	protected static final int AGE_2_WIDTH = 8;
-	protected static final int AGE_2_HEIGHT = 9;
-	protected static final int AGE_2_HALFWIDTH = 4;
-	protected static final VoxelShape[] EAST_AABB = new VoxelShape[]{
-		Block.box(11.0, 7.0, 6.0, 15.0, 12.0, 10.0), Block.box(9.0, 5.0, 5.0, 15.0, 12.0, 11.0), Block.box(7.0, 3.0, 4.0, 15.0, 12.0, 12.0)
-	};
-	protected static final VoxelShape[] WEST_AABB = new VoxelShape[]{
-		Block.box(1.0, 7.0, 6.0, 5.0, 12.0, 10.0), Block.box(1.0, 5.0, 5.0, 7.0, 12.0, 11.0), Block.box(1.0, 3.0, 4.0, 9.0, 12.0, 12.0)
-	};
-	protected static final VoxelShape[] NORTH_AABB = new VoxelShape[]{
-		Block.box(6.0, 7.0, 1.0, 10.0, 12.0, 5.0), Block.box(5.0, 5.0, 1.0, 11.0, 12.0, 7.0), Block.box(4.0, 3.0, 1.0, 12.0, 12.0, 9.0)
-	};
-	protected static final VoxelShape[] SOUTH_AABB = new VoxelShape[]{
-		Block.box(6.0, 7.0, 11.0, 10.0, 12.0, 15.0), Block.box(5.0, 5.0, 9.0, 11.0, 12.0, 15.0), Block.box(4.0, 3.0, 7.0, 12.0, 12.0, 15.0)
-	};
+	private static final List<Map<Direction, VoxelShape>> SHAPES = IntStream.rangeClosed(0, 2)
+		.mapToObj(i -> Shapes.rotateHorizontal(Block.column(4 + i * 2, 7 - i * 2, 12.0).move(0.0, 0.0, (i - 5) / 16.0).optimize()))
+		.toList();
 
 	@Override
 	public MapCodec<CocoaBlock> codec() {
@@ -80,18 +66,7 @@ public class CocoaBlock extends HorizontalDirectionalBlock implements Bonemealab
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		int i = (Integer)state.getValue(AGE);
-		switch ((Direction)state.getValue(FACING)) {
-			case SOUTH:
-				return SOUTH_AABB[i];
-			case NORTH:
-			default:
-				return NORTH_AABB[i];
-			case WEST:
-				return WEST_AABB[i];
-			case EAST:
-				return EAST_AABB[i];
-		}
+		return (VoxelShape)((Map)SHAPES.get((Integer)state.getValue(AGE))).get(state.getValue(FACING));
 	}
 
 	@Nullable

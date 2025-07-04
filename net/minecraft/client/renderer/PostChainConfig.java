@@ -1,15 +1,19 @@
 package net.minecraft.client.renderer;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.resources.ResourceLocation;
@@ -72,7 +76,13 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Pass(ResourceLocation programId, List<PostChainConfig.Input> inputs, ResourceLocation outputTarget, List<PostChainConfig.Uniform> uniforms) {
+	public record Pass(
+		ResourceLocation vertexShaderId,
+		ResourceLocation fragmentShaderId,
+		List<PostChainConfig.Input> inputs,
+		ResourceLocation outputTarget,
+		List<PostChainConfig.Uniform> uniforms
+	) {
 		private static final Codec<List<PostChainConfig.Input>> INPUTS_CODEC = PostChainConfig.Input.CODEC.listOf().validate(list -> {
 			Set<String> set = new ObjectArraySet<>(list.size());
 
@@ -86,7 +96,8 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 		});
 		public static final Codec<PostChainConfig.Pass> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
-					ResourceLocation.CODEC.fieldOf("program").forGetter(PostChainConfig.Pass::programId),
+					ResourceLocation.CODEC.fieldOf("vertex_shader").forGetter(PostChainConfig.Pass::vertexShaderId),
+					ResourceLocation.CODEC.fieldOf("fragment_shader").forGetter(PostChainConfig.Pass::fragmentShaderId),
 					INPUTS_CODEC.optionalFieldOf("inputs", List.of()).forGetter(PostChainConfig.Pass::inputs),
 					ResourceLocation.CODEC.fieldOf("output").forGetter(PostChainConfig.Pass::outputTarget),
 					PostChainConfig.Uniform.CODEC.listOf().optionalFieldOf("uniforms", List.of()).forGetter(PostChainConfig.Pass::uniforms)
@@ -94,8 +105,9 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 				.apply(instance, PostChainConfig.Pass::new)
 		);
 
-		public ShaderProgram program() {
-			return new ShaderProgram(this.programId, DefaultVertexFormat.POSITION, ShaderDefines.EMPTY);
+		public Stream<ResourceLocation> referencedTargets() {
+			Stream<ResourceLocation> stream = this.inputs.stream().flatMap(input -> input.referencedTargets().stream());
+			return Stream.concat(stream, Stream.of(this.outputTarget));
 		}
 	}
 
@@ -137,13 +149,35 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Uniform(String name, List<Float> values) {
+	public record Uniform(String name, String type, Optional<List<Float>> values) {
 		public static final Codec<PostChainConfig.Uniform> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
 					Codec.STRING.fieldOf("name").forGetter(PostChainConfig.Uniform::name),
-					Codec.FLOAT.sizeLimitedListOf(4).fieldOf("values").forGetter(PostChainConfig.Uniform::values)
+					Codec.STRING.fieldOf("type").forGetter(PostChainConfig.Uniform::type),
+					Codec.FLOAT.sizeLimitedListOf(4).optionalFieldOf("values").forGetter(PostChainConfig.Uniform::values)
 				)
 				.apply(instance, PostChainConfig.Uniform::new)
 		);
+
+		public void setOnRenderPass(RenderPass renderPass) {
+			UniformType uniformType = (UniformType)UniformType.CODEC.byName(this.type);
+			if (!this.values.isEmpty() && uniformType != null && !((List)this.values.get()).isEmpty()) {
+				List<Float> list = (List<Float>)this.values.get();
+				if (uniformType.isIntStorage()) {
+					renderPass.setUniform(this.name, (int)((Float)list.getFirst()).floatValue());
+				} else {
+					float[] fs = new float[uniformType.getCount()];
+					if (list.size() == 1) {
+						Arrays.fill(fs, (Float)list.getFirst());
+					} else {
+						for (int i = 0; i < Math.min(list.size(), uniformType.getCount()); i++) {
+							fs[i] = (Float)list.get(i);
+						}
+					}
+
+					renderPass.setUniform(this.name, fs);
+				}
+			}
+		}
 	}
 }

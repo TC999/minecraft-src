@@ -1,15 +1,14 @@
 package net.minecraft.server.bossevents;
 
 import com.google.common.collect.Sets;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.ResourceLocation;
@@ -19,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 
 public class CustomBossEvent extends ServerBossEvent {
+	private static final int DEFAULT_MAX = 100;
 	private final ResourceLocation id;
 	private final Set<UUID> players = Sets.<UUID>newHashSet();
 	private int value;
@@ -78,7 +78,7 @@ public class CustomBossEvent extends ServerBossEvent {
 		return ComponentUtils.wrapInSquareBrackets(this.getName())
 			.withStyle(
 				style -> style.withColor(this.getColor().getFormatting())
-					.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(this.getTextId().toString())))
+					.withHoverEvent(new HoverEvent.ShowText(Component.literal(this.getTextId().toString())))
 					.withInsertion(this.getTextId().toString())
 			);
 	}
@@ -135,43 +135,33 @@ public class CustomBossEvent extends ServerBossEvent {
 		return !set.isEmpty() || !set2.isEmpty();
 	}
 
-	public CompoundTag save(HolderLookup.Provider levelRegistry) {
-		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.putString("Name", Component.Serializer.toJson(this.name, levelRegistry));
-		compoundTag.putBoolean("Visible", this.isVisible());
-		compoundTag.putInt("Value", this.value);
-		compoundTag.putInt("Max", this.max);
-		compoundTag.putString("Color", this.getColor().getName());
-		compoundTag.putString("Overlay", this.getOverlay().getName());
-		compoundTag.putBoolean("DarkenScreen", this.shouldDarkenScreen());
-		compoundTag.putBoolean("PlayBossMusic", this.shouldPlayBossMusic());
-		compoundTag.putBoolean("CreateWorldFog", this.shouldCreateWorldFog());
-		ListTag listTag = new ListTag();
-
-		for (UUID uUID : this.players) {
-			listTag.add(NbtUtils.createUUID(uUID));
-		}
-
-		compoundTag.put("Players", listTag);
-		return compoundTag;
+	public static CustomBossEvent load(ResourceLocation id, CustomBossEvent.Packed packed) {
+		CustomBossEvent customBossEvent = new CustomBossEvent(id, packed.name);
+		customBossEvent.setVisible(packed.visible);
+		customBossEvent.setValue(packed.value);
+		customBossEvent.setMax(packed.max);
+		customBossEvent.setColor(packed.color);
+		customBossEvent.setOverlay(packed.overlay);
+		customBossEvent.setDarkenScreen(packed.darkenScreen);
+		customBossEvent.setPlayBossMusic(packed.playBossMusic);
+		customBossEvent.setCreateWorldFog(packed.createWorldFog);
+		packed.players.forEach(customBossEvent::addOfflinePlayer);
+		return customBossEvent;
 	}
 
-	public static CustomBossEvent load(CompoundTag tag, ResourceLocation id, HolderLookup.Provider levelRegistry) {
-		CustomBossEvent customBossEvent = new CustomBossEvent(id, Component.Serializer.fromJson(tag.getString("Name"), levelRegistry));
-		customBossEvent.setVisible(tag.getBoolean("Visible"));
-		customBossEvent.setValue(tag.getInt("Value"));
-		customBossEvent.setMax(tag.getInt("Max"));
-		customBossEvent.setColor(BossEvent.BossBarColor.byName(tag.getString("Color")));
-		customBossEvent.setOverlay(BossEvent.BossBarOverlay.byName(tag.getString("Overlay")));
-		customBossEvent.setDarkenScreen(tag.getBoolean("DarkenScreen"));
-		customBossEvent.setPlayBossMusic(tag.getBoolean("PlayBossMusic"));
-		customBossEvent.setCreateWorldFog(tag.getBoolean("CreateWorldFog"));
-
-		for (Tag tag2 : tag.getList("Players", 11)) {
-			customBossEvent.addOfflinePlayer(NbtUtils.loadUUID(tag2));
-		}
-
-		return customBossEvent;
+	public CustomBossEvent.Packed pack() {
+		return new CustomBossEvent.Packed(
+			this.getName(),
+			this.isVisible(),
+			this.getValue(),
+			this.getMax(),
+			this.getColor(),
+			this.getOverlay(),
+			this.shouldDarkenScreen(),
+			this.shouldPlayBossMusic(),
+			this.shouldCreateWorldFog(),
+			Set.copyOf(this.players)
+		);
 	}
 
 	public void onPlayerConnect(ServerPlayer player) {
@@ -182,5 +172,34 @@ public class CustomBossEvent extends ServerBossEvent {
 
 	public void onPlayerDisconnect(ServerPlayer player) {
 		super.removePlayer(player);
+	}
+
+	public record Packed(
+		Component name,
+		boolean visible,
+		int value,
+		int max,
+		BossEvent.BossBarColor color,
+		BossEvent.BossBarOverlay overlay,
+		boolean darkenScreen,
+		boolean playBossMusic,
+		boolean createWorldFog,
+		Set<UUID> players
+	) {
+		public static final Codec<CustomBossEvent.Packed> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					ComponentSerialization.CODEC.fieldOf("Name").forGetter(CustomBossEvent.Packed::name),
+					Codec.BOOL.optionalFieldOf("Visible", false).forGetter(CustomBossEvent.Packed::visible),
+					Codec.INT.optionalFieldOf("Value", 0).forGetter(CustomBossEvent.Packed::value),
+					Codec.INT.optionalFieldOf("Max", 100).forGetter(CustomBossEvent.Packed::max),
+					BossEvent.BossBarColor.CODEC.optionalFieldOf("Color", BossEvent.BossBarColor.WHITE).forGetter(CustomBossEvent.Packed::color),
+					BossEvent.BossBarOverlay.CODEC.optionalFieldOf("Overlay", BossEvent.BossBarOverlay.PROGRESS).forGetter(CustomBossEvent.Packed::overlay),
+					Codec.BOOL.optionalFieldOf("DarkenScreen", false).forGetter(CustomBossEvent.Packed::darkenScreen),
+					Codec.BOOL.optionalFieldOf("PlayBossMusic", false).forGetter(CustomBossEvent.Packed::playBossMusic),
+					Codec.BOOL.optionalFieldOf("CreateWorldFog", false).forGetter(CustomBossEvent.Packed::createWorldFog),
+					UUIDUtil.CODEC_SET.optionalFieldOf("Players", Set.of()).forGetter(CustomBossEvent.Packed::players)
+				)
+				.apply(instance, CustomBossEvent.Packed::new)
+		);
 	}
 }

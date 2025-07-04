@@ -4,15 +4,16 @@ import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.OpticFinder;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.Type;
 import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.OptionalDynamic;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
-import net.minecraft.util.datafix.ComponentDataFixUtils;
+import net.minecraft.Util;
+import net.minecraft.util.datafix.LegacyComponentDataFixUtils;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 public class ItemStackCustomNameToOverrideComponentFix extends DataFix {
@@ -46,27 +47,29 @@ public class ItemStackCustomNameToOverrideComponentFix extends DataFix {
 				Optional<Pair<String, String>> optional = typed.getOptional(opticFinder);
 				Optional<String> optional2 = optional.map(Pair::getSecond);
 				if (optional2.filter(string -> string.equals("minecraft:white_banner")).isPresent()) {
-					return typed.updateTyped(opticFinder2, typedx -> typedx.update(DSL.remainderFinder(), ItemStackCustomNameToOverrideComponentFix::fixBanner));
+					return typed.updateTyped(opticFinder2, ItemStackCustomNameToOverrideComponentFix::fixBanner);
 				} else {
 					return optional2.filter(string -> string.equals("minecraft:filled_map")).isPresent()
-						? typed.updateTyped(opticFinder2, typedx -> typedx.update(DSL.remainderFinder(), ItemStackCustomNameToOverrideComponentFix::fixMap))
+						? typed.updateTyped(opticFinder2, ItemStackCustomNameToOverrideComponentFix::fixMap)
 						: typed;
 				}
 			}
 		);
 	}
 
-	private static <T> Dynamic<T> fixMap(Dynamic<T> data) {
+	private static <T> Typed<T> fixMap(Typed<T> data) {
 		return fixCustomName(data, MAP_NAMES::contains);
 	}
 
-	private static <T> Dynamic<T> fixBanner(Dynamic<T> data) {
+	private static <T> Typed<T> fixBanner(Typed<T> data) {
 		return fixCustomName(data, string -> string.equals("block.minecraft.ominous_banner"));
 	}
 
-	private static <T> Dynamic<T> fixCustomName(Dynamic<T> data, Predicate<String> shouldFix) {
-		OptionalDynamic<T> optionalDynamic = data.get("minecraft:custom_name");
-		Optional<String> optional = optionalDynamic.asString().result().flatMap(ComponentDataFixUtils::extractTranslationString).filter(shouldFix);
-		return optional.isPresent() ? data.renameField("minecraft:custom_name", "minecraft:item_name") : data;
+	private static <T> Typed<T> fixCustomName(Typed<T> data, Predicate<String> namePredicate) {
+		return Util.writeAndReadTypedOrThrow(data, data.getType(), dynamic -> {
+			OptionalDynamic<?> optionalDynamic = dynamic.get("minecraft:custom_name");
+			Optional<String> optional = optionalDynamic.asString().result().flatMap(LegacyComponentDataFixUtils::extractTranslationString).filter(namePredicate);
+			return optional.isPresent() ? dynamic.renameField("minecraft:custom_name", "minecraft:item_name") : dynamic;
+		});
 	}
 }

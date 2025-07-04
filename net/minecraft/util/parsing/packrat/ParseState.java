@@ -1,69 +1,38 @@
 package net.minecraft.util.parsing.packrat;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class ParseState<S> {
-	private final Map<ParseState.CacheKey<?>, ParseState.CacheEntry<?>> ruleCache = new HashMap();
-	private final Dictionary<S> dictionary;
-	private final ErrorCollector<S> errorCollector;
+public interface ParseState<S> {
+	Scope scope();
 
-	protected ParseState(Dictionary<S> dictionary, ErrorCollector<S> errorCollector) {
-		this.dictionary = dictionary;
-		this.errorCollector = errorCollector;
-	}
+	ErrorCollector<S> errorCollector();
 
-	public ErrorCollector<S> errorCollector() {
-		return this.errorCollector;
-	}
-
-	public <T> Optional<T> parseTopRule(Atom<T> atom) {
-		Optional<T> optional = this.parse(atom);
-		if (optional.isPresent()) {
-			this.errorCollector.finish(this.mark());
+	default <T> Optional<T> parseTopRule(NamedRule<S, T> rule) {
+		T object = this.parse(rule);
+		if (object != null) {
+			this.errorCollector().finish(this.mark());
 		}
 
-		return optional;
-	}
-
-	public <T> Optional<T> parse(Atom<T> atom) {
-		ParseState.CacheKey<T> cacheKey = new ParseState.CacheKey<>(atom, this.mark());
-		ParseState.CacheEntry<T> cacheEntry = this.lookupInCache(cacheKey);
-		if (cacheEntry != null) {
-			this.restore(cacheEntry.mark());
-			return cacheEntry.value;
+		if (!this.scope().hasOnlySingleFrame()) {
+			throw new IllegalStateException("Malformed scope: " + this.scope());
 		} else {
-			Rule<S, T> rule = this.dictionary.get(atom);
-			if (rule == null) {
-				throw new IllegalStateException("No symbol " + atom);
-			} else {
-				Optional<T> optional = rule.parse(this);
-				this.storeInCache(cacheKey, optional);
-				return optional;
-			}
+			return Optional.ofNullable(object);
 		}
 	}
 
 	@Nullable
-	private <T> ParseState.CacheEntry<T> lookupInCache(ParseState.CacheKey<T> key) {
-		return (ParseState.CacheEntry<T>)this.ruleCache.get(key);
-	}
+	<T> T parse(NamedRule<S, T> rule);
 
-	private <T> void storeInCache(ParseState.CacheKey<T> key, Optional<T> value) {
-		this.ruleCache.put(key, new ParseState.CacheEntry(value, this.mark()));
-	}
+	S input();
 
-	public abstract S input();
+	int mark();
 
-	public abstract int mark();
+	void restore(int cursor);
 
-	public abstract void restore(int cursor);
+	Control acquireControl();
 
-	record CacheEntry<T>(Optional<T> value, int mark) {
-	}
+	void releaseControl();
 
-	record CacheKey<T>(Atom<T> name, int mark) {
-	}
+	ParseState<S> silent();
 }

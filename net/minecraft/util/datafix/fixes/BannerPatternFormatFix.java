@@ -6,6 +6,7 @@ import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 import java.util.Map;
+import net.minecraft.util.datafix.ExtraDataFixUtils;
 
 public class BannerPatternFormatFix extends NamedEntityFix {
 	private static final Map<String, String> PATTERN_ID_MAP = Map.ofEntries(
@@ -73,28 +74,7 @@ public class BannerPatternFormatFix extends NamedEntityFix {
 				dynamic.asString().map(string -> (String)PATTERN_ID_MAP.getOrDefault(string, string)).map(dynamic::createString).result(), dynamic
 			)
 		);
-		tag = tag.set("color", tag.createString(fixColor(tag.get("Color").asInt(0))));
+		tag = tag.set("color", tag.createString(ExtraDataFixUtils.dyeColorIdToName(tag.get("Color").asInt(0))));
 		return tag.remove("Color");
-	}
-
-	public static String fixColor(int color) {
-		return switch (color) {
-			case 1 -> "orange";
-			case 2 -> "magenta";
-			case 3 -> "light_blue";
-			case 4 -> "yellow";
-			case 5 -> "lime";
-			case 6 -> "pink";
-			case 7 -> "gray";
-			case 8 -> "light_gray";
-			case 9 -> "cyan";
-			case 10 -> "purple";
-			case 11 -> "blue";
-			case 12 -> "brown";
-			case 13 -> "green";
-			case 14 -> "red";
-			case 15 -> "black";
-			default -> "white";
-		};
 	}
 }

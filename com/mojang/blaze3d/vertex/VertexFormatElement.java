@@ -1,6 +1,6 @@
 package com.mojang.blaze3d.vertex;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.DontObfuscate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -9,6 +9,7 @@ import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
+@DontObfuscate
 public record VertexFormatElement(int id, int index, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int count) {
 	public static final int MAX_COUNT = 32;
 	private static final VertexFormatElement[] BY_ID = new VertexFormatElement[32];
@@ -35,19 +36,19 @@ public record VertexFormatElement(int id, int index, VertexFormatElement.Type ty
 		}
 	}
 
-	public static VertexFormatElement register(int id, int index, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int count) {
-		VertexFormatElement vertexFormatElement = new VertexFormatElement(id, index, type, usage, count);
-		if (BY_ID[id] != null) {
-			throw new IllegalArgumentException("Duplicate element registration for: " + id);
+	public static VertexFormatElement register(int i, int j, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int k) {
+		VertexFormatElement vertexFormatElement = new VertexFormatElement(i, j, type, usage, k);
+		if (BY_ID[i] != null) {
+			throw new IllegalArgumentException("Duplicate element registration for: " + i);
 		} else {
-			BY_ID[id] = vertexFormatElement;
+			BY_ID[i] = vertexFormatElement;
 			ELEMENTS.add(vertexFormatElement);
 			return vertexFormatElement;
 		}
 	}
 
-	private boolean supportsUsage(int index, VertexFormatElement.Usage usage) {
-		return index == 0 || usage == VertexFormatElement.Usage.UV;
+	private boolean supportsUsage(int i, VertexFormatElement.Usage usage) {
+		return i == 0 || usage == VertexFormatElement.Usage.UV;
 	}
 
 	public String toString() {
@@ -62,82 +63,60 @@ public record VertexFormatElement(int id, int index, VertexFormatElement.Type ty
 		return this.type.size() * this.count;
 	}
 
-	public void setupBufferState(int stateIndex, long offset, int stride) {
-		this.usage.setupState.setupBufferState(this.count, this.type.glType(), stride, offset, stateIndex);
-	}
-
 	@Nullable
-	public static VertexFormatElement byId(int id) {
-		return BY_ID[id];
+	public static VertexFormatElement byId(int i) {
+		return BY_ID[i];
 	}
 
-	public static Stream<VertexFormatElement> elementsFromMask(int mask) {
-		return ELEMENTS.stream().filter(vertexFormatElement -> vertexFormatElement != null && (mask & vertexFormatElement.mask()) != 0);
+	public static Stream<VertexFormatElement> elementsFromMask(int i) {
+		return ELEMENTS.stream().filter(vertexFormatElement -> vertexFormatElement != null && (i & vertexFormatElement.mask()) != 0);
 	}
 
 	@Environment(EnvType.CLIENT)
+	@DontObfuscate
 	public static enum Type {
-		FLOAT(4, "Float", 5126),
-		UBYTE(1, "Unsigned Byte", 5121),
-		BYTE(1, "Byte", 5120),
-		USHORT(2, "Unsigned Short", 5123),
-		SHORT(2, "Short", 5122),
-		UINT(4, "Unsigned Int", 5125),
-		INT(4, "Int", 5124);
+		FLOAT(4, "Float"),
+		UBYTE(1, "Unsigned Byte"),
+		BYTE(1, "Byte"),
+		USHORT(2, "Unsigned Short"),
+		SHORT(2, "Short"),
+		UINT(4, "Unsigned Int"),
+		INT(4, "Int");
 
 		private final int size;
 		private final String name;
-		private final int glType;
 
-		private Type(final int size, final String name, final int glType) {
-			this.size = size;
-			this.name = name;
-			this.glType = glType;
+		private Type(final int j, final String string2) {
+			this.size = j;
+			this.name = string2;
 		}
 
 		public int size() {
 			return this.size;
 		}
 
-		public int glType() {
-			return this.glType;
-		}
-
 		public String toString() {
 			return this.name;
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
+	@DontObfuscate
 	public static enum Usage {
-		POSITION("Position", (i, j, k, l, m) -> GlStateManager._vertexAttribPointer(m, i, j, false, k, l)),
-		NORMAL("Normal", (i, j, k, l, m) -> GlStateManager._vertexAttribPointer(m, i, j, true, k, l)),
-		COLOR("Vertex Color", (i, j, k, l, m) -> GlStateManager._vertexAttribPointer(m, i, j, true, k, l)),
-		UV("UV", (i, j, k, l, m) -> {
-			if (j == 5126) {
-				GlStateManager._vertexAttribPointer(m, i, j, false, k, l);
-			} else {
-				GlStateManager._vertexAttribIPointer(m, i, j, k, l);
-			}
-		}),
-		GENERIC("Generic", (i, j, k, l, m) -> GlStateManager._vertexAttribPointer(m, i, j, false, k, l));
+		POSITION("Position"),
+		NORMAL("Normal"),
+		COLOR("Vertex Color"),
+		UV("UV"),
+		GENERIC("Generic");
 
 		private final String name;
-		final VertexFormatElement.Usage.SetupState setupState;
 
-		private Usage(final String name, final VertexFormatElement.Usage.SetupState setupState) {
-			this.name = name;
-			this.setupState = setupState;
+		private Usage(final String string2) {
+			this.name = string2;
 		}
 
 		public String toString() {
 			return this.name;
-		}
-
-		@FunctionalInterface
-		@Environment(EnvType.CLIENT)
-		interface SetupState {
-			void setupBufferState(int i, int j, int k, long l, int m);
 		}
 	}
 }

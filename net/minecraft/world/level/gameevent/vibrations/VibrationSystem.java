@@ -27,8 +27,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public interface VibrationSystem {
@@ -49,7 +50,7 @@ public interface VibrationSystem {
 		GameEvent.RESONATE_14.key(),
 		GameEvent.RESONATE_15.key()
 	);
-	int DEFAULT_VIBRATION_FREQUENCY = 0;
+	int NO_VIBRATION_FREQUENCY = 0;
 	ToIntFunction<ResourceKey<GameEvent>> VIBRATION_FREQUENCY_FOR_EVENT = Util.make(new Reference2IntOpenHashMap<>(), reference2IntOpenHashMap -> {
 		reference2IntOpenHashMap.defaultReturnValue(0);
 		reference2IntOpenHashMap.put(GameEvent.STEP.key(), 1);
@@ -198,7 +199,7 @@ public interface VibrationSystem {
 		}
 
 		@Override
-		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos) {
+		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, Context context, Vec3 pos) {
 			VibrationSystem.Data data = this.system.getVibrationData();
 			VibrationSystem.User user = this.system.getVibrationUser();
 			if (data.getCurrentVibration() != null) {
@@ -223,7 +224,7 @@ public interface VibrationSystem {
 			}
 		}
 
-		public void forceScheduleVibration(ServerLevel level, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos) {
+		public void forceScheduleVibration(ServerLevel level, Holder<GameEvent> gameEvent, Context context, Vec3 pos) {
 			this.system
 				.getVibrationUser()
 				.getPositionSource()
@@ -231,7 +232,7 @@ public interface VibrationSystem {
 				.ifPresent(vec32 -> this.scheduleVibration(level, this.system.getVibrationData(), gameEvent, context, pos, vec32));
 		}
 
-		private void scheduleVibration(ServerLevel level, VibrationSystem.Data data, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos, Vec3 sensorPos) {
+		private void scheduleVibration(ServerLevel level, VibrationSystem.Data data, Holder<GameEvent> gameEvent, Context context, Vec3 pos, Vec3 sensorPos) {
 			data.selectionStrategy.addCandidate(new VibrationInfo(gameEvent, (float)pos.distanceTo(sensorPos), pos, context.sourceEntity()), level.getGameTime());
 		}
 
@@ -245,8 +246,9 @@ public interface VibrationSystem {
 
 			for (Direction direction : Direction.values()) {
 				Vec3 vec33 = vec3.relative(direction, 1.0E-5F);
-				if (level.isBlockInLine(new ClipBlockStateContext(vec33, vec32, blockState -> blockState.is(BlockTags.OCCLUDES_VIBRATION_SIGNALS))).getType()
-					!= HitResult.Type.BLOCK) {
+				if (level.isBlockInLine(new ClipBlockStateContext(vec33, vec32, blockState -> blockState.is(BlockTags.OCCLUDES_VIBRATION_SIGNALS))).getType() != Type.BLOCK
+					)
+				 {
 					return false;
 				}
 			}
@@ -349,7 +351,7 @@ public interface VibrationSystem {
 
 		PositionSource getPositionSource();
 
-		boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, GameEvent.Context context);
+		boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, Context context);
 
 		void onReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, @Nullable Entity entity, @Nullable Entity playerEntity, float distance);
 
@@ -369,7 +371,7 @@ public interface VibrationSystem {
 			return Mth.floor(distance);
 		}
 
-		default boolean isValidVibration(Holder<GameEvent> gameEvent, GameEvent.Context context) {
+		default boolean isValidVibration(Holder<GameEvent> gameEvent, Context context) {
 			if (!gameEvent.is(this.getListenableEvents())) {
 				return false;
 			} else {

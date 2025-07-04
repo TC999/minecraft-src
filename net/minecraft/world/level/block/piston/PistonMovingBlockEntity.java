@@ -4,13 +4,12 @@ import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -35,19 +34,23 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	private static final int TICKS_TO_EXTEND = 2;
 	private static final double PUSH_OFFSET = 0.01;
 	public static final double TICK_MOVEMENT = 0.51;
-	private BlockState movedState = Blocks.AIR.defaultBlockState();
+	private static final BlockState DEFAULT_BLOCK_STATE = Blocks.AIR.defaultBlockState();
+	private static final float DEFAULT_PROGRESS = 0.0F;
+	private static final boolean DEFAULT_EXTENDING = false;
+	private static final boolean DEFAULT_SOURCE = false;
+	private BlockState movedState = DEFAULT_BLOCK_STATE;
 	private Direction direction;
 	/**
 	 * Whether this piston is extending.
 	 */
-	private boolean extending;
-	private boolean isSourcePiston;
+	private boolean extending = false;
+	private boolean isSourcePiston = false;
 	private static final ThreadLocal<Direction> NOCLIP = ThreadLocal.withInitial(() -> null);
-	private float progress;
+	private float progress = 0.0F;
 	/**
 	 * The extension / retraction progress
 	 */
-	private float progressO;
+	private float progressO = 0.0F;
 	private long lastTicked;
 	private int deathTicks;
 
@@ -64,7 +67,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -194,8 +197,10 @@ public class PistonMovingBlockEntity extends BlockEntity {
 
 	private static void moveEntityByPiston(Direction noClipDirection, Entity entity, double progress, Direction direction) {
 		NOCLIP.set(noClipDirection);
+		Vec3 vec3 = entity.position();
 		entity.move(MoverType.PISTON, new Vec3(progress * direction.getStepX(), progress * direction.getStepY(), progress * direction.getStepZ()));
-		entity.applyEffectsFromBlocks();
+		entity.applyEffectsFromBlocks(vec3, entity.position());
+		entity.removeLatestMovementRecordingBatch();
 		NOCLIP.set(null);
 	}
 
@@ -203,7 +208,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 		if (piston.isStickyForEntities()) {
 			Direction direction = piston.getMovementDirection();
 			if (direction.getAxis().isHorizontal()) {
-				double d = piston.movedState.getCollisionShape(level, pos).max(Axis.Y);
+				double d = piston.movedState.getCollisionShape(level, pos).max(Direction.Axis.Y);
 				AABB aABB = moveByPositionAndProgress(pos, new AABB(0.0, d, 0.0, 1.0, 1.5000010000000001, 1.0), piston);
 				double e = partialTick - piston.progress;
 
@@ -297,6 +302,11 @@ public class PistonMovingBlockEntity extends BlockEntity {
 		}
 	}
 
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		this.finalTick();
+	}
+
 	public Direction getPushDirection() {
 		return this.extending ? this.direction : this.direction.getOpposite();
 	}
@@ -313,7 +323,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 				if (level.getBlockState(pos).is(Blocks.MOVING_PISTON)) {
 					BlockState blockState = Block.updateFromNeighbourShapes(blockEntity.movedState, level, pos);
 					if (blockState.isAir()) {
-						level.setBlock(pos, blockEntity.movedState, 84);
+						level.setBlock(pos, blockEntity.movedState, 340);
 						Block.updateOrDestroy(blockEntity.movedState, blockState, level, pos, 3);
 					} else {
 						if (blockState.hasProperty(BlockStateProperties.WATERLOGGED) && (Boolean)blockState.getValue(BlockStateProperties.WATERLOGGED)) {
@@ -337,22 +347,23 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		HolderGetter<Block> holderGetter = (HolderGetter<Block>)(this.level != null ? this.level.holderLookup(Registries.BLOCK) : BuiltInRegistries.BLOCK);
-		this.movedState = NbtUtils.readBlockState(holderGetter, tag.getCompound("blockState"));
-		this.direction = Direction.from3DDataValue(tag.getInt("facing"));
-		this.progress = tag.getFloat("progress");
+		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+		this.movedState = (BlockState)tag.read("blockState", BlockState.CODEC, registryOps).orElse(DEFAULT_BLOCK_STATE);
+		this.direction = (Direction)tag.read("facing", Direction.LEGACY_ID_CODEC).orElse(Direction.DOWN);
+		this.progress = tag.getFloatOr("progress", 0.0F);
 		this.progressO = this.progress;
-		this.extending = tag.getBoolean("extending");
-		this.isSourcePiston = tag.getBoolean("source");
+		this.extending = tag.getBooleanOr("extending", false);
+		this.isSourcePiston = tag.getBooleanOr("source", false);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		tag.put("blockState", NbtUtils.writeBlockState(this.movedState));
-		tag.putInt("facing", this.direction.get3DDataValue());
+		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+		tag.store("blockState", BlockState.CODEC, registryOps, this.movedState);
+		tag.store("facing", Direction.LEGACY_ID_CODEC, this.direction);
 		tag.putFloat("progress", this.progressO);
 		tag.putBoolean("extending", this.extending);
 		tag.putBoolean("source", this.isSourcePiston);

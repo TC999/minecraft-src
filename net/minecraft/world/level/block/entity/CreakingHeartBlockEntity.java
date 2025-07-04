@@ -6,7 +6,8 @@ import java.util.UUID;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -16,6 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SpawnUtil;
+import net.minecraft.util.SpawnUtil.Strategy;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -29,6 +31,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CreakingHeartBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.CreakingHeartState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.AABB;
@@ -97,21 +100,25 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 
 			if (creakingHeart.ticker-- < 0) {
 				creakingHeart.ticker = creakingHeart.level == null ? 20 : creakingHeart.level.random.nextInt(5) + 20;
+				BlockState blockState = updateCreakingState(level, state, pos, creakingHeart);
+				if (blockState != state) {
+					level.setBlock(pos, blockState, 3);
+					if (blockState.getValue(CreakingHeartBlock.STATE) == CreakingHeartState.UPROOTED) {
+						return;
+					}
+				}
+
 				if (creakingHeart.creakingInfo == null) {
-					if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos)) {
-						level.setBlock(pos, state.setValue(CreakingHeartBlock.ACTIVE, false), 3);
-					} else if ((Boolean)state.getValue(CreakingHeartBlock.ACTIVE)) {
-						if (CreakingHeartBlock.isNaturalNight(level)) {
-							if (level.getDifficulty() != Difficulty.PEACEFUL) {
-								if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
-									Player player = level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 32.0, false);
-									if (player != null) {
-										Creaking creaking = spawnProtector(serverLevel, creakingHeart);
-										if (creaking != null) {
-											creakingHeart.setCreakingInfo(creaking);
-											creaking.makeSound(SoundEvents.CREAKING_SPAWN);
-											level.playSound(null, creakingHeart.getBlockPos(), SoundEvents.CREAKING_HEART_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
-										}
+					if (blockState.getValue(CreakingHeartBlock.STATE) == CreakingHeartState.AWAKE) {
+						if (level.getDifficulty() != Difficulty.PEACEFUL) {
+							if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+								Player player = level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 32.0, false);
+								if (player != null) {
+									Creaking creaking = spawnProtector(serverLevel, creakingHeart);
+									if (creaking != null) {
+										creakingHeart.setCreakingInfo(creaking);
+										creaking.makeSound(SoundEvents.CREAKING_SPAWN);
+										level.playSound(null, creakingHeart.getBlockPos(), SoundEvents.CREAKING_HEART_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
 									}
 								}
 							}
@@ -121,17 +128,23 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 					Optional<Creaking> optional = creakingHeart.getCreakingProtector();
 					if (optional.isPresent()) {
 						Creaking creaking = (Creaking)optional.get();
-						if (!CreakingHeartBlock.isNaturalNight(level) || creakingHeart.distanceToCreaking() > 34.0 || creaking.playerIsStuckInYou()) {
+						if (!CreakingHeartBlock.isNaturalNight(level) && !creaking.isPersistenceRequired()
+							|| creakingHeart.distanceToCreaking() > 34.0
+							|| creaking.playerIsStuckInYou()) {
 							creakingHeart.removeProtector(null);
-							return;
-						}
-
-						if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos) && creakingHeart.creakingInfo == null) {
-							level.setBlock(pos, state.setValue(CreakingHeartBlock.ACTIVE, false), 3);
 						}
 					}
 				}
 			}
+		}
+	}
+
+	private static BlockState updateCreakingState(Level level, BlockState state, BlockPos pos, CreakingHeartBlockEntity creakingHeart) {
+		if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos) && creakingHeart.creakingInfo == null) {
+			return state.setValue(CreakingHeartBlock.STATE, CreakingHeartState.UPROOTED);
+		} else {
+			boolean bl = CreakingHeartBlock.isNaturalNight(level);
+			return state.setValue(CreakingHeartBlock.STATE, bl ? CreakingHeartState.AWAKE : CreakingHeartState.DORMANT);
 		}
 	}
 
@@ -190,7 +203,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	private static Creaking spawnProtector(ServerLevel level, CreakingHeartBlockEntity creakingHeart) {
 		BlockPos blockPos = creakingHeart.getBlockPos();
 		Optional<Creaking> optional = SpawnUtil.trySpawnMob(
-			EntityType.CREAKING, EntitySpawnReason.SPAWNER, level, blockPos, 5, 16, 8, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES, true
+			EntityType.CREAKING, EntitySpawnReason.SPAWNER, level, blockPos, 5, 16, 8, Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES, true
 		);
 		if (optional.isEmpty()) {
 			return null;
@@ -208,7 +221,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -217,13 +230,15 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 			if (this.level instanceof ServerLevel serverLevel) {
 				if (this.emitter <= 0) {
 					this.emitParticles(serverLevel, 20, false);
-					int i = this.level.getRandom().nextIntBetweenInclusive(2, 3);
+					if (this.getBlockState().getValue(CreakingHeartBlock.STATE) == CreakingHeartState.AWAKE) {
+						int i = this.level.getRandom().nextIntBetweenInclusive(2, 3);
 
-					for (int j = 0; j < i; j++) {
-						this.spreadResin().ifPresent(blockPos -> {
-							this.level.playSound(null, blockPos, SoundEvents.RESIN_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
-							this.level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, Context.of(this.level.getBlockState(blockPos)));
-						});
+						for (int j = 0; j < i; j++) {
+							this.spreadResin().ifPresent(blockPos -> {
+								this.level.playSound(null, blockPos, SoundEvents.RESIN_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+								this.level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, Context.of(this.getBlockState()));
+							});
+						}
 					}
 
 					this.emitter = 100;
@@ -291,6 +306,11 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 		}
 	}
 
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		this.removeProtector(null);
+	}
+
 	public void removeProtector(@Nullable DamageSource damageSource) {
 		if (this.getCreakingProtector().orElse(null) instanceof Creaking creaking) {
 			if (damageSource == null) {
@@ -324,20 +344,16 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		if (tag.contains("creaking")) {
-			this.setCreakingInfo(tag.getUUID("creaking"));
-		} else {
-			this.clearCreakingInfo();
-		}
+		tag.read("creaking", UUIDUtil.CODEC).ifPresentOrElse(this::setCreakingInfo, this::clearCreakingInfo);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		if (this.creakingInfo != null) {
-			tag.putUUID("creaking", this.creakingInfo.map(Entity::getUUID, uUID -> uUID));
+			tag.store("creaking", UUIDUtil.CODEC, this.creakingInfo.map(Entity::getUUID, uUID -> uUID));
 		}
 	}
 }

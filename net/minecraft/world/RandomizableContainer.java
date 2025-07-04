@@ -2,18 +2,16 @@ package net.minecraft.world;
 
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -49,18 +47,10 @@ public interface RandomizableContainer extends Container {
 	}
 
 	default boolean tryLoadLootTable(CompoundTag tag) {
-		if (tag.contains("LootTable", 8)) {
-			this.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(tag.getString("LootTable"))));
-			if (tag.contains("LootTableSeed", 4)) {
-				this.setLootTableSeed(tag.getLong("LootTableSeed"));
-			} else {
-				this.setLootTableSeed(0L);
-			}
-
-			return true;
-		} else {
-			return false;
-		}
+		ResourceKey<LootTable> resourceKey = (ResourceKey<LootTable>)tag.read("LootTable", LootTable.KEY_CODEC).orElse(null);
+		this.setLootTable(resourceKey);
+		this.setLootTableSeed(tag.getLongOr("LootTableSeed", 0L));
+		return resourceKey != null;
 	}
 
 	default boolean trySaveLootTable(CompoundTag tag) {
@@ -68,7 +58,7 @@ public interface RandomizableContainer extends Container {
 		if (resourceKey == null) {
 			return false;
 		} else {
-			tag.putString("LootTable", resourceKey.location().toString());
+			tag.store("LootTable", LootTable.KEY_CODEC, resourceKey);
 			long l = this.getLootTableSeed();
 			if (l != 0L) {
 				tag.putLong("LootTableSeed", l);
@@ -89,7 +79,7 @@ public interface RandomizableContainer extends Container {
 			}
 
 			this.setLootTable(null);
-			LootParams.Builder builder = new LootParams.Builder((ServerLevel)level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos));
+			Builder builder = new Builder((ServerLevel)level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos));
 			if (player != null) {
 				builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
 			}

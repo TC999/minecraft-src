@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.HolderLookup.RegistryLookup;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.BlockLootSubProvider;
@@ -38,19 +38,16 @@ import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.IntRange;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.LootContext.EntityTarget;
 import net.minecraft.world.level.storage.loot.entries.AlternativesEntry;
 import net.minecraft.world.level.storage.loot.entries.DynamicLoot;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
-import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.LimitCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source;
 import net.minecraft.world.level.storage.loot.predicates.BonusLevelTableCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
@@ -93,14 +90,14 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		.map(ItemLike::asItem)
 		.collect(Collectors.toSet());
 
-	public VanillaBlockLoot(Provider registries) {
+	public VanillaBlockLoot(HolderLookup.Provider registries) {
 		super(EXPLOSION_RESISTANT, FeatureFlags.REGISTRY.allFlags(), registries);
 	}
 
 	@Override
 	protected void generate() {
-		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
-		RegistryLookup<Item> registryLookup2 = this.registries.lookupOrThrow(Registries.ITEM);
+		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderLookup.RegistryLookup<Item> registryLookup2 = this.registries.lookupOrThrow(Registries.ITEM);
 		this.dropSelf(Blocks.GRANITE);
 		this.dropSelf(Blocks.POLISHED_GRANITE);
 		this.dropSelf(Blocks.DIORITE);
@@ -322,7 +319,6 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(Blocks.LILY_PAD);
 		this.dropSelf(Blocks.RESIN_BRICKS);
 		this.dropSelf(Blocks.RESIN_BRICK_WALL);
-		this.dropSelf(Blocks.RESIN_BRICK_SLAB);
 		this.dropSelf(Blocks.RESIN_BRICK_STAIRS);
 		this.dropSelf(Blocks.CHISELED_RESIN_BRICKS);
 		this.dropSelf(Blocks.NETHER_BRICKS);
@@ -630,7 +626,9 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(Blocks.FLOWERING_AZALEA);
 		this.dropSelf(Blocks.AZALEA);
 		this.dropSelf(Blocks.MOSS_CARPET);
-		this.add(Blocks.PINK_PETALS, this.createPetalsDrops(Blocks.PINK_PETALS));
+		this.add(Blocks.PINK_PETALS, this.createSegmentedBlockDrops(Blocks.PINK_PETALS));
+		this.add(Blocks.WILDFLOWERS, this.createSegmentedBlockDrops(Blocks.WILDFLOWERS));
+		this.add(Blocks.LEAF_LITTER, this.createSegmentedBlockDrops(Blocks.LEAF_LITTER));
 		this.dropSelf(Blocks.BIG_DRIPLEAF);
 		this.dropSelf(Blocks.MOSS_BLOCK);
 		this.add(Blocks.PALE_MOSS_CARPET, block -> this.createMossyCarpetBlockDrops(block));
@@ -701,6 +699,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(Blocks.WAXED_WEATHERED_COPPER_BULB);
 		this.dropSelf(Blocks.WAXED_OXIDIZED_COPPER_BULB);
 		this.dropSelf(Blocks.HEAVY_CORE);
+		this.dropSelf(Blocks.FIREFLY_BUSH);
+		this.dropSelf(Blocks.CACTUS_FLOWER);
 		this.dropOther(Blocks.FARMLAND, Blocks.DIRT);
 		this.dropOther(Blocks.TRIPWIRE, Items.STRING);
 		this.dropOther(Blocks.DIRT_PATH, Blocks.DIRT);
@@ -822,6 +822,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.add(Blocks.DEEPSLATE_TILE_SLAB, block -> this.createSlabItemTable(block));
 		this.add(Blocks.DEEPSLATE_BRICK_SLAB, block -> this.createSlabItemTable(block));
 		this.add(Blocks.MUD_BRICK_SLAB, block -> this.createSlabItemTable(block));
+		this.add(Blocks.RESIN_BRICK_SLAB, block -> this.createSlabItemTable(block));
 		this.add(Blocks.OAK_DOOR, block -> this.createDoorTable(block));
 		this.add(Blocks.SPRUCE_DOOR, block -> this.createDoorTable(block));
 		this.add(Blocks.BIRCH_DOOR, block -> this.createDoorTable(block));
@@ -887,7 +888,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(
-							(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+							(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 								block,
 								LootItem.lootTableItem(Items.COCOA_BEANS)
 									.apply(
@@ -905,7 +906,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(
-							(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+							(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 								Blocks.SEA_PICKLE,
 								LootItem.lootTableItem(block)
 									.apply(
@@ -922,7 +923,14 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.add(
 			Blocks.COMPOSTER,
 			block -> LootTable.lootTable()
-				.withPool(LootPool.lootPool().add((LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(block, LootItem.lootTableItem(Items.COMPOSTER))))
+				.withPool(
+					LootPool.lootPool()
+						.add(
+							(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+								block, LootItem.lootTableItem(Items.COMPOSTER)
+							)
+						)
+				)
 				.withPool(
 					LootPool.lootPool()
 						.add(LootItem.lootTableItem(Items.BONE_MEAL))
@@ -1013,7 +1021,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 							.add(
 								LootItem.lootTableItem(block)
 									.apply(
-										CopyComponentsFunction.copyComponents(Source.BLOCK_ENTITY)
+										CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
 											.include(DataComponents.PROFILE)
 											.include(DataComponents.NOTE_BLOCK_SOUND)
 											.include(DataComponents.CUSTOM_NAME)
@@ -1165,7 +1173,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.NETHER_GOLD_ORE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.GOLD_NUGGET)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 6.0F)))
@@ -1178,18 +1186,22 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.add(
 			Blocks.COBWEB,
 			block -> this.createSilkTouchOrShearsDispatchTable(
-				block, (LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(block, LootItem.lootTableItem(Items.STRING))
+				block,
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(block, LootItem.lootTableItem(Items.STRING))
 			)
 		);
 		this.add(
 			Blocks.DEAD_BUSH,
 			block -> this.createShearsDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block, LootItem.lootTableItem(Items.STICK).apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 2.0F)))
 				)
 			)
 		);
+		this.add(Blocks.SHORT_DRY_GRASS, itemLike -> this.createShearsOrSilkTouchOnlyDrop(itemLike));
+		this.add(Blocks.TALL_DRY_GRASS, itemLike -> this.createShearsOrSilkTouchOnlyDrop(itemLike));
+		this.add(Blocks.BUSH, itemLike -> this.createShearsOrSilkTouchOnlyDrop(itemLike));
 		this.add(Blocks.NETHER_SPROUTS, itemLike -> this.createShearsOnlyDrop(itemLike));
 		this.add(Blocks.SEAGRASS, itemLike -> this.createShearsOnlyDrop(itemLike));
 		this.add(Blocks.VINE, itemLike -> this.createShearsOnlyDrop(itemLike));
@@ -1212,8 +1224,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(
-							((LootPoolSingletonContainer.Builder)this.applyExplosionCondition(block, LootItem.lootTableItem(block)))
-								.when(LootItemEntityPropertyCondition.entityPresent(EntityTarget.THIS))
+							((net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer.Builder)this.applyExplosionCondition(block, LootItem.lootTableItem(block)))
+								.when(LootItemEntityPropertyCondition.entityPresent(LootContext.EntityTarget.THIS))
 						)
 				)
 		);
@@ -1223,7 +1235,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.GLOWSTONE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.GLOWSTONE_DUST)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F)))
@@ -1236,7 +1248,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.MELON,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.MELON_SLICE)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(3.0F, 7.0F)))
@@ -1251,7 +1263,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.SEA_LANTERN,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.PRISMARINE_CRYSTALS)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 3.0F)))
@@ -1264,7 +1276,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.CREAKING_HEART,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.RESIN_CLUMP)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F)))
@@ -1300,7 +1312,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			block -> LootTable.lootTable()
 				.withPool(
 					LootPool.lootPool()
-						.when(LootItemEntityPropertyCondition.entityPresent(EntityTarget.THIS))
+						.when(LootItemEntityPropertyCondition.entityPresent(LootContext.EntityTarget.THIS))
 						.add(
 							AlternativesEntry.alternatives(
 								AlternativesEntry.alternatives(
@@ -1342,7 +1354,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.CAMPFIRE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
 					block, LootItem.lootTableItem(Items.CHARCOAL).apply(SetItemCountFunction.setCount(ConstantValue.exactly(2.0F)))
 				)
 			)
@@ -1364,7 +1376,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.SOUL_CAMPFIRE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
+				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
 					block, LootItem.lootTableItem(Items.SOUL_SOIL).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
 				)
 			)
@@ -1376,9 +1388,9 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 				LootItem.lootTableItem(Items.AMETHYST_SHARD)
 					.apply(SetItemCountFunction.setCount(ConstantValue.exactly(4.0F)))
 					.apply(ApplyBonusCount.addOreBonusCount(registryLookup.getOrThrow(Enchantments.FORTUNE)))
-					.when(MatchTool.toolMatches(net.minecraft.advancements.critereon.ItemPredicate.Builder.item().of(registryLookup2, ItemTags.CLUSTER_MAX_HARVESTABLES)))
+					.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(registryLookup2, ItemTags.CLUSTER_MAX_HARVESTABLES)))
 					.otherwise(
-						(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+						(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 							block, LootItem.lootTableItem(Items.AMETHYST_SHARD).apply(SetItemCountFunction.setCount(ConstantValue.exactly(2.0F)))
 						)
 					)
@@ -1498,7 +1510,10 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 							.when(
 								LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(DecoratedPotBlock.CRACKED, true))
 							)
-							.otherwise(LootItem.lootTableItem(block).apply(CopyComponentsFunction.copyComponents(Source.BLOCK_ENTITY).include(DataComponents.POT_DECORATIONS)))
+							.otherwise(
+								LootItem.lootTableItem(block)
+									.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY).include(DataComponents.POT_DECORATIONS))
+							)
 					)
 			);
 	}

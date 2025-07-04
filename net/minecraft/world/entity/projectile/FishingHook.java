@@ -89,7 +89,7 @@ public class FishingHook extends Projectile {
 		double d = owner.getX() - i * 0.3;
 		double e = owner.getEyeY();
 		double l = owner.getZ() - h * 0.3;
-		this.moveTo(d, e, l, g, f);
+		this.snapTo(d, e, l, g, f);
 		Vec3 vec3 = new Vec3(-i, Mth.clamp(-(k / j), -5.0F, 5.0F), -h);
 		double m = vec3.length();
 		vec3 = vec3.multiply(
@@ -134,10 +134,6 @@ public class FishingHook extends Projectile {
 	public boolean shouldRenderAtSqrDistance(double distance) {
 		double d = 64.0;
 		return distance < 4096.0;
-	}
-
-	@Override
-	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
 	}
 
 	@Override
@@ -474,7 +470,7 @@ public class FishingHook extends Projectile {
 
 	@Override
 	public void handleEntityEvent(byte id) {
-		if (id == 31 && this.level().isClientSide && this.hookedIn instanceof Player && ((Player)this.hookedIn).isLocalPlayer()) {
+		if (id == 31 && this.level().isClientSide && this.hookedIn instanceof Player player && player.isLocalPlayer()) {
 			this.pullEntity(this.hookedIn);
 		}
 
@@ -520,8 +516,7 @@ public class FishingHook extends Projectile {
 
 	@Nullable
 	public Player getPlayerOwner() {
-		Entity entity = this.getOwner();
-		return entity instanceof Player ? (Player)entity : null;
+		return this.getOwner() instanceof Player player ? player : null;
 	}
 
 	@Nullable

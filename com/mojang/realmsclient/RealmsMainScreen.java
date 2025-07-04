@@ -5,7 +5,6 @@ import com.google.common.util.concurrent.RateLimiter;
 import com.mojang.authlib.yggdrasil.ProfileResult;
 import com.mojang.logging.LogUtils;
 import com.mojang.math.Axis;
-import com.mojang.realmsclient.RealmsAvailability.Result;
 import com.mojang.realmsclient.client.Ping;
 import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.PingResult;
@@ -64,6 +63,7 @@ import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.components.WidgetTooltipHolder;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.components.SpriteIconButton.CenteredIcon;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
@@ -143,7 +143,7 @@ public class RealmsMainScreen extends RealmsScreen {
 	private static final int ITEM_HEIGHT = 36;
 	private static final boolean SNAPSHOT = !SharedConstants.getCurrentVersion().isStable();
 	private static boolean snapshotToggle = SNAPSHOT;
-	private final CompletableFuture<Result> availability = RealmsAvailability.get();
+	private final CompletableFuture<RealmsAvailability.Result> availability = RealmsAvailability.get();
 	@Nullable
 	private Subscription dataSubscription;
 	private final Set<UUID> handledSeenNotifications = new HashSet();
@@ -205,7 +205,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		this.leaveButton = Button.builder(LEAVE_SERVER_TEXT, button -> this.leaveClicked(this.getSelectedServer())).width(100).build();
 		this.addRealmButton = Button.builder(Component.translatable("mco.selectServer.purchase"), button -> this.openTrialAvailablePopup()).size(100, 20).build();
 		this.backButton = Button.builder(CommonComponents.GUI_BACK, button -> this.onClose()).width(100).build();
-		if (RealmsClient.ENVIRONMENT == com.mojang.realmsclient.client.RealmsClient.Environment.STAGE) {
+		if (RealmsClient.ENVIRONMENT == RealmsClient.Environment.STAGE) {
 			this.addRenderableWidget(
 				CycleButton.booleanBuilder(Component.literal("Snapshot"), Component.literal("Release"))
 					.create(5, 5, 100, 20, Component.literal("Realm"), (cycleButton, boolean_) -> {
@@ -452,7 +452,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		Minecraft minecraft = Minecraft.getInstance();
 		CompletableFuture.supplyAsync(() -> {
 			try {
-				return call.request(RealmsClient.create(minecraft));
+				return call.request(RealmsClient.getOrCreate(minecraft));
 			} catch (RealmsServiceException var3) {
 				throw new RuntimeException(var3);
 			}
@@ -471,7 +471,7 @@ public class RealmsMainScreen extends RealmsScreen {
 	private void pingRegions() {
 		new Thread(() -> {
 			List<RegionPingResult> list = Ping.pingAllRegions();
-			RealmsClient realmsClient = RealmsClient.create();
+			RealmsClient realmsClient = RealmsClient.getOrCreate();
 			PingResult pingResult = new PingResult();
 			pingResult.pingResults = list;
 			pingResult.realmIds = this.getOwnedNonExpiredRealmIds();
@@ -526,7 +526,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		(new Thread("Realms-leave-server") {
 			public void run() {
 				try {
-					RealmsClient realmsClient = RealmsClient.create();
+					RealmsClient realmsClient = RealmsClient.getOrCreate();
 					realmsClient.uninviteMyselfFrom(server.id);
 					RealmsMainScreen.this.minecraft.execute(RealmsMainScreen::refreshServerList);
 				} catch (RealmsServiceException var2) {
@@ -812,7 +812,7 @@ public class RealmsMainScreen extends RealmsScreen {
 			ResourceLocation.withDefaultNamespace("widget/cross_button"), ResourceLocation.withDefaultNamespace("widget/cross_button_highlighted")
 		);
 
-		protected CrossButton(Button.OnPress onPress, Component message) {
+		protected CrossButton(OnPress onPress, Component message) {
 			super(0, 0, 14, 14, SPRITES, onPress);
 			this.setTooltip(Tooltip.create(message));
 		}
@@ -969,7 +969,7 @@ public class RealmsMainScreen extends RealmsScreen {
 		private static final int SPRITE_SIZE = 14;
 		private int notificationCount;
 
-		public NotificationButton(Component message, ResourceLocation sprite, Button.OnPress onPress) {
+		public NotificationButton(Component message, ResourceLocation sprite, OnPress onPress) {
 			super(20, 20, message, 14, 14, sprite, onPress, null);
 		}
 

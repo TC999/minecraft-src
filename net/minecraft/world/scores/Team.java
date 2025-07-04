@@ -1,12 +1,17 @@
 package net.minecraft.world.scores;
 
-import java.util.Arrays;
+import com.mojang.serialization.Codec;
+import io.netty.buffer.ByteBuf;
 import java.util.Collection;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.function.IntFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ByIdMap;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class Team {
@@ -59,21 +64,17 @@ public abstract class Team {
 	 */
 	public abstract Team.CollisionRule getCollisionRule();
 
-	public static enum CollisionRule {
+	public static enum CollisionRule implements StringRepresentable {
 		ALWAYS("always", 0),
 		NEVER("never", 1),
 		PUSH_OTHER_TEAMS("pushOtherTeams", 2),
 		PUSH_OWN_TEAM("pushOwnTeam", 3);
 
-		private static final Map<String, Team.CollisionRule> BY_NAME = (Map<String, Team.CollisionRule>)Arrays.stream(values())
-			.collect(Collectors.toMap(collisionRule -> collisionRule.name, collisionRule -> collisionRule));
+		public static final Codec<Team.CollisionRule> CODEC = StringRepresentable.fromEnum(Team.CollisionRule::values);
+		private static final IntFunction<Team.CollisionRule> BY_ID = ByIdMap.continuous(collisionRule -> collisionRule.id, values(), OutOfBoundsStrategy.ZERO);
+		public static final StreamCodec<ByteBuf, Team.CollisionRule> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, collisionRule -> collisionRule.id);
 		public final String name;
 		public final int id;
-
-		@Nullable
-		public static Team.CollisionRule byName(String name) {
-			return (Team.CollisionRule)BY_NAME.get(name);
-		}
 
 		private CollisionRule(final String name, final int id) {
 			this.name = name;
@@ -83,27 +84,24 @@ public abstract class Team {
 		public Component getDisplayName() {
 			return Component.translatable("team.collision." + this.name);
 		}
+
+		@Override
+		public String getSerializedName() {
+			return this.name;
+		}
 	}
 
-	public static enum Visibility {
+	public static enum Visibility implements StringRepresentable {
 		ALWAYS("always", 0),
 		NEVER("never", 1),
 		HIDE_FOR_OTHER_TEAMS("hideForOtherTeams", 2),
 		HIDE_FOR_OWN_TEAM("hideForOwnTeam", 3);
 
-		private static final Map<String, Team.Visibility> BY_NAME = (Map<String, Team.Visibility>)Arrays.stream(values())
-			.collect(Collectors.toMap(visibility -> visibility.name, visibility -> visibility));
+		public static final Codec<Team.Visibility> CODEC = StringRepresentable.fromEnum(Team.Visibility::values);
+		private static final IntFunction<Team.Visibility> BY_ID = ByIdMap.continuous(visibility -> visibility.id, values(), OutOfBoundsStrategy.ZERO);
+		public static final StreamCodec<ByteBuf, Team.Visibility> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, visibility -> visibility.id);
 		public final String name;
 		public final int id;
-
-		public static String[] getAllNames() {
-			return (String[])BY_NAME.keySet().toArray(new String[0]);
-		}
-
-		@Nullable
-		public static Team.Visibility byName(String name) {
-			return (Team.Visibility)BY_NAME.get(name);
-		}
 
 		private Visibility(final String name, final int id) {
 			this.name = name;
@@ -112,6 +110,11 @@ public abstract class Team {
 
 		public Component getDisplayName() {
 			return Component.translatable("team.visibility." + this.name);
+		}
+
+		@Override
+		public String getSerializedName() {
+			return this.name;
 		}
 	}
 }

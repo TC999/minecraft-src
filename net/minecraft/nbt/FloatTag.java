@@ -3,20 +3,18 @@ package net.minecraft.nbt;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
-import net.minecraft.nbt.StreamTagVisitor.ValueResult;
-import net.minecraft.nbt.TagType.StaticSize;
 import net.minecraft.util.Mth;
 
-public class FloatTag extends NumericTag {
+public record FloatTag(float value) implements NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 12;
 	public static final FloatTag ZERO = new FloatTag(0.0F);
-	public static final TagType<FloatTag> TYPE = new StaticSize<FloatTag>() {
+	public static final TagType<FloatTag> TYPE = new TagType.StaticSize<FloatTag>() {
 		public FloatTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
 			return FloatTag.valueOf(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -39,16 +37,13 @@ public class FloatTag extends NumericTag {
 		public String getPrettyName() {
 			return "TAG_Float";
 		}
-
-		@Override
-		public boolean isValue() {
-			return true;
-		}
 	};
-	private final float data;
 
-	private FloatTag(float data) {
-		this.data = data;
+	@Deprecated(
+		forRemoval = true
+	)
+	public FloatTag(float value) {
+		this.value = value;
 	}
 
 	public static FloatTag valueOf(float data) {
@@ -57,7 +52,7 @@ public class FloatTag extends NumericTag {
 
 	@Override
 	public void write(DataOutput output) throws IOException {
-		output.writeFloat(this.data);
+		output.writeFloat(this.value);
 	}
 
 	@Override
@@ -79,56 +74,55 @@ public class FloatTag extends NumericTag {
 		return this;
 	}
 
-	public boolean equals(Object object) {
-		return this == object ? true : object instanceof FloatTag && this.data == ((FloatTag)object).data;
-	}
-
-	public int hashCode() {
-		return Float.floatToIntBits(this.data);
-	}
-
 	@Override
 	public void accept(TagVisitor visitor) {
 		visitor.visitFloat(this);
 	}
 
 	@Override
-	public long getAsLong() {
-		return (long)this.data;
+	public long longValue() {
+		return (long)this.value;
 	}
 
 	@Override
-	public int getAsInt() {
-		return Mth.floor(this.data);
+	public int intValue() {
+		return Mth.floor(this.value);
 	}
 
 	@Override
-	public short getAsShort() {
-		return (short)(Mth.floor(this.data) & 65535);
+	public short shortValue() {
+		return (short)(Mth.floor(this.value) & 65535);
 	}
 
 	@Override
-	public byte getAsByte() {
-		return (byte)(Mth.floor(this.data) & 0xFF);
+	public byte byteValue() {
+		return (byte)(Mth.floor(this.value) & 0xFF);
 	}
 
 	@Override
-	public double getAsDouble() {
-		return this.data;
+	public double doubleValue() {
+		return this.value;
 	}
 
 	@Override
-	public float getAsFloat() {
-		return this.data;
+	public float floatValue() {
+		return this.value;
 	}
 
 	@Override
-	public Number getAsNumber() {
-		return this.data;
+	public Number box() {
+		return this.value;
 	}
 
 	@Override
-	public ValueResult accept(StreamTagVisitor visitor) {
-		return visitor.visit(this.data);
+	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+		return visitor.visit(this.value);
+	}
+
+	@Override
+	public String toString() {
+		StringTagVisitor stringTagVisitor = new StringTagVisitor();
+		stringTagVisitor.visitFloat(this);
+		return stringTagVisitor.build();
 	}
 }

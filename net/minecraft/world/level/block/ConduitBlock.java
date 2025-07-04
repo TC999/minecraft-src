@@ -29,8 +29,7 @@ import org.jetbrains.annotations.Nullable;
 public class ConduitBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
 	public static final MapCodec<ConduitBlock> CODEC = simpleCodec(ConduitBlock::new);
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	private static final int SIZE = 3;
-	protected static final VoxelShape SHAPE = Block.box(5.0, 5.0, 5.0, 11.0, 11.0, 11.0);
+	private static final VoxelShape SHAPE = Block.cube(6.0);
 
 	@Override
 	public MapCodec<ConduitBlock> codec() {

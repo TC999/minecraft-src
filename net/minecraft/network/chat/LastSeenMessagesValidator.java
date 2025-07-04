@@ -2,7 +2,6 @@ package net.minecraft.network.chat;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
 public class LastSeenMessagesValidator {
@@ -30,45 +29,56 @@ public class LastSeenMessagesValidator {
 		return this.trackedMessages.size();
 	}
 
-	public boolean applyOffset(int offset) {
+	public void applyOffset(int offset) throws LastSeenMessagesValidator.ValidationException {
 		int i = this.trackedMessages.size() - this.lastSeenCount;
 		if (offset >= 0 && offset <= i) {
 			this.trackedMessages.removeElements(0, offset);
-			return true;
 		} else {
-			return false;
+			throw new LastSeenMessagesValidator.ValidationException("Advanced last seen window by " + offset + " messages, but expected at most " + i);
 		}
 	}
 
-	public Optional<LastSeenMessages> applyUpdate(LastSeenMessages.Update lastSeenUpdater) {
-		if (!this.applyOffset(lastSeenUpdater.offset())) {
-			return Optional.empty();
+	public LastSeenMessages applyUpdate(LastSeenMessages.Update update) throws LastSeenMessagesValidator.ValidationException {
+		this.applyOffset(update.offset());
+		ObjectList<MessageSignature> objectList = new ObjectArrayList<>(update.acknowledged().cardinality());
+		if (update.acknowledged().length() > this.lastSeenCount) {
+			throw new LastSeenMessagesValidator.ValidationException(
+				"Last seen update contained " + update.acknowledged().length() + " messages, but maximum window size is " + this.lastSeenCount
+			);
 		} else {
-			ObjectList<MessageSignature> objectList = new ObjectArrayList<>(lastSeenUpdater.acknowledged().cardinality());
-			if (lastSeenUpdater.acknowledged().length() > this.lastSeenCount) {
-				return Optional.empty();
-			} else {
-				for (int i = 0; i < this.lastSeenCount; i++) {
-					boolean bl = lastSeenUpdater.acknowledged().get(i);
-					LastSeenTrackedEntry lastSeenTrackedEntry = (LastSeenTrackedEntry)this.trackedMessages.get(i);
-					if (bl) {
-						if (lastSeenTrackedEntry == null) {
-							return Optional.empty();
-						}
-
-						this.trackedMessages.set(i, lastSeenTrackedEntry.acknowledge());
-						objectList.add(lastSeenTrackedEntry.signature());
-					} else {
-						if (lastSeenTrackedEntry != null && !lastSeenTrackedEntry.pending()) {
-							return Optional.empty();
-						}
-
-						this.trackedMessages.set(i, null);
+			for (int i = 0; i < this.lastSeenCount; i++) {
+				boolean bl = update.acknowledged().get(i);
+				LastSeenTrackedEntry lastSeenTrackedEntry = (LastSeenTrackedEntry)this.trackedMessages.get(i);
+				if (bl) {
+					if (lastSeenTrackedEntry == null) {
+						throw new LastSeenMessagesValidator.ValidationException("Last seen update acknowledged unknown or previously ignored message at index " + i);
 					}
-				}
 
-				return Optional.of(new LastSeenMessages(objectList));
+					this.trackedMessages.set(i, lastSeenTrackedEntry.acknowledge());
+					objectList.add(lastSeenTrackedEntry.signature());
+				} else {
+					if (lastSeenTrackedEntry != null && !lastSeenTrackedEntry.pending()) {
+						throw new LastSeenMessagesValidator.ValidationException(
+							"Last seen update ignored previously acknowledged message at index " + i + " and signature " + lastSeenTrackedEntry.signature()
+						);
+					}
+
+					this.trackedMessages.set(i, null);
+				}
 			}
+
+			LastSeenMessages lastSeenMessages = new LastSeenMessages(objectList);
+			if (!update.verifyChecksum(lastSeenMessages)) {
+				throw new LastSeenMessagesValidator.ValidationException("Checksum mismatch on last seen update: the client and server must have desynced");
+			} else {
+				return lastSeenMessages;
+			}
+		}
+	}
+
+	public static class ValidationException extends Exception {
+		public ValidationException(String message) {
+			super(message);
 		}
 	}
 }

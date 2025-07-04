@@ -139,8 +139,8 @@ public record Consumable(
 		Builder() {
 		}
 
-		public Consumable.Builder consumeSeconds(float consumeSeconds) {
-			this.consumeSeconds = consumeSeconds;
+		public Consumable.Builder consumeSeconds(float consumeSounds) {
+			this.consumeSeconds = consumeSounds;
 			return this;
 		}
 

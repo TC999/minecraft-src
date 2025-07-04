@@ -9,49 +9,61 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.util.parsing.packrat.Atom;
+import net.minecraft.util.parsing.packrat.DelayedException;
 import net.minecraft.util.parsing.packrat.Dictionary;
 import net.minecraft.util.parsing.packrat.ErrorCollector;
 import net.minecraft.util.parsing.packrat.ErrorEntry;
+import net.minecraft.util.parsing.packrat.NamedRule;
 import net.minecraft.util.parsing.packrat.ParseState;
 
-public record Grammar<T>(Dictionary<StringReader> rules, Atom<T> top) {
+public record Grammar<T>(Dictionary<StringReader> rules, NamedRule<StringReader, T> top) implements CommandArgumentParser<T> {
+	public Grammar(Dictionary<StringReader> rules, NamedRule<StringReader, T> top) {
+		rules.checkAllBound();
+		this.rules = rules;
+		this.top = top;
+	}
+
 	public Optional<T> parse(ParseState<StringReader> parseState) {
 		return parseState.parseTopRule(this.top);
 	}
 
+	@Override
 	public T parseForCommands(StringReader reader) throws CommandSyntaxException {
 		ErrorCollector.LongestOnly<StringReader> longestOnly = new ErrorCollector.LongestOnly<>();
-		StringReaderParserState stringReaderParserState = new StringReaderParserState(this.rules(), longestOnly, reader);
+		StringReaderParserState stringReaderParserState = new StringReaderParserState(longestOnly, reader);
 		Optional<T> optional = this.parse(stringReaderParserState);
 		if (optional.isPresent()) {
 			return (T)optional.get();
 		} else {
-			List<Exception> list = longestOnly.entries().stream().mapMulti((errorEntry, consumer) -> {
-				if (errorEntry.reason() instanceof Exception exceptionx) {
+			List<ErrorEntry<StringReader>> list = longestOnly.entries();
+			List<Exception> list2 = list.stream().mapMulti((errorEntry, consumer) -> {
+				if (errorEntry.reason() instanceof DelayedException<?> delayedException) {
+					consumer.accept(delayedException.create(reader.getString(), errorEntry.cursor()));
+				} else if (errorEntry.reason() instanceof Exception exceptionx) {
 					consumer.accept(exceptionx);
 				}
 			}).toList();
 
-			for (Exception exception : list) {
+			for (Exception exception : list2) {
 				if (exception instanceof CommandSyntaxException commandSyntaxException) {
 					throw commandSyntaxException;
 				}
 			}
 
-			if (list.size() == 1 && list.get(0) instanceof RuntimeException runtimeException) {
+			if (list2.size() == 1 && list2.get(0) instanceof RuntimeException runtimeException) {
 				throw runtimeException;
 			} else {
-				throw new IllegalStateException("Failed to parse: " + (String)longestOnly.entries().stream().map(ErrorEntry::toString).collect(Collectors.joining(", ")));
+				throw new IllegalStateException("Failed to parse: " + (String)list.stream().map(ErrorEntry::toString).collect(Collectors.joining(", ")));
 			}
 		}
 	}
 
+	@Override
 	public CompletableFuture<Suggestions> parseForSuggestions(SuggestionsBuilder builder) {
 		StringReader stringReader = new StringReader(builder.getInput());
 		stringReader.setCursor(builder.getStart());
 		ErrorCollector.LongestOnly<StringReader> longestOnly = new ErrorCollector.LongestOnly<>();
-		StringReaderParserState stringReaderParserState = new StringReaderParserState(this.rules(), longestOnly, stringReader);
+		StringReaderParserState stringReaderParserState = new StringReaderParserState(longestOnly, stringReader);
 		this.parse(stringReaderParserState);
 		List<ErrorEntry<StringReader>> list = longestOnly.entries();
 		if (list.isEmpty()) {

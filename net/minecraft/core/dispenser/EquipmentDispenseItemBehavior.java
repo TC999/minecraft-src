@@ -29,7 +29,7 @@ public class EquipmentDispenseItemBehavior extends DefaultDispenseItemBehavior {
 			ItemStack itemStack = item.split(1);
 			livingEntity.setItemSlot(equipmentSlot, itemStack);
 			if (livingEntity instanceof Mob mob) {
-				mob.setDropChance(equipmentSlot, 2.0F);
+				mob.setGuaranteedDrop(equipmentSlot);
 				mob.setPersistenceRequired();
 			}
 

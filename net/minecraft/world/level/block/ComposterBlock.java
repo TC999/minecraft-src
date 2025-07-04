@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -50,14 +49,11 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	public static final int MAX_LEVEL = 7;
 	public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL_COMPOSTER;
 	public static final Object2FloatMap<ItemLike> COMPOSTABLES = new Object2FloatOpenHashMap<>();
-	private static final int AABB_SIDE_THICKNESS = 2;
-	private static final VoxelShape OUTER_SHAPE = Shapes.block();
-	private static final VoxelShape[] SHAPES = Util.make(new VoxelShape[9], voxelShapes -> {
-		for (int i = 0; i < 8; i++) {
-			voxelShapes[i] = Shapes.join(OUTER_SHAPE, Block.box(2.0, Math.max(2, 1 + i * 2), 2.0, 14.0, 16.0, 14.0), BooleanOp.ONLY_FIRST);
-		}
-
+	private static final int HOLE_WIDTH = 12;
+	private static final VoxelShape[] SHAPES = Util.make(() -> {
+		VoxelShape[] voxelShapes = Block.boxes(8, i -> Shapes.join(Shapes.block(), Block.column(12.0, Math.clamp(1 + i * 2, 2, 16), 16.0), BooleanOp.ONLY_FIRST));
 		voxelShapes[8] = voxelShapes[7];
+		return voxelShapes;
 	});
 
 	@Override
@@ -105,11 +101,18 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		add(0.3F, Items.PALE_MOSS_CARPET);
 		add(0.3F, Items.PALE_HANGING_MOSS);
 		add(0.3F, Items.PINK_PETALS);
+		add(0.3F, Items.WILDFLOWERS);
+		add(0.3F, Items.LEAF_LITTER);
 		add(0.3F, Items.SMALL_DRIPLEAF);
 		add(0.3F, Items.HANGING_ROOTS);
 		add(0.3F, Items.MANGROVE_ROOTS);
 		add(0.3F, Items.TORCHFLOWER_SEEDS);
 		add(0.3F, Items.PITCHER_POD);
+		add(0.3F, Items.FIREFLY_BUSH);
+		add(0.3F, Items.BUSH);
+		add(0.3F, Items.CACTUS_FLOWER);
+		add(0.3F, Items.DRY_SHORT_GRASS);
+		add(0.3F, Items.DRY_TALL_GRASS);
 		add(0.5F, Items.DRIED_KELP_BLOCK);
 		add(0.5F, Items.TALL_GRASS);
 		add(0.5F, Items.FLOWERING_AZALEA_LEAVES);
@@ -194,23 +197,24 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	public static void handleFill(Level level, BlockPos pos, boolean success) {
 		BlockState blockState = level.getBlockState(pos);
 		level.playLocalSound(pos, success ? SoundEvents.COMPOSTER_FILL_SUCCESS : SoundEvents.COMPOSTER_FILL, SoundSource.BLOCKS, 1.0F, 1.0F, false);
-		double d = blockState.getShape(level, pos).max(Axis.Y, 0.5, 0.5) + 0.03125;
-		double e = 0.13125F;
-		double f = 0.7375F;
+		double d = blockState.getShape(level, pos).max(Direction.Axis.Y, 0.5, 0.5) + 0.03125;
+		double e = 2.0;
+		double f = 0.1875;
+		double g = 0.625;
 		RandomSource randomSource = level.getRandom();
 
 		for (int i = 0; i < 10; i++) {
-			double g = randomSource.nextGaussian() * 0.02;
 			double h = randomSource.nextGaussian() * 0.02;
 			double j = randomSource.nextGaussian() * 0.02;
+			double k = randomSource.nextGaussian() * 0.02;
 			level.addParticle(
 				ParticleTypes.COMPOSTER,
-				pos.getX() + 0.13125F + 0.7375F * randomSource.nextFloat(),
+				pos.getX() + 0.1875 + 0.625 * randomSource.nextFloat(),
 				pos.getY() + d + randomSource.nextFloat() * (1.0 - d),
-				pos.getZ() + 0.13125F + 0.7375F * randomSource.nextFloat(),
-				g,
+				pos.getZ() + 0.1875 + 0.625 * randomSource.nextFloat(),
 				h,
-				j
+				j,
+				k
 			);
 		}
 	}
@@ -222,7 +226,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 
 	@Override
 	protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
-		return OUTER_SHAPE;
+		return Shapes.block();
 	}
 
 	@Override

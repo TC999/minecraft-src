@@ -88,6 +88,11 @@ public record ShaderDefines(Map<String, String> values, Set<String> flags) {
 			return this;
 		}
 
+		public ShaderDefines.Builder define(String key, int value) {
+			this.values.put(key, String.valueOf(value));
+			return this;
+		}
+
 		public ShaderDefines.Builder define(String flag) {
 			this.flags.add(flag);
 			return this;

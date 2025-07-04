@@ -50,10 +50,12 @@ public interface SignedMessageValidator {
 
 		private boolean validate(PlayerChatMessage message) {
 			if (this.expired.getAsBoolean()) {
-				LOGGER.error("Received message from player with expired profile public key: {}", message);
+				LOGGER.error("Received message with expired profile public key from {} with session {}", message.sender(), message.link().sessionId());
 				return false;
 			} else if (!message.verify(this.validator)) {
-				LOGGER.error("Received message with invalid signature from {}", message.sender());
+				LOGGER.error(
+					"Received message with invalid signature (is the session wrong, or signature cache out of sync?): {}", PlayerChatMessage.describeSigned(message)
+				);
 				return false;
 			} else {
 				return this.validateChain(message);

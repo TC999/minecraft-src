@@ -1,46 +1,38 @@
 package net.minecraft.server.level;
 
-import java.util.Comparator;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
-import net.minecraft.util.Unit;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 
-public class TicketType<T> {
-	private final String name;
-	private final Comparator<T> comparator;
-	private final long timeout;
-	public static final TicketType<Unit> START = create("start", (unit, unit2) -> 0);
-	public static final TicketType<Unit> DRAGON = create("dragon", (unit, unit2) -> 0);
-	public static final TicketType<ChunkPos> PLAYER = create("player", Comparator.comparingLong(ChunkPos::toLong));
-	public static final TicketType<ChunkPos> FORCED = create("forced", Comparator.comparingLong(ChunkPos::toLong));
-	public static final TicketType<BlockPos> PORTAL = create("portal", Vec3i::compareTo, 300);
-	public static final TicketType<ChunkPos> ENDER_PEARL = create("ender_pearl", Comparator.comparingLong(ChunkPos::toLong), 40);
-	public static final TicketType<ChunkPos> UNKNOWN = create("unknown", Comparator.comparingLong(ChunkPos::toLong), 1);
+public record TicketType(long timeout, boolean persist, TicketType.TicketUse use) {
+	public static final long NO_TIMEOUT = 0L;
+	public static final TicketType START = register("start", 0L, false, TicketType.TicketUse.LOADING_AND_SIMULATION);
+	public static final TicketType DRAGON = register("dragon", 0L, false, TicketType.TicketUse.LOADING_AND_SIMULATION);
+	public static final TicketType PLAYER_LOADING = register("player_loading", 0L, false, TicketType.TicketUse.LOADING);
+	public static final TicketType PLAYER_SIMULATION = register("player_simulation", 0L, false, TicketType.TicketUse.SIMULATION);
+	public static final TicketType FORCED = register("forced", 0L, true, TicketType.TicketUse.LOADING_AND_SIMULATION);
+	public static final TicketType PORTAL = register("portal", 300L, true, TicketType.TicketUse.LOADING_AND_SIMULATION);
+	public static final TicketType ENDER_PEARL = register("ender_pearl", 40L, false, TicketType.TicketUse.LOADING_AND_SIMULATION);
+	public static final TicketType UNKNOWN = register("unknown", 1L, false, TicketType.TicketUse.LOADING);
 
-	public static <T> TicketType<T> create(String name, Comparator<T> comparator) {
-		return new TicketType<>(name, comparator, 0L);
+	private static TicketType register(String name, long timeout, boolean persist, TicketType.TicketUse use) {
+		return Registry.register(BuiltInRegistries.TICKET_TYPE, name, new TicketType(timeout, persist, use));
 	}
 
-	public static <T> TicketType<T> create(String name, Comparator<T> comparator, int lifespan) {
-		return new TicketType<>(name, comparator, lifespan);
+	public boolean doesLoad() {
+		return this.use == TicketType.TicketUse.LOADING || this.use == TicketType.TicketUse.LOADING_AND_SIMULATION;
 	}
 
-	protected TicketType(String name, Comparator<T> comparator, long timeout) {
-		this.name = name;
-		this.comparator = comparator;
-		this.timeout = timeout;
+	public boolean doesSimulate() {
+		return this.use == TicketType.TicketUse.SIMULATION || this.use == TicketType.TicketUse.LOADING_AND_SIMULATION;
 	}
 
-	public String toString() {
-		return this.name;
+	public boolean hasTimeout() {
+		return this.timeout != 0L;
 	}
 
-	public Comparator<T> getComparator() {
-		return this.comparator;
-	}
-
-	public long timeout() {
-		return this.timeout;
+	public static enum TicketUse {
+		LOADING,
+		SIMULATION,
+		LOADING_AND_SIMULATION;
 	}
 }

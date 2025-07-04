@@ -100,6 +100,10 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
 		return entity.isAlwaysTicking() ? Visibility.TICKING : visibility;
 	}
 
+	public boolean isTicking(ChunkPos chunkPos) {
+		return this.chunkVisibility.get(chunkPos.toLong()).isTicking();
+	}
+
 	public void addLegacyChunkEntities(Stream<T> entities) {
 		entities.forEach(entityAccess -> this.addEntity((T)entityAccess, true));
 	}

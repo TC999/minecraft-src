@@ -4,7 +4,8 @@ import com.google.common.collect.Lists;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -51,20 +52,16 @@ public class ConduitBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		if (tag.hasUUID("Target")) {
-			this.destroyTargetUUID = tag.getUUID("Target");
-		} else {
-			this.destroyTargetUUID = null;
-		}
+		this.destroyTargetUUID = (UUID)tag.read("Target", UUIDUtil.CODEC).orElse(null);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		if (this.destroyTarget != null) {
-			tag.putUUID("Target", this.destroyTarget.getUUID());
+			tag.store("Target", UUIDUtil.CODEC, this.destroyTarget.getUUID());
 		}
 	}
 
@@ -73,7 +70,7 @@ public class ConduitBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 

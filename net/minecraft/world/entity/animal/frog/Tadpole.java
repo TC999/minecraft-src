@@ -21,7 +21,6 @@ import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
@@ -42,11 +41,12 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class Tadpole extends AbstractFish {
+	private static final int DEFAULT_AGE = 0;
 	@VisibleForTesting
 	public static int ticksToBeFrog = Math.abs(-24000);
 	public static final float HITBOX_WIDTH = 0.4F;
 	public static final float HITBOX_HEIGHT = 0.3F;
-	private int age;
+	private int age = 0;
 	protected static final ImmutableList<SensorType<? extends Sensor<? super Tadpole>>> SENSOR_TYPES = ImmutableList.of(
 		SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS, SensorType.HURT_BY, SensorType.FROG_TEMPTATIONS
 	);
@@ -76,7 +76,7 @@ public class Tadpole extends AbstractFish {
 	}
 
 	@Override
-	protected Provider<Tadpole> brainProvider() {
+	protected Brain.Provider<Tadpole> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -128,7 +128,7 @@ public class Tadpole extends AbstractFish {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setAge(tag.getInt("Age"));
+		this.setAge(tag.getIntOr("Age", 0));
 	}
 
 	@Nullable
@@ -184,9 +184,7 @@ public class Tadpole extends AbstractFish {
 	@Override
 	public void loadFromBucketTag(CompoundTag tag) {
 		Bucketable.loadDefaultDataFromBucketTag(this, tag);
-		if (tag.contains("Age")) {
-			this.setAge(tag.getInt("Age"));
-		}
+		tag.getInt("Age").ifPresent(this::setAge);
 	}
 
 	@Override

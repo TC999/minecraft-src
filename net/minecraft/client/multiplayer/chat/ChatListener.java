@@ -13,11 +13,11 @@ import net.minecraft.Util;
 import net.minecraft.client.GuiMessageTag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FilterMask;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.util.StringDecomposer;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
@@ -85,7 +85,7 @@ public class ChatListener {
 		}
 	}
 
-	public void handlePlayerChatMessage(PlayerChatMessage chatMessage, GameProfile gameProfile, ChatType.Bound boundChatType) {
+	public void handlePlayerChatMessage(PlayerChatMessage chatMessage, GameProfile gameProfile, Bound boundChatType) {
 		boolean bl = this.minecraft.options.onlyShowSecureChat().get();
 		PlayerChatMessage playerChatMessage = bl ? chatMessage.removeUnsignedContent() : chatMessage;
 		Component component = boundChatType.decorate(playerChatMessage.decoratedContent());
@@ -93,16 +93,21 @@ public class ChatListener {
 		this.handleMessage(chatMessage.signature(), () -> {
 			boolean bl2 = this.showMessageToPlayer(boundChatType, chatMessage, component, gameProfile, bl, instant);
 			ClientPacketListener clientPacketListener = this.minecraft.getConnection();
-			if (clientPacketListener != null) {
-				clientPacketListener.markMessageAsProcessed(chatMessage, bl2);
+			if (clientPacketListener != null && chatMessage.signature() != null) {
+				clientPacketListener.markMessageAsProcessed(chatMessage.signature(), bl2);
 			}
 
 			return bl2;
 		});
 	}
 
-	public void handleChatMessageError(UUID sender, ChatType.Bound boundChatType) {
+	public void handleChatMessageError(UUID sender, @Nullable MessageSignature signature, Bound boundChatType) {
 		this.handleMessage(null, () -> {
+			ClientPacketListener clientPacketListener = this.minecraft.getConnection();
+			if (clientPacketListener != null && signature != null) {
+				clientPacketListener.markMessageAsProcessed(signature, false);
+			}
+
 			if (this.minecraft.isBlocked(sender)) {
 				return false;
 			} else {
@@ -114,7 +119,7 @@ public class ChatListener {
 		});
 	}
 
-	public void handleDisguisedChatMessage(Component message, ChatType.Bound boundChatType) {
+	public void handleDisguisedChatMessage(Component message, Bound boundChatType) {
 		Instant instant = Instant.now();
 		this.handleMessage(null, () -> {
 			Component component2 = boundChatType.decorate(message);
@@ -127,12 +132,7 @@ public class ChatListener {
 	}
 
 	private boolean showMessageToPlayer(
-		ChatType.Bound boundChatType,
-		PlayerChatMessage chatMessage,
-		Component decoratedServerContent,
-		GameProfile gameProfile,
-		boolean onlyShowSecureChat,
-		Instant timestamp
+		Bound boundChatType, PlayerChatMessage chatMessage, Component decoratedServerContent, GameProfile gameProfile, boolean onlyShowSecureChat, Instant timestamp
 	) {
 		ChatTrustLevel chatTrustLevel = this.evaluateTrustLevel(chatMessage, decoratedServerContent, timestamp);
 		if (onlyShowSecureChat && chatTrustLevel.isNotSecure()) {
@@ -160,7 +160,7 @@ public class ChatListener {
 		}
 	}
 
-	private void narrateChatMessage(ChatType.Bound boundChatType, Component message) {
+	private void narrateChatMessage(Bound boundChatType, Component message) {
 		this.minecraft.getNarrator().sayChat(boundChatType.decorateNarration(message));
 	}
 
@@ -168,7 +168,7 @@ public class ChatListener {
 		return this.isSenderLocalPlayer(chatMessage.sender()) ? ChatTrustLevel.SECURE : ChatTrustLevel.evaluate(chatMessage, decoratedServerContent, timestamp);
 	}
 
-	private void logPlayerMessage(PlayerChatMessage message, ChatType.Bound boundChatType, GameProfile gameProfile, ChatTrustLevel trustLevel) {
+	private void logPlayerMessage(PlayerChatMessage message, Bound boundChatType, GameProfile gameProfile, ChatTrustLevel trustLevel) {
 		ChatLog chatLog = this.minecraft.getReportingContext().chatLog();
 		chatLog.push(LoggedChatMessage.player(gameProfile, message, trustLevel));
 	}

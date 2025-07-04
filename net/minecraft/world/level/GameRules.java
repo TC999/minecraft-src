@@ -10,6 +10,8 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicLike;
 import java.util.Comparator;
 import java.util.Map;
@@ -37,6 +39,9 @@ public class GameRules {
 	private static final Map<GameRules.Key<?>, GameRules.Type<?>> GAME_RULE_TYPES = Maps.newTreeMap(Comparator.comparing(key -> key.id));
 	public static final GameRules.Key<GameRules.BooleanValue> RULE_DOFIRETICK = register(
 		"doFireTick", GameRules.Category.UPDATES, GameRules.BooleanValue.create(true)
+	);
+	public static final GameRules.Key<GameRules.BooleanValue> RULE_ALLOWFIRETICKAWAYFROMPLAYERS = register(
+		"allowFireTicksAwayFromPlayer", GameRules.Category.UPDATES, GameRules.BooleanValue.create(false)
 	);
 	public static final GameRules.Key<GameRules.BooleanValue> RULE_MOBGRIEFING = register(
 		"mobGriefing", GameRules.Category.MOBS, GameRules.BooleanValue.create(true)
@@ -211,8 +216,31 @@ public class GameRules {
 			serverLevel.setDefaultSpawnPos(serverLevel.getSharedSpawnPos(), serverLevel.getSharedSpawnAngle());
 		})
 	);
+	public static final GameRules.Key<GameRules.BooleanValue> RULE_TNT_EXPLODES = register(
+		"tntExplodes", GameRules.Category.MISC, GameRules.BooleanValue.create(true)
+	);
 	private final Map<GameRules.Key<?>, GameRules.Value<?>> rules;
 	private final FeatureFlagSet enabledFeatures;
+
+	public static <T extends GameRules.Value<T>> GameRules.Type<T> getType(GameRules.Key<T> key) {
+		return (GameRules.Type<T>)GAME_RULE_TYPES.get(key);
+	}
+
+	public static <T extends GameRules.Value<T>> Codec<GameRules.Key<T>> keyCodec(Class<T> clazz) {
+		return Codec.STRING
+			.comapFlatMap(
+				string -> (DataResult)GAME_RULE_TYPES.entrySet()
+					.stream()
+					.filter(entry -> ((GameRules.Type)entry.getValue()).valueClass == clazz)
+					.map(Entry::getKey)
+					.filter(key -> key.getId().equals(string))
+					.map(key -> key)
+					.findFirst()
+					.map(DataResult::success)
+					.orElseGet(() -> DataResult.error(() -> "Invalid game rule ID for type: " + string)),
+				GameRules.Key::getId
+			);
+	}
 
 	private static <T extends GameRules.Value<T>> GameRules.Key<T> register(String name, GameRules.Category category, GameRules.Type<T> type) {
 		GameRules.Key<T> key = new GameRules.Key<>(name, category);
@@ -318,6 +346,7 @@ public class GameRules {
 				type -> new GameRules.BooleanValue(type, defaultValue),
 				changeListener,
 				GameRules.GameRuleTypeVisitor::visitBoolean,
+				GameRules.BooleanValue.class,
 				FeatureFlagSet.of()
 			);
 		}
@@ -414,6 +443,7 @@ public class GameRules {
 				type -> new GameRules.IntegerValue(type, defaultValue),
 				changeListener,
 				GameRules.GameRuleTypeVisitor::visitInteger,
+				GameRules.IntegerValue.class,
 				FeatureFlagSet.of()
 			);
 		}
@@ -426,6 +456,7 @@ public class GameRules {
 				type -> new GameRules.IntegerValue(type, defaultValue),
 				changeListener,
 				GameRules.GameRuleTypeVisitor::visitInteger,
+				GameRules.IntegerValue.class,
 				requiredFeatures
 			);
 		}
@@ -543,6 +574,7 @@ public class GameRules {
 		private final Function<GameRules.Type<T>, T> constructor;
 		final BiConsumer<MinecraftServer, T> callback;
 		private final GameRules.VisitorCaller<T> visitorCaller;
+		final Class<T> valueClass;
 		final FeatureFlagSet requiredFeatures;
 
 		Type(
@@ -550,13 +582,15 @@ public class GameRules {
 			Function<GameRules.Type<T>, T> constructor,
 			BiConsumer<MinecraftServer, T> callback,
 			GameRules.VisitorCaller<T> visitorCaller,
-			FeatureFlagSet requiredFeature
+			Class<T> valueClass,
+			FeatureFlagSet requiredFeatures
 		) {
 			this.argument = argument;
 			this.constructor = constructor;
 			this.callback = callback;
 			this.visitorCaller = visitorCaller;
-			this.requiredFeatures = requiredFeature;
+			this.valueClass = valueClass;
+			this.requiredFeatures = requiredFeatures;
 		}
 
 		public RequiredArgumentBuilder<CommandSourceStack, ?> createArgument(String name) {

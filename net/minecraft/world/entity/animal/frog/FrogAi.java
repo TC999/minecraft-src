@@ -141,7 +141,7 @@ public class FrogAi {
 							Pair.of(RandomStroll.swim(0.75F), 1),
 							Pair.of(RandomStroll.stroll(1.0F, true), 1),
 							Pair.of(SetWalkTargetFromLookTarget.create(1.0F, 3), 1),
-							Pair.of(BehaviorBuilder.triggerIf(Entity::isInWaterOrBubble), 5)
+							Pair.of(BehaviorBuilder.triggerIf(Entity::isInWater), 5)
 						)
 					)
 				)

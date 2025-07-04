@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 
 public abstract class AbstractChestedHorse extends AbstractHorse {
 	private static final EntityDataAccessor<Boolean> DATA_ID_CHEST = SynchedEntityData.defineId(AbstractChestedHorse.class, EntityDataSerializers.BOOLEAN);
+	private static final boolean DEFAULT_HAS_CHEST = false;
 	private final EntityDimensions babyDimensions;
 
 	protected AbstractChestedHorse(EntityType<? extends AbstractChestedHorse> entityType, Level level) {
@@ -80,11 +81,11 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 		if (this.hasChest()) {
 			ListTag listTag = new ListTag();
 
-			for (int i = 1; i < this.inventory.getContainerSize(); i++) {
+			for (int i = 0; i < this.inventory.getContainerSize(); i++) {
 				ItemStack itemStack = this.inventory.getItem(i);
 				if (!itemStack.isEmpty()) {
 					CompoundTag compoundTag = new CompoundTag();
-					compoundTag.putByte("Slot", (byte)(i - 1));
+					compoundTag.putByte("Slot", (byte)i);
 					listTag.add(itemStack.save(this.registryAccess(), compoundTag));
 				}
 			}
@@ -96,21 +97,19 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setChest(tag.getBoolean("ChestedHorse"));
+		this.setChest(tag.getBooleanOr("ChestedHorse", false));
 		this.createInventory();
 		if (this.hasChest()) {
-			ListTag listTag = tag.getList("Items", 10);
+			ListTag listTag = tag.getListOrEmpty("Items");
 
 			for (int i = 0; i < listTag.size(); i++) {
-				CompoundTag compoundTag = listTag.getCompound(i);
-				int j = compoundTag.getByte("Slot") & 255;
-				if (j < this.inventory.getContainerSize() - 1) {
-					this.inventory.setItem(j + 1, (ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY));
+				CompoundTag compoundTag = listTag.getCompoundOrEmpty(i);
+				int j = compoundTag.getByteOr("Slot", (byte)0) & 255;
+				if (j < this.inventory.getContainerSize()) {
+					this.inventory.setItem(j, (ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY));
 				}
 			}
 		}
-
-		this.syncSaddleToClients();
 	}
 
 	@Override

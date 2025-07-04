@@ -22,6 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Climate.Sampler;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class BiomeSource implements BiomeResolver {
@@ -41,7 +42,7 @@ public abstract class BiomeSource implements BiomeResolver {
 		return (Set<Holder<Biome>>)this.possibleBiomes.get();
 	}
 
-	public Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius, Climate.Sampler sampler) {
+	public Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius, Sampler sampler) {
 		int i = QuartPos.fromBlock(x - radius);
 		int j = QuartPos.fromBlock(y - radius);
 		int k = QuartPos.fromBlock(z - radius);
@@ -69,14 +70,14 @@ public abstract class BiomeSource implements BiomeResolver {
 
 	@Nullable
 	public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(
-		int x, int y, int z, int radius, Predicate<Holder<Biome>> biomePredicate, RandomSource random, Climate.Sampler sampler
+		int x, int y, int z, int radius, Predicate<Holder<Biome>> biomePredicate, RandomSource random, Sampler sampler
 	) {
 		return this.findBiomeHorizontal(x, y, z, radius, 1, biomePredicate, random, false, sampler);
 	}
 
 	@Nullable
 	public Pair<BlockPos, Holder<Biome>> findClosestBiome3d(
-		BlockPos pos, int radius, int horizontalStep, int verticalStep, Predicate<Holder<Biome>> biomePredicate, Climate.Sampler sampler, LevelReader level
+		BlockPos pos, int radius, int horizontalStep, int verticalStep, Predicate<Holder<Biome>> biomePredicate, Sampler sampler, LevelReader level
 	) {
 		Set<Holder<Biome>> set = (Set<Holder<Biome>>)this.possibleBiomes().stream().filter(biomePredicate).collect(Collectors.toUnmodifiableSet());
 		if (set.isEmpty()) {
@@ -106,7 +107,7 @@ public abstract class BiomeSource implements BiomeResolver {
 
 	@Nullable
 	public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(
-		int x, int y, int z, int radius, int increment, Predicate<Holder<Biome>> biomePredicate, RandomSource random, boolean findClosest, Climate.Sampler sampler
+		int x, int y, int z, int radius, int increment, Predicate<Holder<Biome>> biomePredicate, RandomSource random, boolean findClosest, Sampler sampler
 	) {
 		int i = QuartPos.fromBlock(x);
 		int j = QuartPos.fromBlock(z);
@@ -154,8 +155,8 @@ public abstract class BiomeSource implements BiomeResolver {
 	}
 
 	@Override
-	public abstract Holder<Biome> getNoiseBiome(int i, int j, int k, Climate.Sampler sampler);
+	public abstract Holder<Biome> getNoiseBiome(int i, int j, int k, Sampler sampler);
 
-	public void addDebugInfo(List<String> info, BlockPos pos, Climate.Sampler sampler) {
+	public void addDebugInfo(List<String> info, BlockPos pos, Sampler sampler) {
 	}
 }

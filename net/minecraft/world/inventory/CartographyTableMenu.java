@@ -68,7 +68,7 @@ public class CartographyTableMenu extends AbstractContainerMenu {
 			public void onTake(Player player, ItemStack stack) {
 				CartographyTableMenu.this.slots.get(0).remove(1);
 				CartographyTableMenu.this.slots.get(1).remove(1);
-				stack.getItem().onCraftedBy(stack, player.level(), player);
+				stack.getItem().onCraftedBy(stack, player);
 				access.execute((level, blockPos) -> {
 					long l = level.getGameTime();
 					if (CartographyTableMenu.this.lastSoundTime != l) {
@@ -146,7 +146,7 @@ public class CartographyTableMenu extends AbstractContainerMenu {
 			ItemStack itemStack2 = slot.getItem();
 			itemStack = itemStack2.copy();
 			if (index == 2) {
-				itemStack2.getItem().onCraftedBy(itemStack2, player.level(), player);
+				itemStack2.getItem().onCraftedBy(itemStack2, player);
 				if (!this.moveItemStackTo(itemStack2, 3, 39, true)) {
 					return ItemStack.EMPTY;
 				}

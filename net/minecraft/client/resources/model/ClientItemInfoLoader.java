@@ -1,7 +1,9 @@
 package net.minecraft.client.resources.model;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -13,10 +15,13 @@ import java.util.concurrent.Executor;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
+import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.client.renderer.item.ClientItem;
+import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.PlaceholderLookupProvider;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -26,6 +31,7 @@ public class ClientItemInfoLoader {
 	private static final FileToIdConverter LISTER = FileToIdConverter.json("items");
 
 	public static CompletableFuture<ClientItemInfoLoader.LoadedClientInfos> scheduleLoad(ResourceManager resourceManager, Executor executor) {
+		Frozen frozen = ClientRegistryLayer.createRegistryAccess().compositeAccess();
 		return CompletableFuture.supplyAsync(() -> LISTER.listMatchingResources(resourceManager), executor)
 			.thenCompose(
 				map -> {
@@ -39,33 +45,40 @@ public class ClientItemInfoLoader {
 									try {
 										Reader reader = resource.openAsReader();
 
-										ClientItemInfoLoader.PendingLoad var5;
+										ClientItemInfoLoader.PendingLoad var8;
 										try {
+											PlaceholderLookupProvider placeholderLookupProvider = new PlaceholderLookupProvider(frozen);
+											DynamicOps<JsonElement> dynamicOps = placeholderLookupProvider.createSerializationContext(JsonOps.INSTANCE);
 											ClientItem clientItem = (ClientItem)ClientItem.CODEC
-												.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+												.parse(dynamicOps, JsonParser.parseReader(reader))
 												.ifError(error -> LOGGER.error("Couldn't parse item model '{}' from pack '{}': {}", resourceLocation2, resource.sourcePackId(), error.message()))
 												.result()
+												.map(
+													clientItemx -> placeholderLookupProvider.hasRegisteredPlaceholders()
+														? clientItemx.withRegistrySwapper(placeholderLookupProvider.createSwapper())
+														: clientItemx
+												)
 												.orElse(null);
-											var5 = new ClientItemInfoLoader.PendingLoad(resourceLocation2, clientItem);
-										} catch (Throwable var7) {
+											var8 = new ClientItemInfoLoader.PendingLoad(resourceLocation2, clientItem);
+										} catch (Throwable var10) {
 											if (reader != null) {
 												try {
 													reader.close();
-												} catch (Throwable var6) {
-													var7.addSuppressed(var6);
+												} catch (Throwable var9) {
+													var10.addSuppressed(var9);
 												}
 											}
 
-											throw var7;
+											throw var10;
 										}
 
 										if (reader != null) {
 											reader.close();
 										}
 
-										return var5;
-									} catch (Exception var8) {
-										LOGGER.error("Failed to open item model {} from pack '{}'", resourceLocation, resource.sourcePackId(), var8);
+										return var8;
+									} catch (Exception var11) {
+										LOGGER.error("Failed to open item model {} from pack '{}'", resourceLocation, resource.sourcePackId(), var11);
 										return new ClientItemInfoLoader.PendingLoad(resourceLocation2, null);
 									}
 								},

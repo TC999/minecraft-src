@@ -216,7 +216,7 @@ public class BookEditScreen extends Screen {
 		if (this.isModified) {
 			this.eraseEmptyTrailingPages();
 			this.updateLocalCopy();
-			int i = this.hand == InteractionHand.MAIN_HAND ? this.owner.getInventory().selected : 40;
+			int i = this.hand == InteractionHand.MAIN_HAND ? this.owner.getInventory().getSelectedSlot() : 40;
 			this.minecraft.getConnection().send(new ServerboundEditBookPacket(i, this.pages, publish ? Optional.of(this.title.trim()) : Optional.empty()));
 		}
 	}

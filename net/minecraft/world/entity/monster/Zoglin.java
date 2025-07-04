@@ -26,7 +26,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.behavior.DoNothing;
@@ -64,6 +63,7 @@ public class Zoglin extends Monster implements HoglinBase {
 	private static final int ATTACK_DURATION = 200;
 	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.3F;
 	private static final float SPEED_MULTIPLIER_WHEN_IDLING = 0.4F;
+	private static final boolean DEFAULT_BABY = false;
 	private int attackAnimationRemainingTicks;
 	protected static final ImmutableList<? extends SensorType<? extends Sensor<? super Zoglin>>> SENSOR_TYPES = ImmutableList.of(
 		SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS
@@ -87,7 +87,7 @@ public class Zoglin extends Monster implements HoglinBase {
 	}
 
 	@Override
-	protected Provider<Zoglin> brainProvider() {
+	protected Brain.Provider<Zoglin> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -204,9 +204,9 @@ public class Zoglin extends Monster implements HoglinBase {
 	}
 
 	@Override
-	protected void blockedByShield(LivingEntity defender) {
+	protected void blockedByItem(LivingEntity entity) {
 		if (!this.isBaby()) {
-			HoglinBase.throwTarget(this, defender);
+			HoglinBase.throwTarget(this, entity);
 		}
 	}
 
@@ -334,16 +334,12 @@ public class Zoglin extends Monster implements HoglinBase {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (this.isBaby()) {
-			tag.putBoolean("IsBaby", true);
-		}
+		tag.putBoolean("IsBaby", this.isBaby());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.getBoolean("IsBaby")) {
-			this.setBaby(true);
-		}
+		this.setBaby(tag.getBooleanOr("IsBaby", false));
 	}
 }

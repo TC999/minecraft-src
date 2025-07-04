@@ -31,9 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Unit;
-import net.minecraft.world.BossEvent.BossBarColor;
-import net.minecraft.world.BossEvent.BossBarOverlay;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -75,7 +73,7 @@ public class EndDragonFight {
 	public static final int DRAGON_SPAWN_Y = 128;
 	private final Predicate<Entity> validPlayer;
 	private final ServerBossEvent dragonEvent = (ServerBossEvent)new ServerBossEvent(
-			Component.translatable("entity.minecraft.ender_dragon"), BossBarColor.PINK, BossBarOverlay.PROGRESS
+			Component.translatable("entity.minecraft.ender_dragon"), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS
 		)
 		.setPlayBossMusic(true)
 		.setCreateWorldFog(true);
@@ -159,7 +157,7 @@ public class EndDragonFight {
 		}
 
 		if (!this.dragonEvent.getPlayers().isEmpty()) {
-			this.level.getChunkSource().addRegionTicket(TicketType.DRAGON, new ChunkPos(0, 0), 9, Unit.INSTANCE);
+			this.level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, new ChunkPos(0, 0), 9);
 			boolean bl = this.isArenaLoaded();
 			if (this.needsStateScanning && bl) {
 				this.scanState();
@@ -187,7 +185,7 @@ public class EndDragonFight {
 				}
 			}
 		} else {
-			this.level.getChunkSource().removeRegionTicket(TicketType.DRAGON, new ChunkPos(0, 0), 9, Unit.INSTANCE);
+			this.level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, new ChunkPos(0, 0), 9);
 		}
 	}
 
@@ -414,6 +412,8 @@ public class EndDragonFight {
 			while (this.level.getBlockState(this.portalLocation).is(Blocks.BEDROCK) && this.portalLocation.getY() > 63) {
 				this.portalLocation = this.portalLocation.below();
 			}
+
+			this.portalLocation = this.portalLocation.atY(Math.max(this.level.getMinY() + 1, this.portalLocation.getY()));
 		}
 
 		if (endPodiumFeature.place(FeatureConfiguration.NONE, this.level, this.level.getChunkSource().getGenerator(), RandomSource.create(), this.portalLocation)) {
@@ -430,7 +430,7 @@ public class EndDragonFight {
 			enderDragon.setDragonFight(this);
 			enderDragon.setFightOrigin(this.origin);
 			enderDragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
-			enderDragon.moveTo(this.origin.getX(), 128 + this.origin.getY(), this.origin.getZ(), this.level.random.nextFloat() * 360.0F, 0.0F);
+			enderDragon.snapTo(this.origin.getX(), 128 + this.origin.getY(), this.origin.getZ(), this.level.random.nextFloat() * 360.0F, 0.0F);
 			this.level.addFreshEntity(enderDragon);
 			this.dragonUUID = enderDragon.getUUID();
 		}

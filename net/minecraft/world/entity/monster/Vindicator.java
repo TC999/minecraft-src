@@ -49,7 +49,8 @@ import org.jetbrains.annotations.Nullable;
 public class Vindicator extends AbstractIllager {
 	private static final String TAG_JOHNNY = "Johnny";
 	static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD;
-	boolean isJohnny;
+	private static final boolean DEFAULT_JOHNNY = false;
+	boolean isJohnny = false;
 
 	public Vindicator(EntityType<? extends Vindicator> entityType, Level level) {
 		super(entityType, level);
@@ -112,9 +113,7 @@ public class Vindicator extends AbstractIllager {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("Johnny", 99)) {
-			this.isJohnny = tag.getBoolean("Johnny");
-		}
+		this.isJohnny = tag.getBooleanOr("Johnny", false);
 	}
 
 	@Override

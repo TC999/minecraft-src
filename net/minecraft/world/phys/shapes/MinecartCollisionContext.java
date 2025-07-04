@@ -15,7 +15,7 @@ public class MinecartCollisionContext extends EntityCollisionContext {
 	private BlockPos slopeIgnore;
 
 	protected MinecartCollisionContext(AbstractMinecart minecart, boolean canStandOnFluid) {
-		super(minecart, canStandOnFluid);
+		super(minecart, canStandOnFluid, false);
 		this.setupContext(minecart);
 	}
 

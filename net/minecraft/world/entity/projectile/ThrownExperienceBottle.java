@@ -39,7 +39,7 @@ public class ThrownExperienceBottle extends ThrowableItemProjectile {
 		if (this.level() instanceof ServerLevel) {
 			this.level().levelEvent(2002, this.blockPosition(), -13083194);
 			int i = 3 + this.level().random.nextInt(5) + this.level().random.nextInt(5);
-			ExperienceOrb.award((ServerLevel)this.level(), this.position(), i);
+			ExperienceOrb.award((ServerLevel)this.level(), result.getLocation(), i);
 			this.discard();
 		}
 	}

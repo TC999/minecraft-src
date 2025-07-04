@@ -17,6 +17,8 @@ import net.minecraft.world.entity.ai.behavior.MoveToTargetSink;
 import net.minecraft.world.entity.ai.behavior.RandomStroll;
 import net.minecraft.world.entity.ai.behavior.SetEntityLookTargetSometimes;
 import net.minecraft.world.entity.ai.behavior.SetWalkTargetFromLookTarget;
+import net.minecraft.world.entity.ai.behavior.GateBehavior.OrderPolicy;
+import net.minecraft.world.entity.ai.behavior.GateBehavior.RunningPolicy;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -57,12 +59,10 @@ public class TadpoleAi {
 					new GateBehavior<>(
 						ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT),
 						ImmutableSet.of(),
-						GateBehavior.OrderPolicy.ORDERED,
-						GateBehavior.RunningPolicy.TRY_ALL,
+						OrderPolicy.ORDERED,
+						RunningPolicy.TRY_ALL,
 						ImmutableList.of(
-							Pair.of(RandomStroll.swim(0.5F), 2),
-							Pair.of(SetWalkTargetFromLookTarget.create(0.5F, 3), 3),
-							Pair.of(BehaviorBuilder.triggerIf(Entity::isInWaterOrBubble), 5)
+							Pair.of(RandomStroll.swim(0.5F), 2), Pair.of(SetWalkTargetFromLookTarget.create(0.5F, 3), 3), Pair.of(BehaviorBuilder.triggerIf(Entity::isInWater), 5)
 						)
 					)
 				)

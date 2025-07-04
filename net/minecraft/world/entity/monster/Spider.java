@@ -155,7 +155,7 @@ public class Spider extends Monster {
 		if (randomSource.nextInt(100) == 0) {
 			Skeleton skeleton = EntityType.SKELETON.create(this.level(), EntitySpawnReason.JOCKEY);
 			if (skeleton != null) {
-				skeleton.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+				skeleton.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
 				skeleton.finalizeSpawn(level, difficulty, spawnReason, null);
 				skeleton.startRiding(this);
 			}
@@ -212,9 +212,9 @@ public class Spider extends Monster {
 		public void setRandomEffect(RandomSource random) {
 			int i = random.nextInt(5);
 			if (i <= 1) {
-				this.effect = MobEffects.MOVEMENT_SPEED;
+				this.effect = MobEffects.SPEED;
 			} else if (i <= 2) {
-				this.effect = MobEffects.DAMAGE_BOOST;
+				this.effect = MobEffects.STRENGTH;
 			} else if (i <= 3) {
 				this.effect = MobEffects.REGENERATION;
 			} else if (i <= 4) {

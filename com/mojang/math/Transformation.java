@@ -9,11 +9,12 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class Transformation {
-	private final Matrix4f matrix;
+	private final Matrix4fc matrix;
 	public static final Codec<Transformation> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				ExtraCodecs.VECTOR3F.fieldOf("translation").forGetter(transformation -> transformation.translation),
@@ -45,7 +46,7 @@ public final class Transformation {
 		return transformation;
 	});
 
-	public Transformation(@Nullable Matrix4f matrix) {
+	public Transformation(@Nullable Matrix4fc matrix) {
 		if (matrix == null) {
 			this.matrix = new Matrix4f();
 		} else {
@@ -67,7 +68,7 @@ public final class Transformation {
 	}
 
 	public Transformation compose(Transformation other) {
-		Matrix4f matrix4f = this.getMatrix();
+		Matrix4f matrix4f = this.getMatrixCopy();
 		matrix4f.mul(other.getMatrix());
 		return new Transformation(matrix4f);
 	}
@@ -77,7 +78,7 @@ public final class Transformation {
 		if (this == IDENTITY) {
 			return this;
 		} else {
-			Matrix4f matrix4f = this.getMatrix().invert();
+			Matrix4f matrix4f = this.getMatrixCopy().invertAffine();
 			return matrix4f.isFinite() ? new Transformation(matrix4f) : null;
 		}
 	}
@@ -117,7 +118,11 @@ public final class Transformation {
 		return matrix4f;
 	}
 
-	public Matrix4f getMatrix() {
+	public Matrix4fc getMatrix() {
+		return this.matrix;
+	}
+
+	public Matrix4f getMatrixCopy() {
 		return new Matrix4f(this.matrix);
 	}
 

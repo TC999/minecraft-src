@@ -106,7 +106,7 @@ public class VillagerMakeLove extends Behavior<Villager> {
 			parent.setAge(6000);
 			partner.setAge(6000);
 			villager.setAge(-24000);
-			villager.moveTo(parent.getX(), parent.getY(), parent.getZ(), 0.0F, 0.0F);
+			villager.snapTo(parent.getX(), parent.getY(), parent.getZ(), 0.0F, 0.0F);
 			level.addFreshEntityWithPassengers(villager);
 			level.broadcastEntityEvent(villager, (byte)12);
 			return Optional.of(villager);

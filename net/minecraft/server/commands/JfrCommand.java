@@ -51,8 +51,8 @@ public class JfrCommand {
 			Component component = Component.literal(path.toString())
 				.withStyle(ChatFormatting.UNDERLINE)
 				.withStyle(
-					style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, path2.toString()))
-						.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.copy.click")))
+					style -> style.withClickEvent(new ClickEvent.CopyToClipboard(path2.toString()))
+						.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.copy.click")))
 				);
 			source.sendSuccess(() -> Component.translatable("commands.jfr.stopped", component), false);
 			return 1;

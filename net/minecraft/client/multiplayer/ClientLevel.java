@@ -23,8 +23,9 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintCache;
 import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
-import net.minecraft.client.particle.FireworkParticles;
+import net.minecraft.client.particle.FireworkParticles.Starter;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LevelEventHandler;
@@ -35,7 +36,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -58,6 +58,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
@@ -93,6 +94,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.WritableLevelData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.scores.Scoreboard;
@@ -102,7 +104,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class ClientLevel extends Level {
+public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final double FLUID_PARTICLE_SPAWN_OFFSET = 0.05;
 	private static final int NORMAL_LIGHT_UPDATES_PER_FRAME = 10;
@@ -129,6 +131,9 @@ public class ClientLevel extends Level {
 			);
 			object2ObjectArrayMap.put(
 				BiomeColors.FOLIAGE_COLOR_RESOLVER, new BlockTintCache(blockPos -> this.calculateBlockTint(blockPos, BiomeColors.FOLIAGE_COLOR_RESOLVER))
+			);
+			object2ObjectArrayMap.put(
+				BiomeColors.DRY_FOLIAGE_COLOR_RESOLVER, new BlockTintCache(blockPos -> this.calculateBlockTint(blockPos, BiomeColors.DRY_FOLIAGE_COLOR_RESOLVER))
 			);
 			object2ObjectArrayMap.put(
 				BiomeColors.WATER_COLOR_RESOLVER, new BlockTintCache(blockPos -> this.calculateBlockTint(blockPos, BiomeColors.WATER_COLOR_RESOLVER))
@@ -159,7 +164,7 @@ public class ClientLevel extends Level {
 			this.setBlock(pos, state, 19);
 			Player player = this.minecraft.player;
 			if (this == player.level() && player.isColliding(pos, state)) {
-				player.absMoveTo(playerPos.x, playerPos.y, playerPos.z);
+				player.absSnapTo(playerPos.x, playerPos.y, playerPos.z);
 			}
 		}
 	}
@@ -356,6 +361,17 @@ public class ClientLevel extends Level {
 		}
 	}
 
+	@Override
+	public List<Entity> getPushableEntities(Entity entity, AABB boundingBox) {
+		LocalPlayer localPlayer = this.minecraft.player;
+		return localPlayer != null
+				&& localPlayer != entity
+				&& localPlayer.getBoundingBox().intersects(boundingBox)
+				&& EntitySelector.pushableBy(entity).test(localPlayer)
+			? List.of(localPlayer)
+			: List.of();
+	}
+
 	@Nullable
 	@Override
 	public Entity getEntity(int id) {
@@ -439,20 +455,20 @@ public class ClientLevel extends Level {
 	private void trySpawnDripParticles(BlockPos blockPos, BlockState blockState, ParticleOptions particleData, boolean shapeDownSolid) {
 		if (blockState.getFluidState().isEmpty()) {
 			VoxelShape voxelShape = blockState.getCollisionShape(this, blockPos);
-			double d = voxelShape.max(Axis.Y);
+			double d = voxelShape.max(Direction.Axis.Y);
 			if (d < 1.0) {
 				if (shapeDownSolid) {
 					this.spawnFluidParticle(blockPos.getX(), blockPos.getX() + 1, blockPos.getZ(), blockPos.getZ() + 1, blockPos.getY() + 1 - 0.05, particleData);
 				}
 			} else if (!blockState.is(BlockTags.IMPERMEABLE)) {
-				double e = voxelShape.min(Axis.Y);
+				double e = voxelShape.min(Direction.Axis.Y);
 				if (e > 0.0) {
 					this.spawnParticle(blockPos, particleData, voxelShape, blockPos.getY() + e - 0.05);
 				} else {
 					BlockPos blockPos2 = blockPos.below();
 					BlockState blockState2 = this.getBlockState(blockPos2);
 					VoxelShape voxelShape2 = blockState2.getCollisionShape(this, blockPos2);
-					double f = voxelShape2.max(Axis.Y);
+					double f = voxelShape2.max(Direction.Axis.Y);
 					if (f < 1.0 && blockState2.getFluidState().isEmpty()) {
 						this.spawnParticle(blockPos, particleData, voxelShape, blockPos.getY() - 0.05);
 					}
@@ -463,10 +479,10 @@ public class ClientLevel extends Level {
 
 	private void spawnParticle(BlockPos pos, ParticleOptions particleData, VoxelShape voxelShape, double y) {
 		this.spawnFluidParticle(
-			pos.getX() + voxelShape.min(Axis.X),
-			pos.getX() + voxelShape.max(Axis.X),
-			pos.getZ() + voxelShape.min(Axis.Z),
-			pos.getZ() + voxelShape.max(Axis.Z),
+			pos.getX() + voxelShape.min(Direction.Axis.X),
+			pos.getX() + voxelShape.max(Direction.Axis.X),
+			pos.getZ() + voxelShape.min(Direction.Axis.Z),
+			pos.getZ() + voxelShape.max(Direction.Axis.Z),
 			y,
 			particleData
 		);
@@ -490,28 +506,35 @@ public class ClientLevel extends Level {
 
 	@Override
 	public void playSeededSound(
-		@Nullable Player player, double x, double y, double z, Holder<SoundEvent> sound, SoundSource category, float volume, float pitch, long seed
+		@Nullable Entity entity, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
 	) {
-		if (player == this.minecraft.player) {
-			this.playSound(x, y, z, sound.value(), category, volume, pitch, false, seed);
+		if (entity == this.minecraft.player) {
+			this.playSound(x, y, z, sound.value(), source, volume, pitch, false, seed);
 		}
 	}
 
 	@Override
-	public void playSeededSound(@Nullable Player player, Entity entity, Holder<SoundEvent> sound, SoundSource category, float volume, float pitch, long seed) {
-		if (player == this.minecraft.player) {
-			this.minecraft.getSoundManager().play(new EntityBoundSoundInstance(sound.value(), category, volume, pitch, entity, seed));
+	public void playSeededSound(@Nullable Entity entity, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed) {
+		if (entity == this.minecraft.player) {
+			this.minecraft.getSoundManager().play(new EntityBoundSoundInstance(sound.value(), source, volume, pitch, sourceEntity, seed));
 		}
 	}
 
 	@Override
-	public void playLocalSound(Entity entity, SoundEvent sound, SoundSource category, float volume, float pitch) {
-		this.minecraft.getSoundManager().play(new EntityBoundSoundInstance(sound, category, volume, pitch, entity, this.random.nextLong()));
+	public void playLocalSound(Entity entity, SoundEvent sound, SoundSource source, float volume, float pitch) {
+		this.minecraft.getSoundManager().play(new EntityBoundSoundInstance(sound, source, volume, pitch, entity, this.random.nextLong()));
 	}
 
 	@Override
-	public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource category, float volume, float pitch, boolean distanceDelay) {
-		this.playSound(x, y, z, sound, category, volume, pitch, distanceDelay, this.random.nextLong());
+	public void playPlayerSound(SoundEvent sound, SoundSource source, float volume, float pitch) {
+		if (this.minecraft.player != null) {
+			this.minecraft.getSoundManager().play(new EntityBoundSoundInstance(sound, source, volume, pitch, this.minecraft.player, this.random.nextLong()));
+		}
+	}
+
+	@Override
+	public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch, boolean distanceDelay) {
+		this.playSound(x, y, z, sound, source, volume, pitch, distanceDelay, this.random.nextLong());
 	}
 
 	private void playSound(double x, double y, double z, SoundEvent soundEvent, SoundSource source, float volume, float pitch, boolean distanceDelay, long seed) {
@@ -532,7 +555,7 @@ public class ClientLevel extends Level {
 				this.addParticle(ParticleTypes.POOF, x, y, z, this.random.nextGaussian() * 0.05, 0.005, this.random.nextGaussian() * 0.05);
 			}
 		} else {
-			this.minecraft.particleEngine.add(new FireworkParticles.Starter(this, x, y, z, xSpeed, ySpeed, zSpeed, this.minecraft.particleEngine, explosions));
+			this.minecraft.particleEngine.add(new Starter(this, x, y, z, xSpeed, ySpeed, zSpeed, this.minecraft.particleEngine, explosions));
 		}
 	}
 
@@ -579,15 +602,6 @@ public class ClientLevel extends Level {
 	}
 
 	@Override
-	public void setMapData(MapId mapId, MapItemSavedData mapData) {
-	}
-
-	@Override
-	public MapId getFreeMapId() {
-		return new MapId(0);
-	}
-
-	@Override
 	public Scoreboard getScoreboard() {
 		return this.connection.scoreboard();
 	}
@@ -621,14 +635,14 @@ public class ClientLevel extends Level {
 	}
 
 	@Override
-	public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {
+	public void levelEvent(@Nullable Entity entity, int type, BlockPos pos, int data) {
 		try {
 			this.levelEventHandler.levelEvent(type, pos, data);
 		} catch (Throwable var8) {
 			CrashReport crashReport = CrashReport.forThrowable(var8, "Playing level event");
 			CrashReportCategory crashReportCategory = crashReport.addCategory("Level event being played");
 			crashReportCategory.setDetail("Block coordinates", CrashReportCategory.formatLocation(this, pos));
-			crashReportCategory.setDetail("Event source", player);
+			crashReportCategory.setDetail("Event source", entity);
 			crashReportCategory.setDetail("Event type", type);
 			crashReportCategory.setDetail("Event data", data);
 			throw new ReportedException(crashReport);
@@ -892,6 +906,16 @@ public class ClientLevel extends Level {
 	@Override
 	public int getSeaLevel() {
 		return this.seaLevel;
+	}
+
+	@Override
+	public int getClientLeafTintColor(BlockPos pos) {
+		return Minecraft.getInstance().getBlockColors().getColor(this.getBlockState(pos), this, pos, 0);
+	}
+
+	@Override
+	public void registerForCleaning(CacheSlot<ClientLevel, ?> cacheSlot) {
+		this.connection.registerForCleaning(cacheSlot);
 	}
 
 	@Environment(EnvType.CLIENT)

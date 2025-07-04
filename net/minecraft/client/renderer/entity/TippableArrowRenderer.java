@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.TippableArrowRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -11,7 +12,7 @@ public class TippableArrowRenderer extends ArrowRenderer<Arrow, TippableArrowRen
 	public static final ResourceLocation NORMAL_ARROW_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/arrow.png");
 	public static final ResourceLocation TIPPED_ARROW_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/tipped_arrow.png");
 
-	public TippableArrowRenderer(EntityRendererProvider.Context context) {
+	public TippableArrowRenderer(Context context) {
 		super(context);
 	}
 

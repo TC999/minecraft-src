@@ -45,6 +45,7 @@ import org.jetbrains.annotations.Nullable;
 public class SnowGolem extends AbstractGolem implements Shearable, RangedAttackMob {
 	private static final EntityDataAccessor<Byte> DATA_PUMPKIN_ID = SynchedEntityData.defineId(SnowGolem.class, EntityDataSerializers.BYTE);
 	private static final byte PUMPKIN_FLAG = 16;
+	private static final boolean DEFAULT_PUMPKIN = true;
 
 	public SnowGolem(EntityType<? extends SnowGolem> entityType, Level level) {
 		super(entityType, level);
@@ -79,9 +80,7 @@ public class SnowGolem extends AbstractGolem implements Shearable, RangedAttackM
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("Pumpkin")) {
-			this.setPumpkin(tag.getBoolean("Pumpkin"));
-		}
+		this.setPumpkin(tag.getBooleanOr("Pumpkin", true));
 	}
 
 	@Override

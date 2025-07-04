@@ -3,14 +3,16 @@ package net.minecraft.network.protocol.game;
 import com.google.common.collect.Lists;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -23,47 +25,42 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 public class ClientboundLevelChunkPacketData {
+	private static final StreamCodec<ByteBuf, Map<Heightmap.Types, long[]>> HEIGHTMAPS_STREAM_CODEC = ByteBufCodecs.map(
+		i -> new EnumMap(Heightmap.Types.class), Heightmap.Types.STREAM_CODEC, ByteBufCodecs.LONG_ARRAY
+	);
 	private static final int TWO_MEGABYTES = 2097152;
-	private final CompoundTag heightmaps;
+	private final Map<Heightmap.Types, long[]> heightmaps;
 	private final byte[] buffer;
 	private final List<ClientboundLevelChunkPacketData.BlockEntityInfo> blockEntitiesData;
 
 	public ClientboundLevelChunkPacketData(LevelChunk levelChunk) {
-		this.heightmaps = new CompoundTag();
-
-		for (Entry<Heightmap.Types, Heightmap> entry : levelChunk.getHeightmaps()) {
-			if (((Heightmap.Types)entry.getKey()).sendToClient()) {
-				this.heightmaps.put(((Heightmap.Types)entry.getKey()).getSerializationKey(), new LongArrayTag(((Heightmap)entry.getValue()).getRawData()));
-			}
-		}
-
+		this.heightmaps = (Map<Heightmap.Types, long[]>)levelChunk.getHeightmaps()
+			.stream()
+			.filter(entryx -> ((Heightmap.Types)entryx.getKey()).sendToClient())
+			.collect(Collectors.toMap(Entry::getKey, entryx -> (long[])((Heightmap)entryx.getValue()).getRawData().clone()));
 		this.buffer = new byte[calculateChunkSize(levelChunk)];
 		extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), levelChunk);
 		this.blockEntitiesData = Lists.<ClientboundLevelChunkPacketData.BlockEntityInfo>newArrayList();
 
-		for (Entry<BlockPos, BlockEntity> entryx : levelChunk.getBlockEntities().entrySet()) {
-			this.blockEntitiesData.add(ClientboundLevelChunkPacketData.BlockEntityInfo.create((BlockEntity)entryx.getValue()));
+		for (Entry<BlockPos, BlockEntity> entry : levelChunk.getBlockEntities().entrySet()) {
+			this.blockEntitiesData.add(ClientboundLevelChunkPacketData.BlockEntityInfo.create((BlockEntity)entry.getValue()));
 		}
 	}
 
 	public ClientboundLevelChunkPacketData(RegistryFriendlyByteBuf buffer, int x, int z) {
-		this.heightmaps = buffer.readNbt();
-		if (this.heightmaps == null) {
-			throw new RuntimeException("Can't read heightmap in packet for [" + x + ", " + z + "]");
+		this.heightmaps = HEIGHTMAPS_STREAM_CODEC.decode(buffer);
+		int i = buffer.readVarInt();
+		if (i > 2097152) {
+			throw new RuntimeException("Chunk Packet trying to allocate too much memory on read.");
 		} else {
-			int i = buffer.readVarInt();
-			if (i > 2097152) {
-				throw new RuntimeException("Chunk Packet trying to allocate too much memory on read.");
-			} else {
-				this.buffer = new byte[i];
-				buffer.readBytes(this.buffer);
-				this.blockEntitiesData = ClientboundLevelChunkPacketData.BlockEntityInfo.LIST_STREAM_CODEC.decode(buffer);
-			}
+			this.buffer = new byte[i];
+			buffer.readBytes(this.buffer);
+			this.blockEntitiesData = ClientboundLevelChunkPacketData.BlockEntityInfo.LIST_STREAM_CODEC.decode(buffer);
 		}
 	}
 
 	public void write(RegistryFriendlyByteBuf buffer) {
-		buffer.writeNbt(this.heightmaps);
+		HEIGHTMAPS_STREAM_CODEC.encode(buffer, this.heightmaps);
 		buffer.writeVarInt(this.buffer.length);
 		buffer.writeBytes(this.buffer);
 		ClientboundLevelChunkPacketData.BlockEntityInfo.LIST_STREAM_CODEC.encode(buffer, this.blockEntitiesData);
@@ -112,7 +109,7 @@ public class ClientboundLevelChunkPacketData {
 		return new FriendlyByteBuf(Unpooled.wrappedBuffer(this.buffer));
 	}
 
-	public CompoundTag getHeightmaps() {
+	public Map<Heightmap.Types, long[]> getHeightmaps() {
 		return this.heightmaps;
 	}
 

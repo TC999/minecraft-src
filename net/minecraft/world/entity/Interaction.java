@@ -1,14 +1,11 @@
 package net.minecraft.world.entity;
 
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.UUID;
-import net.minecraft.Util;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,10 +21,8 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public class Interaction extends Entity implements Attackable, Targeting {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final EntityDataAccessor<Float> DATA_WIDTH_ID = SynchedEntityData.defineId(Interaction.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> DATA_HEIGHT_ID = SynchedEntityData.defineId(Interaction.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Boolean> DATA_RESPONSE_ID = SynchedEntityData.defineId(Interaction.class, EntityDataSerializers.BOOLEAN);
@@ -36,6 +31,9 @@ public class Interaction extends Entity implements Attackable, Targeting {
 	private static final String TAG_ATTACK = "attack";
 	private static final String TAG_INTERACTION = "interaction";
 	private static final String TAG_RESPONSE = "response";
+	private static final float DEFAULT_WIDTH = 1.0F;
+	private static final float DEFAULT_HEIGHT = 1.0F;
+	private static final boolean DEFAULT_RESPONSE = false;
 	@Nullable
 	private Interaction.PlayerAction attack;
 	@Nullable
@@ -55,33 +53,11 @@ public class Interaction extends Entity implements Attackable, Targeting {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		if (tag.contains("width", 99)) {
-			this.setWidth(tag.getFloat("width"));
-		}
-
-		if (tag.contains("height", 99)) {
-			this.setHeight(tag.getFloat("height"));
-		}
-
-		if (tag.contains("attack")) {
-			Interaction.PlayerAction.CODEC
-				.decode(NbtOps.INSTANCE, tag.get("attack"))
-				.resultOrPartial(Util.prefix("Interaction entity", LOGGER::error))
-				.ifPresent(pair -> this.attack = (Interaction.PlayerAction)pair.getFirst());
-		} else {
-			this.attack = null;
-		}
-
-		if (tag.contains("interaction")) {
-			Interaction.PlayerAction.CODEC
-				.decode(NbtOps.INSTANCE, tag.get("interaction"))
-				.resultOrPartial(Util.prefix("Interaction entity", LOGGER::error))
-				.ifPresent(pair -> this.interaction = (Interaction.PlayerAction)pair.getFirst());
-		} else {
-			this.interaction = null;
-		}
-
-		this.setResponse(tag.getBoolean("response"));
+		this.setWidth(tag.getFloatOr("width", 1.0F));
+		this.setHeight(tag.getFloatOr("height", 1.0F));
+		this.attack = (Interaction.PlayerAction)tag.read("attack", Interaction.PlayerAction.CODEC).orElse(null);
+		this.interaction = (Interaction.PlayerAction)tag.read("interaction", Interaction.PlayerAction.CODEC).orElse(null);
+		this.setResponse(tag.getBooleanOr("response", false));
 		this.setBoundingBox(this.makeBoundingBox());
 	}
 
@@ -89,14 +65,8 @@ public class Interaction extends Entity implements Attackable, Targeting {
 	protected void addAdditionalSaveData(CompoundTag tag) {
 		tag.putFloat("width", this.getWidth());
 		tag.putFloat("height", this.getHeight());
-		if (this.attack != null) {
-			Interaction.PlayerAction.CODEC.encodeStart(NbtOps.INSTANCE, this.attack).ifSuccess(tagx -> tag.put("attack", tagx));
-		}
-
-		if (this.interaction != null) {
-			Interaction.PlayerAction.CODEC.encodeStart(NbtOps.INSTANCE, this.interaction).ifSuccess(tagx -> tag.put("interaction", tagx));
-		}
-
+		tag.storeNullable("attack", Interaction.PlayerAction.CODEC, this.attack);
+		tag.storeNullable("interaction", Interaction.PlayerAction.CODEC, this.interaction);
 		tag.putBoolean("response", this.getResponse());
 	}
 

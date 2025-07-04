@@ -4,8 +4,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.datafixers.util.Either;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -26,12 +24,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.providers.GlyphProviderDefinition.Loader;
+import net.minecraft.client.gui.font.providers.GlyphProviderDefinition.Reference;
+import net.minecraft.client.gui.font.providers.UnihexProvider.Glyph.1;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.FastBufferedInputStream;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -214,7 +214,7 @@ public class UnihexProvider implements GlyphProvider {
 		}
 
 		@Override
-		public Either<GlyphProviderDefinition.Loader, GlyphProviderDefinition.Reference> unpack() {
+		public Either<Loader, Reference> unpack() {
 			return Either.left(this::load);
 		}
 
@@ -347,35 +347,7 @@ public class UnihexProvider implements GlyphProvider {
 
 		@Override
 		public BakedGlyph bake(Function<SheetGlyphInfo, BakedGlyph> function) {
-			return (BakedGlyph)function.apply(new SheetGlyphInfo() {
-				@Override
-				public float getOversample() {
-					return 2.0F;
-				}
-
-				@Override
-				public int getPixelWidth() {
-					return Glyph.this.width();
-				}
-
-				@Override
-				public int getPixelHeight() {
-					return 16;
-				}
-
-				@Override
-				public void upload(int xOffset, int yOffset) {
-					IntBuffer intBuffer = MemoryUtil.memAllocInt(Glyph.this.width() * 16);
-					UnihexProvider.unpackBitsToBytes(intBuffer, Glyph.this.contents, Glyph.this.left, Glyph.this.right);
-					intBuffer.rewind();
-					GlStateManager.upload(0, xOffset, yOffset, Glyph.this.width(), 16, NativeImage.Format.RGBA, intBuffer, MemoryUtil::memFree);
-				}
-
-				@Override
-				public boolean isColored() {
-					return true;
-				}
-			});
+			return (BakedGlyph)function.apply(new 1(this));
 		}
 	}
 

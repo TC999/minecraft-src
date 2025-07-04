@@ -29,6 +29,7 @@ import net.minecraft.commands.arguments.OperationArgument;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
 import net.minecraft.commands.arguments.StyleArgument;
+import net.minecraft.commands.arguments.OperationArgument.Operation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Style;
@@ -93,7 +94,7 @@ public class ScoreboardCommand {
 																commandContext.getSource(),
 																StringArgumentType.getString(commandContext, "objective"),
 																ObjectiveCriteriaArgument.getCriteria(commandContext, "criteria"),
-																ComponentArgument.getComponent(commandContext, "displayName")
+																ComponentArgument.getResolvedComponent(commandContext, "displayName")
 															)
 														)
 												)
@@ -112,7 +113,7 @@ public class ScoreboardCommand {
 															commandContext -> setDisplayName(
 																commandContext.getSource(),
 																ObjectiveArgument.getObjective(commandContext, "objective"),
-																ComponentArgument.getComponent(commandContext, "displayName")
+																ComponentArgument.getResolvedComponent(commandContext, "displayName")
 															)
 														)
 												)
@@ -310,7 +311,7 @@ public class ScoreboardCommand {
 																		commandContext.getSource(),
 																		ScoreHolderArgument.getNamesWithDefaultWildcard(commandContext, "targets"),
 																		ObjectiveArgument.getObjective(commandContext, "objective"),
-																		ComponentArgument.getComponent(commandContext, "name")
+																		ComponentArgument.getResolvedComponent(commandContext, "name")
 																	)
 																)
 														)
@@ -384,7 +385,7 @@ public class ScoreboardCommand {
 	) {
 		return argumentBuilder.then(Commands.literal("blank").executes(commandContext -> executor.run(commandContext, BlankFormat.INSTANCE)))
 			.then(Commands.literal("fixed").then(Commands.argument("contents", ComponentArgument.textComponent(context)).executes(commandContext -> {
-				Component component = ComponentArgument.getComponent(commandContext, "contents");
+				Component component = ComponentArgument.getResolvedComponent(commandContext, "contents");
 				return executor.run(commandContext, new FixedFormat(component));
 			})))
 			.then(Commands.literal("styled").then(Commands.argument("style", StyleArgument.style(context)).executes(commandContext -> {
@@ -456,7 +457,7 @@ public class ScoreboardCommand {
 		CommandSourceStack source,
 		Collection<ScoreHolder> targets,
 		Objective targetObjectives,
-		OperationArgument.Operation operation,
+		Operation operation,
 		Collection<ScoreHolder> sourceEntities,
 		Objective sourceObjective
 	) throws CommandSyntaxException {

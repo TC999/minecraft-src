@@ -4,23 +4,28 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Sets;
 import com.google.common.collect.ImmutableList.Builder;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.RenderTargetDescriptor;
 import com.mojang.blaze3d.resource.ResourceHandle;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.Map.Entry;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.PostChain.TargetBundle.1;
-import net.minecraft.client.renderer.PostPass.TargetInput;
-import net.minecraft.client.renderer.PostPass.TextureInput;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
@@ -40,8 +45,8 @@ public class PostChain {
 		this.externalTargets = externalTargets;
 	}
 
-	public static PostChain load(PostChainConfig config, TextureManager textureManager, ShaderManager shaderManager, Set<ResourceLocation> externalTargets) throws ShaderManager.CompilationException {
-		Stream<ResourceLocation> stream = config.passes().stream().flatMap(passx -> passx.inputs().stream()).flatMap(input -> input.referencedTargets().stream());
+	public static PostChain load(PostChainConfig config, TextureManager textureManager, Set<ResourceLocation> externalTargets, ResourceLocation name) throws ShaderManager.CompilationException {
+		Stream<ResourceLocation> stream = config.passes().stream().flatMap(PostChainConfig.Pass::referencedTargets);
 		Set<ResourceLocation> set = (Set<ResourceLocation>)stream.filter(resourceLocation -> !config.internalTargets().containsKey(resourceLocation))
 			.collect(Collectors.toSet());
 		Set<ResourceLocation> set2 = Sets.<ResourceLocation>difference(set, externalTargets);
@@ -50,36 +55,51 @@ public class PostChain {
 		} else {
 			Builder<PostPass> builder = ImmutableList.builder();
 
-			for (PostChainConfig.Pass pass : config.passes()) {
-				builder.add(createPass(textureManager, shaderManager, pass));
+			for (int i = 0; i < config.passes().size(); i++) {
+				PostChainConfig.Pass pass = (PostChainConfig.Pass)config.passes().get(i);
+				builder.add(createPass(textureManager, pass, name.withSuffix("/" + i)));
 			}
 
 			return new PostChain(builder.build(), config.internalTargets(), set);
 		}
 	}
 
-	private static PostPass createPass(TextureManager textureManager, ShaderManager shaderManager, PostChainConfig.Pass pass) throws ShaderManager.CompilationException {
-		CompiledShaderProgram compiledShaderProgram = shaderManager.getProgramForLoading(pass.program());
+	private static PostPass createPass(TextureManager textureManager, PostChainConfig.Pass pass, ResourceLocation location) throws ShaderManager.CompilationException {
+		RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+			.withFragmentShader(pass.fragmentShaderId())
+			.withVertexShader(pass.vertexShaderId())
+			.withLocation(location);
+
+		for (PostChainConfig.Input input : pass.inputs()) {
+			builder.withSampler(input.samplerName() + "Sampler");
+			builder.withUniform(input.samplerName() + "Size", UniformType.VEC2);
+		}
 
 		for (PostChainConfig.Uniform uniform : pass.uniforms()) {
-			String string = uniform.name();
-			if (compiledShaderProgram.getUniform(string) == null) {
-				throw new ShaderManager.CompilationException("Uniform '" + string + "' does not exist for " + pass.programId());
+			builder.withUniform(uniform.name(), (UniformType)Objects.requireNonNull((UniformType)UniformType.CODEC.byName(uniform.type())));
+		}
+
+		RenderPipeline renderPipeline = builder.build();
+		CompiledRenderPipeline compiledRenderPipeline = RenderSystem.getDevice().precompilePipeline(renderPipeline);
+
+		for (PostChainConfig.Uniform uniform2 : pass.uniforms()) {
+			String string = uniform2.name();
+			if (!compiledRenderPipeline.containsUniform(string)) {
+				throw new ShaderManager.CompilationException("Uniform '" + string + "' does not exist for " + location);
 			}
 		}
 
-		String string2 = pass.programId().toString();
-		PostPass postPass = new PostPass(string2, compiledShaderProgram, pass.outputTarget(), pass.uniforms());
+		PostPass postPass = new PostPass(renderPipeline, pass.outputTarget(), pass.uniforms());
 
-		for (PostChainConfig.Input input : pass.inputs()) {
-			switch (input) {
-				case PostChainConfig.TextureInput(String var34, ResourceLocation var35, int var36, int var37, boolean var38):
-					AbstractTexture abstractTexture = textureManager.getTexture(var35.withPath((UnaryOperator<String>)(stringx -> "textures/effect/" + stringx + ".png")));
-					abstractTexture.setFilter(var38, false);
-					postPass.addInput(new TextureInput(var34, abstractTexture, var36, var37));
+		for (PostChainConfig.Input input2 : pass.inputs()) {
+			switch (input2) {
+				case PostChainConfig.TextureInput(String var39, ResourceLocation var40, int var41, int var42, boolean var43):
+					AbstractTexture abstractTexture = textureManager.getTexture(var40.withPath((UnaryOperator<String>)(string -> "textures/effect/" + string + ".png")));
+					abstractTexture.setFilter(var43, false);
+					postPass.addInput(new PostPass.TextureInput(var39, abstractTexture, var41, var42));
 					break;
-				case PostChainConfig.TargetInput(String var21, ResourceLocation var40, boolean var41, boolean var42):
-					postPass.addInput(new TargetInput(var21, var40, var41, var42));
+				case PostChainConfig.TargetInput(String var22, ResourceLocation var45, boolean var46, boolean var47):
+					postPass.addInput(new PostPass.TargetInput(var22, var45, var46, var47));
 					break;
 				default:
 					throw new MatchException(null, null);
@@ -89,7 +109,9 @@ public class PostChain {
 		return postPass;
 	}
 
-	public void addToFrame(FrameGraphBuilder frameGraphBuilder, int width, int height, PostChain.TargetBundle targetBundle) {
+	public void addToFrame(
+		FrameGraphBuilder frameGraphBuilder, int width, int height, PostChain.TargetBundle targetBundle, @Nullable Consumer<RenderPass> uniformSetter
+	) {
 		Matrix4f matrix4f = new Matrix4f().setOrtho(0.0F, width, 0.0F, height, 0.1F, 1000.0F);
 		Map<ResourceLocation, ResourceHandle<RenderTarget>> map = new HashMap(this.internalTargets.size() + this.externalTargets.size());
 
@@ -101,15 +123,15 @@ public class PostChain {
 			ResourceLocation resourceLocation2 = (ResourceLocation)entry.getKey();
 
 			RenderTargetDescriptor renderTargetDescriptor = switch ((PostChainConfig.InternalTarget)entry.getValue()) {
-				case PostChainConfig.FixedSizedTarget(int var25, int var26) -> new RenderTargetDescriptor(var25, var26, true);
-				case PostChainConfig.FullScreenTarget var16 -> new RenderTargetDescriptor(width, height, true);
+				case PostChainConfig.FixedSizedTarget(int var26, int var27) -> new RenderTargetDescriptor(var26, var27, true, 0);
+				case PostChainConfig.FullScreenTarget var17 -> new RenderTargetDescriptor(width, height, true, 0);
 				default -> throw new MatchException(null, null);
 			};
 			map.put(resourceLocation2, frameGraphBuilder.createInternal(resourceLocation2.toString(), renderTargetDescriptor));
 		}
 
 		for (PostPass postPass : this.passes) {
-			postPass.addToFrame(frameGraphBuilder, map, matrix4f);
+			postPass.addToFrame(frameGraphBuilder, map, matrix4f, uniformSetter);
 		}
 
 		for (ResourceLocation resourceLocation : this.externalTargets) {
@@ -118,17 +140,11 @@ public class PostChain {
 	}
 
 	@Deprecated
-	public void process(RenderTarget target, GraphicsResourceAllocator graphicsResourceAllocator) {
+	public void process(RenderTarget renderTarget, GraphicsResourceAllocator allocator, @Nullable Consumer<RenderPass> uniformSetter) {
 		FrameGraphBuilder frameGraphBuilder = new FrameGraphBuilder();
-		PostChain.TargetBundle targetBundle = PostChain.TargetBundle.of(MAIN_TARGET_ID, frameGraphBuilder.importExternal("main", target));
-		this.addToFrame(frameGraphBuilder, target.width, target.height, targetBundle);
-		frameGraphBuilder.execute(graphicsResourceAllocator);
-	}
-
-	public void setUniform(String name, float backgroundBlurriness) {
-		for (PostPass postPass : this.passes) {
-			postPass.getShader().safeGetUniform(name).set(backgroundBlurriness);
-		}
+		PostChain.TargetBundle targetBundle = PostChain.TargetBundle.of(MAIN_TARGET_ID, frameGraphBuilder.importExternal("main", renderTarget));
+		this.addToFrame(frameGraphBuilder, renderTarget.width, renderTarget.height, targetBundle, uniformSetter);
+		frameGraphBuilder.execute(allocator);
 	}
 
 	@Environment(EnvType.CLIENT)

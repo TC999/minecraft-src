@@ -4,23 +4,22 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import net.minecraft.ResourceLocationException;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.protocol.game.ClientboundRecipeBookAddPacket;
 import net.minecraft.network.protocol.game.ClientboundRecipeBookRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundRecipeBookSettingsPacket;
+import net.minecraft.network.protocol.game.ClientboundRecipeBookAddPacket.Entry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -31,6 +30,7 @@ import org.slf4j.Logger;
 public class ServerRecipeBook extends RecipeBook {
 	public static final String RECIPE_BOOK_TAG = "recipeBook";
 	private static final Logger LOGGER = LogUtils.getLogger();
+	private static final Codec<List<ResourceKey<Recipe<?>>>> RECIPE_LIST_CODEC = Recipe.KEY_CODEC.listOf();
 	private final ServerRecipeBook.DisplayResolver displayResolver;
 	@VisibleForTesting
 	protected final Set<ResourceKey<Recipe<?>>> known = Sets.newIdentityHashSet();
@@ -63,7 +63,7 @@ public class ServerRecipeBook extends RecipeBook {
 	}
 
 	public int addRecipes(Collection<RecipeHolder<?>> recipes, ServerPlayer player) {
-		List<ClientboundRecipeBookAddPacket.Entry> list = new ArrayList();
+		List<Entry> list = new ArrayList();
 
 		for (RecipeHolder<?> recipeHolder : recipes) {
 			ResourceKey<Recipe<?>> resourceKey = recipeHolder.id();
@@ -71,9 +71,7 @@ public class ServerRecipeBook extends RecipeBook {
 				this.add(resourceKey);
 				this.addHighlight(resourceKey);
 				this.displayResolver
-					.displaysForRecipe(
-						resourceKey, recipeDisplayEntry -> list.add(new ClientboundRecipeBookAddPacket.Entry(recipeDisplayEntry, recipeHolder.value().showNotification(), true))
-					);
+					.displaysForRecipe(resourceKey, recipeDisplayEntry -> list.add(new Entry(recipeDisplayEntry, recipeHolder.value().showNotification(), true)));
 				CriteriaTriggers.RECIPE_UNLOCKED.trigger(player, recipeHolder);
 			}
 		}
@@ -125,38 +123,29 @@ public class ServerRecipeBook extends RecipeBook {
 
 	public void fromNbt(CompoundTag tag, Predicate<ResourceKey<Recipe<?>>> isRecognized) {
 		this.setBookSettings(RecipeBookSettings.read(tag));
-		ListTag listTag = tag.getList("recipes", 8);
-		this.loadRecipes(listTag, this::add, isRecognized);
-		ListTag listTag2 = tag.getList("toBeDisplayed", 8);
-		this.loadRecipes(listTag2, this::addHighlight, isRecognized);
+		List<ResourceKey<Recipe<?>>> list = (List<ResourceKey<Recipe<?>>>)tag.read("recipes", RECIPE_LIST_CODEC).orElse(List.of());
+		this.loadRecipes(list, this::add, isRecognized);
+		List<ResourceKey<Recipe<?>>> list2 = (List<ResourceKey<Recipe<?>>>)tag.read("toBeDisplayed", RECIPE_LIST_CODEC).orElse(List.of());
+		this.loadRecipes(list2, this::addHighlight, isRecognized);
 	}
 
-	private void loadRecipes(ListTag tag, Consumer<ResourceKey<Recipe<?>>> output, Predicate<ResourceKey<Recipe<?>>> isRecognized) {
-		for (int i = 0; i < tag.size(); i++) {
-			String string = tag.getString(i);
-
-			try {
-				ResourceKey<Recipe<?>> resourceKey = ResourceKey.create(Registries.RECIPE, ResourceLocation.parse(string));
-				if (!isRecognized.test(resourceKey)) {
-					LOGGER.error("Tried to load unrecognized recipe: {} removed now.", resourceKey);
-				} else {
-					output.accept(resourceKey);
-				}
-			} catch (ResourceLocationException var7) {
-				LOGGER.error("Tried to load improperly formatted recipe: {} removed now.", string);
+	private void loadRecipes(List<ResourceKey<Recipe<?>>> recipes, Consumer<ResourceKey<Recipe<?>>> output, Predicate<ResourceKey<Recipe<?>>> isRecognized) {
+		for (ResourceKey<Recipe<?>> resourceKey : recipes) {
+			if (!isRecognized.test(resourceKey)) {
+				LOGGER.error("Tried to load unrecognized recipe: {} removed now.", resourceKey);
+			} else {
+				output.accept(resourceKey);
 			}
 		}
 	}
 
 	public void sendInitialRecipeBook(ServerPlayer player) {
 		player.connection.send(new ClientboundRecipeBookSettingsPacket(this.getBookSettings()));
-		List<ClientboundRecipeBookAddPacket.Entry> list = new ArrayList(this.known.size());
+		List<Entry> list = new ArrayList(this.known.size());
 
 		for (ResourceKey<Recipe<?>> resourceKey : this.known) {
 			this.displayResolver
-				.displaysForRecipe(
-					resourceKey, recipeDisplayEntry -> list.add(new ClientboundRecipeBookAddPacket.Entry(recipeDisplayEntry, false, this.highlight.contains(resourceKey)))
-				);
+				.displaysForRecipe(resourceKey, recipeDisplayEntry -> list.add(new Entry(recipeDisplayEntry, false, this.highlight.contains(resourceKey))));
 		}
 
 		player.connection.send(new ClientboundRecipeBookAddPacket(list, true));

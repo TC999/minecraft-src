@@ -50,7 +50,7 @@ public class HugeFungusFeature extends Feature<HugeFungusConfiguration> {
 			}
 
 			boolean bl = !hugeFungusConfiguration.planted && randomSource.nextFloat() < 0.06F;
-			worldGenLevel.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 4);
+			worldGenLevel.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 260);
 			this.placeStem(worldGenLevel, randomSource, hugeFungusConfiguration, blockPos2, i, bl);
 			this.placeHat(worldGenLevel, randomSource, hugeFungusConfiguration, blockPos2, i, bl);
 			return true;

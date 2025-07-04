@@ -24,7 +24,7 @@ public interface ScoreHolder {
 	default Component getFeedbackDisplayName() {
 		Component component = this.getDisplayName();
 		return component != null
-			? component.copy().withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(this.getScoreboardName()))))
+			? component.copy().withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(this.getScoreboardName()))))
 			: Component.literal(this.getScoreboardName());
 	}
 

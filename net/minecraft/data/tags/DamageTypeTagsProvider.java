@@ -38,7 +38,20 @@ public class DamageTypeTagsProvider extends TagsProvider<DamageType> {
 				DamageTypes.SONIC_BOOM,
 				DamageTypes.OUTSIDE_BORDER
 			);
-		this.tag(DamageTypeTags.BYPASSES_SHIELD).addTag(DamageTypeTags.BYPASSES_ARMOR).add(DamageTypes.FALLING_ANVIL, DamageTypes.FALLING_STALACTITE);
+		this.tag(DamageTypeTags.BYPASSES_SHIELD)
+			.addTag(DamageTypeTags.BYPASSES_ARMOR)
+			.add(
+				DamageTypes.CACTUS,
+				DamageTypes.CAMPFIRE,
+				DamageTypes.DRY_OUT,
+				DamageTypes.FALLING_ANVIL,
+				DamageTypes.FALLING_STALACTITE,
+				DamageTypes.HOT_FLOOR,
+				DamageTypes.IN_FIRE,
+				DamageTypes.LAVA,
+				DamageTypes.LIGHTNING_BOLT,
+				DamageTypes.SWEET_BERRY_BUSH
+			);
 		this.tag(DamageTypeTags.BYPASSES_INVULNERABILITY).add(DamageTypes.FELL_OUT_OF_WORLD, DamageTypes.GENERIC_KILL);
 		this.tag(DamageTypeTags.BYPASSES_EFFECTS).add(DamageTypes.STARVE);
 		this.tag(DamageTypeTags.BYPASSES_RESISTANCE).add(DamageTypes.FELL_OUT_OF_WORLD, DamageTypes.GENERIC_KILL);

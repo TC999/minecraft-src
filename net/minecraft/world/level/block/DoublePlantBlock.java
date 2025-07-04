@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 
-public class DoublePlantBlock extends BushBlock {
+public class DoublePlantBlock extends VegetationBlock {
 	public static final MapCodec<DoublePlantBlock> CODEC = simpleCodec(DoublePlantBlock::new);
 	public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
@@ -97,7 +97,7 @@ public class DoublePlantBlock extends BushBlock {
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		if (!level.isClientSide) {
-			if (player.isCreative()) {
+			if (player.preventsBlockDrops()) {
 				preventDropFromBottomPart(level, pos, state, player);
 			} else {
 				dropResources(state, level, pos, null, player, player.getMainHandItem());

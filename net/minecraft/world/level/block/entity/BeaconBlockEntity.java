@@ -2,6 +2,7 @@ package net.minecraft.world.level.block.entity;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -10,15 +11,16 @@ import java.util.stream.Collectors;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Component.Serializer;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -41,19 +43,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BeaconBeamBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
-public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Nameable {
+public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Nameable, BeaconBeamOwner {
 	private static final int MAX_LEVELS = 4;
 	/**
 	 * A list of effects that beacons can apply.
 	 */
 	public static final List<List<Holder<MobEffect>>> BEACON_EFFECTS = List.of(
-		List.of(MobEffects.MOVEMENT_SPEED, MobEffects.DIG_SPEED),
-		List.of(MobEffects.DAMAGE_RESISTANCE, MobEffects.JUMP),
-		List.of(MobEffects.DAMAGE_BOOST),
+		List.of(MobEffects.SPEED, MobEffects.HASTE),
+		List.of(MobEffects.RESISTANCE, MobEffects.JUMP_BOOST),
+		List.of(MobEffects.STRENGTH),
 		List.of(MobEffects.REGENERATION)
 	);
 	private static final Set<Holder<MobEffect>> VALID_EFFECTS = (Set<Holder<MobEffect>>)BEACON_EFFECTS.stream()
@@ -70,8 +72,8 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	/**
 	 * A list of beam segments for this beacon.
 	 */
-	List<BeaconBlockEntity.BeaconBeamSection> beamSections = Lists.<BeaconBlockEntity.BeaconBeamSection>newArrayList();
-	private List<BeaconBlockEntity.BeaconBeamSection> checkingBeamSections = Lists.<BeaconBlockEntity.BeaconBeamSection>newArrayList();
+	List<BeaconBeamOwner.Section> beamSections = new ArrayList();
+	private List<BeaconBeamOwner.Section> checkingBeamSections = new ArrayList();
 	/**
 	 * The number of levels of this beacon's pyramid.
 	 */
@@ -144,40 +146,40 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 		BlockPos blockPos;
 		if (blockEntity.lastCheckY < j) {
 			blockPos = pos;
-			blockEntity.checkingBeamSections = Lists.<BeaconBlockEntity.BeaconBeamSection>newArrayList();
+			blockEntity.checkingBeamSections = Lists.<BeaconBeamOwner.Section>newArrayList();
 			blockEntity.lastCheckY = pos.getY() - 1;
 		} else {
 			blockPos = new BlockPos(i, blockEntity.lastCheckY + 1, k);
 		}
 
-		BeaconBlockEntity.BeaconBeamSection beaconBeamSection = blockEntity.checkingBeamSections.isEmpty()
+		BeaconBeamOwner.Section section = blockEntity.checkingBeamSections.isEmpty()
 			? null
-			: (BeaconBlockEntity.BeaconBeamSection)blockEntity.checkingBeamSections.get(blockEntity.checkingBeamSections.size() - 1);
-		int l = level.getHeight(Types.WORLD_SURFACE, i, k);
+			: (BeaconBeamOwner.Section)blockEntity.checkingBeamSections.get(blockEntity.checkingBeamSections.size() - 1);
+		int l = level.getHeight(Heightmap.Types.WORLD_SURFACE, i, k);
 
 		for (int m = 0; m < 10 && blockPos.getY() <= l; m++) {
 			BlockState blockState = level.getBlockState(blockPos);
 			if (blockState.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
 				int n = beaconBeamBlock.getColor().getTextureDiffuseColor();
 				if (blockEntity.checkingBeamSections.size() <= 1) {
-					beaconBeamSection = new BeaconBlockEntity.BeaconBeamSection(n);
-					blockEntity.checkingBeamSections.add(beaconBeamSection);
-				} else if (beaconBeamSection != null) {
-					if (n == beaconBeamSection.color) {
-						beaconBeamSection.increaseHeight();
+					section = new BeaconBeamOwner.Section(n);
+					blockEntity.checkingBeamSections.add(section);
+				} else if (section != null) {
+					if (n == section.getColor()) {
+						section.increaseHeight();
 					} else {
-						beaconBeamSection = new BeaconBlockEntity.BeaconBeamSection(ARGB.average(beaconBeamSection.color, n));
-						blockEntity.checkingBeamSections.add(beaconBeamSection);
+						section = new BeaconBeamOwner.Section(ARGB.average(section.getColor(), n));
+						blockEntity.checkingBeamSections.add(section);
 					}
 				}
 			} else {
-				if (beaconBeamSection == null || blockState.getLightBlock() >= 15 && !blockState.is(Blocks.BEDROCK)) {
+				if (section == null || blockState.getLightBlock() >= 15 && !blockState.is(Blocks.BEDROCK)) {
 					blockEntity.checkingBeamSections.clear();
 					blockEntity.lastCheckY = l;
 					break;
 				}
 
-				beaconBeamSection.increaseHeight();
+				section.increaseHeight();
 			}
 
 			blockPos = blockPos.above();
@@ -279,8 +281,9 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 		level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
 	}
 
-	public List<BeaconBlockEntity.BeaconBeamSection> getBeamSections() {
-		return (List<BeaconBlockEntity.BeaconBeamSection>)(this.levels == 0 ? ImmutableList.of() : this.beamSections);
+	@Override
+	public List<BeaconBeamOwner.Section> getBeamSections() {
+		return (List<BeaconBeamOwner.Section>)(this.levels == 0 ? ImmutableList.of() : this.beamSections);
 	}
 
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -288,7 +291,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -300,36 +303,25 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 
 	@Nullable
 	private static Holder<MobEffect> loadEffect(CompoundTag tag, String key) {
-		if (tag.contains(key, 8)) {
-			ResourceLocation resourceLocation = ResourceLocation.tryParse(tag.getString(key));
-			return resourceLocation == null ? null : (Holder)BuiltInRegistries.MOB_EFFECT.get(resourceLocation).map(BeaconBlockEntity::filterEffect).orElse(null);
-		} else {
-			return null;
-		}
+		return (Holder<MobEffect>)tag.read(key, BuiltInRegistries.MOB_EFFECT.holderByNameCodec()).filter(VALID_EFFECTS::contains).orElse(null);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.primaryPower = loadEffect(tag, "primary_effect");
 		this.secondaryPower = loadEffect(tag, "secondary_effect");
-		if (tag.contains("CustomName", 8)) {
-			this.name = parseCustomNameSafe(tag.getString("CustomName"), registries);
-		}
-
+		this.name = parseCustomNameSafe(tag.get("CustomName"), registries);
 		this.lockKey = LockCode.fromTag(tag, registries);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		storeEffect(tag, "primary_effect", this.primaryPower);
 		storeEffect(tag, "secondary_effect", this.secondaryPower);
 		tag.putInt("Levels", this.levels);
-		if (this.name != null) {
-			tag.putString("CustomName", Serializer.toJson(this.name, registries));
-		}
-
+		tag.storeNullable("CustomName", ComponentSerialization.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.name);
 		this.lockKey.addToTag(tag, registries);
 	}
 
@@ -365,14 +357,14 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
-		super.applyImplicitComponents(componentInput);
-		this.name = componentInput.get(DataComponents.CUSTOM_NAME);
-		this.lockKey = componentInput.getOrDefault(DataComponents.LOCK, LockCode.NO_LOCK);
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		super.applyImplicitComponents(componentGetter);
+		this.name = componentGetter.get(DataComponents.CUSTOM_NAME);
+		this.lockKey = componentGetter.getOrDefault(DataComponents.LOCK, LockCode.NO_LOCK);
 	}
 
 	@Override
-	protected void collectImplicitComponents(Builder components) {
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.CUSTOM_NAME, this.name);
 		if (!this.lockKey.equals(LockCode.NO_LOCK)) {
@@ -390,30 +382,5 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	public void setLevel(Level level) {
 		super.setLevel(level);
 		this.lastCheckY = level.getMinY() - 1;
-	}
-
-	public static class BeaconBeamSection {
-		/**
-		 * The colors of this section of a beacon beam, in RGB float format.
-		 */
-		final int color;
-		private int height;
-
-		public BeaconBeamSection(int color) {
-			this.color = color;
-			this.height = 1;
-		}
-
-		protected void increaseHeight() {
-			this.height++;
-		}
-
-		public int getColor() {
-			return this.color;
-		}
-
-		public int getHeight() {
-			return this.height;
-		}
 	}
 }

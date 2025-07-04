@@ -1,9 +1,7 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.List;
 import java.util.function.ToIntFunction;
@@ -43,19 +41,27 @@ public class CandleBlock extends AbstractCandleBlock implements SimpleWaterlogge
 	public static final BooleanProperty LIT = AbstractCandleBlock.LIT;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final ToIntFunction<BlockState> LIGHT_EMISSION = blockState -> blockState.getValue(LIT) ? 3 * (Integer)blockState.getValue(CANDLES) : 0;
-	private static final Int2ObjectMap<List<Vec3>> PARTICLE_OFFSETS = Util.make(() -> {
-		Int2ObjectMap<List<Vec3>> int2ObjectMap = new Int2ObjectOpenHashMap<>();
-		int2ObjectMap.defaultReturnValue(ImmutableList.of());
-		int2ObjectMap.put(1, ImmutableList.of(new Vec3(0.5, 0.5, 0.5)));
-		int2ObjectMap.put(2, ImmutableList.of(new Vec3(0.375, 0.44, 0.5), new Vec3(0.625, 0.5, 0.44)));
-		int2ObjectMap.put(3, ImmutableList.of(new Vec3(0.5, 0.313, 0.625), new Vec3(0.375, 0.44, 0.5), new Vec3(0.56, 0.5, 0.44)));
-		int2ObjectMap.put(4, ImmutableList.of(new Vec3(0.44, 0.313, 0.56), new Vec3(0.625, 0.44, 0.56), new Vec3(0.375, 0.44, 0.375), new Vec3(0.56, 0.5, 0.375)));
-		return Int2ObjectMaps.unmodifiable(int2ObjectMap);
-	});
-	private static final VoxelShape ONE_AABB = Block.box(7.0, 0.0, 7.0, 9.0, 6.0, 9.0);
-	private static final VoxelShape TWO_AABB = Block.box(5.0, 0.0, 6.0, 11.0, 6.0, 9.0);
-	private static final VoxelShape THREE_AABB = Block.box(5.0, 0.0, 6.0, 10.0, 6.0, 11.0);
-	private static final VoxelShape FOUR_AABB = Block.box(5.0, 0.0, 5.0, 11.0, 6.0, 10.0);
+	private static final Int2ObjectMap<List<Vec3>> PARTICLE_OFFSETS = Util.make(
+		new Int2ObjectOpenHashMap<>(4),
+		int2ObjectOpenHashMap -> {
+			float f = 0.0625F;
+			int2ObjectOpenHashMap.put(1, List.of(new Vec3(8.0, 8.0, 8.0).scale(0.0625)));
+			int2ObjectOpenHashMap.put(2, List.of(new Vec3(6.0, 7.0, 8.0).scale(0.0625), new Vec3(10.0, 8.0, 7.0).scale(0.0625)));
+			int2ObjectOpenHashMap.put(3, List.of(new Vec3(8.0, 5.0, 10.0).scale(0.0625), new Vec3(6.0, 7.0, 8.0).scale(0.0625), new Vec3(9.0, 8.0, 7.0).scale(0.0625)));
+			int2ObjectOpenHashMap.put(
+				4,
+				List.of(
+					new Vec3(7.0, 5.0, 9.0).scale(0.0625),
+					new Vec3(10.0, 7.0, 9.0).scale(0.0625),
+					new Vec3(6.0, 7.0, 6.0).scale(0.0625),
+					new Vec3(9.0, 8.0, 6.0).scale(0.0625)
+				)
+			);
+		}
+	);
+	private static final VoxelShape[] SHAPES = new VoxelShape[]{
+		Block.column(2.0, 0.0, 6.0), Block.box(5.0, 0.0, 6.0, 11.0, 6.0, 9.0), Block.box(5.0, 0.0, 6.0, 10.0, 6.0, 11.0), Block.box(5.0, 0.0, 5.0, 11.0, 6.0, 10.0)
+	};
 
 	@Override
 	public MapCodec<CandleBlock> codec() {
@@ -123,17 +129,7 @@ public class CandleBlock extends AbstractCandleBlock implements SimpleWaterlogge
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch (state.getValue(CANDLES)) {
-			case 1:
-			default:
-				return ONE_AABB;
-			case 2:
-				return TWO_AABB;
-			case 3:
-				return THREE_AABB;
-			case 4:
-				return FOUR_AABB;
-		}
+		return SHAPES[state.getValue(CANDLES) - 1];
 	}
 
 	@Override

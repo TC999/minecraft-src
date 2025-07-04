@@ -1,12 +1,12 @@
 package net.minecraft.world.level.block.entity;
 
-import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.OptionalInt;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -20,6 +20,7 @@ import net.minecraft.tags.GameEventTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SpawnUtil;
+import net.minecraft.util.SpawnUtil.Strategy;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -38,15 +39,10 @@ import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.gameevent.GameEventListener.Provider;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Data;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Listener;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.User;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
-public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Listener>, VibrationSystem {
-	private static final Logger LOGGER = LogUtils.getLogger();
+public class SculkShriekerBlockEntity extends BlockEntity implements Provider<VibrationSystem.Listener>, VibrationSystem {
 	private static final int WARNING_SOUND_RADIUS = 10;
 	private static final int WARDEN_SPAWN_ATTEMPTS = 20;
 	private static final int WARDEN_SPAWN_RANGE_XZ = 5;
@@ -59,50 +55,40 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Li
 		int2ObjectOpenHashMap.put(3, SoundEvents.WARDEN_NEARBY_CLOSEST);
 		int2ObjectOpenHashMap.put(4, SoundEvents.WARDEN_LISTENING_ANGRY);
 	});
-	private int warningLevel;
-	private final User vibrationUser = new SculkShriekerBlockEntity.VibrationUser();
-	private Data vibrationData = new Data();
-	private final Listener vibrationListener = new Listener(this);
+	private static final int DEFAULT_WARNING_LEVEL = 0;
+	private int warningLevel = 0;
+	private final VibrationSystem.User vibrationUser = new SculkShriekerBlockEntity.VibrationUser();
+	private VibrationSystem.Data vibrationData = new VibrationSystem.Data();
+	private final VibrationSystem.Listener vibrationListener = new VibrationSystem.Listener(this);
 
 	public SculkShriekerBlockEntity(BlockPos pos, BlockState blockState) {
 		super(BlockEntityType.SCULK_SHRIEKER, pos, blockState);
 	}
 
 	@Override
-	public Data getVibrationData() {
+	public VibrationSystem.Data getVibrationData() {
 		return this.vibrationData;
 	}
 
 	@Override
-	public User getVibrationUser() {
+	public VibrationSystem.User getVibrationUser() {
 		return this.vibrationUser;
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		if (tag.contains("warning_level", 99)) {
-			this.warningLevel = tag.getInt("warning_level");
-		}
-
+		this.warningLevel = tag.getIntOr("warning_level", 0);
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		if (tag.contains("listener", 10)) {
-			Data.CODEC
-				.parse(registryOps, tag.getCompound("listener"))
-				.resultOrPartial(string -> LOGGER.error("Failed to parse vibration listener for Sculk Shrieker: '{}'", string))
-				.ifPresent(data -> this.vibrationData = data);
-		}
+		this.vibrationData = (VibrationSystem.Data)tag.read("listener", VibrationSystem.Data.CODEC, registryOps).orElseGet(VibrationSystem.Data::new);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putInt("warning_level", this.warningLevel);
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		Data.CODEC
-			.encodeStart(registryOps, this.vibrationData)
-			.resultOrPartial(string -> LOGGER.error("Failed to encode vibration listener for Sculk Shrieker: '{}'", string))
-			.ifPresent(tagx -> tag.put("listener", tagx));
+		tag.store("listener", VibrationSystem.Data.CODEC, registryOps, this.vibrationData);
 	}
 
 	@Nullable
@@ -151,6 +137,13 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Li
 			&& level.getGameRules().getBoolean(GameRules.RULE_DO_WARDEN_SPAWNING);
 	}
 
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		if ((Boolean)state.getValue(SculkShriekerBlock.SHRIEKING) && this.level instanceof ServerLevel serverLevel) {
+			this.tryRespond(serverLevel);
+		}
+	}
+
 	public void tryRespond(ServerLevel level) {
 		if (this.canRespond(level) && this.warningLevel > 0) {
 			if (!this.trySummonWarden(level)) {
@@ -175,15 +168,14 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Li
 	private boolean trySummonWarden(ServerLevel level) {
 		return this.warningLevel < 4
 			? false
-			: SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, false)
-				.isPresent();
+			: SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, Strategy.ON_TOP_OF_COLLIDER, false).isPresent();
 	}
 
-	public Listener getListener() {
+	public VibrationSystem.Listener getListener() {
 		return this.vibrationListener;
 	}
 
-	class VibrationUser implements User {
+	class VibrationUser implements VibrationSystem.User {
 		private static final int LISTENER_RADIUS = 8;
 		private final PositionSource positionSource = new BlockPositionSource(SculkShriekerBlockEntity.this.worldPosition);
 

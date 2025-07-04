@@ -28,8 +28,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
+import net.minecraft.world.entity.ai.behavior.Behavior.Status;
 import net.minecraft.world.entity.ai.memory.ExpirableValue;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -251,7 +251,7 @@ public class Brain<E extends LivingEntity> {
 		for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
 			for (Set<BehaviorControl<? super E>> set : map.values()) {
 				for (BehaviorControl<? super E> behaviorControl : set) {
-					if (behaviorControl.getStatus() == Behavior.Status.RUNNING) {
+					if (behaviorControl.getStatus() == Status.RUNNING) {
 						list.add(behaviorControl);
 					}
 				}
@@ -345,6 +345,12 @@ public class Brain<E extends LivingEntity> {
 	}
 
 	public void addActivityWithConditions(
+		Activity activity, int priorityStart, ImmutableList<? extends BehaviorControl<? super E>> tasks, Set<Pair<MemoryModuleType<?>, MemoryStatus>> memoryStatuses
+	) {
+		this.addActivityWithConditions(activity, this.createPriorityPairs(priorityStart, tasks), memoryStatuses);
+	}
+
+	public void addActivityWithConditions(
 		Activity activity,
 		ImmutableList<? extends Pair<Integer, ? extends BehaviorControl<? super E>>> tasks,
 		Set<Pair<MemoryModuleType<?>, MemoryStatus>> memoryStatuses
@@ -434,7 +440,7 @@ public class Brain<E extends LivingEntity> {
 				Activity activity = (Activity)entry.getKey();
 				if (this.activeActivities.contains(activity)) {
 					for (BehaviorControl<? super E> behaviorControl : (Set)entry.getValue()) {
-						if (behaviorControl.getStatus() == Behavior.Status.STOPPED) {
+						if (behaviorControl.getStatus() == Status.STOPPED) {
 							behaviorControl.tryStart(level, entity, l);
 						}
 					}

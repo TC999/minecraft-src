@@ -3,12 +3,13 @@ package net.minecraft.client.renderer.entity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.Mob;
 
 @Environment(EnvType.CLIENT)
 public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends LivingEntityRenderer<T, S, M> {
-	public MobRenderer(EntityRendererProvider.Context context, M entityModel, float f) {
+	public MobRenderer(Context context, M entityModel, float f) {
 		super(context, entityModel, f);
 	}
 

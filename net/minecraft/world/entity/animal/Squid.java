@@ -20,7 +20,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -127,12 +126,12 @@ public class Squid extends AgeableWaterCreature {
 			}
 		}
 
-		if (this.isInWaterOrBubble()) {
+		if (this.isInWater()) {
 			if (this.tentacleMovement < (float) Math.PI) {
 				float f = this.tentacleMovement / (float) Math.PI;
 				this.tentacleAngle = Mth.sin(f * f * (float) Math.PI) * (float) Math.PI * 0.25F;
 				if (f > 0.75) {
-					if (this.isControlledByLocalInstance()) {
+					if (this.isLocalInstanceAuthoritative()) {
 						this.setDeltaMovement(this.movementVector);
 					}
 
@@ -142,7 +141,7 @@ public class Squid extends AgeableWaterCreature {
 				}
 			} else {
 				this.tentacleAngle = 0.0F;
-				if (this.isControlledByLocalInstance()) {
+				if (this.isLocalInstanceAuthoritative()) {
 					this.setDeltaMovement(this.getDeltaMovement().scale(0.9));
 				}
 
@@ -205,9 +204,7 @@ public class Squid extends AgeableWaterCreature {
 
 	@Override
 	public void travel(Vec3 travelVector) {
-		if (this.isControlledByLocalInstance()) {
-			this.move(MoverType.SELF, this.getDeltaMovement());
-		}
+		this.move(MoverType.SELF, this.getDeltaMovement());
 	}
 
 	@Override
@@ -228,7 +225,7 @@ public class Squid extends AgeableWaterCreature {
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMobGroupData(0.05F));
+		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMob.AgeableMobGroupData(0.05F));
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData2);
 	}
 

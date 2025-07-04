@@ -17,14 +17,15 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Stopwatch total = Stopwatch.createUnstarted();
 
-	public ProfiledReloadInstance(
+	public static ReloadInstance of(
 		ResourceManager resourceManager,
 		List<PreparableReloadListener> listeners,
 		Executor backgroundExecutor,
 		Executor gameExecutor,
 		CompletableFuture<Unit> alsoWaitedFor
 	) {
-		super(
+		ProfiledReloadInstance profiledReloadInstance = new ProfiledReloadInstance(listeners);
+		profiledReloadInstance.startTasks(
 			backgroundExecutor,
 			gameExecutor,
 			resourceManager,
@@ -32,30 +33,50 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 			(preparationBarrier, resourceManagerx, preparableReloadListener, executor2, executor3) -> {
 				AtomicLong atomicLong = new AtomicLong();
 				AtomicLong atomicLong2 = new AtomicLong();
+				AtomicLong atomicLong3 = new AtomicLong();
+				AtomicLong atomicLong4 = new AtomicLong();
 				CompletableFuture<Void> completableFuture = preparableReloadListener.reload(
 					preparationBarrier,
 					resourceManagerx,
-					profiledExecutor(executor2, atomicLong, preparableReloadListener.getName()),
-					profiledExecutor(executor3, atomicLong2, preparableReloadListener.getName())
+					profiledExecutor(executor2, atomicLong, atomicLong2, preparableReloadListener.getName()),
+					profiledExecutor(executor3, atomicLong3, atomicLong4, preparableReloadListener.getName())
 				);
 				return completableFuture.thenApplyAsync(void_ -> {
 					LOGGER.debug("Finished reloading {}", preparableReloadListener.getName());
-					return new ProfiledReloadInstance.State(preparableReloadListener.getName(), atomicLong, atomicLong2);
+					return new ProfiledReloadInstance.State(preparableReloadListener.getName(), atomicLong, atomicLong2, atomicLong3, atomicLong4);
 				}, gameExecutor);
 			},
 			alsoWaitedFor
 		);
-		this.total.start();
-		this.allDone = this.allDone.thenApplyAsync(this::finish, gameExecutor);
+		return profiledReloadInstance;
 	}
 
-	private static Executor profiledExecutor(Executor executor, AtomicLong timeTaken, String name) {
+	private ProfiledReloadInstance(List<PreparableReloadListener> listeners) {
+		super(listeners);
+		this.total.start();
+	}
+
+	@Override
+	protected CompletableFuture<List<ProfiledReloadInstance.State>> prepareTasks(
+		Executor backgroundExecutor,
+		Executor gameExectutor,
+		ResourceManager resourceManager,
+		List<PreparableReloadListener> listeners,
+		SimpleReloadInstance.StateFactory<ProfiledReloadInstance.State> stateFactory,
+		CompletableFuture<?> alsoWaitedFor
+	) {
+		return super.prepareTasks(backgroundExecutor, gameExectutor, resourceManager, listeners, stateFactory, alsoWaitedFor)
+			.thenApplyAsync(this::finish, gameExectutor);
+	}
+
+	private static Executor profiledExecutor(Executor executor, AtomicLong timeTaken, AtomicLong timesRun, String name) {
 		return runnable -> executor.execute(() -> {
 			ProfilerFiller profilerFiller = Profiler.get();
 			profilerFiller.push(name);
 			long l = Util.getNanos();
 			runnable.run();
 			timeTaken.addAndGet(Util.getNanos() - l);
+			timesRun.incrementAndGet();
 			profilerFiller.pop();
 		});
 	}
@@ -67,17 +88,20 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 
 		for (ProfiledReloadInstance.State state : datapoints) {
 			long m = TimeUnit.NANOSECONDS.toMillis(state.preparationNanos.get());
-			long n = TimeUnit.NANOSECONDS.toMillis(state.reloadNanos.get());
-			long o = m + n;
+			long n = state.preparationCount.get();
+			long o = TimeUnit.NANOSECONDS.toMillis(state.reloadNanos.get());
+			long p = state.reloadCount.get();
+			long q = m + o;
+			long r = n + p;
 			String string = state.name;
-			LOGGER.info("{} took approximately {} ms ({} ms preparing, {} ms applying)", string, o, m, n);
-			l += n;
+			LOGGER.info("{} took approximately {} tasks/{} ms ({} tasks/{} ms preparing, {} tasks/{} ms applying)", string, r, q, n, m, p, o);
+			l += o;
 		}
 
 		LOGGER.info("Total blocking time: {} ms", l);
 		return datapoints;
 	}
 
-	public record State(String name, AtomicLong preparationNanos, AtomicLong reloadNanos) {
+	public record State(String name, AtomicLong preparationNanos, AtomicLong preparationCount, AtomicLong reloadNanos, AtomicLong reloadCount) {
 	}
 }

@@ -9,19 +9,18 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BannerPatternTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BannerItem;
-import net.minecraft.world.item.BannerPatternItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
-import net.minecraft.world.level.block.entity.BannerPatternLayers.Builder;
 
 public class LoomMenu extends AbstractContainerMenu {
 	private static final int PATTERN_NOT_SET = -1;
@@ -77,7 +76,7 @@ public class LoomMenu extends AbstractContainerMenu {
 		this.patternSlot = this.addSlot(new Slot(this.inputContainer, 2, 23, 45) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return stack.getItem() instanceof BannerPatternItem;
+				return stack.has(DataComponents.PROVIDES_BANNER_PATTERNS);
 			}
 		});
 		this.resultSlot = this.addSlot(new Slot(this.outputContainer, 0, 143, 57) {
@@ -129,9 +128,8 @@ public class LoomMenu extends AbstractContainerMenu {
 		if (stack.isEmpty()) {
 			return (List<Holder<BannerPattern>>)this.patternGetter.get(BannerPatternTags.NO_ITEM_REQUIRED).map(ImmutableList::copyOf).orElse(ImmutableList.of());
 		} else {
-			return stack.getItem() instanceof BannerPatternItem bannerPatternItem
-				? (List)this.patternGetter.get(bannerPatternItem.getBannerPattern()).map(ImmutableList::copyOf).orElse(ImmutableList.of())
-				: List.of();
+			TagKey<BannerPattern> tagKey = stack.get(DataComponents.PROVIDES_BANNER_PATTERNS);
+			return tagKey != null ? (List)this.patternGetter.get(tagKey).map(ImmutableList::copyOf).orElse(ImmutableList.of()) : List.of();
 		}
 	}
 
@@ -223,7 +221,7 @@ public class LoomMenu extends AbstractContainerMenu {
 					if (!this.moveItemStackTo(itemStack2, this.dyeSlot.index, this.dyeSlot.index + 1, false)) {
 						return ItemStack.EMPTY;
 					}
-				} else if (itemStack2.getItem() instanceof BannerPatternItem) {
+				} else if (itemStack2.has(DataComponents.PROVIDES_BANNER_PATTERNS)) {
 					if (!this.moveItemStackTo(itemStack2, this.patternSlot.index, this.patternSlot.index + 1, false)) {
 						return ItemStack.EMPTY;
 					}
@@ -271,7 +269,9 @@ public class LoomMenu extends AbstractContainerMenu {
 			itemStack3 = itemStack.copyWithCount(1);
 			DyeColor dyeColor = ((DyeItem)itemStack2.getItem()).getDyeColor();
 			itemStack3.update(
-				DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY, bannerPatternLayers -> new Builder().addAll(bannerPatternLayers).add(pattern, dyeColor).build()
+				DataComponents.BANNER_PATTERNS,
+				BannerPatternLayers.EMPTY,
+				bannerPatternLayers -> new BannerPatternLayers.Builder().addAll(bannerPatternLayers).add(pattern, dyeColor).build()
 			);
 		}
 

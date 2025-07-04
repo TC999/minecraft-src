@@ -22,10 +22,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
-import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
-import net.minecraft.client.renderer.texture.atlas.SpriteSources;
-import net.minecraft.client.renderer.texture.atlas.SpriteSource.Output;
-import net.minecraft.client.renderer.texture.atlas.SpriteSource.SpriteSupplier;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -36,28 +32,26 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class PalettedPermutations implements SpriteSource {
+public record PalettedPermutations(List<ResourceLocation> textures, ResourceLocation paletteKey, Map<String, ResourceLocation> permutations, String separator)
+	implements SpriteSource {
 	static final Logger LOGGER = LogUtils.getLogger();
-	public static final MapCodec<PalettedPermutations> CODEC = RecordCodecBuilder.mapCodec(
+	public static final String DEFAULT_SEPARATOR = "_";
+	public static final MapCodec<PalettedPermutations> MAP_CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
-				Codec.list(ResourceLocation.CODEC).fieldOf("textures").forGetter(palettedPermutations -> palettedPermutations.textures),
-				ResourceLocation.CODEC.fieldOf("palette_key").forGetter(palettedPermutations -> palettedPermutations.paletteKey),
-				Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).fieldOf("permutations").forGetter(palettedPermutations -> palettedPermutations.permutations)
+				Codec.list(ResourceLocation.CODEC).fieldOf("textures").forGetter(PalettedPermutations::textures),
+				ResourceLocation.CODEC.fieldOf("palette_key").forGetter(PalettedPermutations::paletteKey),
+				Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).fieldOf("permutations").forGetter(PalettedPermutations::permutations),
+				Codec.STRING.optionalFieldOf("separator", "_").forGetter(PalettedPermutations::separator)
 			)
 			.apply(instance, PalettedPermutations::new)
 	);
-	private final List<ResourceLocation> textures;
-	private final Map<String, ResourceLocation> permutations;
-	private final ResourceLocation paletteKey;
 
-	private PalettedPermutations(List<ResourceLocation> textures, ResourceLocation paletteKey, Map<String, ResourceLocation> permutations) {
-		this.textures = textures;
-		this.permutations = permutations;
-		this.paletteKey = paletteKey;
+	public PalettedPermutations(List<ResourceLocation> textures, ResourceLocation paletteKey, Map<String, ResourceLocation> permutations) {
+		this(textures, paletteKey, permutations, "_");
 	}
 
 	@Override
-	public void run(ResourceManager resourceManager, Output output) {
+	public void run(ResourceManager resourceManager, SpriteSource.Output output) {
 		Supplier<int[]> supplier = Suppliers.memoize(() -> loadPaletteEntryFromImage(resourceManager, this.paletteKey));
 		Map<String, Supplier<IntUnaryOperator>> map = new HashMap();
 		this.permutations
@@ -76,7 +70,7 @@ public class PalettedPermutations implements SpriteSource {
 				LazyLoadedImage lazyLoadedImage = new LazyLoadedImage(resourceLocation2, (Resource)optional.get(), map.size());
 
 				for (Entry<String, Supplier<IntUnaryOperator>> entry : map.entrySet()) {
-					ResourceLocation resourceLocation3 = resourceLocation.withSuffix("_" + (String)entry.getKey());
+					ResourceLocation resourceLocation3 = resourceLocation.withSuffix(this.separator + (String)entry.getKey());
 					output.add(
 						resourceLocation3, new PalettedPermutations.PalettedSpriteSupplier(lazyLoadedImage, (Supplier<IntUnaryOperator>)entry.getValue(), resourceLocation3)
 					);
@@ -150,12 +144,13 @@ public class PalettedPermutations implements SpriteSource {
 	}
 
 	@Override
-	public SpriteSourceType type() {
-		return SpriteSources.PALETTED_PERMUTATIONS;
+	public MapCodec<PalettedPermutations> codec() {
+		return MAP_CODEC;
 	}
 
 	@Environment(EnvType.CLIENT)
-	record PalettedSpriteSupplier(LazyLoadedImage baseImage, Supplier<IntUnaryOperator> palette, ResourceLocation permutationLocation) implements SpriteSupplier {
+	record PalettedSpriteSupplier(LazyLoadedImage baseImage, Supplier<IntUnaryOperator> palette, ResourceLocation permutationLocation)
+		implements SpriteSource.SpriteSupplier {
 		@Nullable
 		public SpriteContents apply(SpriteResourceLoader spriteResourceLoader) {
 			Object var3;

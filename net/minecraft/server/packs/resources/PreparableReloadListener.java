@@ -3,6 +3,7 @@ package net.minecraft.server.packs.resources;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
+@FunctionalInterface
 public interface PreparableReloadListener {
 	CompletableFuture<Void> reload(
 		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
@@ -12,6 +13,7 @@ public interface PreparableReloadListener {
 		return this.getClass().getSimpleName();
 	}
 
+	@FunctionalInterface
 	public interface PreparationBarrier {
 		<T> CompletableFuture<T> wait(T backgroundResult);
 	}

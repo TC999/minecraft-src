@@ -2,42 +2,54 @@ package net.minecraft.client.renderer.blockentity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.entity.BeaconBlockEntity;
+import net.minecraft.world.level.block.entity.BeaconBeamOwner;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
-public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
+public class BeaconRenderer<T extends BlockEntity & BeaconBeamOwner> implements BlockEntityRenderer<T> {
 	public static final ResourceLocation BEAM_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/beacon_beam.png");
-	public static final int MAX_RENDER_Y = 1024;
+	public static final int MAX_RENDER_Y = 2048;
+	private static final float BEAM_SCALE_THRESHOLD = 96.0F;
+	public static final float SOLID_BEAM_RADIUS = 0.2F;
+	public static final float BEAM_GLOW_RADIUS = 0.25F;
 
-	public BeaconRenderer(BlockEntityRendererProvider.Context context) {
+	public BeaconRenderer(Context context) {
 	}
 
-	public void render(BeaconBlockEntity beaconBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
-		long l = beaconBlockEntity.getLevel().getGameTime();
-		List<BeaconBlockEntity.BeaconBeamSection> list = beaconBlockEntity.getBeamSections();
-		int k = 0;
+	@Override
+	public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos) {
+		long l = blockEntity.getLevel().getGameTime();
+		float f = (float)cameraPos.subtract(blockEntity.getBlockPos().getCenter()).horizontalDistance();
+		LocalPlayer localPlayer = Minecraft.getInstance().player;
+		float g = localPlayer != null && localPlayer.isScoping() ? 1.0F : Math.max(1.0F, f / 96.0F);
+		List<BeaconBeamOwner.Section> list = blockEntity.getBeamSections();
+		int i = 0;
 
-		for (int m = 0; m < list.size(); m++) {
-			BeaconBlockEntity.BeaconBeamSection beaconBeamSection = (BeaconBlockEntity.BeaconBeamSection)list.get(m);
-			renderBeaconBeam(poseStack, multiBufferSource, f, l, k, m == list.size() - 1 ? 1024 : beaconBeamSection.getHeight(), beaconBeamSection.getColor());
-			k += beaconBeamSection.getHeight();
+		for (int j = 0; j < list.size(); j++) {
+			BeaconBeamOwner.Section section = (BeaconBeamOwner.Section)list.get(j);
+			renderBeaconBeam(poseStack, bufferSource, partialTick, g, l, i, j == list.size() - 1 ? 2048 : section.getHeight(), section.getColor());
+			i += section.getHeight();
 		}
 	}
 
-	private static void renderBeaconBeam(PoseStack poseStack, MultiBufferSource bufferSource, float partialTick, long gameTime, int yOffset, int height, int color) {
-		renderBeaconBeam(poseStack, bufferSource, BEAM_LOCATION, partialTick, 1.0F, gameTime, yOffset, height, color, 0.2F, 0.25F);
+	private static void renderBeaconBeam(
+		PoseStack poseStack, MultiBufferSource bufferSource, float partialTick, float radius, long gameTime, int yOffset, int height, int color
+	) {
+		renderBeaconBeam(poseStack, bufferSource, BEAM_LOCATION, partialTick, 1.0F, gameTime, yOffset, height, color, 0.2F * radius, 0.25F * radius);
 	}
 
 	public static void renderBeaconBeam(
@@ -140,7 +152,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 		float minV,
 		float maxV
 	) {
-		Pose pose = poseStack.last();
+		PoseStack.Pose pose = poseStack.last();
 		renderQuad(pose, consumer, color, minY, maxY, x1, z1, x2, z2, minU, maxU, minV, maxV);
 		renderQuad(pose, consumer, color, minY, maxY, x4, z4, x3, z3, minU, maxU, minV, maxV);
 		renderQuad(pose, consumer, color, minY, maxY, x2, z2, x4, z4, minU, maxU, minV, maxV);
@@ -148,7 +160,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 	}
 
 	private static void renderQuad(
-		Pose pose,
+		PoseStack.Pose pose,
 		VertexConsumer consumer,
 		int color,
 		int minY,
@@ -168,7 +180,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 		addVertex(pose, consumer, color, maxY, maxX, maxZ, minU, minV);
 	}
 
-	private static void addVertex(Pose pose, VertexConsumer consumer, int color, int y, float x, float z, float u, float v) {
+	private static void addVertex(PoseStack.Pose pose, VertexConsumer consumer, int color, int y, float x, float z, float u, float v) {
 		consumer.addVertex(pose, x, (float)y, z)
 			.setColor(color)
 			.setUv(u, v)
@@ -177,16 +189,18 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 			.setNormal(pose, 0.0F, 1.0F, 0.0F);
 	}
 
-	public boolean shouldRenderOffScreen(BeaconBlockEntity beaconBlockEntity) {
+	@Override
+	public boolean shouldRenderOffScreen(T blockEntity) {
 		return true;
 	}
 
 	@Override
 	public int getViewDistance() {
-		return 256;
+		return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
 	}
 
-	public boolean shouldRender(BeaconBlockEntity beaconBlockEntity, Vec3 vec3) {
-		return Vec3.atCenterOf(beaconBlockEntity.getBlockPos()).multiply(1.0, 0.0, 1.0).closerThan(vec3.multiply(1.0, 0.0, 1.0), this.getViewDistance());
+	@Override
+	public boolean shouldRender(T blockEntity, Vec3 cameraPos) {
+		return Vec3.atCenterOf(blockEntity.getBlockPos()).multiply(1.0, 0.0, 1.0).closerThan(cameraPos.multiply(1.0, 0.0, 1.0), this.getViewDistance());
 	}
 }

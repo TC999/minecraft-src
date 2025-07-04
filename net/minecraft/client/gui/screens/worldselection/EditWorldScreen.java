@@ -33,7 +33,6 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 
@@ -55,15 +54,15 @@ public class EditWorldScreen extends Screen {
 	private static final int HALF_WIDTH = 98;
 	private final LinearLayout layout = LinearLayout.vertical().spacing(5);
 	private final BooleanConsumer callback;
-	private final LevelStorageAccess levelAccess;
+	private final LevelStorageSource.LevelStorageAccess levelAccess;
 	private final EditBox nameEdit;
 
-	public static EditWorldScreen create(Minecraft minecraft, LevelStorageAccess levelAccess, BooleanConsumer callback) throws IOException {
+	public static EditWorldScreen create(Minecraft minecraft, LevelStorageSource.LevelStorageAccess levelAccess, BooleanConsumer callback) throws IOException {
 		LevelSummary levelSummary = levelAccess.getSummary(levelAccess.getDataTag());
 		return new EditWorldScreen(minecraft, levelAccess, levelSummary.getLevelName(), callback);
 	}
 
-	private EditWorldScreen(Minecraft minecraft, LevelStorageAccess levelAccess, String levelName, BooleanConsumer callback) {
+	private EditWorldScreen(Minecraft minecraft, LevelStorageSource.LevelStorageAccess levelAccess, String levelName, BooleanConsumer callback) {
 		super(Component.translatable("selectWorld.edit.title"));
 		this.callback = callback;
 		this.levelAccess = levelAccess;
@@ -143,7 +142,7 @@ public class EditWorldScreen extends Screen {
 		this.callback.accept(true);
 	}
 
-	public static boolean makeBackupAndShowToast(LevelStorageAccess levelAccess) {
+	public static boolean makeBackupAndShowToast(LevelStorageSource.LevelStorageAccess levelAccess) {
 		long l = 0L;
 		IOException iOException = null;
 

@@ -275,7 +275,7 @@ public class PlayerAdvancements {
 		criterion.trigger().removePlayerListener(this, new Listener<>(criterion.triggerInstance(), advancement, criterionKey));
 	}
 
-	public void flushDirty(ServerPlayer serverPlayer) {
+	public void flushDirty(ServerPlayer player, boolean showAdvancements) {
 		if (this.isFirstPacket || !this.rootsToUpdate.isEmpty() || !this.progressChanged.isEmpty()) {
 			Map<ResourceLocation, AdvancementProgress> map = new HashMap();
 			Set<AdvancementHolder> set = new HashSet();
@@ -295,7 +295,7 @@ public class PlayerAdvancements {
 
 			this.progressChanged.clear();
 			if (!map.isEmpty() || !set.isEmpty() || !set2.isEmpty()) {
-				serverPlayer.connection.send(new ClientboundUpdateAdvancementsPacket(this.isFirstPacket, set, set2, map));
+				player.connection.send(new ClientboundUpdateAdvancementsPacket(this.isFirstPacket, set, set2, map, showAdvancements));
 			}
 		}
 

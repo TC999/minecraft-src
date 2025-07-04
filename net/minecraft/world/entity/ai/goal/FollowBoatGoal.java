@@ -30,7 +30,7 @@ public class FollowBoatGoal extends Goal {
 
 		for (AbstractBoat abstractBoat : list) {
 			Entity entity = abstractBoat.getControllingPassenger();
-			if (entity instanceof Player && (Mth.abs(((Player)entity).xxa) > 0.0F || Mth.abs(((Player)entity).zza) > 0.0F)) {
+			if (entity instanceof Player player && (Mth.abs(player.xxa) > 0.0F || Mth.abs(player.zza) > 0.0F)) {
 				bl = true;
 				break;
 			}

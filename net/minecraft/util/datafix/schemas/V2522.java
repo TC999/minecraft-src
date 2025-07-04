@@ -13,7 +13,7 @@ public class V2522 extends NamespacedSchema {
 	@Override
 	public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
 		Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-		schema.register(map, "minecraft:zoglin", (Supplier<TypeTemplate>)(() -> V100.equipment(schema)));
+		schema.registerSimple(map, "minecraft:zoglin");
 		return map;
 	}
 }

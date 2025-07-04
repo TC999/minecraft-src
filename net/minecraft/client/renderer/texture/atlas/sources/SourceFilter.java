@@ -5,22 +5,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
-import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
-import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ResourceLocationPattern;
 
 @Environment(EnvType.CLIENT)
-public class SourceFilter implements SpriteSource {
-	public static final MapCodec<SourceFilter> CODEC = RecordCodecBuilder.mapCodec(
-		instance -> instance.group(ResourceLocationPattern.CODEC.fieldOf("pattern").forGetter(sourceFilter -> sourceFilter.filter))
-			.apply(instance, SourceFilter::new)
+public record SourceFilter(ResourceLocationPattern filter) implements SpriteSource {
+	public static final MapCodec<SourceFilter> MAP_CODEC = RecordCodecBuilder.mapCodec(
+		instance -> instance.group(ResourceLocationPattern.CODEC.fieldOf("pattern").forGetter(SourceFilter::filter)).apply(instance, SourceFilter::new)
 	);
-	private final ResourceLocationPattern filter;
-
-	public SourceFilter(ResourceLocationPattern filter) {
-		this.filter = filter;
-	}
 
 	@Override
 	public void run(ResourceManager resourceManager, SpriteSource.Output output) {
@@ -28,7 +20,7 @@ public class SourceFilter implements SpriteSource {
 	}
 
 	@Override
-	public SpriteSourceType type() {
-		return SpriteSources.FILTER;
+	public MapCodec<SourceFilter> codec() {
+		return MAP_CODEC;
 	}
 }

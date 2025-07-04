@@ -34,6 +34,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.flag.FeatureElement;
@@ -187,10 +188,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 	}
 
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (state.hasBlockEntity() && !state.is(newState.getBlock())) {
-			level.removeBlockEntity(pos);
-		}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 	}
 
 	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
@@ -361,6 +359,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return this.hasCollision ? state.getShape(level, pos) : Shapes.empty();
 	}
 
+	protected VoxelShape getEntityInsideCollisionShape(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+		return Shapes.block();
+	}
+
 	protected boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
 		return Block.isShapeFullBlock(state.getCollisionShape(level, pos));
 	}
@@ -411,11 +413,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return 0;
 	}
 
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-	}
-
-	protected VoxelShape getEntityInsideCollisionShape(BlockState state, Level level, BlockPos pos) {
-		return Shapes.block();
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 	}
 
 	/**
@@ -735,6 +733,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 			return this.getBlock().getCollisionShape(this.asState(), level, pos, context);
 		}
 
+		public VoxelShape getEntityInsideCollisionShape(BlockGetter level, BlockPos pos, Entity entity) {
+			return this.getBlock().getEntityInsideCollisionShape(this.asState(), level, pos, entity);
+		}
+
 		public VoxelShape getBlockSupportShape(BlockGetter level, BlockPos pos) {
 			return this.getBlock().getBlockSupportShape(this.asState(), level, pos);
 		}
@@ -801,8 +803,8 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.getBlock().onPlace(this.asState(), level, pos, oldState, movedByPiston);
 		}
 
-		public void onRemove(Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-			this.getBlock().onRemove(this.asState(), level, pos, newState, movedByPiston);
+		public void affectNeighborsAfterRemoval(ServerLevel level, BlockPos pos, boolean movedByPiston) {
+			this.getBlock().affectNeighborsAfterRemoval(this.asState(), level, pos, movedByPiston);
 		}
 
 		public void onExplosionHit(ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
@@ -817,12 +819,8 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.getBlock().randomTick(this.asState(), level, pos, random);
 		}
 
-		public void entityInside(Level level, BlockPos pos, Entity entity) {
-			this.getBlock().entityInside(this.asState(), level, pos, entity);
-		}
-
-		public VoxelShape getEntityInsideCollisionShape(Level level, BlockPos pos) {
-			return this.getBlock().getEntityInsideCollisionShape(this.asState(), level, pos);
+		public void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
+			this.getBlock().entityInside(this.asState(), level, pos, entity, effectApplier);
 		}
 
 		public void spawnAfterBreak(ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience) {

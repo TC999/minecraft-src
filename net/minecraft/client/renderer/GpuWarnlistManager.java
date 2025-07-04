@@ -7,7 +7,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
-import com.mojang.blaze3d.platform.GlUtil;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.io.Reader;
@@ -178,19 +179,22 @@ public class GpuWarnlistManager extends SimplePreparableReloadListener<GpuWarnli
 
 		ImmutableMap<String, String> apply() {
 			Builder<String, String> builder = new Builder<>();
-			String string = matchAny(this.rendererPatterns, GlUtil.getRenderer());
-			if (!string.isEmpty()) {
-				builder.put("renderer", string);
-			}
+			GpuDevice gpuDevice = RenderSystem.getDevice();
+			if (gpuDevice.getBackendName().equals("OpenGL")) {
+				String string = matchAny(this.rendererPatterns, gpuDevice.getRenderer());
+				if (!string.isEmpty()) {
+					builder.put("renderer", string);
+				}
 
-			String string2 = matchAny(this.versionPatterns, GlUtil.getOpenGLVersion());
-			if (!string2.isEmpty()) {
-				builder.put("version", string2);
-			}
+				String string2 = matchAny(this.versionPatterns, gpuDevice.getVersion());
+				if (!string2.isEmpty()) {
+					builder.put("version", string2);
+				}
 
-			String string3 = matchAny(this.vendorPatterns, GlUtil.getVendor());
-			if (!string3.isEmpty()) {
-				builder.put("vendor", string3);
+				String string3 = matchAny(this.vendorPatterns, gpuDevice.getVendor());
+				if (!string3.isEmpty()) {
+					builder.put("vendor", string3);
+				}
 			}
 
 			return builder.build();

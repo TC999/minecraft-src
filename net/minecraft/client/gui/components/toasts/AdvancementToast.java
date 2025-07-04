@@ -1,6 +1,7 @@
 package net.minecraft.client.gui.components.toasts;
 
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.advancements.AdvancementHolder;
@@ -9,18 +10,18 @@ import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class AdvancementToast implements Toast {
 	private static final ResourceLocation BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("toast/advancement");
 	public static final int DISPLAY_TIME = 5000;
 	private final AdvancementHolder advancement;
-	private boolean playedSound;
 	private Toast.Visibility wantedVisibility = Toast.Visibility.HIDE;
 
 	public AdvancementToast(AdvancementHolder advancement) {
@@ -38,15 +39,19 @@ public class AdvancementToast implements Toast {
 		if (displayInfo == null) {
 			this.wantedVisibility = Toast.Visibility.HIDE;
 		} else {
-			if (!this.playedSound && visibilityTime > 0L) {
-				this.playedSound = true;
-				if (displayInfo.getType() == AdvancementType.CHALLENGE) {
-					toastManager.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F));
-				}
-			}
-
 			this.wantedVisibility = visibilityTime >= 5000.0 * toastManager.getNotificationDisplayTimeMultiplier() ? Toast.Visibility.HIDE : Toast.Visibility.SHOW;
 		}
+	}
+
+	@Nullable
+	@Override
+	public SoundEvent getSoundEvent() {
+		return this.isChallengeAdvancement() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : null;
+	}
+
+	private boolean isChallengeAdvancement() {
+		Optional<DisplayInfo> optional = this.advancement.value().display();
+		return optional.isPresent() && ((DisplayInfo)optional.get()).getType().equals(AdvancementType.CHALLENGE);
 	}
 
 	@Override

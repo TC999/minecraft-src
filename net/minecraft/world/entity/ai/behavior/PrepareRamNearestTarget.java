@@ -9,7 +9,6 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -144,7 +143,7 @@ public class PrepareRamNearestTarget<E extends PathfinderMob> extends Behavior<E
 			List<BlockPos> list = Lists.<BlockPos>newArrayList();
 			BlockPos.MutableBlockPos mutableBlockPos = blockPos.mutable();
 
-			for (Direction direction : Plane.HORIZONTAL) {
+			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				mutableBlockPos.set(blockPos);
 
 				for (int i = 0; i < this.maxRamDistance; i++) {

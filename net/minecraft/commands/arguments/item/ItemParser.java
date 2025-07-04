@@ -8,7 +8,6 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.DynamicOps;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import java.util.Locale;
 import java.util.Objects;
@@ -28,6 +27,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Unit;
@@ -59,11 +59,13 @@ public class ItemParser {
 	public static final char SYNTAX_REMOVED_COMPONENT = '!';
 	static final Function<SuggestionsBuilder, CompletableFuture<Suggestions>> SUGGEST_NOTHING = SuggestionsBuilder::buildFuture;
 	final HolderLookup.RegistryLookup<Item> items;
-	final DynamicOps<Tag> registryOps;
+	final RegistryOps<Tag> registryOps;
+	final TagParser<Tag> tagParser;
 
 	public ItemParser(HolderLookup.Provider registries) {
 		this.items = registries.lookupOrThrow(Registries.ITEM);
 		this.registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+		this.tagParser = TagParser.create(this.registryOps);
 	}
 
 	public ItemParser.ItemResult parse(StringReader reader) throws CommandSyntaxException {
@@ -182,7 +184,7 @@ public class ItemParser {
 					this.reader.expect('=');
 					this.visitor.visitSuggestions(ItemParser.SUGGEST_NOTHING);
 					this.reader.skipWhitespace();
-					this.readComponent(dataComponentType);
+					this.readComponent(ItemParser.this.tagParser, ItemParser.this.registryOps, dataComponentType);
 					this.reader.skipWhitespace();
 				}
 
@@ -219,10 +221,10 @@ public class ItemParser {
 			}
 		}
 
-		private <T> void readComponent(DataComponentType<T> componentType) throws CommandSyntaxException {
+		private <T, O> void readComponent(TagParser<O> tagParser, RegistryOps<O> ops, DataComponentType<T> componentType) throws CommandSyntaxException {
 			int i = this.reader.getCursor();
-			Tag tag = new TagParser(this.reader).readValue();
-			DataResult<T> dataResult = componentType.codecOrThrow().parse(ItemParser.this.registryOps, tag);
+			O object = tagParser.parseAsArgument(this.reader);
+			DataResult<T> dataResult = componentType.codecOrThrow().parse(ops, object);
 			this.visitor.visitComponent(componentType, dataResult.getOrThrow(string -> {
 				this.reader.setCursor(i);
 				return ItemParser.ERROR_MALFORMED_COMPONENT.createWithContext(this.reader, componentType.toString(), string);

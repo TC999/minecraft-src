@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -26,8 +25,8 @@ public class LanternBlock extends Block implements SimpleWaterloggedBlock {
 	public static final MapCodec<LanternBlock> CODEC = simpleCodec(LanternBlock::new);
 	public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final VoxelShape AABB = Shapes.or(Block.box(5.0, 0.0, 5.0, 11.0, 7.0, 11.0), Block.box(6.0, 7.0, 6.0, 10.0, 9.0, 10.0));
-	protected static final VoxelShape HANGING_AABB = Shapes.or(Block.box(5.0, 1.0, 5.0, 11.0, 8.0, 11.0), Block.box(6.0, 8.0, 6.0, 10.0, 10.0, 10.0));
+	private static final VoxelShape SHAPE_STANDING = Shapes.or(Block.column(4.0, 7.0, 9.0), Block.column(6.0, 0.0, 7.0));
+	private static final VoxelShape SHAPE_HANGING = SHAPE_STANDING.move(0.0, 0.0625, 0.0).optimize();
 
 	@Override
 	public MapCodec<LanternBlock> codec() {
@@ -45,7 +44,7 @@ public class LanternBlock extends Block implements SimpleWaterloggedBlock {
 		FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
 
 		for (Direction direction : context.getNearestLookingDirections()) {
-			if (direction.getAxis() == Axis.Y) {
+			if (direction.getAxis() == Direction.Axis.Y) {
 				BlockState blockState = this.defaultBlockState().setValue(HANGING, direction == Direction.UP);
 				if (blockState.canSurvive(context.getLevel(), context.getClickedPos())) {
 					return blockState.setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
@@ -58,7 +57,7 @@ public class LanternBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(HANGING) ? HANGING_AABB : AABB;
+		return state.getValue(HANGING) ? SHAPE_HANGING : SHAPE_STANDING;
 	}
 
 	@Override

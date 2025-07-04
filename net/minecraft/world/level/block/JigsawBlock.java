@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -16,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.JigsawBlockInfo;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
@@ -52,7 +51,7 @@ public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		Direction direction = context.getClickedFace();
 		Direction direction2;
-		if (direction.getAxis() == Axis.Y) {
+		if (direction.getAxis() == Direction.Axis.Y) {
 			direction2 = context.getHorizontalDirection().getOpposite();
 		} else {
 			direction2 = Direction.UP;
@@ -77,7 +76,7 @@ public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
 		}
 	}
 
-	public static boolean canAttach(JigsawBlockInfo parent, JigsawBlockInfo child) {
+	public static boolean canAttach(StructureTemplate.JigsawBlockInfo parent, StructureTemplate.JigsawBlockInfo child) {
 		Direction direction = getFrontFacing(parent.info().state());
 		Direction direction2 = getFrontFacing(child.info().state());
 		Direction direction3 = getTopFacing(parent.info().state());

@@ -3,10 +3,13 @@ package net.minecraft.nbt;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Splitter;
 import com.google.common.base.Strings;
+import com.google.common.collect.Comparators;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.Collections;
@@ -15,20 +18,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,12 +39,13 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public final class NbtUtils {
-	private static final Comparator<ListTag> YXZ_LISTTAG_INT_COMPARATOR = Comparator.comparingInt(listTag -> listTag.getInt(1))
-		.thenComparingInt(listTag -> listTag.getInt(0))
-		.thenComparingInt(listTag -> listTag.getInt(2));
-	private static final Comparator<ListTag> YXZ_LISTTAG_DOUBLE_COMPARATOR = Comparator.comparingDouble(listTag -> listTag.getDouble(1))
-		.thenComparingDouble(listTag -> listTag.getDouble(0))
-		.thenComparingDouble(listTag -> listTag.getDouble(2));
+	private static final Comparator<ListTag> YXZ_LISTTAG_INT_COMPARATOR = Comparator.comparingInt(listTag -> listTag.getIntOr(1, 0))
+		.thenComparingInt(listTag -> listTag.getIntOr(0, 0))
+		.thenComparingInt(listTag -> listTag.getIntOr(2, 0));
+	private static final Comparator<ListTag> YXZ_LISTTAG_DOUBLE_COMPARATOR = Comparator.comparingDouble(listTag -> listTag.getDoubleOr(1, 0.0))
+		.thenComparingDouble(listTag -> listTag.getDoubleOr(0, 0.0))
+		.thenComparingDouble(listTag -> listTag.getDoubleOr(2, 0.0));
+	private static final Codec<ResourceKey<Block>> BLOCK_NAME_CODEC = ResourceKey.codec(Registries.BLOCK);
 	public static final String SNBT_DATA_TAG = "data";
 	private static final char PROPERTIES_START = '{';
 	private static final char PROPERTIES_END = '}';
@@ -75,9 +75,9 @@ public final class NbtUtils {
 			if (compoundTag2.size() < compoundTag.size()) {
 				return false;
 			} else {
-				for (String string : compoundTag.getAllKeys()) {
-					Tag tag2 = compoundTag.get(string);
-					if (!compareNbt(tag2, compoundTag2.get(string), compareListTag)) {
+				for (Entry<String, Tag> entry : compoundTag.entrySet()) {
+					Tag tag2 = (Tag)entry.getValue();
+					if (!compareNbt(tag2, compoundTag2.get((String)entry.getKey()), compareListTag)) {
 						return false;
 					}
 				}
@@ -113,68 +113,37 @@ public final class NbtUtils {
 		}
 	}
 
-	public static IntArrayTag createUUID(UUID uuid) {
-		return new IntArrayTag(UUIDUtil.uuidToIntArray(uuid));
-	}
-
-	public static UUID loadUUID(Tag tag) {
-		if (tag.getType() != IntArrayTag.TYPE) {
-			throw new IllegalArgumentException("Expected UUID-Tag to be of type " + IntArrayTag.TYPE.getName() + ", but found " + tag.getType().getName() + ".");
-		} else {
-			int[] is = ((IntArrayTag)tag).getAsIntArray();
-			if (is.length != 4) {
-				throw new IllegalArgumentException("Expected UUID-Array to be of length 4, but found " + is.length + ".");
-			} else {
-				return UUIDUtil.uuidFromIntArray(is);
-			}
-		}
-	}
-
-	public static Optional<BlockPos> readBlockPos(CompoundTag tag, String key) {
-		int[] is = tag.getIntArray(key);
-		return is.length == 3 ? Optional.of(new BlockPos(is[0], is[1], is[2])) : Optional.empty();
-	}
-
-	public static Tag writeBlockPos(BlockPos pos) {
-		return new IntArrayTag(new int[]{pos.getX(), pos.getY(), pos.getZ()});
-	}
-
 	public static BlockState readBlockState(HolderGetter<Block> blockGetter, CompoundTag tag) {
-		if (!tag.contains("Name", 8)) {
+		Optional<? extends Holder<Block>> optional = tag.read("Name", BLOCK_NAME_CODEC).flatMap(blockGetter::get);
+		if (optional.isEmpty()) {
 			return Blocks.AIR.defaultBlockState();
 		} else {
-			ResourceLocation resourceLocation = ResourceLocation.parse(tag.getString("Name"));
-			Optional<? extends Holder<Block>> optional = blockGetter.get(ResourceKey.create(Registries.BLOCK, resourceLocation));
-			if (optional.isEmpty()) {
-				return Blocks.AIR.defaultBlockState();
-			} else {
-				Block block = (Block)((Holder)optional.get()).value();
-				BlockState blockState = block.defaultBlockState();
-				if (tag.contains("Properties", 10)) {
-					CompoundTag compoundTag = tag.getCompound("Properties");
-					StateDefinition<Block, BlockState> stateDefinition = block.getStateDefinition();
+			Block block = (Block)((Holder)optional.get()).value();
+			BlockState blockState = block.defaultBlockState();
+			Optional<CompoundTag> optional2 = tag.getCompound("Properties");
+			if (optional2.isPresent()) {
+				StateDefinition<Block, BlockState> stateDefinition = block.getStateDefinition();
 
-					for (String string : compoundTag.getAllKeys()) {
-						Property<?> property = stateDefinition.getProperty(string);
-						if (property != null) {
-							blockState = setValueHelper(blockState, property, string, compoundTag, tag);
-						}
+				for (String string : ((CompoundTag)optional2.get()).keySet()) {
+					Property<?> property = stateDefinition.getProperty(string);
+					if (property != null) {
+						blockState = setValueHelper(blockState, property, string, (CompoundTag)optional2.get(), tag);
 					}
 				}
-
-				return blockState;
 			}
+
+			return blockState;
 		}
 	}
 
 	private static <S extends StateHolder<?, S>, T extends Comparable<T>> S setValueHelper(
 		S stateHolder, Property<T> property, String propertyName, CompoundTag propertiesTag, CompoundTag blockStateTag
 	) {
-		Optional<T> optional = property.getValue(propertiesTag.getString(propertyName));
+		Optional<T> optional = propertiesTag.getString(propertyName).flatMap(property::getValue);
 		if (optional.isPresent()) {
 			return stateHolder.setValue(property, (Comparable)optional.get());
 		} else {
-			LOGGER.warn("Unable to read property: {} with value: {} for blockstate: {}", propertyName, propertiesTag.getString(propertyName), blockStateTag);
+			LOGGER.warn("Unable to read property: {} with value: {} for blockstate: {}", propertyName, propertiesTag.get(propertyName), blockStateTag);
 			return stateHolder;
 		}
 	}
@@ -228,23 +197,13 @@ public final class NbtUtils {
 	}
 
 	public static StringBuilder prettyPrint(StringBuilder stringBuilder, Tag tag, int indentLevel, boolean prettyPrintArray) {
-		switch (tag.getId()) {
-			case 0:
-				break;
-			case 1:
-			case 2:
-			case 3:
-			case 4:
-			case 5:
-			case 6:
-			case 8:
-				stringBuilder.append(tag);
-				break;
-			case 7:
-				ByteArrayTag byteArrayTag = (ByteArrayTag)tag;
+		return switch (tag) {
+			case PrimitiveTag primitiveTag -> stringBuilder.append(primitiveTag);
+			case EndTag endTag -> stringBuilder;
+			case ByteArrayTag byteArrayTag -> {
 				byte[] bs = byteArrayTag.getAsByteArray();
-				int ix = bs.length;
-				indent(indentLevel, stringBuilder).append("byte[").append(ix).append("] {\n");
+				int i = bs.length;
+				indent(indentLevel, stringBuilder).append("byte[").append(i).append("] {\n");
 				if (prettyPrintArray) {
 					indent(indentLevel + 1, stringBuilder);
 
@@ -270,35 +229,70 @@ public final class NbtUtils {
 
 				stringBuilder.append('\n');
 				indent(indentLevel, stringBuilder).append('}');
-				break;
-			case 9:
-				ListTag listTag = (ListTag)tag;
-				int k = listTag.size();
-				int i = listTag.getElementType();
-				String string = i == 0 ? "undefined" : TagTypes.getType(i).getPrettyName();
-				indent(indentLevel, stringBuilder).append("list<").append(string).append(">[").append(k).append("] [");
-				if (k != 0) {
+				yield stringBuilder;
+			}
+			case ListTag listTag -> {
+				int i = listTag.size();
+				indent(indentLevel, stringBuilder).append("list").append("[").append(i).append("] [");
+				if (i != 0) {
 					stringBuilder.append('\n');
 				}
 
-				for (int l = 0; l < k; l++) {
-					if (l != 0) {
+				for (int j = 0; j < i; j++) {
+					if (j != 0) {
 						stringBuilder.append(",\n");
 					}
 
 					indent(indentLevel + 1, stringBuilder);
-					prettyPrint(stringBuilder, listTag.get(l), indentLevel + 1, prettyPrintArray);
+					prettyPrint(stringBuilder, listTag.get(j), indentLevel + 1, prettyPrintArray);
 				}
 
-				if (k != 0) {
+				if (i != 0) {
 					stringBuilder.append('\n');
 				}
 
 				indent(indentLevel, stringBuilder).append(']');
-				break;
-			case 10:
-				CompoundTag compoundTag = (CompoundTag)tag;
-				List<String> list = Lists.<String>newArrayList(compoundTag.getAllKeys());
+				yield stringBuilder;
+			}
+			case IntArrayTag intArrayTag -> {
+				int[] is = intArrayTag.getAsIntArray();
+				int k = 0;
+
+				for (int l : is) {
+					k = Math.max(k, String.format(Locale.ROOT, "%X", l).length());
+				}
+
+				int m = is.length;
+				indent(indentLevel, stringBuilder).append("int[").append(m).append("] {\n");
+				if (prettyPrintArray) {
+					indent(indentLevel + 1, stringBuilder);
+
+					for (int n = 0; n < is.length; n++) {
+						if (n != 0) {
+							stringBuilder.append(',');
+						}
+
+						if (n % 16 == 0 && n / 16 > 0) {
+							stringBuilder.append('\n');
+							if (n < is.length) {
+								indent(indentLevel + 1, stringBuilder);
+							}
+						} else if (n != 0) {
+							stringBuilder.append(' ');
+						}
+
+						stringBuilder.append(String.format(Locale.ROOT, "0x%0" + k + "X", is[n]));
+					}
+				} else {
+					indent(indentLevel + 1, stringBuilder).append(" // Skipped, supply withBinaryBlobs true");
+				}
+
+				stringBuilder.append('\n');
+				indent(indentLevel, stringBuilder).append('}');
+				yield stringBuilder;
+			}
+			case CompoundTag compoundTag -> {
+				List<String> list = Lists.<String>newArrayList(compoundTag.keySet());
 				Collections.sort(list);
 				indent(indentLevel, stringBuilder).append('{');
 				if (stringBuilder.length() - stringBuilder.lastIndexOf("\n") > 2 * (indentLevel + 1)) {
@@ -306,16 +300,16 @@ public final class NbtUtils {
 					indent(indentLevel + 1, stringBuilder);
 				}
 
-				int ix = list.stream().mapToInt(String::length).max().orElse(0);
-				String stringx = Strings.repeat(" ", ix);
+				int m = list.stream().mapToInt(String::length).max().orElse(0);
+				String string = Strings.repeat(" ", m);
 
-				for (int l = 0; l < list.size(); l++) {
-					if (l != 0) {
+				for (int o = 0; o < list.size(); o++) {
+					if (o != 0) {
 						stringBuilder.append(",\n");
 					}
 
-					String string2 = (String)list.get(l);
-					indent(indentLevel + 1, stringBuilder).append('"').append(string2).append('"').append(stringx, 0, stringx.length() - string2.length()).append(": ");
+					String string2 = (String)list.get(o);
+					indent(indentLevel + 1, stringBuilder).append('"').append(string2).append('"').append(string, 0, string.length() - string2.length()).append(": ");
 					prettyPrint(stringBuilder, compoundTag.get(string2), indentLevel + 1, prettyPrintArray);
 				}
 
@@ -324,73 +318,36 @@ public final class NbtUtils {
 				}
 
 				indent(indentLevel, stringBuilder).append('}');
-				break;
-			case 11:
-				IntArrayTag intArrayTag = (IntArrayTag)tag;
-				int[] is = intArrayTag.getAsIntArray();
-				int ix = 0;
-
-				for (int m : is) {
-					ix = Math.max(ix, String.format(Locale.ROOT, "%X", m).length());
-				}
-
-				int j = is.length;
-				indent(indentLevel, stringBuilder).append("int[").append(j).append("] {\n");
-				if (prettyPrintArray) {
-					indent(indentLevel + 1, stringBuilder);
-
-					for (int l = 0; l < is.length; l++) {
-						if (l != 0) {
-							stringBuilder.append(',');
-						}
-
-						if (l % 16 == 0 && l / 16 > 0) {
-							stringBuilder.append('\n');
-							if (l < is.length) {
-								indent(indentLevel + 1, stringBuilder);
-							}
-						} else if (l != 0) {
-							stringBuilder.append(' ');
-						}
-
-						stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix + "X", is[l]));
-					}
-				} else {
-					indent(indentLevel + 1, stringBuilder).append(" // Skipped, supply withBinaryBlobs true");
-				}
-
-				stringBuilder.append('\n');
-				indent(indentLevel, stringBuilder).append('}');
-				break;
-			case 12:
-				LongArrayTag longArrayTag = (LongArrayTag)tag;
+				yield stringBuilder;
+			}
+			case LongArrayTag longArrayTag -> {
 				long[] ls = longArrayTag.getAsLongArray();
-				long n = 0L;
+				long p = 0L;
 
-				for (long o : ls) {
-					n = Math.max(n, String.format(Locale.ROOT, "%X", o).length());
+				for (long q : ls) {
+					p = Math.max(p, String.format(Locale.ROOT, "%X", q).length());
 				}
 
-				long p = ls.length;
-				indent(indentLevel, stringBuilder).append("long[").append(p).append("] {\n");
+				long r = ls.length;
+				indent(indentLevel, stringBuilder).append("long[").append(r).append("] {\n");
 				if (prettyPrintArray) {
 					indent(indentLevel + 1, stringBuilder);
 
-					for (int m = 0; m < ls.length; m++) {
-						if (m != 0) {
+					for (int s = 0; s < ls.length; s++) {
+						if (s != 0) {
 							stringBuilder.append(',');
 						}
 
-						if (m % 16 == 0 && m / 16 > 0) {
+						if (s % 16 == 0 && s / 16 > 0) {
 							stringBuilder.append('\n');
-							if (m < ls.length) {
+							if (s < ls.length) {
 								indent(indentLevel + 1, stringBuilder);
 							}
-						} else if (m != 0) {
+						} else if (s != 0) {
 							stringBuilder.append(' ');
 						}
 
-						stringBuilder.append(String.format(Locale.ROOT, "0x%0" + n + "X", ls[m]));
+						stringBuilder.append(String.format(Locale.ROOT, "0x%0" + p + "X", ls[s]));
 					}
 				} else {
 					indent(indentLevel + 1, stringBuilder).append(" // Skipped, supply withBinaryBlobs true");
@@ -398,12 +355,10 @@ public final class NbtUtils {
 
 				stringBuilder.append('\n');
 				indent(indentLevel, stringBuilder).append('}');
-				break;
-			default:
-				stringBuilder.append("<UNKNOWN :(>");
-		}
-
-		return stringBuilder;
+				yield stringBuilder;
+			}
+			default -> throw new MatchException(null, null);
+		};
 	}
 
 	private static StringBuilder indent(int indentLevel, StringBuilder stringBuilder) {
@@ -426,33 +381,28 @@ public final class NbtUtils {
 	}
 
 	public static CompoundTag snbtToStructure(String text) throws CommandSyntaxException {
-		return unpackStructureTemplate(TagParser.parseTag(text));
+		return unpackStructureTemplate(TagParser.parseCompoundFully(text));
 	}
 
 	@VisibleForTesting
 	static CompoundTag packStructureTemplate(CompoundTag tag) {
-		boolean bl = tag.contains("palettes", 9);
+		Optional<ListTag> optional = tag.getList("palettes");
 		ListTag listTag;
-		if (bl) {
-			listTag = tag.getList("palettes", 9).getList(0);
+		if (optional.isPresent()) {
+			listTag = ((ListTag)optional.get()).getListOrEmpty(0);
 		} else {
-			listTag = tag.getList("palette", 10);
+			listTag = tag.getListOrEmpty("palette");
 		}
 
-		ListTag listTag2 = (ListTag)listTag.stream()
-			.map(CompoundTag.class::cast)
-			.map(NbtUtils::packBlockState)
-			.map(StringTag::valueOf)
-			.collect(Collectors.toCollection(ListTag::new));
+		ListTag listTag2 = (ListTag)listTag.compoundStream().map(NbtUtils::packBlockState).map(StringTag::valueOf).collect(Collectors.toCollection(ListTag::new));
 		tag.put("palette", listTag2);
-		if (bl) {
+		if (optional.isPresent()) {
 			ListTag listTag3 = new ListTag();
-			ListTag listTag4 = tag.getList("palettes", 9);
-			listTag4.stream().map(ListTag.class::cast).forEach(listTag3x -> {
+			((ListTag)optional.get()).stream().flatMap(tagx -> tagx.asList().stream()).forEach(listTag3x -> {
 				CompoundTag compoundTag = new CompoundTag();
 
 				for (int i = 0; i < listTag3x.size(); i++) {
-					compoundTag.putString(listTag2.getString(i), packBlockState(listTag3x.getCompound(i)));
+					compoundTag.putString((String)listTag2.getString(i).orElseThrow(), packBlockState((CompoundTag)listTag3x.getCompound(i).orElseThrow()));
 				}
 
 				listTag3.add(compoundTag);
@@ -460,43 +410,42 @@ public final class NbtUtils {
 			tag.put("palettes", listTag3);
 		}
 
-		if (tag.contains("entities", 9)) {
-			ListTag listTag3 = tag.getList("entities", 10);
-			ListTag listTag4 = (ListTag)listTag3.stream()
-				.map(CompoundTag.class::cast)
-				.sorted(Comparator.comparing(compoundTag -> compoundTag.getList("pos", 6), YXZ_LISTTAG_DOUBLE_COMPARATOR))
+		Optional<ListTag> optional2 = tag.getList("entities");
+		if (optional2.isPresent()) {
+			ListTag listTag4 = (ListTag)((ListTag)optional2.get())
+				.compoundStream()
+				.sorted(Comparator.comparing(compoundTag -> compoundTag.getList("pos"), Comparators.emptiesLast(YXZ_LISTTAG_DOUBLE_COMPARATOR)))
 				.collect(Collectors.toCollection(ListTag::new));
 			tag.put("entities", listTag4);
 		}
 
-		ListTag listTag3 = (ListTag)tag.getList("blocks", 10)
+		ListTag listTag4 = (ListTag)tag.getList("blocks")
 			.stream()
-			.map(CompoundTag.class::cast)
-			.sorted(Comparator.comparing(compoundTag -> compoundTag.getList("pos", 3), YXZ_LISTTAG_INT_COMPARATOR))
-			.peek(compoundTag -> compoundTag.putString("state", listTag2.getString(compoundTag.getInt("state"))))
+			.flatMap(ListTag::compoundStream)
+			.sorted(Comparator.comparing(compoundTag -> compoundTag.getList("pos"), Comparators.emptiesLast(YXZ_LISTTAG_INT_COMPARATOR)))
+			.peek(compoundTag -> compoundTag.putString("state", (String)listTag2.getString(compoundTag.getIntOr("state", 0)).orElseThrow()))
 			.collect(Collectors.toCollection(ListTag::new));
-		tag.put("data", listTag3);
+		tag.put("data", listTag4);
 		tag.remove("blocks");
 		return tag;
 	}
 
 	@VisibleForTesting
 	static CompoundTag unpackStructureTemplate(CompoundTag tag) {
-		ListTag listTag = tag.getList("palette", 8);
+		ListTag listTag = tag.getListOrEmpty("palette");
 		Map<String, Tag> map = (Map<String, Tag>)listTag.stream()
-			.map(StringTag.class::cast)
-			.map(StringTag::getAsString)
+			.flatMap(tagx -> tagx.asString().stream())
 			.collect(ImmutableMap.toImmutableMap(Function.identity(), NbtUtils::unpackBlockState));
-		if (tag.contains("palettes", 9)) {
+		Optional<ListTag> optional = tag.getList("palettes");
+		if (optional.isPresent()) {
 			tag.put(
 				"palettes",
-				(Tag)tag.getList("palettes", 10)
-					.stream()
-					.map(CompoundTag.class::cast)
+				(Tag)((ListTag)optional.get())
+					.compoundStream()
 					.map(
 						compoundTagx -> (ListTag)map.keySet()
 							.stream()
-							.map(compoundTagx::getString)
+							.map(stringx -> (String)compoundTagx.getString(stringx).orElseThrow())
 							.map(NbtUtils::unpackBlockState)
 							.collect(Collectors.toCollection(ListTag::new))
 					)
@@ -507,19 +456,20 @@ public final class NbtUtils {
 			tag.put("palette", (Tag)map.values().stream().collect(Collectors.toCollection(ListTag::new)));
 		}
 
-		if (tag.contains("data", 9)) {
+		Optional<ListTag> optional2 = tag.getList("data");
+		if (optional2.isPresent()) {
 			Object2IntMap<String> object2IntMap = new Object2IntOpenHashMap<>();
 			object2IntMap.defaultReturnValue(-1);
 
 			for (int i = 0; i < listTag.size(); i++) {
-				object2IntMap.put(listTag.getString(i), i);
+				object2IntMap.put((String)listTag.getString(i).orElseThrow(), i);
 			}
 
-			ListTag listTag2 = tag.getList("data", 10);
+			ListTag listTag2 = (ListTag)optional2.get();
 
 			for (int j = 0; j < listTag2.size(); j++) {
-				CompoundTag compoundTag = listTag2.getCompound(j);
-				String string = compoundTag.getString("state");
+				CompoundTag compoundTag = (CompoundTag)listTag2.getCompound(j).orElseThrow();
+				String string = (String)compoundTag.getString("state").orElseThrow();
 				int k = object2IntMap.getInt(string);
 				if (k == -1) {
 					throw new IllegalStateException("Entry " + string + " missing from palette");
@@ -537,17 +487,18 @@ public final class NbtUtils {
 
 	@VisibleForTesting
 	static String packBlockState(CompoundTag tag) {
-		StringBuilder stringBuilder = new StringBuilder(tag.getString("Name"));
-		if (tag.contains("Properties", 10)) {
-			CompoundTag compoundTag = tag.getCompound("Properties");
-			String string = (String)compoundTag.getAllKeys()
-				.stream()
-				.sorted()
-				.map(stringx -> stringx + ":" + compoundTag.get(stringx).getAsString())
-				.collect(Collectors.joining(","));
-			stringBuilder.append('{').append(string).append('}');
-		}
-
+		StringBuilder stringBuilder = new StringBuilder((String)tag.getString("Name").orElseThrow());
+		tag.getCompound("Properties")
+			.ifPresent(
+				compoundTag -> {
+					String string = (String)compoundTag.entrySet()
+						.stream()
+						.sorted(Entry.comparingByKey())
+						.map(entry -> (String)entry.getKey() + ":" + (String)((Tag)entry.getValue()).asString().orElseThrow())
+						.collect(Collectors.joining(","));
+					stringBuilder.append('{').append(string).append('}');
+				}
+			);
 		return stringBuilder.toString();
 	}
 
@@ -590,6 +541,10 @@ public final class NbtUtils {
 	}
 
 	public static int getDataVersion(CompoundTag tag, int defaultValue) {
-		return tag.contains("DataVersion", 99) ? tag.getInt("DataVersion") : defaultValue;
+		return tag.getIntOr("DataVersion", defaultValue);
+	}
+
+	public static int getDataVersion(Dynamic<?> tag, int defaultValue) {
+		return tag.get("DataVersion").asInt(defaultValue);
 	}
 }

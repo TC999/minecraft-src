@@ -6,7 +6,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.toasts.Toast.Visibility;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +27,7 @@ public class TutorialToast implements Toast {
 	private static final int TEXT_WIDTH = 126;
 	private final TutorialToast.Icons icon;
 	private final List<FormattedCharSequence> lines;
-	private Visibility visibility = Visibility.SHOW;
+	private Toast.Visibility visibility = Toast.Visibility.SHOW;
 	private long lastSmoothingTime;
 	private float smoothedProgress;
 	private float progress;
@@ -52,7 +51,7 @@ public class TutorialToast implements Toast {
 	}
 
 	@Override
-	public Visibility getWantedVisibility() {
+	public Toast.Visibility getWantedVisibility() {
 		return this.visibility;
 	}
 
@@ -107,7 +106,7 @@ public class TutorialToast implements Toast {
 	}
 
 	public void hide() {
-		this.visibility = Visibility.HIDE;
+		this.visibility = Toast.Visibility.HIDE;
 	}
 
 	public void updateProgress(float progress) {

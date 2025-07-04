@@ -3,22 +3,26 @@ package net.minecraft.world.level.block.entity;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.block.LecternBlock;
@@ -187,7 +191,7 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 	 */
 	private ItemStack resolveBook(ItemStack stack, @Nullable Player player) {
 		if (this.level instanceof ServerLevel serverLevel) {
-			WrittenBookItem.resolveBookComponents(stack, this.createCommandSourceStack(player, serverLevel), player);
+			WrittenBookContent.resolveForItem(stack, this.createCommandSourceStack(player, serverLevel), player);
 		}
 
 		return stack;
@@ -209,23 +213,20 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		if (tag.contains("Book", 10)) {
-			this.book = this.resolveBook((ItemStack)ItemStack.parse(registries, tag.getCompound("Book")).orElse(ItemStack.EMPTY), null);
-		} else {
-			this.book = ItemStack.EMPTY;
-		}
-
+		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+		this.book = (ItemStack)tag.read("Book", ItemStack.CODEC, registryOps).map(itemStack -> this.resolveBook(itemStack, null)).orElse(ItemStack.EMPTY);
 		this.pageCount = getPageCount(this.book);
-		this.page = Mth.clamp(tag.getInt("Page"), 0, this.pageCount - 1);
+		this.page = Mth.clamp(tag.getIntOr("Page", 0), 0, this.pageCount - 1);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		if (!this.getBook().isEmpty()) {
-			tag.put("Book", this.getBook().save(registries));
+			RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+			tag.store("Book", ItemStack.CODEC, registryOps, this.getBook());
 			tag.putInt("Page", this.page);
 		}
 	}
@@ -233,6 +234,19 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 	@Override
 	public void clearContent() {
 		this.setBook(ItemStack.EMPTY);
+	}
+
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		if ((Boolean)state.getValue(LecternBlock.HAS_BOOK) && this.level != null) {
+			Direction direction = state.getValue(LecternBlock.FACING);
+			ItemStack itemStack = this.getBook().copy();
+			float f = 0.25F * direction.getStepX();
+			float g = 0.25F * direction.getStepZ();
+			ItemEntity itemEntity = new ItemEntity(this.level, pos.getX() + 0.5 + f, pos.getY() + 1, pos.getZ() + 0.5 + g, itemStack);
+			itemEntity.setDefaultPickUpDelay();
+			this.level.addFreshEntity(itemEntity);
+		}
 	}
 
 	@Override

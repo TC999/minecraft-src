@@ -9,23 +9,17 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 public class ResetProfession {
 	public static BehaviorControl<Villager> create() {
 		return BehaviorBuilder.create(
-			instance -> instance.group(instance.absent(MemoryModuleType.JOB_SITE))
-				.apply(
-					instance,
-					memoryAccessor -> (serverLevel, villager, l) -> {
-						VillagerData villagerData = villager.getVillagerData();
-						if (villagerData.getProfession() != VillagerProfession.NONE
-							&& villagerData.getProfession() != VillagerProfession.NITWIT
-							&& villager.getVillagerXp() == 0
-							&& villagerData.getLevel() <= 1) {
-							villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.NONE));
-							villager.refreshBrain(serverLevel);
-							return true;
-						} else {
-							return false;
-						}
-					}
-				)
+			instance -> instance.group(instance.absent(MemoryModuleType.JOB_SITE)).apply(instance, memoryAccessor -> (serverLevel, villager, l) -> {
+				VillagerData villagerData = villager.getVillagerData();
+				boolean bl = !villagerData.profession().is(VillagerProfession.NONE) && !villagerData.profession().is(VillagerProfession.NITWIT);
+				if (bl && villager.getVillagerXp() == 0 && villagerData.level() <= 1) {
+					villager.setVillagerData(villager.getVillagerData().withProfession(serverLevel.registryAccess(), VillagerProfession.NONE));
+					villager.refreshBrain(serverLevel);
+					return true;
+				} else {
+					return false;
+				}
+			})
 		);
 	}
 }

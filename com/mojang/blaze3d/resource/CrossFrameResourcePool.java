@@ -31,11 +31,17 @@ public class CrossFrameResourcePool implements GraphicsResourceAllocator, AutoCl
 
 	@Override
 	public <T> T acquire(ResourceDescriptor<T> descriptor) {
+		T object = this.acquireWithoutPreparing(descriptor);
+		descriptor.prepare(object);
+		return object;
+	}
+
+	private <T> T acquireWithoutPreparing(ResourceDescriptor<T> descriptor) {
 		Iterator<? extends CrossFrameResourcePool.ResourceEntry<?>> iterator = this.pool.iterator();
 
 		while (iterator.hasNext()) {
 			CrossFrameResourcePool.ResourceEntry<?> resourceEntry = (CrossFrameResourcePool.ResourceEntry<?>)iterator.next();
-			if (resourceEntry.descriptor.equals(descriptor)) {
+			if (descriptor.canUsePhysicalResource(resourceEntry.descriptor)) {
 				iterator.remove();
 				return (T)resourceEntry.value;
 			}

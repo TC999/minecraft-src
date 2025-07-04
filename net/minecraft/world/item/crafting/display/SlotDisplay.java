@@ -20,6 +20,9 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
+import net.minecraft.world.item.crafting.display.DisplayContentsFactory.ForRemainders;
+import net.minecraft.world.item.crafting.display.DisplayContentsFactory.ForStacks;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.level.block.entity.FuelValues;
 
 public interface SlotDisplay {
@@ -63,7 +66,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
+			if (output instanceof ForStacks<T> forStacks) {
 				FuelValues fuelValues = context.getOptional(SlotDisplayContext.FUEL_VALUES);
 				if (fuelValues != null) {
 					return fuelValues.fuelItems().stream().map(forStacks::forStack);
@@ -129,7 +132,7 @@ public interface SlotDisplay {
 			instance -> instance.group(Item.CODEC.fieldOf("item").forGetter(SlotDisplay.ItemSlotDisplay::item)).apply(instance, SlotDisplay.ItemSlotDisplay::new)
 		);
 		public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.ItemSlotDisplay> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.holderRegistry(Registries.ITEM), SlotDisplay.ItemSlotDisplay::item, SlotDisplay.ItemSlotDisplay::new
+			Item.STREAM_CODEC, SlotDisplay.ItemSlotDisplay::item, SlotDisplay.ItemSlotDisplay::new
 		);
 		public static final SlotDisplay.Type<SlotDisplay.ItemSlotDisplay> TYPE = new SlotDisplay.Type<>(MAP_CODEC, STREAM_CODEC);
 
@@ -144,7 +147,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			return output instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.item)) : Stream.empty();
+			return output instanceof ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.item)) : Stream.empty();
 		}
 
 		@Override
@@ -153,7 +156,7 @@ public interface SlotDisplay {
 		}
 	}
 
-	public static class ItemStackContentsFactory implements DisplayContentsFactory.ForStacks<ItemStack> {
+	public static class ItemStackContentsFactory implements ForStacks<ItemStack> {
 		public static final SlotDisplay.ItemStackContentsFactory INSTANCE = new SlotDisplay.ItemStackContentsFactory();
 
 		public ItemStack forStack(ItemStack itemStack) {
@@ -178,7 +181,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			return output instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.stack)) : Stream.empty();
+			return output instanceof ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.stack)) : Stream.empty();
 		}
 
 		public boolean equals(Object object) {
@@ -192,12 +195,12 @@ public interface SlotDisplay {
 		}
 	}
 
-	public record SmithingTrimDemoSlotDisplay(SlotDisplay base, SlotDisplay material, SlotDisplay pattern) implements SlotDisplay {
+	public record SmithingTrimDemoSlotDisplay(SlotDisplay base, SlotDisplay material, Holder<TrimPattern> pattern) implements SlotDisplay {
 		public static final MapCodec<SlotDisplay.SmithingTrimDemoSlotDisplay> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					SlotDisplay.CODEC.fieldOf("base").forGetter(SlotDisplay.SmithingTrimDemoSlotDisplay::base),
 					SlotDisplay.CODEC.fieldOf("material").forGetter(SlotDisplay.SmithingTrimDemoSlotDisplay::material),
-					SlotDisplay.CODEC.fieldOf("pattern").forGetter(SlotDisplay.SmithingTrimDemoSlotDisplay::pattern)
+					TrimPattern.CODEC.fieldOf("pattern").forGetter(SlotDisplay.SmithingTrimDemoSlotDisplay::pattern)
 				)
 				.apply(instance, SlotDisplay.SmithingTrimDemoSlotDisplay::new)
 		);
@@ -206,7 +209,7 @@ public interface SlotDisplay {
 			SlotDisplay.SmithingTrimDemoSlotDisplay::base,
 			SlotDisplay.STREAM_CODEC,
 			SlotDisplay.SmithingTrimDemoSlotDisplay::material,
-			SlotDisplay.STREAM_CODEC,
+			TrimPattern.STREAM_CODEC,
 			SlotDisplay.SmithingTrimDemoSlotDisplay::pattern,
 			SlotDisplay.SmithingTrimDemoSlotDisplay::new
 		);
@@ -219,7 +222,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
+			if (output instanceof ForStacks<T> forStacks) {
 				HolderLookup.Provider provider = context.getOptional(SlotDisplayContext.REGISTRIES);
 				if (provider != null) {
 					RandomSource randomSource = RandomSource.create(System.identityHashCode(this));
@@ -233,16 +236,10 @@ public interface SlotDisplay {
 						return Stream.empty();
 					}
 
-					List<ItemStack> list3 = this.pattern.resolveForStacks(context);
-					if (list3.isEmpty()) {
-						return Stream.empty();
-					}
-
 					return Stream.generate(() -> {
 						ItemStack itemStack = Util.getRandom(list, randomSource);
 						ItemStack itemStack2 = Util.getRandom(list2, randomSource);
-						ItemStack itemStack3 = Util.getRandom(list3, randomSource);
-						return SmithingTrimRecipe.applyTrim(provider, itemStack, itemStack2, itemStack3);
+						return SmithingTrimRecipe.applyTrim(provider, itemStack, itemStack2, this.pattern);
 					}).limit(256L).filter(itemStack -> !itemStack.isEmpty()).limit(16L).map(forStacks::forStack);
 				}
 			}
@@ -268,7 +265,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
+			if (output instanceof ForStacks<T> forStacks) {
 				HolderLookup.Provider provider = context.getOptional(SlotDisplayContext.REGISTRIES);
 				if (provider != null) {
 					return provider.lookupOrThrow(Registries.ITEM).get(this.tag).map(named -> named.stream().map(forStacks::forStack)).stream().flatMap(stream -> stream);
@@ -302,7 +299,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof DisplayContentsFactory.ForRemainders<T> forRemainders) {
+			if (output instanceof ForRemainders<T> forRemainders) {
 				List<T> list = this.remainder.resolve(context, output).toList();
 				return this.input.resolve(context, output).map(object -> forRemainders.addRemainder((T)object, list));
 			} else {

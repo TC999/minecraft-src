@@ -10,7 +10,6 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameType;
 import org.jetbrains.annotations.Nullable;
 
 public class SpectateCommand {
@@ -46,7 +45,7 @@ public class SpectateCommand {
 	private static int spectate(CommandSourceStack source, @Nullable Entity target, ServerPlayer player) throws CommandSyntaxException {
 		if (player == target) {
 			throw ERROR_SELF.create();
-		} else if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
+		} else if (!player.isSpectator()) {
 			throw ERROR_NOT_SPECTATOR.create(player.getDisplayName());
 		} else {
 			player.setCamera(target);

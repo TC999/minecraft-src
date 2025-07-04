@@ -8,6 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.consume_effects.ConsumeEffect.Type;
 import net.minecraft.world.level.Level;
 
 public record PlaySoundConsumeEffect(Holder<SoundEvent> sound) implements ConsumeEffect {
@@ -19,8 +20,8 @@ public record PlaySoundConsumeEffect(Holder<SoundEvent> sound) implements Consum
 	);
 
 	@Override
-	public ConsumeEffect.Type<PlaySoundConsumeEffect> getType() {
-		return ConsumeEffect.Type.PLAY_SOUND;
+	public Type<PlaySoundConsumeEffect> getType() {
+		return Type.PLAY_SOUND;
 	}
 
 	@Override

@@ -24,15 +24,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class SeaPickleBlock extends BushBlock implements BonemealableBlock, SimpleWaterloggedBlock {
+public class SeaPickleBlock extends VegetationBlock implements BonemealableBlock, SimpleWaterloggedBlock {
 	public static final MapCodec<SeaPickleBlock> CODEC = simpleCodec(SeaPickleBlock::new);
 	public static final int MAX_PICKLES = 4;
 	public static final IntegerProperty PICKLES = BlockStateProperties.PICKLES;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final VoxelShape ONE_AABB = Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0);
-	protected static final VoxelShape TWO_AABB = Block.box(3.0, 0.0, 3.0, 13.0, 6.0, 13.0);
-	protected static final VoxelShape THREE_AABB = Block.box(2.0, 0.0, 2.0, 14.0, 6.0, 14.0);
-	protected static final VoxelShape FOUR_AABB = Block.box(2.0, 0.0, 2.0, 14.0, 7.0, 14.0);
+	private static final VoxelShape SHAPE_ONE = Block.column(4.0, 0.0, 6.0);
+	private static final VoxelShape SHAPE_TWO = Block.column(10.0, 0.0, 6.0);
+	private static final VoxelShape SHAPE_THREE = Block.column(12.0, 0.0, 6.0);
+	private static final VoxelShape SHAPE_FOUR = Block.column(12.0, 0.0, 7.0);
 
 	@Override
 	public MapCodec<SeaPickleBlock> codec() {
@@ -103,17 +103,12 @@ public class SeaPickleBlock extends BushBlock implements BonemealableBlock, Simp
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch (state.getValue(PICKLES)) {
-			case 1:
-			default:
-				return ONE_AABB;
-			case 2:
-				return TWO_AABB;
-			case 3:
-				return THREE_AABB;
-			case 4:
-				return FOUR_AABB;
-		}
+		return switch (state.getValue(PICKLES)) {
+			case 2 -> SHAPE_TWO;
+			case 3 -> SHAPE_THREE;
+			case 4 -> SHAPE_FOUR;
+			default -> SHAPE_ONE;
+		};
 	}
 
 	@Override

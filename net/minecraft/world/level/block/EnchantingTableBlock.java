@@ -30,11 +30,11 @@ import org.jetbrains.annotations.Nullable;
 
 public class EnchantingTableBlock extends BaseEntityBlock {
 	public static final MapCodec<EnchantingTableBlock> CODEC = simpleCodec(EnchantingTableBlock::new);
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 12.0, 16.0);
 	public static final List<BlockPos> BOOKSHELF_OFFSETS = BlockPos.betweenClosedStream(-2, 0, -2, 2, 1, 2)
 		.filter(blockPos -> Math.abs(blockPos.getX()) == 2 || Math.abs(blockPos.getZ()) == 2)
 		.map(BlockPos::immutable)
 		.toList();
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 12.0);
 
 	@Override
 	public MapCodec<EnchantingTableBlock> codec() {

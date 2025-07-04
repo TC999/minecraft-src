@@ -3,6 +3,8 @@ package net.minecraft.client.gui.font.glyphs;
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
@@ -46,32 +48,36 @@ public enum SpecialGlyphs implements GlyphInfo {
 
 	@Override
 	public BakedGlyph bake(Function<SheetGlyphInfo, BakedGlyph> function) {
-		return (BakedGlyph)function.apply(new SheetGlyphInfo() {
-			@Override
-			public int getPixelWidth() {
-				return SpecialGlyphs.this.image.getWidth();
-			}
+		return (BakedGlyph)function.apply(
+			new SheetGlyphInfo() {
+				@Override
+				public int getPixelWidth() {
+					return SpecialGlyphs.this.image.getWidth();
+				}
 
-			@Override
-			public int getPixelHeight() {
-				return SpecialGlyphs.this.image.getHeight();
-			}
+				@Override
+				public int getPixelHeight() {
+					return SpecialGlyphs.this.image.getHeight();
+				}
 
-			@Override
-			public float getOversample() {
-				return 1.0F;
-			}
+				@Override
+				public float getOversample() {
+					return 1.0F;
+				}
 
-			@Override
-			public void upload(int xOffset, int yOffset) {
-				SpecialGlyphs.this.image.upload(0, xOffset, yOffset, false);
-			}
+				@Override
+				public void upload(int x, int y, GpuTexture texture) {
+					RenderSystem.getDevice()
+						.createCommandEncoder()
+						.writeToTexture(texture, SpecialGlyphs.this.image, 0, x, y, SpecialGlyphs.this.image.getWidth(), SpecialGlyphs.this.image.getHeight(), 0, 0);
+				}
 
-			@Override
-			public boolean isColored() {
-				return true;
+				@Override
+				public boolean isColored() {
+					return true;
+				}
 			}
-		});
+		);
 	}
 
 	@FunctionalInterface

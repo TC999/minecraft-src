@@ -18,8 +18,8 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.realms.RealmsLabel;
 import net.minecraft.realms.RealmsScreen;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelCandidates;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -29,8 +29,6 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 	public static final Component TITLE = Component.translatable("mco.upload.select.world.title");
 	private static final Component UNABLE_TO_LOAD_WORLD = Component.translatable("selectWorld.unable_to_load");
 	static final Component WORLD_TEXT = Component.translatable("selectWorld.world");
-	private static final Component HARDCORE_TEXT = Component.translatable("mco.upload.hardcore").withColor(-65536);
-	private static final Component COMMANDS_TEXT = Component.translatable("selectWorld.commands");
 	private static final DateFormat DATE_FORMAT = new SimpleDateFormat();
 	@Nullable
 	private final RealmCreationTask realmCreationTask;
@@ -51,7 +49,7 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 	}
 
 	private void loadLevelList() {
-		LevelCandidates levelCandidates = this.minecraft.getLevelSource().findLevelCandidates();
+		LevelStorageSource.LevelCandidates levelCandidates = this.minecraft.getLevelSource().findLevelCandidates();
 		this.levelList = (List<LevelSummary>)((List)this.minecraft.getLevelSource().loadLevelSummaries(levelCandidates).join())
 			.stream()
 			.filter(LevelSummary::canUpload)
@@ -93,7 +91,7 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 	}
 
 	private void upload() {
-		if (this.selectedWorld != -1 && !((LevelSummary)this.levelList.get(this.selectedWorld)).isHardcore()) {
+		if (this.selectedWorld != -1) {
 			LevelSummary levelSummary = (LevelSummary)this.levelList.get(this.selectedWorld);
 			this.minecraft.setScreen(new RealmsUploadScreen(this.realmCreationTask, this.realmId, this.slotId, this.lastScreen, levelSummary));
 		}
@@ -192,8 +190,7 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 			super.setSelected(entry);
 			RealmsSelectFileToUploadScreen.this.selectedWorld = this.children().indexOf(entry);
 			RealmsSelectFileToUploadScreen.this.uploadButton.active = RealmsSelectFileToUploadScreen.this.selectedWorld >= 0
-				&& RealmsSelectFileToUploadScreen.this.selectedWorld < this.getItemCount()
-				&& !((LevelSummary)RealmsSelectFileToUploadScreen.this.levelList.get(RealmsSelectFileToUploadScreen.this.selectedWorld)).isHardcore();
+				&& RealmsSelectFileToUploadScreen.this.selectedWorld < this.getItemCount();
 		}
 
 		@Override

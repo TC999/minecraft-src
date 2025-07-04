@@ -2,7 +2,7 @@ package net.minecraft.data.worldgen.features;
 
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
@@ -28,9 +28,7 @@ public class PileFeatures {
 			PILE_ICE,
 			Feature.BLOCK_PILE,
 			new BlockPileConfiguration(
-				new WeightedStateProvider(
-					SimpleWeightedRandomList.<BlockState>builder().add(Blocks.BLUE_ICE.defaultBlockState(), 1).add(Blocks.PACKED_ICE.defaultBlockState(), 5)
-				)
+				new WeightedStateProvider(WeightedList.<BlockState>builder().add(Blocks.BLUE_ICE.defaultBlockState(), 1).add(Blocks.PACKED_ICE.defaultBlockState(), 5))
 			)
 		);
 		FeatureUtils.register(
@@ -38,9 +36,7 @@ public class PileFeatures {
 			PILE_PUMPKIN,
 			Feature.BLOCK_PILE,
 			new BlockPileConfiguration(
-				new WeightedStateProvider(
-					SimpleWeightedRandomList.<BlockState>builder().add(Blocks.PUMPKIN.defaultBlockState(), 19).add(Blocks.JACK_O_LANTERN.defaultBlockState(), 1)
-				)
+				new WeightedStateProvider(WeightedList.<BlockState>builder().add(Blocks.PUMPKIN.defaultBlockState(), 19).add(Blocks.JACK_O_LANTERN.defaultBlockState(), 1))
 			)
 		);
 	}

@@ -95,10 +95,10 @@ public class BlockCollisions<T> extends AbstractIterator<T> {
 						VoxelShape voxelShape = this.context.getCollisionShape(blockState, this.collisionGetter, this.pos);
 						if (voxelShape == Shapes.block()) {
 							if (this.box.intersects(i, j, k, i + 1.0, j + 1.0, k + 1.0)) {
-								return (T)this.resultProvider.apply(this.pos, voxelShape.move(i, j, k));
+								return (T)this.resultProvider.apply(this.pos, voxelShape.move(this.pos));
 							}
 						} else {
-							VoxelShape voxelShape2 = voxelShape.move(i, j, k);
+							VoxelShape voxelShape2 = voxelShape.move(this.pos);
 							if (!voxelShape2.isEmpty() && Shapes.joinIsNotEmpty(voxelShape2, this.entityShape, BooleanOp.AND)) {
 								return (T)this.resultProvider.apply(this.pos, voxelShape2);
 							}

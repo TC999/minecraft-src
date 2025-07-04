@@ -1,10 +1,15 @@
 package net.minecraft.world.item;
 
+import net.minecraft.core.Position;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownSplashPotion;
 import net.minecraft.world.level.Level;
 
 public class SplashPotionItem extends ThrowablePotionItem {
@@ -25,5 +30,15 @@ public class SplashPotionItem extends ThrowablePotionItem {
 			0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
 		);
 		return super.use(level, player, hand);
+	}
+
+	@Override
+	protected AbstractThrownPotion createPotion(ServerLevel level, LivingEntity entity, ItemStack stack) {
+		return new ThrownSplashPotion(level, entity, stack);
+	}
+
+	@Override
+	protected AbstractThrownPotion createPotion(Level level, Position position, ItemStack stack) {
+		return new ThrownSplashPotion(level, position.x(), position.y(), position.z(), stack);
 	}
 }

@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class FungusBlock extends BushBlock implements BonemealableBlock {
+public class FungusBlock extends VegetationBlock implements BonemealableBlock {
 	public static final MapCodec<FungusBlock> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
 				ResourceKey.codec(Registries.CONFIGURED_FEATURE).fieldOf("feature").forGetter(fungusBlock -> fungusBlock.feature),
@@ -29,8 +29,8 @@ public class FungusBlock extends BushBlock implements BonemealableBlock {
 			)
 			.apply(instance, FungusBlock::new)
 	);
-	protected static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 9.0, 12.0);
 	private static final double BONEMEAL_SUCCESS_PROBABILITY = 0.4;
+	private static final VoxelShape SHAPE = Block.column(8.0, 0.0, 9.0);
 	private final Block requiredBlock;
 	private final ResourceKey<ConfiguredFeature<?, ?>> feature;
 

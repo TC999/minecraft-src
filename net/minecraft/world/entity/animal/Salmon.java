@@ -1,8 +1,13 @@
 package net.minecraft.world.entity.animal;
 
+import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,8 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
-import net.minecraft.util.StringRepresentable.EnumCodec;
-import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -21,15 +25,13 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 
-public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmon.Variant> {
+public class Salmon extends AbstractSchoolingFish {
 	private static final String TAG_TYPE = "type";
 	private static final EntityDataAccessor<Integer> DATA_TYPE = SynchedEntityData.defineId(Salmon.class, EntityDataSerializers.INT);
 
@@ -71,7 +73,7 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	@Override
 	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_TYPE, Salmon.Variant.MEDIUM.id());
+		builder.define(DATA_TYPE, Salmon.Variant.DEFAULT.id());
 	}
 
 	@Override
@@ -85,28 +87,22 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		tag.putString("type", this.getVariant().getSerializedName());
+		tag.store("type", Salmon.Variant.CODEC, this.getVariant());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setVariant(Salmon.Variant.byName(tag.getString("type")));
+		this.setVariant((Salmon.Variant)tag.read("type", Salmon.Variant.CODEC).orElse(Salmon.Variant.DEFAULT));
 	}
 
 	@Override
 	public void saveToBucketTag(ItemStack stack) {
 		Bucketable.saveDefaultDataToBucketTag(this, stack);
-		CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, compoundTag -> compoundTag.putString("type", this.getVariant().getSerializedName()));
+		stack.copyFrom(DataComponents.SALMON_SIZE, this);
 	}
 
-	@Override
-	public void loadFromBucketTag(CompoundTag tag) {
-		Bucketable.loadDefaultDataFromBucketTag(this, tag);
-		this.setVariant(Salmon.Variant.byName(tag.getString("type")));
-	}
-
-	public void setVariant(Salmon.Variant variant) {
+	private void setVariant(Salmon.Variant variant) {
 		this.entityData.set(DATA_TYPE, variant.id);
 	}
 
@@ -116,14 +112,36 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 
 	@Nullable
 	@Override
+	public <T> T get(DataComponentType<? extends T> component) {
+		return component == DataComponents.SALMON_SIZE ? castComponentValue((DataComponentType<T>)component, this.getVariant()) : super.get(component);
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		this.applyImplicitComponentIfPresent(componentGetter, DataComponents.SALMON_SIZE);
+		super.applyImplicitComponents(componentGetter);
+	}
+
+	@Override
+	protected <T> boolean applyImplicitComponent(DataComponentType<T> component, T value) {
+		if (component == DataComponents.SALMON_SIZE) {
+			this.setVariant(castComponentValue(DataComponents.SALMON_SIZE, value));
+			return true;
+		} else {
+			return super.applyImplicitComponent(component, value);
+		}
+	}
+
+	@Nullable
+	@Override
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		SimpleWeightedRandomList.Builder<Salmon.Variant> builder = SimpleWeightedRandomList.builder();
+		WeightedList.Builder<Salmon.Variant> builder = WeightedList.builder();
 		builder.add(Salmon.Variant.SMALL, 30);
 		builder.add(Salmon.Variant.MEDIUM, 50);
 		builder.add(Salmon.Variant.LARGE, 15);
-		builder.build().getRandomValue(this.random).ifPresent(this::setVariant);
+		builder.build().getRandom(this.random).ifPresent(this::setVariant);
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
@@ -141,8 +159,10 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 		MEDIUM("medium", 1, 1.0F),
 		LARGE("large", 2, 1.5F);
 
-		public static final EnumCodec<Salmon.Variant> CODEC = StringRepresentable.fromEnum(Salmon.Variant::values);
+		public static final Salmon.Variant DEFAULT = MEDIUM;
+		public static final StringRepresentable.EnumCodec<Salmon.Variant> CODEC = StringRepresentable.fromEnum(Salmon.Variant::values);
 		static final IntFunction<Salmon.Variant> BY_ID = ByIdMap.continuous(Salmon.Variant::id, values(), OutOfBoundsStrategy.CLAMP);
+		public static final StreamCodec<ByteBuf, Salmon.Variant> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Salmon.Variant::id);
 		private final String name;
 		final int id;
 		final float boundingBoxScale;
@@ -160,10 +180,6 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 
 		int id() {
 			return this.id;
-		}
-
-		static Salmon.Variant byName(String name) {
-			return (Salmon.Variant)CODEC.byName(name, MEDIUM);
 		}
 	}
 }

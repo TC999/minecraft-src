@@ -14,8 +14,8 @@ public record IsUsingItem() implements ConditionalItemModelProperty {
 	public static final MapCodec<IsUsingItem> MAP_CODEC = MapCodec.unit(new IsUsingItem());
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-		return entity == null ? false : entity.isUsingItem() && entity.getUseItem() == stack;
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
+		return livingEntity == null ? false : livingEntity.isUsingItem() && livingEntity.getUseItem() == itemStack;
 	}
 
 	@Override

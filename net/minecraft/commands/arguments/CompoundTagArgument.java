@@ -24,7 +24,7 @@ public class CompoundTagArgument implements ArgumentType<CompoundTag> {
 	}
 
 	public CompoundTag parse(StringReader reader) throws CommandSyntaxException {
-		return new TagParser(reader).readStruct();
+		return TagParser.parseCompoundAsArgument(reader);
 	}
 
 	@Override

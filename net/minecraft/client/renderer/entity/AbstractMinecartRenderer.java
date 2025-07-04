@@ -10,6 +10,7 @@ import net.minecraft.client.model.MinecartModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.MinecartRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -25,10 +26,11 @@ import net.minecraft.world.phys.Vec3;
 @Environment(EnvType.CLIENT)
 public abstract class AbstractMinecartRenderer<T extends AbstractMinecart, S extends MinecartRenderState> extends EntityRenderer<T, S> {
 	private static final ResourceLocation MINECART_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/minecart.png");
+	private static final float DISPLAY_BLOCK_SCALE = 0.75F;
 	protected final MinecartModel model;
 	private final BlockRenderDispatcher blockRenderer;
 
-	public AbstractMinecartRenderer(EntityRendererProvider.Context context, ModelLayerLocation modelLayer) {
+	public AbstractMinecartRenderer(Context context, ModelLayerLocation modelLayer) {
 		super(context);
 		this.shadowRadius = 0.7F;
 		this.model = new MinecartModel(context.bakeLayer(modelLayer));
@@ -57,7 +59,6 @@ public abstract class AbstractMinecartRenderer<T extends AbstractMinecart, S ext
 		BlockState blockState = minecartRenderState.displayBlockState;
 		if (blockState.getRenderShape() != RenderShape.INVISIBLE) {
 			poseStack.pushPose();
-			float k = 0.75F;
 			poseStack.scale(0.75F, 0.75F, 0.75F);
 			poseStack.translate(-0.5F, (minecartRenderState.displayOffset - 8) / 16.0F, 0.5F);
 			poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
@@ -163,7 +164,7 @@ public abstract class AbstractMinecartRenderer<T extends AbstractMinecart, S ext
 
 	protected AABB getBoundingBoxForCulling(T abstractMinecart) {
 		AABB aABB = super.getBoundingBoxForCulling(abstractMinecart);
-		return abstractMinecart.hasCustomDisplay() ? aABB.inflate(Math.abs(abstractMinecart.getDisplayOffset()) / 16.0) : aABB;
+		return !abstractMinecart.getDisplayBlockState().isAir() ? aABB.expandTowards(0.0, abstractMinecart.getDisplayOffset() * 0.75F / 16.0F, 0.0) : aABB;
 	}
 
 	public Vec3 getRenderOffset(S minecartRenderState) {

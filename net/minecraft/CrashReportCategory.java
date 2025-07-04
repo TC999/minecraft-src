@@ -18,15 +18,15 @@ public class CrashReportCategory {
 		this.title = title;
 	}
 
-	public static String formatLocation(LevelHeightAccessor levelHeightAccess, double x, double y, double z) {
-		return String.format(Locale.ROOT, "%.2f,%.2f,%.2f - %s", x, y, z, formatLocation(levelHeightAccess, BlockPos.containing(x, y, z)));
+	public static String formatLocation(LevelHeightAccessor levelHeightAccessor, double x, double y, double z) {
+		return String.format(Locale.ROOT, "%.2f,%.2f,%.2f - %s", x, y, z, formatLocation(levelHeightAccessor, BlockPos.containing(x, y, z)));
 	}
 
-	public static String formatLocation(LevelHeightAccessor levelHeightAccess, BlockPos pos) {
-		return formatLocation(levelHeightAccess, pos.getX(), pos.getY(), pos.getZ());
+	public static String formatLocation(LevelHeightAccessor levelHeightAccessor, BlockPos pos) {
+		return formatLocation(levelHeightAccessor, pos.getX(), pos.getY(), pos.getZ());
 	}
 
-	public static String formatLocation(LevelHeightAccessor levelHeightAccess, int x, int y, int z) {
+	public static String formatLocation(LevelHeightAccessor levelHeightAccessor, int x, int y, int z) {
 		StringBuilder stringBuilder = new StringBuilder();
 
 		try {
@@ -45,10 +45,10 @@ public class CrashReportCategory {
 			int m = y & 15;
 			int n = z & 15;
 			int o = SectionPos.sectionToBlockCoord(i);
-			int p = levelHeightAccess.getMinY();
+			int p = levelHeightAccessor.getMinY();
 			int q = SectionPos.sectionToBlockCoord(k);
 			int r = SectionPos.sectionToBlockCoord(i + 1) - 1;
-			int s = levelHeightAccess.getMaxY();
+			int s = levelHeightAccessor.getMaxY();
 			int t = SectionPos.sectionToBlockCoord(k + 1) - 1;
 			stringBuilder.append(
 				String.format(Locale.ROOT, "Section: (at %d,%d,%d in %d,%d,%d; chunk contains blocks %d,%d,%d to %d,%d,%d)", l, m, n, i, j, k, o, p, q, r, s, t)
@@ -67,10 +67,10 @@ public class CrashReportCategory {
 			int m = (i + 1 << 5) - 1;
 			int n = (j + 1 << 5) - 1;
 			int o = i << 9;
-			int p = levelHeightAccess.getMinY();
+			int p = levelHeightAccessor.getMinY();
 			int q = j << 9;
 			int r = (i + 1 << 9) - 1;
-			int s = levelHeightAccess.getMaxY();
+			int s = levelHeightAccessor.getMaxY();
 			int t = (j + 1 << 9) - 1;
 			stringBuilder.append(
 				String.format(Locale.ROOT, "Region: (%d,%d; contains chunks %d,%d to %d,%d, blocks %d,%d,%d to %d,%d,%d)", i, j, k, l, m, n, o, p, q, r, s, t)
@@ -186,12 +186,13 @@ public class CrashReportCategory {
 		return this.stackTrace;
 	}
 
-	public static void populateBlockDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos, @Nullable BlockState state) {
-		if (state != null) {
-			category.setDetail("Block", state::toString);
-		}
+	public static void populateBlockDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos, BlockState state) {
+		category.setDetail("Block", state::toString);
+		populateBlockLocationDetails(category, levelHeightAccessor, pos);
+	}
 
-		category.setDetail("Block location", (CrashReportDetail<String>)(() -> formatLocation(levelHeightAccessor, pos)));
+	public static CrashReportCategory populateBlockLocationDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos) {
+		return category.setDetail("Block location", (CrashReportDetail<String>)(() -> formatLocation(levelHeightAccessor, pos)));
 	}
 
 	static class Entry {

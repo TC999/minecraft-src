@@ -79,7 +79,9 @@ public class TeamCommand {
 									Commands.argument("displayName", ComponentArgument.textComponent(context))
 										.executes(
 											commandContext -> createTeam(
-												commandContext.getSource(), StringArgumentType.getString(commandContext, "team"), ComponentArgument.getComponent(commandContext, "displayName")
+												commandContext.getSource(),
+												StringArgumentType.getString(commandContext, "team"),
+												ComponentArgument.getResolvedComponent(commandContext, "displayName")
 											)
 										)
 								)
@@ -139,7 +141,7 @@ public class TeamCommand {
 											Commands.argument("displayName", ComponentArgument.textComponent(context))
 												.executes(
 													commandContext -> setDisplayName(
-														commandContext.getSource(), TeamArgument.getTeam(commandContext, "team"), ComponentArgument.getComponent(commandContext, "displayName")
+														commandContext.getSource(), TeamArgument.getTeam(commandContext, "team"), ComponentArgument.getResolvedComponent(commandContext, "displayName")
 													)
 												)
 										)
@@ -262,7 +264,7 @@ public class TeamCommand {
 											Commands.argument("prefix", ComponentArgument.textComponent(context))
 												.executes(
 													commandContext -> setPrefix(
-														commandContext.getSource(), TeamArgument.getTeam(commandContext, "team"), ComponentArgument.getComponent(commandContext, "prefix")
+														commandContext.getSource(), TeamArgument.getTeam(commandContext, "team"), ComponentArgument.getResolvedComponent(commandContext, "prefix")
 													)
 												)
 										)
@@ -273,7 +275,7 @@ public class TeamCommand {
 											Commands.argument("suffix", ComponentArgument.textComponent(context))
 												.executes(
 													commandContext -> setSuffix(
-														commandContext.getSource(), TeamArgument.getTeam(commandContext, "team"), ComponentArgument.getComponent(commandContext, "suffix")
+														commandContext.getSource(), TeamArgument.getTeam(commandContext, "team"), ComponentArgument.getResolvedComponent(commandContext, "suffix")
 													)
 												)
 										)

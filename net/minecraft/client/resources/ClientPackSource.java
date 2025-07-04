@@ -25,6 +25,8 @@ import net.minecraft.server.packs.repository.BuiltInPackSource;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.repository.Pack.Position;
+import net.minecraft.server.packs.repository.Pack.ResourcesSupplier;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,8 +43,8 @@ public class ClientPackSource extends BuiltInPackSource {
 	private static final PackLocationInfo VANILLA_PACK_INFO = new PackLocationInfo(
 		"vanilla", Component.translatable("resourcePack.vanilla.name"), PackSource.BUILT_IN, Optional.of(CORE_PACK_INFO)
 	);
-	private static final PackSelectionConfig VANILLA_SELECTION_CONFIG = new PackSelectionConfig(true, Pack.Position.BOTTOM, false);
-	private static final PackSelectionConfig BUILT_IN_SELECTION_CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
+	private static final PackSelectionConfig VANILLA_SELECTION_CONFIG = new PackSelectionConfig(true, Position.BOTTOM, false);
+	private static final PackSelectionConfig BUILT_IN_SELECTION_CONFIG = new PackSelectionConfig(false, Position.TOP, false);
 	private static final ResourceLocation PACKS_DIR = ResourceLocation.withDefaultNamespace("resourcepacks");
 	@Nullable
 	private final Path externalAssetDir;
@@ -89,7 +91,7 @@ public class ClientPackSource extends BuiltInPackSource {
 
 	@Nullable
 	@Override
-	protected Pack createBuiltinPack(String id, Pack.ResourcesSupplier resources, Component title) {
+	protected Pack createBuiltinPack(String id, ResourcesSupplier resources, Component title) {
 		return Pack.readMetaAndCreate(createBuiltInPackLocation(id, title), resources, PackType.CLIENT_RESOURCES, BUILT_IN_SELECTION_CONFIG);
 	}
 

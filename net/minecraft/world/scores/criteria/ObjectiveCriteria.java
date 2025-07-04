@@ -2,6 +2,8 @@ package net.minecraft.world.scores.criteria;
 
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Maps;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -14,6 +16,11 @@ import net.minecraft.util.StringRepresentable;
 public class ObjectiveCriteria {
 	private static final Map<String, ObjectiveCriteria> CUSTOM_CRITERIA = Maps.<String, ObjectiveCriteria>newHashMap();
 	private static final Map<String, ObjectiveCriteria> CRITERIA_CACHE = Maps.<String, ObjectiveCriteria>newHashMap();
+	public static final Codec<ObjectiveCriteria> CODEC = Codec.STRING
+		.comapFlatMap(
+			string -> (DataResult)byName(string).map(DataResult::success).orElse(DataResult.error(() -> "No scoreboard criteria with name: " + string)),
+			ObjectiveCriteria::getName
+		);
 	public static final ObjectiveCriteria DUMMY = registerCustom("dummy");
 	public static final ObjectiveCriteria TRIGGER = registerCustom("trigger");
 	public static final ObjectiveCriteria DEATH_COUNT = registerCustom("deathCount");

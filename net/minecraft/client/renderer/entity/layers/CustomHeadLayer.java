@@ -16,14 +16,14 @@ import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.level.block.SkullBlock.Type;
+import net.minecraft.world.level.block.SkullBlock;
 
 @Environment(EnvType.CLIENT)
 public class CustomHeadLayer<S extends LivingEntityRenderState, M extends EntityModel<S> & HeadedModel> extends RenderLayer<S, M> {
 	private static final float ITEM_SCALE = 0.625F;
 	private static final float SKULL_SCALE = 1.1875F;
 	private final CustomHeadLayer.Transforms transforms;
-	private final Function<Type, SkullModelBase> skullModels;
+	private final Function<SkullBlock.Type, SkullModelBase> skullModels;
 
 	public CustomHeadLayer(RenderLayerParent<S, M> renderer, EntityModelSet modelSet) {
 		this(renderer, modelSet, CustomHeadLayer.Transforms.DEFAULT);
@@ -32,7 +32,7 @@ public class CustomHeadLayer<S extends LivingEntityRenderState, M extends Entity
 	public CustomHeadLayer(RenderLayerParent<S, M> renderer, EntityModelSet modelSet, CustomHeadLayer.Transforms transforms) {
 		super(renderer);
 		this.transforms = transforms;
-		this.skullModels = Util.memoize((Function<Type, SkullModelBase>)(type -> SkullBlockRenderer.createModel(modelSet, type)));
+		this.skullModels = Util.memoize((Function<SkullBlock.Type, SkullModelBase>)(type -> SkullBlockRenderer.createModel(modelSet, type)));
 	}
 
 	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
@@ -46,7 +46,7 @@ public class CustomHeadLayer<S extends LivingEntityRenderState, M extends Entity
 				poseStack.translate(0.0F, this.transforms.skullYOffset(), 0.0F);
 				poseStack.scale(1.1875F, -1.1875F, -1.1875F);
 				poseStack.translate(-0.5, 0.0, -0.5);
-				Type type = livingEntityRenderState.wornHeadType;
+				SkullBlock.Type type = livingEntityRenderState.wornHeadType;
 				SkullModelBase skullModelBase = (SkullModelBase)this.skullModels.apply(type);
 				RenderType renderType = SkullBlockRenderer.getRenderType(type, livingEntityRenderState.wornHeadProfile);
 				SkullBlockRenderer.renderSkull(null, 180.0F, livingEntityRenderState.wornHeadAnimationPos, poseStack, multiBufferSource, i, skullModelBase, renderType);

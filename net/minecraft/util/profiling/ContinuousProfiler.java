@@ -1,16 +1,19 @@
 package net.minecraft.util.profiling;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
 public class ContinuousProfiler {
 	private final LongSupplier realTime;
 	private final IntSupplier tickCount;
+	private final BooleanSupplier suppressWarnings;
 	private ProfileCollector profiler = InactiveProfiler.INSTANCE;
 
-	public ContinuousProfiler(LongSupplier realTime, IntSupplier tickCount) {
+	public ContinuousProfiler(LongSupplier realTime, IntSupplier tickTime, BooleanSupplier supressWarnings) {
 		this.realTime = realTime;
-		this.tickCount = tickCount;
+		this.tickCount = tickTime;
+		this.suppressWarnings = supressWarnings;
 	}
 
 	public boolean isEnabled() {
@@ -22,7 +25,7 @@ public class ContinuousProfiler {
 	}
 
 	public void enable() {
-		this.profiler = new ActiveProfiler(this.realTime, this.tickCount, true);
+		this.profiler = new ActiveProfiler(this.realTime, this.tickCount, this.suppressWarnings);
 	}
 
 	public ProfilerFiller getFiller() {

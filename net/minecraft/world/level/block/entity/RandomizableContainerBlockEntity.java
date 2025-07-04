@@ -1,8 +1,9 @@
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.RandomizableContainer;
@@ -92,9 +93,9 @@ public abstract class RandomizableContainerBlockEntity extends BaseContainerBloc
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
-		super.applyImplicitComponents(componentInput);
-		SeededContainerLoot seededContainerLoot = componentInput.get(DataComponents.CONTAINER_LOOT);
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		super.applyImplicitComponents(componentGetter);
+		SeededContainerLoot seededContainerLoot = componentGetter.get(DataComponents.CONTAINER_LOOT);
 		if (seededContainerLoot != null) {
 			this.lootTable = seededContainerLoot.lootTable();
 			this.lootTableSeed = seededContainerLoot.seed();
@@ -102,7 +103,7 @@ public abstract class RandomizableContainerBlockEntity extends BaseContainerBloc
 	}
 
 	@Override
-	protected void collectImplicitComponents(Builder components) {
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		if (this.lootTable != null) {
 			components.set(DataComponents.CONTAINER_LOOT, new SeededContainerLoot(this.lootTable, this.lootTableSeed));

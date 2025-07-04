@@ -2,6 +2,7 @@ package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,8 +47,7 @@ public class TntBlock extends Block {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		if (!oldState.is(state.getBlock())) {
-			if (level.hasNeighborSignal(pos)) {
-				explode(level, pos);
+			if (level.hasNeighborSignal(pos) && prime(level, pos)) {
 				level.removeBlock(pos, false);
 			}
 		}
@@ -54,16 +55,15 @@ public class TntBlock extends Block {
 
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
-		if (level.hasNeighborSignal(pos)) {
-			explode(level, pos);
+		if (level.hasNeighborSignal(pos) && prime(level, pos)) {
 			level.removeBlock(pos, false);
 		}
 	}
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide() && !player.isCreative() && (Boolean)state.getValue(UNSTABLE)) {
-			explode(level, pos);
+		if (!level.isClientSide() && !player.getAbilities().instabuild && (Boolean)state.getValue(UNSTABLE)) {
+			prime(level, pos);
 		}
 
 		return super.playerWillDestroy(level, pos, state, player);
@@ -71,22 +71,27 @@ public class TntBlock extends Block {
 
 	@Override
 	public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
-		PrimedTnt primedTnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, explosion.getIndirectSourceEntity());
-		int i = primedTnt.getFuse();
-		primedTnt.setFuse((short)(level.random.nextInt(i / 4) + i / 8));
-		level.addFreshEntity(primedTnt);
+		if (level.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLODES)) {
+			PrimedTnt primedTnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, explosion.getIndirectSourceEntity());
+			int i = primedTnt.getFuse();
+			primedTnt.setFuse((short)(level.random.nextInt(i / 4) + i / 8));
+			level.addFreshEntity(primedTnt);
+		}
 	}
 
-	public static void explode(Level level, BlockPos pos) {
-		explode(level, pos, null);
+	public static boolean prime(Level level, BlockPos pos) {
+		return prime(level, pos, null);
 	}
 
-	private static void explode(Level level, BlockPos pos, @Nullable LivingEntity entity) {
-		if (!level.isClientSide) {
+	private static boolean prime(Level level, BlockPos pos, @Nullable LivingEntity entity) {
+		if (level instanceof ServerLevel serverLevel && serverLevel.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLODES)) {
 			PrimedTnt primedTnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, entity);
 			level.addFreshEntity(primedTnt);
 			level.playSound(null, primedTnt.getX(), primedTnt.getY(), primedTnt.getZ(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
 			level.gameEvent(entity, GameEvent.PRIME_FUSE, pos);
+			return true;
+		} else {
+			return false;
 		}
 	}
 
@@ -97,16 +102,21 @@ public class TntBlock extends Block {
 		if (!stack.is(Items.FLINT_AND_STEEL) && !stack.is(Items.FIRE_CHARGE)) {
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		} else {
-			explode(level, pos, player);
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
-			Item item = stack.getItem();
-			if (stack.is(Items.FLINT_AND_STEEL)) {
-				stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-			} else {
-				stack.consume(1, player);
+			if (prime(level, pos, player)) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
+				Item item = stack.getItem();
+				if (stack.is(Items.FLINT_AND_STEEL)) {
+					stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+				} else {
+					stack.consume(1, player);
+				}
+
+				player.awardStat(Stats.ITEM_USED.get(item));
+			} else if (level instanceof ServerLevel serverLevel && !serverLevel.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLODES)) {
+				player.displayClientMessage(Component.translatable("block.minecraft.tnt.disabled"), true);
+				return InteractionResult.PASS;
 			}
 
-			player.awardStat(Stats.ITEM_USED.get(item));
 			return InteractionResult.SUCCESS;
 		}
 	}
@@ -116,8 +126,9 @@ public class TntBlock extends Block {
 		if (level instanceof ServerLevel serverLevel) {
 			BlockPos blockPos = hit.getBlockPos();
 			Entity entity = projectile.getOwner();
-			if (projectile.isOnFire() && projectile.mayInteract(serverLevel, blockPos)) {
-				explode(level, blockPos, entity instanceof LivingEntity ? (LivingEntity)entity : null);
+			if (projectile.isOnFire()
+				&& projectile.mayInteract(serverLevel, blockPos)
+				&& prime(level, blockPos, entity instanceof LivingEntity ? (LivingEntity)entity : null)) {
 				level.removeBlock(blockPos, false);
 			}
 		}

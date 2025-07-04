@@ -1,6 +1,5 @@
 package com.mojang.math;
 
-import com.google.common.collect.Maps;
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.booleans.BooleanList;
@@ -13,6 +12,7 @@ import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
+import org.joml.Matrix3fc;
 
 public enum OctahedralGroup implements StringRepresentable {
 	IDENTITY("identity", SymmetricGroup3.P123, false, false, false),
@@ -64,7 +64,8 @@ public enum OctahedralGroup implements StringRepresentable {
 	ROT_90_REF_Z_NEG("rot_90_ref_z_neg", SymmetricGroup3.P213, false, true, true),
 	ROT_90_REF_Z_POS("rot_90_ref_z_pos", SymmetricGroup3.P213, true, false, true);
 
-	private final Matrix3f transformation;
+	private static final Direction.Axis[] AXES = Direction.Axis.values();
+	private final Matrix3fc transformation;
 	private final String name;
 	@Nullable
 	private Map<Direction, Direction> rotatedDirections;
@@ -72,7 +73,7 @@ public enum OctahedralGroup implements StringRepresentable {
 	private final boolean invertY;
 	private final boolean invertZ;
 	private final SymmetricGroup3 permutation;
-	private static final OctahedralGroup[][] cayleyTable = Util.make(
+	private static final OctahedralGroup[][] CAYLEY_TABLE = Util.make(
 		new OctahedralGroup[values().length][values().length],
 		octahedralGroups -> {
 			Map<Pair<SymmetricGroup3, BooleanList>, OctahedralGroup> map = (Map<Pair<SymmetricGroup3, BooleanList>, OctahedralGroup>)Arrays.stream(values())
@@ -96,7 +97,7 @@ public enum OctahedralGroup implements StringRepresentable {
 			}
 		}
 	);
-	private static final OctahedralGroup[] inverseTable = (OctahedralGroup[])Arrays.stream(values())
+	private static final OctahedralGroup[] INVERSE_TABLE = (OctahedralGroup[])Arrays.stream(values())
 		.map(
 			octahedralGroup -> (OctahedralGroup)Arrays.stream(values())
 				.filter(octahedralGroup2 -> octahedralGroup.compose(octahedralGroup2) == IDENTITY)
@@ -104,6 +105,23 @@ public enum OctahedralGroup implements StringRepresentable {
 				.get()
 		)
 		.toArray(OctahedralGroup[]::new);
+	private static final OctahedralGroup[][] XY_TABLE = Util.make(new OctahedralGroup[Quadrant.values().length][Quadrant.values().length], octahedralGroups -> {
+		for (Quadrant quadrant : Quadrant.values()) {
+			for (Quadrant quadrant2 : Quadrant.values()) {
+				OctahedralGroup octahedralGroup = IDENTITY;
+
+				for (int i = 0; i < quadrant2.shift; i++) {
+					octahedralGroup = octahedralGroup.compose(ROT_90_Y_NEG);
+				}
+
+				for (int i = 0; i < quadrant.shift; i++) {
+					octahedralGroup = octahedralGroup.compose(ROT_90_X_NEG);
+				}
+
+				octahedralGroups[quadrant.ordinal()][quadrant2.ordinal()] = octahedralGroup;
+			}
+		}
+	});
 
 	private OctahedralGroup(final String name, final SymmetricGroup3 permutation, final boolean invertX, final boolean invertY, final boolean invertZ) {
 		this.name = name;
@@ -111,8 +129,9 @@ public enum OctahedralGroup implements StringRepresentable {
 		this.invertY = invertY;
 		this.invertZ = invertZ;
 		this.permutation = permutation;
-		this.transformation = new Matrix3f().scaling(invertX ? -1.0F : 1.0F, invertY ? -1.0F : 1.0F, invertZ ? -1.0F : 1.0F);
-		this.transformation.mul(permutation.transformation());
+		Matrix3f matrix3f = new Matrix3f().scaling(invertX ? -1.0F : 1.0F, invertY ? -1.0F : 1.0F, invertZ ? -1.0F : 1.0F);
+		matrix3f.mul(permutation.transformation());
+		this.transformation = matrix3f;
 	}
 
 	private BooleanList packInversions() {
@@ -120,15 +139,15 @@ public enum OctahedralGroup implements StringRepresentable {
 	}
 
 	public OctahedralGroup compose(OctahedralGroup other) {
-		return cayleyTable[this.ordinal()][other.ordinal()];
+		return CAYLEY_TABLE[this.ordinal()][other.ordinal()];
 	}
 
 	public OctahedralGroup inverse() {
-		return inverseTable[this.ordinal()];
+		return INVERSE_TABLE[this.ordinal()];
 	}
 
-	public Matrix3f transformation() {
-		return new Matrix3f(this.transformation);
+	public Matrix3fc transformation() {
+		return this.transformation;
 	}
 
 	public String toString() {
@@ -142,35 +161,35 @@ public enum OctahedralGroup implements StringRepresentable {
 
 	public Direction rotate(Direction direction) {
 		if (this.rotatedDirections == null) {
-			this.rotatedDirections = Maps.newEnumMap(Direction.class);
-			Direction.Axis[] axiss = Direction.Axis.values();
-
-			for (Direction direction2 : Direction.values()) {
-				Direction.Axis axis = direction2.getAxis();
-				Direction.AxisDirection axisDirection = direction2.getAxisDirection();
-				Direction.Axis axis2 = axiss[this.permutation.permutation(axis.ordinal())];
+			this.rotatedDirections = Util.makeEnumMap(Direction.class, directionx -> {
+				Direction.Axis axis = directionx.getAxis();
+				Direction.AxisDirection axisDirection = directionx.getAxisDirection();
+				Direction.Axis axis2 = this.permute(axis);
 				Direction.AxisDirection axisDirection2 = this.inverts(axis2) ? axisDirection.opposite() : axisDirection;
-				Direction direction3 = Direction.fromAxisAndDirection(axis2, axisDirection2);
-				this.rotatedDirections.put(direction2, direction3);
-			}
+				return Direction.fromAxisAndDirection(axis2, axisDirection2);
+			});
 		}
 
 		return (Direction)this.rotatedDirections.get(direction);
 	}
 
 	public boolean inverts(Direction.Axis axis) {
-		switch (axis) {
-			case X:
-				return this.invertX;
-			case Y:
-				return this.invertY;
-			case Z:
-			default:
-				return this.invertZ;
-		}
+		return switch (axis) {
+			case X -> this.invertX;
+			case Y -> this.invertY;
+			case Z -> this.invertZ;
+		};
+	}
+
+	public Direction.Axis permute(Direction.Axis axis) {
+		return AXES[this.permutation.permutation(axis.ordinal())];
 	}
 
 	public FrontAndTop rotate(FrontAndTop frontAndTop) {
 		return FrontAndTop.fromFrontAndTop(this.rotate(frontAndTop.front()), this.rotate(frontAndTop.top()));
+	}
+
+	public static OctahedralGroup fromXYAngles(Quadrant x, Quadrant y) {
+		return XY_TABLE[x.ordinal()][y.ordinal()];
 	}
 }

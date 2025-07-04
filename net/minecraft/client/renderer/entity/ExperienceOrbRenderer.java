@@ -2,11 +2,11 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ExperienceOrbRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -19,7 +19,7 @@ public class ExperienceOrbRenderer extends EntityRenderer<ExperienceOrb, Experie
 	private static final ResourceLocation EXPERIENCE_ORB_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/experience_orb.png");
 	private static final RenderType RENDER_TYPE = RenderType.itemEntityTranslucentCull(EXPERIENCE_ORB_LOCATION);
 
-	public ExperienceOrbRenderer(EntityRendererProvider.Context context) {
+	public ExperienceOrbRenderer(Context context) {
 		super(context);
 		this.shadowRadius = 0.15F;
 		this.shadowStrength = 0.75F;
@@ -49,7 +49,7 @@ public class ExperienceOrbRenderer extends EntityRenderer<ExperienceOrb, Experie
 		float t = 0.3F;
 		poseStack.scale(0.3F, 0.3F, 0.3F);
 		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RENDER_TYPE);
-		Pose pose = poseStack.last();
+		PoseStack.Pose pose = poseStack.last();
 		vertex(vertexConsumer, pose, -0.5F, -0.25F, q, 255, s, f, k, i);
 		vertex(vertexConsumer, pose, 0.5F, -0.25F, q, 255, s, g, k, i);
 		vertex(vertexConsumer, pose, 0.5F, 0.75F, q, 255, s, g, h, i);
@@ -58,7 +58,7 @@ public class ExperienceOrbRenderer extends EntityRenderer<ExperienceOrb, Experie
 		super.render(experienceOrbRenderState, poseStack, multiBufferSource, i);
 	}
 
-	private static void vertex(VertexConsumer consumer, Pose pose, float x, float y, int red, int green, int blue, float u, float v, int packedLight) {
+	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, int red, int green, int blue, float u, float v, int packedLight) {
 		consumer.addVertex(pose, x, y, 0.0F)
 			.setColor(red, green, blue, 128)
 			.setUv(u, v)

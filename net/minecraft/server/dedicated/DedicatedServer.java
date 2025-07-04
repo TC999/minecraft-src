@@ -57,7 +57,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -84,7 +84,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
 
 	public DedicatedServer(
 		Thread serverThread,
-		LevelStorageAccess storageSource,
+		LevelStorageSource.LevelStorageAccess storageSource,
 		PackRepository packRepository,
 		WorldStem worldStem,
 		DedicatedServerSettings settings,

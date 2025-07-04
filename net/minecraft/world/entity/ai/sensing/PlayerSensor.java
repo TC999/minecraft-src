@@ -3,7 +3,6 @@ package net.minecraft.world.entity.ai.sensing;
 import com.google.common.collect.ImmutableSet;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +16,12 @@ import net.minecraft.world.entity.player.Player;
 public class PlayerSensor extends Sensor<LivingEntity> {
 	@Override
 	public Set<MemoryModuleType<?>> requires() {
-		return ImmutableSet.of(MemoryModuleType.NEAREST_PLAYERS, MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER);
+		return ImmutableSet.of(
+			MemoryModuleType.NEAREST_PLAYERS,
+			MemoryModuleType.NEAREST_VISIBLE_PLAYER,
+			MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER,
+			MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS
+		);
 	}
 
 	@Override
@@ -32,8 +36,9 @@ public class PlayerSensor extends Sensor<LivingEntity> {
 		brain.setMemory(MemoryModuleType.NEAREST_PLAYERS, list);
 		List<Player> list2 = (List<Player>)list.stream().filter(player -> isEntityTargetable(level, entity, player)).collect(Collectors.toList());
 		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_PLAYER, list2.isEmpty() ? null : (Player)list2.get(0));
-		Optional<Player> optional = list2.stream().filter(player -> isEntityAttackable(level, entity, player)).findFirst();
-		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, optional);
+		List<Player> list3 = list2.stream().filter(player -> isEntityAttackable(level, entity, player)).toList();
+		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS, list3);
+		brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, list3.isEmpty() ? null : (Player)list3.get(0));
 	}
 
 	protected double getFollowDistance(LivingEntity entity) {

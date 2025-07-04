@@ -14,12 +14,13 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public record Tool(List<Tool.Rule> rules, float defaultMiningSpeed, int damagePerBlock) {
+public record Tool(List<Tool.Rule> rules, float defaultMiningSpeed, int damagePerBlock, boolean canDestroyBlocksInCreative) {
 	public static final Codec<Tool> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				Tool.Rule.CODEC.listOf().fieldOf("rules").forGetter(Tool::rules),
 				Codec.FLOAT.optionalFieldOf("default_mining_speed", 1.0F).forGetter(Tool::defaultMiningSpeed),
-				ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("damage_per_block", 1).forGetter(Tool::damagePerBlock)
+				ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("damage_per_block", 1).forGetter(Tool::damagePerBlock),
+				Codec.BOOL.optionalFieldOf("can_destroy_blocks_in_creative", true).forGetter(Tool::canDestroyBlocksInCreative)
 			)
 			.apply(instance, Tool::new)
 	);
@@ -30,6 +31,8 @@ public record Tool(List<Tool.Rule> rules, float defaultMiningSpeed, int damagePe
 		Tool::defaultMiningSpeed,
 		ByteBufCodecs.VAR_INT,
 		Tool::damagePerBlock,
+		ByteBufCodecs.BOOL,
+		Tool::canDestroyBlocksInCreative,
 		Tool::new
 	);
 

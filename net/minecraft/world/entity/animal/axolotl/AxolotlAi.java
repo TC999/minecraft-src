@@ -122,7 +122,7 @@ public class AxolotlAi {
 							Pair.of(RandomStroll.swim(0.5F), 2),
 							Pair.of(RandomStroll.stroll(0.15F, false), 2),
 							Pair.of(SetWalkTargetFromLookTarget.create(AxolotlAi::canSetWalkTargetFromLookTarget, AxolotlAi::getSpeedModifier, 3), 3),
-							Pair.of(BehaviorBuilder.triggerIf(Entity::isInWaterOrBubble), 5),
+							Pair.of(BehaviorBuilder.triggerIf(Entity::isInWater), 5),
 							Pair.of(BehaviorBuilder.triggerIf(Entity::onGround), 5)
 						)
 					)
@@ -136,7 +136,7 @@ public class AxolotlAi {
 		Optional<PositionTracker> optional = entity.getBrain().getMemory(MemoryModuleType.LOOK_TARGET);
 		if (optional.isPresent()) {
 			BlockPos blockPos = ((PositionTracker)optional.get()).currentBlockPosition();
-			return level.isWaterAt(blockPos) == entity.isInWaterOrBubble();
+			return level.isWaterAt(blockPos) == entity.isInWater();
 		} else {
 			return false;
 		}
@@ -154,15 +154,15 @@ public class AxolotlAi {
 	}
 
 	private static float getSpeedModifierChasing(LivingEntity entity) {
-		return entity.isInWaterOrBubble() ? 0.6F : 0.15F;
+		return entity.isInWater() ? 0.6F : 0.15F;
 	}
 
 	private static float getSpeedModifierFollowingAdult(LivingEntity entity) {
-		return entity.isInWaterOrBubble() ? 0.6F : 0.15F;
+		return entity.isInWater() ? 0.6F : 0.15F;
 	}
 
 	private static float getSpeedModifier(LivingEntity entity) {
-		return entity.isInWaterOrBubble() ? 0.5F : 0.15F;
+		return entity.isInWater() ? 0.5F : 0.15F;
 	}
 
 	private static Optional<? extends LivingEntity> findNearestValidAttackTarget(ServerLevel level, Axolotl axolotl) {

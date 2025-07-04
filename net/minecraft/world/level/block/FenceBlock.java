@@ -1,6 +1,7 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class FenceBlock extends CrossCollisionBlock {
 	public static final MapCodec<FenceBlock> CODEC = simpleCodec(FenceBlock::new);
-	private final VoxelShape[] occlusionByIndex;
+	private final Function<BlockState, VoxelShape> occlusionShapes;
 
 	@Override
 	public MapCodec<FenceBlock> codec() {
@@ -34,16 +35,16 @@ public class FenceBlock extends CrossCollisionBlock {
 	}
 
 	public FenceBlock(BlockBehaviour.Properties properties) {
-		super(2.0F, 2.0F, 16.0F, 16.0F, 24.0F, properties);
+		super(4.0F, 16.0F, 4.0F, 16.0F, 24.0F, properties);
 		this.registerDefaultState(
 			this.stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false).setValue(WATERLOGGED, false)
 		);
-		this.occlusionByIndex = this.makeShapes(2.0F, 1.0F, 16.0F, 6.0F, 15.0F);
+		this.occlusionShapes = this.makeShapes(4.0F, 16.0F, 2.0F, 6.0F, 15.0F);
 	}
 
 	@Override
 	protected VoxelShape getOcclusionShape(BlockState state) {
-		return this.occlusionByIndex[this.getAABBIndex(state)];
+		return (VoxelShape)this.occlusionShapes.apply(state);
 	}
 
 	@Override

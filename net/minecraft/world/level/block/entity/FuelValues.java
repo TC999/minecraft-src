@@ -90,6 +90,8 @@ public class FuelValues {
 			.add(Items.CROSSBOW, smeltingTime * 3 / 2)
 			.add(Blocks.BAMBOO, smeltingTime / 4)
 			.add(Blocks.DEAD_BUSH, smeltingTime / 2)
+			.add(Blocks.SHORT_DRY_GRASS, smeltingTime / 2)
+			.add(Blocks.TALL_DRY_GRASS, smeltingTime / 2)
 			.add(Blocks.SCAFFOLDING, smeltingTime / 4)
 			.add(Blocks.LOOM, smeltingTime * 3 / 2)
 			.add(Blocks.BARREL, smeltingTime * 3 / 2)
@@ -100,6 +102,7 @@ public class FuelValues {
 			.add(Blocks.AZALEA, smeltingTime / 2)
 			.add(Blocks.FLOWERING_AZALEA, smeltingTime / 2)
 			.add(Blocks.MANGROVE_ROOTS, smeltingTime * 3 / 2)
+			.add(Blocks.LEAF_LITTER, smeltingTime / 2)
 			.remove(ItemTags.NON_FLAMMABLE_WOOD)
 			.build();
 	}

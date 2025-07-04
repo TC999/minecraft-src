@@ -52,7 +52,7 @@ public class GoatAi {
 	private static final TargetingConditions RAM_TARGET_CONDITIONS = TargetingConditions.forCombat()
 		.selector(
 			(livingEntity, serverLevel) -> !livingEntity.getType().equals(EntityType.GOAT)
-				&& (!serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || !livingEntity.getType().equals(EntityType.ARMOR_STAND))
+				&& (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || !livingEntity.getType().equals(EntityType.ARMOR_STAND))
 				&& serverLevel.getWorldBorder().isWithinBounds(livingEntity.getBoundingBox())
 		);
 	private static final float SPEED_MULTIPLIER_WHEN_RAMMING = 3.0F;

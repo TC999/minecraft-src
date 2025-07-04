@@ -32,7 +32,7 @@ public class SnifferEggBlock extends Block {
 	private static final int REGULAR_HATCH_TIME_TICKS = 24000;
 	private static final int BOOSTED_HATCH_TIME_TICKS = 12000;
 	private static final int RANDOM_HATCH_OFFSET_TICKS = 300;
-	private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 2.0, 15.0, 16.0, 14.0);
+	private static final VoxelShape SHAPE = Block.column(14.0, 12.0, 0.0, 16.0);
 
 	@Override
 	public MapCodec<SnifferEggBlock> codec() {
@@ -74,7 +74,7 @@ public class SnifferEggBlock extends Block {
 			if (sniffer != null) {
 				Vec3 vec3 = pos.getCenter();
 				sniffer.setBaby(true);
-				sniffer.moveTo(vec3.x(), vec3.y(), vec3.z(), Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
+				sniffer.snapTo(vec3.x(), vec3.y(), vec3.z(), Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
 				level.addFreshEntity(sniffer);
 			}
 		}

@@ -285,19 +285,19 @@ public class OceanRuinPieces {
 		}
 
 		public static OceanRuinPieces.OceanRuinPiece create(StructureTemplateManager structureTemplateManager, CompoundTag tag) {
-			Rotation rotation = Rotation.valueOf(tag.getString("Rot"));
-			float f = tag.getFloat("Integrity");
-			OceanRuinStructure.Type type = OceanRuinStructure.Type.valueOf(tag.getString("BiomeType"));
-			boolean bl = tag.getBoolean("IsLarge");
+			Rotation rotation = (Rotation)tag.read("Rot", Rotation.LEGACY_CODEC).orElseThrow();
+			float f = tag.getFloatOr("Integrity", 0.0F);
+			OceanRuinStructure.Type type = (OceanRuinStructure.Type)tag.read("BiomeType", OceanRuinStructure.Type.LEGACY_CODEC).orElseThrow();
+			boolean bl = tag.getBooleanOr("IsLarge", false);
 			return new OceanRuinPieces.OceanRuinPiece(structureTemplateManager, tag, rotation, f, type, bl);
 		}
 
 		@Override
 		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
 			super.addAdditionalSaveData(context, tag);
-			tag.putString("Rot", this.placeSettings.getRotation().name());
+			tag.store("Rot", Rotation.LEGACY_CODEC, this.placeSettings.getRotation());
 			tag.putFloat("Integrity", this.integrity);
-			tag.putString("BiomeType", this.biomeType.toString());
+			tag.store("BiomeType", OceanRuinStructure.Type.LEGACY_CODEC, this.biomeType);
 			tag.putBoolean("IsLarge", this.isLarge);
 		}
 
@@ -314,7 +314,7 @@ public class OceanRuinPieces {
 				Drowned drowned = EntityType.DROWNED.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 				if (drowned != null) {
 					drowned.setPersistenceRequired();
-					drowned.moveTo(pos, 0.0F, 0.0F);
+					drowned.snapTo(pos, 0.0F, 0.0F);
 					drowned.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
 					level.addFreshEntityWithPassengers(drowned);
 					if (pos.getY() > level.getSeaLevel()) {

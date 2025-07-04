@@ -3,6 +3,7 @@ package net.minecraft.client.particle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
@@ -124,6 +125,21 @@ public class FallingLeavesParticle extends TextureSheetParticle {
 
 		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
 			return new FallingLeavesParticle(clientLevel, d, e, f, this.sprites, 0.07F, 10.0F, true, false, 2.0F, 0.021F);
+		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static class TintedLeavesProvider implements ParticleProvider<ColorParticleOption> {
+		private final SpriteSet sprites;
+
+		public TintedLeavesProvider(SpriteSet sprites) {
+			this.sprites = sprites;
+		}
+
+		public Particle createParticle(ColorParticleOption colorParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			Particle particle = new FallingLeavesParticle(clientLevel, d, e, f, this.sprites, 0.07F, 10.0F, true, false, 2.0F, 0.021F);
+			particle.setColor(colorParticleOption.getRed(), colorParticleOption.getGreen(), colorParticleOption.getBlue());
+			return particle;
 		}
 	}
 }

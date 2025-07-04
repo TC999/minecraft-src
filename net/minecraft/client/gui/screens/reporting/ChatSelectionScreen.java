@@ -21,8 +21,8 @@ import net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelect
 import net.minecraft.client.multiplayer.chat.ChatTrustLevel;
 import net.minecraft.client.multiplayer.chat.LoggedChatMessage;
 import net.minecraft.client.multiplayer.chat.LoggedChatMessage.Player;
-import net.minecraft.client.multiplayer.chat.report.ChatReport;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
+import net.minecraft.client.multiplayer.chat.report.ChatReport.Builder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -41,11 +41,11 @@ public class ChatSelectionScreen extends Screen {
 	private MultiLineLabel contextInfoLabel;
 	@Nullable
 	private ChatSelectionScreen.ChatSelectionList chatSelectionList;
-	final ChatReport.Builder report;
-	private final Consumer<ChatReport.Builder> onSelected;
+	final Builder report;
+	private final Consumer<Builder> onSelected;
 	private ChatSelectionLogFiller chatLogFiller;
 
-	public ChatSelectionScreen(@Nullable Screen lastScreen, ReportingContext reportingContext, ChatReport.Builder report, Consumer<ChatReport.Builder> onSelected) {
+	public ChatSelectionScreen(@Nullable Screen lastScreen, ReportingContext reportingContext, Builder report, Consumer<Builder> onSelected) {
 		super(TITLE);
 		this.lastScreen = lastScreen;
 		this.reportingContext = reportingContext;

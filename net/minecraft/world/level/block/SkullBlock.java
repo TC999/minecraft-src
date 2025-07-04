@@ -26,8 +26,8 @@ public class SkullBlock extends AbstractSkullBlock {
 	public static final int MAX = RotationSegment.getMaxSegmentIndex();
 	private static final int ROTATIONS = MAX + 1;
 	public static final IntegerProperty ROTATION = BlockStateProperties.ROTATION_16;
-	protected static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 8.0, 12.0);
-	protected static final VoxelShape PIGLIN_SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 8.0, 13.0);
+	private static final VoxelShape SHAPE = Block.column(8.0, 0.0, 8.0);
+	private static final VoxelShape SHAPE_PIGLIN = Block.column(10.0, 0.0, 8.0);
 
 	@Override
 	public MapCodec<? extends SkullBlock> codec() {
@@ -41,7 +41,7 @@ public class SkullBlock extends AbstractSkullBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return this.getType() == SkullBlock.Types.PIGLIN ? PIGLIN_SHAPE : SHAPE;
+		return this.getType() == SkullBlock.Types.PIGLIN ? SHAPE_PIGLIN : SHAPE;
 	}
 
 	@Override

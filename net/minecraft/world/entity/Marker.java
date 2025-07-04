@@ -11,9 +11,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 
 public class Marker extends Entity {
-	private static final String DATA_TAG = "data";
-	private CompoundTag data = new CompoundTag();
-
 	public Marker(EntityType<?> entityType, Level level) {
 		super(entityType, level);
 		this.noPhysics = true;
@@ -29,12 +26,10 @@ public class Marker extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.data = tag.getCompound("data");
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.put("data", this.data.copy());
 	}
 
 	@Override

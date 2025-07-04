@@ -8,7 +8,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
+import net.minecraft.data.worldgen.Pools;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -28,6 +30,7 @@ public class FeaturePoolElement extends StructurePoolElement {
 		instance -> instance.group(PlacedFeature.CODEC.fieldOf("feature").forGetter(featurePoolElement -> featurePoolElement.feature), projectionCodec())
 			.apply(instance, FeaturePoolElement::new)
 	);
+	private static final ResourceLocation DEFAULT_JIGSAW_NAME = ResourceLocation.withDefaultNamespace("bottom");
 	private final Holder<PlacedFeature> feature;
 	private final CompoundTag defaultJigsawNBT;
 
@@ -39,11 +42,11 @@ public class FeaturePoolElement extends StructurePoolElement {
 
 	private CompoundTag fillDefaultJigsawNBT() {
 		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.putString("name", "minecraft:bottom");
+		compoundTag.store("name", ResourceLocation.CODEC, DEFAULT_JIGSAW_NAME);
 		compoundTag.putString("final_state", "minecraft:air");
-		compoundTag.putString("pool", "minecraft:empty");
-		compoundTag.putString("target", "minecraft:empty");
-		compoundTag.putString("joint", JigsawBlockEntity.JointType.ROLLABLE.getSerializedName());
+		compoundTag.store("pool", JigsawBlockEntity.POOL_CODEC, Pools.EMPTY);
+		compoundTag.store("target", ResourceLocation.CODEC, JigsawBlockEntity.EMPTY_ID);
+		compoundTag.store("joint", JigsawBlockEntity.JointType.CODEC, JigsawBlockEntity.JointType.ROLLABLE);
 		return compoundTag;
 	}
 

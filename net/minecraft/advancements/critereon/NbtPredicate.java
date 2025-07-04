@@ -2,6 +2,7 @@ package net.minecraft.advancements.critereon;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -19,8 +20,8 @@ public record NbtPredicate(CompoundTag tag) {
 	public static final Codec<NbtPredicate> CODEC = TagParser.LENIENT_CODEC.xmap(NbtPredicate::new, NbtPredicate::tag);
 	public static final StreamCodec<ByteBuf, NbtPredicate> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(NbtPredicate::new, NbtPredicate::tag);
 
-	public boolean matches(ItemStack stack) {
-		CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+	public boolean matches(DataComponentGetter componentGetter) {
+		CustomData customData = componentGetter.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
 		return customData.matchedBy(this.tag);
 	}
 
@@ -34,8 +35,8 @@ public record NbtPredicate(CompoundTag tag) {
 
 	public static CompoundTag getEntityTagToCompare(Entity entity) {
 		CompoundTag compoundTag = entity.saveWithoutId(new CompoundTag());
-		if (entity instanceof Player) {
-			ItemStack itemStack = ((Player)entity).getInventory().getSelected();
+		if (entity instanceof Player player) {
+			ItemStack itemStack = player.getInventory().getSelectedItem();
 			if (!itemStack.isEmpty()) {
 				compoundTag.put("SelectedItem", itemStack.save(entity.registryAccess()));
 			}

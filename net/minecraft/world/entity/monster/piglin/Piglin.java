@@ -33,11 +33,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -67,7 +65,9 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 	private static final EntityDataAccessor<Boolean> DATA_IS_CHARGING_CROSSBOW = SynchedEntityData.defineId(Piglin.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_IS_DANCING = SynchedEntityData.defineId(Piglin.class, EntityDataSerializers.BOOLEAN);
 	private static final ResourceLocation SPEED_MODIFIER_BABY_ID = ResourceLocation.withDefaultNamespace("baby");
-	private static final AttributeModifier SPEED_MODIFIER_BABY = new AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.2F, Operation.ADD_MULTIPLIED_BASE);
+	private static final AttributeModifier SPEED_MODIFIER_BABY = new AttributeModifier(
+		SPEED_MODIFIER_BABY_ID, 0.2F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+	);
 	private static final int MAX_HEALTH = 16;
 	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.35F;
 	private static final int ATTACK_DAMAGE = 5;
@@ -76,8 +76,10 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 	private static final float PROBABILITY_OF_SPAWNING_AS_BABY = 0.2F;
 	private static final EntityDimensions BABY_DIMENSIONS = EntityType.PIGLIN.getDimensions().scale(0.5F).withEyeHeight(0.97F);
 	private static final double PROBABILITY_OF_SPAWNING_WITH_CROSSBOW_INSTEAD_OF_SWORD = 0.5;
+	private static final boolean DEFAULT_IS_BABY = false;
+	private static final boolean DEFAULT_CANNOT_HUNT = false;
 	private final SimpleContainer inventory = new SimpleContainer(8);
-	private boolean cannotHunt;
+	private boolean cannotHunt = false;
 	protected static final ImmutableList<SensorType<? extends Sensor<? super Piglin>>> SENSOR_TYPES = ImmutableList.of(
 		SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS, SensorType.NEAREST_ITEMS, SensorType.HURT_BY, SensorType.PIGLIN_SPECIFIC_SENSOR
 	);
@@ -131,22 +133,16 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (this.isBaby()) {
-			tag.putBoolean("IsBaby", true);
-		}
-
-		if (this.cannotHunt) {
-			tag.putBoolean("CannotHunt", true);
-		}
-
+		tag.putBoolean("IsBaby", this.isBaby());
+		tag.putBoolean("CannotHunt", this.cannotHunt);
 		this.writeInventoryToTag(tag, this.registryAccess());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setBaby(tag.getBoolean("IsBaby"));
-		this.setCannotHunt(tag.getBoolean("CannotHunt"));
+		this.setBaby(tag.getBooleanOr("IsBaby", false));
+		this.setCannotHunt(tag.getBooleanOr("CannotHunt", false));
 		this.readInventoryFromTag(tag, this.registryAccess());
 	}
 
@@ -249,7 +245,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 	}
 
 	@Override
-	protected Provider<Piglin> brainProvider() {
+	protected Brain.Provider<Piglin> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -333,6 +329,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 		return this.random.nextFloat() < 0.5 ? new ItemStack(Items.CROSSBOW) : new ItemStack(Items.GOLDEN_SWORD);
 	}
 
+	@Nullable
 	@Override
 	public TagKey<Item> getPreferredWeaponType() {
 		return this.isBaby() ? null : ItemTags.PIGLIN_PREFERRED_WEAPONS;
@@ -452,9 +449,10 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
 	private Entity getTopPassenger(Entity vehicle, int maxPosition) {
 		List<Entity> list = vehicle.getPassengers();
-		return maxPosition != 1 && !list.isEmpty() ? this.getTopPassenger((Entity)list.get(0), maxPosition - 1) : vehicle;
+		return maxPosition != 1 && !list.isEmpty() ? this.getTopPassenger((Entity)list.getFirst(), maxPosition - 1) : vehicle;
 	}
 
+	@Nullable
 	@Override
 	protected SoundEvent getAmbientSound() {
 		return this.level().isClientSide ? null : (SoundEvent)PiglinAi.getSoundForCurrentActivity(this).orElse(null);

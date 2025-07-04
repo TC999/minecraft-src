@@ -1,8 +1,6 @@
 package net.minecraft.world.item;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -20,28 +18,17 @@ import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import org.jetbrains.annotations.Nullable;
 
 public class AdventureModePredicate {
-	private static final Codec<AdventureModePredicate> SIMPLE_CODEC = BlockPredicate.CODEC
-		.flatComapMap(blockPredicate -> new AdventureModePredicate(List.of(blockPredicate), true), adventureModePredicate -> DataResult.error(() -> "Cannot encode"));
-	private static final Codec<AdventureModePredicate> FULL_CODEC = RecordCodecBuilder.create(
-		instance -> instance.group(
-				ExtraCodecs.nonEmptyList(BlockPredicate.CODEC.listOf()).fieldOf("predicates").forGetter(adventureModePredicate -> adventureModePredicate.predicates),
-				Codec.BOOL.optionalFieldOf("show_in_tooltip", true).forGetter(AdventureModePredicate::showInTooltip)
-			)
-			.apply(instance, AdventureModePredicate::new)
-	);
-	public static final Codec<AdventureModePredicate> CODEC = Codec.withAlternative(FULL_CODEC, SIMPLE_CODEC);
+	public static final Codec<AdventureModePredicate> CODEC = ExtraCodecs.compactListCodec(
+			BlockPredicate.CODEC, ExtraCodecs.nonEmptyList(BlockPredicate.CODEC.listOf())
+		)
+		.xmap(AdventureModePredicate::new, adventureModePredicate -> adventureModePredicate.predicates);
 	public static final StreamCodec<RegistryFriendlyByteBuf, AdventureModePredicate> STREAM_CODEC = StreamCodec.composite(
-		BlockPredicate.STREAM_CODEC.apply(ByteBufCodecs.list()),
-		adventureModePredicate -> adventureModePredicate.predicates,
-		ByteBufCodecs.BOOL,
-		AdventureModePredicate::showInTooltip,
-		AdventureModePredicate::new
+		BlockPredicate.STREAM_CODEC.apply(ByteBufCodecs.list()), adventureModePredicate -> adventureModePredicate.predicates, AdventureModePredicate::new
 	);
 	public static final Component CAN_BREAK_HEADER = Component.translatable("item.canBreak").withStyle(ChatFormatting.GRAY);
 	public static final Component CAN_PLACE_HEADER = Component.translatable("item.canPlace").withStyle(ChatFormatting.GRAY);
 	private static final Component UNKNOWN_USE = Component.translatable("item.canUse.unknown").withStyle(ChatFormatting.GRAY);
 	private final List<BlockPredicate> predicates;
-	private final boolean showInTooltip;
 	@Nullable
 	private List<Component> cachedTooltip;
 	@Nullable
@@ -49,9 +36,8 @@ public class AdventureModePredicate {
 	private boolean lastResult;
 	private boolean checksBlockEntity;
 
-	public AdventureModePredicate(List<BlockPredicate> predicates, boolean showInTooltip) {
+	public AdventureModePredicate(List<BlockPredicate> predicates) {
 		this.predicates = predicates;
-		this.showInTooltip = showInTooltip;
 	}
 
 	private static boolean areSameBlocks(BlockInWorld first, @Nullable BlockInWorld second, boolean checkNbt) {
@@ -101,10 +87,6 @@ public class AdventureModePredicate {
 		this.tooltip().forEach(tooltipAdder);
 	}
 
-	public AdventureModePredicate withTooltip(boolean showInTooltip) {
-		return new AdventureModePredicate(this.predicates, showInTooltip);
-	}
-
 	private static List<Component> computeTooltip(List<BlockPredicate> predicates) {
 		for (BlockPredicate blockPredicate : predicates) {
 			if (blockPredicate.blocks().isEmpty()) {
@@ -119,25 +101,19 @@ public class AdventureModePredicate {
 			.toList();
 	}
 
-	public boolean showInTooltip() {
-		return this.showInTooltip;
-	}
-
 	public boolean equals(Object object) {
 		if (this == object) {
 			return true;
 		} else {
-			return !(object instanceof AdventureModePredicate adventureModePredicate)
-				? false
-				: this.predicates.equals(adventureModePredicate.predicates) && this.showInTooltip == adventureModePredicate.showInTooltip;
+			return object instanceof AdventureModePredicate adventureModePredicate ? this.predicates.equals(adventureModePredicate.predicates) : false;
 		}
 	}
 
 	public int hashCode() {
-		return this.predicates.hashCode() * 31 + (this.showInTooltip ? 1 : 0);
+		return this.predicates.hashCode();
 	}
 
 	public String toString() {
-		return "AdventureModePredicate{predicates=" + this.predicates + ", showInTooltip=" + this.showInTooltip + "}";
+		return "AdventureModePredicate{predicates=" + this.predicates + "}";
 	}
 }

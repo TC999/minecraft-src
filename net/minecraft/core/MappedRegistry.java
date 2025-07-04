@@ -2,7 +2,6 @@ package net.minecraft.core;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Iterators;
-import com.google.common.collect.Maps;
 import com.google.common.collect.ImmutableMap.Builder;
 import com.mojang.serialization.Lifecycle;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -24,11 +23,11 @@ import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.core.Holder.Reference;
-import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup.Delegate;
 import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.MappedRegistry.TagSet.1;
 import net.minecraft.core.MappedRegistry.TagSet.2;
+import net.minecraft.core.Registry.PendingTags;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -234,7 +233,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 
 	@Override
 	public Set<Entry<ResourceKey<T>, T>> entrySet() {
-		return Collections.unmodifiableSet(Maps.transformValues(this.byKey, Holder::value).entrySet());
+		return Collections.unmodifiableSet(Util.mapValuesLazy(this.byKey, Holder::value).entrySet());
 	}
 
 	@Override
@@ -397,7 +396,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	@Override
-	public Registry.PendingTags<T> prepareTagReload(LoadResult<T> loadResult) {
+	public PendingTags<T> prepareTagReload(LoadResult<T> loadResult) {
 		if (!this.frozen) {
 			throw new IllegalStateException("Invalid method used for tag loading");
 		} else {
@@ -413,8 +412,8 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 				map.put(tagKey, List.copyOf(list));
 			});
 			final ImmutableMap<TagKey<T>, Named<T>> immutableMap = builder.build();
-			final RegistryLookup<T> registryLookup = new Delegate<T>() {
-				public RegistryLookup<T> parent() {
+			final HolderLookup.RegistryLookup<T> registryLookup = new Delegate<T>() {
+				public HolderLookup.RegistryLookup<T> parent() {
 					return MappedRegistry.this;
 				}
 
@@ -426,7 +425,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 					return immutableMap.values().stream();
 				}
 			};
-			return new Registry.PendingTags<T>() {
+			return new PendingTags<T>() {
 				@Override
 				public ResourceKey<? extends Registry<? extends T>> key() {
 					return MappedRegistry.this.key();
@@ -438,7 +437,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 				}
 
 				@Override
-				public RegistryLookup<T> lookup() {
+				public HolderLookup.RegistryLookup<T> lookup() {
 					return registryLookup;
 				}
 

@@ -32,7 +32,7 @@ public class BedSpecialRenderer implements NoDataSpecialModelRenderer {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Unbaked(ResourceLocation texture) implements SpecialModelRenderer.Unbaked {
+	public record Unbaked(ResourceLocation texture) implements net.minecraft.client.renderer.special.SpecialModelRenderer.Unbaked {
 		public static final MapCodec<BedSpecialRenderer.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(ResourceLocation.CODEC.fieldOf("texture").forGetter(BedSpecialRenderer.Unbaked::texture))
 				.apply(instance, BedSpecialRenderer.Unbaked::new)
@@ -49,7 +49,7 @@ public class BedSpecialRenderer implements NoDataSpecialModelRenderer {
 
 		@Override
 		public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
-			return new BedSpecialRenderer(new BedRenderer(modelSet), Sheets.createBedMaterial(this.texture));
+			return new BedSpecialRenderer(new BedRenderer(modelSet), Sheets.BED_MAPPER.apply(this.texture));
 		}
 	}
 }

@@ -1,33 +1,54 @@
 package net.minecraft.util.parsing.packrat;
 
-import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public interface Rule<S, T> {
-	Optional<T> parse(ParseState<S> parseState);
+	@Nullable
+	T parse(ParseState<S> parseState);
 
 	static <S, T> Rule<S, T> fromTerm(Term<S> child, Rule.RuleAction<S, T> action) {
 		return new Rule.WrappedTerm<>(action, child);
 	}
 
-	static <S, T> Rule<S, T> fromTerm(Term<S> child, Rule.SimpleRuleAction<T> action) {
-		return new Rule.WrappedTerm<>((parseState, scope) -> Optional.of(action.run(scope)), child);
+	static <S, T> Rule<S, T> fromTerm(Term<S> child, Rule.SimpleRuleAction<S, T> action) {
+		return new Rule.WrappedTerm<>(action, child);
 	}
 
 	@FunctionalInterface
 	public interface RuleAction<S, T> {
-		Optional<T> run(ParseState<S> parseState, Scope scope);
+		@Nullable
+		T run(ParseState<S> parseState);
 	}
 
 	@FunctionalInterface
-	public interface SimpleRuleAction<T> {
+	public interface SimpleRuleAction<S, T> extends Rule.RuleAction<S, T> {
 		T run(Scope scope);
+
+		@Override
+		default T run(ParseState<S> parseState) {
+			return this.run(parseState.scope());
+		}
 	}
 
 	public record WrappedTerm<S, T>(Rule.RuleAction<S, T> action, Term<S> child) implements Rule<S, T> {
+		@Nullable
 		@Override
-		public Optional<T> parse(ParseState<S> parseState) {
-			Scope scope = new Scope();
-			return this.child.parse(parseState, scope, Control.UNBOUND) ? this.action.run(parseState, scope) : Optional.empty();
+		public T parse(ParseState<S> parseState) {
+			Scope scope = parseState.scope();
+			scope.pushFrame();
+
+			Object var3;
+			try {
+				if (!this.child.parse(parseState, scope, Control.UNBOUND)) {
+					return null;
+				}
+
+				var3 = this.action.run(parseState);
+			} finally {
+				scope.popFrame();
+			}
+
+			return (T)var3;
 		}
 	}
 }

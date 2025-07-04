@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,7 +48,7 @@ public class WetSpongeBlock extends Block {
 					f += random.nextDouble();
 				} else {
 					e += random.nextDouble() * 0.8;
-					if (direction.getAxis() == Axis.X) {
+					if (direction.getAxis() == Direction.Axis.X) {
 						f += random.nextDouble();
 						if (direction == Direction.EAST) {
 							d++;

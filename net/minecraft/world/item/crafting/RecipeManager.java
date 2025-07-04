@@ -18,7 +18,7 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
@@ -45,7 +45,9 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 		RecipePropertySet.SMITHING_ADDITION,
 		(RecipeManager.IngredientExtractor)recipe -> recipe instanceof SmithingRecipe smithingRecipe ? smithingRecipe.additionIngredient() : Optional.empty(),
 		RecipePropertySet.SMITHING_BASE,
-		(RecipeManager.IngredientExtractor)recipe -> recipe instanceof SmithingRecipe smithingRecipe ? smithingRecipe.baseIngredient() : Optional.empty(),
+		(RecipeManager.IngredientExtractor)recipe -> recipe instanceof SmithingRecipe smithingRecipe
+			? Optional.of(smithingRecipe.baseIngredient())
+			: Optional.empty(),
 		RecipePropertySet.SMITHING_TEMPLATE,
 		(RecipeManager.IngredientExtractor)recipe -> recipe instanceof SmithingRecipe smithingRecipe ? smithingRecipe.templateIngredient() : Optional.empty(),
 		RecipePropertySet.FURNACE_INPUT,
@@ -58,14 +60,14 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 		forSingleInput(RecipeType.CAMPFIRE_COOKING)
 	);
 	private static final FileToIdConverter RECIPE_LISTER = FileToIdConverter.registry(Registries.RECIPE);
-	private final Provider registries;
+	private final HolderLookup.Provider registries;
 	private RecipeMap recipes = RecipeMap.EMPTY;
 	private Map<ResourceKey<RecipePropertySet>, RecipePropertySet> propertySets = Map.of();
 	private SingleInputSet<StonecutterRecipe> stonecutterRecipes = SingleInputSet.empty();
 	private List<RecipeManager.ServerDisplayInfo> allDisplays = List.of();
 	private Map<ResourceKey<Recipe<?>>, List<RecipeManager.ServerDisplayInfo>> recipeToDisplay = Map.of();
 
-	public RecipeManager(Provider registries) {
+	public RecipeManager(HolderLookup.Provider registries) {
 		this.registries = registries;
 	}
 
@@ -193,7 +195,7 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 	}
 
 	@VisibleForTesting
-	protected static RecipeHolder<?> fromJson(ResourceKey<Recipe<?>> recipe, JsonObject json, Provider registries) {
+	protected static RecipeHolder<?> fromJson(ResourceKey<Recipe<?>> recipe, JsonObject json, HolderLookup.Provider registries) {
 		Recipe<?> recipe2 = Recipe.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), json).getOrThrow(JsonParseException::new);
 		return new RecipeHolder<>(recipe, recipe2);
 	}

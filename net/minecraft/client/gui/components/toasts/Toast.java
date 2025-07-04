@@ -9,6 +9,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public interface Toast {
@@ -19,6 +20,11 @@ public interface Toast {
 	Toast.Visibility getWantedVisibility();
 
 	void update(ToastManager toastManager, long visibilityTime);
+
+	@Nullable
+	default SoundEvent getSoundEvent() {
+		return null;
+	}
 
 	void render(GuiGraphics guiGraphics, Font font, long visibilityTime);
 

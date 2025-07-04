@@ -3,7 +3,6 @@ package net.minecraft.world.entity.npc;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -35,12 +34,11 @@ import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.Consumable.OverrideConsumeSound;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
@@ -48,11 +46,11 @@ import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 
-public class WanderingTrader extends AbstractVillager implements Consumable.OverrideConsumeSound {
-	private static final int NUMBER_OF_TRADE_OFFERS = 5;
+public class WanderingTrader extends AbstractVillager implements OverrideConsumeSound {
+	private static final int DEFAULT_DESPAWN_DELAY = 0;
 	@Nullable
 	private BlockPos wanderTarget;
-	private int despawnDelay;
+	private int despawnDelay = 0;
 
 	public WanderingTrader(EntityType<? extends WanderingTrader> entityType, Level level) {
 		super(entityType, level);
@@ -68,14 +66,17 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 					this,
 					PotionContents.createItemStack(Items.POTION, Potions.INVISIBILITY),
 					SoundEvents.WANDERING_TRADER_DISAPPEARED,
-					wanderingTrader -> this.level().isNight() && !wanderingTrader.isInvisible()
+					wanderingTrader -> this.level().isDarkOutside() && !wanderingTrader.isInvisible()
 				)
 			);
 		this.goalSelector
 			.addGoal(
 				0,
 				new UseItemGoal<>(
-					this, new ItemStack(Items.MILK_BUCKET), SoundEvents.WANDERING_TRADER_REAPPEARED, wanderingTrader -> this.level().isDay() && wanderingTrader.isInvisible()
+					this,
+					new ItemStack(Items.MILK_BUCKET),
+					SoundEvents.WANDERING_TRADER_REAPPEARED,
+					wanderingTrader -> this.level().isBrightOutside() && wanderingTrader.isInvisible()
 				)
 			);
 		this.goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
@@ -131,28 +132,9 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 
 	@Override
 	protected void updateTrades() {
-		if (this.level().enabledFeatures().contains(FeatureFlags.TRADE_REBALANCE)) {
-			this.experimentalUpdateTrades();
-		} else {
-			VillagerTrades.ItemListing[] itemListings = VillagerTrades.WANDERING_TRADER_TRADES.get(1);
-			VillagerTrades.ItemListing[] itemListings2 = VillagerTrades.WANDERING_TRADER_TRADES.get(2);
-			if (itemListings != null && itemListings2 != null) {
-				MerchantOffers merchantOffers = this.getOffers();
-				this.addOffersFromItemListings(merchantOffers, itemListings, 5);
-				int i = this.random.nextInt(itemListings2.length);
-				VillagerTrades.ItemListing itemListing = itemListings2[i];
-				MerchantOffer merchantOffer = itemListing.getOffer(this, this.random);
-				if (merchantOffer != null) {
-					merchantOffers.add(merchantOffer);
-				}
-			}
-		}
-	}
-
-	private void experimentalUpdateTrades() {
 		MerchantOffers merchantOffers = this.getOffers();
 
-		for (Pair<VillagerTrades.ItemListing[], Integer> pair : VillagerTrades.EXPERIMENTAL_WANDERING_TRADER_TRADES) {
+		for (Pair<VillagerTrades.ItemListing[], Integer> pair : VillagerTrades.WANDERING_TRADER_TRADES) {
 			VillagerTrades.ItemListing[] itemListings = pair.getLeft();
 			this.addOffersFromItemListings(merchantOffers, itemListings, pair.getRight());
 		}
@@ -162,19 +144,14 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		tag.putInt("DespawnDelay", this.despawnDelay);
-		if (this.wanderTarget != null) {
-			tag.put("wander_target", NbtUtils.writeBlockPos(this.wanderTarget));
-		}
+		tag.storeNullable("wander_target", BlockPos.CODEC, this.wanderTarget);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("DespawnDelay", 99)) {
-			this.despawnDelay = tag.getInt("DespawnDelay");
-		}
-
-		NbtUtils.readBlockPos(tag, "wander_target").ifPresent(blockPos -> this.wanderTarget = blockPos);
+		this.despawnDelay = tag.getIntOr("DespawnDelay", 0);
+		this.wanderTarget = (BlockPos)tag.read("wander_target", BlockPos.CODEC).orElse(null);
 		this.setAge(Math.max(0, this.getAge()));
 	}
 

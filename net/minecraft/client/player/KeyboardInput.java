@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Options;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 
 @Environment(EnvType.CLIENT)
 public class KeyboardInput extends ClientInput {
@@ -32,7 +33,8 @@ public class KeyboardInput extends ClientInput {
 			this.options.keyShift.isDown(),
 			this.options.keySprint.isDown()
 		);
-		this.forwardImpulse = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
-		this.leftImpulse = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+		float f = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
+		float g = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+		this.moveVector = new Vec2(g, f).normalized();
 	}
 }

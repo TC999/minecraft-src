@@ -1,7 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
@@ -18,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class WallBannerBlock extends AbstractBannerBlock {
@@ -25,18 +24,7 @@ public class WallBannerBlock extends AbstractBannerBlock {
 		instance -> instance.group(DyeColor.CODEC.fieldOf("color").forGetter(AbstractBannerBlock::getColor), propertiesCodec()).apply(instance, WallBannerBlock::new)
 	);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-	private static final Map<Direction, VoxelShape> SHAPES = Maps.newEnumMap(
-		ImmutableMap.of(
-			Direction.NORTH,
-			Block.box(0.0, 0.0, 14.0, 16.0, 12.5, 16.0),
-			Direction.SOUTH,
-			Block.box(0.0, 0.0, 0.0, 16.0, 12.5, 2.0),
-			Direction.WEST,
-			Block.box(14.0, 0.0, 0.0, 16.0, 12.5, 16.0),
-			Direction.EAST,
-			Block.box(0.0, 0.0, 0.0, 2.0, 12.5, 16.0)
-		)
-	);
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(16.0, 0.0, 12.5, 14.0, 16.0));
 
 	@Override
 	public MapCodec<WallBannerBlock> codec() {

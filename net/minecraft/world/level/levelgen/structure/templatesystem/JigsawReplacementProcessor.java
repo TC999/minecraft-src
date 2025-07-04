@@ -39,7 +39,7 @@ public class JigsawReplacementProcessor extends StructureProcessor {
 				LOGGER.warn("Jigsaw block at {} is missing nbt, will not replace", offset);
 				return relativeBlockInfo;
 			} else {
-				String string = relativeBlockInfo.nbt().getString("final_state");
+				String string = relativeBlockInfo.nbt().getStringOr("final_state", "minecraft:air");
 
 				BlockState blockState2;
 				try {

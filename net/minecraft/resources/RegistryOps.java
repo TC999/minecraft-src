@@ -8,11 +8,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.util.ExtraCodecs;
 
 public class RegistryOps<T> extends DelegatingOps<T> {
@@ -74,9 +74,9 @@ public class RegistryOps<T> extends DelegatingOps<T> {
 			.forGetter(object -> null);
 	}
 
-	public static <E, O> RecordCodecBuilder<O, Holder.Reference<E>> retrieveElement(ResourceKey<E> key) {
+	public static <E, O> RecordCodecBuilder<O, Reference<E>> retrieveElement(ResourceKey<E> key) {
 		ResourceKey<? extends Registry<E>> resourceKey = ResourceKey.createRegistryKey(key.registry());
-		return ExtraCodecs.<Holder.Reference<E>>retrieveContext(
+		return ExtraCodecs.<Reference<E>>retrieveContext(
 				dynamicOps -> dynamicOps instanceof RegistryOps<?> registryOps
 					? (DataResult)registryOps.lookupProvider
 						.lookup(resourceKey)

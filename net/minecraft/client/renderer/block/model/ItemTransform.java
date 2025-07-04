@@ -14,52 +14,34 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 @Environment(EnvType.CLIENT)
-public class ItemTransform {
+public record ItemTransform(Vector3fc rotation, Vector3fc translation, Vector3fc scale) {
 	public static final ItemTransform NO_TRANSFORM = new ItemTransform(new Vector3f(), new Vector3f(), new Vector3f(1.0F, 1.0F, 1.0F));
-	public final Vector3f rotation;
-	public final Vector3f translation;
-	public final Vector3f scale;
 
-	public ItemTransform(Vector3f rotation, Vector3f translation, Vector3f scale) {
-		this.rotation = new Vector3f(rotation);
-		this.translation = new Vector3f(translation);
-		this.scale = new Vector3f(scale);
-	}
-
-	public void apply(boolean leftHand, PoseStack poseStack) {
-		if (this != NO_TRANSFORM) {
-			float f = this.rotation.x();
-			float g = this.rotation.y();
-			float h = this.rotation.z();
+	public void apply(boolean leftHand, PoseStack.Pose pose) {
+		if (this == NO_TRANSFORM) {
+			pose.translate(-0.5F, -0.5F, -0.5F);
+		} else {
+			float f;
+			float g;
+			float h;
 			if (leftHand) {
-				g = -g;
-				h = -h;
+				f = -this.translation.x();
+				g = -this.rotation.y();
+				h = -this.rotation.z();
+			} else {
+				f = this.translation.x();
+				g = this.rotation.y();
+				h = this.rotation.z();
 			}
 
-			int i = leftHand ? -1 : 1;
-			poseStack.translate(i * this.translation.x(), this.translation.y(), this.translation.z());
-			poseStack.mulPose(new Quaternionf().rotationXYZ(f * (float) (Math.PI / 180.0), g * (float) (Math.PI / 180.0), h * (float) (Math.PI / 180.0)));
-			poseStack.scale(this.scale.x(), this.scale.y(), this.scale.z());
+			pose.translate(f, this.translation.y(), this.translation.z());
+			pose.rotate(new Quaternionf().rotationXYZ(this.rotation.x() * (float) (Math.PI / 180.0), g * (float) (Math.PI / 180.0), h * (float) (Math.PI / 180.0)));
+			pose.scale(this.scale.x(), this.scale.y(), this.scale.z());
+			pose.translate(-0.5F, -0.5F, -0.5F);
 		}
-	}
-
-	public boolean equals(Object object) {
-		if (this == object) {
-			return true;
-		} else if (this.getClass() != object.getClass()) {
-			return false;
-		} else {
-			ItemTransform itemTransform = (ItemTransform)object;
-			return this.rotation.equals(itemTransform.rotation) && this.scale.equals(itemTransform.scale) && this.translation.equals(itemTransform.translation);
-		}
-	}
-
-	public int hashCode() {
-		int i = this.rotation.hashCode();
-		i = 31 * i + this.translation.hashCode();
-		return 31 * i + this.scale.hashCode();
 	}
 
 	@Environment(EnvType.CLIENT)

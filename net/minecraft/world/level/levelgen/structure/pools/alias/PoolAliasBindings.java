@@ -12,9 +12,9 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 public class PoolAliasBindings {
 	public static MapCodec<? extends PoolAliasBinding> bootstrap(Registry<MapCodec<? extends PoolAliasBinding>> registry) {
-		Registry.register(registry, "random", Random.CODEC);
-		Registry.register(registry, "random_group", RandomGroup.CODEC);
-		return Registry.register(registry, "direct", Direct.CODEC);
+		Registry.register(registry, "random", RandomPoolAlias.CODEC);
+		Registry.register(registry, "random_group", RandomGroupPoolAlias.CODEC);
+		return Registry.register(registry, "direct", DirectPoolAlias.CODEC);
 	}
 
 	public static void registerTargetsAsPools(

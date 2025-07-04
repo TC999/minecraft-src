@@ -8,8 +8,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.CustomSpawner;
@@ -21,71 +21,60 @@ public class CatSpawner implements CustomSpawner {
 	private int nextTick;
 
 	@Override
-	public int tick(ServerLevel level, boolean spawnEnemies, boolean spawnFriendlies) {
+	public void tick(ServerLevel level, boolean spawnEnemies, boolean spawnFriendlies) {
 		if (spawnFriendlies && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
 			this.nextTick--;
-			if (this.nextTick > 0) {
-				return 0;
-			} else {
+			if (this.nextTick <= 0) {
 				this.nextTick = 1200;
 				Player player = level.getRandomPlayer();
-				if (player == null) {
-					return 0;
-				} else {
+				if (player != null) {
 					RandomSource randomSource = level.random;
 					int i = (8 + randomSource.nextInt(24)) * (randomSource.nextBoolean() ? -1 : 1);
 					int j = (8 + randomSource.nextInt(24)) * (randomSource.nextBoolean() ? -1 : 1);
 					BlockPos blockPos = player.blockPosition().offset(i, 0, j);
 					int k = 10;
-					if (!level.hasChunksAt(blockPos.getX() - 10, blockPos.getZ() - 10, blockPos.getX() + 10, blockPos.getZ() + 10)) {
-						return 0;
-					} else {
+					if (level.hasChunksAt(blockPos.getX() - 10, blockPos.getZ() - 10, blockPos.getX() + 10, blockPos.getZ() + 10)) {
 						if (SpawnPlacements.isSpawnPositionOk(EntityType.CAT, level, blockPos)) {
 							if (level.isCloseToVillage(blockPos, 2)) {
-								return this.spawnInVillage(level, blockPos);
-							}
-
-							if (level.structureManager().getStructureWithPieceAt(blockPos, StructureTags.CATS_SPAWN_IN).isValid()) {
-								return this.spawnInHut(level, blockPos);
+								this.spawnInVillage(level, blockPos);
+							} else if (level.structureManager().getStructureWithPieceAt(blockPos, StructureTags.CATS_SPAWN_IN).isValid()) {
+								this.spawnInHut(level, blockPos);
 							}
 						}
-
-						return 0;
 					}
 				}
 			}
-		} else {
-			return 0;
 		}
 	}
 
-	private int spawnInVillage(ServerLevel serverLevel, BlockPos pos) {
+	private void spawnInVillage(ServerLevel level, BlockPos pos) {
 		int i = 48;
-		if (serverLevel.getPoiManager().getCountInRange(holder -> holder.is(PoiTypes.HOME), pos, 48, PoiManager.Occupancy.IS_OCCUPIED) > 4L) {
-			List<Cat> list = serverLevel.getEntitiesOfClass(Cat.class, new AABB(pos).inflate(48.0, 8.0, 48.0));
+		if (level.getPoiManager().getCountInRange(holder -> holder.is(PoiTypes.HOME), pos, 48, Occupancy.IS_OCCUPIED) > 4L) {
+			List<Cat> list = level.getEntitiesOfClass(Cat.class, new AABB(pos).inflate(48.0, 8.0, 48.0));
 			if (list.size() < 5) {
-				return this.spawnCat(pos, serverLevel);
+				this.spawnCat(pos, level, false);
 			}
 		}
-
-		return 0;
 	}
 
-	private int spawnInHut(ServerLevel serverLevel, BlockPos pos) {
+	private void spawnInHut(ServerLevel level, BlockPos pos) {
 		int i = 16;
-		List<Cat> list = serverLevel.getEntitiesOfClass(Cat.class, new AABB(pos).inflate(16.0, 8.0, 16.0));
-		return list.size() < 1 ? this.spawnCat(pos, serverLevel) : 0;
+		List<Cat> list = level.getEntitiesOfClass(Cat.class, new AABB(pos).inflate(16.0, 8.0, 16.0));
+		if (list.isEmpty()) {
+			this.spawnCat(pos, level, true);
+		}
 	}
 
-	private int spawnCat(BlockPos pos, ServerLevel serverLevel) {
-		Cat cat = EntityType.CAT.create(serverLevel, EntitySpawnReason.NATURAL);
-		if (cat == null) {
-			return 0;
-		} else {
-			cat.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
-			cat.moveTo(pos, 0.0F, 0.0F);
-			serverLevel.addFreshEntityWithPassengers(cat);
-			return 1;
+	private void spawnCat(BlockPos pos, ServerLevel level, boolean persistent) {
+		Cat cat = EntityType.CAT.create(level, EntitySpawnReason.NATURAL);
+		if (cat != null) {
+			cat.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
+			if (persistent) {
+				cat.setPersistenceRequired();
+			}
+
+			cat.snapTo(pos, 0.0F, 0.0F);
+			level.addFreshEntityWithPassengers(cat);
 		}
 	}
 }

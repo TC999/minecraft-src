@@ -5,7 +5,6 @@ import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.yggdrasil.ProfileResult;
-import com.mojang.logging.LogUtils;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,13 +13,14 @@ import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Component.Serializer;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Services;
@@ -30,13 +30,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public class SkullBlockEntity extends BlockEntity {
 	private static final String TAG_PROFILE = "profile";
 	private static final String TAG_NOTE_BLOCK_SOUND = "note_block_sound";
 	private static final String TAG_CUSTOM_NAME = "custom_name";
-	private static final Logger LOGGER = LogUtils.getLogger();
 	@Nullable
 	private static Executor mainThreadExecutor;
 	@Nullable
@@ -114,40 +112,19 @@ public class SkullBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		if (this.owner != null) {
-			tag.put("profile", ResolvableProfile.CODEC.encodeStart(NbtOps.INSTANCE, this.owner).getOrThrow());
-		}
-
-		if (this.noteBlockSound != null) {
-			tag.putString("note_block_sound", this.noteBlockSound.toString());
-		}
-
-		if (this.customName != null) {
-			tag.putString("custom_name", Serializer.toJson(this.customName, registries));
-		}
+		tag.storeNullable("profile", ResolvableProfile.CODEC, this.owner);
+		tag.storeNullable("note_block_sound", ResourceLocation.CODEC, this.noteBlockSound);
+		tag.storeNullable("custom_name", ComponentSerialization.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.customName);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		if (tag.contains("profile")) {
-			ResolvableProfile.CODEC
-				.parse(NbtOps.INSTANCE, tag.get("profile"))
-				.resultOrPartial(string -> LOGGER.error("Failed to load profile from player head: {}", string))
-				.ifPresent(this::setOwner);
-		}
-
-		if (tag.contains("note_block_sound", 8)) {
-			this.noteBlockSound = ResourceLocation.tryParse(tag.getString("note_block_sound"));
-		}
-
-		if (tag.contains("custom_name", 8)) {
-			this.customName = parseCustomNameSafe(tag.getString("custom_name"), registries);
-		} else {
-			this.customName = null;
-		}
+		this.setOwner((ResolvableProfile)tag.read("profile", ResolvableProfile.CODEC).orElse(null));
+		this.noteBlockSound = (ResourceLocation)tag.read("note_block_sound", ResourceLocation.CODEC).orElse(null);
+		this.customName = parseCustomNameSafe(tag.get("custom_name"), registries);
 	}
 
 	public static void animation(Level level, BlockPos pos, BlockState state, SkullBlockEntity blockEntity) {
@@ -178,7 +155,7 @@ public class SkullBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -214,15 +191,15 @@ public class SkullBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
-		super.applyImplicitComponents(componentInput);
-		this.setOwner(componentInput.get(DataComponents.PROFILE));
-		this.noteBlockSound = componentInput.get(DataComponents.NOTE_BLOCK_SOUND);
-		this.customName = componentInput.get(DataComponents.CUSTOM_NAME);
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		super.applyImplicitComponents(componentGetter);
+		this.setOwner(componentGetter.get(DataComponents.PROFILE));
+		this.noteBlockSound = componentGetter.get(DataComponents.NOTE_BLOCK_SOUND);
+		this.customName = componentGetter.get(DataComponents.CUSTOM_NAME);
 	}
 
 	@Override
-	protected void collectImplicitComponents(Builder components) {
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.PROFILE, this.owner);
 		components.set(DataComponents.NOTE_BLOCK_SOUND, this.noteBlockSound);

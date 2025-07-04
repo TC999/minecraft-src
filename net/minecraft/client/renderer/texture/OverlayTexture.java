@@ -13,7 +13,7 @@ public class OverlayTexture implements AutoCloseable {
 	public static final int RED_OVERLAY_V = 3;
 	public static final int WHITE_OVERLAY_V = 10;
 	public static final int NO_OVERLAY = pack(0, 10);
-	private final DynamicTexture texture = new DynamicTexture(16, 16, false);
+	private final DynamicTexture texture = new DynamicTexture("Entity Color Overlay", 16, 16, false);
 
 	public OverlayTexture() {
 		NativeImage nativeImage = this.texture.getPixels();
@@ -29,12 +29,9 @@ public class OverlayTexture implements AutoCloseable {
 			}
 		}
 
-		RenderSystem.activeTexture(33985);
-		this.texture.bind();
 		this.texture.setFilter(false, false);
 		this.texture.setClamp(true);
-		nativeImage.upload(0, 0, 0, 0, 0, nativeImage.getWidth(), nativeImage.getHeight(), false);
-		RenderSystem.activeTexture(33984);
+		this.texture.upload();
 	}
 
 	public void close() {
@@ -42,7 +39,7 @@ public class OverlayTexture implements AutoCloseable {
 	}
 
 	public void setupOverlayColor() {
-		RenderSystem.setupOverlayColor(this.texture.getId(), 16);
+		RenderSystem.setupOverlayColor(this.texture.getTexture());
 	}
 
 	public static int u(float u) {

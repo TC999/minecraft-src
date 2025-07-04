@@ -13,6 +13,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
@@ -57,7 +59,7 @@ public class PowderSnowBlock extends Block implements BucketPickup {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this)) {
 			entity.makeStuckInBlock(state, new Vec3(0.9F, 1.5, 0.9F));
 			if (level.isClientSide) {
@@ -77,20 +79,24 @@ public class PowderSnowBlock extends Block implements BucketPickup {
 			}
 		}
 
-		entity.setIsInPowderSnow(true);
-		if (level instanceof ServerLevel serverLevel) {
-			if (entity.isOnFire()
-				&& (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity instanceof Player)
-				&& entity.mayInteract(serverLevel, pos)) {
-				level.destroyBlock(pos, false);
+		BlockPos blockPos = pos.immutable();
+		effectApplier.runBefore(
+			InsideBlockEffectType.EXTINGUISH,
+			entityx -> {
+				if (level instanceof ServerLevel serverLevel
+					&& entityx.isOnFire()
+					&& (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entityx instanceof Player)
+					&& entityx.mayInteract(serverLevel, blockPos)) {
+					level.destroyBlock(blockPos, false);
+				}
 			}
-
-			entity.setSharedFlagOnFire(false);
-		}
+		);
+		effectApplier.apply(InsideBlockEffectType.FREEZE);
+		effectApplier.apply(InsideBlockEffectType.EXTINGUISH);
 	}
 
 	@Override
-	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
 		if (!(fallDistance < 4.0) && entity instanceof LivingEntity livingEntity) {
 			LivingEntity.Fallsounds fallsounds = livingEntity.getFallSounds();
 			SoundEvent soundEvent = fallDistance < 7.0 ? fallsounds.small() : fallsounds.big();
@@ -99,11 +105,17 @@ public class PowderSnowBlock extends Block implements BucketPickup {
 	}
 
 	@Override
+	protected VoxelShape getEntityInsideCollisionShape(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+		VoxelShape voxelShape = this.getCollisionShape(state, level, pos, CollisionContext.of(entity));
+		return voxelShape.isEmpty() ? Shapes.block() : voxelShape;
+	}
+
+	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		if (context instanceof EntityCollisionContext entityCollisionContext) {
+		if (!context.isPlacement() && context instanceof EntityCollisionContext entityCollisionContext) {
 			Entity entity = entityCollisionContext.getEntity();
 			if (entity != null) {
-				if (entity.fallDistance > 2.5F) {
+				if (entity.fallDistance > 2.5) {
 					return FALLING_COLLISION_SHAPE;
 				}
 
@@ -131,7 +143,7 @@ public class PowderSnowBlock extends Block implements BucketPickup {
 	}
 
 	@Override
-	public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+	public ItemStack pickupBlock(@Nullable LivingEntity owner, LevelAccessor level, BlockPos pos, BlockState state) {
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
 		if (!level.isClientSide()) {
 			level.levelEvent(2001, pos, Block.getId(state));

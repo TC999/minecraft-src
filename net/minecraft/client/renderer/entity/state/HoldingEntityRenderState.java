@@ -12,6 +12,6 @@ public class HoldingEntityRenderState extends LivingEntityRenderState {
 	public final ItemStackRenderState heldItem = new ItemStackRenderState();
 
 	public static void extractHoldingEntityRenderState(LivingEntity entity, HoldingEntityRenderState reusedState, ItemModelResolver resolver) {
-		resolver.updateForLiving(reusedState.heldItem, entity.getMainHandItem(), ItemDisplayContext.GROUND, false, entity);
+		resolver.updateForLiving(reusedState.heldItem, entity.getMainHandItem(), ItemDisplayContext.GROUND, entity);
 	}
 }

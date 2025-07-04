@@ -13,21 +13,21 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.IdMapper;
 import net.minecraft.core.Vec3i;
+import net.minecraft.data.worldgen.Pools;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Clearable;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -49,6 +49,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -256,9 +257,7 @@ public class StructureTemplate {
 						FluidState fluidState = settings.shouldApplyWaterlogging() ? serverLevel.getFluidState(blockPos) : null;
 						BlockState blockState = structureBlockInfo.state.mirror(settings.getMirror()).rotate(settings.getRotation());
 						if (structureBlockInfo.nbt != null) {
-							BlockEntity blockEntity = serverLevel.getBlockEntity(blockPos);
-							Clearable.tryClear(blockEntity);
-							serverLevel.setBlock(blockPos, Blocks.BARRIER.defaultBlockState(), 20);
+							serverLevel.setBlock(blockPos, Blocks.BARRIER.defaultBlockState(), 820);
 						}
 
 						if (serverLevel.setBlock(blockPos, blockState, flags)) {
@@ -349,7 +348,7 @@ public class StructureTemplate {
 								serverLevel.setBlock(blockPos5, blockState3, flags & -2 | 16);
 							}
 
-							serverLevel.blockUpdated(blockPos5, blockState3.getBlock());
+							serverLevel.updateNeighborsAt(blockPos5, blockState3.getBlock());
 						}
 
 						if (pair2.getSecond() != null) {
@@ -446,7 +445,7 @@ public class StructureTemplate {
 				createEntityIgnoreException(serverLevel, compoundTag).ifPresent(entity -> {
 					float f = entity.rotate(rotation);
 					f += entity.mirror(mirror) - entity.getYRot();
-					entity.moveTo(vec32.x, vec32.y, vec32.z, f, entity.getXRot());
+					entity.snapTo(vec32.x, vec32.y, vec32.z, f, entity.getXRot());
 					if (withEntities && entity instanceof Mob) {
 						((Mob)entity).finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(vec32)), EntitySpawnReason.STRUCTURE, null);
 					}
@@ -661,61 +660,45 @@ public class StructureTemplate {
 	public void load(HolderGetter<Block> blockGetter, CompoundTag tag) {
 		this.palettes.clear();
 		this.entityInfoList.clear();
-		ListTag listTag = tag.getList("size", 3);
-		this.size = new Vec3i(listTag.getInt(0), listTag.getInt(1), listTag.getInt(2));
-		ListTag listTag2 = tag.getList("blocks", 10);
-		if (tag.contains("palettes", 9)) {
-			ListTag listTag3 = tag.getList("palettes", 9);
-
-			for (int i = 0; i < listTag3.size(); i++) {
-				this.loadPalette(blockGetter, listTag3.getList(i), listTag2);
+		ListTag listTag = tag.getListOrEmpty("size");
+		this.size = new Vec3i(listTag.getIntOr(0, 0), listTag.getIntOr(1, 0), listTag.getIntOr(2, 0));
+		ListTag listTag2 = tag.getListOrEmpty("blocks");
+		Optional<ListTag> optional = tag.getList("palettes");
+		if (optional.isPresent()) {
+			for (int i = 0; i < ((ListTag)optional.get()).size(); i++) {
+				this.loadPalette(blockGetter, ((ListTag)optional.get()).getListOrEmpty(i), listTag2);
 			}
 		} else {
-			this.loadPalette(blockGetter, tag.getList("palette", 10), listTag2);
+			this.loadPalette(blockGetter, tag.getListOrEmpty("palette"), listTag2);
 		}
 
-		ListTag listTag3 = tag.getList("entities", 10);
-
-		for (int i = 0; i < listTag3.size(); i++) {
-			CompoundTag compoundTag = listTag3.getCompound(i);
-			ListTag listTag4 = compoundTag.getList("pos", 6);
-			Vec3 vec3 = new Vec3(listTag4.getDouble(0), listTag4.getDouble(1), listTag4.getDouble(2));
-			ListTag listTag5 = compoundTag.getList("blockPos", 3);
-			BlockPos blockPos = new BlockPos(listTag5.getInt(0), listTag5.getInt(1), listTag5.getInt(2));
-			if (compoundTag.contains("nbt")) {
-				CompoundTag compoundTag2 = compoundTag.getCompound("nbt");
-				this.entityInfoList.add(new StructureTemplate.StructureEntityInfo(vec3, blockPos, compoundTag2));
-			}
-		}
+		tag.getListOrEmpty("entities").compoundStream().forEach(compoundTag -> {
+			ListTag listTagx = compoundTag.getListOrEmpty("pos");
+			Vec3 vec3 = new Vec3(listTagx.getDoubleOr(0, 0.0), listTagx.getDoubleOr(1, 0.0), listTagx.getDoubleOr(2, 0.0));
+			ListTag listTag2x = compoundTag.getListOrEmpty("blockPos");
+			BlockPos blockPos = new BlockPos(listTag2x.getIntOr(0, 0), listTag2x.getIntOr(1, 0), listTag2x.getIntOr(2, 0));
+			compoundTag.getCompound("nbt").ifPresent(compoundTagx -> this.entityInfoList.add(new StructureTemplate.StructureEntityInfo(vec3, blockPos, compoundTagx)));
+		});
 	}
 
 	private void loadPalette(HolderGetter<Block> blockGetter, ListTag paletteTag, ListTag blocksTag) {
 		StructureTemplate.SimplePalette simplePalette = new StructureTemplate.SimplePalette();
 
 		for (int i = 0; i < paletteTag.size(); i++) {
-			simplePalette.addMapping(NbtUtils.readBlockState(blockGetter, paletteTag.getCompound(i)), i);
+			simplePalette.addMapping(NbtUtils.readBlockState(blockGetter, paletteTag.getCompoundOrEmpty(i)), i);
 		}
 
 		List<StructureTemplate.StructureBlockInfo> list = Lists.<StructureTemplate.StructureBlockInfo>newArrayList();
 		List<StructureTemplate.StructureBlockInfo> list2 = Lists.<StructureTemplate.StructureBlockInfo>newArrayList();
 		List<StructureTemplate.StructureBlockInfo> list3 = Lists.<StructureTemplate.StructureBlockInfo>newArrayList();
-
-		for (int j = 0; j < blocksTag.size(); j++) {
-			CompoundTag compoundTag = blocksTag.getCompound(j);
-			ListTag listTag = compoundTag.getList("pos", 3);
-			BlockPos blockPos = new BlockPos(listTag.getInt(0), listTag.getInt(1), listTag.getInt(2));
-			BlockState blockState = simplePalette.stateFor(compoundTag.getInt("state"));
-			CompoundTag compoundTag2;
-			if (compoundTag.contains("nbt")) {
-				compoundTag2 = compoundTag.getCompound("nbt");
-			} else {
-				compoundTag2 = null;
-			}
-
+		blocksTag.compoundStream().forEach(compoundTag -> {
+			ListTag listTag = compoundTag.getListOrEmpty("pos");
+			BlockPos blockPos = new BlockPos(listTag.getIntOr(0, 0), listTag.getIntOr(1, 0), listTag.getIntOr(2, 0));
+			BlockState blockState = simplePalette.stateFor(compoundTag.getIntOr("state", 0));
+			CompoundTag compoundTag2 = (CompoundTag)compoundTag.getCompound("nbt").orElse(null);
 			StructureTemplate.StructureBlockInfo structureBlockInfo = new StructureTemplate.StructureBlockInfo(blockPos, blockState, compoundTag2);
 			addToLists(structureBlockInfo, list, list2, list3);
-		}
-
+		});
 		List<StructureTemplate.StructureBlockInfo> list4 = buildInfoList(list, list2, list3);
 		this.palettes.add(new StructureTemplate.Palette(list4));
 	}
@@ -741,18 +724,18 @@ public class StructureTemplate {
 	}
 
 	public static JigsawBlockEntity.JointType getJointType(CompoundTag tag, BlockState state) {
-		return (JigsawBlockEntity.JointType)JigsawBlockEntity.JointType.CODEC
-			.byName(
-				tag.getString("joint"),
-				(Supplier)(() -> JigsawBlock.getFrontFacing(state).getAxis().isHorizontal() ? JigsawBlockEntity.JointType.ALIGNED : JigsawBlockEntity.JointType.ROLLABLE)
-			);
+		return (JigsawBlockEntity.JointType)tag.read("joint", JigsawBlockEntity.JointType.CODEC).orElseGet(() -> getDefaultJointType(state));
+	}
+
+	public static JigsawBlockEntity.JointType getDefaultJointType(BlockState state) {
+		return JigsawBlock.getFrontFacing(state).getAxis().isHorizontal() ? JigsawBlockEntity.JointType.ALIGNED : JigsawBlockEntity.JointType.ROLLABLE;
 	}
 
 	public record JigsawBlockInfo(
 		StructureTemplate.StructureBlockInfo info,
 		JigsawBlockEntity.JointType jointType,
 		ResourceLocation name,
-		ResourceLocation pool,
+		ResourceKey<StructureTemplatePool> pool,
 		ResourceLocation target,
 		int placementPriority,
 		int selectionPriority
@@ -763,11 +746,11 @@ public class StructureTemplate {
 			return new StructureTemplate.JigsawBlockInfo(
 				structureBlockInfo,
 				StructureTemplate.getJointType(compoundTag, structureBlockInfo.state()),
-				ResourceLocation.parse(compoundTag.getString("name")),
-				ResourceLocation.parse(compoundTag.getString("pool")),
-				ResourceLocation.parse(compoundTag.getString("target")),
-				compoundTag.getInt("placement_priority"),
-				compoundTag.getInt("selection_priority")
+				(ResourceLocation)compoundTag.read("name", ResourceLocation.CODEC).orElse(JigsawBlockEntity.EMPTY_ID),
+				(ResourceKey<StructureTemplatePool>)compoundTag.read("pool", JigsawBlockEntity.POOL_CODEC).orElse(Pools.EMPTY),
+				(ResourceLocation)compoundTag.read("target", ResourceLocation.CODEC).orElse(JigsawBlockEntity.EMPTY_ID),
+				compoundTag.getIntOr("placement_priority", 0),
+				compoundTag.getIntOr("selection_priority", 0)
 			);
 		}
 
@@ -778,7 +761,7 @@ public class StructureTemplate {
 				this.info.pos,
 				this.info.state,
 				this.name,
-				this.pool,
+				this.pool.location(),
 				this.target,
 				this.placementPriority,
 				this.selectionPriority,

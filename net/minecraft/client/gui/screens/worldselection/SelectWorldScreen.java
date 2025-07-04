@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList.Entry;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -40,7 +42,7 @@ public class SelectWorldScreen extends Screen {
 			new WorldSelectionList(this, this.minecraft, this.width, this.height - 112, 48, 36, this.searchBox.getValue(), this.list)
 		);
 		this.selectButton = this.addRenderableWidget(
-			Button.builder(LevelSummary.PLAY_WORLD, button -> this.list.getSelectedOpt().ifPresent(WorldSelectionList.WorldListEntry::joinWorld))
+			Button.builder(LevelSummary.PLAY_WORLD, button -> this.list.getSelectedOpt().ifPresent(WorldListEntry::joinWorld))
 				.bounds(this.width / 2 - 154, this.height - 52, 150, 20)
 				.build()
 		);
@@ -50,19 +52,17 @@ public class SelectWorldScreen extends Screen {
 				.build()
 		);
 		this.renameButton = this.addRenderableWidget(
-			Button.builder(Component.translatable("selectWorld.edit"), button -> this.list.getSelectedOpt().ifPresent(WorldSelectionList.WorldListEntry::editWorld))
+			Button.builder(Component.translatable("selectWorld.edit"), button -> this.list.getSelectedOpt().ifPresent(WorldListEntry::editWorld))
 				.bounds(this.width / 2 - 154, this.height - 28, 72, 20)
 				.build()
 		);
 		this.deleteButton = this.addRenderableWidget(
-			Button.builder(Component.translatable("selectWorld.delete"), button -> this.list.getSelectedOpt().ifPresent(WorldSelectionList.WorldListEntry::deleteWorld))
+			Button.builder(Component.translatable("selectWorld.delete"), button -> this.list.getSelectedOpt().ifPresent(WorldListEntry::deleteWorld))
 				.bounds(this.width / 2 - 76, this.height - 28, 72, 20)
 				.build()
 		);
 		this.copyButton = this.addRenderableWidget(
-			Button.builder(
-					Component.translatable("selectWorld.recreate"), button -> this.list.getSelectedOpt().ifPresent(WorldSelectionList.WorldListEntry::recreateWorld)
-				)
+			Button.builder(Component.translatable("selectWorld.recreate"), button -> this.list.getSelectedOpt().ifPresent(WorldListEntry::recreateWorld))
 				.bounds(this.width / 2 + 4, this.height - 28, 72, 20)
 				.build()
 		);
@@ -108,7 +108,7 @@ public class SelectWorldScreen extends Screen {
 	@Override
 	public void removed() {
 		if (this.list != null) {
-			this.list.children().forEach(WorldSelectionList.Entry::close);
+			this.list.children().forEach(Entry::close);
 		}
 	}
 }

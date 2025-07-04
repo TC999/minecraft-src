@@ -26,21 +26,20 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class LeavesBlock extends Block implements SimpleWaterloggedBlock {
-	public static final MapCodec<LeavesBlock> CODEC = simpleCodec(LeavesBlock::new);
+public abstract class LeavesBlock extends Block implements SimpleWaterloggedBlock {
 	public static final int DECAY_DISTANCE = 7;
 	public static final IntegerProperty DISTANCE = BlockStateProperties.DISTANCE;
 	public static final BooleanProperty PERSISTENT = BlockStateProperties.PERSISTENT;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	protected final float leafParticleChance;
 	private static final int TICK_DELAY = 1;
 
 	@Override
-	public MapCodec<? extends LeavesBlock> codec() {
-		return CODEC;
-	}
+	public abstract MapCodec<? extends LeavesBlock> codec();
 
-	public LeavesBlock(BlockBehaviour.Properties properties) {
+	public LeavesBlock(float leafParticleChance, BlockBehaviour.Properties properties) {
 		super(properties);
+		this.leafParticleChance = leafParticleChance;
 		this.registerDefaultState(this.stateDefinition.any().setValue(DISTANCE, 7).setValue(PERSISTENT, false).setValue(WATERLOGGED, false));
 	}
 
@@ -133,16 +132,32 @@ public class LeavesBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+		super.animateTick(state, level, pos, random);
+		BlockPos blockPos = pos.below();
+		BlockState blockState = level.getBlockState(blockPos);
+		makeDrippingWaterParticles(level, pos, random, blockState, blockPos);
+		this.makeFallingLeavesParticles(level, pos, random, blockState, blockPos);
+	}
+
+	private static void makeDrippingWaterParticles(Level level, BlockPos pos, RandomSource random, BlockState blockBelow, BlockPos belowPos) {
 		if (level.isRainingAt(pos.above())) {
 			if (random.nextInt(15) == 1) {
-				BlockPos blockPos = pos.below();
-				BlockState blockState = level.getBlockState(blockPos);
-				if (!blockState.canOcclude() || !blockState.isFaceSturdy(level, blockPos, Direction.UP)) {
+				if (!blockBelow.canOcclude() || !blockBelow.isFaceSturdy(level, belowPos, Direction.UP)) {
 					ParticleUtils.spawnParticleBelow(level, pos, random, ParticleTypes.DRIPPING_WATER);
 				}
 			}
 		}
 	}
+
+	private void makeFallingLeavesParticles(Level level, BlockPos pos, RandomSource random, BlockState blockBelow, BlockPos belowPos) {
+		if (!(random.nextFloat() >= this.leafParticleChance)) {
+			if (!isFaceFull(blockBelow.getCollisionShape(level, belowPos), Direction.UP)) {
+				this.spawnFallingLeavesParticle(level, pos, random);
+			}
+		}
+	}
+
+	protected abstract void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random);
 
 	@Override
 	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {

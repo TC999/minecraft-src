@@ -43,7 +43,7 @@ public class RealmsAvailability {
 			? CompletableFuture.completedFuture(new RealmsAvailability.Result(RealmsAvailability.Type.AUTHENTICATION_ERROR))
 			: CompletableFuture.supplyAsync(
 				() -> {
-					RealmsClient realmsClient = RealmsClient.create();
+					RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 					try {
 						if (realmsClient.clientCompatible() != RealmsClient.CompatibleVersionResponse.COMPATIBLE) {

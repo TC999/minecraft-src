@@ -1,7 +1,6 @@
 package net.minecraft.world.entity.monster.warden;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Dynamic;
 import java.util.Collections;
 import java.util.Optional;
@@ -69,20 +68,14 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Data;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Listener;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Ticker;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.User;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public class Warden extends Monster implements VibrationSystem {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int VIBRATION_COOLDOWN_TICKS = 40;
 	private static final int TIME_TO_USE_MELEE_UNTIL_SONIC_BOOM = 200;
 	private static final int MAX_HEALTH = 500;
@@ -116,16 +109,16 @@ public class Warden extends Monster implements VibrationSystem {
 	public AnimationState diggingAnimationState = new AnimationState();
 	public AnimationState attackAnimationState = new AnimationState();
 	public AnimationState sonicBoomAnimationState = new AnimationState();
-	private final DynamicGameEventListener<Listener> dynamicGameEventListener;
-	private final User vibrationUser;
-	private Data vibrationData;
+	private final DynamicGameEventListener<VibrationSystem.Listener> dynamicGameEventListener;
+	private final VibrationSystem.User vibrationUser;
+	private VibrationSystem.Data vibrationData;
 	AngerManagement angerManagement = new AngerManagement(this::canTargetEntity, Collections.emptyList());
 
 	public Warden(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
 		this.vibrationUser = new Warden.VibrationUser();
-		this.vibrationData = new Data();
-		this.dynamicGameEventListener = new DynamicGameEventListener<>(new Listener(this));
+		this.vibrationData = new VibrationSystem.Data();
+		this.dynamicGameEventListener = new DynamicGameEventListener<>(new VibrationSystem.Listener(this));
 		this.xpReward = 5;
 		this.getNavigation().setCanFloat(true);
 		this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
@@ -174,8 +167,8 @@ public class Warden extends Monster implements VibrationSystem {
 	}
 
 	@Override
-	public boolean canDisableShield() {
-		return true;
+	public float getSecondsToDisableBlocking() {
+		return 5.0F;
 	}
 
 	@Override
@@ -249,7 +242,7 @@ public class Warden extends Monster implements VibrationSystem {
 	@Override
 	public void tick() {
 		if (this.level() instanceof ServerLevel serverLevel) {
-			Ticker.tick(serverLevel, this.vibrationData, this.vibrationUser);
+			VibrationSystem.Ticker.tick(serverLevel, this.vibrationData, this.vibrationUser);
 			if (this.isPersistenceRequired() || this.requiresCustomPersistence()) {
 				WardenAi.setDigCooldown(this);
 			}
@@ -416,34 +409,18 @@ public class Warden extends Monster implements VibrationSystem {
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		AngerManagement.codec(this::canTargetEntity)
-			.encodeStart(registryOps, this.angerManagement)
-			.resultOrPartial(string -> LOGGER.error("Failed to encode anger state for Warden: '{}'", string))
-			.ifPresent(tagx -> tag.put("anger", tagx));
-		Data.CODEC
-			.encodeStart(registryOps, this.vibrationData)
-			.resultOrPartial(string -> LOGGER.error("Failed to encode vibration listener for Warden: '{}'", string))
-			.ifPresent(tagx -> tag.put("listener", tagx));
+		tag.store("anger", AngerManagement.codec(this::canTargetEntity), registryOps, this.angerManagement);
+		tag.store("listener", VibrationSystem.Data.CODEC, registryOps, this.vibrationData);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		if (tag.contains("anger")) {
-			AngerManagement.codec(this::canTargetEntity)
-				.parse(registryOps, tag.get("anger"))
-				.resultOrPartial(string -> LOGGER.error("Failed to parse anger state for Warden: '{}'", string))
-				.ifPresent(angerManagement -> this.angerManagement = angerManagement);
-			this.syncClientAngerLevel();
-		}
-
-		if (tag.contains("listener", 10)) {
-			Data.CODEC
-				.parse(registryOps, tag.getCompound("listener"))
-				.resultOrPartial(string -> LOGGER.error("Failed to parse vibration listener for Warden: '{}'", string))
-				.ifPresent(data -> this.vibrationData = data);
-		}
+		this.angerManagement = (AngerManagement)tag.read("anger", AngerManagement.codec(this::canTargetEntity), registryOps)
+			.orElseGet(() -> new AngerManagement(this::canTargetEntity, Collections.emptyList()));
+		this.syncClientAngerLevel();
+		this.vibrationData = (VibrationSystem.Data)tag.read("listener", VibrationSystem.Data.CODEC, registryOps).orElseGet(VibrationSystem.Data::new);
 	}
 
 	private void playListeningSound() {
@@ -576,16 +553,16 @@ public class Warden extends Monster implements VibrationSystem {
 	}
 
 	@Override
-	public Data getVibrationData() {
+	public VibrationSystem.Data getVibrationData() {
 		return this.vibrationData;
 	}
 
 	@Override
-	public User getVibrationUser() {
+	public VibrationSystem.User getVibrationUser() {
 		return this.vibrationUser;
 	}
 
-	class VibrationUser implements User {
+	class VibrationUser implements VibrationSystem.User {
 		private static final int GAME_EVENT_LISTENER_RANGE = 16;
 		private final PositionSource positionSource = new EntityPositionSource(Warden.this, Warden.this.getEyeHeight());
 

@@ -154,7 +154,8 @@ public class PlaceCommand {
 										Rotation.NONE,
 										Mirror.NONE,
 										1.0F,
-										0
+										0,
+										false
 									)
 								)
 								.then(
@@ -167,7 +168,8 @@ public class PlaceCommand {
 												Rotation.NONE,
 												Mirror.NONE,
 												1.0F,
-												0
+												0,
+												false
 											)
 										)
 										.then(
@@ -180,7 +182,8 @@ public class PlaceCommand {
 														TemplateRotationArgument.getRotation(commandContext, "rotation"),
 														Mirror.NONE,
 														1.0F,
-														0
+														0,
+														false
 													)
 												)
 												.then(
@@ -193,7 +196,8 @@ public class PlaceCommand {
 																TemplateRotationArgument.getRotation(commandContext, "rotation"),
 																TemplateMirrorArgument.getMirror(commandContext, "mirror"),
 																1.0F,
-																0
+																0,
+																false
 															)
 														)
 														.then(
@@ -206,7 +210,8 @@ public class PlaceCommand {
 																		TemplateRotationArgument.getRotation(commandContext, "rotation"),
 																		TemplateMirrorArgument.getMirror(commandContext, "mirror"),
 																		FloatArgumentType.getFloat(commandContext, "integrity"),
-																		0
+																		0,
+																		false
 																	)
 																)
 																.then(
@@ -219,8 +224,24 @@ public class PlaceCommand {
 																				TemplateRotationArgument.getRotation(commandContext, "rotation"),
 																				TemplateMirrorArgument.getMirror(commandContext, "mirror"),
 																				FloatArgumentType.getFloat(commandContext, "integrity"),
-																				IntegerArgumentType.getInteger(commandContext, "seed")
+																				IntegerArgumentType.getInteger(commandContext, "seed"),
+																				false
 																			)
+																		)
+																		.then(
+																			Commands.literal("strict")
+																				.executes(
+																					commandContext -> placeTemplate(
+																						commandContext.getSource(),
+																						ResourceLocationArgument.getId(commandContext, "template"),
+																						BlockPosArgument.getLoadedBlockPos(commandContext, "pos"),
+																						TemplateRotationArgument.getRotation(commandContext, "rotation"),
+																						TemplateMirrorArgument.getMirror(commandContext, "mirror"),
+																						FloatArgumentType.getFloat(commandContext, "integrity"),
+																						IntegerArgumentType.getInteger(commandContext, "seed"),
+																						true
+																					)
+																				)
 																		)
 																)
 														)
@@ -303,7 +324,7 @@ public class PlaceCommand {
 	}
 
 	public static int placeTemplate(
-		CommandSourceStack source, ResourceLocation template, BlockPos pos, Rotation rotation, Mirror mirror, float integrity, int seed
+		CommandSourceStack source, ResourceLocation template, BlockPos pos, Rotation rotation, Mirror mirror, float integrity, int seed, boolean strict
 	) throws CommandSyntaxException {
 		ServerLevel serverLevel = source.getLevel();
 		StructureTemplateManager structureTemplateManager = serverLevel.getStructureManager();
@@ -311,7 +332,7 @@ public class PlaceCommand {
 		Optional<StructureTemplate> optional;
 		try {
 			optional = structureTemplateManager.get(template);
-		} catch (ResourceLocationException var13) {
+		} catch (ResourceLocationException var14) {
 			throw ERROR_TEMPLATE_INVALID.create(template);
 		}
 
@@ -320,12 +341,12 @@ public class PlaceCommand {
 		} else {
 			StructureTemplate structureTemplate = (StructureTemplate)optional.get();
 			checkLoaded(serverLevel, new ChunkPos(pos), new ChunkPos(pos.offset(structureTemplate.getSize())));
-			StructurePlaceSettings structurePlaceSettings = new StructurePlaceSettings().setMirror(mirror).setRotation(rotation);
+			StructurePlaceSettings structurePlaceSettings = new StructurePlaceSettings().setMirror(mirror).setRotation(rotation).setKnownShape(strict);
 			if (integrity < 1.0F) {
 				structurePlaceSettings.clearProcessors().addProcessor(new BlockRotProcessor(integrity)).setRandom(StructureBlockEntity.createRandom(seed));
 			}
 
-			boolean bl = structureTemplate.placeInWorld(serverLevel, pos, pos, structurePlaceSettings, StructureBlockEntity.createRandom(seed), 2);
+			boolean bl = structureTemplate.placeInWorld(serverLevel, pos, pos, structurePlaceSettings, StructureBlockEntity.createRandom(seed), 2 | (strict ? 816 : 0));
 			if (!bl) {
 				throw ERROR_TEMPLATE_FAILED.create();
 			} else {

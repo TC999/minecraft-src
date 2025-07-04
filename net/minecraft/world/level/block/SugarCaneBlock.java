@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -23,8 +22,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class SugarCaneBlock extends Block {
 	public static final MapCodec<SugarCaneBlock> CODEC = simpleCodec(SugarCaneBlock::new);
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_15;
-	protected static final float AABB_OFFSET = 6.0F;
-	protected static final VoxelShape SHAPE = Block.box(2.0, 0.0, 2.0, 14.0, 16.0, 14.0);
+	private static final VoxelShape SHAPE = Block.column(12.0, 0.0, 16.0);
 
 	@Override
 	public MapCodec<SugarCaneBlock> codec() {
@@ -61,9 +59,9 @@ public class SugarCaneBlock extends Block {
 				int j = (Integer)state.getValue(AGE);
 				if (j == 15) {
 					level.setBlockAndUpdate(pos.above(), this.defaultBlockState());
-					level.setBlock(pos, state.setValue(AGE, 0), 4);
+					level.setBlock(pos, state.setValue(AGE, 0), 260);
 				} else {
-					level.setBlock(pos, state.setValue(AGE, j + 1), 4);
+					level.setBlock(pos, state.setValue(AGE, j + 1), 260);
 				}
 			}
 		}
@@ -96,7 +94,7 @@ public class SugarCaneBlock extends Block {
 			if (blockState.is(BlockTags.DIRT) || blockState.is(BlockTags.SAND)) {
 				BlockPos blockPos = pos.below();
 
-				for (Direction direction : Plane.HORIZONTAL) {
+				for (Direction direction : Direction.Plane.HORIZONTAL) {
 					BlockState blockState2 = level.getBlockState(blockPos.relative(direction));
 					FluidState fluidState = level.getFluidState(blockPos.relative(direction));
 					if (fluidState.is(FluidTags.WATER) || blockState2.is(Blocks.FROSTED_ICE)) {

@@ -50,6 +50,7 @@ import org.jetbrains.annotations.Nullable;
 public class IronGolem extends AbstractGolem implements NeutralMob {
 	protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.BYTE);
 	private static final int IRON_INGOT_HEAL_AMOUNT = 25;
+	private static final boolean DEFAULT_PLAYER_CREATED = false;
 	private int attackAnimationTick;
 	private int offerFlowerTick;
 	private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
@@ -152,7 +153,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setPlayerCreated(tag.getBoolean("PlayerCreated"));
+		this.setPlayerCreated(tag.getBooleanOr("PlayerCreated", false));
 		this.readPersistentAngerSaveData(this.level(), tag);
 	}
 

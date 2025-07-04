@@ -30,7 +30,11 @@ public class IdDispatchCodec<B extends ByteBuf, V, T> implements StreamCodec<B, 
 			try {
 				return (V)entry.serializer.decode(byteBuf);
 			} catch (Exception var5) {
-				throw new DecoderException("Failed to decode packet '" + entry.type + "'", var5);
+				if (var5 instanceof IdDispatchCodec.DontDecorateException) {
+					throw var5;
+				} else {
+					throw new DecoderException("Failed to decode packet '" + entry.type + "'", var5);
+				}
 			}
 		} else {
 			throw new DecoderException("Received unknown packet id " + i);
@@ -50,7 +54,11 @@ public class IdDispatchCodec<B extends ByteBuf, V, T> implements StreamCodec<B, 
 				StreamCodec<? super B, V> streamCodec = (StreamCodec<? super B, V>)entry.serializer;
 				streamCodec.encode(byteBuf, object);
 			} catch (Exception var7) {
-				throw new EncoderException("Failed to encode packet '" + object2 + "'", var7);
+				if (var7 instanceof IdDispatchCodec.DontDecorateException) {
+					throw var7;
+				} else {
+					throw new EncoderException("Failed to encode packet '" + object2 + "'", var7);
+				}
 			}
 		}
 	}
@@ -86,6 +94,9 @@ public class IdDispatchCodec<B extends ByteBuf, V, T> implements StreamCodec<B, 
 
 			return new IdDispatchCodec<>(this.typeGetter, List.copyOf(this.entries), object2IntOpenHashMap);
 		}
+	}
+
+	public interface DontDecorateException {
 	}
 
 	record Entry<B, V, T>(StreamCodec<? super B, ? extends V> serializer, T type) {

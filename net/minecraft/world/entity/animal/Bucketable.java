@@ -32,7 +32,7 @@ public interface Bucketable {
 
 	@Deprecated
 	static void saveDefaultDataToBucketTag(Mob mob, ItemStack bucket) {
-		bucket.set(DataComponents.CUSTOM_NAME, mob.getCustomName());
+		bucket.copyFrom(DataComponents.CUSTOM_NAME, mob);
 		CustomData.update(DataComponents.BUCKET_ENTITY_DATA, bucket, compoundTag -> {
 			if (mob.isNoAi()) {
 				compoundTag.putBoolean("NoAI", mob.isNoAi());
@@ -60,29 +60,12 @@ public interface Bucketable {
 
 	@Deprecated
 	static void loadDefaultDataFromBucketTag(Mob mob, CompoundTag tag) {
-		if (tag.contains("NoAI")) {
-			mob.setNoAi(tag.getBoolean("NoAI"));
-		}
-
-		if (tag.contains("Silent")) {
-			mob.setSilent(tag.getBoolean("Silent"));
-		}
-
-		if (tag.contains("NoGravity")) {
-			mob.setNoGravity(tag.getBoolean("NoGravity"));
-		}
-
-		if (tag.contains("Glowing")) {
-			mob.setGlowingTag(tag.getBoolean("Glowing"));
-		}
-
-		if (tag.contains("Invulnerable")) {
-			mob.setInvulnerable(tag.getBoolean("Invulnerable"));
-		}
-
-		if (tag.contains("Health", 99)) {
-			mob.setHealth(tag.getFloat("Health"));
-		}
+		tag.getBoolean("NoAI").ifPresent(mob::setNoAi);
+		tag.getBoolean("Silent").ifPresent(mob::setSilent);
+		tag.getBoolean("NoGravity").ifPresent(mob::setNoGravity);
+		tag.getBoolean("Glowing").ifPresent(mob::setGlowingTag);
+		tag.getBoolean("Invulnerable").ifPresent(mob::setInvulnerable);
+		tag.getFloat("Health").ifPresent(mob::setHealth);
 	}
 
 	static <T extends LivingEntity & Bucketable> Optional<InteractionResult> bucketMobPickup(Player player, InteractionHand hand, T entity) {

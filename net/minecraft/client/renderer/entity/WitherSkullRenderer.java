@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.WitherSkullRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,7 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkull
 	private static final ResourceLocation WITHER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
 	private final SkullModel model;
 
-	public WitherSkullRenderer(EntityRendererProvider.Context context) {
+	public WitherSkullRenderer(Context context) {
 		super(context);
 		this.model = new SkullModel(context.bakeLayer(ModelLayers.WITHER_SKULL));
 	}

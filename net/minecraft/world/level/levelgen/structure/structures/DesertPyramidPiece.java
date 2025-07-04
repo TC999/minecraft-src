@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -34,10 +33,10 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
 
 	public DesertPyramidPiece(CompoundTag tag) {
 		super(StructurePieceType.DESERT_PYRAMID_PIECE, tag);
-		this.hasPlacedChest[0] = tag.getBoolean("hasPlacedChest0");
-		this.hasPlacedChest[1] = tag.getBoolean("hasPlacedChest1");
-		this.hasPlacedChest[2] = tag.getBoolean("hasPlacedChest2");
-		this.hasPlacedChest[3] = tag.getBoolean("hasPlacedChest3");
+		this.hasPlacedChest[0] = tag.getBooleanOr("hasPlacedChest0", false);
+		this.hasPlacedChest[1] = tag.getBooleanOr("hasPlacedChest1", false);
+		this.hasPlacedChest[2] = tag.getBooleanOr("hasPlacedChest2", false);
+		this.hasPlacedChest[3] = tag.getBooleanOr("hasPlacedChest3", false);
 	}
 
 	@Override
@@ -239,7 +238,7 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
 			this.placeBlock(level, Blocks.CHISELED_SANDSTONE.defaultBlockState(), 10, -10, 13, box);
 			this.placeBlock(level, Blocks.CUT_SANDSTONE.defaultBlockState(), 10, -11, 13, box);
 
-			for (Direction direction : Plane.HORIZONTAL) {
+			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				if (!this.hasPlacedChest[direction.get2DDataValue()]) {
 					int m = direction.getStepX() * 2;
 					int n = direction.getStepZ() * 2;

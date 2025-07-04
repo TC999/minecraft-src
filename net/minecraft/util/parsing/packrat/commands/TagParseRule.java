@@ -1,28 +1,30 @@
 package net.minecraft.util.parsing.packrat.commands;
 
 import com.mojang.brigadier.StringReader;
-import java.util.Optional;
-import net.minecraft.nbt.Tag;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
+import org.jetbrains.annotations.Nullable;
 
-public class TagParseRule implements Rule<StringReader, Tag> {
-	public static final Rule<StringReader, Tag> INSTANCE = new TagParseRule();
+public class TagParseRule<T> implements Rule<StringReader, Dynamic<?>> {
+	private final TagParser<T> parser;
 
-	private TagParseRule() {
+	public TagParseRule(DynamicOps<T> ops) {
+		this.parser = TagParser.create(ops);
 	}
 
-	@Override
-	public Optional<Tag> parse(ParseState<StringReader> parseState) {
+	@Nullable
+	public Dynamic<T> parse(ParseState<StringReader> parseState) {
 		parseState.input().skipWhitespace();
 		int i = parseState.mark();
 
 		try {
-			return Optional.of(new TagParser(parseState.input()).readValue());
+			return new Dynamic<>(this.parser.getOps(), this.parser.parseAsArgument(parseState.input()));
 		} catch (Exception var4) {
 			parseState.errorCollector().store(i, var4);
-			return Optional.empty();
+			return null;
 		}
 	}
 }

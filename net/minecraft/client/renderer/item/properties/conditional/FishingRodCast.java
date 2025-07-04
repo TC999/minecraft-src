@@ -17,10 +17,10 @@ public record FishingRodCast() implements ConditionalItemModelProperty {
 	public static final MapCodec<FishingRodCast> MAP_CODEC = MapCodec.unit(new FishingRodCast());
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-		if (entity instanceof Player player && player.fishing != null) {
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
+		if (livingEntity instanceof Player player && player.fishing != null) {
 			HumanoidArm humanoidArm = FishingHookRenderer.getHoldingArm(player);
-			return entity.getItemHeldByArm(humanoidArm) == stack;
+			return livingEntity.getItemHeldByArm(humanoidArm) == itemStack;
 		} else {
 			return false;
 		}

@@ -8,6 +8,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 
 public class FoodData {
+	private static final int DEFAULT_TICK_TIMER = 0;
+	private static final float DEFAULT_EXHAUSTION_LEVEL = 0.0F;
 	private int foodLevel = 20;
 	private float saturationLevel = 5.0F;
 	private float exhaustionLevel;
@@ -75,12 +77,10 @@ public class FoodData {
 	 * Reads the food data for the player.
 	 */
 	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		if (compoundTag.contains("foodLevel", 99)) {
-			this.foodLevel = compoundTag.getInt("foodLevel");
-			this.tickTimer = compoundTag.getInt("foodTickTimer");
-			this.saturationLevel = compoundTag.getFloat("foodSaturationLevel");
-			this.exhaustionLevel = compoundTag.getFloat("foodExhaustionLevel");
-		}
+		this.foodLevel = compoundTag.getIntOr("foodLevel", 20);
+		this.tickTimer = compoundTag.getIntOr("foodTickTimer", 0);
+		this.saturationLevel = compoundTag.getFloatOr("foodSaturationLevel", 5.0F);
+		this.exhaustionLevel = compoundTag.getFloatOr("foodExhaustionLevel", 0.0F);
 	}
 
 	/**

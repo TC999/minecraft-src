@@ -1,5 +1,6 @@
 package com.mojang.realmsclient.gui.screens;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Collection;
 import java.util.List;
@@ -126,7 +127,8 @@ public class AddRealmPopupScreen extends RealmsScreen {
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		this.backgroundScreen.render(guiGraphics, -1, -1, partialTick);
 		guiGraphics.flush();
-		RenderSystem.clear(256);
+		RenderTarget renderTarget = this.minecraft.getMainRenderTarget();
+		RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), 1.0);
 		this.clearTooltipForNextRenderPass();
 		this.renderTransparentBackground(guiGraphics);
 		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, this.left(), this.top(), 320, 172);

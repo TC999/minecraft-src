@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -79,7 +78,7 @@ public class NoteBlock extends Block {
 		BlockState neighborState,
 		RandomSource random
 	) {
-		boolean bl = direction.getAxis() == Axis.Y;
+		boolean bl = direction.getAxis() == Direction.Axis.Y;
 		return bl ? this.setInstrument(level, pos, state) : super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 

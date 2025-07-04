@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.item.properties.select;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -16,8 +17,9 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public record TrimMaterialProperty() implements SelectItemModelProperty<ResourceKey<TrimMaterial>> {
+	public static final Codec<ResourceKey<TrimMaterial>> VALUE_CODEC = ResourceKey.codec(Registries.TRIM_MATERIAL);
 	public static final SelectItemModelProperty.Type<TrimMaterialProperty, ResourceKey<TrimMaterial>> TYPE = SelectItemModelProperty.Type.create(
-		MapCodec.unit(new TrimMaterialProperty()), ResourceKey.codec(Registries.TRIM_MATERIAL)
+		MapCodec.unit(new TrimMaterialProperty()), VALUE_CODEC
 	);
 
 	@Nullable
@@ -31,5 +33,10 @@ public record TrimMaterialProperty() implements SelectItemModelProperty<Resource
 	@Override
 	public SelectItemModelProperty.Type<TrimMaterialProperty, ResourceKey<TrimMaterial>> type() {
 		return TYPE;
+	}
+
+	@Override
+	public Codec<ResourceKey<TrimMaterial>> valueCodec() {
+		return VALUE_CODEC;
 	}
 }

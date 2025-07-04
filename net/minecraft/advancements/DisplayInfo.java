@@ -3,11 +3,11 @@ package net.minecraft.advancements;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 public class DisplayInfo {
@@ -16,7 +16,7 @@ public class DisplayInfo {
 				ItemStack.STRICT_CODEC.fieldOf("icon").forGetter(DisplayInfo::getIcon),
 				ComponentSerialization.CODEC.fieldOf("title").forGetter(DisplayInfo::getTitle),
 				ComponentSerialization.CODEC.fieldOf("description").forGetter(DisplayInfo::getDescription),
-				ResourceLocation.CODEC.optionalFieldOf("background").forGetter(DisplayInfo::getBackground),
+				ClientAsset.CODEC.optionalFieldOf("background").forGetter(DisplayInfo::getBackground),
 				AdvancementType.CODEC.optionalFieldOf("frame", AdvancementType.TASK).forGetter(DisplayInfo::getType),
 				Codec.BOOL.optionalFieldOf("show_toast", true).forGetter(DisplayInfo::shouldShowToast),
 				Codec.BOOL.optionalFieldOf("announce_to_chat", true).forGetter(DisplayInfo::shouldAnnounceChat),
@@ -30,7 +30,7 @@ public class DisplayInfo {
 	private final Component title;
 	private final Component description;
 	private final ItemStack icon;
-	private final Optional<ResourceLocation> background;
+	private final Optional<ClientAsset> background;
 	private final AdvancementType type;
 	private final boolean showToast;
 	private final boolean announceChat;
@@ -42,7 +42,7 @@ public class DisplayInfo {
 		ItemStack icon,
 		Component title,
 		Component description,
-		Optional<ResourceLocation> background,
+		Optional<ClientAsset> background,
 		AdvancementType type,
 		boolean showToast,
 		boolean announceChat,
@@ -75,7 +75,7 @@ public class DisplayInfo {
 		return this.icon;
 	}
 
-	public Optional<ResourceLocation> getBackground() {
+	public Optional<ClientAsset> getBackground() {
 		return this.background;
 	}
 
@@ -122,7 +122,7 @@ public class DisplayInfo {
 		}
 
 		buffer.writeInt(i);
-		this.background.ifPresent(buffer::writeResourceLocation);
+		this.background.map(ClientAsset::id).ifPresent(buffer::writeResourceLocation);
 		buffer.writeFloat(this.x);
 		buffer.writeFloat(this.y);
 	}
@@ -133,7 +133,7 @@ public class DisplayInfo {
 		ItemStack itemStack = ItemStack.STREAM_CODEC.decode(buffer);
 		AdvancementType advancementType = buffer.readEnum(AdvancementType.class);
 		int i = buffer.readInt();
-		Optional<ResourceLocation> optional = (i & 1) != 0 ? Optional.of(buffer.readResourceLocation()) : Optional.empty();
+		Optional<ClientAsset> optional = (i & 1) != 0 ? Optional.of(new ClientAsset(buffer.readResourceLocation())) : Optional.empty();
 		boolean bl = (i & 2) != 0;
 		boolean bl2 = (i & 4) != 0;
 		DisplayInfo displayInfo = new DisplayInfo(itemStack, component, component2, optional, advancementType, bl, false, bl2);

@@ -12,47 +12,47 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public class MobEffects {
 	private static final int DARKNESS_EFFECT_FACTOR_PADDING_DURATION_TICKS = 22;
-	public static final Holder<MobEffect> MOVEMENT_SPEED = register(
+	public static final Holder<MobEffect> SPEED = register(
 		"speed",
 		new MobEffect(MobEffectCategory.BENEFICIAL, 3402751)
 			.addAttributeModifier(
 				Attributes.MOVEMENT_SPEED, ResourceLocation.withDefaultNamespace("effect.speed"), 0.2F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
 			)
 	);
-	public static final Holder<MobEffect> MOVEMENT_SLOWDOWN = register(
+	public static final Holder<MobEffect> SLOWNESS = register(
 		"slowness",
 		new MobEffect(MobEffectCategory.HARMFUL, 9154528)
 			.addAttributeModifier(
 				Attributes.MOVEMENT_SPEED, ResourceLocation.withDefaultNamespace("effect.slowness"), -0.15F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
 			)
 	);
-	public static final Holder<MobEffect> DIG_SPEED = register(
+	public static final Holder<MobEffect> HASTE = register(
 		"haste",
 		new MobEffect(MobEffectCategory.BENEFICIAL, 14270531)
 			.addAttributeModifier(Attributes.ATTACK_SPEED, ResourceLocation.withDefaultNamespace("effect.haste"), 0.1F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
 	);
-	public static final Holder<MobEffect> DIG_SLOWDOWN = register(
+	public static final Holder<MobEffect> MINING_FATIGUE = register(
 		"mining_fatigue",
 		new MobEffect(MobEffectCategory.HARMFUL, 4866583)
 			.addAttributeModifier(
 				Attributes.ATTACK_SPEED, ResourceLocation.withDefaultNamespace("effect.mining_fatigue"), -0.1F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
 			)
 	);
-	public static final Holder<MobEffect> DAMAGE_BOOST = register(
+	public static final Holder<MobEffect> STRENGTH = register(
 		"strength",
 		new MobEffect(MobEffectCategory.BENEFICIAL, 16762624)
 			.addAttributeModifier(Attributes.ATTACK_DAMAGE, ResourceLocation.withDefaultNamespace("effect.strength"), 3.0, AttributeModifier.Operation.ADD_VALUE)
 	);
-	public static final Holder<MobEffect> HEAL = register("instant_health", new HealOrHarmMobEffect(MobEffectCategory.BENEFICIAL, 16262179, false));
-	public static final Holder<MobEffect> HARM = register("instant_damage", new HealOrHarmMobEffect(MobEffectCategory.HARMFUL, 11101546, true));
-	public static final Holder<MobEffect> JUMP = register(
+	public static final Holder<MobEffect> INSTANT_HEALTH = register("instant_health", new HealOrHarmMobEffect(MobEffectCategory.BENEFICIAL, 16262179, false));
+	public static final Holder<MobEffect> INSTANT_DAMAGE = register("instant_damage", new HealOrHarmMobEffect(MobEffectCategory.HARMFUL, 11101546, true));
+	public static final Holder<MobEffect> JUMP_BOOST = register(
 		"jump_boost",
 		new MobEffect(MobEffectCategory.BENEFICIAL, 16646020)
 			.addAttributeModifier(Attributes.SAFE_FALL_DISTANCE, ResourceLocation.withDefaultNamespace("effect.jump_boost"), 1.0, AttributeModifier.Operation.ADD_VALUE)
 	);
-	public static final Holder<MobEffect> CONFUSION = register("nausea", new MobEffect(MobEffectCategory.HARMFUL, 5578058));
+	public static final Holder<MobEffect> NAUSEA = register("nausea", new MobEffect(MobEffectCategory.HARMFUL, 5578058).setBlendDuration(150, 20, 60));
 	public static final Holder<MobEffect> REGENERATION = register("regeneration", new RegenerationMobEffect(MobEffectCategory.BENEFICIAL, 13458603));
-	public static final Holder<MobEffect> DAMAGE_RESISTANCE = register("resistance", new MobEffect(MobEffectCategory.BENEFICIAL, 9520880));
+	public static final Holder<MobEffect> RESISTANCE = register("resistance", new MobEffect(MobEffectCategory.BENEFICIAL, 9520880));
 	public static final Holder<MobEffect> FIRE_RESISTANCE = register("fire_resistance", new MobEffect(MobEffectCategory.BENEFICIAL, 16750848));
 	public static final Holder<MobEffect> WATER_BREATHING = register("water_breathing", new MobEffect(MobEffectCategory.BENEFICIAL, 10017472));
 	public static final Holder<MobEffect> INVISIBILITY = register("invisibility", new MobEffect(MobEffectCategory.BENEFICIAL, 16185078));
@@ -117,6 +117,6 @@ public class MobEffects {
 	}
 
 	public static Holder<MobEffect> bootstrap(Registry<MobEffect> registry) {
-		return MOVEMENT_SPEED;
+		return SPEED;
 	}
 }

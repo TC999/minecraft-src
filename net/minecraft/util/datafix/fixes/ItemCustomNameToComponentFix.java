@@ -6,36 +6,34 @@ import com.mojang.datafixers.OpticFinder;
 import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.Type;
-import com.mojang.serialization.Dynamic;
-import java.util.Optional;
-import net.minecraft.util.datafix.ComponentDataFixUtils;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.util.datafix.LegacyComponentDataFixUtils;
 
 public class ItemCustomNameToComponentFix extends DataFix {
-	public ItemCustomNameToComponentFix(Schema outputSchema, boolean changesType) {
-		super(outputSchema, changesType);
-	}
-
-	private Dynamic<?> fixTag(Dynamic<?> tag) {
-		Optional<? extends Dynamic<?>> optional = tag.get("display").result();
-		if (optional.isPresent()) {
-			Dynamic<?> dynamic = (Dynamic<?>)optional.get();
-			Optional<String> optional2 = dynamic.get("Name").asString().result();
-			if (optional2.isPresent()) {
-				dynamic = dynamic.set("Name", ComponentDataFixUtils.createPlainTextComponent(dynamic.getOps(), (String)optional2.get()));
-			}
-
-			return tag.set("display", dynamic);
-		} else {
-			return tag;
-		}
+	public ItemCustomNameToComponentFix(Schema outputSchema) {
+		super(outputSchema, false);
 	}
 
 	@Override
 	public TypeRewriteRule makeRule() {
 		Type<?> type = this.getInputSchema().getType(References.ITEM_STACK);
+		Type<Pair<String, String>> type2 = (Type<Pair<String, String>>)this.getInputSchema().getType(References.TEXT_COMPONENT);
 		OpticFinder<?> opticFinder = type.findField("tag");
+		OpticFinder<?> opticFinder2 = opticFinder.type().findField("display");
+		OpticFinder<?> opticFinder3 = opticFinder2.type().findField("Name");
+		OpticFinder<Pair<String, String>> opticFinder4 = DSL.typeFinder(type2);
 		return this.fixTypeEverywhereTyped(
-			"ItemCustomNameToComponentFix", type, typed -> typed.updateTyped(opticFinder, typedx -> typedx.update(DSL.remainderFinder(), this::fixTag))
+			"ItemCustomNameToComponentFix",
+			type,
+			typed -> typed.updateTyped(
+				opticFinder,
+				typedx -> typedx.updateTyped(
+					opticFinder2,
+					typedxx -> typedxx.updateTyped(
+						opticFinder3, typedxxx -> typedxxx.update(opticFinder4, pair -> pair.mapSecond(LegacyComponentDataFixUtils::createTextComponentJson))
+					)
+				)
+			)
 		);
 	}
 }

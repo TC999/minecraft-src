@@ -13,41 +13,37 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 
-public record EitherHolder<T>(Optional<Holder<T>> holder, ResourceKey<T> key) {
+public record EitherHolder<T>(Either<Holder<T>, ResourceKey<T>> contents) {
 	public EitherHolder(Holder<T> holder) {
-		this(Optional.of(holder), (ResourceKey<T>)holder.unwrapKey().orElseThrow());
+		this(Either.left(holder));
 	}
 
 	public EitherHolder(ResourceKey<T> key) {
-		this(Optional.empty(), key);
+		this(Either.right(key));
 	}
 
 	public static <T> Codec<EitherHolder<T>> codec(ResourceKey<Registry<T>> registryKey, Codec<Holder<T>> codec) {
 		return Codec.either(
 				codec, ResourceKey.codec(registryKey).comapFlatMap(resourceKey -> DataResult.error(() -> "Cannot parse as key without registry"), Function.identity())
 			)
-			.xmap(EitherHolder::fromEither, EitherHolder::asEither);
+			.xmap(EitherHolder::new, EitherHolder::contents);
 	}
 
 	public static <T> StreamCodec<RegistryFriendlyByteBuf, EitherHolder<T>> streamCodec(
 		ResourceKey<Registry<T>> registryKey, StreamCodec<RegistryFriendlyByteBuf, Holder<T>> streamCodec
 	) {
-		return StreamCodec.composite(ByteBufCodecs.either(streamCodec, ResourceKey.streamCodec(registryKey)), EitherHolder::asEither, EitherHolder::fromEither);
-	}
-
-	public Either<Holder<T>, ResourceKey<T>> asEither() {
-		return (Either<Holder<T>, ResourceKey<T>>)this.holder.map(Either::left).orElseGet(() -> Either.right(this.key));
-	}
-
-	public static <T> EitherHolder<T> fromEither(Either<Holder<T>, ResourceKey<T>> either) {
-		return either.map(EitherHolder::new, EitherHolder::new);
+		return StreamCodec.composite(ByteBufCodecs.either(streamCodec, ResourceKey.streamCodec(registryKey)), EitherHolder::contents, EitherHolder::new);
 	}
 
 	public Optional<T> unwrap(Registry<T> registry) {
-		return this.holder.map(Holder::value).or(() -> registry.getOptional(this.key));
+		return this.contents.map(holder -> Optional.of(holder.value()), registry::getOptional);
 	}
 
 	public Optional<Holder<T>> unwrap(HolderLookup.Provider registries) {
-		return this.holder.or(() -> registries.lookupOrThrow(this.key.registryKey()).get(this.key));
+		return this.contents.map(Optional::of, resourceKey -> registries.get(resourceKey).map(reference -> reference));
+	}
+
+	public Optional<ResourceKey<T>> key() {
+		return this.contents.map(Holder::unwrapKey, Optional::of);
 	}
 }

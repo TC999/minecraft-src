@@ -1,20 +1,28 @@
 package net.minecraft.world.level.levelgen.structure;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class StructureFeatureIndexSavedData extends SavedData {
-	private static final String TAG_REMAINING_INDEXES = "Remaining";
-	private static final String TAG_All_INDEXES = "All";
 	private final LongSet all;
 	private final LongSet remaining;
+	private static final Codec<LongSet> LONG_SET = Codec.LONG_STREAM.xmap(LongOpenHashSet::toSet, LongCollection::longStream);
+	public static final Codec<StructureFeatureIndexSavedData> CODEC = RecordCodecBuilder.create(
+		instance -> instance.group(
+				LONG_SET.fieldOf("All").forGetter(structureFeatureIndexSavedData -> structureFeatureIndexSavedData.all),
+				LONG_SET.fieldOf("Remaining").forGetter(structureFeatureIndexSavedData -> structureFeatureIndexSavedData.remaining)
+			)
+			.apply(instance, StructureFeatureIndexSavedData::new)
+	);
 
-	public static SavedData.Factory<StructureFeatureIndexSavedData> factory() {
-		return new SavedData.Factory<>(StructureFeatureIndexSavedData::new, StructureFeatureIndexSavedData::load, DataFixTypes.SAVED_DATA_STRUCTURE_FEATURE_INDICES);
+	public static SavedDataType<StructureFeatureIndexSavedData> type(String id) {
+		return new SavedDataType<>(id, StructureFeatureIndexSavedData::new, CODEC, DataFixTypes.SAVED_DATA_STRUCTURE_FEATURE_INDICES);
 	}
 
 	private StructureFeatureIndexSavedData(LongSet all, LongSet remaining) {
@@ -24,17 +32,6 @@ public class StructureFeatureIndexSavedData extends SavedData {
 
 	public StructureFeatureIndexSavedData() {
 		this(new LongOpenHashSet(), new LongOpenHashSet());
-	}
-
-	public static StructureFeatureIndexSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
-		return new StructureFeatureIndexSavedData(new LongOpenHashSet(tag.getLongArray("All")), new LongOpenHashSet(tag.getLongArray("Remaining")));
-	}
-
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-		tag.putLongArray("All", this.all.toLongArray());
-		tag.putLongArray("Remaining", this.remaining.toLongArray());
-		return tag;
 	}
 
 	public void addIndex(long index) {

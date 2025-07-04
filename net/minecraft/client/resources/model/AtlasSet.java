@@ -7,6 +7,7 @@ import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -37,20 +38,12 @@ public class AtlasSet implements AutoCloseable {
 	}
 
 	public Map<ResourceLocation, CompletableFuture<AtlasSet.StitchResult>> scheduleLoad(ResourceManager resourceManager, int mipLevel, Executor executor) {
-		return (Map<ResourceLocation, CompletableFuture<AtlasSet.StitchResult>>)this.atlases
-			.entrySet()
-			.stream()
-			.collect(
-				Collectors.toMap(
-					Entry::getKey,
-					entry -> {
-						AtlasSet.AtlasEntry atlasEntry = (AtlasSet.AtlasEntry)entry.getValue();
-						return SpriteLoader.create(atlasEntry.atlas)
-							.loadAndStitch(resourceManager, atlasEntry.atlasInfoLocation, mipLevel, executor)
-							.thenApply(preparations -> new AtlasSet.StitchResult(atlasEntry.atlas, preparations));
-					}
-				)
-			);
+		return Util.mapValues(
+			this.atlases,
+			atlasEntry -> SpriteLoader.create(atlasEntry.atlas)
+				.loadAndStitch(resourceManager, atlasEntry.atlasInfoLocation, mipLevel, executor)
+				.thenApply(preparations -> new AtlasSet.StitchResult(atlasEntry.atlas, preparations))
+		);
 	}
 
 	@Environment(EnvType.CLIENT)

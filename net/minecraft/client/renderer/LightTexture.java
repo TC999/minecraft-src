@@ -1,12 +1,14 @@
 package net.minecraft.client.renderer;
 
-import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import java.util.Objects;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import java.util.OptionalInt;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -14,7 +16,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -26,7 +27,7 @@ public class LightTexture implements AutoCloseable {
 	public static final int FULL_SKY = 15728640;
 	public static final int FULL_BLOCK = 240;
 	private static final int TEXTURE_SIZE = 16;
-	private final TextureTarget target;
+	private final GpuTexture texture;
 	private boolean updateLightTexture;
 	private float blockLightRedFlicker;
 	private final GameRenderer renderer;
@@ -35,14 +36,18 @@ public class LightTexture implements AutoCloseable {
 	public LightTexture(GameRenderer renderer, Minecraft minecraft) {
 		this.renderer = renderer;
 		this.minecraft = minecraft;
-		this.target = new TextureTarget(16, 16, false);
-		this.target.setFilterMode(9729);
-		this.target.setClearColor(1.0F, 1.0F, 1.0F, 1.0F);
-		this.target.clear();
+		GpuDevice gpuDevice = RenderSystem.getDevice();
+		this.texture = gpuDevice.createTexture("Light Texture", TextureFormat.RGBA8, 16, 16, 1);
+		this.texture.setTextureFilter(FilterMode.LINEAR, false);
+		gpuDevice.createCommandEncoder().clearColorTexture(this.texture, -1);
+	}
+
+	public GpuTexture getTarget() {
+		return this.texture;
 	}
 
 	public void close() {
-		this.target.destroyBuffers();
+		this.texture.close();
 	}
 
 	public void tick() {
@@ -52,16 +57,11 @@ public class LightTexture implements AutoCloseable {
 	}
 
 	public void turnOffLightLayer() {
-		RenderSystem.setShaderTexture(2, 0);
+		RenderSystem.setShaderTexture(2, null);
 	}
 
 	public void turnOnLightLayer() {
-		RenderSystem.setShaderTexture(2, this.target.getColorTextureId());
-	}
-
-	private float getDarknessGamma(float partialTick) {
-		MobEffectInstance mobEffectInstance = this.minecraft.player.getEffect(MobEffects.DARKNESS);
-		return mobEffectInstance != null ? mobEffectInstance.getBlendFactor(this.minecraft.player, partialTick) : 0.0F;
+		RenderSystem.setShaderTexture(2, this.texture);
 	}
 
 	private float calculateDarknessScale(LivingEntity entity, float gamma, float partialTick) {
@@ -85,7 +85,7 @@ public class LightTexture implements AutoCloseable {
 				}
 
 				float h = this.minecraft.options.darknessEffectScale().get().floatValue();
-				float i = this.getDarknessGamma(partialTicks) * h;
+				float i = this.minecraft.player.getEffectBlendFactor(MobEffects.DARKNESS, partialTicks) * h;
 				float j = this.calculateDarknessScale(this.minecraft.player, i, partialTicks) * h;
 				float k = this.minecraft.player.getWaterVision();
 				float l;
@@ -102,26 +102,25 @@ public class LightTexture implements AutoCloseable {
 				float n = clientLevel.dimensionType().ambientLight();
 				boolean bl = clientLevel.effects().forceBrightLightmap();
 				float o = this.minecraft.options.gamma().get().floatValue();
-				CompiledShaderProgram compiledShaderProgram = (CompiledShaderProgram)Objects.requireNonNull(
-					RenderSystem.setShader(CoreShaders.LIGHTMAP), "Lightmap shader not loaded"
-				);
-				compiledShaderProgram.safeGetUniform("AmbientLightFactor").set(n);
-				compiledShaderProgram.safeGetUniform("SkyFactor").set(g);
-				compiledShaderProgram.safeGetUniform("BlockFactor").set(m);
-				compiledShaderProgram.safeGetUniform("UseBrightLightmap").set(bl ? 1 : 0);
-				compiledShaderProgram.safeGetUniform("SkyLightColor").set(vector3f);
-				compiledShaderProgram.safeGetUniform("NightVisionFactor").set(l);
-				compiledShaderProgram.safeGetUniform("DarknessScale").set(j);
-				compiledShaderProgram.safeGetUniform("DarkenWorldFactor").set(this.renderer.getDarkenWorldAmount(partialTicks));
-				compiledShaderProgram.safeGetUniform("BrightnessFactor").set(Math.max(0.0F, o - i));
-				this.target.bindWrite(true);
-				BufferBuilder bufferBuilder = RenderSystem.renderThreadTesselator().begin(Mode.QUADS, DefaultVertexFormat.BLIT_SCREEN);
-				bufferBuilder.addVertex(0.0F, 0.0F, 0.0F);
-				bufferBuilder.addVertex(1.0F, 0.0F, 0.0F);
-				bufferBuilder.addVertex(1.0F, 1.0F, 0.0F);
-				bufferBuilder.addVertex(0.0F, 1.0F, 0.0F);
-				BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-				this.target.unbindWrite();
+				RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+				GpuBuffer gpuBuffer = autoStorageIndexBuffer.getBuffer(6);
+
+				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(this.texture, OptionalInt.empty())) {
+					renderPass.setPipeline(RenderPipelines.LIGHTMAP);
+					renderPass.setUniform("AmbientLightFactor", n);
+					renderPass.setUniform("SkyFactor", g);
+					renderPass.setUniform("BlockFactor", m);
+					renderPass.setUniform("UseBrightLightmap", bl ? 1 : 0);
+					renderPass.setUniform("SkyLightColor", vector3f.x, vector3f.y, vector3f.z);
+					renderPass.setUniform("NightVisionFactor", l);
+					renderPass.setUniform("DarknessScale", j);
+					renderPass.setUniform("DarkenWorldFactor", this.renderer.getDarkenWorldAmount(partialTicks));
+					renderPass.setUniform("BrightnessFactor", Math.max(0.0F, o - i));
+					renderPass.setVertexBuffer(0, RenderSystem.getQuadVertexBuffer());
+					renderPass.setIndexBuffer(gpuBuffer, autoStorageIndexBuffer.type());
+					renderPass.drawIndexed(0, 6);
+				}
+
 				profilerFiller.pop();
 			}
 		}
@@ -149,12 +148,12 @@ public class LightTexture implements AutoCloseable {
 		return packedLight >>> 20 & 15;
 	}
 
-	public static int lightCoordsWithEmission(int packedLight, int emission) {
-		if (emission == 0) {
+	public static int lightCoordsWithEmission(int packedLight, int emmision) {
+		if (emmision == 0) {
 			return packedLight;
 		} else {
-			int i = Math.max(sky(packedLight), emission);
-			int j = Math.max(block(packedLight), emission);
+			int i = Math.max(sky(packedLight), emmision);
+			int j = Math.max(block(packedLight), emmision);
 			return pack(j, i);
 		}
 	}

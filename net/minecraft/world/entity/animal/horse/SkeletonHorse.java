@@ -28,12 +28,14 @@ import org.jetbrains.annotations.Nullable;
 public class SkeletonHorse extends AbstractHorse {
 	private final SkeletonTrapGoal skeletonTrapGoal = new SkeletonTrapGoal(this);
 	private static final int TRAP_MAX_LIFE = 18000;
+	private static final boolean DEFAULT_IS_TRAP = false;
+	private static final int DEFAULT_TRAP_TIME = 0;
 	private static final EntityDimensions BABY_DIMENSIONS = EntityType.SKELETON_HORSE
 		.getDimensions()
 		.withAttachments(EntityAttachments.builder().attach(EntityAttachment.PASSENGER, 0.0F, EntityType.SKELETON_HORSE.getHeight() - 0.03125F, 0.0F))
 		.scale(0.5F);
-	private boolean isTrap;
-	private int trapTime;
+	private boolean isTrap = false;
+	private int trapTime = 0;
 
 	public SkeletonHorse(EntityType<? extends SkeletonHorse> entityType, Level level) {
 		super(entityType, level);
@@ -136,8 +138,8 @@ public class SkeletonHorse extends AbstractHorse {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setTrap(tag.getBoolean("SkeletonTrap"));
-		this.trapTime = tag.getInt("SkeletonTrapTime");
+		this.setTrap(tag.getBooleanOr("SkeletonTrap", false));
+		this.trapTime = tag.getIntOr("SkeletonTrapTime", 0);
 	}
 
 	@Override

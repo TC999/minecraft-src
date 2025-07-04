@@ -67,9 +67,9 @@ public final class PatchedDataComponentMap implements DataComponentMap {
 	}
 
 	@Nullable
-	public <T> T set(DataComponentType<? super T> component, @Nullable T value) {
+	public <T> T set(DataComponentType<T> component, @Nullable T value) {
 		this.ensureMapOwnership();
-		T object = this.prototype.get((DataComponentType<? extends T>)component);
+		T object = this.prototype.get(component);
 		Optional<T> optional;
 		if (Objects.equals(value, object)) {
 			optional = (Optional<T>)this.patch.remove(component);

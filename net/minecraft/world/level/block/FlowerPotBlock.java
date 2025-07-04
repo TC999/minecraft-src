@@ -34,8 +34,7 @@ public class FlowerPotBlock extends Block {
 			.apply(instance, FlowerPotBlock::new)
 	);
 	private static final Map<Block, Block> POTTED_BY_CONTENT = Maps.<Block, Block>newHashMap();
-	public static final float AABB_SIZE = 3.0F;
-	protected static final VoxelShape SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 6.0, 11.0);
+	private static final VoxelShape SHAPE = Block.column(6.0, 0.0, 6.0);
 	private final Block potted;
 
 	@Override

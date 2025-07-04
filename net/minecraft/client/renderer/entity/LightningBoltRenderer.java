@@ -6,6 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.LightningBoltRenderState;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LightningBolt;
@@ -13,7 +14,7 @@ import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
 public class LightningBoltRenderer extends EntityRenderer<LightningBolt, LightningBoltRenderState> {
-	public LightningBoltRenderer(EntityRendererProvider.Context context) {
+	public LightningBoltRenderer(Context context) {
 		super(context);
 	}
 

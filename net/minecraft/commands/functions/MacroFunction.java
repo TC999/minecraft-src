@@ -22,6 +22,7 @@ import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.ShortTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -81,17 +82,15 @@ public class MacroFunction<T extends ExecutionCommandSource<T>> implements Comma
 	}
 
 	private static String stringify(Tag tag) {
-		if (tag instanceof FloatTag floatTag) {
-			return DECIMAL_FORMAT.format(floatTag.getAsFloat());
-		} else if (tag instanceof DoubleTag doubleTag) {
-			return DECIMAL_FORMAT.format(doubleTag.getAsDouble());
-		} else if (tag instanceof ByteTag byteTag) {
-			return String.valueOf(byteTag.getAsByte());
-		} else if (tag instanceof ShortTag shortTag) {
-			return String.valueOf(shortTag.getAsShort());
-		} else {
-			return tag instanceof LongTag longTag ? String.valueOf(longTag.getAsLong()) : tag.getAsString();
-		}
+		return switch (tag) {
+			case FloatTag(float var24) -> DECIMAL_FORMAT.format(var24);
+			case DoubleTag(double var25) -> DECIMAL_FORMAT.format(var25);
+			case ByteTag(byte var26) -> String.valueOf(var26);
+			case ShortTag(short var27) -> String.valueOf(var27);
+			case LongTag(long var28) -> String.valueOf(var28);
+			case StringTag(String var17) -> var17;
+			default -> tag.toString();
+		};
 	}
 
 	private static void lookupValues(List<String> arguments, IntList parameters, List<String> output) {

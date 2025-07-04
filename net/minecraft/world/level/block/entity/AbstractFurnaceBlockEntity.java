@@ -1,18 +1,18 @@
 package net.minecraft.world.level.block.entity;
 
 import com.google.common.collect.Lists;
+import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap.Entry;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -53,6 +53,11 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 	public static final int NUM_DATA_VALUES = 4;
 	public static final int BURN_TIME_STANDARD = 200;
 	public static final int BURN_COOL_SPEED = 2;
+	private static final Codec<Map<ResourceKey<Recipe<?>>, Integer>> RECIPES_USED_CODEC = Codec.unboundedMap(Recipe.KEY_CODEC, Codec.INT);
+	private static final short DEFAULT_COOKING_TIMER = 0;
+	private static final short DEFAULT_COOKING_TOTAL_TIME = 0;
+	private static final short DEFAULT_LIT_TIME_REMAINING = 0;
+	private static final short DEFAULT_LIT_TOTAL_TIME = 0;
 	protected NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
 	int litTimeRemaining;
 	int litTotalTime;
@@ -110,32 +115,27 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(tag, this.items, registries);
-		this.cookingTimer = tag.getShort("cooking_time_spent");
-		this.cookingTotalTime = tag.getShort("cooking_total_time");
-		this.litTimeRemaining = tag.getShort("lit_time_remaining");
-		this.litTotalTime = tag.getShort("lit_total_time");
-		CompoundTag compoundTag = tag.getCompound("RecipesUsed");
-
-		for (String string : compoundTag.getAllKeys()) {
-			this.recipesUsed.put(ResourceKey.create(Registries.RECIPE, ResourceLocation.parse(string)), compoundTag.getInt(string));
-		}
+		this.cookingTimer = tag.getShortOr("cooking_time_spent", (short)0);
+		this.cookingTotalTime = tag.getShortOr("cooking_total_time", (short)0);
+		this.litTimeRemaining = tag.getShortOr("lit_time_remaining", (short)0);
+		this.litTotalTime = tag.getShortOr("lit_total_time", (short)0);
+		this.recipesUsed.clear();
+		this.recipesUsed.putAll((Map<? extends ResourceKey<Recipe<?>>, ? extends Integer>)tag.read("RecipesUsed", RECIPES_USED_CODEC).orElse(Map.of()));
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putShort("cooking_time_spent", (short)this.cookingTimer);
 		tag.putShort("cooking_total_time", (short)this.cookingTotalTime);
 		tag.putShort("lit_time_remaining", (short)this.litTimeRemaining);
 		tag.putShort("lit_total_time", (short)this.litTotalTime);
 		ContainerHelper.saveAllItems(tag, this.items, registries);
-		CompoundTag compoundTag = new CompoundTag();
-		this.recipesUsed.forEach((resourceKey, integer) -> compoundTag.putInt(resourceKey.location().toString(), integer));
-		tag.put("RecipesUsed", compoundTag);
+		tag.store("RecipesUsed", RECIPES_USED_CODEC, this.recipesUsed);
 	}
 
 	public static void serverTick(ServerLevel level, BlockPos pos, BlockState state, AbstractFurnaceBlockEntity furnace) {
@@ -388,6 +388,14 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 	public void fillStackedContents(StackedItemContents stackedItemContents) {
 		for (ItemStack itemStack : this.items) {
 			stackedItemContents.accountStack(itemStack);
+		}
+	}
+
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (this.level instanceof ServerLevel serverLevel) {
+			this.getRecipesToAwardAndPopExperience(serverLevel, Vec3.atCenterOf(pos));
 		}
 	}
 }

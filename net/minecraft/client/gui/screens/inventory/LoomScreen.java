@@ -28,7 +28,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
-import net.minecraft.world.level.block.entity.BannerPatternLayers.Builder;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -174,7 +173,7 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 		poseStack.translate(0.5F, 0.5F, 0.5F);
 		float f = 0.6666667F;
 		poseStack.scale(0.6666667F, -0.6666667F, -0.6666667F);
-		BannerPatternLayers bannerPatternLayers = new Builder().add(patern, DyeColor.WHITE).build();
+		BannerPatternLayers bannerPatternLayers = new BannerPatternLayers.Builder().add(patern, DyeColor.WHITE).build();
 		guiGraphics.drawSpecial(
 			multiBufferSource -> BannerRenderer.renderPatterns(
 				poseStack, multiBufferSource, 15728880, OverlayTexture.NO_OVERLAY, this.flag, ModelBakery.BANNER_BASE, true, DyeColor.GRAY, bannerPatternLayers

@@ -6,13 +6,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractThrownPotion;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.level.Level;
 
-public class ThrowablePotionItem extends PotionItem implements ProjectileItem {
+public abstract class ThrowablePotionItem extends PotionItem implements ProjectileItem {
 	public static float PROJECTILE_SHOOT_POWER = 0.5F;
 
 	public ThrowablePotionItem(Item.Properties properties) {
@@ -23,7 +24,7 @@ public class ThrowablePotionItem extends PotionItem implements ProjectileItem {
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
 		if (level instanceof ServerLevel serverLevel) {
-			Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemStack, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
+			Projectile.spawnProjectileFromRotation(this::createPotion, serverLevel, itemStack, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
 		}
 
 		player.awardStat(Stats.ITEM_USED.get(this));
@@ -31,9 +32,13 @@ public class ThrowablePotionItem extends PotionItem implements ProjectileItem {
 		return InteractionResult.SUCCESS;
 	}
 
+	protected abstract AbstractThrownPotion createPotion(ServerLevel level, LivingEntity entity, ItemStack stack);
+
+	protected abstract AbstractThrownPotion createPotion(Level level, Position position, ItemStack stack);
+
 	@Override
 	public Projectile asProjectile(Level level, Position pos, ItemStack stack, Direction direction) {
-		return new ThrownPotion(level, pos.x(), pos.y(), pos.z(), stack);
+		return this.createPotion(level, pos, stack);
 	}
 
 	@Override

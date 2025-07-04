@@ -42,7 +42,7 @@ class InfestedMobEffect extends MobEffect {
 			float f = (float) (Math.PI / 2);
 			float g = Mth.randomBetween(randomSource, (float) (-Math.PI / 2), (float) (Math.PI / 2));
 			Vector3f vector3f = entity.getLookAngle().toVector3f().mul(0.3F).mul(1.0F, 1.5F, 1.0F).rotateY(g);
-			silverfish.moveTo(x, y, z, level.getRandom().nextFloat() * 360.0F, 0.0F);
+			silverfish.snapTo(x, y, z, level.getRandom().nextFloat() * 360.0F, 0.0F);
 			silverfish.setDeltaMovement(new Vec3(vector3f));
 			level.addFreshEntity(silverfish);
 			silverfish.playSound(SoundEvents.SILVERFISH_HURT);

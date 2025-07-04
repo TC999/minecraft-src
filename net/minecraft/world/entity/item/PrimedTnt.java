@@ -3,13 +3,14 @@ package net.minecraft.world.entity.item;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,8 +33,9 @@ import org.jetbrains.annotations.Nullable;
 public class PrimedTnt extends Entity implements TraceableEntity {
 	private static final EntityDataAccessor<Integer> DATA_FUSE_ID = SynchedEntityData.defineId(PrimedTnt.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<BlockState> DATA_BLOCK_STATE_ID = SynchedEntityData.defineId(PrimedTnt.class, EntityDataSerializers.BLOCK_STATE);
-	private static final int DEFAULT_FUSE_TIME = 80;
+	private static final short DEFAULT_FUSE_TIME = 80;
 	private static final float DEFAULT_EXPLOSION_POWER = 4.0F;
+	private static final BlockState DEFAULT_BLOCK_STATE = Blocks.TNT.defaultBlockState();
 	private static final String TAG_BLOCK_STATE = "block_state";
 	public static final String TAG_FUSE = "fuse";
 	private static final String TAG_EXPLOSION_POWER = "explosion_power";
@@ -72,7 +75,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 	@Override
 	protected void defineSynchedData(Builder builder) {
 		builder.define(DATA_FUSE_ID, 80);
-		builder.define(DATA_BLOCK_STATE_ID, Blocks.TNT.defaultBlockState());
+		builder.define(DATA_BLOCK_STATE_ID, DEFAULT_BLOCK_STATE);
 	}
 
 	@Override
@@ -117,24 +120,27 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 	}
 
 	private void explode() {
-		this.level()
-			.explode(
-				this,
-				Explosion.getDefaultDamageSource(this.level(), this),
-				this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null,
-				this.getX(),
-				this.getY(0.0625),
-				this.getZ(),
-				this.explosionPower,
-				false,
-				Level.ExplosionInteraction.TNT
-			);
+		if (this.level() instanceof ServerLevel serverLevel && serverLevel.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLODES)) {
+			this.level()
+				.explode(
+					this,
+					Explosion.getDefaultDamageSource(this.level(), this),
+					this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null,
+					this.getX(),
+					this.getY(0.0625),
+					this.getZ(),
+					this.explosionPower,
+					false,
+					Level.ExplosionInteraction.TNT
+				);
+		}
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 		tag.putShort("fuse", (short)this.getFuse());
-		tag.put("block_state", NbtUtils.writeBlockState(this.getBlockState()));
+		tag.store("block_state", BlockState.CODEC, registryOps, this.getBlockState());
 		if (this.explosionPower != 4.0F) {
 			tag.putFloat("explosion_power", this.explosionPower);
 		}
@@ -142,14 +148,10 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.setFuse(tag.getShort("fuse"));
-		if (tag.contains("block_state", 10)) {
-			this.setBlockState(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("block_state")));
-		}
-
-		if (tag.contains("explosion_power", 99)) {
-			this.explosionPower = Mth.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
-		}
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		this.setFuse(tag.getShortOr("fuse", (short)80));
+		this.setBlockState((BlockState)tag.read("block_state", BlockState.CODEC, registryOps).orElse(DEFAULT_BLOCK_STATE));
+		this.explosionPower = Mth.clamp(tag.getFloatOr("explosion_power", 4.0F), 0.0F, 128.0F);
 	}
 
 	/**

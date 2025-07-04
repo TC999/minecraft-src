@@ -21,7 +21,7 @@ public class BlockPosFormatAndRenamesFix extends DataFix {
 	);
 
 	public BlockPosFormatAndRenamesFix(Schema outputSchema) {
-		super(outputSchema, false);
+		super(outputSchema, true);
 	}
 
 	private Typed<?> fixFields(Typed<?> data, Map<String, String> renames) {
@@ -52,10 +52,11 @@ public class BlockPosFormatAndRenamesFix extends DataFix {
 		this.addEntityRules(list);
 		this.addBlockEntityRules(list);
 		list.add(
-			this.fixTypeEverywhereTyped(
+			this.writeFixAndRead(
 				"BlockPos format for map frames",
 				this.getInputSchema().getType(References.SAVED_DATA_MAP_DATA),
-				typed -> typed.update(DSL.remainderFinder(), dynamic -> dynamic.update("data", this::fixMapSavedData))
+				this.getOutputSchema().getType(References.SAVED_DATA_MAP_DATA),
+				dynamic -> dynamic.update("data", this::fixMapSavedData)
 			)
 		);
 		Type<?> type = this.getInputSchema().getType(References.ITEM_STACK);
@@ -63,7 +64,9 @@ public class BlockPosFormatAndRenamesFix extends DataFix {
 			this.fixTypeEverywhereTyped(
 				"BlockPos format for compass target",
 				type,
-				ItemStackTagFix.createFixer(type, "minecraft:compass"::equals, dynamic -> dynamic.update("LodestonePos", ExtraDataFixUtils::fixBlockPos))
+				ItemStackTagFix.createFixer(
+					type, "minecraft:compass"::equals, typed -> typed.update(DSL.remainderFinder(), dynamic -> dynamic.update("LodestonePos", ExtraDataFixUtils::fixBlockPos))
+				)
 			)
 		);
 		return TypeRewriteRule.seq(list);

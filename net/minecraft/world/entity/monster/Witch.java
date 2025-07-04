@@ -21,7 +21,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -32,7 +31,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableWitchTargetGoa
 import net.minecraft.world.entity.ai.goal.target.NearestHealableRaiderTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownSplashPotion;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,7 +44,9 @@ import net.minecraft.world.phys.Vec3;
 
 public class Witch extends Raider implements RangedAttackMob {
 	private static final ResourceLocation SPEED_MODIFIER_DRINKING_ID = ResourceLocation.withDefaultNamespace("drinking");
-	private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(SPEED_MODIFIER_DRINKING_ID, -0.25, Operation.ADD_VALUE);
+	private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(
+		SPEED_MODIFIER_DRINKING_ID, -0.25, AttributeModifier.Operation.ADD_VALUE
+	);
 	private static final EntityDataAccessor<Boolean> DATA_USING_ITEM = SynchedEntityData.defineId(Witch.class, EntityDataSerializers.BOOLEAN);
 	private int usingTime;
 	private NearestHealableRaiderTargetGoal<Raider> healRaidersGoal;
@@ -125,7 +126,7 @@ public class Witch extends Raider implements RangedAttackMob {
 					this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
 					PotionContents potionContents = itemStack.get(DataComponents.POTION_CONTENTS);
 					if (itemStack.is(Items.POTION) && potionContents != null) {
-						potionContents.forEachEffect(this::addEffect);
+						potionContents.forEachEffect(this::addEffect, itemStack.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F));
 					}
 
 					this.gameEvent(GameEvent.DRINK);
@@ -141,10 +142,7 @@ public class Witch extends Raider implements RangedAttackMob {
 					holder = Potions.FIRE_RESISTANCE;
 				} else if (this.random.nextFloat() < 0.05F && this.getHealth() < this.getMaxHealth()) {
 					holder = Potions.HEALING;
-				} else if (this.random.nextFloat() < 0.5F
-					&& this.getTarget() != null
-					&& !this.hasEffect(MobEffects.MOVEMENT_SPEED)
-					&& this.getTarget().distanceToSqr(this) > 121.0) {
+				} else if (this.random.nextFloat() < 0.5F && this.getTarget() != null && !this.hasEffect(MobEffects.SPEED) && this.getTarget().distanceToSqr(this) > 121.0) {
 					holder = Potions.SWIFTNESS;
 				}
 
@@ -227,7 +225,7 @@ public class Witch extends Raider implements RangedAttackMob {
 				}
 
 				this.setTarget(null);
-			} else if (g >= 8.0 && !target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+			} else if (g >= 8.0 && !target.hasEffect(MobEffects.SLOWNESS)) {
 				holder = Potions.SLOWNESS;
 			} else if (target.getHealth() >= 8.0F && !target.hasEffect(MobEffects.POISON)) {
 				holder = Potions.POISON;
@@ -237,7 +235,7 @@ public class Witch extends Raider implements RangedAttackMob {
 
 			if (this.level() instanceof ServerLevel serverLevel) {
 				ItemStack itemStack = PotionContents.createItemStack(Items.SPLASH_POTION, holder);
-				Projectile.spawnProjectileUsingShoot(ThrownPotion::new, serverLevel, itemStack, this, d, e + g * 0.2, f, 0.75F, 8.0F);
+				Projectile.spawnProjectileUsingShoot(ThrownSplashPotion::new, serverLevel, itemStack, this, d, e + g * 0.2, f, 0.75F, 8.0F);
 			}
 
 			if (!this.isSilent()) {

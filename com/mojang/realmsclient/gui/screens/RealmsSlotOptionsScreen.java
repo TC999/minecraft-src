@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.CycleButton.OnValueChange;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.realms.RealmsLabel;
@@ -108,7 +109,6 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 		this.nameEdit = this.addWidget(
 			new EditBox(this.minecraft.font, this.column1X, row(1), this.columnWidth, 20, null, Component.translatable("mco.configure.world.edit.slot.name"))
 		);
-		this.nameEdit.setMaxLength(10);
 		this.nameEdit.setValue(this.worldName);
 		this.nameEdit.setResponder(this::setWorldName);
 		CycleButton<Boolean> cycleButton = this.addRenderableWidget(
@@ -185,7 +185,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 		this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> this.onClose()).bounds(i, row(13), this.columnWidth, 20).build());
 	}
 
-	private CycleButton.OnValueChange<Boolean> confirmDangerousOption(Component question, Consumer<Boolean> onPress) {
+	private OnValueChange<Boolean> confirmDangerousOption(Component question, Consumer<Boolean> onPress) {
 		return (cycleButton, boolean_) -> {
 			if (boolean_) {
 				onPress.accept(true);

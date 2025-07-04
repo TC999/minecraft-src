@@ -4,6 +4,7 @@ import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,13 +22,11 @@ public record PositionMoveRotation(Vec3 position, Vec3 deltaMovement, float yRot
 	);
 
 	public static PositionMoveRotation of(Entity entity) {
-		return new PositionMoveRotation(entity.position(), entity.getKnownMovement(), entity.getYRot(), entity.getXRot());
-	}
-
-	public static PositionMoveRotation ofEntityUsingLerpTarget(Entity entity) {
-		return new PositionMoveRotation(
-			new Vec3(entity.lerpTargetX(), entity.lerpTargetY(), entity.lerpTargetZ()), entity.getKnownMovement(), entity.getYRot(), entity.getXRot()
-		);
+		return entity.isInterpolating()
+			? new PositionMoveRotation(
+				entity.getInterpolation().position(), entity.getKnownMovement(), entity.getInterpolation().yRot(), entity.getInterpolation().xRot()
+			)
+			: new PositionMoveRotation(entity.position(), entity.getKnownMovement(), entity.getYRot(), entity.getXRot());
 	}
 
 	public static PositionMoveRotation of(TeleportTransition teleportTransition) {
@@ -42,7 +41,7 @@ public record PositionMoveRotation(Vec3 position, Vec3 deltaMovement, float yRot
 		float h = relatives.contains(Relative.X_ROT) ? current.xRot : 0.0F;
 		Vec3 vec3 = new Vec3(d + after.position.x, e + after.position.y, f + after.position.z);
 		float i = g + after.yRot;
-		float j = h + after.xRot;
+		float j = Mth.clamp(h + after.xRot, -90.0F, 90.0F);
 		Vec3 vec32 = current.deltaMovement;
 		if (relatives.contains(Relative.ROTATE_DELTA)) {
 			float k = current.yRot - i;

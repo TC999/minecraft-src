@@ -12,10 +12,6 @@ public class FoliageColor {
 	}
 
 	public static int get(double temperature, double humidity) {
-		humidity *= temperature;
-		int i = (int)((1.0 - temperature) * 255.0);
-		int j = (int)((1.0 - humidity) * 255.0);
-		int k = j << 8 | i;
-		return k >= pixels.length ? -12012264 : pixels[k];
+		return ColorMapColorUtil.get(temperature, humidity, pixels, -12012264);
 	}
 }

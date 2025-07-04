@@ -16,6 +16,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.SharedSuggestionProvider.ElementSuggestionType;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Holder.Reference;
@@ -58,7 +59,7 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 		return new ResourceKeyArgument<>(registryKey);
 	}
 
-	private static <T> ResourceKey<T> getRegistryKey(
+	public static <T> ResourceKey<T> getRegistryKey(
 		CommandContext<CommandSourceStack> context, String argument, ResourceKey<Registry<T>> registryKey, DynamicCommandExceptionType exception
 	) throws CommandSyntaxException {
 		ResourceKey<?> resourceKey = context.getArgument(argument, ResourceKey.class);
@@ -113,9 +114,7 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
 		return commandContext.getSource() instanceof SharedSuggestionProvider sharedSuggestionProvider
-			? sharedSuggestionProvider.suggestRegistryElements(
-				this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext
-			)
+			? sharedSuggestionProvider.suggestRegistryElements(this.registryKey, ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext)
 			: suggestionsBuilder.buildFuture();
 	}
 

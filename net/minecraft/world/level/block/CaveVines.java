@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public interface CaveVines {
-	VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
+	VoxelShape SHAPE = Block.column(14.0, 0.0, 16.0);
 	BooleanProperty BERRIES = BlockStateProperties.BERRIES;
 
 	static InteractionResult use(@Nullable Entity entity, BlockState state, Level level, BlockPos pos) {

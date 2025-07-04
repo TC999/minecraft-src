@@ -196,34 +196,40 @@ public class TerrainProvider {
 	public static <C, I extends ToFloatFunction<C>> CubicSpline<C, I> buildErosionOffsetSpline(
 		I erosion,
 		I ridgesFolded,
-		float f,
-		float g,
-		float h,
+		float ridgeBaseOffset,
+		float ridgeMidOffset,
+		float ridgePeakOffset,
 		float magnitude,
-		float i,
-		float j,
+		float ridgeInnerOffset,
+		float ridgeOuterOffset,
 		boolean extended,
 		boolean useMaxSlope,
 		ToFloatFunction<Float> transform
 	) {
-		float k = 0.6F;
-		float l = 0.5F;
-		float m = 0.5F;
+		float f = 0.6F;
+		float g = 0.5F;
+		float h = 0.5F;
 		CubicSpline<C, I> cubicSpline = buildMountainRidgeSplineWithPoints(ridgesFolded, Mth.lerp(magnitude, 0.6F, 1.5F), useMaxSlope, transform);
 		CubicSpline<C, I> cubicSpline2 = buildMountainRidgeSplineWithPoints(ridgesFolded, Mth.lerp(magnitude, 0.6F, 1.0F), useMaxSlope, transform);
 		CubicSpline<C, I> cubicSpline3 = buildMountainRidgeSplineWithPoints(ridgesFolded, magnitude, useMaxSlope, transform);
 		CubicSpline<C, I> cubicSpline4 = ridgeSpline(
-			ridgesFolded, f - 0.15F, 0.5F * magnitude, Mth.lerp(0.5F, 0.5F, 0.5F) * magnitude, 0.5F * magnitude, 0.6F * magnitude, 0.5F, transform
+			ridgesFolded, ridgeBaseOffset - 0.15F, 0.5F * magnitude, Mth.lerp(0.5F, 0.5F, 0.5F) * magnitude, 0.5F * magnitude, 0.6F * magnitude, 0.5F, transform
 		);
-		CubicSpline<C, I> cubicSpline5 = ridgeSpline(ridgesFolded, f, i * magnitude, g * magnitude, 0.5F * magnitude, 0.6F * magnitude, 0.5F, transform);
-		CubicSpline<C, I> cubicSpline6 = ridgeSpline(ridgesFolded, f, i, i, g, h, 0.5F, transform);
-		CubicSpline<C, I> cubicSpline7 = ridgeSpline(ridgesFolded, f, i, i, g, h, 0.5F, transform);
+		CubicSpline<C, I> cubicSpline5 = ridgeSpline(
+			ridgesFolded, ridgeBaseOffset, ridgeInnerOffset * magnitude, ridgeMidOffset * magnitude, 0.5F * magnitude, 0.6F * magnitude, 0.5F, transform
+		);
+		CubicSpline<C, I> cubicSpline6 = ridgeSpline(
+			ridgesFolded, ridgeBaseOffset, ridgeInnerOffset, ridgeInnerOffset, ridgeMidOffset, ridgePeakOffset, 0.5F, transform
+		);
+		CubicSpline<C, I> cubicSpline7 = ridgeSpline(
+			ridgesFolded, ridgeBaseOffset, ridgeInnerOffset, ridgeInnerOffset, ridgeMidOffset, ridgePeakOffset, 0.5F, transform
+		);
 		CubicSpline<C, I> cubicSpline8 = CubicSpline.<C, I>builder(ridgesFolded, transform)
-			.addPoint(-1.0F, f)
+			.addPoint(-1.0F, ridgeBaseOffset)
 			.addPoint(-0.4F, cubicSpline6)
-			.addPoint(0.0F, h + 0.07F)
+			.addPoint(0.0F, ridgePeakOffset + 0.07F)
 			.build();
-		CubicSpline<C, I> cubicSpline9 = ridgeSpline(ridgesFolded, -0.02F, j, j, g, h, 0.0F, transform);
+		CubicSpline<C, I> cubicSpline9 = ridgeSpline(ridgesFolded, -0.02F, ridgeOuterOffset, ridgeOuterOffset, ridgeMidOffset, ridgePeakOffset, 0.0F, transform);
 		Builder<C, I> builder = CubicSpline.<C, I>builder(erosion, transform)
 			.addPoint(-0.85F, cubicSpline)
 			.addPoint(-0.7F, cubicSpline2)

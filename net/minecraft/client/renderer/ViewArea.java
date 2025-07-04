@@ -49,7 +49,7 @@ public class ViewArea {
 
 	public void releaseAllBuffers() {
 		for (SectionRenderDispatcher.RenderSection renderSection : this.sections) {
-			renderSection.releaseBuffers();
+			renderSection.reset();
 		}
 	}
 

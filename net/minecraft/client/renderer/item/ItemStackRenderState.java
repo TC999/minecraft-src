@@ -1,24 +1,30 @@
 package net.minecraft.client.renderer.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 @Environment(EnvType.CLIENT)
 public class ItemStackRenderState {
 	ItemDisplayContext displayContext = ItemDisplayContext.NONE;
-	boolean isLeftHand;
 	private int activeLayerCount;
 	private ItemStackRenderState.LayerRenderState[] layers = new ItemStackRenderState.LayerRenderState[]{new ItemStackRenderState.LayerRenderState()};
 
@@ -41,7 +47,6 @@ public class ItemStackRenderState {
 
 	public void clear() {
 		this.displayContext = ItemDisplayContext.NONE;
-		this.isLeftHand = false;
 
 		for (int i = 0; i < this.activeLayerCount; i++) {
 			this.layers[i].clear();
@@ -58,26 +63,31 @@ public class ItemStackRenderState {
 		return this.activeLayerCount == 0;
 	}
 
-	public boolean isGui3d() {
-		return this.firstLayer().isGui3d();
-	}
-
 	public boolean usesBlockLight() {
-		return this.firstLayer().usesBlockLight();
+		return this.firstLayer().usesBlockLight;
 	}
 
 	@Nullable
 	public TextureAtlasSprite pickParticleIcon(RandomSource random) {
-		if (this.activeLayerCount == 0) {
-			return null;
-		} else {
-			BakedModel bakedModel = this.layers[random.nextInt(this.activeLayerCount)].model;
-			return bakedModel == null ? null : bakedModel.getParticleIcon();
-		}
+		return this.activeLayerCount == 0 ? null : this.layers[random.nextInt(this.activeLayerCount)].particleIcon;
 	}
 
-	public ItemTransform transform() {
-		return this.firstLayer().transform();
+	public void visitExtents(Consumer<Vector3fc> visitor) {
+		Vector3f vector3f = new Vector3f();
+		PoseStack.Pose pose = new PoseStack.Pose();
+
+		for (int i = 0; i < this.activeLayerCount; i++) {
+			ItemStackRenderState.LayerRenderState layerRenderState = this.layers[i];
+			layerRenderState.transform.apply(this.displayContext.leftHand(), pose);
+			Matrix4f matrix4f = pose.pose();
+			Vector3f[] vector3fs = (Vector3f[])layerRenderState.extents.get();
+
+			for (Vector3f vector3f2 : vector3fs) {
+				visitor.accept(vector3f.set(vector3f2).mulPosition(matrix4f));
+			}
+
+			pose.setIdentity();
+		}
 	}
 
 	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
@@ -95,8 +105,13 @@ public class ItemStackRenderState {
 
 	@Environment(EnvType.CLIENT)
 	public class LayerRenderState {
+		private static final Vector3f[] NO_EXTENTS = new Vector3f[0];
+		public static final Supplier<Vector3f[]> NO_EXTENTS_SUPPLIER = () -> NO_EXTENTS;
+		private final List<BakedQuad> quads = new ArrayList();
+		boolean usesBlockLight;
 		@Nullable
-		BakedModel model;
+		TextureAtlasSprite particleIcon;
+		ItemTransform transform = ItemTransform.NO_TRANSFORM;
 		@Nullable
 		private RenderType renderType;
 		private ItemStackRenderState.FoilType foilType = ItemStackRenderState.FoilType.NONE;
@@ -105,25 +120,48 @@ public class ItemStackRenderState {
 		private SpecialModelRenderer<Object> specialRenderer;
 		@Nullable
 		private Object argumentForSpecialRendering;
+		Supplier<Vector3f[]> extents = NO_EXTENTS_SUPPLIER;
 
 		public void clear() {
-			this.model = null;
+			this.quads.clear();
 			this.renderType = null;
 			this.foilType = ItemStackRenderState.FoilType.NONE;
 			this.specialRenderer = null;
 			this.argumentForSpecialRendering = null;
 			Arrays.fill(this.tintLayers, -1);
+			this.usesBlockLight = false;
+			this.particleIcon = null;
+			this.transform = ItemTransform.NO_TRANSFORM;
+			this.extents = NO_EXTENTS_SUPPLIER;
 		}
 
-		public void setupBlockModel(BakedModel model, RenderType renderType) {
-			this.model = model;
+		public List<BakedQuad> prepareQuadList() {
+			return this.quads;
+		}
+
+		public void setRenderType(RenderType renderType) {
 			this.renderType = renderType;
 		}
 
-		public <T> void setupSpecialModel(SpecialModelRenderer<T> specialRenderer, @Nullable T argumentForSpecialRendering, BakedModel model) {
-			this.model = model;
-			this.specialRenderer = eraseSpecialRenderer(specialRenderer);
-			this.argumentForSpecialRendering = argumentForSpecialRendering;
+		public void setUsesBlockLight(boolean usesBlockLight) {
+			this.usesBlockLight = usesBlockLight;
+		}
+
+		public void setExtents(Supplier<Vector3f[]> extents) {
+			this.extents = extents;
+		}
+
+		public void setParticleIcon(TextureAtlasSprite particleIcon) {
+			this.particleIcon = particleIcon;
+		}
+
+		public void setTransform(ItemTransform transform) {
+			this.transform = transform;
+		}
+
+		public <T> void setupSpecialModel(SpecialModelRenderer<T> renderer, @Nullable T argument) {
+			this.specialRenderer = eraseSpecialRenderer(renderer);
+			this.argumentForSpecialRendering = argument;
 		}
 
 		private static SpecialModelRenderer<Object> eraseSpecialRenderer(SpecialModelRenderer<?> specialRenderer) {
@@ -143,14 +181,9 @@ public class ItemStackRenderState {
 			return this.tintLayers;
 		}
 
-		ItemTransform transform() {
-			return this.model != null ? this.model.getTransforms().getTransform(ItemStackRenderState.this.displayContext) : ItemTransform.NO_TRANSFORM;
-		}
-
 		void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 			poseStack.pushPose();
-			this.transform().apply(ItemStackRenderState.this.isLeftHand, poseStack);
-			poseStack.translate(-0.5F, -0.5F, -0.5F);
+			this.transform.apply(ItemStackRenderState.this.displayContext.leftHand(), poseStack.last());
 			if (this.specialRenderer != null) {
 				this.specialRenderer
 					.render(
@@ -162,21 +195,13 @@ public class ItemStackRenderState {
 						packedOverlay,
 						this.foilType != ItemStackRenderState.FoilType.NONE
 					);
-			} else if (this.model != null) {
+			} else if (this.renderType != null) {
 				ItemRenderer.renderItem(
-					ItemStackRenderState.this.displayContext, poseStack, bufferSource, packedLight, packedOverlay, this.tintLayers, this.model, this.renderType, this.foilType
+					ItemStackRenderState.this.displayContext, poseStack, bufferSource, packedLight, packedOverlay, this.tintLayers, this.quads, this.renderType, this.foilType
 				);
 			}
 
 			poseStack.popPose();
-		}
-
-		boolean isGui3d() {
-			return this.model != null && this.model.isGui3d();
-		}
-
-		boolean usesBlockLight() {
-			return this.model != null && this.model.usesBlockLight();
 		}
 	}
 }

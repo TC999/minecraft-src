@@ -8,7 +8,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.toasts.Toast.Visibility;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +28,7 @@ public class SystemToast implements Toast {
 	private boolean changed;
 	private final int width;
 	private boolean forceHide;
-	private Visibility wantedVisibility = Visibility.HIDE;
+	private Toast.Visibility wantedVisibility = Toast.Visibility.HIDE;
 
 	public SystemToast(SystemToast.SystemToastId id, Component title, @Nullable Component message) {
 		this(
@@ -73,7 +72,7 @@ public class SystemToast implements Toast {
 	}
 
 	@Override
-	public Visibility getWantedVisibility() {
+	public Toast.Visibility getWantedVisibility() {
 		return this.wantedVisibility;
 	}
 
@@ -86,7 +85,7 @@ public class SystemToast implements Toast {
 
 		double d = this.id.displayTime * toastManager.getNotificationDisplayTimeMultiplier();
 		long l = visibilityTime - this.lastChanged;
-		this.wantedVisibility = !this.forceHide && l < d ? Visibility.SHOW : Visibility.HIDE;
+		this.wantedVisibility = !this.forceHide && l < d ? Toast.Visibility.SHOW : Toast.Visibility.HIDE;
 	}
 
 	@Override

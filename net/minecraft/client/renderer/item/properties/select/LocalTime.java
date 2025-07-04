@@ -25,7 +25,8 @@ import org.jetbrains.annotations.Nullable;
 public class LocalTime implements SelectItemModelProperty<String> {
 	public static final String ROOT_LOCALE = "";
 	private static final long UPDATE_INTERVAL_MS = TimeUnit.SECONDS.toMillis(1L);
-	private static final Codec<TimeZone> TIME_ZONE_CODEC = Codec.STRING.comapFlatMap(string -> {
+	public static final Codec<String> VALUE_CODEC = Codec.STRING;
+	private static final Codec<TimeZone> TIME_ZONE_CODEC = VALUE_CODEC.comapFlatMap(string -> {
 		TimeZone timeZone = TimeZone.getTimeZone(string);
 		return timeZone.equals(TimeZone.UNKNOWN_ZONE) ? DataResult.error(() -> "Unknown timezone: " + string) : DataResult.success(timeZone);
 	}, TimeZone::getID);
@@ -38,7 +39,7 @@ public class LocalTime implements SelectItemModelProperty<String> {
 			.apply(instance, LocalTime.Data::new)
 	);
 	public static final SelectItemModelProperty.Type<LocalTime, String> TYPE = SelectItemModelProperty.Type.create(
-		DATA_MAP_CODEC.flatXmap(LocalTime::create, localTime -> DataResult.success(localTime.data)), Codec.STRING
+		DATA_MAP_CODEC.flatXmap(LocalTime::create, localTime -> DataResult.success(localTime.data)), VALUE_CODEC
 	);
 	private final LocalTime.Data data;
 	private final DateFormat parsedFormat;
@@ -87,6 +88,11 @@ public class LocalTime implements SelectItemModelProperty<String> {
 	@Override
 	public SelectItemModelProperty.Type<LocalTime, String> type() {
 		return TYPE;
+	}
+
+	@Override
+	public Codec<String> valueCodec() {
+		return VALUE_CODEC;
 	}
 
 	@Environment(EnvType.CLIENT)

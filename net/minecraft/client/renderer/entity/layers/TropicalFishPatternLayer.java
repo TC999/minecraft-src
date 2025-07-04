@@ -38,7 +38,7 @@ public class TropicalFishPatternLayer extends RenderLayer<TropicalFishRenderStat
 	}
 
 	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, TropicalFishRenderState tropicalFishRenderState, float f, float g) {
-		TropicalFish.Pattern pattern = tropicalFishRenderState.variant;
+		TropicalFish.Pattern pattern = tropicalFishRenderState.pattern;
 
 		EntityModel<TropicalFishRenderState> entityModel = (EntityModel<TropicalFishRenderState>)(switch (pattern.base()) {
 			case SMALL -> this.modelA;

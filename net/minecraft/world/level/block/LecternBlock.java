@@ -1,6 +1,7 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -15,7 +16,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -46,34 +46,11 @@ public class LecternBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final BooleanProperty HAS_BOOK = BlockStateProperties.HAS_BOOK;
-	public static final VoxelShape SHAPE_BASE = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
-	public static final VoxelShape SHAPE_POST = Block.box(4.0, 2.0, 4.0, 12.0, 14.0, 12.0);
-	public static final VoxelShape SHAPE_COMMON = Shapes.or(SHAPE_BASE, SHAPE_POST);
-	public static final VoxelShape SHAPE_TOP_PLATE = Block.box(0.0, 15.0, 0.0, 16.0, 15.0, 16.0);
-	public static final VoxelShape SHAPE_COLLISION = Shapes.or(SHAPE_COMMON, SHAPE_TOP_PLATE);
-	public static final VoxelShape SHAPE_WEST = Shapes.or(
-		Block.box(1.0, 10.0, 0.0, 5.333333, 14.0, 16.0),
-		Block.box(5.333333, 12.0, 0.0, 9.666667, 16.0, 16.0),
-		Block.box(9.666667, 14.0, 0.0, 14.0, 18.0, 16.0),
-		SHAPE_COMMON
-	);
-	public static final VoxelShape SHAPE_NORTH = Shapes.or(
-		Block.box(0.0, 10.0, 1.0, 16.0, 14.0, 5.333333),
-		Block.box(0.0, 12.0, 5.333333, 16.0, 16.0, 9.666667),
-		Block.box(0.0, 14.0, 9.666667, 16.0, 18.0, 14.0),
-		SHAPE_COMMON
-	);
-	public static final VoxelShape SHAPE_EAST = Shapes.or(
-		Block.box(10.666667, 10.0, 0.0, 15.0, 14.0, 16.0),
-		Block.box(6.333333, 12.0, 0.0, 10.666667, 16.0, 16.0),
-		Block.box(2.0, 14.0, 0.0, 6.333333, 18.0, 16.0),
-		SHAPE_COMMON
-	);
-	public static final VoxelShape SHAPE_SOUTH = Shapes.or(
-		Block.box(0.0, 10.0, 10.666667, 16.0, 14.0, 15.0),
-		Block.box(0.0, 12.0, 6.333333, 16.0, 16.0, 10.666667),
-		Block.box(0.0, 14.0, 2.0, 16.0, 18.0, 6.333333),
-		SHAPE_COMMON
+	private static final VoxelShape SHAPE_COLLISION = Shapes.or(Block.column(16.0, 0.0, 2.0), Block.column(8.0, 2.0, 14.0));
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(
+		Shapes.or(
+			Block.boxZ(16.0, 10.0, 14.0, 1.0, 5.333333), Block.boxZ(16.0, 12.0, 16.0, 5.333333, 9.666667), Block.boxZ(16.0, 14.0, 18.0, 9.666667, 14.0), SHAPE_COLLISION
+		)
 	);
 	private static final int PAGE_CHANGE_IMPULSE_TICKS = 2;
 
@@ -89,7 +66,7 @@ public class LecternBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getOcclusionShape(BlockState state) {
-		return SHAPE_COMMON;
+		return SHAPE_COLLISION;
 	}
 
 	@Override
@@ -120,18 +97,7 @@ public class LecternBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch ((Direction)state.getValue(FACING)) {
-			case NORTH:
-				return SHAPE_NORTH;
-			case SOUTH:
-				return SHAPE_SOUTH;
-			case EAST:
-				return SHAPE_EAST;
-			case WEST:
-				return SHAPE_WEST;
-			default:
-				return SHAPE_COMMON;
-		}
+		return (VoxelShape)SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override
@@ -203,29 +169,9 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock())) {
-			if ((Boolean)state.getValue(HAS_BOOK)) {
-				this.popBook(state, level, pos);
-			}
-
-			super.onRemove(state, level, pos, newState, movedByPiston);
-			if ((Boolean)state.getValue(POWERED)) {
-				updateBelow(level, pos, state);
-			}
-		}
-	}
-
-	private void popBook(BlockState state, Level level, BlockPos pos) {
-		if (level.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
-			Direction direction = state.getValue(FACING);
-			ItemStack itemStack = lecternBlockEntity.getBook().copy();
-			float f = 0.25F * direction.getStepX();
-			float g = 0.25F * direction.getStepZ();
-			ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5 + f, pos.getY() + 1, pos.getZ() + 0.5 + g, itemStack);
-			itemEntity.setDefaultPickUpDelay();
-			level.addFreshEntity(itemEntity);
-			lecternBlockEntity.clearContent();
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if ((Boolean)state.getValue(POWERED)) {
+			updateBelow(level, pos, state);
 		}
 	}
 

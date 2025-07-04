@@ -10,7 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.worldgen.Pools;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 public interface PoolAliasBinding {
@@ -20,26 +20,26 @@ public interface PoolAliasBinding {
 
 	Stream<ResourceKey<StructureTemplatePool>> allTargets();
 
-	static Direct direct(String alias, String target) {
+	static DirectPoolAlias direct(String alias, String target) {
 		return direct(Pools.createKey(alias), Pools.createKey(target));
 	}
 
-	static Direct direct(ResourceKey<StructureTemplatePool> alias, ResourceKey<StructureTemplatePool> target) {
-		return new Direct(alias, target);
+	static DirectPoolAlias direct(ResourceKey<StructureTemplatePool> alias, ResourceKey<StructureTemplatePool> target) {
+		return new DirectPoolAlias(alias, target);
 	}
 
-	static Random random(String alias, SimpleWeightedRandomList<String> targets) {
-		SimpleWeightedRandomList.Builder<ResourceKey<StructureTemplatePool>> builder = SimpleWeightedRandomList.builder();
-		targets.unwrap().forEach(wrapper -> builder.add(Pools.createKey((String)wrapper.data()), wrapper.getWeight().asInt()));
+	static RandomPoolAlias random(String alias, WeightedList<String> targets) {
+		WeightedList.Builder<ResourceKey<StructureTemplatePool>> builder = WeightedList.builder();
+		targets.unwrap().forEach(weighted -> builder.add(Pools.createKey((String)weighted.value()), weighted.weight()));
 		return random(Pools.createKey(alias), builder.build());
 	}
 
-	static Random random(ResourceKey<StructureTemplatePool> alias, SimpleWeightedRandomList<ResourceKey<StructureTemplatePool>> targets) {
-		return new Random(alias, targets);
+	static RandomPoolAlias random(ResourceKey<StructureTemplatePool> alias, WeightedList<ResourceKey<StructureTemplatePool>> targets) {
+		return new RandomPoolAlias(alias, targets);
 	}
 
-	static RandomGroup randomGroup(SimpleWeightedRandomList<List<PoolAliasBinding>> groups) {
-		return new RandomGroup(groups);
+	static RandomGroupPoolAlias randomGroup(WeightedList<List<PoolAliasBinding>> groups) {
+		return new RandomGroupPoolAlias(groups);
 	}
 
 	MapCodec<? extends PoolAliasBinding> codec();

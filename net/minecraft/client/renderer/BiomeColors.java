@@ -11,6 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 public class BiomeColors {
 	public static final ColorResolver GRASS_COLOR_RESOLVER = Biome::getGrassColor;
 	public static final ColorResolver FOLIAGE_COLOR_RESOLVER = (biome, d, e) -> biome.getFoliageColor();
+	public static final ColorResolver DRY_FOLIAGE_COLOR_RESOLVER = (biome, d, e) -> biome.getDryFoliageColor();
 	public static final ColorResolver WATER_COLOR_RESOLVER = (biome, d, e) -> biome.getWaterColor();
 
 	private static int getAverageColor(BlockAndTintGetter level, BlockPos blockPos, ColorResolver colorResolver) {
@@ -23,6 +24,10 @@ public class BiomeColors {
 
 	public static int getAverageFoliageColor(BlockAndTintGetter level, BlockPos blockPos) {
 		return getAverageColor(level, blockPos, FOLIAGE_COLOR_RESOLVER);
+	}
+
+	public static int getAverageDryFoliageColor(BlockAndTintGetter level, BlockPos blockPos) {
+		return getAverageColor(level, blockPos, DRY_FOLIAGE_COLOR_RESOLVER);
 	}
 
 	public static int getAverageWaterColor(BlockAndTintGetter level, BlockPos blockPos) {

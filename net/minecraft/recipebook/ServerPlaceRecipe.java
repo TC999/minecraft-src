@@ -226,7 +226,7 @@ public class ServerPlaceRecipe<R extends Recipe<?>> {
 	private int getAmountOfFreeSlotsInInventory() {
 		int i = 0;
 
-		for (ItemStack itemStack : this.inventory.items) {
+		for (ItemStack itemStack : this.inventory.getNonEquipmentItems()) {
 			if (itemStack.isEmpty()) {
 				i++;
 			}

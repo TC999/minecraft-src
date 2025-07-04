@@ -1,16 +1,11 @@
 package net.minecraft.world.level.saveddata;
 
-import java.util.function.BiFunction;
-import java.util.function.Supplier;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.util.datafix.DataFixTypes;
+import java.util.Objects;
+import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class SavedData {
 	private boolean dirty;
-
-	public abstract CompoundTag save(CompoundTag tag, HolderLookup.Provider registries);
 
 	/**
 	 * Marks this {@code SavedData} dirty, to be saved to disk when the level next saves.
@@ -33,14 +28,13 @@ public abstract class SavedData {
 		return this.dirty;
 	}
 
-	public CompoundTag save(HolderLookup.Provider registries) {
-		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.put("data", this.save(new CompoundTag(), registries));
-		NbtUtils.addCurrentDataVersion(compoundTag);
-		this.setDirty(false);
-		return compoundTag;
-	}
+	public record Context(@Nullable ServerLevel level, long worldSeed) {
+		public Context(ServerLevel level) {
+			this(level, level.getSeed());
+		}
 
-	public record Factory<T extends SavedData>(Supplier<T> constructor, BiFunction<CompoundTag, HolderLookup.Provider, T> deserializer, DataFixTypes type) {
+		public ServerLevel levelOrThrow() {
+			return (ServerLevel)Objects.requireNonNull(this.level);
+		}
 	}
 }

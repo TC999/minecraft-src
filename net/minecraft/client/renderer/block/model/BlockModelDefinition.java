@@ -1,175 +1,104 @@
 package net.minecraft.client.renderer.block.model;
 
-import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableList.Builder;
 import com.mojang.logging.LogUtils;
-import java.io.Reader;
-import java.lang.reflect.Type;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.Map.Entry;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.block.model.multipart.MultiPart;
+import net.minecraft.client.renderer.block.model.multipart.MultiPartModel;
 import net.minecraft.client.renderer.block.model.multipart.Selector;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.block.state.StateHolder;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class BlockModelDefinition {
-	private static final Logger LOGGER = LogUtils.getLogger();
-	public static final Gson GSON = new GsonBuilder()
-		.registerTypeAdapter(BlockModelDefinition.class, new BlockModelDefinition.Deserializer())
-		.registerTypeAdapter(Variant.class, new Variant.Deserializer())
-		.registerTypeAdapter(MultiVariant.class, new MultiVariant.Deserializer())
-		.registerTypeAdapter(MultiPart.Definition.class, new MultiPart.Deserializer())
-		.registerTypeAdapter(Selector.class, new Selector.Deserializer())
-		.create();
-	private final Map<String, MultiVariant> variants;
-	@Nullable
-	private final MultiPart.Definition multiPart;
+public record BlockModelDefinition(
+	Optional<BlockModelDefinition.SimpleModelSelectors> simpleModels, Optional<BlockModelDefinition.MultiPartDefinition> multiPart
+) {
+	static final Logger LOGGER = LogUtils.getLogger();
+	public static final Codec<BlockModelDefinition> CODEC = RecordCodecBuilder.<BlockModelDefinition>create(
+			instance -> instance.group(
+					BlockModelDefinition.SimpleModelSelectors.CODEC.optionalFieldOf("variants").forGetter(BlockModelDefinition::simpleModels),
+					BlockModelDefinition.MultiPartDefinition.CODEC.optionalFieldOf("multipart").forGetter(BlockModelDefinition::multiPart)
+				)
+				.apply(instance, BlockModelDefinition::new)
+		)
+		.validate(
+			blockModelDefinition -> blockModelDefinition.simpleModels().isEmpty() && blockModelDefinition.multiPart().isEmpty()
+				? DataResult.error(() -> "Neither 'variants' nor 'multipart' found")
+				: DataResult.success(blockModelDefinition)
+		);
 
-	public static BlockModelDefinition fromStream(Reader reader) {
-		return GsonHelper.fromJson(GSON, reader, BlockModelDefinition.class);
-	}
+	public Map<BlockState, BlockStateModel.UnbakedRoot> instantiate(StateDefinition<Block, BlockState> stateDefinition, Supplier<String> name) {
+		Map<BlockState, BlockStateModel.UnbakedRoot> map = new IdentityHashMap();
+		this.simpleModels.ifPresent(simpleModelSelectors -> simpleModelSelectors.instantiate(stateDefinition, name, (blockState, unbakedRoot) -> {
+			BlockStateModel.UnbakedRoot unbakedRoot2 = (BlockStateModel.UnbakedRoot)map.put(blockState, unbakedRoot);
+			if (unbakedRoot2 != null) {
+				throw new IllegalArgumentException("Overlapping definition on state: " + blockState);
+			}
+		}));
+		this.multiPart.ifPresent(multiPartDefinition -> {
+			List<BlockState> list = stateDefinition.getPossibleStates();
+			BlockStateModel.UnbakedRoot unbakedRoot = multiPartDefinition.instantiate(stateDefinition);
 
-	public static BlockModelDefinition fromJsonElement(JsonElement json) {
-		return GSON.fromJson(json, BlockModelDefinition.class);
-	}
-
-	public BlockModelDefinition(Map<String, MultiVariant> variants, @Nullable MultiPart.Definition multiPart) {
-		this.multiPart = multiPart;
-		this.variants = variants;
-	}
-
-	@VisibleForTesting
-	public MultiVariant getVariant(String key) {
-		MultiVariant multiVariant = (MultiVariant)this.variants.get(key);
-		if (multiVariant == null) {
-			throw new BlockModelDefinition.MissingVariantException();
-		} else {
-			return multiVariant;
-		}
-	}
-
-	public boolean equals(Object object) {
-		if (this == object) {
-			return true;
-		} else {
-			return !(object instanceof BlockModelDefinition blockModelDefinition)
-				? false
-				: this.variants.equals(blockModelDefinition.variants) && Objects.equals(this.multiPart, blockModelDefinition.multiPart);
-		}
-	}
-
-	public int hashCode() {
-		return 31 * this.variants.hashCode() + (this.multiPart != null ? this.multiPart.hashCode() : 0);
-	}
-
-	@VisibleForTesting
-	public Set<MultiVariant> getMultiVariants() {
-		Set<MultiVariant> set = Sets.<MultiVariant>newHashSet(this.variants.values());
-		if (this.multiPart != null) {
-			set.addAll(this.multiPart.getMultiVariants());
-		}
-
-		return set;
-	}
-
-	@Nullable
-	public MultiPart.Definition getMultiPart() {
-		return this.multiPart;
-	}
-
-	public Map<BlockState, UnbakedBlockStateModel> instantiate(StateDefinition<Block, BlockState> stateDefinition, String name) {
-		Map<BlockState, UnbakedBlockStateModel> map = new IdentityHashMap();
-		List<BlockState> list = stateDefinition.getPossibleStates();
-		MultiPart multiPart;
-		if (this.multiPart != null) {
-			multiPart = this.multiPart.instantiate(stateDefinition);
-			list.forEach(blockState -> map.put(blockState, multiPart));
-		} else {
-			multiPart = null;
-		}
-
-		this.variants
-			.forEach(
-				(string2, multiVariant) -> {
-					try {
-						list.stream()
-							.filter(VariantSelector.predicate(stateDefinition, string2))
-							.forEach(
-								blockState -> {
-									UnbakedBlockStateModel unbakedBlockStateModel = (UnbakedBlockStateModel)map.put(blockState, multiVariant);
-									if (unbakedBlockStateModel != null && unbakedBlockStateModel != multiPart) {
-										String stringx = (String)((Entry)this.variants.entrySet().stream().filter(entry -> entry.getValue() == unbakedBlockStateModel).findFirst().get())
-											.getKey();
-										throw new RuntimeException("Overlapping definition with: " + stringx);
-									}
-								}
-							);
-					} catch (Exception var9) {
-						LOGGER.warn("Exception loading blockstate definition: '{}' for variant: '{}': {}", name, string2, var9.getMessage());
-					}
-				}
-			);
+			for (BlockState blockState : list) {
+				map.putIfAbsent(blockState, unbakedRoot);
+			}
+		});
 		return map;
 	}
 
 	@Environment(EnvType.CLIENT)
-	public static class Deserializer implements JsonDeserializer<BlockModelDefinition> {
-		public BlockModelDefinition deserialize(JsonElement json, Type type, JsonDeserializationContext context) throws JsonParseException {
-			JsonObject jsonObject = json.getAsJsonObject();
-			Map<String, MultiVariant> map = this.getVariants(context, jsonObject);
-			MultiPart.Definition definition = this.getMultiPart(context, jsonObject);
-			if (map.isEmpty() && definition == null) {
-				throw new JsonParseException("Neither 'variants' nor 'multipart' found");
-			} else {
-				return new BlockModelDefinition(map, definition);
-			}
-		}
+	public record MultiPartDefinition(List<Selector> selectors) {
+		public static final Codec<BlockModelDefinition.MultiPartDefinition> CODEC = ExtraCodecs.nonEmptyList(Selector.CODEC.listOf())
+			.xmap(BlockModelDefinition.MultiPartDefinition::new, BlockModelDefinition.MultiPartDefinition::selectors);
 
-		protected Map<String, MultiVariant> getVariants(JsonDeserializationContext context, JsonObject json) {
-			Map<String, MultiVariant> map = Maps.<String, MultiVariant>newHashMap();
-			if (json.has("variants")) {
-				JsonObject jsonObject = GsonHelper.getAsJsonObject(json, "variants");
+		public MultiPartModel.Unbaked instantiate(StateDefinition<Block, BlockState> stateDefinition) {
+			Builder<MultiPartModel.Selector<BlockStateModel.Unbaked>> builder = ImmutableList.builderWithExpectedSize(this.selectors.size());
 
-				for (Entry<String, JsonElement> entry : jsonObject.entrySet()) {
-					map.put((String)entry.getKey(), (MultiVariant)context.deserialize((JsonElement)entry.getValue(), MultiVariant.class));
-				}
+			for (Selector selector : this.selectors) {
+				builder.add(new MultiPartModel.Selector<>(selector.instantiate(stateDefinition), selector.variant()));
 			}
 
-			return map;
-		}
-
-		@Nullable
-		protected MultiPart.Definition getMultiPart(JsonDeserializationContext context, JsonObject json) {
-			if (!json.has("multipart")) {
-				return null;
-			} else {
-				JsonArray jsonArray = GsonHelper.getAsJsonArray(json, "multipart");
-				return context.deserialize(jsonArray, MultiPart.Definition.class);
-			}
+			return new MultiPartModel.Unbaked(builder.build());
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
-	protected static class MissingVariantException extends RuntimeException {
+	public record SimpleModelSelectors(Map<String, BlockStateModel.Unbaked> models) {
+		public static final Codec<BlockModelDefinition.SimpleModelSelectors> CODEC = ExtraCodecs.nonEmptyMap(
+				Codec.unboundedMap(Codec.STRING, BlockStateModel.Unbaked.CODEC)
+			)
+			.xmap(BlockModelDefinition.SimpleModelSelectors::new, BlockModelDefinition.SimpleModelSelectors::models);
+
+		public void instantiate(StateDefinition<Block, BlockState> stateDefinition, Supplier<String> name, BiConsumer<BlockState, BlockStateModel.UnbakedRoot> output) {
+			this.models.forEach((string, unbaked) -> {
+				try {
+					Predicate<StateHolder<Block, BlockState>> predicate = VariantSelector.predicate(stateDefinition, string);
+					BlockStateModel.UnbakedRoot unbakedRoot = unbaked.asRoot();
+
+					for (BlockState blockState : stateDefinition.getPossibleStates()) {
+						if (predicate.test(blockState)) {
+							output.accept(blockState, unbakedRoot);
+						}
+					}
+				} catch (Exception var9) {
+					BlockModelDefinition.LOGGER.warn("Exception loading blockstate definition: '{}' for variant: '{}': {}", name.get(), string, var9.getMessage());
+				}
+			});
+		}
 	}
 }

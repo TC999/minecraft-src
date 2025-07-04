@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableSet;
 import com.mojang.datafixers.util.Pair;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.AgeableMob;
@@ -30,7 +31,9 @@ public class VillagerGoalPackages {
 	public static final int INTERACT_WALKUP_DIST = 2;
 	public static final float INTERACT_SPEED_MODIFIER = 0.5F;
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getCorePackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getCorePackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		return ImmutableList.of(
 			Pair.of(0, new Swim<>(0.8F)),
 			Pair.of(0, InteractWithDoor.create()),
@@ -39,8 +42,8 @@ public class VillagerGoalPackages {
 			Pair.of(0, WakeUp.create()),
 			Pair.of(0, ReactToBell.create()),
 			Pair.of(0, SetRaidStatus.create()),
-			Pair.of(0, ValidateNearbyPoi.create(profession.heldJobSite(), MemoryModuleType.JOB_SITE)),
-			Pair.of(0, ValidateNearbyPoi.create(profession.acquirableJobSite(), MemoryModuleType.POTENTIAL_JOB_SITE)),
+			Pair.of(0, ValidateNearbyPoi.create(profession.value().heldJobSite(), MemoryModuleType.JOB_SITE)),
+			Pair.of(0, ValidateNearbyPoi.create(profession.value().acquirableJobSite(), MemoryModuleType.POTENTIAL_JOB_SITE)),
 			Pair.of(1, new MoveToTargetSink()),
 			Pair.of(2, PoiCompetitorScan.create()),
 			Pair.of(3, new LookAndFollowTradingPlayerSink(speedModifier)),
@@ -48,7 +51,12 @@ public class VillagerGoalPackages {
 			Pair.of(
 				6,
 				AcquirePoi.create(
-					profession.acquirableJobSite(), MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE, true, Optional.empty(), (serverLevel, blockPos) -> true
+					profession.value().acquirableJobSite(),
+					MemoryModuleType.JOB_SITE,
+					MemoryModuleType.POTENTIAL_JOB_SITE,
+					true,
+					Optional.empty(),
+					(serverLevel, blockPos) -> true
 				)
 			),
 			Pair.of(7, new GoToPotentialJobSite(speedModifier)),
@@ -65,9 +73,11 @@ public class VillagerGoalPackages {
 		return blockState.is(BlockTags.BEDS) && !(Boolean)blockState.getValue(BedBlock.OCCUPIED);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getWorkPackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getWorkPackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		WorkAtPoi workAtPoi;
-		if (profession == VillagerProfession.FARMER) {
+		if (profession.is(VillagerProfession.FARMER)) {
 			workAtPoi = new WorkAtComposter();
 		} else {
 			workAtPoi = new WorkAtPoi();
@@ -83,8 +93,8 @@ public class VillagerGoalPackages {
 						Pair.of(StrollAroundPoi.create(MemoryModuleType.JOB_SITE, 0.4F, 4), 2),
 						Pair.of(StrollToPoi.create(MemoryModuleType.JOB_SITE, 0.4F, 1, 10), 5),
 						Pair.of(StrollToPoiList.create(MemoryModuleType.SECONDARY_JOB_SITE, speedModifier, 1, 6, MemoryModuleType.JOB_SITE), 5),
-						Pair.of(new HarvestFarmland(), profession == VillagerProfession.FARMER ? 2 : 5),
-						Pair.of(new UseBonemeal(), profession == VillagerProfession.FARMER ? 4 : 7)
+						Pair.of(new HarvestFarmland(), profession.is(VillagerProfession.FARMER) ? 2 : 5),
+						Pair.of(new UseBonemeal(), profession.is(VillagerProfession.FARMER) ? 4 : 7)
 					)
 				)
 			),
@@ -119,7 +129,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getRestPackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getRestPackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		return ImmutableList.of(
 			Pair.of(2, SetWalkTargetFromBlockMemory.create(MemoryModuleType.HOME, speedModifier, 1, 150, 1200)),
 			Pair.of(3, ValidateNearbyPoi.create(holder -> holder.is(PoiTypes.HOME), MemoryModuleType.HOME)),
@@ -141,7 +153,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getMeetPackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getMeetPackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		return ImmutableList.of(
 			Pair.of(
 				2,
@@ -169,7 +183,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getIdlePackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getIdlePackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		return ImmutableList.of(
 			Pair.of(
 				2,
@@ -213,7 +229,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getPanicPackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getPanicPackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		float f = speedModifier * 1.5F;
 		return ImmutableList.of(
 			Pair.of(0, VillagerCalmDown.create()),
@@ -224,7 +242,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getPreRaidPackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getPreRaidPackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		return ImmutableList.of(
 			Pair.of(0, RingBell.create()),
 			Pair.of(
@@ -241,7 +261,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getRaidPackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getRaidPackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		return ImmutableList.of(
 			Pair.of(
 				0,
@@ -261,7 +283,9 @@ public class VillagerGoalPackages {
 		);
 	}
 
-	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getHidePackage(VillagerProfession profession, float speedModifier) {
+	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getHidePackage(
+		Holder<VillagerProfession> profession, float speedModifier
+	) {
 		int i = 2;
 		return ImmutableList.of(
 			Pair.of(0, SetHiddenState.create(15, 3)), Pair.of(1, LocateHidingPlace.create(32, speedModifier * 1.25F, 2)), getMinimalLookBehavior()

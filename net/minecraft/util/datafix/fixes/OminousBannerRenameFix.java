@@ -1,29 +1,35 @@
 package net.minecraft.util.datafix.fixes;
 
+import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 import java.util.Optional;
+import net.minecraft.Util;
 
 public class OminousBannerRenameFix extends ItemStackTagFix {
 	public OminousBannerRenameFix(Schema schema) {
 		super(schema, "OminousBannerRenameFix", string -> string.equals("minecraft:white_banner"));
 	}
 
-	@Override
-	protected <T> Dynamic<T> fixItemStackTag(Dynamic<T> itemStackTag) {
-		Optional<? extends Dynamic<?>> optional = itemStackTag.get("display").result();
-		if (optional.isPresent()) {
-			Dynamic<?> dynamic = (Dynamic<?>)optional.get();
-			Optional<String> optional2 = dynamic.get("Name").asString().result();
-			if (optional2.isPresent()) {
-				String string = (String)optional2.get();
-				string = string.replace("\"translate\":\"block.minecraft.illager_banner\"", "\"translate\":\"block.minecraft.ominous_banner\"");
-				dynamic = dynamic.set("Name", dynamic.createString(string));
-			}
+	private <T> Dynamic<T> fixItemStackTag(Dynamic<T> data) {
+		return data.update(
+			"display",
+			dynamic -> dynamic.update(
+				"Name",
+				dynamicx -> {
+					Optional<String> optional = dynamicx.asString().result();
+					return optional.isPresent()
+						? dynamicx.createString(
+							((String)optional.get()).replace("\"translate\":\"block.minecraft.illager_banner\"", "\"translate\":\"block.minecraft.ominous_banner\"")
+						)
+						: dynamicx;
+				}
+			)
+		);
+	}
 
-			return itemStackTag.set("display", dynamic);
-		} else {
-			return itemStackTag;
-		}
+	@Override
+	protected Typed<?> fixItemStackTag(Typed<?> data) {
+		return Util.writeAndReadTypedOrThrow(data, data.getType(), this::fixItemStackTag);
 	}
 }

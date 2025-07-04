@@ -1,27 +1,18 @@
 package net.minecraft.world.entity.ai.attributes;
 
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.DataResult.Error;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
-import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public record AttributeModifier(ResourceLocation id, double amount, AttributeModifier.Operation operation) {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final MapCodec<AttributeModifier> MAP_CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
 				ResourceLocation.CODEC.fieldOf("id").forGetter(AttributeModifier::id),
@@ -40,22 +31,6 @@ public record AttributeModifier(ResourceLocation id, double amount, AttributeMod
 		AttributeModifier::operation,
 		AttributeModifier::new
 	);
-
-	public CompoundTag save() {
-		DataResult<Tag> dataResult = CODEC.encode(this, NbtOps.INSTANCE, new CompoundTag());
-		return (CompoundTag)dataResult.getOrThrow();
-	}
-
-	@Nullable
-	public static AttributeModifier load(CompoundTag nbt) {
-		DataResult<AttributeModifier> dataResult = CODEC.parse(NbtOps.INSTANCE, nbt);
-		if (dataResult.isSuccess()) {
-			return dataResult.getOrThrow();
-		} else {
-			LOGGER.warn("Unable to create attribute: {}", ((Error)dataResult.error().get()).message());
-			return null;
-		}
-	}
 
 	public boolean is(ResourceLocation id) {
 		return id.equals(this.id);

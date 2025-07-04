@@ -13,8 +13,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public abstract class BaseTorchBlock extends Block {
-	protected static final int AABB_STANDING_OFFSET = 2;
-	protected static final VoxelShape AABB = Block.box(6.0, 0.0, 6.0, 10.0, 10.0, 10.0);
+	private static final VoxelShape SHAPE = Block.column(4.0, 0.0, 10.0);
 
 	protected BaseTorchBlock(BlockBehaviour.Properties properties) {
 		super(properties);
@@ -25,7 +24,7 @@ public abstract class BaseTorchBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return AABB;
+		return SHAPE;
 	}
 
 	@Override

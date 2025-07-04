@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -27,15 +28,16 @@ import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock {
+public class SweetBerryBushBlock extends VegetationBlock implements BonemealableBlock {
 	public static final MapCodec<SweetBerryBushBlock> CODEC = simpleCodec(SweetBerryBushBlock::new);
 	private static final float HURT_SPEED_THRESHOLD = 0.003F;
 	public static final int MAX_AGE = 3;
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_3;
-	private static final VoxelShape SAPLING_SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 8.0, 13.0);
-	private static final VoxelShape MID_GROWTH_SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
+	private static final VoxelShape SHAPE_SAPLING = Block.column(10.0, 0.0, 8.0);
+	private static final VoxelShape SHAPE_GROWING = Block.column(14.0, 0.0, 16.0);
 
 	@Override
 	public MapCodec<SweetBerryBushBlock> codec() {
@@ -54,11 +56,11 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		if ((Integer)state.getValue(AGE) == 0) {
-			return SAPLING_SHAPE;
-		} else {
-			return state.getValue(AGE) < 3 ? MID_GROWTH_SHAPE : super.getShape(state, level, pos, context);
-		}
+		return switch (state.getValue(AGE)) {
+			case 0 -> SHAPE_SAPLING;
+			case 3 -> Shapes.block();
+			default -> SHAPE_GROWING;
+		};
 	}
 
 	@Override
@@ -77,11 +79,11 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (entity instanceof LivingEntity && entity.getType() != EntityType.FOX && entity.getType() != EntityType.BEE) {
 			entity.makeStuckInBlock(state, new Vec3(0.8F, 0.75, 0.8F));
 			if (level instanceof ServerLevel serverLevel && (Integer)state.getValue(AGE) != 0) {
-				Vec3 vec3 = entity.isControlledByClient() ? entity.getKnownMovement() : entity.oldPosition().subtract(entity.position());
+				Vec3 vec3 = entity.isClientAuthoritative() ? entity.getKnownMovement() : entity.oldPosition().subtract(entity.position());
 				if (vec3.horizontalDistanceSqr() > 0.0) {
 					double d = Math.abs(vec3.x());
 					double e = Math.abs(vec3.z());

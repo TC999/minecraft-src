@@ -6,6 +6,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -22,14 +23,14 @@ public class StrollThroughVillageGoal extends Goal {
 	public StrollThroughVillageGoal(PathfinderMob mob, int interval) {
 		this.mob = mob;
 		this.interval = reducedTickDelay(interval);
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+		this.setFlags(EnumSet.of(Flag.MOVE));
 	}
 
 	@Override
 	public boolean canUse() {
 		if (this.mob.hasControllingPassenger()) {
 			return false;
-		} else if (this.mob.level().isDay()) {
+		} else if (this.mob.level().isBrightOutside()) {
 			return false;
 		} else if (this.mob.getRandom().nextInt(this.interval) != 0) {
 			return false;

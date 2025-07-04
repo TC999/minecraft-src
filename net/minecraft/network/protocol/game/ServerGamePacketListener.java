@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.ping.ServerPingPacketListener;
 /**
  * PacketListener for the server side of the PLAY protocol.
  */
-public interface ServerGamePacketListener extends ServerPingPacketListener, ServerCommonPacketListener {
+public interface ServerGamePacketListener extends ServerCommonPacketListener, ServerPingPacketListener {
 	@Override
 	default ConnectionProtocol protocol() {
 		return ConnectionProtocol.PLAY;
@@ -133,6 +133,10 @@ public interface ServerGamePacketListener extends ServerPingPacketListener, Serv
 	void handleSetBeaconPacket(ServerboundSetBeaconPacket packet);
 
 	void handleSetStructureBlock(ServerboundSetStructureBlockPacket packet);
+
+	void handleSetTestBlock(ServerboundSetTestBlockPacket packet);
+
+	void handleTestInstanceBlockAction(ServerboundTestInstanceBlockActionPacket packet);
 
 	void handleSelectTrade(ServerboundSelectTradePacket packet);
 

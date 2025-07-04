@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ThrownItemRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -18,14 +19,14 @@ public class ThrownItemRenderer<T extends Entity & ItemSupplier> extends EntityR
 	private final float scale;
 	private final boolean fullBright;
 
-	public ThrownItemRenderer(EntityRendererProvider.Context context, float scale, boolean fullBright) {
+	public ThrownItemRenderer(Context context, float scale, boolean fullBright) {
 		super(context);
 		this.itemModelResolver = context.getItemModelResolver();
 		this.scale = scale;
 		this.fullBright = fullBright;
 	}
 
-	public ThrownItemRenderer(EntityRendererProvider.Context context) {
+	public ThrownItemRenderer(Context context) {
 		this(context, 1.0F, false);
 	}
 

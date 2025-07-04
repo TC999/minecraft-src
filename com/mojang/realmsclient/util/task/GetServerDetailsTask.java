@@ -104,7 +104,7 @@ public class GetServerDetailsTask extends LongRunningTask {
 	}
 
 	private RealmsServerAddress fetchServerAddress() throws RealmsServiceException, TimeoutException, CancellationException {
-		RealmsClient realmsClient = RealmsClient.create();
+		RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 		for (int i = 0; i < 40; i++) {
 			if (this.aborted()) {

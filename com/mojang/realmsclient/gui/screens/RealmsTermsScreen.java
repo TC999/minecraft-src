@@ -64,7 +64,7 @@ public class RealmsTermsScreen extends RealmsScreen {
 	}
 
 	private void agreedToTos() {
-		RealmsClient realmsClient = RealmsClient.create();
+		RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 		try {
 			realmsClient.agreeToTos();

@@ -18,10 +18,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TorchflowerCropBlock extends CropBlock {
 	public static final MapCodec<TorchflowerCropBlock> CODEC = simpleCodec(TorchflowerCropBlock::new);
-	public static final int MAX_AGE = 2;
+	public static final int MAX_AGE = 1;
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_1;
-	private static final float AABB_OFFSET = 3.0F;
-	private static final VoxelShape[] SHAPE_BY_AGE = new VoxelShape[]{Block.box(5.0, 0.0, 5.0, 11.0, 6.0, 11.0), Block.box(5.0, 0.0, 5.0, 11.0, 10.0, 11.0)};
+	private static final VoxelShape[] SHAPES = Block.boxes(1, i -> Block.column(6.0, 0.0, 6 + i * 4));
 	private static final int BONEMEAL_INCREASE = 1;
 
 	@Override
@@ -40,7 +39,7 @@ public class TorchflowerCropBlock extends CropBlock {
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPE_BY_AGE[this.getAge(state)];
+		return SHAPES[this.getAge(state)];
 	}
 
 	@Override

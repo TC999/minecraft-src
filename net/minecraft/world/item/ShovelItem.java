@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 
-public class ShovelItem extends DiggerItem {
+public class ShovelItem extends Item {
 	/**
 	 * Map used to lookup shovel right click interactions
 	 */
@@ -36,7 +35,7 @@ public class ShovelItem extends DiggerItem {
 	);
 
 	public ShovelItem(ToolMaterial material, float attackDamage, float attackSpeed, Item.Properties properties) {
-		super(material, BlockTags.MINEABLE_WITH_SHOVEL, attackDamage, attackSpeed, properties);
+		super(properties.shovel(material, attackDamage, attackSpeed));
 	}
 
 	@Override

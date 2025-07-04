@@ -5,6 +5,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.mojang.datafixers.DataFixUtils;
 import com.mojang.datafixers.Typed;
@@ -458,6 +459,10 @@ public class Util {
 		}
 	}
 
+	public static int growByHalf(int value, int minValue) {
+		return (int)Math.max(Math.min((long)value + (value >> 1), 2147483639L), minValue);
+	}
+
 	public static Util.OS getPlatform() {
 		String string = System.getProperty("os.name").toLowerCase(Locale.ROOT);
 		if (string.contains("win")) {
@@ -547,7 +552,7 @@ public class Util {
 		return object;
 	}
 
-	public static <K extends Enum<K>, V> EnumMap<K, V> makeEnumMap(Class<K> enumClass, Function<K, V> valueGetter) {
+	public static <K extends Enum<K>, V> Map<K, V> makeEnumMap(Class<K> enumClass, Function<K, V> valueGetter) {
 		EnumMap<K, V> enumMap = new EnumMap(enumClass);
 
 		for (K enum_ : (Enum[])enumClass.getEnumConstants()) {
@@ -555,6 +560,14 @@ public class Util {
 		}
 
 		return enumMap;
+	}
+
+	public static <K, V1, V2> Map<K, V2> mapValues(Map<K, V1> map, Function<? super V1, V2> mapper) {
+		return (Map<K, V2>)map.entrySet().stream().collect(Collectors.toMap(Entry::getKey, entry -> mapper.apply(entry.getValue())));
+	}
+
+	public static <K, V1, V2> Map<K, V2> mapValuesLazy(Map<K, V1> map, com.google.common.base.Function<V1, V2> mapper) {
+		return Maps.transformValues(map, mapper);
 	}
 
 	/**
@@ -606,14 +619,14 @@ public class Util {
 		return CompletableFuture.allOf(completableFutures2).thenApply(void_ -> list);
 	}
 
-	public static <T> Optional<T> ifElse(Optional<T> opt, Consumer<T> consumer, Runnable orElse) {
-		if (opt.isPresent()) {
-			consumer.accept(opt.get());
+	public static <T> Optional<T> ifElse(Optional<T> optional, Consumer<T> ifPresent, Runnable ifEmpty) {
+		if (optional.isPresent()) {
+			ifPresent.accept(optional.get());
 		} else {
-			orElse.run();
+			ifEmpty.run();
 		}
 
-		return opt;
+		return optional;
 	}
 
 	public static <T> Supplier<T> name(Supplier<T> item, Supplier<String> nameSupplier) {

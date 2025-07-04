@@ -40,7 +40,7 @@ public class CollectFields extends CollectToTag {
 		if (this.depth() > fieldTree.depth()) {
 			return super.visitEntry(type);
 		} else if (this.fieldsToGetCount <= 0) {
-			return StreamTagVisitor.EntryResult.HALT;
+			return StreamTagVisitor.EntryResult.BREAK;
 		} else {
 			return !this.wantedTypes.contains(type) ? StreamTagVisitor.EntryResult.SKIP : super.visitEntry(type);
 		}

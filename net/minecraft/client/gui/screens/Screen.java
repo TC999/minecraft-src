@@ -4,9 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
-import java.io.File;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
@@ -33,6 +31,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.ScreenNarrationCollector;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -47,11 +46,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.Music;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.StringUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag.Default;
@@ -261,44 +258,47 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 					this.insertText(style.getInsertion(), false);
 				}
 			} else if (clickEvent != null) {
-				if (clickEvent.getAction() == Action.OPEN_URL) {
-					if (!this.minecraft.options.chatLinks().get()) {
-						return false;
-					}
+				switch (clickEvent) {
+					case ClickEvent.OpenUrl(URI var28):
+						URI var19 = var28;
+						if (!this.minecraft.options.chatLinks().get()) {
+							return false;
+						}
 
-					try {
-						URI uRI = Util.parseAndValidateUntrustedUri(clickEvent.getValue());
 						if (this.minecraft.options.chatLinksPrompt().get()) {
 							this.minecraft.setScreen(new ConfirmLinkScreen(bl -> {
 								if (bl) {
-									Util.getPlatform().openUri(uRI);
+									Util.getPlatform().openUri(var19);
 								}
 
 								this.minecraft.setScreen(this);
-							}, clickEvent.getValue(), false));
+							}, var19.toString(), false));
 						} else {
-							Util.getPlatform().openUri(uRI);
+							Util.getPlatform().openUri(var19);
 						}
-					} catch (URISyntaxException var4) {
-						LOGGER.error("Can't open url for {}", clickEvent, var4);
-					}
-				} else if (clickEvent.getAction() == Action.OPEN_FILE) {
-					Util.getPlatform().openFile(new File(clickEvent.getValue()));
-				} else if (clickEvent.getAction() == Action.SUGGEST_COMMAND) {
-					this.insertText(StringUtil.filterText(clickEvent.getValue()), true);
-				} else if (clickEvent.getAction() == Action.RUN_COMMAND) {
-					String string = StringUtil.filterText(clickEvent.getValue());
-					if (string.startsWith("/")) {
-						if (!this.minecraft.player.connection.sendUnsignedCommand(string.substring(1))) {
-							LOGGER.error("Not allowed to run command with signed argument from click event: '{}'", string);
+						break;
+					case ClickEvent.OpenFile openFile:
+						Util.getPlatform().openFile(openFile.file());
+						break;
+					case ClickEvent.SuggestCommand(String var20):
+						this.insertText(var20, true);
+						break;
+					case ClickEvent.RunCommand(String var24):
+						String var21 = var24;
+						String string2 = var21;
+						if (var21.startsWith("/")) {
+							string2 = var21.substring(1);
 						}
-					} else {
-						LOGGER.error("Failed to run command without '/' prefix from click event: '{}'", string);
-					}
-				} else if (clickEvent.getAction() == Action.COPY_TO_CLIPBOARD) {
-					this.minecraft.keyboardHandler.setClipboard(clickEvent.getValue());
-				} else {
-					LOGGER.error("Don't know how to handle {}", clickEvent);
+
+						if (!this.minecraft.player.connection.sendUnsignedCommand(string2)) {
+							LOGGER.error("Not allowed to run command with signed argument from click event: '{}'", string2);
+						}
+						break;
+					case ClickEvent.CopyToClipboard(String var14):
+						this.minecraft.keyboardHandler.setClipboard(var14);
+						break;
+					default:
+						LOGGER.error("Don't know how to handle {}", clickEvent);
 				}
 
 				return true;
@@ -360,7 +360,6 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 
 	protected void renderBlurredBackground() {
 		this.minecraft.gameRenderer.processBlurEffect();
-		this.minecraft.getMainRenderTarget().bindWrite(false);
 	}
 
 	protected void renderPanorama(GuiGraphics guiGraphics, float partialTick) {
@@ -538,7 +537,7 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 
 			if (list.size() > 1) {
 				narrationElementOutput.add(NarratedElementType.POSITION, Component.translatable("narrator.position.screen", narratableSearchResult.index + 1, list.size()));
-				if (narratableSearchResult.priority == NarratableEntry.NarrationPriority.FOCUSED) {
+				if (narratableSearchResult.priority == NarrationPriority.FOCUSED) {
 					narrationElementOutput.add(NarratedElementType.USAGE, this.getUsageNarration());
 				}
 			}
@@ -559,14 +558,14 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 
 		for (int j = entries.size(); i < j; i++) {
 			NarratableEntry narratableEntry = (NarratableEntry)entries.get(i);
-			NarratableEntry.NarrationPriority narrationPriority = narratableEntry.narrationPriority();
+			NarrationPriority narrationPriority = narratableEntry.narrationPriority();
 			if (narrationPriority.isTerminal()) {
 				if (narratableEntry != target) {
 					return new Screen.NarratableSearchResult(narratableEntry, i, narrationPriority);
 				}
 
 				narratableSearchResult2 = new Screen.NarratableSearchResult(narratableEntry, i, narrationPriority);
-			} else if (narrationPriority.compareTo(narratableSearchResult != null ? narratableSearchResult.priority : NarratableEntry.NarrationPriority.NONE) > 0) {
+			} else if (narrationPriority.compareTo(narratableSearchResult != null ? narratableSearchResult.priority : NarrationPriority.NONE) > 0) {
 				narratableSearchResult = new Screen.NarratableSearchResult(narratableEntry, i, narrationPriority);
 			}
 		}
@@ -632,9 +631,9 @@ public abstract class Screen extends AbstractContainerEventHandler implements Re
 	public static class NarratableSearchResult {
 		public final NarratableEntry entry;
 		public final int index;
-		public final NarratableEntry.NarrationPriority priority;
+		public final NarrationPriority priority;
 
-		public NarratableSearchResult(NarratableEntry entry, int index, NarratableEntry.NarrationPriority priority) {
+		public NarratableSearchResult(NarratableEntry entry, int index, NarrationPriority priority) {
 			this.entry = entry;
 			this.index = index;
 			this.priority = priority;

@@ -46,12 +46,7 @@ public class Containers {
 		}
 	}
 
-	public static void dropContentsOnDestroy(BlockState state, BlockState newState, Level level, BlockPos pos) {
-		if (!state.is(newState.getBlock())) {
-			if (level.getBlockEntity(pos) instanceof Container container) {
-				dropContents(level, pos, container);
-				level.updateNeighbourForOutputSignal(pos, state.getBlock());
-			}
-		}
+	public static void updateNeighboursAfterDestroy(BlockState state, Level level, BlockPos pos) {
+		level.updateNeighbourForOutputSignal(pos, state.getBlock());
 	}
 }

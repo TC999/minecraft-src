@@ -2,6 +2,7 @@ package net.minecraft.world.level.block;
 
 import com.google.common.base.MoreObjects;
 import com.mojang.serialization.MapCodec;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,11 +39,7 @@ public class TripWireHookBlock extends Block {
 	protected static final int WIRE_DIST_MIN = 1;
 	protected static final int WIRE_DIST_MAX = 42;
 	private static final int RECHECK_PERIOD = 10;
-	protected static final int AABB_OFFSET = 3;
-	protected static final VoxelShape NORTH_AABB = Block.box(5.0, 0.0, 10.0, 11.0, 10.0, 16.0);
-	protected static final VoxelShape SOUTH_AABB = Block.box(5.0, 0.0, 0.0, 11.0, 10.0, 6.0);
-	protected static final VoxelShape WEST_AABB = Block.box(10.0, 0.0, 5.0, 16.0, 10.0, 11.0);
-	protected static final VoxelShape EAST_AABB = Block.box(0.0, 0.0, 5.0, 6.0, 10.0, 11.0);
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(6.0, 0.0, 10.0, 10.0, 16.0));
 
 	@Override
 	public MapCodec<TripWireHookBlock> codec() {
@@ -55,17 +53,7 @@ public class TripWireHookBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch ((Direction)state.getValue(FACING)) {
-			case EAST:
-			default:
-				return EAST_AABB;
-			case WEST:
-				return WEST_AABB;
-			case SOUTH:
-				return SOUTH_AABB;
-			case NORTH:
-				return NORTH_AABB;
-		}
+		return (VoxelShape)SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override
@@ -224,8 +212,8 @@ public class TripWireHookBlock extends Block {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!movedByPiston && !state.is(newState.getBlock())) {
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (!movedByPiston) {
 			boolean bl = (Boolean)state.getValue(ATTACHED);
 			boolean bl2 = (Boolean)state.getValue(POWERED);
 			if (bl || bl2) {
@@ -235,8 +223,6 @@ public class TripWireHookBlock extends Block {
 			if (bl2) {
 				notifyNeighbors(this, level, pos, state.getValue(FACING));
 			}
-
-			super.onRemove(state, level, pos, newState, movedByPiston);
 		}
 	}
 

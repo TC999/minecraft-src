@@ -1,9 +1,9 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.Map;
+import java.util.Map.Entry;
+import java.util.function.Function;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -25,66 +26,39 @@ public abstract class CrossCollisionBlock extends Block implements SimpleWaterlo
 	public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
 	public static final BooleanProperty WEST = PipeBlock.WEST;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = (Map<Direction, BooleanProperty>)PipeBlock.PROPERTY_BY_DIRECTION
+	public static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = (Map<Direction, BooleanProperty>)PipeBlock.PROPERTY_BY_DIRECTION
 		.entrySet()
 		.stream()
 		.filter(entry -> ((Direction)entry.getKey()).getAxis().isHorizontal())
 		.collect(Util.toMap());
-	protected final VoxelShape[] collisionShapeByIndex;
-	protected final VoxelShape[] shapeByIndex;
-	private final Object2IntMap<BlockState> stateToIndex = new Object2IntOpenHashMap<>();
+	private final Function<BlockState, VoxelShape> collisionShapes;
+	private final Function<BlockState, VoxelShape> shapes;
 
 	protected CrossCollisionBlock(
 		float nodeWidth, float extensionWidth, float nodeHeight, float extensionHeight, float collisionHeight, BlockBehaviour.Properties properties
 	) {
 		super(properties);
-		this.collisionShapeByIndex = this.makeShapes(nodeWidth, extensionWidth, collisionHeight, 0.0F, collisionHeight);
-		this.shapeByIndex = this.makeShapes(nodeWidth, extensionWidth, nodeHeight, 0.0F, extensionHeight);
-
-		for (BlockState blockState : this.stateDefinition.getPossibleStates()) {
-			this.getAABBIndex(blockState);
-		}
+		this.collisionShapes = this.makeShapes(nodeWidth, collisionHeight, nodeHeight, 0.0F, collisionHeight);
+		this.shapes = this.makeShapes(nodeWidth, extensionWidth, nodeHeight, 0.0F, extensionHeight);
 	}
 
 	@Override
 	protected abstract MapCodec<? extends CrossCollisionBlock> codec();
 
-	protected VoxelShape[] makeShapes(float nodeWidth, float extensionWidth, float nodeHeight, float extensionBottom, float extensionHeight) {
-		float f = 8.0F - nodeWidth;
-		float g = 8.0F + nodeWidth;
-		float h = 8.0F - extensionWidth;
-		float i = 8.0F + extensionWidth;
-		VoxelShape voxelShape = Block.box(f, 0.0, f, g, nodeHeight, g);
-		VoxelShape voxelShape2 = Block.box(h, extensionBottom, 0.0, i, extensionHeight, i);
-		VoxelShape voxelShape3 = Block.box(h, extensionBottom, h, i, extensionHeight, 16.0);
-		VoxelShape voxelShape4 = Block.box(0.0, extensionBottom, h, i, extensionHeight, i);
-		VoxelShape voxelShape5 = Block.box(h, extensionBottom, h, 16.0, extensionHeight, i);
-		VoxelShape voxelShape6 = Shapes.or(voxelShape2, voxelShape5);
-		VoxelShape voxelShape7 = Shapes.or(voxelShape3, voxelShape4);
-		VoxelShape[] voxelShapes = new VoxelShape[]{
-			Shapes.empty(),
-			voxelShape3,
-			voxelShape4,
-			voxelShape7,
-			voxelShape2,
-			Shapes.or(voxelShape3, voxelShape2),
-			Shapes.or(voxelShape4, voxelShape2),
-			Shapes.or(voxelShape7, voxelShape2),
-			voxelShape5,
-			Shapes.or(voxelShape3, voxelShape5),
-			Shapes.or(voxelShape4, voxelShape5),
-			Shapes.or(voxelShape7, voxelShape5),
-			voxelShape6,
-			Shapes.or(voxelShape3, voxelShape6),
-			Shapes.or(voxelShape4, voxelShape6),
-			Shapes.or(voxelShape7, voxelShape6)
-		};
+	protected Function<BlockState, VoxelShape> makeShapes(float nodeWidth, float extensionWidth, float nodeHeight, float extensionBottom, float extensionHeight) {
+		VoxelShape voxelShape = Block.column(nodeWidth, 0.0, extensionWidth);
+		Map<Direction, VoxelShape> map = Shapes.rotateHorizontal(Block.boxZ(nodeHeight, extensionBottom, extensionHeight, 0.0, 8.0));
+		return this.getShapeForEachState(blockState -> {
+			VoxelShape voxelShape2 = voxelShape;
 
-		for (int j = 0; j < 16; j++) {
-			voxelShapes[j] = Shapes.or(voxelShape, voxelShapes[j]);
-		}
+			for (Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
+				if ((Boolean)blockState.getValue((Property)entry.getValue())) {
+					voxelShape2 = Shapes.or(voxelShape2, (VoxelShape)map.get(entry.getKey()));
+				}
+			}
 
-		return voxelShapes;
+			return voxelShape2;
+		}, new Property[]{WATERLOGGED});
 	}
 
 	@Override
@@ -94,39 +68,12 @@ public abstract class CrossCollisionBlock extends Block implements SimpleWaterlo
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return this.shapeByIndex[this.getAABBIndex(state)];
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return this.collisionShapeByIndex[this.getAABBIndex(state)];
-	}
-
-	private static int indexFor(Direction facing) {
-		return 1 << facing.get2DDataValue();
-	}
-
-	protected int getAABBIndex(BlockState state) {
-		return this.stateToIndex.computeIntIfAbsent(state, blockState -> {
-			int i = 0;
-			if ((Boolean)blockState.getValue(NORTH)) {
-				i |= indexFor(Direction.NORTH);
-			}
-
-			if ((Boolean)blockState.getValue(EAST)) {
-				i |= indexFor(Direction.EAST);
-			}
-
-			if ((Boolean)blockState.getValue(SOUTH)) {
-				i |= indexFor(Direction.SOUTH);
-			}
-
-			if ((Boolean)blockState.getValue(WEST)) {
-				i |= indexFor(Direction.WEST);
-			}
-
-			return i;
-		});
+		return (VoxelShape)this.collisionShapes.apply(state);
 	}
 
 	@Override

@@ -3,23 +3,19 @@ package net.minecraft.world.level.chunk;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction8;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
@@ -38,6 +34,8 @@ public class UpgradeData {
 	public static final UpgradeData EMPTY = new UpgradeData(EmptyBlockGetter.INSTANCE);
 	private static final String TAG_INDICES = "Indices";
 	private static final Direction8[] DIRECTIONS = Direction8.values();
+	private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec().orElse(Blocks.AIR)).listOf();
+	private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec().orElse(Fluids.EMPTY)).listOf();
 	private final EnumSet<Direction8> sides = EnumSet.noneOf(Direction8.class);
 	private final List<SavedTick<Block>> neighborBlockTicks = Lists.<SavedTick<Block>>newArrayList();
 	private final List<SavedTick<Fluid>> neighborFluidTicks = Lists.<SavedTick<Fluid>>newArrayList();
@@ -51,37 +49,21 @@ public class UpgradeData {
 
 	public UpgradeData(CompoundTag tag, LevelHeightAccessor level) {
 		this(level);
-		if (tag.contains("Indices", 10)) {
-			CompoundTag compoundTag = tag.getCompound("Indices");
-
-			for (int i = 0; i < this.index.length; i++) {
-				String string = String.valueOf(i);
-				if (compoundTag.contains(string, 11)) {
-					this.index[i] = compoundTag.getIntArray(string);
-				}
+		tag.getCompound("Indices").ifPresent(compoundTag -> {
+			for (int ix = 0; ix < this.index.length; ix++) {
+				this.index[ix] = (int[])compoundTag.getIntArray(String.valueOf(ix)).orElse(null);
 			}
-		}
-
-		int j = tag.getInt("Sides");
+		});
+		int i = tag.getIntOr("Sides", 0);
 
 		for (Direction8 direction8 : Direction8.values()) {
-			if ((j & 1 << direction8.ordinal()) != 0) {
+			if ((i & 1 << direction8.ordinal()) != 0) {
 				this.sides.add(direction8);
 			}
 		}
 
-		loadTicks(
-			tag,
-			"neighbor_block_ticks",
-			stringx -> BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(stringx)).or(() -> Optional.of(Blocks.AIR)),
-			this.neighborBlockTicks
-		);
-		loadTicks(
-			tag,
-			"neighbor_fluid_ticks",
-			stringx -> BuiltInRegistries.FLUID.getOptional(ResourceLocation.tryParse(stringx)).or(() -> Optional.of(Fluids.EMPTY)),
-			this.neighborFluidTicks
-		);
+		tag.read("neighbor_block_ticks", BLOCK_TICKS_CODEC).ifPresent(this.neighborBlockTicks::addAll);
+		tag.read("neighbor_fluid_ticks", FLUID_TICKS_CODEC).ifPresent(this.neighborFluidTicks::addAll);
 	}
 
 	private UpgradeData(UpgradeData other) {
@@ -93,14 +75,6 @@ public class UpgradeData {
 		for (int i = 0; i < other.index.length; i++) {
 			int[] is = other.index[i];
 			this.index[i] = is != null ? IntArrays.copy(is) : null;
-		}
-	}
-
-	private static <T> void loadTicks(CompoundTag tag, String identifier, Function<String, Optional<T>> valueFunction, List<SavedTick<T>> ticks) {
-		if (tag.contains(identifier, 9)) {
-			for (Tag tag2 : tag.getList(identifier, 10)) {
-				SavedTick.loadTick((CompoundTag)tag2, valueFunction).ifPresent(ticks::add);
-			}
 		}
 	}
 
@@ -239,15 +213,11 @@ public class UpgradeData {
 
 		compoundTag.putByte("Sides", (byte)ix);
 		if (!this.neighborBlockTicks.isEmpty()) {
-			ListTag listTag = new ListTag();
-			this.neighborBlockTicks.forEach(savedTick -> listTag.add(savedTick.save(block -> BuiltInRegistries.BLOCK.getKey(block).toString())));
-			compoundTag.put("neighbor_block_ticks", listTag);
+			compoundTag.store("neighbor_block_ticks", BLOCK_TICKS_CODEC, this.neighborBlockTicks);
 		}
 
 		if (!this.neighborFluidTicks.isEmpty()) {
-			ListTag listTag = new ListTag();
-			this.neighborFluidTicks.forEach(savedTick -> listTag.add(savedTick.save(fluid -> BuiltInRegistries.FLUID.getKey(fluid).toString())));
-			compoundTag.put("neighbor_fluid_ticks", listTag);
+			compoundTag.store("neighbor_fluid_ticks", FLUID_TICKS_CODEC, this.neighborFluidTicks);
 		}
 
 		return compoundTag;

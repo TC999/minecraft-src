@@ -1,19 +1,33 @@
 package net.minecraft.client.renderer;
 
+import com.mojang.blaze3d.buffers.BufferType;
+import com.mojang.blaze3d.buffers.BufferUsage;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.TriState;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -25,36 +39,71 @@ public class SkyRenderer implements AutoCloseable {
 	private static final ResourceLocation MOON_LOCATION = ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
 	public static final ResourceLocation END_SKY_LOCATION = ResourceLocation.withDefaultNamespace("textures/environment/end_sky.png");
 	private static final float SKY_DISC_RADIUS = 512.0F;
-	private final VertexBuffer starBuffer = VertexBuffer.uploadStatic(Mode.QUADS, DefaultVertexFormat.POSITION, this::buildStars);
-	private final VertexBuffer topSkyBuffer = VertexBuffer.uploadStatic(
-		Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION, vertexConsumer -> this.buildSkyDisc(vertexConsumer, 16.0F)
-	);
-	private final VertexBuffer bottomSkyBuffer = VertexBuffer.uploadStatic(
-		Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION, vertexConsumer -> this.buildSkyDisc(vertexConsumer, -16.0F)
-	);
-	private final VertexBuffer endSkyBuffer = VertexBuffer.uploadStatic(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR, this::buildEndSky);
+	private static final int SKY_VERTICES = 10;
+	private static final int STAR_COUNT = 1500;
+	private static final int END_SKY_QUAD_COUNT = 6;
+	private final GpuBuffer starBuffer;
+	private final RenderSystem.AutoStorageIndexBuffer starIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+	private final GpuBuffer topSkyBuffer;
+	private final GpuBuffer bottomSkyBuffer;
+	private final GpuBuffer endSkyBuffer;
+	private int starIndexCount;
 
-	private void buildStars(VertexConsumer buffer) {
-		RandomSource randomSource = RandomSource.create(10842L);
-		int i = 1500;
-		float f = 100.0F;
+	public SkyRenderer() {
+		this.starBuffer = this.buildStars();
+		this.endSkyBuffer = buildEndSky();
 
-		for (int j = 0; j < 1500; j++) {
-			float g = randomSource.nextFloat() * 2.0F - 1.0F;
-			float h = randomSource.nextFloat() * 2.0F - 1.0F;
-			float k = randomSource.nextFloat() * 2.0F - 1.0F;
-			float l = 0.15F + randomSource.nextFloat() * 0.1F;
-			float m = Mth.lengthSquared(g, h, k);
-			if (!(m <= 0.010000001F) && !(m >= 1.0F)) {
-				Vector3f vector3f = new Vector3f(g, h, k).normalize(100.0F);
-				float n = (float)(randomSource.nextDouble() * (float) Math.PI * 2.0);
-				Matrix3f matrix3f = new Matrix3f().rotateTowards(new Vector3f(vector3f).negate(), new Vector3f(0.0F, 1.0F, 0.0F)).rotateZ(-n);
-				buffer.addVertex(new Vector3f(l, -l, 0.0F).mul(matrix3f).add(vector3f));
-				buffer.addVertex(new Vector3f(l, l, 0.0F).mul(matrix3f).add(vector3f));
-				buffer.addVertex(new Vector3f(-l, l, 0.0F).mul(matrix3f).add(vector3f));
-				buffer.addVertex(new Vector3f(-l, -l, 0.0F).mul(matrix3f).add(vector3f));
+		try (ByteBufferBuilder byteBufferBuilder = new ByteBufferBuilder(10 * DefaultVertexFormat.POSITION.getVertexSize())) {
+			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION);
+			this.buildSkyDisc(bufferBuilder, 16.0F);
+
+			try (MeshData meshData = bufferBuilder.buildOrThrow()) {
+				this.topSkyBuffer = RenderSystem.getDevice()
+					.createBuffer(() -> "Top sky vertex buffer", BufferType.VERTICES, BufferUsage.STATIC_WRITE, meshData.vertexBuffer());
+			}
+
+			bufferBuilder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION);
+			this.buildSkyDisc(bufferBuilder, -16.0F);
+
+			try (MeshData meshData = bufferBuilder.buildOrThrow()) {
+				this.bottomSkyBuffer = RenderSystem.getDevice()
+					.createBuffer(() -> "Bottom sky vertex buffer", BufferType.VERTICES, BufferUsage.STATIC_WRITE, meshData.vertexBuffer());
 			}
 		}
+	}
+
+	private GpuBuffer buildStars() {
+		RandomSource randomSource = RandomSource.create(10842L);
+		float f = 100.0F;
+
+		GpuBuffer var19;
+		try (ByteBufferBuilder byteBufferBuilder = new ByteBufferBuilder(DefaultVertexFormat.POSITION.getVertexSize() * 1500 * 4)) {
+			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+
+			for (int i = 0; i < 1500; i++) {
+				float g = randomSource.nextFloat() * 2.0F - 1.0F;
+				float h = randomSource.nextFloat() * 2.0F - 1.0F;
+				float j = randomSource.nextFloat() * 2.0F - 1.0F;
+				float k = 0.15F + randomSource.nextFloat() * 0.1F;
+				float l = Mth.lengthSquared(g, h, j);
+				if (!(l <= 0.010000001F) && !(l >= 1.0F)) {
+					Vector3f vector3f = new Vector3f(g, h, j).normalize(100.0F);
+					float m = (float)(randomSource.nextDouble() * (float) Math.PI * 2.0);
+					Matrix3f matrix3f = new Matrix3f().rotateTowards(new Vector3f(vector3f).negate(), new Vector3f(0.0F, 1.0F, 0.0F)).rotateZ(-m);
+					bufferBuilder.addVertex(new Vector3f(k, -k, 0.0F).mul(matrix3f).add(vector3f));
+					bufferBuilder.addVertex(new Vector3f(k, k, 0.0F).mul(matrix3f).add(vector3f));
+					bufferBuilder.addVertex(new Vector3f(-k, k, 0.0F).mul(matrix3f).add(vector3f));
+					bufferBuilder.addVertex(new Vector3f(-k, -k, 0.0F).mul(matrix3f).add(vector3f));
+				}
+			}
+
+			try (MeshData meshData = bufferBuilder.buildOrThrow()) {
+				this.starIndexCount = meshData.drawState().indexCount();
+				var19 = RenderSystem.getDevice().createBuffer(() -> "Stars vertex buffer", BufferType.VERTICES, BufferUsage.STATIC_WRITE, meshData.vertexBuffer());
+			}
+		}
+
+		return var19;
 	}
 
 	private void buildSkyDisc(VertexConsumer buffer, float y) {
@@ -68,16 +117,37 @@ public class SkyRenderer implements AutoCloseable {
 
 	public void renderSkyDisc(float red, float green, float blue) {
 		RenderSystem.setShaderColor(red, green, blue, 1.0F);
-		this.topSkyBuffer.drawWithRenderType(RenderType.sky());
+		GpuTexture gpuTexture = Minecraft.getInstance().getMainRenderTarget().getColorTexture();
+		GpuTexture gpuTexture2 = Minecraft.getInstance().getMainRenderTarget().getDepthTexture();
+
+		try (RenderPass renderPass = RenderSystem.getDevice()
+				.createCommandEncoder()
+				.createRenderPass(gpuTexture, OptionalInt.empty(), gpuTexture2, OptionalDouble.empty())) {
+			renderPass.setPipeline(RenderPipelines.SKY);
+			renderPass.setVertexBuffer(0, this.topSkyBuffer);
+			renderPass.draw(0, 10);
+		}
+
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
-	public void renderDarkDisc(PoseStack poseStack) {
+	public void renderDarkDisc() {
 		RenderSystem.setShaderColor(0.0F, 0.0F, 0.0F, 1.0F);
-		poseStack.pushPose();
-		poseStack.translate(0.0F, 12.0F, 0.0F);
-		this.bottomSkyBuffer.drawWithRenderType(RenderType.sky());
-		poseStack.popPose();
+		Matrix4fStack matrix4fStack = RenderSystem.getModelViewStack();
+		matrix4fStack.pushMatrix();
+		matrix4fStack.translate(0.0F, 12.0F, 0.0F);
+		GpuTexture gpuTexture = Minecraft.getInstance().getMainRenderTarget().getColorTexture();
+		GpuTexture gpuTexture2 = Minecraft.getInstance().getMainRenderTarget().getDepthTexture();
+
+		try (RenderPass renderPass = RenderSystem.getDevice()
+				.createCommandEncoder()
+				.createRenderPass(gpuTexture, OptionalInt.empty(), gpuTexture2, OptionalDouble.empty())) {
+			renderPass.setPipeline(RenderPipelines.SKY);
+			renderPass.setVertexBuffer(0, this.bottomSkyBuffer);
+			renderPass.draw(0, 10);
+		}
+
+		matrix4fStack.popMatrix();
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
@@ -133,7 +203,20 @@ public class SkyRenderer implements AutoCloseable {
 		matrix4fStack.mul(poseStack.last().pose());
 		RenderSystem.setShaderColor(starBrightness, starBrightness, starBrightness, starBrightness);
 		RenderSystem.setShaderFog(FogParameters.NO_FOG);
-		this.starBuffer.drawWithRenderType(RenderType.stars());
+		RenderPipeline renderPipeline = RenderPipelines.STARS;
+		GpuTexture gpuTexture = Minecraft.getInstance().getMainRenderTarget().getColorTexture();
+		GpuTexture gpuTexture2 = Minecraft.getInstance().getMainRenderTarget().getDepthTexture();
+		GpuBuffer gpuBuffer = this.starIndices.getBuffer(this.starIndexCount);
+
+		try (RenderPass renderPass = RenderSystem.getDevice()
+				.createCommandEncoder()
+				.createRenderPass(gpuTexture, OptionalInt.empty(), gpuTexture2, OptionalDouble.empty())) {
+			renderPass.setPipeline(renderPipeline);
+			renderPass.setVertexBuffer(0, this.starBuffer);
+			renderPass.setIndexBuffer(gpuBuffer, this.starIndices.type());
+			renderPass.drawIndexed(0, this.starIndexCount);
+		}
+
 		RenderSystem.setShaderFog(fog);
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		matrix4fStack.popMatrix();
@@ -162,35 +245,62 @@ public class SkyRenderer implements AutoCloseable {
 		poseStack.popPose();
 	}
 
-	private void buildEndSky(VertexConsumer buffer) {
-		for (int i = 0; i < 6; i++) {
-			Matrix4f matrix4f = new Matrix4f();
-			switch (i) {
-				case 1:
-					matrix4f.rotationX((float) (Math.PI / 2));
-					break;
-				case 2:
-					matrix4f.rotationX((float) (-Math.PI / 2));
-					break;
-				case 3:
-					matrix4f.rotationX((float) Math.PI);
-					break;
-				case 4:
-					matrix4f.rotationZ((float) (Math.PI / 2));
-					break;
-				case 5:
-					matrix4f.rotationZ((float) (-Math.PI / 2));
+	private static GpuBuffer buildEndSky() {
+		GpuBuffer var10;
+		try (ByteBufferBuilder byteBufferBuilder = new ByteBufferBuilder(24 * DefaultVertexFormat.POSITION_TEX_COLOR.getVertexSize())) {
+			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+
+			for (int i = 0; i < 6; i++) {
+				Matrix4f matrix4f = new Matrix4f();
+				switch (i) {
+					case 1:
+						matrix4f.rotationX((float) (Math.PI / 2));
+						break;
+					case 2:
+						matrix4f.rotationX((float) (-Math.PI / 2));
+						break;
+					case 3:
+						matrix4f.rotationX((float) Math.PI);
+						break;
+					case 4:
+						matrix4f.rotationZ((float) (Math.PI / 2));
+						break;
+					case 5:
+						matrix4f.rotationZ((float) (-Math.PI / 2));
+				}
+
+				bufferBuilder.addVertex(matrix4f, -100.0F, -100.0F, -100.0F).setUv(0.0F, 0.0F).setColor(-14145496);
+				bufferBuilder.addVertex(matrix4f, -100.0F, -100.0F, 100.0F).setUv(0.0F, 16.0F).setColor(-14145496);
+				bufferBuilder.addVertex(matrix4f, 100.0F, -100.0F, 100.0F).setUv(16.0F, 16.0F).setColor(-14145496);
+				bufferBuilder.addVertex(matrix4f, 100.0F, -100.0F, -100.0F).setUv(16.0F, 0.0F).setColor(-14145496);
 			}
 
-			buffer.addVertex(matrix4f, -100.0F, -100.0F, -100.0F).setUv(0.0F, 0.0F).setColor(-14145496);
-			buffer.addVertex(matrix4f, -100.0F, -100.0F, 100.0F).setUv(0.0F, 16.0F).setColor(-14145496);
-			buffer.addVertex(matrix4f, 100.0F, -100.0F, 100.0F).setUv(16.0F, 16.0F).setColor(-14145496);
-			buffer.addVertex(matrix4f, 100.0F, -100.0F, -100.0F).setUv(16.0F, 0.0F).setColor(-14145496);
+			try (MeshData meshData = bufferBuilder.buildOrThrow()) {
+				var10 = RenderSystem.getDevice().createBuffer(() -> "End sky vertex buffer", BufferType.VERTICES, BufferUsage.STATIC_WRITE, meshData.vertexBuffer());
+			}
 		}
+
+		return var10;
 	}
 
 	public void renderEndSky() {
-		this.endSkyBuffer.drawWithRenderType(RenderType.endSky());
+		TextureManager textureManager = Minecraft.getInstance().getTextureManager();
+		AbstractTexture abstractTexture = textureManager.getTexture(END_SKY_LOCATION);
+		abstractTexture.setFilter(TriState.FALSE, false);
+		RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+		GpuBuffer gpuBuffer = autoStorageIndexBuffer.getBuffer(36);
+		GpuTexture gpuTexture = Minecraft.getInstance().getMainRenderTarget().getColorTexture();
+		GpuTexture gpuTexture2 = Minecraft.getInstance().getMainRenderTarget().getDepthTexture();
+
+		try (RenderPass renderPass = RenderSystem.getDevice()
+				.createCommandEncoder()
+				.createRenderPass(gpuTexture, OptionalInt.empty(), gpuTexture2, OptionalDouble.empty())) {
+			renderPass.setPipeline(RenderPipelines.END_SKY);
+			renderPass.bindSampler("Sampler0", abstractTexture.getTexture());
+			renderPass.setVertexBuffer(0, this.endSkyBuffer);
+			renderPass.setIndexBuffer(gpuBuffer, autoStorageIndexBuffer.type());
+			renderPass.drawIndexed(0, 36);
+		}
 	}
 
 	public void close() {

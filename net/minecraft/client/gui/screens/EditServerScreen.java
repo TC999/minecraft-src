@@ -9,7 +9,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.ServerData.ServerPackStatus;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -44,8 +43,8 @@ public class EditServerScreen extends Screen {
 		this.ipEdit.setResponder(string -> this.updateAddButtonStatus());
 		this.addWidget(this.ipEdit);
 		this.addRenderableWidget(
-			CycleButton.<ServerPackStatus>builder(ServerPackStatus::getName)
-				.withValues(ServerPackStatus.values())
+			CycleButton.<ServerData.ServerPackStatus>builder(ServerData.ServerPackStatus::getName)
+				.withValues(ServerData.ServerPackStatus.values())
 				.withInitialValue(this.serverData.getResourcePackStatus())
 				.create(
 					this.width / 2 - 100,

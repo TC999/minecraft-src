@@ -1,7 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mojang.serialization.MapCodec;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -17,24 +15,14 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class BaseCoralWallFanBlock extends BaseCoralFanBlock {
 	public static final MapCodec<BaseCoralWallFanBlock> CODEC = simpleCodec(BaseCoralWallFanBlock::new);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-	private static final Map<Direction, VoxelShape> SHAPES = Maps.newEnumMap(
-		ImmutableMap.of(
-			Direction.NORTH,
-			Block.box(0.0, 4.0, 5.0, 16.0, 12.0, 16.0),
-			Direction.SOUTH,
-			Block.box(0.0, 4.0, 0.0, 16.0, 12.0, 11.0),
-			Direction.WEST,
-			Block.box(5.0, 4.0, 0.0, 16.0, 12.0, 16.0),
-			Direction.EAST,
-			Block.box(0.0, 4.0, 0.0, 11.0, 12.0, 16.0)
-		)
-	);
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(16.0, 8.0, 5.0, 16.0));
 
 	@Override
 	public MapCodec<? extends BaseCoralWallFanBlock> codec() {

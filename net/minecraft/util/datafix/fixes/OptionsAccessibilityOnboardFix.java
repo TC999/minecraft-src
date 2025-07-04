@@ -15,7 +15,7 @@ public class OptionsAccessibilityOnboardFix extends DataFix {
 		return this.fixTypeEverywhereTyped(
 			"OptionsAccessibilityOnboardFix",
 			this.getInputSchema().getType(References.OPTIONS),
-			typed -> typed.update(DSL.remainderFinder(), dynamic -> dynamic.set("onboardAccessibility", dynamic.createBoolean(false)))
+			typed -> typed.update(DSL.remainderFinder(), dynamic -> dynamic.set("onboardAccessibility", dynamic.createString("false")))
 		);
 	}
 }

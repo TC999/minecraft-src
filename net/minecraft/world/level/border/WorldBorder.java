@@ -2,9 +2,12 @@ package net.minecraft.world.level.border;
 
 import com.google.common.collect.Lists;
 import com.mojang.serialization.DynamicLike;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -93,6 +96,16 @@ public class WorldBorder {
 		double h = Math.min(f, g);
 		h = Math.min(h, d);
 		return Math.min(h, e);
+	}
+
+	public List<WorldBorder.DistancePerDirection> closestBorder(double x, double z) {
+		WorldBorder.DistancePerDirection[] distancePerDirections = new WorldBorder.DistancePerDirection[]{
+			new WorldBorder.DistancePerDirection(Direction.NORTH, z - this.getMinZ()),
+			new WorldBorder.DistancePerDirection(Direction.SOUTH, this.getMaxZ() - z),
+			new WorldBorder.DistancePerDirection(Direction.WEST, x - this.getMinX()),
+			new WorldBorder.DistancePerDirection(Direction.EAST, this.getMaxX() - x)
+		};
+		return Arrays.stream(distancePerDirections).sorted(Comparator.comparingDouble(distancePerDirection -> distancePerDirection.distance)).toList();
 	}
 
 	public boolean isInsideCloseToBorder(Entity entity, AABB bounds) {
@@ -288,6 +301,9 @@ public class WorldBorder {
 		WorldBorder.BorderExtent update();
 
 		VoxelShape getCollisionShape();
+	}
+
+	public record DistancePerDirection(Direction direction, double distance) {
 	}
 
 	class MovingBorderExtent implements WorldBorder.BorderExtent {

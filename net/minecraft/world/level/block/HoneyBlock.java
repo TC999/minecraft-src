@@ -8,6 +8,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
@@ -26,7 +27,7 @@ public class HoneyBlock extends HalfTransparentBlock {
 	private static final double MIN_FALL_SPEED_TO_BE_CONSIDERED_SLIDING = 0.08;
 	private static final double THROTTLE_SLIDE_SPEED_TO = 0.05;
 	private static final int SLIDE_ADVANCEMENT_CHECK_INTERVAL = 20;
-	protected static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 15.0, 15.0);
+	private static final VoxelShape SHAPE = Block.column(14.0, 0.0, 15.0);
 
 	@Override
 	public MapCodec<HoneyBlock> codec() {
@@ -47,7 +48,7 @@ public class HoneyBlock extends HalfTransparentBlock {
 	}
 
 	@Override
-	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
 		entity.playSound(SoundEvents.HONEY_BLOCK_SLIDE, 1.0F, 1.0F);
 		if (!level.isClientSide) {
 			level.broadcastEntityEvent(entity, (byte)54);
@@ -59,14 +60,14 @@ public class HoneyBlock extends HalfTransparentBlock {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (this.isSlidingDown(pos, entity)) {
 			this.maybeDoSlideAchievement(entity, pos);
 			this.doSlideMovement(entity);
 			this.maybeDoSlideEffects(level, entity);
 		}
 
-		super.entityInside(state, level, pos, entity);
+		super.entityInside(state, level, pos, entity, effectApplier);
 	}
 
 	private static double getOldDeltaY(double deltaY) {

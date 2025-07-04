@@ -1,35 +1,45 @@
 package net.minecraft.util.datafix.fixes;
 
 import com.google.common.collect.Streams;
-import com.mojang.datafixers.DSL;
-import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
-import net.minecraft.util.datafix.ComponentDataFixUtils;
+import net.minecraft.util.datafix.LegacyComponentDataFixUtils;
 
-public class BlockEntitySignDoubleSidedEditableTextFix extends NamedEntityFix {
+public class BlockEntitySignDoubleSidedEditableTextFix extends NamedEntityWriteReadFix {
+	public static final List<String> FIELDS_TO_DROP = List.of(
+		"Text1", "Text2", "Text3", "Text4", "FilteredText1", "FilteredText2", "FilteredText3", "FilteredText4", "Color", "GlowingText"
+	);
 	public static final String FILTERED_CORRECT = "_filtered_correct";
 	private static final String DEFAULT_COLOR = "black";
 
 	public BlockEntitySignDoubleSidedEditableTextFix(Schema outputSchema, String name, String entityName) {
-		super(outputSchema, false, name, References.BLOCK_ENTITY, entityName);
+		super(outputSchema, true, name, References.BLOCK_ENTITY, entityName);
 	}
 
-	private static <T> Dynamic<T> fixTag(Dynamic<T> tag) {
-		return tag.set("front_text", fixFrontTextTag(tag)).set("back_text", createDefaultText(tag)).set("is_waxed", tag.createBoolean(false));
+	@Override
+	protected <T> Dynamic<T> fix(Dynamic<T> tag) {
+		tag = tag.set("front_text", fixFrontTextTag(tag))
+			.set("back_text", createDefaultText(tag))
+			.set("is_waxed", tag.createBoolean(false))
+			.set("_filtered_correct", tag.createBoolean(true));
+
+		for (String string : FIELDS_TO_DROP) {
+			tag = tag.remove(string);
+		}
+
+		return tag;
 	}
 
 	private static <T> Dynamic<T> fixFrontTextTag(Dynamic<T> tag) {
-		Dynamic<T> dynamic = ComponentDataFixUtils.createEmptyComponent(tag.getOps());
+		Dynamic<T> dynamic = LegacyComponentDataFixUtils.createEmptyComponent(tag.getOps());
 		List<Dynamic<T>> list = getLines(tag, "Text").map(optional -> (Dynamic)optional.orElse(dynamic)).toList();
 		Dynamic<T> dynamic2 = tag.emptyMap()
 			.set("messages", tag.createList(list.stream()))
 			.set("color", (Dynamic<?>)tag.get("Color").result().orElse(tag.createString("black")))
-			.set("has_glowing_text", (Dynamic<?>)tag.get("GlowingText").result().orElse(tag.createBoolean(false)))
-			.set("_filtered_correct", tag.createBoolean(true));
+			.set("has_glowing_text", (Dynamic<?>)tag.get("GlowingText").result().orElse(tag.createBoolean(false)));
 		List<Optional<Dynamic<T>>> list2 = getLines(tag, "FilteredText").toList();
 		if (list2.stream().anyMatch(Optional::isPresent)) {
 			dynamic2 = dynamic2.set("filtered_messages", tag.createList(Streams.mapWithIndex(list2.stream(), (optional, l) -> {
@@ -55,12 +65,7 @@ public class BlockEntitySignDoubleSidedEditableTextFix extends NamedEntityFix {
 	}
 
 	private static <T> Dynamic<T> createEmptyLines(Dynamic<T> dynamic) {
-		Dynamic<T> dynamic2 = ComponentDataFixUtils.createEmptyComponent(dynamic.getOps());
+		Dynamic<T> dynamic2 = LegacyComponentDataFixUtils.createEmptyComponent(dynamic.getOps());
 		return dynamic.createList(Stream.of(dynamic2, dynamic2, dynamic2, dynamic2));
-	}
-
-	@Override
-	protected Typed<?> fix(Typed<?> typed) {
-		return typed.update(DSL.remainderFinder(), BlockEntitySignDoubleSidedEditableTextFix::fixTag);
 	}
 }

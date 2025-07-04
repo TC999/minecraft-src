@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.item.properties.select;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -12,9 +13,8 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public record MainHand() implements SelectItemModelProperty<HumanoidArm> {
-	public static final SelectItemModelProperty.Type<MainHand, HumanoidArm> TYPE = SelectItemModelProperty.Type.create(
-		MapCodec.unit(new MainHand()), HumanoidArm.CODEC
-	);
+	public static final Codec<HumanoidArm> VALUE_CODEC = HumanoidArm.CODEC;
+	public static final SelectItemModelProperty.Type<MainHand, HumanoidArm> TYPE = SelectItemModelProperty.Type.create(MapCodec.unit(new MainHand()), VALUE_CODEC);
 
 	@Nullable
 	public HumanoidArm get(
@@ -26,5 +26,10 @@ public record MainHand() implements SelectItemModelProperty<HumanoidArm> {
 	@Override
 	public SelectItemModelProperty.Type<MainHand, HumanoidArm> type() {
 		return TYPE;
+	}
+
+	@Override
+	public Codec<HumanoidArm> valueCodec() {
+		return VALUE_CODEC;
 	}
 }

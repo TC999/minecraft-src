@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -118,7 +118,7 @@ public class SpawnEggItem extends Item {
 		}
 	}
 
-	public boolean spawnsEntity(Provider registries, ItemStack stack, EntityType<?> entityType) {
+	public boolean spawnsEntity(HolderLookup.Provider registries, ItemStack stack, EntityType<?> entityType) {
 		return Objects.equals(this.getType(registries, stack), entityType);
 	}
 
@@ -131,7 +131,7 @@ public class SpawnEggItem extends Item {
 		return Iterables.unmodifiableIterable(BY_ID.values());
 	}
 
-	public EntityType<?> getType(Provider registries, ItemStack provider) {
+	public EntityType<?> getType(HolderLookup.Provider registries, ItemStack provider) {
 		CustomData customData = provider.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
 		if (!customData.isEmpty()) {
 			EntityType<?> entityType = customData.parseEntityType(registries, Registries.ENTITY_TYPE);
@@ -168,9 +168,9 @@ public class SpawnEggItem extends Item {
 				if (!mob2.isBaby()) {
 					return Optional.empty();
 				} else {
-					mob2.moveTo(pos.x(), pos.y(), pos.z(), 0.0F, 0.0F);
+					mob2.snapTo(pos.x(), pos.y(), pos.z(), 0.0F, 0.0F);
+					mob2.applyComponentsFromItemStack(stack);
 					serverLevel.addFreshEntityWithPassengers(mob2);
-					mob2.setCustomName(stack.get(DataComponents.CUSTOM_NAME));
 					stack.consume(1, player);
 					return Optional.of(mob2);
 				}

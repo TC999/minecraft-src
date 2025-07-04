@@ -2,19 +2,35 @@ package net.minecraft.client.gui.components;
 
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.GlUtil;
+import com.google.common.collect.Maps;
+import com.mojang.blaze3d.buffers.BufferType;
+import com.mojang.blaze3d.buffers.BufferUsage;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.GLX;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.datafixers.DataFixUtils;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 import java.util.Map.Entry;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -35,6 +51,7 @@ import net.minecraft.client.gui.components.debugchart.PingDebugChart;
 import net.minecraft.client.gui.components.debugchart.ProfilerPieChart;
 import net.minecraft.client.gui.components.debugchart.TpsDebugChart;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,7 +80,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.Climate.Sampler;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -79,21 +96,33 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class DebugScreenOverlay {
+	private static final float CROSSHAIR_LENGTH = 10.0F;
+	private static final int CROSHAIR_INDEX_COUNT = 18;
 	private static final int COLOR_GREY = 14737632;
 	private static final int MARGIN_RIGHT = 2;
 	private static final int MARGIN_LEFT = 2;
 	private static final int MARGIN_TOP = 2;
-	private static final Map<Heightmap.Types, String> HEIGHTMAP_NAMES = Util.make(new EnumMap(Heightmap.Types.class), enumMap -> {
-		enumMap.put(Heightmap.Types.WORLD_SURFACE_WG, "SW");
-		enumMap.put(Heightmap.Types.WORLD_SURFACE, "S");
-		enumMap.put(Heightmap.Types.OCEAN_FLOOR_WG, "OW");
-		enumMap.put(Heightmap.Types.OCEAN_FLOOR, "O");
-		enumMap.put(Heightmap.Types.MOTION_BLOCKING, "M");
-		enumMap.put(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, "ML");
-	});
+	private static final Map<Heightmap.Types, String> HEIGHTMAP_NAMES = Maps.newEnumMap(
+		Map.of(
+			Heightmap.Types.WORLD_SURFACE_WG,
+			"SW",
+			Heightmap.Types.WORLD_SURFACE,
+			"S",
+			Heightmap.Types.OCEAN_FLOOR_WG,
+			"OW",
+			Heightmap.Types.OCEAN_FLOOR,
+			"O",
+			Heightmap.Types.MOTION_BLOCKING,
+			"M",
+			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+			"ML"
+		)
+	);
 	private final Minecraft minecraft;
 	private final DebugScreenOverlay.AllocationRateCalculator allocationRateCalculator;
 	private final Font font;
+	private final GpuBuffer crosshairBuffer;
+	private final RenderSystem.AutoStorageIndexBuffer crosshairIndicies = RenderSystem.getSequentialBuffer(VertexFormat.Mode.LINES);
 	private HitResult block;
 	private HitResult liquid;
 	@Nullable
@@ -126,6 +155,21 @@ public class DebugScreenOverlay {
 		this.pingChart = new PingDebugChart(this.font, this.pingLogger);
 		this.bandwidthChart = new BandwidthDebugChart(this.font, this.bandwidthLogger);
 		this.profilerPieChart = new ProfilerPieChart(this.font);
+
+		try (ByteBufferBuilder byteBufferBuilder = new ByteBufferBuilder(DefaultVertexFormat.POSITION_COLOR_NORMAL.getVertexSize() * 12)) {
+			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
+			bufferBuilder.addVertex(0.0F, 0.0F, 0.0F).setColor(-65536).setNormal(1.0F, 0.0F, 0.0F);
+			bufferBuilder.addVertex(10.0F, 0.0F, 0.0F).setColor(-65536).setNormal(1.0F, 0.0F, 0.0F);
+			bufferBuilder.addVertex(0.0F, 0.0F, 0.0F).setColor(-16711936).setNormal(0.0F, 1.0F, 0.0F);
+			bufferBuilder.addVertex(0.0F, 10.0F, 0.0F).setColor(-16711936).setNormal(0.0F, 1.0F, 0.0F);
+			bufferBuilder.addVertex(0.0F, 0.0F, 0.0F).setColor(-8421377).setNormal(0.0F, 0.0F, 1.0F);
+			bufferBuilder.addVertex(0.0F, 0.0F, 10.0F).setColor(-8421377).setNormal(0.0F, 0.0F, 1.0F);
+
+			try (MeshData meshData = bufferBuilder.buildOrThrow()) {
+				this.crosshairBuffer = RenderSystem.getDevice()
+					.createBuffer(() -> "Crosshair vertex buffer", BufferType.VERTICES, BufferUsage.STATIC_WRITE, meshData.vertexBuffer());
+			}
+		}
 	}
 
 	public void clearChunkCache() {
@@ -289,7 +333,7 @@ public class DebugScreenOverlay {
 			}
 
 			Level level = this.getLevel();
-			LongSet longSet = (LongSet)(level instanceof ServerLevel ? ((ServerLevel)level).getForcedChunks() : LongSets.EMPTY_SET);
+			LongSet longSet = (LongSet)(level instanceof ServerLevel ? ((ServerLevel)level).getForceLoadedChunks() : LongSets.EMPTY_SET);
 			List<String> list = Lists.<String>newArrayList(
 				"Minecraft "
 					+ SharedConstants.getCurrentVersion().getName()
@@ -414,7 +458,7 @@ public class DebugScreenOverlay {
 				ChunkGenerator chunkGenerator = serverChunkCache.getGenerator();
 				RandomState randomState = serverChunkCache.randomState();
 				chunkGenerator.addDebugScreenInfo(list, randomState, blockPos);
-				Climate.Sampler sampler = randomState.sampler();
+				Sampler sampler = randomState.sampler();
 				BiomeSource biomeSource = chunkGenerator.getBiomeSource();
 				biomeSource.addDebugInfo(list, blockPos, sampler);
 				NaturalSpawner.SpawnState spawnState = serverChunkCache.getLastSpawnState();
@@ -499,19 +543,20 @@ public class DebugScreenOverlay {
 		long m = Runtime.getRuntime().totalMemory();
 		long n = Runtime.getRuntime().freeMemory();
 		long o = m - n;
+		GpuDevice gpuDevice = RenderSystem.getDevice();
 		List<String> list = Lists.<String>newArrayList(
 			String.format(Locale.ROOT, "Java: %s", System.getProperty("java.version")),
 			String.format(Locale.ROOT, "Mem: %2d%% %03d/%03dMB", o * 100L / l, bytesToMegabytes(o), bytesToMegabytes(l)),
 			String.format(Locale.ROOT, "Allocation rate: %03dMB/s", bytesToMegabytes(this.allocationRateCalculator.bytesAllocatedPerSecond(o))),
 			String.format(Locale.ROOT, "Allocated: %2d%% %03dMB", m * 100L / l, bytesToMegabytes(m)),
 			"",
-			String.format(Locale.ROOT, "CPU: %s", GlUtil.getCpuInfo()),
+			String.format(Locale.ROOT, "CPU: %s", GLX._getCpuInfo()),
 			"",
 			String.format(
-				Locale.ROOT, "Display: %dx%d (%s)", Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight(), GlUtil.getVendor()
+				Locale.ROOT, "Display: %dx%d (%s)", Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight(), gpuDevice.getVendor()
 			),
-			GlUtil.getRenderer(),
-			GlUtil.getOpenGLVersion()
+			gpuDevice.getRenderer(),
+			String.format(Locale.ROOT, "%s %s", gpuDevice.getBackendName(), gpuDevice.getVersion())
 		);
 		if (this.minecraft.showOnlyReducedInfo()) {
 			return list;
@@ -647,6 +692,30 @@ public class DebugScreenOverlay {
 		this.tickTimeLogger.reset();
 		this.pingLogger.reset();
 		this.bandwidthLogger.reset();
+	}
+
+	public void render3dCrosshair() {
+		RenderPipeline renderPipeline = RenderPipelines.LINES;
+		RenderSystem.setShaderColor(0.0F, 0.0F, 0.0F, 1.0F);
+		RenderTarget renderTarget = Minecraft.getInstance().getMainRenderTarget();
+		GpuTexture gpuTexture = renderTarget.getColorTexture();
+		GpuTexture gpuTexture2 = renderTarget.getDepthTexture();
+		GpuBuffer gpuBuffer = this.crosshairIndicies.getBuffer(18);
+
+		try (RenderPass renderPass = RenderSystem.getDevice()
+				.createCommandEncoder()
+				.createRenderPass(gpuTexture, OptionalInt.empty(), gpuTexture2, OptionalDouble.empty())) {
+			renderPass.setPipeline(renderPipeline);
+			RenderSystem.setShaderColor(0.0F, 0.0F, 0.0F, 1.0F);
+			RenderSystem.lineWidth(4.0F);
+			renderPass.setVertexBuffer(0, this.crosshairBuffer);
+			renderPass.setIndexBuffer(gpuBuffer, this.crosshairIndicies.type());
+			renderPass.drawIndexed(0, 18);
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+			RenderSystem.lineWidth(2.0F);
+			renderPass.drawIndexed(0, 18);
+			RenderSystem.lineWidth(1.0F);
+		}
 	}
 
 	@Environment(EnvType.CLIENT)

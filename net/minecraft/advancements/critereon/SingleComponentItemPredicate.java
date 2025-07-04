@@ -1,16 +1,17 @@
 package net.minecraft.advancements.critereon;
 
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.predicates.DataComponentPredicate;
 
-public interface SingleComponentItemPredicate<T> extends ItemSubPredicate {
+public interface SingleComponentItemPredicate<T> extends DataComponentPredicate {
 	@Override
-	default boolean matches(ItemStack stack) {
-		T object = stack.get(this.componentType());
-		return object != null && this.matches(stack, object);
+	default boolean matches(DataComponentGetter componentGetter) {
+		T object = componentGetter.get(this.componentType());
+		return object != null && this.matches(object);
 	}
 
 	DataComponentType<T> componentType();
 
-	boolean matches(ItemStack stack, T value);
+	boolean matches(T value);
 }

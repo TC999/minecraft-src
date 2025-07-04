@@ -1,6 +1,7 @@
 package net.minecraft.client.renderer.item.properties.select;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.PrimitiveCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -15,12 +16,13 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public record CustomModelDataProperty(int index) implements SelectItemModelProperty<String> {
+	public static final PrimitiveCodec<String> VALUE_CODEC = Codec.STRING;
 	public static final SelectItemModelProperty.Type<CustomModelDataProperty, String> TYPE = SelectItemModelProperty.Type.create(
 		RecordCodecBuilder.mapCodec(
 			instance -> instance.group(ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("index", 0).forGetter(CustomModelDataProperty::index))
 				.apply(instance, CustomModelDataProperty::new)
 		),
-		Codec.STRING
+		VALUE_CODEC
 	);
 
 	@Nullable
@@ -32,5 +34,10 @@ public record CustomModelDataProperty(int index) implements SelectItemModelPrope
 	@Override
 	public SelectItemModelProperty.Type<CustomModelDataProperty, String> type() {
 		return TYPE;
+	}
+
+	@Override
+	public Codec<String> valueCodec() {
+		return VALUE_CODEC;
 	}
 }

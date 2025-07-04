@@ -37,7 +37,7 @@ public class SkeletonTrapGoal extends Goal {
 		this.horse.setAge(0);
 		LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.TRIGGERED);
 		if (lightningBolt != null) {
-			lightningBolt.moveTo(this.horse.getX(), this.horse.getY(), this.horse.getZ());
+			lightningBolt.snapTo(this.horse.getX(), this.horse.getY(), this.horse.getZ());
 			lightningBolt.setVisualOnly(true);
 			serverLevel.addFreshEntity(lightningBolt);
 			Skeleton skeleton = this.createSkeleton(difficultyInstance, this.horse);

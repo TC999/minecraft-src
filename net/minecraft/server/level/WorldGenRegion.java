@@ -50,7 +50,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -219,7 +219,7 @@ public class WorldGenRegion implements WorldGenLevel {
 			CompoundTag compoundTag = chunkAccess.getBlockEntityNbt(pos);
 			BlockState blockState = chunkAccess.getBlockState(pos);
 			if (compoundTag != null) {
-				if ("DUMMY".equals(compoundTag.getString("id"))) {
+				if ("DUMMY".equals(compoundTag.getStringOr("id", ""))) {
 					if (!blockState.hasBlockEntity()) {
 						return null;
 					}
@@ -281,9 +281,9 @@ public class WorldGenRegion implements WorldGenLevel {
 			return false;
 		} else {
 			ChunkAccess chunkAccess = this.getChunk(pos);
-			BlockState blockState = chunkAccess.setBlockState(pos, state, false);
+			BlockState blockState = chunkAccess.setBlockState(pos, state, flags);
 			if (blockState != null) {
-				this.level.onBlockStateChange(pos, blockState, state);
+				this.level.updatePOIOnBlockStateChange(pos, blockState, state);
 			}
 
 			if (state.hasBlockEntity()) {
@@ -306,7 +306,7 @@ public class WorldGenRegion implements WorldGenLevel {
 				chunkAccess.removeBlockEntity(pos);
 			}
 
-			if (state.hasPostProcess(this, pos)) {
+			if (state.hasPostProcess(this, pos) && (flags & 16) == 0) {
 				this.markPosForPostprocessing(pos);
 			}
 
@@ -408,12 +408,12 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public int getHeight(Types heightmapType, int x, int z) {
+	public int getHeight(Heightmap.Types heightmapType, int x, int z) {
 		return this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)).getHeight(heightmapType, x & 15, z & 15) + 1;
 	}
 
 	@Override
-	public void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {
+	public void playSound(@Nullable Entity entity, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {
 	}
 
 	@Override
@@ -421,7 +421,7 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {
+	public void levelEvent(@Nullable Entity entity, int type, BlockPos pos, int data) {
 	}
 
 	@Override

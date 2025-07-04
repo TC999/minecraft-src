@@ -35,7 +35,6 @@ import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Ticker;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -50,7 +49,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 	public static final EnumProperty<SculkSensorPhase> PHASE = BlockStateProperties.SCULK_SENSOR_PHASE;
 	public static final IntegerProperty POWER = BlockStateProperties.POWER;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 8.0);
 	private static final float[] RESONANCE_PITCH_BEND = Util.make(new float[16], fs -> {
 		int[] is = new int[]{0, 0, 2, 4, 6, 7, 9, 10, 12, 14, 15, 18, 19, 21, 22, 24};
 
@@ -120,12 +119,9 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock())) {
-			super.onRemove(state, level, pos, newState, movedByPiston);
-			if (getPhase(state) == SculkSensorPhase.ACTIVE) {
-				updateNeighbours(level, pos, state);
-			}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (getPhase(state) == SculkSensorPhase.ACTIVE) {
+			updateNeighbours(level, pos, state);
 		}
 	}
 
@@ -166,7 +162,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 			? createTickerHelper(
 				blockEntityType,
 				BlockEntityType.SCULK_SENSOR,
-				(levelx, blockPos, blockState, sculkSensorBlockEntity) -> Ticker.tick(
+				(levelx, blockPos, blockState, sculkSensorBlockEntity) -> VibrationSystem.Ticker.tick(
 					levelx, sculkSensorBlockEntity.getVibrationData(), sculkSensorBlockEntity.getVibrationUser()
 				)
 			)

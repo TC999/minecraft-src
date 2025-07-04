@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -32,13 +31,8 @@ public class MangrovePropaguleBlock extends SaplingBlock implements SimpleWaterl
 	);
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_4;
 	public static final int MAX_AGE = 4;
-	private static final VoxelShape[] SHAPE_PER_AGE = new VoxelShape[]{
-		Block.box(7.0, 13.0, 7.0, 9.0, 16.0, 9.0),
-		Block.box(7.0, 10.0, 7.0, 9.0, 16.0, 9.0),
-		Block.box(7.0, 7.0, 7.0, 9.0, 16.0, 9.0),
-		Block.box(7.0, 3.0, 7.0, 9.0, 16.0, 9.0),
-		Block.box(7.0, 0.0, 7.0, 9.0, 16.0, 9.0)
-	};
+	private static final int[] SHAPE_MIN_Y = new int[]{13, 10, 7, 3, 0};
+	private static final VoxelShape[] SHAPE_PER_AGE = Block.boxes(4, i -> Block.column(2.0, SHAPE_MIN_Y[i], 16.0));
 	private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
 
@@ -72,15 +66,8 @@ public class MangrovePropaguleBlock extends SaplingBlock implements SimpleWaterl
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Vec3 vec3 = state.getOffset(pos);
-		VoxelShape voxelShape;
-		if (!(Boolean)state.getValue(HANGING)) {
-			voxelShape = SHAPE_PER_AGE[4];
-		} else {
-			voxelShape = SHAPE_PER_AGE[state.getValue(AGE)];
-		}
-
-		return voxelShape.move(vec3.x, vec3.y, vec3.z);
+		int i = state.getValue(HANGING) ? (Integer)state.getValue(AGE) : 4;
+		return SHAPE_PER_AGE[i].move(state.getOffset(pos));
 	}
 
 	@Override

@@ -26,7 +26,7 @@ public record EnchantmentsByCost(HolderSet<Enchantment> enchantments, IntProvide
 	@Override
 	public void enchant(ItemStack stack, ItemEnchantments.Mutable enchantments, RandomSource random, DifficultyInstance difficulty) {
 		for (EnchantmentInstance enchantmentInstance : EnchantmentHelper.selectEnchantment(random, stack, this.cost.sample(random), this.enchantments.stream())) {
-			enchantments.upgrade(enchantmentInstance.enchantment, enchantmentInstance.level);
+			enchantments.upgrade(enchantmentInstance.enchantment(), enchantmentInstance.level());
 		}
 	}
 

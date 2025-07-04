@@ -2,7 +2,6 @@ package net.minecraft.core.dispenser;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -31,7 +30,7 @@ public class DefaultDispenseItemBehavior implements DispenseItemBehavior {
 		double d = position.x();
 		double e = position.y();
 		double f = position.z();
-		if (facing.getAxis() == Axis.Y) {
+		if (facing.getAxis() == Direction.Axis.Y) {
 			e -= 0.125;
 		} else {
 			e -= 0.15625;

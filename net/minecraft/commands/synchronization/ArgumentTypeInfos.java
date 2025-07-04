@@ -10,7 +10,6 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.SharedConstants;
 import net.minecraft.commands.arguments.AngleArgument;
 import net.minecraft.commands.arguments.ColorArgument;
 import net.minecraft.commands.arguments.ComponentArgument;
@@ -35,6 +34,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.ResourceOrIdArgument;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
+import net.minecraft.commands.arguments.ResourceSelectorArgument;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
 import net.minecraft.commands.arguments.SlotArgument;
@@ -45,6 +45,9 @@ import net.minecraft.commands.arguments.TemplateMirrorArgument;
 import net.minecraft.commands.arguments.TemplateRotationArgument;
 import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.commands.arguments.UuidArgument;
+import net.minecraft.commands.arguments.EntityArgument.Info;
+import net.minecraft.commands.arguments.RangeArgument.Floats;
+import net.minecraft.commands.arguments.RangeArgument.Ints;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.commands.arguments.blocks.BlockStateArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -56,19 +59,18 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.item.FunctionArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
+import net.minecraft.commands.synchronization.ArgumentTypeInfo.Template;
 import net.minecraft.commands.synchronization.brigadier.DoubleArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.FloatArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.IntegerArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.LongArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.StringArgumentSerializer;
 import net.minecraft.core.Registry;
-import net.minecraft.gametest.framework.TestClassNameArgument;
-import net.minecraft.gametest.framework.TestFunctionArgument;
 
 public class ArgumentTypeInfos {
 	private static final Map<Class<?>, ArgumentTypeInfo<?, ?>> BY_CLASS = Maps.<Class<?>, ArgumentTypeInfo<?, ?>>newHashMap();
 
-	private static <A extends ArgumentType<?>, T extends ArgumentTypeInfo.Template<A>> ArgumentTypeInfo<A, T> register(
+	private static <A extends ArgumentType<?>, T extends Template<A>> ArgumentTypeInfo<A, T> register(
 		Registry<ArgumentTypeInfo<?, ?>> registry, String id, Class<? extends A> argumentClass, ArgumentTypeInfo<A, T> info
 	) {
 		BY_CLASS.put(argumentClass, info);
@@ -82,7 +84,7 @@ public class ArgumentTypeInfos {
 		register(registry, "brigadier:integer", IntegerArgumentType.class, new IntegerArgumentInfo());
 		register(registry, "brigadier:long", LongArgumentType.class, new LongArgumentInfo());
 		register(registry, "brigadier:string", StringArgumentType.class, new StringArgumentSerializer());
-		register(registry, "entity", EntityArgument.class, new EntityArgument.Info());
+		register(registry, "entity", EntityArgument.class, new Info());
 		register(registry, "game_profile", GameProfileArgument.class, SingletonArgumentInfo.contextFree(GameProfileArgument::gameProfile));
 		register(registry, "block_pos", BlockPosArgument.class, SingletonArgumentInfo.contextFree(BlockPosArgument::blockPos));
 		register(registry, "column_pos", ColumnPosArgument.class, SingletonArgumentInfo.contextFree(ColumnPosArgument::columnPos));
@@ -114,15 +116,16 @@ public class ArgumentTypeInfos {
 		register(registry, "resource_location", ResourceLocationArgument.class, SingletonArgumentInfo.contextFree(ResourceLocationArgument::id));
 		register(registry, "function", FunctionArgument.class, SingletonArgumentInfo.contextFree(FunctionArgument::functions));
 		register(registry, "entity_anchor", EntityAnchorArgument.class, SingletonArgumentInfo.contextFree(EntityAnchorArgument::anchor));
-		register(registry, "int_range", RangeArgument.Ints.class, SingletonArgumentInfo.contextFree(RangeArgument::intRange));
-		register(registry, "float_range", RangeArgument.Floats.class, SingletonArgumentInfo.contextFree(RangeArgument::floatRange));
+		register(registry, "int_range", Ints.class, SingletonArgumentInfo.contextFree(RangeArgument::intRange));
+		register(registry, "float_range", Floats.class, SingletonArgumentInfo.contextFree(RangeArgument::floatRange));
 		register(registry, "dimension", DimensionArgument.class, SingletonArgumentInfo.contextFree(DimensionArgument::dimension));
 		register(registry, "gamemode", GameModeArgument.class, SingletonArgumentInfo.contextFree(GameModeArgument::gameMode));
-		register(registry, "time", TimeArgument.class, new TimeArgument.Info());
-		register(registry, "resource_or_tag", fixClassType(ResourceOrTagArgument.class), new ResourceOrTagArgument.Info());
-		register(registry, "resource_or_tag_key", fixClassType(ResourceOrTagKeyArgument.class), new ResourceOrTagKeyArgument.Info());
-		register(registry, "resource", fixClassType(ResourceArgument.class), new ResourceArgument.Info());
+		register(registry, "time", TimeArgument.class, new net.minecraft.commands.arguments.TimeArgument.Info());
+		register(registry, "resource_or_tag", fixClassType(ResourceOrTagArgument.class), new net.minecraft.commands.arguments.ResourceOrTagArgument.Info());
+		register(registry, "resource_or_tag_key", fixClassType(ResourceOrTagKeyArgument.class), new net.minecraft.commands.arguments.ResourceOrTagKeyArgument.Info());
+		register(registry, "resource", fixClassType(ResourceArgument.class), new net.minecraft.commands.arguments.ResourceArgument.Info());
 		register(registry, "resource_key", fixClassType(ResourceKeyArgument.class), new ResourceKeyArgument.Info());
+		register(registry, "resource_selector", fixClassType(ResourceSelectorArgument.class), new ResourceSelectorArgument.Info());
 		register(registry, "template_mirror", TemplateMirrorArgument.class, SingletonArgumentInfo.contextFree(TemplateMirrorArgument::templateMirror));
 		register(registry, "template_rotation", TemplateRotationArgument.class, SingletonArgumentInfo.contextFree(TemplateRotationArgument::templateRotation));
 		register(registry, "heightmap", HeightmapTypeArgument.class, SingletonArgumentInfo.contextFree(HeightmapTypeArgument::heightmap));
@@ -131,11 +134,6 @@ public class ArgumentTypeInfos {
 			registry, "loot_predicate", ResourceOrIdArgument.LootPredicateArgument.class, SingletonArgumentInfo.contextAware(ResourceOrIdArgument::lootPredicate)
 		);
 		register(registry, "loot_modifier", ResourceOrIdArgument.LootModifierArgument.class, SingletonArgumentInfo.contextAware(ResourceOrIdArgument::lootModifier));
-		if (SharedConstants.IS_RUNNING_IN_IDE) {
-			register(registry, "test_argument", TestFunctionArgument.class, SingletonArgumentInfo.contextFree(TestFunctionArgument::testFunctionArgument));
-			register(registry, "test_class", TestClassNameArgument.class, SingletonArgumentInfo.contextFree(TestClassNameArgument::testClassName));
-		}
-
 		return register(registry, "uuid", UuidArgument.class, SingletonArgumentInfo.contextFree(UuidArgument::uuid));
 	}
 
@@ -156,7 +154,7 @@ public class ArgumentTypeInfos {
 		}
 	}
 
-	public static <A extends ArgumentType<?>> ArgumentTypeInfo.Template<A> unpack(A argument) {
+	public static <A extends ArgumentType<?>> Template<A> unpack(A argument) {
 		return byClass(argument).unpack(argument);
 	}
 }

@@ -8,7 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.commands.arguments.NbtPathArgument.NbtPath;
+import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -96,7 +96,7 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 
 		public CopyCustomDataFunction.Builder copy(String sourceKey, String destinationKey, CopyCustomDataFunction.MergeStrategy mergeStrategy) {
 			try {
-				this.ops.add(new CopyCustomDataFunction.CopyOperation(NbtPath.of(sourceKey), NbtPath.of(destinationKey), mergeStrategy));
+				this.ops.add(new CopyCustomDataFunction.CopyOperation(NbtPathArgument.NbtPath.of(sourceKey), NbtPathArgument.NbtPath.of(destinationKey), mergeStrategy));
 				return this;
 			} catch (CommandSyntaxException var5) {
 				throw new IllegalArgumentException(var5);
@@ -117,11 +117,11 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 		}
 	}
 
-	record CopyOperation(NbtPath sourcePath, NbtPath targetPath, CopyCustomDataFunction.MergeStrategy op) {
+	record CopyOperation(NbtPathArgument.NbtPath sourcePath, NbtPathArgument.NbtPath targetPath, CopyCustomDataFunction.MergeStrategy op) {
 		public static final Codec<CopyCustomDataFunction.CopyOperation> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
-					NbtPath.CODEC.fieldOf("source").forGetter(CopyCustomDataFunction.CopyOperation::sourcePath),
-					NbtPath.CODEC.fieldOf("target").forGetter(CopyCustomDataFunction.CopyOperation::targetPath),
+					NbtPathArgument.NbtPath.CODEC.fieldOf("source").forGetter(CopyCustomDataFunction.CopyOperation::sourcePath),
+					NbtPathArgument.NbtPath.CODEC.fieldOf("target").forGetter(CopyCustomDataFunction.CopyOperation::targetPath),
 					CopyCustomDataFunction.MergeStrategy.CODEC.fieldOf("op").forGetter(CopyCustomDataFunction.CopyOperation::op)
 				)
 				.apply(instance, CopyCustomDataFunction.CopyOperation::new)
@@ -146,7 +146,7 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 		public static final Codec<CopyCustomDataFunction.MergeStrategy> CODEC = StringRepresentable.fromEnum(CopyCustomDataFunction.MergeStrategy::values);
 		private final String name;
 
-		public abstract void merge(Tag tag, NbtPath path, List<Tag> currentData) throws CommandSyntaxException;
+		public abstract void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException;
 
 		MergeStrategy(final String name) {
 			this.name = name;

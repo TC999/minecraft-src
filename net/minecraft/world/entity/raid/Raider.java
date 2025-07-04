@@ -30,8 +30,8 @@ import net.minecraft.world.entity.ai.goal.PathfindToRaidGoal;
 import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.PatrollingMonster;
@@ -47,10 +47,12 @@ public abstract class Raider extends PatrollingMonster {
 	static final Predicate<ItemEntity> ALLOWED_ITEMS = itemEntity -> !itemEntity.hasPickUpDelay()
 		&& itemEntity.isAlive()
 		&& ItemStack.matches(itemEntity.getItem(), Raid.getOminousBannerInstance(itemEntity.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN)));
+	private static final int DEFAULT_WAVE = 0;
+	private static final boolean DEFAULT_CAN_JOIN_RAID = false;
 	@Nullable
 	protected Raid raid;
-	private int wave;
-	private boolean canJoinRaid;
+	private int wave = 0;
+	private boolean canJoinRaid = false;
 	private int ticksOutsideRaid;
 
 	protected Raider(EntityType<? extends Raider> entityType, Level level) {
@@ -84,14 +86,14 @@ public abstract class Raider extends PatrollingMonster {
 
 	@Override
 	public void aiStep() {
-		if (this.level() instanceof ServerLevel && this.isAlive()) {
+		if (this.level() instanceof ServerLevel serverLevel && this.isAlive()) {
 			Raid raid = this.getCurrentRaid();
 			if (this.canJoinRaid()) {
 				if (raid == null) {
 					if (this.level().getGameTime() % 20L == 0L) {
-						Raid raid2 = ((ServerLevel)this.level()).getRaidAt(this.blockPosition());
-						if (raid2 != null && Raids.canJoinRaid(this, raid2)) {
-							raid2.joinRaid(raid2.getGroupsSpawned(), this, null, true);
+						Raid raid2 = serverLevel.getRaidAt(this.blockPosition());
+						if (raid2 != null && Raids.canJoinRaid(this)) {
+							raid2.joinRaid(serverLevel, raid2.getGroupsSpawned(), this, null, true);
 						}
 					}
 				} else {
@@ -113,7 +115,7 @@ public abstract class Raider extends PatrollingMonster {
 
 	@Override
 	public void die(DamageSource damageSource) {
-		if (this.level() instanceof ServerLevel) {
+		if (this.level() instanceof ServerLevel serverLevel) {
 			Entity entity = damageSource.getEntity();
 			Raid raid = this.getCurrentRaid();
 			if (raid != null) {
@@ -125,7 +127,7 @@ public abstract class Raider extends PatrollingMonster {
 					raid.addHeroOfTheVillage(entity);
 				}
 
-				raid.removeFromRaid(this, false);
+				raid.removeFromRaid(serverLevel, this, false);
 			}
 		}
 
@@ -183,27 +185,26 @@ public abstract class Raider extends PatrollingMonster {
 		super.addAdditionalSaveData(tag);
 		tag.putInt("Wave", this.wave);
 		tag.putBoolean("CanJoinRaid", this.canJoinRaid);
-		if (this.raid != null) {
-			tag.putInt("RaidId", this.raid.getId());
+		if (this.raid != null && this.level() instanceof ServerLevel serverLevel) {
+			serverLevel.getRaids().getId(this.raid).ifPresent(i -> tag.putInt("RaidId", i));
 		}
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.wave = tag.getInt("Wave");
-		this.canJoinRaid = tag.getBoolean("CanJoinRaid");
-		if (tag.contains("RaidId", 3)) {
-			if (this.level() instanceof ServerLevel) {
-				this.raid = ((ServerLevel)this.level()).getRaids().get(tag.getInt("RaidId"));
-			}
-
-			if (this.raid != null) {
-				this.raid.addWaveMob(this.wave, this, false);
-				if (this.isPatrolLeader()) {
-					this.raid.setLeader(this.wave, this);
+		this.wave = tag.getIntOr("Wave", 0);
+		this.canJoinRaid = tag.getBooleanOr("CanJoinRaid", false);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			tag.getInt("RaidId").ifPresent(integer -> {
+				this.raid = serverLevel.getRaids().get(integer);
+				if (this.raid != null) {
+					this.raid.addWaveMob(serverLevel, this.wave, this, false);
+					if (this.isPatrolLeader()) {
+						this.raid.setLeader(this.wave, this);
+					}
 				}
-			}
+			});
 		}
 	}
 
@@ -216,7 +217,7 @@ public abstract class Raider extends PatrollingMonster {
 			&& ItemStack.matches(itemStack, Raid.getOminousBannerInstance(this.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN)))) {
 			EquipmentSlot equipmentSlot = EquipmentSlot.HEAD;
 			ItemStack itemStack2 = this.getItemBySlot(equipmentSlot);
-			double d = this.getEquipmentDropChance(equipmentSlot);
+			double d = this.getDropChances().byEquipment(equipmentSlot);
 			if (!itemStack2.isEmpty() && Math.max(this.random.nextFloat() - 0.1F, 0.0F) < d) {
 				this.spawnAtLocation(level, itemStack2);
 			}
@@ -500,7 +501,7 @@ public abstract class Raider extends PatrollingMonster {
 			ServerLevel serverLevel = (ServerLevel)this.raider.level();
 			BlockPos blockPos = this.raider.blockPosition();
 			Optional<BlockPos> optional = serverLevel.getPoiManager()
-				.getRandom(holder -> holder.is(PoiTypes.HOME), this::hasNotVisited, PoiManager.Occupancy.ANY, blockPos, 48, this.raider.random);
+				.getRandom(holder -> holder.is(PoiTypes.HOME), this::hasNotVisited, Occupancy.ANY, blockPos, 48, this.raider.random);
 			if (optional.isEmpty()) {
 				return false;
 			} else {

@@ -4,8 +4,10 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import java.nio.ByteBuffer;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
@@ -15,20 +17,13 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundMapItemDataPacket;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -42,8 +37,8 @@ import net.minecraft.world.item.component.MapDecorations.Entry;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -54,6 +49,21 @@ public class MapItemSavedData extends SavedData {
 	public static final int MAX_SCALE = 4;
 	public static final int TRACKED_DECORATION_LIMIT = 256;
 	private static final String FRAME_PREFIX = "frame-";
+	public static final Codec<MapItemSavedData> CODEC = RecordCodecBuilder.create(
+		instance -> instance.group(
+				Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(mapItemSavedData -> mapItemSavedData.dimension),
+				Codec.INT.fieldOf("xCenter").forGetter(mapItemSavedData -> mapItemSavedData.centerX),
+				Codec.INT.fieldOf("zCenter").forGetter(mapItemSavedData -> mapItemSavedData.centerZ),
+				Codec.BYTE.optionalFieldOf("scale", (byte)0).forGetter(mapItemSavedData -> mapItemSavedData.scale),
+				Codec.BYTE_BUFFER.fieldOf("colors").forGetter(mapItemSavedData -> ByteBuffer.wrap(mapItemSavedData.colors)),
+				Codec.BOOL.optionalFieldOf("trackingPosition", true).forGetter(mapItemSavedData -> mapItemSavedData.trackingPosition),
+				Codec.BOOL.optionalFieldOf("unlimitedTracking", false).forGetter(mapItemSavedData -> mapItemSavedData.unlimitedTracking),
+				Codec.BOOL.optionalFieldOf("locked", false).forGetter(mapItemSavedData -> mapItemSavedData.locked),
+				MapBanner.CODEC.listOf().optionalFieldOf("banners", List.of()).forGetter(mapItemSavedData -> List.copyOf(mapItemSavedData.bannerMarkers.values())),
+				MapFrame.CODEC.listOf().optionalFieldOf("frames", List.of()).forGetter(mapItemSavedData -> List.copyOf(mapItemSavedData.frameMarkers.values()))
+			)
+			.apply(instance, MapItemSavedData::new)
+	);
 	public final int centerX;
 	public final int centerZ;
 	public final ResourceKey<Level> dimension;
@@ -69,10 +79,10 @@ public class MapItemSavedData extends SavedData {
 	private final Map<String, MapFrame> frameMarkers = Maps.<String, MapFrame>newHashMap();
 	private int trackedDecorationCount;
 
-	public static SavedData.Factory<MapItemSavedData> factory() {
-		return new SavedData.Factory<>(() -> {
+	public static SavedDataType<MapItemSavedData> type(MapId mapId) {
+		return new SavedDataType<>(mapId.key(), () -> {
 			throw new IllegalStateException("Should never create an empty map saved data");
-		}, MapItemSavedData::load, DataFixTypes.SAVED_DATA_MAP_DATA);
+		}, CODEC, DataFixTypes.SAVED_DATA_MAP_DATA);
 	}
 
 	private MapItemSavedData(int x, int z, byte scale, boolean trackingPosition, boolean unlimitedTracking, boolean locked, ResourceKey<Level> dimension) {
@@ -83,6 +93,36 @@ public class MapItemSavedData extends SavedData {
 		this.trackingPosition = trackingPosition;
 		this.unlimitedTracking = unlimitedTracking;
 		this.locked = locked;
+	}
+
+	private MapItemSavedData(
+		ResourceKey<Level> dimension,
+		int x,
+		int z,
+		byte scale,
+		ByteBuffer colors,
+		boolean trackingPosition,
+		boolean unlimitedTracking,
+		boolean locked,
+		List<MapBanner> banners,
+		List<MapFrame> frames
+	) {
+		this(x, z, (byte)Mth.clamp(scale, 0, 4), trackingPosition, unlimitedTracking, locked, dimension);
+		if (colors.array().length == 16384) {
+			this.colors = colors.array();
+		}
+
+		for (MapBanner mapBanner : banners) {
+			this.bannerMarkers.put(mapBanner.getId(), mapBanner);
+			this.addDecoration(
+				mapBanner.getDecoration(), null, mapBanner.getId(), mapBanner.pos().getX(), mapBanner.pos().getZ(), 180.0, (Component)mapBanner.name().orElse(null)
+			);
+		}
+
+		for (MapFrame mapFrame : frames) {
+			this.frameMarkers.put(mapFrame.getId(), mapFrame);
+			this.addDecoration(MapDecorationTypes.FRAME, null, getFrameKey(mapFrame.entityId()), mapFrame.pos().getX(), mapFrame.pos().getZ(), mapFrame.rotation(), null);
+		}
 	}
 
 	public static MapItemSavedData createFresh(double x, double z, byte scale, boolean trackingPosition, boolean unlimitedTracking, ResourceKey<Level> dimension) {
@@ -96,71 +136,6 @@ public class MapItemSavedData extends SavedData {
 
 	public static MapItemSavedData createForClient(byte scale, boolean locked, ResourceKey<Level> dimension) {
 		return new MapItemSavedData(0, 0, scale, false, false, locked, dimension);
-	}
-
-	public static MapItemSavedData load(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		ResourceKey<Level> resourceKey = (ResourceKey<Level>)DimensionType.parseLegacy(new Dynamic<>(NbtOps.INSTANCE, tag.get("dimension")))
-			.resultOrPartial(LOGGER::error)
-			.orElseThrow(() -> new IllegalArgumentException("Invalid map dimension: " + tag.get("dimension")));
-		int i = tag.getInt("xCenter");
-		int j = tag.getInt("zCenter");
-		byte b = (byte)Mth.clamp(tag.getByte("scale"), 0, 4);
-		boolean bl = !tag.contains("trackingPosition", 1) || tag.getBoolean("trackingPosition");
-		boolean bl2 = tag.getBoolean("unlimitedTracking");
-		boolean bl3 = tag.getBoolean("locked");
-		MapItemSavedData mapItemSavedData = new MapItemSavedData(i, j, b, bl, bl2, bl3, resourceKey);
-		byte[] bs = tag.getByteArray("colors");
-		if (bs.length == 16384) {
-			mapItemSavedData.colors = bs;
-		}
-
-		RegistryOps<Tag> registryOps = levelRegistry.createSerializationContext(NbtOps.INSTANCE);
-
-		for (MapBanner mapBanner : (List)MapBanner.LIST_CODEC
-			.parse(registryOps, tag.get("banners"))
-			.resultOrPartial(string -> LOGGER.warn("Failed to parse map banner: '{}'", string))
-			.orElse(List.of())) {
-			mapItemSavedData.bannerMarkers.put(mapBanner.getId(), mapBanner);
-			mapItemSavedData.addDecoration(
-				mapBanner.getDecoration(), null, mapBanner.getId(), mapBanner.pos().getX(), mapBanner.pos().getZ(), 180.0, (Component)mapBanner.name().orElse(null)
-			);
-		}
-
-		ListTag listTag = tag.getList("frames", 10);
-
-		for (int k = 0; k < listTag.size(); k++) {
-			MapFrame mapFrame = MapFrame.load(listTag.getCompound(k));
-			if (mapFrame != null) {
-				mapItemSavedData.frameMarkers.put(mapFrame.getId(), mapFrame);
-				mapItemSavedData.addDecoration(
-					MapDecorationTypes.FRAME, null, getFrameKey(mapFrame.getEntityId()), mapFrame.getPos().getX(), mapFrame.getPos().getZ(), mapFrame.getRotation(), null
-				);
-			}
-		}
-
-		return mapItemSavedData;
-	}
-
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-		ResourceLocation.CODEC.encodeStart(NbtOps.INSTANCE, this.dimension.location()).resultOrPartial(LOGGER::error).ifPresent(tagx -> tag.put("dimension", tagx));
-		tag.putInt("xCenter", this.centerX);
-		tag.putInt("zCenter", this.centerZ);
-		tag.putByte("scale", this.scale);
-		tag.putByteArray("colors", this.colors);
-		tag.putBoolean("trackingPosition", this.trackingPosition);
-		tag.putBoolean("unlimitedTracking", this.unlimitedTracking);
-		tag.putBoolean("locked", this.locked);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		tag.put("banners", MapBanner.LIST_CODEC.encodeStart(registryOps, List.copyOf(this.bannerMarkers.values())).getOrThrow());
-		ListTag listTag = new ListTag();
-
-		for (MapFrame mapFrame : this.frameMarkers.values()) {
-			listTag.add(mapFrame.save());
-		}
-
-		tag.put("frames", listTag);
-		return tag;
 	}
 
 	public MapItemSavedData locked() {
@@ -221,8 +196,8 @@ public class MapItemSavedData extends SavedData {
 			ItemFrame itemFrame = mapStack.getFrame();
 			BlockPos blockPos = itemFrame.getPos();
 			MapFrame mapFrame = (MapFrame)this.frameMarkers.get(MapFrame.frameId(blockPos));
-			if (mapFrame != null && itemFrame.getId() != mapFrame.getEntityId() && this.frameMarkers.containsKey(mapFrame.getId())) {
-				this.removeDecoration(getFrameKey(mapFrame.getEntityId()));
+			if (mapFrame != null && itemFrame.getId() != mapFrame.entityId() && this.frameMarkers.containsKey(mapFrame.getId())) {
+				this.removeDecoration(getFrameKey(mapFrame.entityId()));
 			}
 
 			MapFrame mapFrame2 = new MapFrame(blockPos, itemFrame.getDirection().get2DDataValue() * 90, itemFrame.getId());
@@ -235,7 +210,10 @@ public class MapItemSavedData extends SavedData {
 				itemFrame.getDirection().get2DDataValue() * 90,
 				null
 			);
-			this.frameMarkers.put(mapFrame2.getId(), mapFrame2);
+			MapFrame mapFrame3 = (MapFrame)this.frameMarkers.put(mapFrame2.getId(), mapFrame2);
+			if (!mapFrame2.equals(mapFrame3)) {
+				this.setDirty();
+			}
 		}
 
 		MapDecorations mapDecorations = mapStack.getOrDefault(DataComponents.MAP_DECORATIONS, MapDecorations.EMPTY);
@@ -383,7 +361,6 @@ public class MapItemSavedData extends SavedData {
 	}
 
 	private void setDecorationsDirty() {
-		this.setDirty();
 		this.carriedBy.forEach(MapItemSavedData.HoldingPlayer::markDecorationsDirty);
 	}
 
@@ -413,12 +390,14 @@ public class MapItemSavedData extends SavedData {
 
 			if (this.bannerMarkers.remove(mapBanner.getId(), mapBanner)) {
 				this.removeDecoration(mapBanner.getId());
+				this.setDirty();
 				return true;
 			}
 
 			if (!this.isTrackedCountOverLimit(256)) {
 				this.bannerMarkers.put(mapBanner.getId(), mapBanner);
 				this.addDecoration(mapBanner.getDecoration(), accessor, mapBanner.getId(), d, e, 180.0, (Component)mapBanner.name().orElse(null));
+				this.setDirty();
 				return true;
 			}
 		}
@@ -436,6 +415,7 @@ public class MapItemSavedData extends SavedData {
 				if (!mapBanner.equals(mapBanner2)) {
 					iterator.remove();
 					this.removeDecoration(mapBanner.getId());
+					this.setDirty();
 				}
 			}
 		}

@@ -9,11 +9,13 @@ import net.minecraft.client.model.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class EnchantTableRenderer implements BlockEntityRenderer<EnchantingTableBlockEntity> {
@@ -23,11 +25,13 @@ public class EnchantTableRenderer implements BlockEntityRenderer<EnchantingTable
 	public static final Material BOOK_LOCATION = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/enchanting_table_book"));
 	private final BookModel bookModel;
 
-	public EnchantTableRenderer(BlockEntityRendererProvider.Context context) {
+	public EnchantTableRenderer(Context context) {
 		this.bookModel = new BookModel(context.bakeLayer(ModelLayers.BOOK));
 	}
 
-	public void render(EnchantingTableBlockEntity enchantingTableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(
+		EnchantingTableBlockEntity enchantingTableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3
+	) {
 		poseStack.pushPose();
 		poseStack.translate(0.5F, 0.75F, 0.5F);
 		float g = enchantingTableBlockEntity.time + f;

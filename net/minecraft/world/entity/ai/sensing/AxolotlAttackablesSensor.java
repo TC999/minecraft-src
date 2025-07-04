@@ -11,7 +11,7 @@ public class AxolotlAttackablesSensor extends NearestVisibleLivingEntitySensor {
 	@Override
 	protected boolean isMatchingEntity(ServerLevel level, LivingEntity entity, LivingEntity target) {
 		return this.isClose(entity, target)
-			&& target.isInWaterOrBubble()
+			&& target.isInWater()
 			&& (this.isHostileTarget(target) || this.isHuntTarget(entity, target))
 			&& Sensor.isEntityAttackable(level, entity, target);
 	}

@@ -1,5 +1,8 @@
 package net.minecraft.world.phys;
 
+import com.mojang.serialization.Codec;
+import java.util.List;
+import net.minecraft.Util;
 import net.minecraft.util.Mth;
 
 public class Vec2 {
@@ -11,6 +14,9 @@ public class Vec2 {
 	public static final Vec2 NEG_UNIT_Y = new Vec2(0.0F, -1.0F);
 	public static final Vec2 MAX = new Vec2(Float.MAX_VALUE, Float.MAX_VALUE);
 	public static final Vec2 MIN = new Vec2(Float.MIN_VALUE, Float.MIN_VALUE);
+	public static final Codec<Vec2> CODEC = Codec.FLOAT
+		.listOf()
+		.comapFlatMap(list -> Util.fixedSize(list, 2).map(listx -> new Vec2((Float)listx.get(0), (Float)listx.get(1))), vec2 -> List.of(vec2.x, vec2.y));
 	public final float x;
 	public final float y;
 

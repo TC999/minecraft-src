@@ -1,6 +1,5 @@
 package net.minecraft.world.level.chunk.storage;
 
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -15,6 +14,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Map.Entry;
 import net.minecraft.Optionull;
 import net.minecraft.core.BlockPos;
@@ -96,6 +96,8 @@ public record SerializableChunkData(
 	private static final Codec<PalettedContainer<BlockState>> BLOCK_STATE_CODEC = PalettedContainer.codecRW(
 		Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState()
 	);
+	private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec()).listOf();
+	private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec()).listOf();
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final String TAG_UPGRADE_DATA = "UpgradeData";
 	private static final String BLOCK_TICKS_TAG = "block_ticks";
@@ -110,109 +112,85 @@ public record SerializableChunkData(
 
 	@Nullable
 	public static SerializableChunkData parse(LevelHeightAccessor levelHeightAccessor, RegistryAccess registries, CompoundTag tag) {
-		if (!tag.contains("Status", 8)) {
+		if (tag.getString("Status").isEmpty()) {
 			return null;
 		} else {
-			ChunkPos chunkPos = new ChunkPos(tag.getInt("xPos"), tag.getInt("zPos"));
-			long l = tag.getLong("LastUpdate");
-			long m = tag.getLong("InhabitedTime");
-			ChunkStatus chunkStatus = ChunkStatus.byName(tag.getString("Status"));
-			UpgradeData upgradeData = tag.contains("UpgradeData", 10) ? new UpgradeData(tag.getCompound("UpgradeData"), levelHeightAccessor) : UpgradeData.EMPTY;
-			boolean bl = tag.getBoolean("isLightOn");
-			Packed packed;
-			if (tag.contains("blending_data", 10)) {
-				packed = (Packed)Packed.CODEC.parse(NbtOps.INSTANCE, tag.getCompound("blending_data")).resultOrPartial(LOGGER::error).orElse(null);
-			} else {
-				packed = null;
-			}
-
-			BelowZeroRetrogen belowZeroRetrogen;
-			if (tag.contains("below_zero_retrogen", 10)) {
-				belowZeroRetrogen = (BelowZeroRetrogen)BelowZeroRetrogen.CODEC
-					.parse(NbtOps.INSTANCE, tag.getCompound("below_zero_retrogen"))
-					.resultOrPartial(LOGGER::error)
-					.orElse(null);
-			} else {
-				belowZeroRetrogen = null;
-			}
-
-			long[] ls;
-			if (tag.contains("carving_mask", 12)) {
-				ls = tag.getLongArray("carving_mask");
-			} else {
-				ls = null;
-			}
-
-			CompoundTag compoundTag = tag.getCompound("Heightmaps");
+			ChunkPos chunkPos = new ChunkPos(tag.getIntOr("xPos", 0), tag.getIntOr("zPos", 0));
+			long l = tag.getLongOr("LastUpdate", 0L);
+			long m = tag.getLongOr("InhabitedTime", 0L);
+			ChunkStatus chunkStatus = (ChunkStatus)tag.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
+			UpgradeData upgradeData = (UpgradeData)tag.getCompound("UpgradeData")
+				.map(compoundTagx -> new UpgradeData(compoundTagx, levelHeightAccessor))
+				.orElse(UpgradeData.EMPTY);
+			boolean bl = tag.getBooleanOr("isLightOn", false);
+			Packed packed = (Packed)tag.read("blending_data", Packed.CODEC).orElse(null);
+			BelowZeroRetrogen belowZeroRetrogen = (BelowZeroRetrogen)tag.read("below_zero_retrogen", BelowZeroRetrogen.CODEC).orElse(null);
+			long[] ls = (long[])tag.getLongArray("carving_mask").orElse(null);
 			Map<Heightmap.Types, long[]> map = new EnumMap(Heightmap.Types.class);
-
-			for (Heightmap.Types types : chunkStatus.heightmapsAfter()) {
-				String string = types.getSerializationKey();
-				if (compoundTag.contains(string, 12)) {
-					map.put(types, compoundTag.getLongArray(string));
+			tag.getCompound("Heightmaps").ifPresent(compoundTagx -> {
+				for (Heightmap.Types types : chunkStatus.heightmapsAfter()) {
+					compoundTagx.getLongArray(types.getSerializationKey()).ifPresent(lsx -> map.put(types, lsx));
 				}
-			}
-
-			List<SavedTick<Block>> list = SavedTick.loadTickList(
-				tag.getList("block_ticks", 10), string -> BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(string)), chunkPos
+			});
+			List<SavedTick<Block>> list = SavedTick.filterTickListForChunk(
+				(List<SavedTick<Block>>)tag.read("block_ticks", BLOCK_TICKS_CODEC).orElse(List.of()), chunkPos
 			);
-			List<SavedTick<Fluid>> list2 = SavedTick.loadTickList(
-				tag.getList("fluid_ticks", 10), string -> BuiltInRegistries.FLUID.getOptional(ResourceLocation.tryParse(string)), chunkPos
+			List<SavedTick<Fluid>> list2 = SavedTick.filterTickListForChunk(
+				(List<SavedTick<Fluid>>)tag.read("fluid_ticks", FLUID_TICKS_CODEC).orElse(List.of()), chunkPos
 			);
 			ChunkAccess.PackedTicks packedTicks = new ChunkAccess.PackedTicks(list, list2);
-			ListTag listTag = tag.getList("PostProcessing", 9);
+			ListTag listTag = tag.getListOrEmpty("PostProcessing");
 			ShortList[] shortLists = new ShortList[listTag.size()];
 
 			for (int i = 0; i < listTag.size(); i++) {
-				ListTag listTag2 = listTag.getList(i);
+				ListTag listTag2 = listTag.getListOrEmpty(i);
 				ShortList shortList = new ShortArrayList(listTag2.size());
 
 				for (int j = 0; j < listTag2.size(); j++) {
-					shortList.add(listTag2.getShort(j));
+					shortList.add(listTag2.getShortOr(j, (short)0));
 				}
 
 				shortLists[i] = shortList;
 			}
 
-			List<CompoundTag> list3 = Lists.transform(tag.getList("entities", 10), tagx -> (CompoundTag)tagx);
-			List<CompoundTag> list4 = Lists.transform(tag.getList("block_entities", 10), tagx -> (CompoundTag)tagx);
-			CompoundTag compoundTag2 = tag.getCompound("structures");
-			ListTag listTag3 = tag.getList("sections", 10);
+			List<CompoundTag> list3 = tag.getList("entities").stream().flatMap(ListTag::compoundStream).toList();
+			List<CompoundTag> list4 = tag.getList("block_entities").stream().flatMap(ListTag::compoundStream).toList();
+			CompoundTag compoundTag = tag.getCompoundOrEmpty("structures");
+			ListTag listTag3 = tag.getListOrEmpty("sections");
 			List<SerializableChunkData.SectionData> list5 = new ArrayList(listTag3.size());
 			Registry<Biome> registry = registries.lookupOrThrow(Registries.BIOME);
 			Codec<PalettedContainerRO<Holder<Biome>>> codec = makeBiomeCodec(registry);
 
 			for (int k = 0; k < listTag3.size(); k++) {
-				CompoundTag compoundTag3 = listTag3.getCompound(k);
-				int n = compoundTag3.getByte("Y");
-				LevelChunkSection levelChunkSection;
-				if (n >= levelHeightAccessor.getMinSectionY() && n <= levelHeightAccessor.getMaxSectionY()) {
-					PalettedContainer<BlockState> palettedContainer;
-					if (compoundTag3.contains("block_states", 10)) {
-						palettedContainer = BLOCK_STATE_CODEC.parse(NbtOps.INSTANCE, compoundTag3.getCompound("block_states"))
-							.promotePartial(string -> logErrors(chunkPos, n, string))
-							.getOrThrow(SerializableChunkData.ChunkReadException::new);
+				Optional<CompoundTag> optional = listTag3.getCompound(k);
+				if (!optional.isEmpty()) {
+					CompoundTag compoundTag2 = (CompoundTag)optional.get();
+					int n = compoundTag2.getByteOr("Y", (byte)0);
+					LevelChunkSection levelChunkSection;
+					if (n >= levelHeightAccessor.getMinSectionY() && n <= levelHeightAccessor.getMaxSectionY()) {
+						PalettedContainer<BlockState> palettedContainer = (PalettedContainer<BlockState>)compoundTag2.getCompound("block_states")
+							.map(
+								compoundTagx -> BLOCK_STATE_CODEC.parse(NbtOps.INSTANCE, compoundTagx)
+									.promotePartial(string -> logErrors(chunkPos, n, string))
+									.getOrThrow(SerializableChunkData.ChunkReadException::new)
+							)
+							.orElseGet(() -> new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES));
+						PalettedContainerRO<Holder<Biome>> palettedContainerRO = (PalettedContainerRO<Holder<Biome>>)compoundTag2.getCompound("biomes")
+							.map(
+								compoundTagx -> codec.parse(NbtOps.INSTANCE, compoundTagx)
+									.promotePartial(string -> logErrors(chunkPos, n, string))
+									.getOrThrow(SerializableChunkData.ChunkReadException::new)
+							)
+							.orElseGet(() -> new PalettedContainer<>(registry.asHolderIdMap(), registry.getOrThrow(Biomes.PLAINS), PalettedContainer.Strategy.SECTION_BIOMES));
+						levelChunkSection = new LevelChunkSection(palettedContainer, palettedContainerRO);
 					} else {
-						palettedContainer = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+						levelChunkSection = null;
 					}
 
-					PalettedContainerRO<Holder<Biome>> palettedContainerRO;
-					if (compoundTag3.contains("biomes", 10)) {
-						palettedContainerRO = codec.parse(NbtOps.INSTANCE, compoundTag3.getCompound("biomes"))
-							.promotePartial(string -> logErrors(chunkPos, n, string))
-							.getOrThrow(SerializableChunkData.ChunkReadException::new);
-					} else {
-						palettedContainerRO = new PalettedContainer<>(registry.asHolderIdMap(), registry.getOrThrow(Biomes.PLAINS), PalettedContainer.Strategy.SECTION_BIOMES);
-					}
-
-					levelChunkSection = new LevelChunkSection(palettedContainer, palettedContainerRO);
-				} else {
-					levelChunkSection = null;
+					DataLayer dataLayer = (DataLayer)compoundTag2.getByteArray("BlockLight").map(DataLayer::new).orElse(null);
+					DataLayer dataLayer2 = (DataLayer)compoundTag2.getByteArray("SkyLight").map(DataLayer::new).orElse(null);
+					list5.add(new SerializableChunkData.SectionData(n, levelChunkSection, dataLayer, dataLayer2));
 				}
-
-				DataLayer dataLayer = compoundTag3.contains("BlockLight", 7) ? new DataLayer(compoundTag3.getByteArray("BlockLight")) : null;
-				DataLayer dataLayer2 = compoundTag3.contains("SkyLight", 7) ? new DataLayer(compoundTag3.getByteArray("SkyLight")) : null;
-				list5.add(new SerializableChunkData.SectionData(n, levelChunkSection, dataLayer, dataLayer2));
 			}
 
 			return new SerializableChunkData(
@@ -233,7 +211,7 @@ public record SerializableChunkData(
 				list5,
 				list3,
 				list4,
-				compoundTag2
+				compoundTag
 			);
 		}
 	}
@@ -449,17 +427,8 @@ public record SerializableChunkData(
 		compoundTag.putLong("LastUpdate", this.lastUpdateTime);
 		compoundTag.putLong("InhabitedTime", this.inhabitedTime);
 		compoundTag.putString("Status", BuiltInRegistries.CHUNK_STATUS.getKey(this.chunkStatus).toString());
-		if (this.blendingData != null) {
-			Packed.CODEC.encodeStart(NbtOps.INSTANCE, this.blendingData).resultOrPartial(LOGGER::error).ifPresent(tag -> compoundTag.put("blending_data", tag));
-		}
-
-		if (this.belowZeroRetrogen != null) {
-			BelowZeroRetrogen.CODEC
-				.encodeStart(NbtOps.INSTANCE, this.belowZeroRetrogen)
-				.resultOrPartial(LOGGER::error)
-				.ifPresent(tag -> compoundTag.put("below_zero_retrogen", tag));
-		}
-
+		compoundTag.storeNullable("blending_data", Packed.CODEC, this.blendingData);
+		compoundTag.storeNullable("below_zero_retrogen", BelowZeroRetrogen.CODEC, this.belowZeroRetrogen);
 		if (!this.upgradeData.isEmpty()) {
 			compoundTag.put("UpgradeData", this.upgradeData.write());
 		}
@@ -471,8 +440,8 @@ public record SerializableChunkData(
 			CompoundTag compoundTag2 = new CompoundTag();
 			LevelChunkSection levelChunkSection = sectionData.chunkSection;
 			if (levelChunkSection != null) {
-				compoundTag2.put("block_states", BLOCK_STATE_CODEC.encodeStart(NbtOps.INSTANCE, levelChunkSection.getStates()).getOrThrow());
-				compoundTag2.put("biomes", codec.encodeStart(NbtOps.INSTANCE, levelChunkSection.getBiomes()).getOrThrow());
+				compoundTag2.store("block_states", BLOCK_STATE_CODEC, levelChunkSection.getStates());
+				compoundTag2.store("biomes", codec, levelChunkSection.getBiomes());
 			}
 
 			if (sectionData.blockLight != null) {
@@ -516,24 +485,12 @@ public record SerializableChunkData(
 	}
 
 	private static void saveTicks(CompoundTag tag, ChunkAccess.PackedTicks ticks) {
-		ListTag listTag = new ListTag();
-
-		for (SavedTick<Block> savedTick : ticks.blocks()) {
-			listTag.add(savedTick.save(block -> BuiltInRegistries.BLOCK.getKey(block).toString()));
-		}
-
-		tag.put("block_ticks", listTag);
-		ListTag listTag2 = new ListTag();
-
-		for (SavedTick<Fluid> savedTick2 : ticks.fluids()) {
-			listTag2.add(savedTick2.save(fluid -> BuiltInRegistries.FLUID.getKey(fluid).toString()));
-		}
-
-		tag.put("fluid_ticks", listTag2);
+		tag.store("block_ticks", BLOCK_TICKS_CODEC, ticks.blocks());
+		tag.store("fluid_ticks", FLUID_TICKS_CODEC, ticks.fluids());
 	}
 
-	public static ChunkType getChunkTypeFromTag(@Nullable CompoundTag tag) {
-		return tag != null ? ChunkStatus.byName(tag.getString("Status")).getChunkType() : ChunkType.PROTOCHUNK;
+	public static ChunkStatus getChunkStatusFromTag(@Nullable CompoundTag tag) {
+		return tag != null ? (ChunkStatus)tag.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY) : ChunkStatus.EMPTY;
 	}
 
 	@Nullable
@@ -544,11 +501,11 @@ public record SerializableChunkData(
 			}
 
 			for (CompoundTag compoundTag : blockEntities) {
-				boolean bl = compoundTag.getBoolean("keepPacked");
+				boolean bl = compoundTag.getBooleanOr("keepPacked", false);
 				if (bl) {
 					levelChunk.setBlockEntityNbt(compoundTag);
 				} else {
-					BlockPos blockPos = BlockEntity.getPosFromTag(compoundTag);
+					BlockPos blockPos = BlockEntity.getPosFromTag(levelChunk.getPos(), compoundTag);
 					BlockEntity blockEntity = BlockEntity.loadStatic(blockPos, levelChunk.getBlockState(blockPos), compoundTag, level.registryAccess());
 					if (blockEntity != null) {
 						levelChunk.setBlockEntity(blockEntity);
@@ -576,7 +533,7 @@ public record SerializableChunkData(
 		for (Entry<Structure, LongSet> entry2 : references.entrySet()) {
 			if (!((LongSet)entry2.getValue()).isEmpty()) {
 				ResourceLocation resourceLocation2 = registry.getKey((Structure)entry2.getKey());
-				compoundTag3.put(resourceLocation2.toString(), new LongArrayTag((LongSet)entry2.getValue()));
+				compoundTag3.putLongArray(resourceLocation2.toString(), ((LongSet)entry2.getValue()).toLongArray());
 			}
 		}
 
@@ -587,15 +544,15 @@ public record SerializableChunkData(
 	private static Map<Structure, StructureStart> unpackStructureStart(StructurePieceSerializationContext context, CompoundTag tag, long seed) {
 		Map<Structure, StructureStart> map = Maps.<Structure, StructureStart>newHashMap();
 		Registry<Structure> registry = context.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-		CompoundTag compoundTag = tag.getCompound("starts");
+		CompoundTag compoundTag = tag.getCompoundOrEmpty("starts");
 
-		for (String string : compoundTag.getAllKeys()) {
+		for (String string : compoundTag.keySet()) {
 			ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
 			Structure structure = registry.getValue(resourceLocation);
 			if (structure == null) {
 				LOGGER.error("Unknown structure start: {}", resourceLocation);
 			} else {
-				StructureStart structureStart = StructureStart.loadStaticStart(context, compoundTag.getCompound(string), seed);
+				StructureStart structureStart = StructureStart.loadStaticStart(context, compoundTag.getCompoundOrEmpty(string), seed);
 				if (structureStart != null) {
 					map.put(structure, structureStart);
 				}
@@ -608,17 +565,16 @@ public record SerializableChunkData(
 	private static Map<Structure, LongSet> unpackStructureReferences(RegistryAccess registries, ChunkPos pos, CompoundTag tag) {
 		Map<Structure, LongSet> map = Maps.<Structure, LongSet>newHashMap();
 		Registry<Structure> registry = registries.lookupOrThrow(Registries.STRUCTURE);
-		CompoundTag compoundTag = tag.getCompound("References");
-
-		for (String string : compoundTag.getAllKeys()) {
+		CompoundTag compoundTag = tag.getCompoundOrEmpty("References");
+		compoundTag.forEach((string, tagx) -> {
 			ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
 			Structure structure = registry.getValue(resourceLocation);
 			if (structure == null) {
 				LOGGER.warn("Found reference to unknown structure '{}' in chunk {}, discarding", resourceLocation, pos);
 			} else {
-				long[] ls = compoundTag.getLongArray(string);
-				if (ls.length != 0) {
-					map.put(structure, new LongOpenHashSet(Arrays.stream(ls).filter(l -> {
+				Optional<long[]> optional = tagx.asLongArray();
+				if (!optional.isEmpty()) {
+					map.put(structure, new LongOpenHashSet(Arrays.stream((long[])optional.get()).filter(l -> {
 						ChunkPos chunkPos2 = new ChunkPos(l);
 						if (chunkPos2.getChessboardDistance(pos) > 8) {
 							LOGGER.warn("Found invalid structure reference [ {} @ {} ] for chunk {}.", resourceLocation, chunkPos2, pos);
@@ -629,8 +585,7 @@ public record SerializableChunkData(
 					}).toArray()));
 				}
 			}
-		}
-
+		});
 		return map;
 	}
 

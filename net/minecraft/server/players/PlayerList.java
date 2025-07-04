@@ -28,11 +28,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.OutgoingChatMessage;
 import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket;
@@ -175,7 +175,8 @@ public abstract class PlayerList {
 		player.loadGameTypes((CompoundTag)optional.orElse(null));
 		ServerGamePacketListenerImpl serverGamePacketListenerImpl = new ServerGamePacketListenerImpl(this.server, connection, player, cookie);
 		connection.setupInboundProtocol(
-			GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess())), serverGamePacketListenerImpl
+			GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess()), serverGamePacketListenerImpl),
+			serverGamePacketListenerImpl
 		);
 		GameRules gameRules = serverLevel2.getGameRules();
 		boolean bl = gameRules.getBoolean(GameRules.RULE_DO_IMMEDIATE_RESPAWN);
@@ -198,7 +199,7 @@ public abstract class PlayerList {
 		);
 		serverGamePacketListenerImpl.send(new ClientboundChangeDifficultyPacket(levelData.getDifficulty(), levelData.isDifficultyLocked()));
 		serverGamePacketListenerImpl.send(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
-		serverGamePacketListenerImpl.send(new ClientboundSetHeldSlotPacket(player.getInventory().selected));
+		serverGamePacketListenerImpl.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
 		RecipeManager recipeManager = this.server.getRecipeManager();
 		serverGamePacketListenerImpl.send(
 			new ClientboundUpdateRecipesPacket(recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes())
@@ -230,8 +231,10 @@ public abstract class PlayerList {
 		serverLevel2.addNewPlayer(player);
 		this.server.getCustomBossEvents().onPlayerConnect(player);
 		this.sendActivePlayerEffects(player);
-		player.loadAndSpawnEnderpearls(optional);
-		player.loadAndSpawnParentVehicle(optional);
+		optional.ifPresent(compoundTag -> {
+			player.loadAndSpawnEnderPearls(compoundTag);
+			player.loadAndSpawnParentVehicle(compoundTag);
+		});
 		player.initInventoryMenu();
 	}
 
@@ -430,7 +433,7 @@ public abstract class PlayerList {
 		}
 
 		Vec3 vec3 = teleportTransition.position();
-		serverPlayer.moveTo(vec3.x, vec3.y, vec3.z, teleportTransition.yRot(), teleportTransition.xRot());
+		serverPlayer.snapTo(vec3.x, vec3.y, vec3.z, teleportTransition.yRot(), teleportTransition.xRot());
 		if (teleportTransition.missingRespawnBlock()) {
 			serverPlayer.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
 		}
@@ -451,24 +454,27 @@ public abstract class PlayerList {
 		this.playersByUUID.put(serverPlayer.getUUID(), serverPlayer);
 		serverPlayer.initInventoryMenu();
 		serverPlayer.setHealth(serverPlayer.getHealth());
-		BlockPos blockPos = serverPlayer.getRespawnPosition();
-		ServerLevel serverLevel3 = this.server.getLevel(serverPlayer.getRespawnDimension());
-		if (!keepInventory && blockPos != null && serverLevel3 != null) {
-			BlockState blockState = serverLevel3.getBlockState(blockPos);
-			if (blockState.is(Blocks.RESPAWN_ANCHOR)) {
-				serverPlayer.connection
-					.send(
-						new ClientboundSoundPacket(
-							SoundEvents.RESPAWN_ANCHOR_DEPLETE,
-							SoundSource.BLOCKS,
-							blockPos.getX(),
-							blockPos.getY(),
-							blockPos.getZ(),
-							1.0F,
-							1.0F,
-							serverLevel.getRandom().nextLong()
-						)
-					);
+		ServerPlayer.RespawnConfig respawnConfig = serverPlayer.getRespawnConfig();
+		if (!keepInventory && respawnConfig != null) {
+			ServerLevel serverLevel3 = this.server.getLevel(respawnConfig.dimension());
+			if (serverLevel3 != null) {
+				BlockPos blockPos = respawnConfig.pos();
+				BlockState blockState = serverLevel3.getBlockState(blockPos);
+				if (blockState.is(Blocks.RESPAWN_ANCHOR)) {
+					serverPlayer.connection
+						.send(
+							new ClientboundSoundPacket(
+								SoundEvents.RESPAWN_ANCHOR_DEPLETE,
+								SoundSource.BLOCKS,
+								blockPos.getX(),
+								blockPos.getY(),
+								blockPos.getZ(),
+								1.0F,
+								1.0F,
+								serverLevel.getRandom().nextLong()
+							)
+						);
+				}
 			}
 		}
 
@@ -682,7 +688,7 @@ public abstract class PlayerList {
 	public void sendAllPlayerInfo(ServerPlayer player) {
 		player.inventoryMenu.sendAllDataToRemote();
 		player.resetSentInfo();
-		player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().selected));
+		player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
 	}
 
 	/**
@@ -770,17 +776,15 @@ public abstract class PlayerList {
 		}
 	}
 
-	public void broadcastChatMessage(PlayerChatMessage message, CommandSourceStack sender, ChatType.Bound boundChatType) {
+	public void broadcastChatMessage(PlayerChatMessage message, CommandSourceStack sender, Bound boundChatType) {
 		this.broadcastChatMessage(message, sender::shouldFilterMessageTo, sender.getPlayer(), boundChatType);
 	}
 
-	public void broadcastChatMessage(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound boundChatType) {
+	public void broadcastChatMessage(PlayerChatMessage message, ServerPlayer sender, Bound boundChatType) {
 		this.broadcastChatMessage(message, sender::shouldFilterMessageTo, sender, boundChatType);
 	}
 
-	private void broadcastChatMessage(
-		PlayerChatMessage message, Predicate<ServerPlayer> shouldFilterMessageTo, @Nullable ServerPlayer sender, ChatType.Bound boundChatType
-	) {
+	private void broadcastChatMessage(PlayerChatMessage message, Predicate<ServerPlayer> shouldFilterMessageTo, @Nullable ServerPlayer sender, Bound boundChatType) {
 		boolean bl = this.verifyChatTrusted(message);
 		this.server.logChatMessage(message.decoratedContent(), boundChatType, bl ? null : "Not Secure");
 		OutgoingChatMessage outgoingChatMessage = OutgoingChatMessage.create(message);

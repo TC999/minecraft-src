@@ -42,7 +42,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.level.pathfinder.BinaryHeap;
 import net.minecraft.world.level.pathfinder.Node;
@@ -61,6 +61,7 @@ public class EnderDragon extends Mob implements Enemy {
 	private static final float SITTING_ALLOWED_DAMAGE_PERCENTAGE = 0.25F;
 	private static final String DRAGON_DEATH_TIME_KEY = "DragonDeathTime";
 	private static final String DRAGON_PHASE_KEY = "DragonPhase";
+	private static final int DEFAULT_DEATH_TIME = 0;
 	public final DragonFlightHistory flightHistory = new DragonFlightHistory();
 	private final EnderDragonPart[] subEntities;
 	public final EnderDragonPart head;
@@ -74,7 +75,7 @@ public class EnderDragon extends Mob implements Enemy {
 	public float oFlapTime;
 	public float flapTime;
 	public boolean inWall;
-	public int dragonDeathTime;
+	public int dragonDeathTime = 0;
 	public float yRotA;
 	@Nullable
 	public EndCrystal nearestCrystal;
@@ -237,11 +238,7 @@ public class EnderDragon extends Mob implements Enemy {
 						this.setDeltaMovement(this.getDeltaMovement().multiply(p, 0.91F, p));
 					}
 				} else {
-					if (this.lerpSteps > 0) {
-						this.lerpPositionAndRotationStep(this.lerpSteps, this.lerpX, this.lerpY, this.lerpZ, this.lerpYRot, this.lerpXRot);
-						this.lerpSteps--;
-					}
-
+					this.interpolation.interpolate();
 					this.phaseManager.getCurrentPhase().doClientTick();
 				}
 
@@ -569,7 +566,7 @@ public class EnderDragon extends Mob implements Enemy {
 					m = Mth.floor(20.0F * Mth.sin(2.0F * ((float) -Math.PI + (float) (Math.PI / 4) * var7)));
 				}
 
-				int n = Math.max(73, this.level().getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(l, 0, m)).getY() + j);
+				int n = Math.max(73, this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(l, 0, m)).getY() + j);
 				this.nodes[i] = new Node(l, n, m);
 			}
 
@@ -742,13 +739,8 @@ public class EnderDragon extends Mob implements Enemy {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("DragonPhase")) {
-			this.phaseManager.setPhase(EnderDragonPhase.getById(tag.getInt("DragonPhase")));
-		}
-
-		if (tag.contains("DragonDeathTime")) {
-			this.dragonDeathTime = tag.getInt("DragonDeathTime");
-		}
+		tag.getInt("DragonPhase").ifPresent(integer -> this.phaseManager.setPhase(EnderDragonPhase.getById(integer)));
+		this.dragonDeathTime = tag.getIntOr("DragonDeathTime", 0);
 	}
 
 	@Override
@@ -789,7 +781,7 @@ public class EnderDragon extends Mob implements Enemy {
 		EnderDragonPhase<? extends DragonPhaseInstance> enderDragonPhase = dragonPhaseInstance.getPhase();
 		Vec3 vec3;
 		if (enderDragonPhase == EnderDragonPhase.LANDING || enderDragonPhase == EnderDragonPhase.TAKEOFF) {
-			BlockPos blockPos = this.level().getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.fightOrigin));
+			BlockPos blockPos = this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.fightOrigin));
 			float f = Math.max((float)Math.sqrt(blockPos.distToCenterSqr(this.position())) / 4.0F, 1.0F);
 			float g = 6.0F / f;
 			float h = this.getXRot();
@@ -811,18 +803,18 @@ public class EnderDragon extends Mob implements Enemy {
 	}
 
 	public void onCrystalDestroyed(ServerLevel level, EndCrystal crystal, BlockPos pos, DamageSource damageSource) {
-		Player player;
-		if (damageSource.getEntity() instanceof Player) {
-			player = (Player)damageSource.getEntity();
+		Player player2;
+		if (damageSource.getEntity() instanceof Player player) {
+			player2 = player;
 		} else {
-			player = level.getNearestPlayer(CRYSTAL_DESTROY_TARGETING, pos.getX(), pos.getY(), pos.getZ());
+			player2 = level.getNearestPlayer(CRYSTAL_DESTROY_TARGETING, pos.getX(), pos.getY(), pos.getZ());
 		}
 
 		if (crystal == this.nearestCrystal) {
-			this.hurt(level, this.head, this.damageSources().explosion(crystal, player), 10.0F);
+			this.hurt(level, this.head, this.damageSources().explosion(crystal, player2), 10.0F);
 		}
 
-		this.phaseManager.getCurrentPhase().onCrystalDestroyed(crystal, pos, damageSource, player);
+		this.phaseManager.getCurrentPhase().onCrystalDestroyed(crystal, pos, damageSource, player2);
 	}
 
 	@Override

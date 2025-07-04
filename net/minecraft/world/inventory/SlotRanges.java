@@ -39,7 +39,7 @@ public class SlotRanges {
 		addSingleSlot(arrayList, "armor.feet", l);
 		addSingleSlot(arrayList, "armor.body", m);
 		addSlots(arrayList, "armor.*", i, j, k, l, m);
-		addSingleSlot(arrayList, "horse.saddle", 400);
+		addSingleSlot(arrayList, "saddle", EquipmentSlot.SADDLE.getIndex(106));
 		addSingleSlot(arrayList, "horse.chest", 499);
 		addSingleSlot(arrayList, "player.cursor", 499);
 		addSlotRange(arrayList, "player.crafting.", 500, 4);

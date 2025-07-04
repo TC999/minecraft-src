@@ -1,9 +1,10 @@
 package net.minecraft.world.item;
 
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 public class DiscFragmentItem extends Item {
 	public DiscFragmentItem(Item.Properties properties) {
@@ -11,8 +12,8 @@ public class DiscFragmentItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		tooltipComponents.add(this.getDisplayName().withStyle(ChatFormatting.GRAY));
+	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		tooltipAdder.accept(this.getDisplayName().withStyle(ChatFormatting.GRAY));
 	}
 
 	public MutableComponent getDisplayName() {

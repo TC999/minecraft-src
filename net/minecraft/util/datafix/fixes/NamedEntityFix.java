@@ -10,8 +10,8 @@ import com.mojang.datafixers.schemas.Schema;
 
 public abstract class NamedEntityFix extends DataFix {
 	private final String name;
-	private final String entityName;
-	private final TypeReference type;
+	protected final String entityName;
+	protected final TypeReference type;
 
 	public NamedEntityFix(Schema outputSchema, boolean changesType, String name, TypeReference type, String entityName) {
 		super(outputSchema, changesType);

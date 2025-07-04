@@ -16,11 +16,9 @@ public class V1800 extends NamespacedSchema {
 	@Override
 	public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
 		Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-		schema.register(map, "minecraft:panda", (Supplier<TypeTemplate>)(() -> V100.equipment(schema)));
+		schema.registerSimple(map, "minecraft:panda");
 		schema.register(
-			map,
-			"minecraft:pillager",
-			(Function<String, TypeTemplate>)(string -> DSL.optionalFields("Inventory", DSL.list(References.ITEM_STACK.in(schema)), V100.equipment(schema)))
+			map, "minecraft:pillager", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("Inventory", DSL.list(References.ITEM_STACK.in(schema))))
 		);
 		return map;
 	}

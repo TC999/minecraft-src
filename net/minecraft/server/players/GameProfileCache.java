@@ -12,7 +12,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.GameProfileRepository;
-import com.mojang.authlib.ProfileLookupCallback;
 import com.mojang.logging.LogUtils;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -34,7 +33,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.core.UUIDUtil;
@@ -80,21 +78,8 @@ public class GameProfileCache {
 		if (!StringUtil.isValidPlayerName(name)) {
 			return createUnknownProfile(name);
 		} else {
-			final AtomicReference<GameProfile> atomicReference = new AtomicReference();
-			ProfileLookupCallback profileLookupCallback = new ProfileLookupCallback() {
-				@Override
-				public void onProfileLookupSucceeded(GameProfile gameProfile) {
-					atomicReference.set(gameProfile);
-				}
-
-				@Override
-				public void onProfileLookupFailed(String string, Exception exception) {
-					atomicReference.set(null);
-				}
-			};
-			profileRepo.findProfilesByNames(new String[]{name}, profileLookupCallback);
-			GameProfile gameProfile = (GameProfile)atomicReference.get();
-			return gameProfile != null ? Optional.of(gameProfile) : createUnknownProfile(name);
+			Optional<GameProfile> optional = profileRepo.findProfileByName(name);
+			return optional.isEmpty() ? createUnknownProfile(name) : optional;
 		}
 	}
 

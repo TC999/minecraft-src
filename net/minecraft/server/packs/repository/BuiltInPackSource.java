@@ -16,6 +16,8 @@ import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
+import net.minecraft.server.packs.repository.Pack.Metadata;
+import net.minecraft.server.packs.repository.Pack.ResourcesSupplier;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
@@ -24,6 +26,7 @@ import org.slf4j.Logger;
 public abstract class BuiltInPackSource implements RepositorySource {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final String VANILLA_ID = "vanilla";
+	public static final String TESTS_ID = "tests";
 	public static final KnownPack CORE_PACK_INFO = KnownPack.vanilla("core");
 	private final PackType packType;
 	private final VanillaPackResources vanillaPack;
@@ -92,17 +95,17 @@ public abstract class BuiltInPackSource implements RepositorySource {
 	}
 
 	@Nullable
-	protected abstract Pack createBuiltinPack(String id, Pack.ResourcesSupplier resources, Component title);
+	protected abstract Pack createBuiltinPack(String id, ResourcesSupplier resources, Component title);
 
-	protected static Pack.ResourcesSupplier fixedResources(PackResources resources) {
-		return new Pack.ResourcesSupplier() {
+	protected static ResourcesSupplier fixedResources(PackResources resources) {
+		return new ResourcesSupplier() {
 			@Override
 			public PackResources openPrimary(PackLocationInfo location) {
 				return resources;
 			}
 
 			@Override
-			public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
+			public PackResources openFull(PackLocationInfo location, Metadata metadata) {
 				return resources;
 			}
 		};

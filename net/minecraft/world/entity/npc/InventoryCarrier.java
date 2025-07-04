@@ -35,9 +35,7 @@ public interface InventoryCarrier {
 	}
 
 	default void readInventoryFromTag(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		if (tag.contains("Inventory", 9)) {
-			this.getInventory().fromTag(tag.getList("Inventory", 10), levelRegistry);
-		}
+		tag.getList("Inventory").ifPresent(listTag -> this.getInventory().fromTag(listTag, levelRegistry));
 	}
 
 	default void writeInventoryToTag(CompoundTag tag, HolderLookup.Provider levelRegistry) {

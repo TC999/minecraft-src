@@ -4,13 +4,18 @@ import com.google.common.collect.Queues;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -21,14 +26,22 @@ public class ToastManager {
 	private final List<ToastManager.ToastInstance<?>> visibleToasts = new ArrayList();
 	private final BitSet occupiedSlots = new BitSet(5);
 	private final Deque<Toast> queued = Queues.<Toast>newArrayDeque();
+	private final Set<SoundEvent> playedToastSounds = new HashSet();
 
 	public ToastManager(Minecraft minecraft) {
 		this.minecraft = minecraft;
 	}
 
 	public void update() {
+		MutableBoolean mutableBoolean = new MutableBoolean(false);
 		this.visibleToasts.removeIf(toastInstance -> {
+			Toast.Visibility visibility = toastInstance.visibility;
 			toastInstance.update();
+			if (toastInstance.visibility != visibility && mutableBoolean.isFalse()) {
+				mutableBoolean.setTrue();
+				toastInstance.visibility.playSound(this.minecraft.getSoundManager());
+			}
+
 			if (toastInstance.hasFinishedRendering()) {
 				this.occupiedSlots.clear(toastInstance.firstSlotIndex, toastInstance.firstSlotIndex + toastInstance.occupiedSlotCount);
 				return true;
@@ -45,10 +58,17 @@ public class ToastManager {
 				} else {
 					this.visibleToasts.add(new ToastManager.ToastInstance<>(toast, j, i));
 					this.occupiedSlots.set(j, j + i);
+					SoundEvent soundEvent = toast.getSoundEvent();
+					if (soundEvent != null && this.playedToastSounds.add(soundEvent)) {
+						this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(soundEvent, 1.0F, 1.0F));
+					}
+
 					return true;
 				}
 			});
 		}
+
+		this.playedToastSounds.clear();
 	}
 
 	public void render(GuiGraphics guiGraphics) {
@@ -124,7 +144,7 @@ public class ToastManager {
 		final int occupiedSlotCount;
 		private long animationStartTime = -1L;
 		private long becameFullyVisibleAt = -1L;
-		private Toast.Visibility visibility = Toast.Visibility.SHOW;
+		Toast.Visibility visibility = Toast.Visibility.HIDE;
 		private long fullyVisibleFor;
 		private float visiblePortion;
 		private boolean hasFinishedRendering;
@@ -157,7 +177,7 @@ public class ToastManager {
 			long l = Util.getMillis();
 			if (this.animationStartTime == -1L) {
 				this.animationStartTime = l;
-				this.visibility.playSound(ToastManager.this.minecraft.getSoundManager());
+				this.visibility = Toast.Visibility.SHOW;
 			}
 
 			if (this.visibility == Toast.Visibility.SHOW && l - this.animationStartTime <= 600L) {
@@ -171,7 +191,6 @@ public class ToastManager {
 			if (visibility != this.visibility) {
 				this.animationStartTime = l - (int)((1.0F - this.visiblePortion) * 600.0F);
 				this.visibility = visibility;
-				this.visibility.playSound(ToastManager.this.minecraft.getSoundManager());
 			}
 
 			this.hasFinishedRendering = this.visibility == Toast.Visibility.HIDE && l - this.animationStartTime > 600L;

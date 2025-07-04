@@ -12,6 +12,7 @@ import java.util.Map.Entry;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Unit;
@@ -54,80 +55,96 @@ public final class DataComponentPatch {
 
 			return reference2ObjectMap;
 		});
-	public static final StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> STREAM_CODEC = new StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch>() {
-		public DataComponentPatch decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
-			int i = registryFriendlyByteBuf.readVarInt();
-			int j = registryFriendlyByteBuf.readVarInt();
-			if (i == 0 && j == 0) {
-				return DataComponentPatch.EMPTY;
-			} else {
-				int k = i + j;
-				Reference2ObjectMap<DataComponentType<?>, Optional<?>> reference2ObjectMap = new Reference2ObjectArrayMap<>(Math.min(k, 65536));
-
-				for (int l = 0; l < i; l++) {
-					DataComponentType<?> dataComponentType = DataComponentType.STREAM_CODEC.decode(registryFriendlyByteBuf);
-					Object object = dataComponentType.streamCodec().decode(registryFriendlyByteBuf);
-					reference2ObjectMap.put(dataComponentType, Optional.of(object));
-				}
-
-				for (int l = 0; l < j; l++) {
-					DataComponentType<?> dataComponentType = DataComponentType.STREAM_CODEC.decode(registryFriendlyByteBuf);
-					reference2ObjectMap.put(dataComponentType, Optional.empty());
-				}
-
-				return new DataComponentPatch(reference2ObjectMap);
-			}
+	public static final StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> STREAM_CODEC = createStreamCodec(new DataComponentPatch.CodecGetter() {
+		@Override
+		public <T> StreamCodec<RegistryFriendlyByteBuf, T> apply(DataComponentType<T> dataComponentType) {
+			return dataComponentType.streamCodec().cast();
 		}
-
-		public void encode(RegistryFriendlyByteBuf registryFriendlyByteBuf, DataComponentPatch dataComponentPatch) {
-			if (dataComponentPatch.isEmpty()) {
-				registryFriendlyByteBuf.writeVarInt(0);
-				registryFriendlyByteBuf.writeVarInt(0);
-			} else {
-				int i = 0;
-				int j = 0;
-
-				for (it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry<DataComponentType<?>, Optional<?>> entry : Reference2ObjectMaps.fastIterable(
-					dataComponentPatch.map
-				)) {
-					if (((Optional)entry.getValue()).isPresent()) {
-						i++;
-					} else {
-						j++;
-					}
-				}
-
-				registryFriendlyByteBuf.writeVarInt(i);
-				registryFriendlyByteBuf.writeVarInt(j);
-
-				for (it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry<DataComponentType<?>, Optional<?>> entryx : Reference2ObjectMaps.fastIterable(
-					dataComponentPatch.map
-				)) {
-					Optional<?> optional = (Optional<?>)entryx.getValue();
-					if (optional.isPresent()) {
-						DataComponentType<?> dataComponentType = (DataComponentType<?>)entryx.getKey();
-						DataComponentType.STREAM_CODEC.encode(registryFriendlyByteBuf, dataComponentType);
-						encodeComponent(registryFriendlyByteBuf, dataComponentType, optional.get());
-					}
-				}
-
-				for (it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry<DataComponentType<?>, Optional<?>> entryxx : Reference2ObjectMaps.fastIterable(
-					dataComponentPatch.map
-				)) {
-					if (((Optional)entryxx.getValue()).isEmpty()) {
-						DataComponentType<?> dataComponentType2 = (DataComponentType<?>)entryxx.getKey();
-						DataComponentType.STREAM_CODEC.encode(registryFriendlyByteBuf, dataComponentType2);
-					}
-				}
-			}
+	});
+	public static final StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> DELIMITED_STREAM_CODEC = createStreamCodec(new DataComponentPatch.CodecGetter() {
+		@Override
+		public <T> StreamCodec<RegistryFriendlyByteBuf, T> apply(DataComponentType<T> dataComponentType) {
+			StreamCodec<RegistryFriendlyByteBuf, T> streamCodec = dataComponentType.streamCodec().cast();
+			return streamCodec.apply(ByteBufCodecs.lengthPrefixed(Integer.MAX_VALUE));
 		}
-
-		private static <T> void encodeComponent(RegistryFriendlyByteBuf buffer, DataComponentType<T> component, Object value) {
-			component.streamCodec().encode(buffer, (T)value);
-		}
-	};
+	});
 	private static final String REMOVED_PREFIX = "!";
 	final Reference2ObjectMap<DataComponentType<?>, Optional<?>> map;
+
+	private static StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> createStreamCodec(DataComponentPatch.CodecGetter codecGetter) {
+		return new StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch>() {
+			public DataComponentPatch decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
+				int i = registryFriendlyByteBuf.readVarInt();
+				int j = registryFriendlyByteBuf.readVarInt();
+				if (i == 0 && j == 0) {
+					return DataComponentPatch.EMPTY;
+				} else {
+					int k = i + j;
+					Reference2ObjectMap<DataComponentType<?>, Optional<?>> reference2ObjectMap = new Reference2ObjectArrayMap<>(Math.min(k, 65536));
+
+					for (int l = 0; l < i; l++) {
+						DataComponentType<?> dataComponentType = DataComponentType.STREAM_CODEC.decode(registryFriendlyByteBuf);
+						Object object = codecGetter.apply(dataComponentType).decode(registryFriendlyByteBuf);
+						reference2ObjectMap.put(dataComponentType, Optional.of(object));
+					}
+
+					for (int l = 0; l < j; l++) {
+						DataComponentType<?> dataComponentType = DataComponentType.STREAM_CODEC.decode(registryFriendlyByteBuf);
+						reference2ObjectMap.put(dataComponentType, Optional.empty());
+					}
+
+					return new DataComponentPatch(reference2ObjectMap);
+				}
+			}
+
+			public void encode(RegistryFriendlyByteBuf registryFriendlyByteBuf, DataComponentPatch dataComponentPatch) {
+				if (dataComponentPatch.isEmpty()) {
+					registryFriendlyByteBuf.writeVarInt(0);
+					registryFriendlyByteBuf.writeVarInt(0);
+				} else {
+					int i = 0;
+					int j = 0;
+
+					for (it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry<DataComponentType<?>, Optional<?>> entry : Reference2ObjectMaps.fastIterable(
+						dataComponentPatch.map
+					)) {
+						if (((Optional)entry.getValue()).isPresent()) {
+							i++;
+						} else {
+							j++;
+						}
+					}
+
+					registryFriendlyByteBuf.writeVarInt(i);
+					registryFriendlyByteBuf.writeVarInt(j);
+
+					for (it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry<DataComponentType<?>, Optional<?>> entryx : Reference2ObjectMaps.fastIterable(
+						dataComponentPatch.map
+					)) {
+						Optional<?> optional = (Optional<?>)entryx.getValue();
+						if (optional.isPresent()) {
+							DataComponentType<?> dataComponentType = (DataComponentType<?>)entryx.getKey();
+							DataComponentType.STREAM_CODEC.encode(registryFriendlyByteBuf, dataComponentType);
+							this.encodeComponent(registryFriendlyByteBuf, dataComponentType, optional.get());
+						}
+					}
+
+					for (it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry<DataComponentType<?>, Optional<?>> entryxx : Reference2ObjectMaps.fastIterable(
+						dataComponentPatch.map
+					)) {
+						if (((Optional)entryxx.getValue()).isEmpty()) {
+							DataComponentType<?> dataComponentType2 = (DataComponentType<?>)entryxx.getKey();
+							DataComponentType.STREAM_CODEC.encode(registryFriendlyByteBuf, dataComponentType2);
+						}
+					}
+				}
+			}
+
+			private <T> void encodeComponent(RegistryFriendlyByteBuf buffer, DataComponentType<T> component, Object value) {
+				codecGetter.apply(component).encode(buffer, (T)value);
+			}
+		};
+	}
 
 	DataComponentPatch(Reference2ObjectMap<DataComponentType<?>, Optional<?>> map) {
 		this.map = map;
@@ -243,6 +260,11 @@ public final class DataComponentPatch {
 		public DataComponentPatch build() {
 			return this.map.isEmpty() ? DataComponentPatch.EMPTY : new DataComponentPatch(this.map);
 		}
+	}
+
+	@FunctionalInterface
+	interface CodecGetter {
+		<T> StreamCodec<? super RegistryFriendlyByteBuf, T> apply(DataComponentType<T> dataComponentType);
 	}
 
 	record PatchKey(DataComponentType<?> type, boolean removed) {

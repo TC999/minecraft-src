@@ -39,7 +39,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -234,7 +233,7 @@ public class TitleScreen extends Screen {
 					button -> {
 						LevelStorageSource levelStorageSource = this.minecraft.getLevelSource();
 
-						try (LevelStorageAccess levelStorageAccess = levelStorageSource.createAccess("Demo_World")) {
+						try (LevelStorageSource.LevelStorageAccess levelStorageAccess = levelStorageSource.createAccess("Demo_World")) {
 							if (levelStorageAccess.hasWorldData()) {
 								this.minecraft
 									.setScreen(
@@ -263,7 +262,7 @@ public class TitleScreen extends Screen {
 	private boolean checkDemoWorldPresence() {
 		try {
 			boolean var2;
-			try (LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
+			try (LevelStorageSource.LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
 				var2 = levelStorageAccess.hasWorldData();
 			}
 
@@ -364,7 +363,7 @@ public class TitleScreen extends Screen {
 
 	private void confirmDemo(boolean confirmed) {
 		if (confirmed) {
-			try (LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
+			try (LevelStorageSource.LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
 				levelStorageAccess.deleteLevel();
 			} catch (IOException var7) {
 				SystemToast.onWorldDeleteFailure(this.minecraft, "Demo_World");

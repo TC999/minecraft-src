@@ -23,7 +23,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.CommonLinks;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -45,9 +45,9 @@ public class RecoverWorldDataScreen extends Screen {
 	private final Component message;
 	private final MultiLineTextWidget messageWidget;
 	private final MultiLineTextWidget issuesWidget;
-	private final LevelStorageAccess storageAccess;
+	private final LevelStorageSource.LevelStorageAccess storageAccess;
 
-	public RecoverWorldDataScreen(Minecraft minecraft, BooleanConsumer callback, LevelStorageAccess storageAccess) {
+	public RecoverWorldDataScreen(Minecraft minecraft, BooleanConsumer callback, LevelStorageSource.LevelStorageAccess storageAccess) {
 		super(TITLE);
 		this.callback = callback;
 		this.message = Component.translatable("recover_world.message", Component.literal(storageAccess.getLevelId()).withStyle(ChatFormatting.GRAY));
@@ -97,7 +97,7 @@ public class RecoverWorldDataScreen extends Screen {
 		}
 	}
 
-	private Component buildInfo(LevelStorageAccess level, boolean useFallback, @Nullable Exception exception) {
+	private Component buildInfo(LevelStorageSource.LevelStorageAccess level, boolean useFallback, @Nullable Exception exception) {
 		if (useFallback && exception instanceof FileNotFoundException) {
 			return Component.empty();
 		} else {
@@ -122,7 +122,7 @@ public class RecoverWorldDataScreen extends Screen {
 	}
 
 	@Nullable
-	private Exception collectIssue(LevelStorageAccess level, boolean useFallback) {
+	private Exception collectIssue(LevelStorageSource.LevelStorageAccess level, boolean useFallback) {
 		try {
 			if (!useFallback) {
 				level.getSummary(level.getDataTag());

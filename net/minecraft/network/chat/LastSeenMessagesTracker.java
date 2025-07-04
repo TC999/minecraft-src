@@ -66,7 +66,7 @@ public class LastSeenMessagesTracker {
 		}
 
 		LastSeenMessages lastSeenMessages = new LastSeenMessages(objectList);
-		LastSeenMessages.Update update = new LastSeenMessages.Update(i, bitSet);
+		LastSeenMessages.Update update = new LastSeenMessages.Update(i, bitSet, lastSeenMessages.computeChecksum());
 		return new LastSeenMessagesTracker.Update(lastSeenMessages, update);
 	}
 

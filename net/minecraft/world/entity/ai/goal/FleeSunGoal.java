@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -21,14 +22,14 @@ public class FleeSunGoal extends Goal {
 		this.mob = mob;
 		this.speedModifier = speedModifier;
 		this.level = mob.level();
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+		this.setFlags(EnumSet.of(Flag.MOVE));
 	}
 
 	@Override
 	public boolean canUse() {
 		if (this.mob.getTarget() != null) {
 			return false;
-		} else if (!this.level.isDay()) {
+		} else if (!this.level.isBrightOutside()) {
 			return false;
 		} else if (!this.mob.isOnFire()) {
 			return false;

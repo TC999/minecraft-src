@@ -5,6 +5,7 @@ import java.util.function.Predicate;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -30,8 +31,8 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 	protected final Predicate<LivingEntity> predicateOnAvoidEntity;
 	private final TargetingConditions avoidEntityTargeting;
 
-	public AvoidEntityGoal(PathfinderMob mob, Class<T> entityClassToAvoid, float maxDistance, double walkSpeedModifier, double sprintSpeedModifier) {
-		this(mob, entityClassToAvoid, livingEntity -> true, maxDistance, walkSpeedModifier, sprintSpeedModifier, EntitySelector.NO_CREATIVE_OR_SPECTATOR::test);
+	public AvoidEntityGoal(PathfinderMob mob, Class<T> avoidClass, float maxDistance, double walkSpeedModifier, double sprintSpeedModifier) {
+		this(mob, avoidClass, livingEntity -> true, maxDistance, walkSpeedModifier, sprintSpeedModifier, EntitySelector.NO_CREATIVE_OR_SPECTATOR::test);
 	}
 
 	/**
@@ -39,7 +40,7 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 	 */
 	public AvoidEntityGoal(
 		PathfinderMob mob,
-		Class<T> entityClassToAvoid,
+		Class<T> avoidClass,
 		Predicate<LivingEntity> avoidPredicate,
 		float maxDistance,
 		double walkSpeedModifier,
@@ -47,14 +48,14 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 		Predicate<LivingEntity> predicateOnAvoidEntity
 	) {
 		this.mob = mob;
-		this.avoidClass = entityClassToAvoid;
+		this.avoidClass = avoidClass;
 		this.avoidPredicate = avoidPredicate;
 		this.maxDist = maxDistance;
 		this.walkSpeedModifier = walkSpeedModifier;
 		this.sprintSpeedModifier = sprintSpeedModifier;
 		this.predicateOnAvoidEntity = predicateOnAvoidEntity;
 		this.pathNav = mob.getNavigation();
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+		this.setFlags(EnumSet.of(Flag.MOVE));
 		this.avoidEntityTargeting = TargetingConditions.forCombat()
 			.range(maxDistance)
 			.selector((livingEntity, serverLevel) -> predicateOnAvoidEntity.test(livingEntity) && avoidPredicate.test(livingEntity));
@@ -62,13 +63,13 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 
 	public AvoidEntityGoal(
 		PathfinderMob mob,
-		Class<T> entityClassToAvoid,
+		Class<T> avoidClass,
 		float maxDistance,
 		double walkSpeedModifier,
 		double sprintSpeedModifier,
 		Predicate<LivingEntity> predicateOnAvoidEntity
 	) {
-		this(mob, entityClassToAvoid, livingEntity -> true, maxDistance, walkSpeedModifier, sprintSpeedModifier, predicateOnAvoidEntity);
+		this(mob, avoidClass, livingEntity -> true, maxDistance, walkSpeedModifier, sprintSpeedModifier, predicateOnAvoidEntity);
 	}
 
 	@Override

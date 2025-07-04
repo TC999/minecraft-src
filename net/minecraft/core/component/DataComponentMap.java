@@ -17,9 +17,10 @@ import java.util.Spliterators;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import net.minecraft.core.component.DataComponentMap.Builder.SimpleMap;
 import org.jetbrains.annotations.Nullable;
 
-public interface DataComponentMap extends Iterable<TypedDataComponent<?>> {
+public interface DataComponentMap extends Iterable<TypedDataComponent<?>>, DataComponentGetter {
 	DataComponentMap EMPTY = new DataComponentMap() {
 		@Nullable
 		@Override
@@ -82,24 +83,10 @@ public interface DataComponentMap extends Iterable<TypedDataComponent<?>> {
 		return new DataComponentMap.Builder();
 	}
 
-	@Nullable
-	<T> T get(DataComponentType<? extends T> component);
-
 	Set<DataComponentType<?>> keySet();
 
 	default boolean has(DataComponentType<?> component) {
 		return this.get(component) != null;
-	}
-
-	default <T> T getOrDefault(DataComponentType<? extends T> component, T defaultValue) {
-		T object = this.get(component);
-		return object != null ? object : defaultValue;
-	}
-
-	@Nullable
-	default <T> TypedDataComponent<T> getTyped(DataComponentType<T> component) {
-		T object = this.get(component);
-		return object != null ? new TypedDataComponent<>(component, object) : null;
 	}
 
 	default Iterator<TypedDataComponent<?>> iterator() {
@@ -168,41 +155,7 @@ public interface DataComponentMap extends Iterable<TypedDataComponent<?>> {
 			if (map.isEmpty()) {
 				return DataComponentMap.EMPTY;
 			} else {
-				return map.size() < 8
-					? new DataComponentMap.Builder.SimpleMap(new Reference2ObjectArrayMap<>(map))
-					: new DataComponentMap.Builder.SimpleMap(new Reference2ObjectOpenHashMap<>(map));
-			}
-		}
-
-		record SimpleMap(Reference2ObjectMap<DataComponentType<?>, Object> map) implements DataComponentMap {
-			@Nullable
-			@Override
-			public <T> T get(DataComponentType<? extends T> component) {
-				return (T)this.map.get(component);
-			}
-
-			@Override
-			public boolean has(DataComponentType<?> component) {
-				return this.map.containsKey(component);
-			}
-
-			@Override
-			public Set<DataComponentType<?>> keySet() {
-				return this.map.keySet();
-			}
-
-			@Override
-			public Iterator<TypedDataComponent<?>> iterator() {
-				return Iterators.transform(Reference2ObjectMaps.fastIterator(this.map), TypedDataComponent::fromEntryUnchecked);
-			}
-
-			@Override
-			public int size() {
-				return this.map.size();
-			}
-
-			public String toString() {
-				return this.map.toString();
+				return map.size() < 8 ? new SimpleMap(new Reference2ObjectArrayMap(map)) : new SimpleMap(new Reference2ObjectOpenHashMap(map));
 			}
 		}
 	}

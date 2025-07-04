@@ -15,7 +15,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -74,7 +73,7 @@ public class AnvilMenu extends ItemCombinerMenu {
 
 	@Override
 	protected void onTake(Player player, ItemStack stack) {
-		if (!player.getAbilities().instabuild) {
+		if (!player.hasInfiniteMaterials()) {
 			player.giveExperienceLevels(-this.cost.get());
 		}
 
@@ -120,7 +119,7 @@ public class AnvilMenu extends ItemCombinerMenu {
 		if (!itemStack.isEmpty() && EnchantmentHelper.canStoreEnchantments(itemStack)) {
 			ItemStack itemStack2 = itemStack.copy();
 			ItemStack itemStack3 = this.inputSlots.getItem(1);
-			Mutable mutable = new Mutable(EnchantmentHelper.getEnchantmentsForCrafting(itemStack2));
+			ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(itemStack2));
 			l += (long)itemStack.getOrDefault(DataComponents.REPAIR_COST, 0).intValue() + itemStack3.getOrDefault(DataComponents.REPAIR_COST, 0).intValue();
 			this.repairItemCountCost = 0;
 			if (!itemStack3.isEmpty()) {
@@ -176,7 +175,7 @@ public class AnvilMenu extends ItemCombinerMenu {
 						r = q == r ? r + 1 : Math.max(r, q);
 						Enchantment enchantment = holder.value();
 						boolean bl4 = enchantment.canEnchant(itemStack);
-						if (this.player.getAbilities().instabuild || itemStack.is(Items.ENCHANTED_BOOK)) {
+						if (this.player.hasInfiniteMaterials() || itemStack.is(Items.ENCHANTED_BOOK)) {
 							bl4 = true;
 						}
 
@@ -242,7 +241,7 @@ public class AnvilMenu extends ItemCombinerMenu {
 				this.onlyRenaming = true;
 			}
 
-			if (this.cost.get() >= 40 && !this.player.getAbilities().instabuild) {
+			if (this.cost.get() >= 40 && !this.player.hasInfiniteMaterials()) {
 				itemStack2 = ItemStack.EMPTY;
 			}
 

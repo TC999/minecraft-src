@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
@@ -58,21 +57,8 @@ public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock())) {
-			BlockEntity blockEntity = level.getBlockEntity(pos);
-			if (blockEntity instanceof AbstractFurnaceBlockEntity) {
-				if (level instanceof ServerLevel) {
-					Containers.dropContents(level, pos, (AbstractFurnaceBlockEntity)blockEntity);
-					((AbstractFurnaceBlockEntity)blockEntity).getRecipesToAwardAndPopExperience((ServerLevel)level, Vec3.atCenterOf(pos));
-				}
-
-				super.onRemove(state, level, pos, newState, movedByPiston);
-				level.updateNeighbourForOutputSignal(pos, this);
-			} else {
-				super.onRemove(state, level, pos, newState, movedByPiston);
-			}
-		}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		Containers.updateNeighboursAfterDestroy(state, level, pos);
 	}
 
 	@Override

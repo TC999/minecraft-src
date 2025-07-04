@@ -26,7 +26,6 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.MoveControl;
-import net.minecraft.world.entity.ai.control.MoveControl.Operation;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
@@ -192,7 +191,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 	}
 
 	public boolean okTarget(@Nullable LivingEntity target) {
-		return target != null ? !this.level().isDay() || target.isInWater() : false;
+		return target != null ? !this.level().isBrightOutside() || target.isInWater() : false;
 	}
 
 	@Override
@@ -211,7 +210,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
 	@Override
 	public void travel(Vec3 travelVector) {
-		if (this.isControlledByLocalInstance() && this.isUnderWater() && this.wantsToSwim()) {
+		if (this.isUnderWater() && this.wantsToSwim()) {
 			this.moveRelative(0.01F, travelVector);
 			this.move(MoverType.SELF, this.getDeltaMovement());
 			this.setDeltaMovement(this.getDeltaMovement().scale(0.9));
@@ -307,7 +306,10 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
 		@Override
 		public boolean canUse() {
-			return super.canUse() && !this.drowned.level().isDay() && this.drowned.isInWater() && this.drowned.getY() >= this.drowned.level().getSeaLevel() - 3;
+			return super.canUse()
+				&& !this.drowned.level().isBrightOutside()
+				&& this.drowned.isInWater()
+				&& this.drowned.getY() >= this.drowned.level().getSeaLevel() - 3;
 		}
 
 		@Override
@@ -351,7 +353,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
 		@Override
 		public boolean canUse() {
-			if (!this.level.isDay()) {
+			if (!this.level.isBrightOutside()) {
 				return false;
 			} else if (this.mob.isInWater()) {
 				return false;
@@ -410,7 +412,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 					this.drowned.setDeltaMovement(this.drowned.getDeltaMovement().add(0.0, 0.002, 0.0));
 				}
 
-				if (this.operation != Operation.MOVE_TO || this.drowned.getNavigation().isDone()) {
+				if (this.operation != MoveControl.Operation.MOVE_TO || this.drowned.getNavigation().isDone()) {
 					this.drowned.setSpeed(0.0F);
 					return;
 				}
@@ -451,7 +453,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
 		@Override
 		public boolean canUse() {
-			return !this.drowned.level().isDay() && this.drowned.isInWater() && this.drowned.getY() < this.seaLevel - 2;
+			return !this.drowned.level().isBrightOutside() && this.drowned.isInWater() && this.drowned.getY() < this.seaLevel - 2;
 		}
 
 		@Override

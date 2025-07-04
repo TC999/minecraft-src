@@ -16,7 +16,7 @@ public class V2688 extends NamespacedSchema {
 	@Override
 	public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
 		Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
-		schema.register(map, "minecraft:glow_squid", (Supplier<TypeTemplate>)(() -> V100.equipment(schema)));
+		schema.registerSimple(map, "minecraft:glow_squid");
 		schema.register(map, "minecraft:glow_item_frame", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("Item", References.ITEM_STACK.in(schema))));
 		return map;
 	}

@@ -1,7 +1,6 @@
 package net.minecraft.util.debugchart;
 
 import com.google.common.collect.Maps;
-import java.util.EnumMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Queue;
@@ -14,16 +13,12 @@ public class DebugSampleSubscriptionTracker {
 	public static final int STOP_SENDING_AFTER_TICKS = 200;
 	public static final int STOP_SENDING_AFTER_MS = 10000;
 	private final PlayerList playerList;
-	private final EnumMap<RemoteDebugSampleType, Map<ServerPlayer, DebugSampleSubscriptionTracker.SubscriptionStartedAt>> subscriptions;
+	private final Map<RemoteDebugSampleType, Map<ServerPlayer, DebugSampleSubscriptionTracker.SubscriptionStartedAt>> subscriptions;
 	private final Queue<DebugSampleSubscriptionTracker.SubscriptionRequest> subscriptionRequestQueue = new LinkedList();
 
 	public DebugSampleSubscriptionTracker(PlayerList playerList) {
 		this.playerList = playerList;
-		this.subscriptions = new EnumMap(RemoteDebugSampleType.class);
-
-		for (RemoteDebugSampleType remoteDebugSampleType : RemoteDebugSampleType.values()) {
-			this.subscriptions.put(remoteDebugSampleType, Maps.newHashMap());
-		}
+		this.subscriptions = Util.makeEnumMap(RemoteDebugSampleType.class, remoteDebugSampleType -> Maps.newHashMap());
 	}
 
 	public boolean shouldLogSamples(RemoteDebugSampleType sampleType) {

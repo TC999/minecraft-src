@@ -93,8 +93,8 @@ public class ScoreHolderArgument implements ArgumentType<ScoreHolderArgument.Res
 		return this.parse(reader, true);
 	}
 
-	public <S> ScoreHolderArgument.Result parse(StringReader reader, S suggestionProvider) throws CommandSyntaxException {
-		return this.parse(reader, EntitySelectorParser.allowSelectors(suggestionProvider));
+	public <S> ScoreHolderArgument.Result parse(StringReader stringReader, S object) throws CommandSyntaxException {
+		return this.parse(stringReader, EntitySelectorParser.allowSelectors(object));
 	}
 
 	private ScoreHolderArgument.Result parse(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {

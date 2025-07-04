@@ -1,11 +1,17 @@
 package net.minecraft.world.entity.animal.horse;
 
 import com.mojang.serialization.Codec;
+import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -30,8 +36,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.VariantHolder;
-import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -47,7 +51,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LlamaSpit;
@@ -61,7 +65,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.Variant>, RangedAttackMob {
+public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 	private static final int MAX_STRENGTH = 5;
 	private static final EntityDataAccessor<Integer> DATA_STRENGTH_ID = SynchedEntityData.defineId(Llama.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_VARIANT_ID = SynchedEntityData.defineId(Llama.class, EntityDataSerializers.INT);
@@ -100,15 +104,15 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		tag.putInt("Variant", this.getVariant().id);
+		tag.store("Variant", Llama.Variant.LEGACY_CODEC, this.getVariant());
 		tag.putInt("Strength", this.getStrength());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
-		this.setStrength(tag.getInt("Strength"));
+		this.setStrength(tag.getIntOr("Strength", 0));
 		super.readAdditionalSaveData(tag);
-		this.setVariant(Llama.Variant.byId(tag.getInt("Variant")));
+		this.setVariant((Llama.Variant)tag.read("Variant", Llama.Variant.LEGACY_CODEC).orElse(Llama.Variant.DEFAULT));
 	}
 
 	@Override
@@ -143,8 +147,30 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		return Llama.Variant.byId(this.entityData.get(DATA_VARIANT_ID));
 	}
 
-	public void setVariant(Llama.Variant variant) {
+	private void setVariant(Llama.Variant variant) {
 		this.entityData.set(DATA_VARIANT_ID, variant.id);
+	}
+
+	@Nullable
+	@Override
+	public <T> T get(DataComponentType<? extends T> component) {
+		return component == DataComponents.LLAMA_VARIANT ? castComponentValue((DataComponentType<T>)component, this.getVariant()) : super.get(component);
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		this.applyImplicitComponentIfPresent(componentGetter, DataComponents.LLAMA_VARIANT);
+		super.applyImplicitComponents(componentGetter);
+	}
+
+	@Override
+	protected <T> boolean applyImplicitComponent(DataComponentType<T> component, T value) {
+		if (component == DataComponents.LLAMA_VARIANT) {
+			this.setVariant(castComponentValue(DataComponents.LLAMA_VARIANT, value));
+			return true;
+		} else {
+			return super.applyImplicitComponent(component, value);
+		}
 	}
 
 	@Override
@@ -181,16 +207,13 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 			this.level().addParticle(ParticleTypes.HAPPY_VILLAGER, this.getRandomX(1.0), this.getRandomY() + 0.5, this.getRandomZ(1.0), 0.0, 0.0, 0.0);
 			if (!this.level().isClientSide) {
 				this.ageUp(i);
+				bl = true;
 			}
-
-			bl = true;
 		}
 
-		if (j > 0 && (bl || !this.isTamed()) && this.getTemper() < this.getMaxTemper()) {
+		if (j > 0 && (bl || !this.isTamed()) && this.getTemper() < this.getMaxTemper() && !this.level().isClientSide) {
+			this.modifyTemper(j);
 			bl = true;
-			if (!this.level().isClientSide) {
-				this.modifyTemper(j);
-			}
 		}
 
 		if (bl && !this.isSilent()) {
@@ -289,11 +312,6 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Override
-	public boolean isSaddleable() {
-		return false;
-	}
-
-	@Override
 	public int getMaxTemper() {
 		return 30;
 	}
@@ -358,18 +376,14 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Override
-	public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
-		int i = this.calculateFallDamage(fallDistance, multiplier);
+	public boolean causeFallDamage(double fallDistance, float damageMultiplier, DamageSource damageSource) {
+		int i = this.calculateFallDamage(fallDistance, damageMultiplier);
 		if (i <= 0) {
 			return false;
 		} else {
-			if (fallDistance >= 6.0F) {
-				this.hurt(source, i);
-				if (this.isVehicle()) {
-					for (Entity entity : this.getIndirectPassengers()) {
-						entity.hurt(source, i);
-					}
-				}
+			if (fallDistance >= 6.0) {
+				this.hurt(damageSource, i);
+				this.propagateFallToPassengers(fallDistance, damageMultiplier, damageSource);
 			}
 
 			this.playBlockFallSound();
@@ -451,7 +465,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		}
 	}
 
-	static class LlamaGroupData extends AgeableMobGroupData {
+	static class LlamaGroupData extends AgeableMob.AgeableMobGroupData {
 		public final Llama.Variant variant;
 
 		LlamaGroupData(Llama.Variant variant) {
@@ -482,8 +496,12 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		BROWN(2, "brown"),
 		GRAY(3, "gray");
 
-		public static final Codec<Llama.Variant> CODEC = StringRepresentable.fromEnum(Llama.Variant::values);
+		public static final Llama.Variant DEFAULT = CREAMY;
 		private static final IntFunction<Llama.Variant> BY_ID = ByIdMap.continuous(Llama.Variant::getId, values(), OutOfBoundsStrategy.CLAMP);
+		public static final Codec<Llama.Variant> CODEC = StringRepresentable.fromEnum(Llama.Variant::values);
+		@Deprecated
+		public static final Codec<Llama.Variant> LEGACY_CODEC = Codec.INT.xmap(BY_ID::apply, Llama.Variant::getId);
+		public static final StreamCodec<ByteBuf, Llama.Variant> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Llama.Variant::getId);
 		final int id;
 		private final String name;
 

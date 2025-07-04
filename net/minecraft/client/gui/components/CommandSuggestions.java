@@ -504,16 +504,8 @@ public class CommandSuggestions {
 		}
 
 		public boolean mouseScrolled(double delta) {
-			int i = (int)(
-				CommandSuggestions.this.minecraft.mouseHandler.xpos()
-					* CommandSuggestions.this.minecraft.getWindow().getGuiScaledWidth()
-					/ CommandSuggestions.this.minecraft.getWindow().getScreenWidth()
-			);
-			int j = (int)(
-				CommandSuggestions.this.minecraft.mouseHandler.ypos()
-					* CommandSuggestions.this.minecraft.getWindow().getGuiScaledHeight()
-					/ CommandSuggestions.this.minecraft.getWindow().getScreenHeight()
-			);
+			int i = (int)CommandSuggestions.this.minecraft.mouseHandler.getScaledXPos(CommandSuggestions.this.minecraft.getWindow());
+			int j = (int)CommandSuggestions.this.minecraft.mouseHandler.getScaledYPos(CommandSuggestions.this.minecraft.getWindow());
 			if (this.rect.contains(i, j)) {
 				this.offset = Mth.clamp((int)(this.offset - delta), 0, Math.max(this.suggestionList.size() - CommandSuggestions.this.suggestionLineLimit, 0));
 				return true;

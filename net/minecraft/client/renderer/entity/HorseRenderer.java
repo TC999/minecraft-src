@@ -4,32 +4,62 @@ import com.google.common.collect.Maps;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.Util;
+import net.minecraft.client.model.EquineSaddleModel;
 import net.minecraft.client.model.HorseModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.layers.HorseArmorLayer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.HorseMarkingLayer;
+import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.HorseRenderState;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.animal.horse.Variant;
 
 @Environment(EnvType.CLIENT)
 public final class HorseRenderer extends AbstractHorseRenderer<Horse, HorseRenderState, HorseModel> {
-	private static final Map<Variant, ResourceLocation> LOCATION_BY_VARIANT = Util.make(Maps.newEnumMap(Variant.class), enumMap -> {
-		enumMap.put(Variant.WHITE, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_white.png"));
-		enumMap.put(Variant.CREAMY, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_creamy.png"));
-		enumMap.put(Variant.CHESTNUT, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_chestnut.png"));
-		enumMap.put(Variant.BROWN, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_brown.png"));
-		enumMap.put(Variant.BLACK, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_black.png"));
-		enumMap.put(Variant.GRAY, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_gray.png"));
-		enumMap.put(Variant.DARK_BROWN, ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_darkbrown.png"));
-	});
+	private static final Map<Variant, ResourceLocation> LOCATION_BY_VARIANT = Maps.newEnumMap(
+		Map.of(
+			Variant.WHITE,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_white.png"),
+			Variant.CREAMY,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_creamy.png"),
+			Variant.CHESTNUT,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_chestnut.png"),
+			Variant.BROWN,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_brown.png"),
+			Variant.BLACK,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_black.png"),
+			Variant.GRAY,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_gray.png"),
+			Variant.DARK_BROWN,
+			ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_darkbrown.png")
+		)
+	);
 
-	public HorseRenderer(EntityRendererProvider.Context context) {
+	public HorseRenderer(Context context) {
 		super(context, new HorseModel(context.bakeLayer(ModelLayers.HORSE)), new HorseModel(context.bakeLayer(ModelLayers.HORSE_BABY)));
 		this.addLayer(new HorseMarkingLayer(this));
-		this.addLayer(new HorseArmorLayer(this, context.getModelSet(), context.getEquipmentRenderer()));
+		this.addLayer(
+			new SimpleEquipmentLayer<>(
+				this,
+				context.getEquipmentRenderer(),
+				EquipmentClientInfo.LayerType.HORSE_BODY,
+				horseRenderState -> horseRenderState.bodyArmorItem,
+				new HorseModel(context.bakeLayer(ModelLayers.HORSE_ARMOR)),
+				new HorseModel(context.bakeLayer(ModelLayers.HORSE_BABY_ARMOR))
+			)
+		);
+		this.addLayer(
+			new SimpleEquipmentLayer<>(
+				this,
+				context.getEquipmentRenderer(),
+				EquipmentClientInfo.LayerType.HORSE_SADDLE,
+				horseRenderState -> horseRenderState.saddle,
+				new EquineSaddleModel(context.bakeLayer(ModelLayers.HORSE_SADDLE)),
+				new EquineSaddleModel(context.bakeLayer(ModelLayers.HORSE_BABY_SADDLE))
+			)
+		);
 	}
 
 	public ResourceLocation getTextureLocation(HorseRenderState horseRenderState) {

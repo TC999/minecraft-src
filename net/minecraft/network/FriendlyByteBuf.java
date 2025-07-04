@@ -351,49 +351,53 @@ public class FriendlyByteBuf extends ByteBuf {
 	 * @see #readLongArray
 	 */
 	public FriendlyByteBuf writeLongArray(long[] array) {
-		this.writeVarInt(array.length);
-
-		for (long l : array) {
-			this.writeLong(l);
-		}
-
+		writeLongArray(this, array);
 		return this;
+	}
+
+	public static void writeLongArray(ByteBuf buffer, long[] array) {
+		VarInt.write(buffer, array.length);
+		writeFixedSizeLongArray(buffer, array);
+	}
+
+	public FriendlyByteBuf writeFixedSizeLongArray(long[] array) {
+		writeFixedSizeLongArray(this, array);
+		return this;
+	}
+
+	public static void writeFixedSizeLongArray(ByteBuf buffer, long[] array) {
+		for (long l : array) {
+			buffer.writeLong(l);
+		}
 	}
 
 	/**
 	 * Reads a length-prefixed array of longs from the buffer.
 	 */
 	public long[] readLongArray() {
-		return this.readLongArray(null);
+		return readLongArray(this);
 	}
 
-	/**
-	 * Reads a length-prefixed array of longs from the buffer.
-	 * Will try to use the given long[] if possible. Note that if an array with the correct size is given, maxLength is ignored.
-	 */
-	public long[] readLongArray(@Nullable long[] array) {
-		return this.readLongArray(array, this.readableBytes() / 8);
+	public long[] readFixedSizeLongArray(long[] output) {
+		return readFixedSizeLongArray(this, output);
 	}
 
-	/**
-	 * Reads a length-prefixed array of longs with a maximum length from the buffer.
-	 * Will try to use the given long[] if possible. Note that if an array with the correct size is given, maxLength is ignored.
-	 */
-	public long[] readLongArray(@Nullable long[] array, int maxLength) {
-		int i = this.readVarInt();
-		if (array == null || array.length != i) {
-			if (i > maxLength) {
-				throw new DecoderException("LongArray with size " + i + " is bigger than allowed " + maxLength);
-			}
+	public static long[] readLongArray(ByteBuf buffer) {
+		int i = VarInt.read(buffer);
+		int j = buffer.readableBytes() / 8;
+		if (i > j) {
+			throw new DecoderException("LongArray with size " + i + " is bigger than allowed " + j);
+		} else {
+			return readFixedSizeLongArray(buffer, new long[i]);
+		}
+	}
 
-			array = new long[i];
+	public static long[] readFixedSizeLongArray(ByteBuf buffer, long[] output) {
+		for (int i = 0; i < output.length; i++) {
+			output[i] = buffer.readLong();
 		}
 
-		for (int j = 0; j < array.length; j++) {
-			array[j] = this.readLong();
-		}
-
-		return array;
+		return output;
 	}
 
 	/**

@@ -1,23 +1,13 @@
 package net.minecraft.world.scores;
 
-import com.mojang.logging.LogUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.numbers.NumberFormat;
-import net.minecraft.network.chat.numbers.NumberFormatTypes;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.scores.Team.CollisionRule;
-import net.minecraft.world.scores.Team.Visibility;
-import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import org.slf4j.Logger;
 
 public class ScoreboardSaveData extends SavedData {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final String FILE_ID = "scoreboard";
 	private final Scoreboard scoreboard;
 
@@ -25,193 +15,45 @@ public class ScoreboardSaveData extends SavedData {
 		this.scoreboard = scoreboard;
 	}
 
-	public ScoreboardSaveData load(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		this.loadObjectives(tag.getList("Objectives", 10), levelRegistry);
-		this.scoreboard.loadPlayerScores(tag.getList("PlayerScores", 10), levelRegistry);
-		if (tag.contains("DisplaySlots", 10)) {
-			this.loadDisplaySlots(tag.getCompound("DisplaySlots"));
-		}
-
-		if (tag.contains("Teams", 9)) {
-			this.loadTeams(tag.getList("Teams", 10), levelRegistry);
-		}
-
-		return this;
+	public void loadFrom(ScoreboardSaveData.Packed packed) {
+		packed.objectives().forEach(this.scoreboard::loadObjective);
+		packed.scores().forEach(this.scoreboard::loadPlayerScore);
+		packed.displaySlots().forEach((displaySlot, string) -> {
+			Objective objective = this.scoreboard.getObjective(string);
+			this.scoreboard.setDisplayObjective(displaySlot, objective);
+		});
+		packed.teams().forEach(this.scoreboard::loadPlayerTeam);
 	}
 
-	private void loadTeams(ListTag tag, HolderLookup.Provider levelRegistry) {
-		for (int i = 0; i < tag.size(); i++) {
-			CompoundTag compoundTag = tag.getCompound(i);
-			String string = compoundTag.getString("Name");
-			PlayerTeam playerTeam = this.scoreboard.addPlayerTeam(string);
-			Component component = Component.Serializer.fromJson(compoundTag.getString("DisplayName"), levelRegistry);
-			if (component != null) {
-				playerTeam.setDisplayName(component);
-			}
-
-			if (compoundTag.contains("TeamColor", 8)) {
-				playerTeam.setColor(ChatFormatting.getByName(compoundTag.getString("TeamColor")));
-			}
-
-			if (compoundTag.contains("AllowFriendlyFire", 99)) {
-				playerTeam.setAllowFriendlyFire(compoundTag.getBoolean("AllowFriendlyFire"));
-			}
-
-			if (compoundTag.contains("SeeFriendlyInvisibles", 99)) {
-				playerTeam.setSeeFriendlyInvisibles(compoundTag.getBoolean("SeeFriendlyInvisibles"));
-			}
-
-			if (compoundTag.contains("MemberNamePrefix", 8)) {
-				Component component2 = Component.Serializer.fromJson(compoundTag.getString("MemberNamePrefix"), levelRegistry);
-				if (component2 != null) {
-					playerTeam.setPlayerPrefix(component2);
-				}
-			}
-
-			if (compoundTag.contains("MemberNameSuffix", 8)) {
-				Component component2 = Component.Serializer.fromJson(compoundTag.getString("MemberNameSuffix"), levelRegistry);
-				if (component2 != null) {
-					playerTeam.setPlayerSuffix(component2);
-				}
-			}
-
-			if (compoundTag.contains("NameTagVisibility", 8)) {
-				Visibility visibility = Visibility.byName(compoundTag.getString("NameTagVisibility"));
-				if (visibility != null) {
-					playerTeam.setNameTagVisibility(visibility);
-				}
-			}
-
-			if (compoundTag.contains("DeathMessageVisibility", 8)) {
-				Visibility visibility = Visibility.byName(compoundTag.getString("DeathMessageVisibility"));
-				if (visibility != null) {
-					playerTeam.setDeathMessageVisibility(visibility);
-				}
-			}
-
-			if (compoundTag.contains("CollisionRule", 8)) {
-				CollisionRule collisionRule = CollisionRule.byName(compoundTag.getString("CollisionRule"));
-				if (collisionRule != null) {
-					playerTeam.setCollisionRule(collisionRule);
-				}
-			}
-
-			this.loadTeamPlayers(playerTeam, compoundTag.getList("Players", 8));
-		}
-	}
-
-	private void loadTeamPlayers(PlayerTeam playerTeam, ListTag tagList) {
-		for (int i = 0; i < tagList.size(); i++) {
-			this.scoreboard.addPlayerToTeam(tagList.getString(i), playerTeam);
-		}
-	}
-
-	private void loadDisplaySlots(CompoundTag compound) {
-		for (String string : compound.getAllKeys()) {
-			DisplaySlot displaySlot = (DisplaySlot)DisplaySlot.CODEC.byName(string);
-			if (displaySlot != null) {
-				String string2 = compound.getString(string);
-				Objective objective = this.scoreboard.getObjective(string2);
-				this.scoreboard.setDisplayObjective(displaySlot, objective);
-			}
-		}
-	}
-
-	private void loadObjectives(ListTag tag, HolderLookup.Provider levelRegistry) {
-		for (int i = 0; i < tag.size(); i++) {
-			CompoundTag compoundTag = tag.getCompound(i);
-			String string = compoundTag.getString("CriteriaName");
-			ObjectiveCriteria objectiveCriteria = (ObjectiveCriteria)ObjectiveCriteria.byName(string).orElseGet(() -> {
-				LOGGER.warn("Unknown scoreboard criteria {}, replacing with {}", string, ObjectiveCriteria.DUMMY.getName());
-				return ObjectiveCriteria.DUMMY;
-			});
-			String string2 = compoundTag.getString("Name");
-			Component component = Component.Serializer.fromJson(compoundTag.getString("DisplayName"), levelRegistry);
-			ObjectiveCriteria.RenderType renderType = ObjectiveCriteria.RenderType.byId(compoundTag.getString("RenderType"));
-			boolean bl = compoundTag.getBoolean("display_auto_update");
-			NumberFormat numberFormat = (NumberFormat)NumberFormatTypes.CODEC
-				.parse(levelRegistry.createSerializationContext(NbtOps.INSTANCE), compoundTag.get("format"))
-				.result()
-				.orElse(null);
-			this.scoreboard.addObjective(string2, objectiveCriteria, component, renderType, bl, numberFormat);
-		}
-	}
-
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-		tag.put("Objectives", this.saveObjectives(registries));
-		tag.put("PlayerScores", this.scoreboard.savePlayerScores(registries));
-		tag.put("Teams", this.saveTeams(registries));
-		this.saveDisplaySlots(tag);
-		return tag;
-	}
-
-	private ListTag saveTeams(HolderLookup.Provider levelRegistry) {
-		ListTag listTag = new ListTag();
-
-		for (PlayerTeam playerTeam : this.scoreboard.getPlayerTeams()) {
-			CompoundTag compoundTag = new CompoundTag();
-			compoundTag.putString("Name", playerTeam.getName());
-			compoundTag.putString("DisplayName", Component.Serializer.toJson(playerTeam.getDisplayName(), levelRegistry));
-			if (playerTeam.getColor().getId() >= 0) {
-				compoundTag.putString("TeamColor", playerTeam.getColor().getName());
-			}
-
-			compoundTag.putBoolean("AllowFriendlyFire", playerTeam.isAllowFriendlyFire());
-			compoundTag.putBoolean("SeeFriendlyInvisibles", playerTeam.canSeeFriendlyInvisibles());
-			compoundTag.putString("MemberNamePrefix", Component.Serializer.toJson(playerTeam.getPlayerPrefix(), levelRegistry));
-			compoundTag.putString("MemberNameSuffix", Component.Serializer.toJson(playerTeam.getPlayerSuffix(), levelRegistry));
-			compoundTag.putString("NameTagVisibility", playerTeam.getNameTagVisibility().name);
-			compoundTag.putString("DeathMessageVisibility", playerTeam.getDeathMessageVisibility().name);
-			compoundTag.putString("CollisionRule", playerTeam.getCollisionRule().name);
-			ListTag listTag2 = new ListTag();
-
-			for (String string : playerTeam.getPlayers()) {
-				listTag2.add(StringTag.valueOf(string));
-			}
-
-			compoundTag.put("Players", listTag2);
-			listTag.add(compoundTag);
-		}
-
-		return listTag;
-	}
-
-	private void saveDisplaySlots(CompoundTag compound) {
-		CompoundTag compoundTag = new CompoundTag();
+	public ScoreboardSaveData.Packed pack() {
+		Map<DisplaySlot, String> map = new EnumMap(DisplaySlot.class);
 
 		for (DisplaySlot displaySlot : DisplaySlot.values()) {
 			Objective objective = this.scoreboard.getDisplayObjective(displaySlot);
 			if (objective != null) {
-				compoundTag.putString(displaySlot.getSerializedName(), objective.getName());
+				map.put(displaySlot, objective.getName());
 			}
 		}
 
-		if (!compoundTag.isEmpty()) {
-			compound.put("DisplaySlots", compoundTag);
-		}
+		return new ScoreboardSaveData.Packed(
+			this.scoreboard.getObjectives().stream().map(Objective::pack).toList(),
+			this.scoreboard.packPlayerScores(),
+			map,
+			this.scoreboard.getPlayerTeams().stream().map(PlayerTeam::pack).toList()
+		);
 	}
 
-	private ListTag saveObjectives(HolderLookup.Provider levelRegistry) {
-		ListTag listTag = new ListTag();
-
-		for (Objective objective : this.scoreboard.getObjectives()) {
-			CompoundTag compoundTag = new CompoundTag();
-			compoundTag.putString("Name", objective.getName());
-			compoundTag.putString("CriteriaName", objective.getCriteria().getName());
-			compoundTag.putString("DisplayName", Component.Serializer.toJson(objective.getDisplayName(), levelRegistry));
-			compoundTag.putString("RenderType", objective.getRenderType().getId());
-			compoundTag.putBoolean("display_auto_update", objective.displayAutoUpdate());
-			NumberFormat numberFormat = objective.numberFormat();
-			if (numberFormat != null) {
-				NumberFormatTypes.CODEC
-					.encodeStart(levelRegistry.createSerializationContext(NbtOps.INSTANCE), numberFormat)
-					.ifSuccess(tag -> compoundTag.put("format", tag));
-			}
-
-			listTag.add(compoundTag);
-		}
-
-		return listTag;
+	public record Packed(
+		List<Objective.Packed> objectives, List<Scoreboard.PackedScore> scores, Map<DisplaySlot, String> displaySlots, List<PlayerTeam.Packed> teams
+	) {
+		public static final Codec<ScoreboardSaveData.Packed> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					Objective.Packed.CODEC.listOf().optionalFieldOf("Objectives", List.of()).forGetter(ScoreboardSaveData.Packed::objectives),
+					Scoreboard.PackedScore.CODEC.listOf().optionalFieldOf("PlayerScores", List.of()).forGetter(ScoreboardSaveData.Packed::scores),
+					Codec.unboundedMap(DisplaySlot.CODEC, Codec.STRING).optionalFieldOf("DisplaySlots", Map.of()).forGetter(ScoreboardSaveData.Packed::displaySlots),
+					PlayerTeam.Packed.CODEC.listOf().optionalFieldOf("Teams", List.of()).forGetter(ScoreboardSaveData.Packed::teams)
+				)
+				.apply(instance, ScoreboardSaveData.Packed::new)
+		);
 	}
 }

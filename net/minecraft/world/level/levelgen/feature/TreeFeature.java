@@ -22,9 +22,10 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageAttachment;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageSetter;
 import net.minecraft.world.level.levelgen.feature.rootplacers.RootPlacer;
-import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
@@ -37,7 +38,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 		super(codec);
 	}
 
-	private static boolean isVine(LevelSimulatedReader level, BlockPos pos) {
+	public static boolean isVine(LevelSimulatedReader level, BlockPos pos) {
 		return level.isStateAtPosition(pos, blockState -> blockState.is(Blocks.VINE));
 	}
 
@@ -59,7 +60,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 		BlockPos pos,
 		BiConsumer<BlockPos, BlockState> rootBlockSetter,
 		BiConsumer<BlockPos, BlockState> trunkBlockSetter,
-		FoliagePlacer.FoliageSetter foliageBlockSetter,
+		FoliageSetter foliageBlockSetter,
 		TreeConfiguration config
 	) {
 		int i = config.trunkPlacer.getTreeHeight(random);
@@ -76,7 +77,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 				if (config.rootPlacer.isPresent() && !((RootPlacer)config.rootPlacer.get()).placeRoots(level, rootBlockSetter, random, pos, blockPos, config)) {
 					return false;
 				} else {
-					List<FoliagePlacer.FoliageAttachment> list = config.trunkPlacer.placeTrunk(level, trunkBlockSetter, random, o, blockPos, config);
+					List<FoliageAttachment> list = config.trunkPlacer.placeTrunk(level, trunkBlockSetter, random, o, blockPos, config);
 					list.forEach(foliageAttachment -> config.foliagePlacer.createFoliage(level, foliageBlockSetter, random, config, o, foliageAttachment, j, l));
 					return true;
 				}
@@ -130,7 +131,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 			set2.add(blockPosx.immutable());
 			worldGenLevel.setBlock(blockPosx, blockState, 19);
 		};
-		FoliagePlacer.FoliageSetter foliageSetter = new FoliagePlacer.FoliageSetter() {
+		FoliageSetter foliageSetter = new FoliageSetter() {
 			@Override
 			public void set(BlockPos pos, BlockState state) {
 				set3.add(pos.immutable());
@@ -149,7 +150,7 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 		boolean bl = this.doPlace(worldGenLevel, randomSource, blockPos, biConsumer, biConsumer2, foliageSetter, treeConfiguration);
 		if (bl && (!set2.isEmpty() || !set3.isEmpty())) {
 			if (!treeConfiguration.decorators.isEmpty()) {
-				TreeDecorator.Context context2 = new TreeDecorator.Context(worldGenLevel, biConsumer3, randomSource, set2, set3, set);
+				Context context2 = new Context(worldGenLevel, biConsumer3, randomSource, set2, set3, set);
 				treeConfiguration.decorators.forEach(treeDecorator -> treeDecorator.place(context2));
 			}
 
@@ -225,5 +226,21 @@ public class TreeFeature extends Feature<TreeConfiguration> {
 
 			k++;
 		}
+	}
+
+	public static List<BlockPos> getLowestTrunkOrRootOfTree(Context context) {
+		List<BlockPos> list = Lists.<BlockPos>newArrayList();
+		List<BlockPos> list2 = context.roots();
+		List<BlockPos> list3 = context.logs();
+		if (list2.isEmpty()) {
+			list.addAll(list3);
+		} else if (!list3.isEmpty() && ((BlockPos)list2.get(0)).getY() == ((BlockPos)list3.get(0)).getY()) {
+			list.addAll(list3);
+			list.addAll(list2);
+		} else {
+			list.addAll(list2);
+		}
+
+		return list;
 	}
 }

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.ScatteredFeaturePiece;
-import net.minecraft.world.level.levelgen.structure.StructurePiece.BlockSelector;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -42,10 +42,10 @@ public class JungleTemplePiece extends ScatteredFeaturePiece {
 
 	public JungleTemplePiece(CompoundTag tag) {
 		super(StructurePieceType.JUNGLE_PYRAMID_PIECE, tag);
-		this.placedMainChest = tag.getBoolean("placedMainChest");
-		this.placedHiddenChest = tag.getBoolean("placedHiddenChest");
-		this.placedTrap1 = tag.getBoolean("placedTrap1");
-		this.placedTrap2 = tag.getBoolean("placedTrap2");
+		this.placedMainChest = tag.getBooleanOr("placedMainChest", false);
+		this.placedHiddenChest = tag.getBooleanOr("placedHiddenChest", false);
+		this.placedTrap1 = tag.getBooleanOr("placedTrap1", false);
+		this.placedTrap2 = tag.getBooleanOr("placedTrap2", false);
 	}
 
 	@Override
@@ -349,7 +349,7 @@ public class JungleTemplePiece extends ScatteredFeaturePiece {
 		}
 	}
 
-	static class MossStoneSelector extends BlockSelector {
+	static class MossStoneSelector extends StructurePiece.BlockSelector {
 		@Override
 		public void next(RandomSource random, int x, int y, int z, boolean wall) {
 			if (random.nextFloat() < 0.4F) {

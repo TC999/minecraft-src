@@ -5,7 +5,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.animation.definitions.CamelAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -19,25 +18,21 @@ public class CamelModel extends EntityModel<CamelRenderState> {
 	private static final float MAX_WALK_ANIMATION_SPEED = 2.0F;
 	private static final float WALK_ANIMATION_SCALE_FACTOR = 2.5F;
 	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.45F);
-	private static final String SADDLE = "saddle";
-	private static final String BRIDLE = "bridle";
-	private static final String REINS = "reins";
-	private final ModelPart head;
-	private final ModelPart[] saddleParts;
-	private final ModelPart[] ridingParts;
+	protected final ModelPart head;
 
 	public CamelModel(ModelPart root) {
 		super(root);
 		ModelPart modelPart = root.getChild("body");
 		this.head = modelPart.getChild("head");
-		this.saddleParts = new ModelPart[]{modelPart.getChild("saddle"), this.head.getChild("bridle")};
-		this.ridingParts = new ModelPart[]{this.head.getChild("reins")};
 	}
 
 	public static LayerDefinition createBodyLayer() {
+		return LayerDefinition.create(createBodyMesh(), 128, 128);
+	}
+
+	protected static MeshDefinition createBodyMesh() {
 		MeshDefinition meshDefinition = new MeshDefinition();
 		PartDefinition partDefinition = meshDefinition.getRoot();
-		CubeDeformation cubeDeformation = new CubeDeformation(0.05F);
 		PartDefinition partDefinition2 = partDefinition.addOrReplaceChild(
 			"body", CubeListBuilder.create().texOffs(0, 25).addBox(-7.5F, -12.0F, -23.5F, 15.0F, 12.0F, 27.0F), PartPose.offset(0.0F, 4.0F, 9.5F)
 		);
@@ -76,51 +71,12 @@ public class CamelModel extends EntityModel<CamelRenderState> {
 		partDefinition.addOrReplaceChild(
 			"right_front_leg", CubeListBuilder.create().texOffs(0, 26).addBox(-2.5F, 2.0F, -2.5F, 5.0F, 21.0F, 5.0F), PartPose.offset(-4.9F, 1.0F, -10.5F)
 		);
-		partDefinition2.addOrReplaceChild(
-			"saddle",
-			CubeListBuilder.create()
-				.texOffs(74, 64)
-				.addBox(-4.5F, -17.0F, -15.5F, 9.0F, 5.0F, 11.0F, cubeDeformation)
-				.texOffs(92, 114)
-				.addBox(-3.5F, -20.0F, -15.5F, 7.0F, 3.0F, 11.0F, cubeDeformation)
-				.texOffs(0, 89)
-				.addBox(-7.5F, -12.0F, -23.5F, 15.0F, 12.0F, 27.0F, cubeDeformation),
-			PartPose.offset(0.0F, 0.0F, 0.0F)
-		);
-		partDefinition3.addOrReplaceChild(
-			"reins",
-			CubeListBuilder.create()
-				.texOffs(98, 42)
-				.addBox(3.51F, -18.0F, -17.0F, 0.0F, 7.0F, 15.0F)
-				.texOffs(84, 57)
-				.addBox(-3.5F, -18.0F, -2.0F, 7.0F, 7.0F, 0.0F)
-				.texOffs(98, 42)
-				.addBox(-3.51F, -18.0F, -17.0F, 0.0F, 7.0F, 15.0F),
-			PartPose.offset(0.0F, 0.0F, 0.0F)
-		);
-		partDefinition3.addOrReplaceChild(
-			"bridle",
-			CubeListBuilder.create()
-				.texOffs(60, 87)
-				.addBox(-3.5F, -7.0F, -15.0F, 7.0F, 8.0F, 19.0F, cubeDeformation)
-				.texOffs(21, 64)
-				.addBox(-3.5F, -21.0F, -15.0F, 7.0F, 14.0F, 7.0F, cubeDeformation)
-				.texOffs(50, 64)
-				.addBox(-2.5F, -21.0F, -21.0F, 5.0F, 5.0F, 6.0F, cubeDeformation)
-				.texOffs(74, 70)
-				.addBox(2.5F, -19.0F, -18.0F, 1.0F, 2.0F, 2.0F)
-				.texOffs(74, 70)
-				.mirror()
-				.addBox(-3.5F, -19.0F, -18.0F, 1.0F, 2.0F, 2.0F),
-			PartPose.offset(0.0F, 0.0F, 0.0F)
-		);
-		return LayerDefinition.create(meshDefinition, 128, 128);
+		return meshDefinition;
 	}
 
 	public void setupAnim(CamelRenderState camelRenderState) {
 		super.setupAnim(camelRenderState);
 		this.applyHeadRotation(camelRenderState, camelRenderState.yRot, camelRenderState.xRot);
-		this.toggleInvisibleParts(camelRenderState);
 		this.animateWalk(CamelAnimation.CAMEL_WALK, camelRenderState.walkAnimationPos, camelRenderState.walkAnimationSpeed, 2.0F, 2.5F);
 		this.animate(camelRenderState.sitAnimationState, CamelAnimation.CAMEL_SIT, camelRenderState.ageInTicks, 1.0F);
 		this.animate(camelRenderState.sitPoseAnimationState, CamelAnimation.CAMEL_SIT_POSE, camelRenderState.ageInTicks, 1.0F);
@@ -139,18 +95,5 @@ public class CamelModel extends EntityModel<CamelRenderState> {
 
 		this.head.yRot = yRot * (float) (Math.PI / 180.0);
 		this.head.xRot = xRot * (float) (Math.PI / 180.0);
-	}
-
-	private void toggleInvisibleParts(CamelRenderState renderState) {
-		boolean bl = renderState.isSaddled;
-		boolean bl2 = renderState.isRidden;
-
-		for (ModelPart modelPart : this.saddleParts) {
-			modelPart.visible = bl;
-		}
-
-		for (ModelPart modelPart : this.ridingParts) {
-			modelPart.visible = bl2 && bl;
-		}
 	}
 }

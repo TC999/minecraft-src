@@ -259,15 +259,12 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
 		nbt.putByte("Difficulty", (byte)this.settings.difficulty().getId());
 		nbt.putBoolean("DifficultyLocked", this.difficultyLocked);
 		nbt.put("GameRules", this.settings.gameRules().createTag());
-		nbt.put("DragonFight", EndDragonFight.Data.CODEC.encodeStart(NbtOps.INSTANCE, this.endDragonFightData).getOrThrow());
+		nbt.store("DragonFight", EndDragonFight.Data.CODEC, this.endDragonFightData);
 		if (playerNBT != null) {
 			nbt.put("Player", playerNBT);
 		}
 
-		WorldDataConfiguration.CODEC
-			.encodeStart(NbtOps.INSTANCE, this.settings.getDataConfiguration())
-			.ifSuccess(tag -> nbt.merge((CompoundTag)tag))
-			.ifError(error -> LOGGER.warn("Failed to encode configuration {}", error.message()));
+		nbt.store(WorldDataConfiguration.MAP_CODEC, this.settings.getDataConfiguration());
 		if (this.customBossEvents != null) {
 			nbt.put("CustomBossEvents", this.customBossEvents);
 		}
@@ -275,9 +272,7 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
 		nbt.put("ScheduledEvents", this.scheduledEvents.store());
 		nbt.putInt("WanderingTraderSpawnDelay", this.wanderingTraderSpawnDelay);
 		nbt.putInt("WanderingTraderSpawnChance", this.wanderingTraderSpawnChance);
-		if (this.wanderingTraderId != null) {
-			nbt.putUUID("WanderingTraderId", this.wanderingTraderId);
-		}
+		nbt.storeNullable("WanderingTraderId", UUIDUtil.CODEC, this.wanderingTraderId);
 	}
 
 	private static ListTag stringCollectionToTag(Set<String> stringCollection) {

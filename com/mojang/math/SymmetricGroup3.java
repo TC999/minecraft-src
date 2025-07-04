@@ -3,6 +3,7 @@ package com.mojang.math;
 import java.util.Arrays;
 import net.minecraft.Util;
 import org.joml.Matrix3f;
+import org.joml.Matrix3fc;
 
 /**
  * The symmetric group S3, also known as all the permutation orders of three elements.
@@ -16,9 +17,9 @@ public enum SymmetricGroup3 {
 	P321(2, 1, 0);
 
 	private final int[] permutation;
-	private final Matrix3f transformation;
+	private final Matrix3fc transformation;
 	private static final int ORDER = 3;
-	private static final SymmetricGroup3[][] cayleyTable = Util.make(
+	private static final SymmetricGroup3[][] CAYLEY_TABLE = Util.make(
 		new SymmetricGroup3[values().length][values().length],
 		symmetricGroup3s -> {
 			for (SymmetricGroup3 symmetricGroup3 : values()) {
@@ -41,21 +42,22 @@ public enum SymmetricGroup3 {
 
 	private SymmetricGroup3(final int first, final int second, final int third) {
 		this.permutation = new int[]{first, second, third};
-		this.transformation = new Matrix3f();
-		this.transformation.set(this.permutation(0), 0, 1.0F);
-		this.transformation.set(this.permutation(1), 1, 1.0F);
-		this.transformation.set(this.permutation(2), 2, 1.0F);
+		Matrix3f matrix3f = new Matrix3f().zero();
+		matrix3f.set(this.permutation(0), 0, 1.0F);
+		matrix3f.set(this.permutation(1), 1, 1.0F);
+		matrix3f.set(this.permutation(2), 2, 1.0F);
+		this.transformation = matrix3f;
 	}
 
 	public SymmetricGroup3 compose(SymmetricGroup3 other) {
-		return cayleyTable[this.ordinal()][other.ordinal()];
+		return CAYLEY_TABLE[this.ordinal()][other.ordinal()];
 	}
 
 	public int permutation(int element) {
 		return this.permutation[element];
 	}
 
-	public Matrix3f transformation() {
+	public Matrix3fc transformation() {
 		return this.transformation;
 	}
 }

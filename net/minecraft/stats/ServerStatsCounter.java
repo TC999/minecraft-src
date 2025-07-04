@@ -1,32 +1,31 @@
 package net.minecraft.stats;
 
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.internal.Streams;
 import com.google.gson.stream.JsonReader;
 import com.mojang.datafixers.DataFixer;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.io.File;
 import java.io.IOException;
 import java.io.StringReader;
-import java.util.Iterator;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.Map.Entry;
+import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.game.ClientboundAwardStatsPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -39,9 +38,26 @@ import org.slf4j.Logger;
  */
 public class ServerStatsCounter extends StatsCounter {
 	private static final Logger LOGGER = LogUtils.getLogger();
+	private static final Codec<Map<Stat<?>, Integer>> STATS_CODEC = Codec.dispatchedMap(
+			BuiltInRegistries.STAT_TYPE.byNameCodec(), Util.memoize(ServerStatsCounter::createTypedStatsCodec)
+		)
+		.xmap(map -> {
+			Map<Stat<?>, Integer> map2 = new HashMap();
+			map.forEach((statType, map2x) -> map2.putAll(map2x));
+			return map2;
+		}, map -> (Map)map.entrySet().stream().collect(Collectors.groupingBy(entry -> ((Stat)entry.getKey()).getType(), Util.toMap())));
 	private final MinecraftServer server;
 	private final File file;
 	private final Set<Stat<?>> dirty = Sets.<Stat<?>>newHashSet();
+
+	private static <T> Codec<Map<Stat<?>, Integer>> createTypedStatsCodec(StatType<T> type) {
+		Codec<T> codec = type.getRegistry().byNameCodec();
+		Codec<Stat<?>> codec2 = codec.flatComapMap(
+			type::get,
+			stat -> stat.getType() == type ? DataResult.success(stat.getValue()) : DataResult.error(() -> "Expected type " + type + ", but got " + stat.getType())
+		);
+		return Codec.unboundedMap(codec2, Codec.INT);
+	}
 
 	public ServerStatsCounter(MinecraftServer server, File file) {
 		this.server = server;
@@ -81,59 +97,31 @@ public class ServerStatsCounter extends StatsCounter {
 		try {
 			JsonReader jsonReader = new JsonReader(new StringReader(json));
 
-			label47: {
+			label35: {
 				try {
 					jsonReader.setLenient(false);
 					JsonElement jsonElement = Streams.parse(jsonReader);
 					if (!jsonElement.isJsonNull()) {
-						CompoundTag compoundTag = fromJson(jsonElement.getAsJsonObject());
-						compoundTag = DataFixTypes.STATS.updateToCurrentVersion(fixerUpper, compoundTag, NbtUtils.getDataVersion(compoundTag, 1343));
-						if (!compoundTag.contains("stats", 10)) {
-							break label47;
-						}
-
-						CompoundTag compoundTag2 = compoundTag.getCompound("stats");
-						Iterator var7 = compoundTag2.getAllKeys().iterator();
-
-						while (true) {
-							if (!var7.hasNext()) {
-								break label47;
-							}
-
-							String string = (String)var7.next();
-							if (compoundTag2.contains(string, 10)) {
-								Util.ifElse(
-									BuiltInRegistries.STAT_TYPE.getOptional(ResourceLocation.parse(string)),
-									statType -> {
-										CompoundTag compoundTag2x = compoundTag2.getCompound(string);
-
-										for (String string2 : compoundTag2x.getAllKeys()) {
-											if (compoundTag2x.contains(string2, 99)) {
-												Util.ifElse(
-													this.getStat(statType, string2),
-													stat -> this.stats.put(stat, compoundTag2x.getInt(string2)),
-													() -> LOGGER.warn("Invalid statistic in {}: Don't know what {} is", this.file, string2)
-												);
-											} else {
-												LOGGER.warn("Invalid statistic value in {}: Don't know what {} is for key {}", this.file, compoundTag2x.get(string2), string2);
-											}
-										}
-									},
-									() -> LOGGER.warn("Invalid statistic type in {}: Don't know what {} is", this.file, string)
-								);
-							}
-						}
+						Dynamic<JsonElement> dynamic = new Dynamic<>(JsonOps.INSTANCE, jsonElement);
+						dynamic = DataFixTypes.STATS.updateToCurrentVersion(fixerUpper, dynamic, NbtUtils.getDataVersion(dynamic, 1343));
+						this.stats
+							.putAll(
+								(Map)STATS_CODEC.parse(dynamic.get("stats").orElseEmptyMap())
+									.resultOrPartial(string -> LOGGER.error("Failed to parse statistics for {}: {}", this.file, string))
+									.orElse(Map.of())
+							);
+						break label35;
 					}
 
 					LOGGER.error("Unable to parse Stat data from {}", this.file);
-				} catch (Throwable var10) {
+				} catch (Throwable var7) {
 					try {
 						jsonReader.close();
-					} catch (Throwable var9) {
-						var10.addSuppressed(var9);
+					} catch (Throwable var6) {
+						var7.addSuppressed(var6);
 					}
 
-					throw var10;
+					throw var7;
 				}
 
 				jsonReader.close();
@@ -141,55 +129,16 @@ public class ServerStatsCounter extends StatsCounter {
 			}
 
 			jsonReader.close();
-		} catch (IOException | JsonParseException var11) {
-			LOGGER.error("Unable to parse Stat data from {}", this.file, var11);
+		} catch (IOException | JsonParseException var8) {
+			LOGGER.error("Unable to parse Stat data from {}", this.file, var8);
 		}
-	}
-
-	private <T> Optional<Stat<T>> getStat(StatType<T> type, String location) {
-		return Optional.ofNullable(ResourceLocation.tryParse(location)).flatMap(type.getRegistry()::getOptional).map(type::get);
-	}
-
-	private static CompoundTag fromJson(JsonObject json) {
-		CompoundTag compoundTag = new CompoundTag();
-
-		for (Entry<String, JsonElement> entry : json.entrySet()) {
-			JsonElement jsonElement = (JsonElement)entry.getValue();
-			if (jsonElement.isJsonObject()) {
-				compoundTag.put((String)entry.getKey(), fromJson(jsonElement.getAsJsonObject()));
-			} else if (jsonElement.isJsonPrimitive()) {
-				JsonPrimitive jsonPrimitive = jsonElement.getAsJsonPrimitive();
-				if (jsonPrimitive.isNumber()) {
-					compoundTag.putInt((String)entry.getKey(), jsonPrimitive.getAsInt());
-				}
-			}
-		}
-
-		return compoundTag;
 	}
 
 	protected String toJson() {
-		Map<StatType<?>, JsonObject> map = Maps.<StatType<?>, JsonObject>newHashMap();
-
-		for (it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<Stat<?>> entry : this.stats.object2IntEntrySet()) {
-			Stat<?> stat = (Stat<?>)entry.getKey();
-			((JsonObject)map.computeIfAbsent(stat.getType(), statType -> new JsonObject())).addProperty(getKey(stat).toString(), entry.getIntValue());
-		}
-
 		JsonObject jsonObject = new JsonObject();
-
-		for (Entry<StatType<?>, JsonObject> entry2 : map.entrySet()) {
-			jsonObject.add(BuiltInRegistries.STAT_TYPE.getKey((StatType<?>)entry2.getKey()).toString(), (JsonElement)entry2.getValue());
-		}
-
-		JsonObject jsonObject2 = new JsonObject();
-		jsonObject2.add("stats", jsonObject);
-		jsonObject2.addProperty("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-		return jsonObject2.toString();
-	}
-
-	private static <T> ResourceLocation getKey(Stat<T> stat) {
-		return stat.getType().getRegistry().getKey(stat.getValue());
+		jsonObject.add("stats", STATS_CODEC.encodeStart(JsonOps.INSTANCE, this.stats).getOrThrow());
+		jsonObject.addProperty("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+		return jsonObject.toString();
 	}
 
 	public void markAllDirty() {

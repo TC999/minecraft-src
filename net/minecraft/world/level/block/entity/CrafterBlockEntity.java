@@ -4,8 +4,8 @@ import com.google.common.annotations.VisibleForTesting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -30,6 +30,8 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 	public static final int SLOT_ENABLED = 0;
 	public static final int DATA_TRIGGERED = 9;
 	public static final int NUM_DATA = 10;
+	private static final int DEFAULT_CRAFTING_TICKS_REMAINING = 0;
+	private static final int DEFAULT_TRIGGERED = 0;
 	private NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
 	private int craftingTicksRemaining = 0;
 	protected final ContainerData containerData = new ContainerData() {
@@ -110,31 +112,30 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		this.craftingTicksRemaining = tag.getInt("crafting_ticks_remaining");
+		this.craftingTicksRemaining = tag.getIntOr("crafting_ticks_remaining", 0);
 		this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
 		if (!this.tryLoadLootTable(tag)) {
 			ContainerHelper.loadAllItems(tag, this.items, registries);
 		}
 
-		int[] is = tag.getIntArray("disabled_slots");
-
 		for (int i = 0; i < 9; i++) {
 			this.containerData.set(i, 0);
 		}
 
-		for (int j : is) {
-			if (this.slotCanBeDisabled(j)) {
-				this.containerData.set(j, 1);
+		tag.getIntArray("disabled_slots").ifPresent(is -> {
+			for (int ix : is) {
+				if (this.slotCanBeDisabled(ix)) {
+					this.containerData.set(ix, 1);
+				}
 			}
-		}
-
-		this.containerData.set(9, tag.getInt("triggered"));
+		});
+		this.containerData.set(9, tag.getIntOr("triggered", 0));
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putInt("crafting_ticks_remaining", this.craftingTicksRemaining);
 		if (!this.trySaveLootTable(tag)) {
@@ -216,7 +217,7 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 			}
 		}
 
-		tag.putIntArray("disabled_slots", intList);
+		tag.putIntArray("disabled_slots", intList.toIntArray());
 	}
 
 	private void addTriggered(CompoundTag tag) {

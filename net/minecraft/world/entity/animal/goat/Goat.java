@@ -32,7 +32,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -90,6 +89,9 @@ public class Goat extends Animal {
 	private static final EntityDataAccessor<Boolean> DATA_IS_SCREAMING_GOAT = SynchedEntityData.defineId(Goat.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_HAS_LEFT_HORN = SynchedEntityData.defineId(Goat.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_HAS_RIGHT_HORN = SynchedEntityData.defineId(Goat.class, EntityDataSerializers.BOOLEAN);
+	private static final boolean DEFAULT_IS_SCREAMING = false;
+	private static final boolean DEFAULT_HAS_LEFT_HORN = true;
+	private static final boolean DEFAULT_HAS_RIGHT_HORN = true;
 	private boolean isLoweringHead;
 	private int lowerHeadTick;
 
@@ -112,7 +114,7 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	protected Provider<Goat> brainProvider() {
+	protected Brain.Provider<Goat> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -137,7 +139,7 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	protected int calculateFallDamage(float fallDistance, float damageMultiplier) {
+	protected int calculateFallDamage(double fallDistance, float damageMultiplier) {
 		return super.calculateFallDamage(fallDistance, damageMultiplier) - 10;
 	}
 
@@ -282,9 +284,9 @@ public class Goat extends Animal {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setScreamingGoat(tag.getBoolean("IsScreamingGoat"));
-		this.entityData.set(DATA_HAS_LEFT_HORN, tag.getBoolean("HasLeftHorn"));
-		this.entityData.set(DATA_HAS_RIGHT_HORN, tag.getBoolean("HasRightHorn"));
+		this.setScreamingGoat(tag.getBooleanOr("IsScreamingGoat", false));
+		this.entityData.set(DATA_HAS_LEFT_HORN, tag.getBooleanOr("HasLeftHorn", true));
+		this.entityData.set(DATA_HAS_RIGHT_HORN, tag.getBooleanOr("HasRightHorn", true));
 	}
 
 	@Override

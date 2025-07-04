@@ -3,11 +3,15 @@ package net.minecraft.world.level.block.entity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.ItemStack;
@@ -16,10 +20,10 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.ticks.ContainerSingleItem.BlockContainerSingleItem;
+import net.minecraft.world.ticks.ContainerSingleItem;
 import org.jetbrains.annotations.Nullable;
 
-public class DecoratedPotBlockEntity extends BlockEntity implements RandomizableContainer, BlockContainerSingleItem {
+public class DecoratedPotBlockEntity extends BlockEntity implements RandomizableContainer, ContainerSingleItem.BlockContainerSingleItem {
 	public static final String TAG_SHERDS = "sherds";
 	public static final String TAG_ITEM = "item";
 	public static final int EVENT_POT_WOBBLES = 1;
@@ -38,24 +42,26 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		this.decorations.save(tag);
+		if (!this.decorations.equals(PotDecorations.EMPTY)) {
+			tag.store("sherds", PotDecorations.CODEC, this.decorations);
+		}
+
 		if (!this.trySaveLootTable(tag) && !this.item.isEmpty()) {
-			tag.put("item", this.item.save(registries));
+			tag.store("item", ItemStack.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.item);
 		}
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		this.decorations = PotDecorations.load(tag);
+		this.decorations = (PotDecorations)tag.read("sherds", PotDecorations.CODEC).orElse(PotDecorations.EMPTY);
 		if (!this.tryLoadLootTable(tag)) {
-			if (tag.contains("item", 10)) {
-				this.item = (ItemStack)ItemStack.parse(registries, tag.getCompound("item")).orElse(ItemStack.EMPTY);
-			} else {
-				this.item = ItemStack.EMPTY;
-			}
+			RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+			this.item = (ItemStack)tag.read("item", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY);
+		} else {
+			this.item = ItemStack.EMPTY;
 		}
 	}
 
@@ -64,7 +70,7 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -104,17 +110,17 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 	}
 
 	@Override
-	protected void collectImplicitComponents(Builder components) {
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.POT_DECORATIONS, this.decorations);
 		components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(this.item)));
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
-		super.applyImplicitComponents(componentInput);
-		this.decorations = componentInput.getOrDefault(DataComponents.POT_DECORATIONS, PotDecorations.EMPTY);
-		this.item = componentInput.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne();
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		super.applyImplicitComponents(componentGetter);
+		this.decorations = componentGetter.getOrDefault(DataComponents.POT_DECORATIONS, PotDecorations.EMPTY);
+		this.item = componentGetter.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne();
 	}
 
 	@Override

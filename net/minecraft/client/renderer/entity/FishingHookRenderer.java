@@ -2,13 +2,13 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.FishingHookRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +25,7 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 	private static final RenderType RENDER_TYPE = RenderType.entityCutout(TEXTURE_LOCATION);
 	private static final double VIEW_BOBBING_SCALE = 960.0;
 
-	public FishingHookRenderer(EntityRendererProvider.Context context) {
+	public FishingHookRenderer(Context context) {
 		super(context);
 	}
 
@@ -38,7 +38,7 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 		poseStack.pushPose();
 		poseStack.scale(0.5F, 0.5F, 0.5F);
 		poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-		Pose pose = poseStack.last();
+		PoseStack.Pose pose = poseStack.last();
 		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RENDER_TYPE);
 		vertex(vertexConsumer, pose, i, 0.0F, 0, 0, 1);
 		vertex(vertexConsumer, pose, i, 1.0F, 0, 1, 1);
@@ -49,7 +49,7 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 		float g = (float)fishingHookRenderState.lineOriginOffset.y;
 		float h = (float)fishingHookRenderState.lineOriginOffset.z;
 		VertexConsumer vertexConsumer2 = multiBufferSource.getBuffer(RenderType.lineStrip());
-		Pose pose2 = poseStack.last();
+		PoseStack.Pose pose2 = poseStack.last();
 		int j = 16;
 
 		for (int k = 0; k <= 16; k++) {
@@ -86,7 +86,7 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 		return (float)numerator / denominator;
 	}
 
-	private static void vertex(VertexConsumer consumer, Pose pose, int packedLight, float x, int y, int u, int v) {
+	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, int packedLight, float x, int y, int u, int v) {
 		consumer.addVertex(pose, x - 0.5F, y - 0.5F, 0.0F)
 			.setColor(-1)
 			.setUv(u, v)
@@ -95,7 +95,7 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 			.setNormal(pose, 0.0F, 1.0F, 0.0F);
 	}
 
-	private static void stringVertex(float x, float y, float z, VertexConsumer consumer, Pose pose, float stringFraction, float nextStringFraction) {
+	private static void stringVertex(float x, float y, float z, VertexConsumer consumer, PoseStack.Pose pose, float stringFraction, float nextStringFraction) {
 		float f = x * stringFraction;
 		float g = y * (stringFraction * stringFraction + stringFraction) * 0.5F + 0.25F;
 		float h = z * stringFraction;

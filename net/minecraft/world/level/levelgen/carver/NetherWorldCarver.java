@@ -54,7 +54,7 @@ public class NetherWorldCarver extends CaveWorldCarver {
 				blockState = CAVE_AIR;
 			}
 
-			chunkAccess.setBlockState(mutableBlockPos, blockState, false);
+			chunkAccess.setBlockState(mutableBlockPos, blockState);
 			return true;
 		} else {
 			return false;

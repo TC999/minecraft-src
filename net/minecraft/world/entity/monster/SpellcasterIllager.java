@@ -23,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class SpellcasterIllager extends AbstractIllager {
 	private static final EntityDataAccessor<Byte> DATA_SPELL_CASTING_ID = SynchedEntityData.defineId(SpellcasterIllager.class, EntityDataSerializers.BYTE);
-	protected int spellCastingTickCount;
+	private static final int DEFAULT_SPELLCASTING_TICKS = 0;
+	protected int spellCastingTickCount = 0;
 	private SpellcasterIllager.IllagerSpell currentSpell = SpellcasterIllager.IllagerSpell.NONE;
 
 	protected SpellcasterIllager(EntityType<? extends SpellcasterIllager> entityType, Level level) {
@@ -39,7 +40,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.spellCastingTickCount = tag.getInt("SpellTicks");
+		this.spellCastingTickCount = tag.getIntOr("SpellTicks", 0);
 	}
 
 	@Override

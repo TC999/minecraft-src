@@ -81,9 +81,9 @@ public class ScreenEffectRenderer {
 		vertexConsumer.addVertex(matrix4f, -1.0F, 1.0F, -0.5F).setUv(n, o).setColor(i);
 	}
 
-	private static void renderWater(Minecraft minecraft, PoseStack poseStack, MultiBufferSource bufferSource) {
-		BlockPos blockPos = BlockPos.containing(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
-		float f = LightTexture.getBrightness(minecraft.player.level().dimensionType(), minecraft.player.level().getMaxLocalRawBrightness(blockPos));
+	private static void renderWater(Minecraft mnecraft, PoseStack poseStack, MultiBufferSource bufferSource) {
+		BlockPos blockPos = BlockPos.containing(mnecraft.player.getX(), mnecraft.player.getEyeY(), mnecraft.player.getZ());
+		float f = LightTexture.getBrightness(mnecraft.player.level().dimensionType(), mnecraft.player.level().getMaxLocalRawBrightness(blockPos));
 		int i = ARGB.colorFromFloat(0.1F, f, f, f);
 		float g = 4.0F;
 		float h = -1.0F;
@@ -91,8 +91,8 @@ public class ScreenEffectRenderer {
 		float k = -1.0F;
 		float l = 1.0F;
 		float m = -0.5F;
-		float n = -minecraft.player.getYRot() / 64.0F;
-		float o = minecraft.player.getXRot() / 64.0F;
+		float n = -mnecraft.player.getYRot() / 64.0F;
+		float o = mnecraft.player.getXRot() / 64.0F;
 		Matrix4f matrix4f = poseStack.last().pose();
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.blockScreenEffect(UNDERWATER_LOCATION));
 		vertexConsumer.addVertex(matrix4f, -1.0F, -1.0F, -0.5F).setUv(4.0F + n, 4.0F + o).setColor(i);

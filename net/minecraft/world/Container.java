@@ -1,5 +1,7 @@
 package net.minecraft.world;
 
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -9,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-public interface Container extends Clearable {
+public interface Container extends Clearable, Iterable<ItemStack> {
 	float DEFAULT_DISTANCE_BUFFER = 4.0F;
 
 	/**
@@ -90,8 +92,7 @@ public interface Container extends Clearable {
 	default int countItem(Item item) {
 		int i = 0;
 
-		for (int j = 0; j < this.getContainerSize(); j++) {
-			ItemStack itemStack = this.getItem(j);
+		for (ItemStack itemStack : this) {
 			if (itemStack.getItem().equals(item)) {
 				i += itemStack.getCount();
 			}
@@ -108,8 +109,7 @@ public interface Container extends Clearable {
 	}
 
 	default boolean hasAnyMatching(Predicate<ItemStack> predicate) {
-		for (int i = 0; i < this.getContainerSize(); i++) {
-			ItemStack itemStack = this.getItem(i);
+		for (ItemStack itemStack : this) {
 			if (predicate.test(itemStack)) {
 				return true;
 			}
@@ -129,6 +129,33 @@ public interface Container extends Clearable {
 			return false;
 		} else {
 			return level.getBlockEntity(blockPos) != blockEntity ? false : player.canInteractWithBlock(blockPos, distance);
+		}
+	}
+
+	default Iterator<ItemStack> iterator() {
+		return new Container.ContainerIterator(this);
+	}
+
+	public static class ContainerIterator implements Iterator<ItemStack> {
+		private final Container container;
+		private int index;
+		private final int size;
+
+		public ContainerIterator(Container container) {
+			this.container = container;
+			this.size = container.getContainerSize();
+		}
+
+		public boolean hasNext() {
+			return this.index < this.size;
+		}
+
+		public ItemStack next() {
+			if (!this.hasNext()) {
+				throw new NoSuchElementException();
+			} else {
+				return this.container.getItem(this.index++);
+			}
 		}
 	}
 }

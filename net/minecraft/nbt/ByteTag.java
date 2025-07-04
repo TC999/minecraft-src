@@ -3,18 +3,16 @@ package net.minecraft.nbt;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
-import net.minecraft.nbt.StreamTagVisitor.ValueResult;
-import net.minecraft.nbt.TagType.StaticSize;
 
-public class ByteTag extends NumericTag {
+public record ByteTag(byte value) implements NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 9;
-	public static final TagType<ByteTag> TYPE = new StaticSize<ByteTag>() {
+	public static final TagType<ByteTag> TYPE = new TagType.StaticSize<ByteTag>() {
 		public ByteTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
 			return ByteTag.valueOf(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -37,18 +35,15 @@ public class ByteTag extends NumericTag {
 		public String getPrettyName() {
 			return "TAG_Byte";
 		}
-
-		@Override
-		public boolean isValue() {
-			return true;
-		}
 	};
 	public static final ByteTag ZERO = valueOf((byte)0);
 	public static final ByteTag ONE = valueOf((byte)1);
-	private final byte data;
 
-	ByteTag(byte data) {
-		this.data = data;
+	@Deprecated(
+		forRemoval = true
+	)
+	public ByteTag(byte value) {
+		this.value = value;
 	}
 
 	public static ByteTag valueOf(byte data) {
@@ -61,7 +56,7 @@ public class ByteTag extends NumericTag {
 
 	@Override
 	public void write(DataOutput output) throws IOException {
-		output.writeByte(this.data);
+		output.writeByte(this.value);
 	}
 
 	@Override
@@ -83,57 +78,56 @@ public class ByteTag extends NumericTag {
 		return this;
 	}
 
-	public boolean equals(Object object) {
-		return this == object ? true : object instanceof ByteTag && this.data == ((ByteTag)object).data;
-	}
-
-	public int hashCode() {
-		return this.data;
-	}
-
 	@Override
 	public void accept(TagVisitor visitor) {
 		visitor.visitByte(this);
 	}
 
 	@Override
-	public long getAsLong() {
-		return this.data;
+	public long longValue() {
+		return this.value;
 	}
 
 	@Override
-	public int getAsInt() {
-		return this.data;
+	public int intValue() {
+		return this.value;
 	}
 
 	@Override
-	public short getAsShort() {
-		return this.data;
+	public short shortValue() {
+		return this.value;
 	}
 
 	@Override
-	public byte getAsByte() {
-		return this.data;
+	public byte byteValue() {
+		return this.value;
 	}
 
 	@Override
-	public double getAsDouble() {
-		return this.data;
+	public double doubleValue() {
+		return this.value;
 	}
 
 	@Override
-	public float getAsFloat() {
-		return this.data;
+	public float floatValue() {
+		return this.value;
 	}
 
 	@Override
-	public Number getAsNumber() {
-		return this.data;
+	public Number box() {
+		return this.value;
 	}
 
 	@Override
-	public ValueResult accept(StreamTagVisitor visitor) {
-		return visitor.visit(this.data);
+	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+		return visitor.visit(this.value);
+	}
+
+	@Override
+	public String toString() {
+		StringTagVisitor stringTagVisitor = new StringTagVisitor();
+		stringTagVisitor.visitByte(this);
+		return stringTagVisitor.build();
 	}
 
 	static class Cache {

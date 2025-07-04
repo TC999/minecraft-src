@@ -15,9 +15,11 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
 import net.minecraft.server.packs.VanillaPackResourcesBuilder;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
+import net.minecraft.server.packs.repository.Pack.Position;
+import net.minecraft.server.packs.repository.Pack.ResourcesSupplier;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,8 +34,8 @@ public class ServerPacksSource extends BuiltInPackSource {
 	private static final PackLocationInfo VANILLA_PACK_INFO = new PackLocationInfo(
 		"vanilla", Component.translatable("dataPack.vanilla.name"), PackSource.BUILT_IN, Optional.of(CORE_PACK_INFO)
 	);
-	private static final PackSelectionConfig VANILLA_SELECTION_CONFIG = new PackSelectionConfig(false, Pack.Position.BOTTOM, false);
-	private static final PackSelectionConfig FEATURE_SELECTION_CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
+	private static final PackSelectionConfig VANILLA_SELECTION_CONFIG = new PackSelectionConfig(false, Position.BOTTOM, false);
+	private static final PackSelectionConfig FEATURE_SELECTION_CONFIG = new PackSelectionConfig(false, Position.TOP, false);
 	private static final ResourceLocation PACKS_DIR = ResourceLocation.withDefaultNamespace("datapacks");
 
 	public ServerPacksSource(DirectoryValidator validator) {
@@ -67,7 +69,7 @@ public class ServerPacksSource extends BuiltInPackSource {
 
 	@Nullable
 	@Override
-	protected Pack createBuiltinPack(String id, Pack.ResourcesSupplier resources, Component title) {
+	protected Pack createBuiltinPack(String id, ResourcesSupplier resources, Component title) {
 		return Pack.readMetaAndCreate(createBuiltInPackLocation(id, title), resources, PackType.SERVER_DATA, FEATURE_SELECTION_CONFIG);
 	}
 
@@ -79,7 +81,7 @@ public class ServerPacksSource extends BuiltInPackSource {
 		return new PackRepository(new ServerPacksSource(new DirectoryValidator(path -> true)));
 	}
 
-	public static PackRepository createPackRepository(LevelStorageAccess level) {
+	public static PackRepository createPackRepository(LevelStorageSource.LevelStorageAccess level) {
 		return createPackRepository(level.getLevelPath(LevelResource.DATAPACK_DIR), level.parent().getWorldDirValidator());
 	}
 }

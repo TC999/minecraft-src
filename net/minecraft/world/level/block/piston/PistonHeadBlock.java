@@ -1,9 +1,10 @@
 package net.minecraft.world.level.block.piston;
 
 import com.mojang.serialization.MapCodec;
-import java.util.Arrays;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -35,56 +36,14 @@ public class PistonHeadBlock extends DirectionalBlock {
 	public static final MapCodec<PistonHeadBlock> CODEC = simpleCodec(PistonHeadBlock::new);
 	public static final EnumProperty<PistonType> TYPE = BlockStateProperties.PISTON_TYPE;
 	public static final BooleanProperty SHORT = BlockStateProperties.SHORT;
-	public static final float PLATFORM = 4.0F;
-	protected static final VoxelShape EAST_AABB = Block.box(12.0, 0.0, 0.0, 16.0, 16.0, 16.0);
-	protected static final VoxelShape WEST_AABB = Block.box(0.0, 0.0, 0.0, 4.0, 16.0, 16.0);
-	protected static final VoxelShape SOUTH_AABB = Block.box(0.0, 0.0, 12.0, 16.0, 16.0, 16.0);
-	protected static final VoxelShape NORTH_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 4.0);
-	protected static final VoxelShape UP_AABB = Block.box(0.0, 12.0, 0.0, 16.0, 16.0, 16.0);
-	protected static final VoxelShape DOWN_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 4.0, 16.0);
-	protected static final float AABB_OFFSET = 2.0F;
-	protected static final float EDGE_MIN = 6.0F;
-	protected static final float EDGE_MAX = 10.0F;
-	protected static final VoxelShape UP_ARM_AABB = Block.box(6.0, -4.0, 6.0, 10.0, 12.0, 10.0);
-	protected static final VoxelShape DOWN_ARM_AABB = Block.box(6.0, 4.0, 6.0, 10.0, 20.0, 10.0);
-	protected static final VoxelShape SOUTH_ARM_AABB = Block.box(6.0, 6.0, -4.0, 10.0, 10.0, 12.0);
-	protected static final VoxelShape NORTH_ARM_AABB = Block.box(6.0, 6.0, 4.0, 10.0, 10.0, 20.0);
-	protected static final VoxelShape EAST_ARM_AABB = Block.box(-4.0, 6.0, 6.0, 12.0, 10.0, 10.0);
-	protected static final VoxelShape WEST_ARM_AABB = Block.box(4.0, 6.0, 6.0, 20.0, 10.0, 10.0);
-	protected static final VoxelShape SHORT_UP_ARM_AABB = Block.box(6.0, 0.0, 6.0, 10.0, 12.0, 10.0);
-	protected static final VoxelShape SHORT_DOWN_ARM_AABB = Block.box(6.0, 4.0, 6.0, 10.0, 16.0, 10.0);
-	protected static final VoxelShape SHORT_SOUTH_ARM_AABB = Block.box(6.0, 6.0, 0.0, 10.0, 10.0, 12.0);
-	protected static final VoxelShape SHORT_NORTH_ARM_AABB = Block.box(6.0, 6.0, 4.0, 10.0, 10.0, 16.0);
-	protected static final VoxelShape SHORT_EAST_ARM_AABB = Block.box(0.0, 6.0, 6.0, 12.0, 10.0, 10.0);
-	protected static final VoxelShape SHORT_WEST_ARM_AABB = Block.box(4.0, 6.0, 6.0, 16.0, 10.0, 10.0);
-	private static final VoxelShape[] SHAPES_SHORT = makeShapes(true);
-	private static final VoxelShape[] SHAPES_LONG = makeShapes(false);
+	public static final int PLATFORM_THICKNESS = 4;
+	private static final VoxelShape SHAPE_PLATFORM = Block.boxZ(16.0, 0.0, 4.0);
+	private static final Map<Direction, VoxelShape> SHAPES_SHORT = Shapes.rotateAll(Shapes.or(SHAPE_PLATFORM, Block.boxZ(4.0, 4.0, 16.0)));
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateAll(Shapes.or(SHAPE_PLATFORM, Block.boxZ(4.0, 4.0, 20.0)));
 
 	@Override
 	protected MapCodec<PistonHeadBlock> codec() {
 		return CODEC;
-	}
-
-	private static VoxelShape[] makeShapes(boolean extended) {
-		return (VoxelShape[])Arrays.stream(Direction.values()).map(direction -> calculateShape(direction, extended)).toArray(VoxelShape[]::new);
-	}
-
-	private static VoxelShape calculateShape(Direction direction, boolean shortArm) {
-		switch (direction) {
-			case DOWN:
-			default:
-				return Shapes.or(DOWN_AABB, shortArm ? SHORT_DOWN_ARM_AABB : DOWN_ARM_AABB);
-			case UP:
-				return Shapes.or(UP_AABB, shortArm ? SHORT_UP_ARM_AABB : UP_ARM_AABB);
-			case NORTH:
-				return Shapes.or(NORTH_AABB, shortArm ? SHORT_NORTH_ARM_AABB : NORTH_ARM_AABB);
-			case SOUTH:
-				return Shapes.or(SOUTH_AABB, shortArm ? SHORT_SOUTH_ARM_AABB : SOUTH_ARM_AABB);
-			case WEST:
-				return Shapes.or(WEST_AABB, shortArm ? SHORT_WEST_ARM_AABB : WEST_ARM_AABB);
-			case EAST:
-				return Shapes.or(EAST_AABB, shortArm ? SHORT_EAST_ARM_AABB : EAST_ARM_AABB);
-		}
 	}
 
 	public PistonHeadBlock(BlockBehaviour.Properties properties) {
@@ -99,7 +58,7 @@ public class PistonHeadBlock extends DirectionalBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (state.getValue(SHORT) ? SHAPES_SHORT : SHAPES_LONG)[((Direction)state.getValue(FACING)).ordinal()];
+		return (VoxelShape)(state.getValue(SHORT) ? SHAPES_SHORT : SHAPES).get(state.getValue(FACING));
 	}
 
 	private boolean isFittingBase(BlockState baseState, BlockState extendedState) {
@@ -109,7 +68,7 @@ public class PistonHeadBlock extends DirectionalBlock {
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide && player.getAbilities().instabuild) {
+		if (!level.isClientSide && player.preventsBlockDrops()) {
 			BlockPos blockPos = pos.relative(((Direction)state.getValue(FACING)).getOpposite());
 			if (this.isFittingBase(state, level.getBlockState(blockPos))) {
 				level.destroyBlock(blockPos, false);
@@ -120,13 +79,10 @@ public class PistonHeadBlock extends DirectionalBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock())) {
-			super.onRemove(state, level, pos, newState, movedByPiston);
-			BlockPos blockPos = pos.relative(((Direction)state.getValue(FACING)).getOpposite());
-			if (this.isFittingBase(state, level.getBlockState(blockPos))) {
-				level.destroyBlock(blockPos, true);
-			}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		BlockPos blockPos = pos.relative(((Direction)state.getValue(FACING)).getOpposite());
+		if (this.isFittingBase(state, level.getBlockState(blockPos))) {
+			level.destroyBlock(blockPos, true);
 		}
 	}
 

@@ -24,7 +24,7 @@ public class ChorusPlantBlock extends PipeBlock {
 	}
 
 	protected ChorusPlantBlock(BlockBehaviour.Properties properties) {
-		super(0.3125F, properties);
+		super(10.0F, properties);
 		this.registerDefaultState(
 			this.stateDefinition
 				.any()

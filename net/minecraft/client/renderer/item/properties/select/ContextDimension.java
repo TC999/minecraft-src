@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.item.properties.select;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -14,8 +15,9 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public record ContextDimension() implements SelectItemModelProperty<ResourceKey<Level>> {
+	public static final Codec<ResourceKey<Level>> VALUE_CODEC = ResourceKey.codec(Registries.DIMENSION);
 	public static final SelectItemModelProperty.Type<ContextDimension, ResourceKey<Level>> TYPE = SelectItemModelProperty.Type.create(
-		MapCodec.unit(new ContextDimension()), ResourceKey.codec(Registries.DIMENSION)
+		MapCodec.unit(new ContextDimension()), VALUE_CODEC
 	);
 
 	@Nullable
@@ -28,5 +30,10 @@ public record ContextDimension() implements SelectItemModelProperty<ResourceKey<
 	@Override
 	public SelectItemModelProperty.Type<ContextDimension, ResourceKey<Level>> type() {
 		return TYPE;
+	}
+
+	@Override
+	public Codec<ResourceKey<Level>> valueCodec() {
+		return VALUE_CODEC;
 	}
 }

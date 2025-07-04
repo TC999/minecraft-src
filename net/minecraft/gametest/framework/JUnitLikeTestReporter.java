@@ -35,7 +35,7 @@ public class JUnitLikeTestReporter implements TestReporter {
 	private Element createTestCase(GameTestInfo testInfo, String name) {
 		Element element = this.document.createElement("testcase");
 		element.setAttribute("name", name);
-		element.setAttribute("classname", testInfo.getStructureName());
+		element.setAttribute("classname", testInfo.getStructure().toString());
 		element.setAttribute("time", String.valueOf(testInfo.getRunTime() / 1000.0));
 		this.testSuite.appendChild(element);
 		return element;
@@ -43,17 +43,17 @@ public class JUnitLikeTestReporter implements TestReporter {
 
 	@Override
 	public void onTestFailed(GameTestInfo testInfo) {
-		String string = testInfo.getTestName();
+		String string = testInfo.id().toString();
 		String string2 = testInfo.getError().getMessage();
 		Element element = this.document.createElement(testInfo.isRequired() ? "failure" : "skipped");
-		element.setAttribute("message", "(" + testInfo.getTestOrigin().toShortString() + ") " + string2);
+		element.setAttribute("message", "(" + testInfo.getTestBlockPos().toShortString() + ") " + string2);
 		Element element2 = this.createTestCase(testInfo, string);
 		element2.appendChild(element);
 	}
 
 	@Override
 	public void onTestSuccess(GameTestInfo testInfo) {
-		String string = testInfo.getTestName();
+		String string = testInfo.id().toString();
 		this.createTestCase(testInfo, string);
 	}
 

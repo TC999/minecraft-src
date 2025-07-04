@@ -1,5 +1,6 @@
 package net.minecraft.world.level;
 
+import com.mojang.serialization.Codec;
 import java.util.Arrays;
 import java.util.function.IntFunction;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,8 @@ public enum GameType implements StringRepresentable {
 	public static final GameType DEFAULT_MODE = SURVIVAL;
 	public static final StringRepresentable.EnumCodec<GameType> CODEC = StringRepresentable.fromEnum(GameType::values);
 	private static final IntFunction<GameType> BY_ID = ByIdMap.continuous(GameType::getId, values(), OutOfBoundsStrategy.ZERO);
+	@Deprecated
+	public static final Codec<GameType> LEGACY_ID_CODEC = Codec.INT.xmap(GameType::byId, GameType::getId);
 	private static final int NOT_SET = -1;
 	private final int id;
 	private final String name;

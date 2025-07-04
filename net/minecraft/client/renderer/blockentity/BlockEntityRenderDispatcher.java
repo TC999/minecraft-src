@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -76,7 +78,7 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 			if (blockEntity.hasLevel() && blockEntity.getType().isValid(blockEntity.getBlockState())) {
 				if (blockEntityRenderer.shouldRender(blockEntity, this.camera.getPosition())) {
 					try {
-						setupAndRender(blockEntityRenderer, blockEntity, partialTick, poseStack, bufferSource);
+						setupAndRender(blockEntityRenderer, blockEntity, partialTick, poseStack, bufferSource, this.camera.getPosition());
 					} catch (Throwable var9) {
 						CrashReport crashReport = CrashReport.forThrowable(var9, "Rendering Block Entity");
 						CrashReportCategory crashReportCategory = crashReport.addCategory("Block Entity Details");
@@ -89,7 +91,7 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 	}
 
 	private static <T extends BlockEntity> void setupAndRender(
-		BlockEntityRenderer<T> renderer, T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource
+		BlockEntityRenderer<T> renderer, T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, Vec3 cameraPos
 	) {
 		Level level = blockEntity.getLevel();
 		int i;
@@ -99,7 +101,7 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 			i = 15728880;
 		}
 
-		renderer.render(blockEntity, partialTick, poseStack, bufferSource, i, OverlayTexture.NO_OVERLAY);
+		renderer.render(blockEntity, partialTick, poseStack, bufferSource, i, OverlayTexture.NO_OVERLAY, cameraPos);
 	}
 
 	public void setLevel(@Nullable Level level) {
@@ -111,7 +113,7 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 
 	@Override
 	public void onResourceManagerReload(ResourceManager resourceManager) {
-		BlockEntityRendererProvider.Context context = new BlockEntityRendererProvider.Context(
+		Context context = new Context(
 			this, this.blockRenderDispatcher, this.itemModelResolver, this.itemRenderer, this.entityRenderer, (EntityModelSet)this.entityModelSet.get(), this.font
 		);
 		this.renderers = BlockEntityRenderers.createEntityRenderers(context);

@@ -10,7 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.InclusiveRange;
-import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EquipmentTable;
 
 public record SpawnData(CompoundTag entityToSpawn, Optional<SpawnData.CustomSpawnRules> customSpawnRules, Optional<EquipmentTable> equipment) {
@@ -23,20 +23,18 @@ public record SpawnData(CompoundTag entityToSpawn, Optional<SpawnData.CustomSpaw
 			)
 			.apply(instance, SpawnData::new)
 	);
-	public static final Codec<SimpleWeightedRandomList<SpawnData>> LIST_CODEC = SimpleWeightedRandomList.wrappedCodecAllowingEmpty(CODEC);
+	public static final Codec<WeightedList<SpawnData>> LIST_CODEC = WeightedList.codec(CODEC);
 
 	public SpawnData() {
 		this(new CompoundTag(), Optional.empty(), Optional.empty());
 	}
 
 	public SpawnData(CompoundTag entityToSpawn, Optional<SpawnData.CustomSpawnRules> customSpawnRules, Optional<EquipmentTable> equipment) {
-		if (entityToSpawn.contains("id")) {
-			ResourceLocation resourceLocation = ResourceLocation.tryParse(entityToSpawn.getString("id"));
-			if (resourceLocation != null) {
-				entityToSpawn.putString("id", resourceLocation.toString());
-			} else {
-				entityToSpawn.remove("id");
-			}
+		Optional<ResourceLocation> optional = entityToSpawn.read("id", ResourceLocation.CODEC);
+		if (optional.isPresent()) {
+			entityToSpawn.store("id", ResourceLocation.CODEC, (ResourceLocation)optional.get());
+		} else {
+			entityToSpawn.remove("id");
 		}
 
 		this.entityToSpawn = entityToSpawn;

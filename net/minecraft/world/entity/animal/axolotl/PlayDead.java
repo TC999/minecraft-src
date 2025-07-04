@@ -15,11 +15,11 @@ public class PlayDead extends Behavior<Axolotl> {
 	}
 
 	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Axolotl axolotl) {
-		return axolotl.isInWaterOrBubble();
+		return axolotl.isInWater();
 	}
 
 	protected boolean canStillUse(ServerLevel serverLevel, Axolotl axolotl, long l) {
-		return axolotl.isInWaterOrBubble() && axolotl.getBrain().hasMemoryValue(MemoryModuleType.PLAY_DEAD_TICKS);
+		return axolotl.isInWater() && axolotl.getBrain().hasMemoryValue(MemoryModuleType.PLAY_DEAD_TICKS);
 	}
 
 	protected void start(ServerLevel serverLevel, Axolotl axolotl, long l) {

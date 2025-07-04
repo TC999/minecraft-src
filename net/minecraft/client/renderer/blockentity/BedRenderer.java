@@ -17,6 +17,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -28,13 +29,14 @@ import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class BedRenderer implements BlockEntityRenderer<BedBlockEntity> {
 	private final Model headModel;
 	private final Model footModel;
 
-	public BedRenderer(BlockEntityRendererProvider.Context context) {
+	public BedRenderer(Context context) {
 		this(context.getModelSet());
 	}
 
@@ -75,7 +77,7 @@ public class BedRenderer implements BlockEntityRenderer<BedBlockEntity> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void render(BedBlockEntity bedBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(BedBlockEntity bedBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
 		Level level = bedBlockEntity.getLevel();
 		if (level != null) {
 			Material material = Sheets.getBedMaterial(bedBlockEntity.getColor());

@@ -32,8 +32,8 @@ public class SwampHutPiece extends ScatteredFeaturePiece {
 
 	public SwampHutPiece(CompoundTag tag) {
 		super(StructurePieceType.SWAMPLAND_HUT, tag);
-		this.spawnedWitch = tag.getBoolean("Witch");
-		this.spawnedCat = tag.getBoolean("Cat");
+		this.spawnedWitch = tag.getBooleanOr("Witch", false);
+		this.spawnedCat = tag.getBooleanOr("Cat", false);
 	}
 
 	@Override
@@ -95,7 +95,7 @@ public class SwampHutPiece extends ScatteredFeaturePiece {
 					Witch witch = EntityType.WITCH.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 					if (witch != null) {
 						witch.setPersistenceRequired();
-						witch.moveTo(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, 0.0F, 0.0F);
+						witch.snapTo(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, 0.0F, 0.0F);
 						witch.finalizeSpawn(level, level.getCurrentDifficultyAt(blockPos), EntitySpawnReason.STRUCTURE, null);
 						level.addFreshEntityWithPassengers(witch);
 					}
@@ -114,7 +114,7 @@ public class SwampHutPiece extends ScatteredFeaturePiece {
 				Cat cat = EntityType.CAT.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
 				if (cat != null) {
 					cat.setPersistenceRequired();
-					cat.moveTo(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, 0.0F, 0.0F);
+					cat.snapTo(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, 0.0F, 0.0F);
 					cat.finalizeSpawn(level, level.getCurrentDifficultyAt(blockPos), EntitySpawnReason.STRUCTURE, null);
 					level.addFreshEntityWithPassengers(cat);
 				}

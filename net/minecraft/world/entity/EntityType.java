@@ -2,20 +2,19 @@ package net.minecraft.world.entity;
 
 import com.google.common.collect.ImmutableSet;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,12 +49,10 @@ import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.entity.animal.Pufferfish;
 import net.minecraft.world.entity.animal.Rabbit;
 import net.minecraft.world.entity.animal.Salmon;
-import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.animal.TropicalFish;
 import net.minecraft.world.entity.animal.Turtle;
-import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
@@ -70,7 +67,9 @@ import net.minecraft.world.entity.animal.horse.Mule;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.entity.animal.horse.TraderLlama;
 import net.minecraft.world.entity.animal.horse.ZombieHorse;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.animal.sniffer.Sniffer;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -139,7 +138,8 @@ import net.minecraft.world.entity.projectile.SpectralArrow;
 import net.minecraft.world.entity.projectile.ThrownEgg;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.entity.projectile.ThrownExperienceBottle;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownLingeringPotion;
+import net.minecraft.world.entity.projectile.ThrownSplashPotion;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.entity.projectile.windcharge.BreezeWindCharge;
@@ -181,6 +181,7 @@ import org.slf4j.Logger;
 public class EntityType<T extends Entity> implements FeatureElement, EntityTypeTest<Entity, T> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Reference<EntityType<?>> builtInRegistryHolder = BuiltInRegistries.ENTITY_TYPE.createIntrusiveHolder(this);
+	public static final Codec<EntityType<?>> CODEC = BuiltInRegistries.ENTITY_TYPE.byNameCodec();
 	private static final float MAGIC_HORSE_WIDTH = 1.3964844F;
 	private static final int DISPLAY_TRACKING_RANGE = 10;
 	public static final EntityType<Boat> ACACIA_BOAT = register(
@@ -701,9 +702,21 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	public static final EntityType<PolarBear> POLAR_BEAR = register(
 		"polar_bear", EntityType.Builder.of(PolarBear::new, MobCategory.CREATURE).immuneTo(Blocks.POWDER_SNOW).sized(1.4F, 1.4F).clientTrackingRange(10)
 	);
-	public static final EntityType<ThrownPotion> POTION = register(
-		"potion",
-		EntityType.Builder.<ThrownPotion>of(ThrownPotion::new, MobCategory.MISC).noLootTable().sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
+	public static final EntityType<ThrownSplashPotion> SPLASH_POTION = register(
+		"splash_potion",
+		EntityType.Builder.<ThrownSplashPotion>of(ThrownSplashPotion::new, MobCategory.MISC)
+			.noLootTable()
+			.sized(0.25F, 0.25F)
+			.clientTrackingRange(4)
+			.updateInterval(10)
+	);
+	public static final EntityType<ThrownLingeringPotion> LINGERING_POTION = register(
+		"lingering_potion",
+		EntityType.Builder.<ThrownLingeringPotion>of(ThrownLingeringPotion::new, MobCategory.MISC)
+			.noLootTable()
+			.sized(0.25F, 0.25F)
+			.clientTrackingRange(4)
+			.updateInterval(10)
 	);
 	public static final EntityType<Pufferfish> PUFFERFISH = register(
 		"pufferfish", EntityType.Builder.of(Pufferfish::new, MobCategory.WATER_AMBIENT).sized(0.7F, 0.7F).eyeHeight(0.455F).clientTrackingRange(4)
@@ -1051,7 +1064,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	public T spawn(
 		ServerLevel level,
 		@Nullable ItemStack spawnedFrom,
-		@Nullable Player player,
+		@Nullable LivingEntity owner,
 		BlockPos pos,
 		EntitySpawnReason reason,
 		boolean shouldOffsetY,
@@ -1059,7 +1072,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	) {
 		Consumer<T> consumer;
 		if (spawnedFrom != null) {
-			consumer = createDefaultStackConfig(level, spawnedFrom, player);
+			consumer = createDefaultStackConfig(level, spawnedFrom, owner);
 		} else {
 			consumer = entity -> {};
 		}
@@ -1067,22 +1080,21 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		return this.spawn(level, consumer, pos, reason, shouldOffsetY, shouldOffsetYMore);
 	}
 
-	public static <T extends Entity> Consumer<T> createDefaultStackConfig(Level level, ItemStack spawnedFrom, @Nullable Player player) {
-		return appendDefaultStackConfig(entity -> {}, level, spawnedFrom, player);
+	public static <T extends Entity> Consumer<T> createDefaultStackConfig(Level level, ItemStack stack, @Nullable LivingEntity owner) {
+		return appendDefaultStackConfig(entity -> {}, level, stack, owner);
 	}
 
-	public static <T extends Entity> Consumer<T> appendDefaultStackConfig(Consumer<T> consumer, Level level, ItemStack spawnedFrom, @Nullable Player player) {
-		return appendCustomEntityStackConfig(appendCustomNameConfig(consumer, spawnedFrom), level, spawnedFrom, player);
+	public static <T extends Entity> Consumer<T> appendDefaultStackConfig(Consumer<T> consumer, Level level, ItemStack stack, @Nullable LivingEntity owner) {
+		return appendCustomEntityStackConfig(appendComponentsConfig(consumer, stack), level, stack, owner);
 	}
 
-	public static <T extends Entity> Consumer<T> appendCustomNameConfig(Consumer<T> consumer, ItemStack stack) {
-		Component component = stack.get(DataComponents.CUSTOM_NAME);
-		return component != null ? consumer.andThen(entity -> entity.setCustomName(component)) : consumer;
+	public static <T extends Entity> Consumer<T> appendComponentsConfig(Consumer<T> consumer, ItemStack stack) {
+		return consumer.andThen(entity -> entity.applyComponentsFromItemStack(stack));
 	}
 
-	public static <T extends Entity> Consumer<T> appendCustomEntityStackConfig(Consumer<T> consumer, Level level, ItemStack spawnedFrom, @Nullable Player player) {
-		CustomData customData = spawnedFrom.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
-		return !customData.isEmpty() ? consumer.andThen(entity -> updateCustomEntityTag(level, player, entity, customData)) : consumer;
+	public static <T extends Entity> Consumer<T> appendCustomEntityStackConfig(Consumer<T> consumer, Level level, ItemStack stack, @Nullable LivingEntity owner) {
+		CustomData customData = stack.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
+		return !customData.isEmpty() ? consumer.andThen(entity -> updateCustomEntityTag(level, owner, entity, customData)) : consumer;
 	}
 
 	@Nullable
@@ -1117,7 +1129,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 				d = 0.0;
 			}
 
-			entity.moveTo(pos.getX() + 0.5, pos.getY() + d, pos.getZ() + 0.5, Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
+			entity.snapTo(pos.getX() + 0.5, pos.getY() + d, pos.getZ() + 0.5, Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
 			if (entity instanceof Mob mob) {
 				mob.yHeadRot = mob.getYRot();
 				mob.yBodyRot = mob.getYRot();
@@ -1139,15 +1151,17 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		}
 
 		Iterable<VoxelShape> iterable = level.getCollisions(null, aABB);
-		return 1.0 + Shapes.collide(Axis.Y, box, iterable, shouldOffsetYMore ? -2.0 : -1.0);
+		return 1.0 + Shapes.collide(Direction.Axis.Y, box, iterable, shouldOffsetYMore ? -2.0 : -1.0);
 	}
 
-	public static void updateCustomEntityTag(Level level, @Nullable Player player, @Nullable Entity entity, CustomData customData) {
+	public static void updateCustomEntityTag(Level level, @Nullable LivingEntity owner, @Nullable Entity entity, CustomData customData) {
 		MinecraftServer minecraftServer = level.getServer();
 		if (minecraftServer != null && entity != null) {
 			EntityType<?> entityType = customData.parseEntityType(minecraftServer.registryAccess(), Registries.ENTITY_TYPE);
 			if (entity.getType() == entityType) {
-				if (level.isClientSide || !entity.getType().onlyOpCanSetNbt() || player != null && minecraftServer.getPlayerList().isOp(player.getGameProfile())) {
+				if (level.isClientSide
+					|| !entity.getType().onlyOpCanSetNbt()
+					|| owner instanceof Player player && minecraftServer.getPlayerList().isOp(player.getGameProfile())) {
 					customData.loadInto(entity);
 				}
 			}
@@ -1221,7 +1235,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		return Util.ifElse(
 			by(tag).map(entityType -> entityType.create(level, spawnReason)),
 			entity -> entity.load(tag),
-			() -> LOGGER.warn("Skipping Entity with id {}", tag.getString("id"))
+			() -> LOGGER.warn("Skipping Entity with id {}", tag.getStringOr("id", "[invalid]"))
 		);
 	}
 
@@ -1246,20 +1260,18 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	}
 
 	public static Optional<EntityType<?>> by(CompoundTag tag) {
-		return BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(tag.getString("id")));
+		return tag.read("id", CODEC);
 	}
 
 	@Nullable
 	public static Entity loadEntityRecursive(CompoundTag entityTag, Level level, EntitySpawnReason spawnReason, Function<Entity, Entity> adapter) {
 		return (Entity)loadStaticEntity(entityTag, level, spawnReason).map(adapter).map(entity -> {
-			if (entityTag.contains("Passengers", 9)) {
-				ListTag listTag = entityTag.getList("Passengers", 10);
+			ListTag listTag = entityTag.getListOrEmpty("Passengers");
 
-				for (int i = 0; i < listTag.size(); i++) {
-					Entity entity2 = loadEntityRecursive(listTag.getCompound(i), level, spawnReason, adapter);
-					if (entity2 != null) {
-						entity2.startRiding(entity, true);
-					}
+			for (int i = 0; i < listTag.size(); i++) {
+				Entity entity2 = loadEntityRecursive(listTag.getCompoundOrEmpty(i), level, spawnReason, adapter);
+				if (entity2 != null) {
+					entity2.startRiding(entity, true);
 				}
 			}
 
@@ -1268,27 +1280,12 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	}
 
 	public static Stream<Entity> loadEntitiesRecursive(List<? extends Tag> entityTags, Level level, EntitySpawnReason spawnReason) {
-		final Spliterator<? extends Tag> spliterator = entityTags.spliterator();
-		return StreamSupport.stream(new Spliterator<Entity>() {
-			public boolean tryAdvance(Consumer<? super Entity> consumer) {
-				return spliterator.tryAdvance(tag -> EntityType.loadEntityRecursive((CompoundTag)tag, level, spawnReason, entity -> {
-					consumer.accept(entity);
-					return entity;
-				}));
-			}
-
-			public Spliterator<Entity> trySplit() {
-				return null;
-			}
-
-			public long estimateSize() {
-				return entityTags.size();
-			}
-
-			public int characteristics() {
-				return 1297;
-			}
-		}, false);
+		return entityTags.stream()
+			.flatMap(tag -> tag.asCompound().stream())
+			.mapMulti((compoundTag, consumer) -> loadEntityRecursive(compoundTag, level, spawnReason, entity -> {
+				consumer.accept(entity);
+				return entity;
+			}));
 	}
 
 	private static Optional<Entity> loadStaticEntity(CompoundTag entityTag, Level level, EntitySpawnReason spawnReason) {
@@ -1384,7 +1381,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		private DependantName<EntityType<?>, Optional<ResourceKey<LootTable>>> lootTable = resourceKey -> Optional.of(
 			ResourceKey.create(Registries.LOOT_TABLE, resourceKey.location().withPrefix("entities/"))
 		);
-		private DependantName<EntityType<?>, String> descriptionId = resourceKey -> Util.makeDescriptionId("entity", resourceKey.location());
+		private final DependantName<EntityType<?>, String> descriptionId = resourceKey -> Util.makeDescriptionId("entity", resourceKey.location());
 
 		private Builder(EntityType.EntityFactory<T> factory, MobCategory category) {
 			this.factory = factory;
@@ -1524,6 +1521,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 
 	@FunctionalInterface
 	public interface EntityFactory<T extends Entity> {
+		@Nullable
 		T create(EntityType<T> entityType, Level level);
 	}
 }

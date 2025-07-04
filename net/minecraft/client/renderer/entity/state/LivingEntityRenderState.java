@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.component.ResolvableProfile;
-import net.minecraft.world.level.block.SkullBlock.Type;
+import net.minecraft.world.level.block.SkullBlock;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -36,7 +36,7 @@ public class LivingEntityRenderState extends EntityRenderState {
 	public final ItemStackRenderState headItem = new ItemStackRenderState();
 	public float wornHeadAnimationPos;
 	@Nullable
-	public Type wornHeadType;
+	public SkullBlock.Type wornHeadType;
 	@Nullable
 	public ResolvableProfile wornHeadProfile;
 

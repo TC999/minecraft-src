@@ -3,12 +3,16 @@ package net.minecraft.world.entity.item;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -40,8 +44,11 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	private static final int LIFETIME = 6000;
 	private static final int INFINITE_PICKUP_DELAY = 32767;
 	private static final int INFINITE_LIFETIME = -32768;
-	private int age;
-	private int pickupDelay;
+	private static final int DEFAULT_HEALTH = 5;
+	private static final short DEFAULT_AGE = 0;
+	private static final short DEFAULT_PICKUP_DELAY = 0;
+	private int age = 0;
+	private int pickupDelay = 0;
 	private int health = 5;
 	@Nullable
 	private UUID thrower;
@@ -314,43 +321,24 @@ public class ItemEntity extends Entity implements TraceableEntity {
 		tag.putShort("Health", (short)this.health);
 		tag.putShort("Age", (short)this.age);
 		tag.putShort("PickupDelay", (short)this.pickupDelay);
-		if (this.thrower != null) {
-			tag.putUUID("Thrower", this.thrower);
-		}
-
-		if (this.target != null) {
-			tag.putUUID("Owner", this.target);
-		}
-
+		tag.storeNullable("Thrower", UUIDUtil.CODEC, this.thrower);
+		tag.storeNullable("Owner", UUIDUtil.CODEC, this.target);
 		if (!this.getItem().isEmpty()) {
-			tag.put("Item", this.getItem().save(this.registryAccess()));
+			RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			tag.store("Item", ItemStack.CODEC, registryOps, this.getItem());
 		}
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
-		this.health = tag.getShort("Health");
-		this.age = tag.getShort("Age");
-		if (tag.contains("PickupDelay")) {
-			this.pickupDelay = tag.getShort("PickupDelay");
-		}
-
-		if (tag.hasUUID("Owner")) {
-			this.target = tag.getUUID("Owner");
-		}
-
-		if (tag.hasUUID("Thrower")) {
-			this.thrower = tag.getUUID("Thrower");
-			this.cachedThrower = null;
-		}
-
-		if (tag.contains("Item", 10)) {
-			CompoundTag compoundTag = tag.getCompound("Item");
-			this.setItem((ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY));
-		} else {
-			this.setItem(ItemStack.EMPTY);
-		}
-
+		this.health = tag.getShortOr("Health", (short)5);
+		this.age = tag.getShortOr("Age", (short)0);
+		this.pickupDelay = tag.getShortOr("PickupDelay", (short)0);
+		this.target = (UUID)tag.read("Owner", UUIDUtil.CODEC).orElse(null);
+		this.thrower = (UUID)tag.read("Thrower", UUIDUtil.CODEC).orElse(null);
+		this.cachedThrower = null;
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		this.setItem((ItemStack)tag.read("Item", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY));
 		if (this.getItem().isEmpty()) {
 			this.discard();
 		}

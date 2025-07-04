@@ -3,7 +3,9 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +33,9 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,28 +49,9 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
 			.apply(instance, ButtonBlock::new)
 	);
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-	private static final int PRESSED_DEPTH = 1;
-	private static final int UNPRESSED_DEPTH = 2;
-	protected static final int HALF_AABB_HEIGHT = 2;
-	protected static final int HALF_AABB_WIDTH = 3;
-	protected static final VoxelShape CEILING_AABB_X = Block.box(6.0, 14.0, 5.0, 10.0, 16.0, 11.0);
-	protected static final VoxelShape CEILING_AABB_Z = Block.box(5.0, 14.0, 6.0, 11.0, 16.0, 10.0);
-	protected static final VoxelShape FLOOR_AABB_X = Block.box(6.0, 0.0, 5.0, 10.0, 2.0, 11.0);
-	protected static final VoxelShape FLOOR_AABB_Z = Block.box(5.0, 0.0, 6.0, 11.0, 2.0, 10.0);
-	protected static final VoxelShape NORTH_AABB = Block.box(5.0, 6.0, 14.0, 11.0, 10.0, 16.0);
-	protected static final VoxelShape SOUTH_AABB = Block.box(5.0, 6.0, 0.0, 11.0, 10.0, 2.0);
-	protected static final VoxelShape WEST_AABB = Block.box(14.0, 6.0, 5.0, 16.0, 10.0, 11.0);
-	protected static final VoxelShape EAST_AABB = Block.box(0.0, 6.0, 5.0, 2.0, 10.0, 11.0);
-	protected static final VoxelShape PRESSED_CEILING_AABB_X = Block.box(6.0, 15.0, 5.0, 10.0, 16.0, 11.0);
-	protected static final VoxelShape PRESSED_CEILING_AABB_Z = Block.box(5.0, 15.0, 6.0, 11.0, 16.0, 10.0);
-	protected static final VoxelShape PRESSED_FLOOR_AABB_X = Block.box(6.0, 0.0, 5.0, 10.0, 1.0, 11.0);
-	protected static final VoxelShape PRESSED_FLOOR_AABB_Z = Block.box(5.0, 0.0, 6.0, 11.0, 1.0, 10.0);
-	protected static final VoxelShape PRESSED_NORTH_AABB = Block.box(5.0, 6.0, 15.0, 11.0, 10.0, 16.0);
-	protected static final VoxelShape PRESSED_SOUTH_AABB = Block.box(5.0, 6.0, 0.0, 11.0, 10.0, 1.0);
-	protected static final VoxelShape PRESSED_WEST_AABB = Block.box(15.0, 6.0, 5.0, 16.0, 10.0, 11.0);
-	protected static final VoxelShape PRESSED_EAST_AABB = Block.box(0.0, 6.0, 5.0, 1.0, 10.0, 11.0);
 	private final BlockSetType type;
 	private final int ticksToStayPressed;
+	private final Function<BlockState, VoxelShape> shapes;
 
 	@Override
 	public MapCodec<ButtonBlock> codec() {
@@ -77,34 +63,25 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
 		this.type = type;
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(FACE, AttachFace.WALL));
 		this.ticksToStayPressed = ticksToStayPressed;
+		this.shapes = this.makeShapes();
+	}
+
+	private Function<BlockState, VoxelShape> makeShapes() {
+		VoxelShape voxelShape = Block.cube(14.0);
+		VoxelShape voxelShape2 = Block.cube(12.0);
+		Map<AttachFace, Map<Direction, VoxelShape>> map = Shapes.rotateAttachFace(Block.boxZ(6.0, 4.0, 8.0, 16.0));
+		return this.getShapeForEachState(
+			blockState -> Shapes.join(
+				(VoxelShape)((Map)map.get(blockState.getValue(FACE))).get(blockState.getValue(FACING)),
+				blockState.getValue(POWERED) ? voxelShape : voxelShape2,
+				BooleanOp.ONLY_FIRST
+			)
+		);
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Direction direction = state.getValue(FACING);
-		boolean bl = (Boolean)state.getValue(POWERED);
-		switch ((AttachFace)state.getValue(FACE)) {
-			case FLOOR:
-				if (direction.getAxis() == Direction.Axis.X) {
-					return bl ? PRESSED_FLOOR_AABB_X : FLOOR_AABB_X;
-				}
-
-				return bl ? PRESSED_FLOOR_AABB_Z : FLOOR_AABB_Z;
-			case WALL:
-				return switch (direction) {
-					case EAST -> bl ? PRESSED_EAST_AABB : EAST_AABB;
-					case WEST -> bl ? PRESSED_WEST_AABB : WEST_AABB;
-					case SOUTH -> bl ? PRESSED_SOUTH_AABB : SOUTH_AABB;
-					case NORTH, UP, DOWN -> bl ? PRESSED_NORTH_AABB : NORTH_AABB;
-				};
-			case CEILING:
-			default:
-				if (direction.getAxis() == Direction.Axis.X) {
-					return bl ? PRESSED_CEILING_AABB_X : CEILING_AABB_X;
-				} else {
-					return bl ? PRESSED_CEILING_AABB_Z : CEILING_AABB_Z;
-				}
-		}
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
@@ -143,13 +120,9 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!movedByPiston && !state.is(newState.getBlock())) {
-			if ((Boolean)state.getValue(POWERED)) {
-				this.updateNeighbours(state, level, pos);
-			}
-
-			super.onRemove(state, level, pos, newState, movedByPiston);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (!movedByPiston && (Boolean)state.getValue(POWERED)) {
+			this.updateNeighbours(state, level, pos);
 		}
 	}
 
@@ -176,7 +149,7 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (!level.isClientSide && this.type.canButtonBeActivatedByArrows() && !(Boolean)state.getValue(POWERED)) {
 			this.checkPressed(state, level, pos);
 		}

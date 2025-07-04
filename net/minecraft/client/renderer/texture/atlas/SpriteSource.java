@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.texture.atlas;
 
+import com.mojang.serialization.MapCodec;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.api.EnvType;
@@ -16,7 +17,7 @@ public interface SpriteSource {
 
 	void run(ResourceManager resourceManager, SpriteSource.Output output);
 
-	SpriteSourceType type();
+	MapCodec<? extends SpriteSource> codec();
 
 	@Environment(EnvType.CLIENT)
 	public interface Output {

@@ -23,6 +23,7 @@ import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.gui.components.SubtitleOverlay;
 import net.minecraft.client.gui.components.spectator.SpectatorGui;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -255,16 +256,17 @@ public class Gui {
 			this.renderVignette(guiGraphics, this.minecraft.getCameraEntity());
 		}
 
+		LocalPlayer localPlayer = this.minecraft.player;
 		float f = deltaTracker.getGameTimeDeltaTicks();
 		this.scopeScale = Mth.lerp(0.5F * f, this.scopeScale, 1.125F);
 		if (this.minecraft.options.getCameraType().isFirstPerson()) {
-			if (this.minecraft.player.isScoping()) {
+			if (localPlayer.isScoping()) {
 				this.renderSpyglassOverlay(guiGraphics, this.scopeScale);
 			} else {
 				this.scopeScale = 0.5F;
 
 				for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
-					ItemStack itemStack = this.minecraft.player.getItemBySlot(equipmentSlot);
+					ItemStack itemStack = localPlayer.getItemBySlot(equipmentSlot);
 					Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 					if (equippable != null && equippable.slot() == equipmentSlot && equippable.cameraOverlay().isPresent()) {
 						this.renderTextureOverlay(
@@ -275,22 +277,20 @@ public class Gui {
 			}
 		}
 
-		if (this.minecraft.player.getTicksFrozen() > 0) {
-			this.renderTextureOverlay(guiGraphics, POWDER_SNOW_OUTLINE_LOCATION, this.minecraft.player.getPercentFrozen());
+		if (localPlayer.getTicksFrozen() > 0) {
+			this.renderTextureOverlay(guiGraphics, POWDER_SNOW_OUTLINE_LOCATION, localPlayer.getPercentFrozen());
 		}
 
-		float g = Mth.lerp(
-			deltaTracker.getGameTimeDeltaPartialTick(false), this.minecraft.player.oSpinningEffectIntensity, this.minecraft.player.spinningEffectIntensity
-		);
-		if (g > 0.0F) {
-			if (!this.minecraft.player.hasEffect(MobEffects.CONFUSION)) {
-				this.renderPortalOverlay(guiGraphics, g);
-			} else {
-				float h = this.minecraft.options.screenEffectScale().get().floatValue();
-				if (h < 1.0F) {
-					float i = g * (1.0F - h);
-					this.renderConfusionOverlay(guiGraphics, i);
-				}
+		float g = deltaTracker.getGameTimeDeltaPartialTick(false);
+		float h = Mth.lerp(g, localPlayer.oPortalEffectIntensity, localPlayer.portalEffectIntensity);
+		float i = localPlayer.getEffectBlendFactor(MobEffects.NAUSEA, g);
+		if (h > 0.0F) {
+			this.renderPortalOverlay(guiGraphics, h);
+		} else if (i > 0.0F) {
+			float j = this.minecraft.options.screenEffectScale().get().floatValue();
+			if (j < 1.0F) {
+				float k = i * (1.0F - j);
+				this.renderConfusionOverlay(guiGraphics, k);
 			}
 		}
 	}
@@ -382,8 +382,8 @@ public class Gui {
 	private void renderChat(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
 		if (!this.chat.isChatFocused()) {
 			Window window = this.minecraft.getWindow();
-			int i = Mth.floor(this.minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth());
-			int j = Mth.floor(this.minecraft.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight());
+			int i = Mth.floor(this.minecraft.mouseHandler.getScaledXPos(window));
+			int j = Mth.floor(this.minecraft.mouseHandler.getScaledYPos(window));
 			this.chat.render(guiGraphics, this.tickCount, i, j, false);
 		}
 	}
@@ -430,7 +430,7 @@ public class Gui {
 					matrix4fStack.rotateX(-camera.getXRot() * (float) (Math.PI / 180.0));
 					matrix4fStack.rotateY(camera.getYRot() * (float) (Math.PI / 180.0));
 					matrix4fStack.scale(-1.0F, -1.0F, -1.0F);
-					RenderSystem.renderCrosshair(10);
+					this.debugOverlay.render3dCrosshair();
 					matrix4fStack.popMatrix();
 				} else {
 					int i = 15;
@@ -572,7 +572,7 @@ public class Gui {
 			guiGraphics.pose().translate(0.0F, 0.0F, -90.0F);
 			guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_SPRITE, i - 91, guiGraphics.guiHeight() - 22, 182, 22);
 			guiGraphics.blitSprite(
-				RenderType::guiTextured, HOTBAR_SELECTION_SPRITE, i - 91 - 1 + player.getInventory().selected * 20, guiGraphics.guiHeight() - 22 - 1, 24, 23
+				RenderType::guiTextured, HOTBAR_SELECTION_SPRITE, i - 91 - 1 + player.getInventory().getSelectedSlot() * 20, guiGraphics.guiHeight() - 22 - 1, 24, 23
 			);
 			if (!itemStack.isEmpty()) {
 				if (humanoidArm == HumanoidArm.LEFT) {
@@ -588,7 +588,7 @@ public class Gui {
 			for (int m = 0; m < 9; m++) {
 				int n = i - 90 + m * 20 + 2;
 				int o = guiGraphics.guiHeight() - 16 - 3;
-				this.renderSlot(guiGraphics, n, o, deltaTracker, player, player.getInventory().items.get(m), l++);
+				this.renderSlot(guiGraphics, n, o, deltaTracker, player, player.getInventory().getItem(m), l++);
 			}
 
 			if (!itemStack.isEmpty()) {
@@ -1323,7 +1323,7 @@ public class Gui {
 		}
 
 		if (this.minecraft.player != null) {
-			ItemStack itemStack = this.minecraft.player.getInventory().getSelected();
+			ItemStack itemStack = this.minecraft.player.getInventory().getSelectedItem();
 			if (itemStack.isEmpty()) {
 				this.toolHighlightTimer = 0;
 			} else if (this.lastToolHighlight.isEmpty()

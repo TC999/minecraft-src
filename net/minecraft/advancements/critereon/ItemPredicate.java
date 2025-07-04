@@ -1,62 +1,41 @@
 package net.minecraft.advancements.critereon;
 
-import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
-import net.minecraft.advancements.critereon.ItemSubPredicate.Type;
-import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryCodecs;
-import net.minecraft.core.component.DataComponentHolder;
-import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
-public record ItemPredicate(Optional<HolderSet<Item>> items, Ints count, DataComponentPredicate components, Map<Type<?>, ItemSubPredicate> subPredicates)
-	implements Predicate<ItemStack> {
+public record ItemPredicate(Optional<HolderSet<Item>> items, MinMaxBounds.Ints count, DataComponentMatchers components) implements Predicate<ItemStack> {
 	public static final Codec<ItemPredicate> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				RegistryCodecs.homogeneousList(Registries.ITEM).optionalFieldOf("items").forGetter(ItemPredicate::items),
-				Ints.CODEC.optionalFieldOf("count", Ints.ANY).forGetter(ItemPredicate::count),
-				DataComponentPredicate.CODEC.optionalFieldOf("components", DataComponentPredicate.EMPTY).forGetter(ItemPredicate::components),
-				ItemSubPredicate.CODEC.optionalFieldOf("predicates", Map.of()).forGetter(ItemPredicate::subPredicates)
+				MinMaxBounds.Ints.CODEC.optionalFieldOf("count", MinMaxBounds.Ints.ANY).forGetter(ItemPredicate::count),
+				DataComponentMatchers.CODEC.forGetter(ItemPredicate::components)
 			)
 			.apply(instance, ItemPredicate::new)
 	);
 
-	public boolean test(ItemStack stack) {
-		if (this.items.isPresent() && !stack.is((HolderSet<Item>)this.items.get())) {
-			return false;
-		} else if (!this.count.matches(stack.getCount())) {
-			return false;
-		} else if (!this.components.test((DataComponentHolder)stack)) {
+	public boolean test(ItemStack itemStack) {
+		if (this.items.isPresent() && !itemStack.is((HolderSet<Item>)this.items.get())) {
 			return false;
 		} else {
-			for (ItemSubPredicate itemSubPredicate : this.subPredicates.values()) {
-				if (!itemSubPredicate.matches(stack)) {
-					return false;
-				}
-			}
-
-			return true;
+			return !this.count.matches(itemStack.getCount()) ? false : this.components.test((DataComponentGetter)itemStack);
 		}
 	}
 
 	public static class Builder {
 		private Optional<HolderSet<Item>> items = Optional.empty();
-		private Ints count = Ints.ANY;
-		private DataComponentPredicate components = DataComponentPredicate.EMPTY;
-		private final ImmutableMap.Builder<Type<?>, ItemSubPredicate> subPredicates = ImmutableMap.builder();
-
-		private Builder() {
-		}
+		private MinMaxBounds.Ints count = MinMaxBounds.Ints.ANY;
+		private DataComponentMatchers components = DataComponentMatchers.ANY;
 
 		public static ItemPredicate.Builder item() {
 			return new ItemPredicate.Builder();
@@ -72,23 +51,18 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, Ints count, DataCom
 			return this;
 		}
 
-		public ItemPredicate.Builder withCount(Ints count) {
+		public ItemPredicate.Builder withCount(MinMaxBounds.Ints count) {
 			this.count = count;
 			return this;
 		}
 
-		public <T extends ItemSubPredicate> ItemPredicate.Builder withSubPredicate(Type<T> type, T subPredicate) {
-			this.subPredicates.put(type, subPredicate);
-			return this;
-		}
-
-		public ItemPredicate.Builder hasComponents(DataComponentPredicate components) {
+		public ItemPredicate.Builder withComponents(DataComponentMatchers components) {
 			this.components = components;
 			return this;
 		}
 
 		public ItemPredicate build() {
-			return new ItemPredicate(this.items, this.count, this.components, this.subPredicates.build());
+			return new ItemPredicate(this.items, this.count, this.components);
 		}
 	}
 }

@@ -17,7 +17,6 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.Util;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
@@ -210,13 +209,13 @@ public class BlockPos extends Vec3i {
 		return i == 0 ? this : new BlockPos(this.getX() + direction.getStepX() * i, this.getY() + direction.getStepY() * i, this.getZ() + direction.getStepZ() * i);
 	}
 
-	public BlockPos relative(Axis axis, int i) {
+	public BlockPos relative(Direction.Axis axis, int i) {
 		if (i == 0) {
 			return this;
 		} else {
-			int j = axis == Axis.X ? i : 0;
-			int k = axis == Axis.Y ? i : 0;
-			int l = axis == Axis.Z ? i : 0;
+			int j = axis == Direction.Axis.X ? i : 0;
+			int k = axis == Direction.Axis.Y ? i : 0;
+			int l = axis == Direction.Axis.Z ? i : 0;
 			return new BlockPos(this.getX() + j, this.getY() + k, this.getZ() + l);
 		}
 	}
@@ -552,7 +551,7 @@ public class BlockPos extends Vec3i {
 		}
 
 		@Override
-		public BlockPos relative(Axis axis, int i) {
+		public BlockPos relative(Direction.Axis axis, int i) {
 			return super.relative(axis, i).immutable();
 		}
 
@@ -581,7 +580,7 @@ public class BlockPos extends Vec3i {
 		}
 
 		public BlockPos.MutableBlockPos set(AxisCycle cycle, int x, int y, int z) {
-			return this.set(cycle.cycle(x, y, z, Axis.X), cycle.cycle(x, y, z, Axis.Y), cycle.cycle(x, y, z, Axis.Z));
+			return this.set(cycle.cycle(x, y, z, Direction.Axis.X), cycle.cycle(x, y, z, Direction.Axis.Y), cycle.cycle(x, y, z, Direction.Axis.Z));
 		}
 
 		public BlockPos.MutableBlockPos setWithOffset(Vec3i pos, Direction direction) {
@@ -612,7 +611,7 @@ public class BlockPos extends Vec3i {
 			return this.set(this.getX() + offset.getX(), this.getY() + offset.getY(), this.getZ() + offset.getZ());
 		}
 
-		public BlockPos.MutableBlockPos clamp(Axis axis, int min, int max) {
+		public BlockPos.MutableBlockPos clamp(Direction.Axis axis, int min, int max) {
 			switch (axis) {
 				case X:
 					return this.set(Mth.clamp(this.getX(), min, max), this.getY(), this.getZ());

@@ -33,7 +33,7 @@ public class CompileTaskDynamicQueue {
 			if (compileTask.isCancelled.get()) {
 				listIterator.remove();
 			} else {
-				double f = compileTask.getOrigin().distToCenterSqr(cameraPosition);
+				double f = compileTask.getRenderOrigin().distToCenterSqr(cameraPosition);
 				if (!compileTask.isRecompile() && f < d) {
 					d = f;
 					i = k;

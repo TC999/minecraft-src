@@ -42,7 +42,6 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -436,7 +435,7 @@ public class Sniffer extends Animal {
 	}
 
 	@Override
-	protected Provider<Sniffer> brainProvider() {
+	protected Brain.Provider<Sniffer> brainProvider() {
 		return Brain.provider(SnifferAi.MEMORY_TYPES, SnifferAi.SENSOR_TYPES);
 	}
 

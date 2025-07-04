@@ -24,7 +24,7 @@ public record IsKeybindDown(KeyMapping keybind) implements ConditionalItemModelP
 	);
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
 		return this.keybind.isDown();
 	}
 

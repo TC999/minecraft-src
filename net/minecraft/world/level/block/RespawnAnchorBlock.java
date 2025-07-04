@@ -4,8 +4,8 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -97,10 +97,11 @@ public class RespawnAnchorBlock extends Block {
 
 			return InteractionResult.SUCCESS;
 		} else {
-			if (!level.isClientSide) {
-				ServerPlayer serverPlayer = (ServerPlayer)player;
-				if (serverPlayer.getRespawnDimension() != level.dimension() || !pos.equals(serverPlayer.getRespawnPosition())) {
-					serverPlayer.setRespawnPosition(level.dimension(), pos, 0.0F, false, true);
+			if (player instanceof ServerPlayer serverPlayer) {
+				ServerPlayer.RespawnConfig respawnConfig = serverPlayer.getRespawnConfig();
+				ServerPlayer.RespawnConfig respawnConfig2 = new ServerPlayer.RespawnConfig(level.dimension(), pos, 0.0F, false);
+				if (respawnConfig == null || !respawnConfig.isSamePosition(respawnConfig2)) {
+					serverPlayer.setRespawnPosition(respawnConfig2, true);
 					level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
 					return InteractionResult.SUCCESS_SERVER;
 				}
@@ -137,7 +138,7 @@ public class RespawnAnchorBlock extends Block {
 
 	private void explode(BlockState state, Level level, BlockPos pos2) {
 		level.removeBlock(pos2, false);
-		boolean bl = Plane.HORIZONTAL.stream().map(pos2::relative).anyMatch(blockPos -> isWaterThatWouldFlow(blockPos, level));
+		boolean bl = Direction.Plane.HORIZONTAL.stream().map(pos2::relative).anyMatch(blockPos -> isWaterThatWouldFlow(blockPos, level));
 		final boolean bl2 = bl || level.getFluidState(pos2.above()).is(FluidTags.WATER);
 		ExplosionDamageCalculator explosionDamageCalculator = new ExplosionDamageCalculator() {
 			@Override

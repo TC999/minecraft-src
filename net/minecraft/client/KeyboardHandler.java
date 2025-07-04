@@ -21,6 +21,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
@@ -256,7 +257,7 @@ public class KeyboardHandler {
 					this.minecraft.getTextureManager().dumpAllSheets(path2);
 					Component component = Component.literal(path.relativize(path2).toString())
 						.withStyle(ChatFormatting.UNDERLINE)
-						.withStyle(style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, path2.toFile().toString())));
+						.withStyle(style -> style.withClickEvent(new ClickEvent.OpenFile(path2)));
 					this.debugFeedbackTranslated("debug.dump_dynamic_textures", component);
 					return true;
 				case 84:
@@ -385,7 +386,13 @@ public class KeyboardHandler {
 			if (action == 1 && (!(this.minecraft.screen instanceof KeyBindsScreen) || ((KeyBindsScreen)screen).lastKeySelection <= Util.getMillis() - 20L)) {
 				if (this.minecraft.options.keyFullscreen.matches(key, scanCode)) {
 					this.minecraft.getWindow().toggleFullScreen();
-					this.minecraft.options.fullscreen().set(this.minecraft.getWindow().isFullscreen());
+					boolean bl2 = this.minecraft.getWindow().isFullscreen();
+					this.minecraft.options.fullscreen().set(bl2);
+					this.minecraft.options.save();
+					if (this.minecraft.screen instanceof VideoSettingsScreen videoSettingsScreen) {
+						videoSettingsScreen.updateFullscreenButton(bl2);
+					}
+
 					return;
 				}
 
@@ -414,7 +421,7 @@ public class KeyboardHandler {
 						}
 					}
 
-					LocalPlayer var16 = this.minecraft.player;
+					LocalPlayer var17 = this.minecraft.player;
 				}
 			}
 

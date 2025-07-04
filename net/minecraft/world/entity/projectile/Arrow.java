@@ -1,6 +1,5 @@
 package net.minecraft.world.entity.projectile;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,7 +13,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -41,6 +39,10 @@ public class Arrow extends AbstractArrow {
 
 	private PotionContents getPotionContents() {
 		return this.getPickupItemStackOrigin().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+	}
+
+	private float getPotionDurationScale() {
+		return this.getPickupItemStackOrigin().getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F);
 	}
 
 	private void setPotionContents(PotionContents potionContents) {
@@ -105,24 +107,8 @@ public class Arrow extends AbstractArrow {
 		super.doPostHurtEffects(target);
 		Entity entity = this.getEffectSource();
 		PotionContents potionContents = this.getPotionContents();
-		if (potionContents.potion().isPresent()) {
-			for (MobEffectInstance mobEffectInstance : ((Potion)((Holder)potionContents.potion().get()).value()).getEffects()) {
-				target.addEffect(
-					new MobEffectInstance(
-						mobEffectInstance.getEffect(),
-						Math.max(mobEffectInstance.mapDuration(i -> i / 8), 1),
-						mobEffectInstance.getAmplifier(),
-						mobEffectInstance.isAmbient(),
-						mobEffectInstance.isVisible()
-					),
-					entity
-				);
-			}
-		}
-
-		for (MobEffectInstance mobEffectInstance : potionContents.customEffects()) {
-			target.addEffect(mobEffectInstance, entity);
-		}
+		float f = this.getPotionDurationScale();
+		potionContents.forEachEffect(mobEffectInstance -> target.addEffect(mobEffectInstance, entity), f);
 	}
 
 	@Override

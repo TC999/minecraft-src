@@ -7,8 +7,6 @@ import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -62,21 +60,21 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 	private static final float STALACTITE_DAMAGE_PER_FALL_DISTANCE_AND_SIZE = 1.0F;
 	private static final int STALACTITE_MAX_DAMAGE = 40;
 	private static final int MAX_STALACTITE_HEIGHT_FOR_DAMAGE_CALCULATION = 6;
-	private static final float STALAGMITE_FALL_DISTANCE_OFFSET = 2.0F;
+	private static final float STALAGMITE_FALL_DISTANCE_OFFSET = 2.5F;
 	private static final int STALAGMITE_FALL_DAMAGE_MODIFIER = 2;
 	private static final float AVERAGE_DAYS_PER_GROWTH = 5.0F;
 	private static final float GROWTH_PROBABILITY_PER_RANDOM_TICK = 0.011377778F;
 	private static final int MAX_GROWTH_LENGTH = 7;
 	private static final int MAX_STALAGMITE_SEARCH_RANGE_WHEN_GROWING = 10;
-	private static final float STALACTITE_DRIP_START_PIXEL = 0.6875F;
-	private static final VoxelShape TIP_MERGE_SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
-	private static final VoxelShape TIP_SHAPE_UP = Block.box(5.0, 0.0, 5.0, 11.0, 11.0, 11.0);
-	private static final VoxelShape TIP_SHAPE_DOWN = Block.box(5.0, 5.0, 5.0, 11.0, 16.0, 11.0);
-	private static final VoxelShape FRUSTUM_SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
-	private static final VoxelShape MIDDLE_SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 16.0, 13.0);
-	private static final VoxelShape BASE_SHAPE = Block.box(2.0, 0.0, 2.0, 14.0, 16.0, 14.0);
-	private static final float MAX_HORIZONTAL_OFFSET = 0.125F;
-	private static final VoxelShape REQUIRED_SPACE_TO_DRIP_THROUGH_NON_SOLID_BLOCK = Block.box(6.0, 0.0, 6.0, 10.0, 16.0, 10.0);
+	private static final VoxelShape SHAPE_TIP_MERGE = Block.column(6.0, 0.0, 16.0);
+	private static final VoxelShape SHAPE_TIP_UP = Block.column(6.0, 0.0, 11.0);
+	private static final VoxelShape SHAPE_TIP_DOWN = Block.column(6.0, 5.0, 16.0);
+	private static final VoxelShape SHAPE_FRUSTUM = Block.column(8.0, 0.0, 16.0);
+	private static final VoxelShape SHAPE_MIDDLE = Block.column(10.0, 0.0, 16.0);
+	private static final VoxelShape SHAPE_BASE = Block.column(12.0, 0.0, 16.0);
+	private static final double STALACTITE_DRIP_START_PIXEL = SHAPE_TIP_DOWN.min(Direction.Axis.Y);
+	private static final float MAX_HORIZONTAL_OFFSET = (float)SHAPE_BASE.min(Direction.Axis.X);
+	private static final VoxelShape REQUIRED_SPACE_TO_DRIP_THROUGH_NON_SOLID_BLOCK = Block.column(4.0, 0.0, 16.0);
 
 	@Override
 	public MapCodec<PointedDripstoneBlock> codec() {
@@ -152,9 +150,9 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 	}
 
 	@Override
-	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
 		if (state.getValue(TIP_DIRECTION) == Direction.UP && state.getValue(THICKNESS) == DripstoneThickness.TIP) {
-			entity.causeFallDamage(fallDistance + 2.0F, 2.0F, level.damageSources().stalagmite());
+			entity.causeFallDamage(fallDistance + 2.5, 2.0F, level.damageSources().stalagmite());
 		} else {
 			super.fallOn(level, state, pos, entity, fallDistance);
 		}
@@ -268,26 +266,14 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		DripstoneThickness dripstoneThickness = state.getValue(THICKNESS);
-		VoxelShape voxelShape;
-		if (dripstoneThickness == DripstoneThickness.TIP_MERGE) {
-			voxelShape = TIP_MERGE_SHAPE;
-		} else if (dripstoneThickness == DripstoneThickness.TIP) {
-			if (state.getValue(TIP_DIRECTION) == Direction.DOWN) {
-				voxelShape = TIP_SHAPE_DOWN;
-			} else {
-				voxelShape = TIP_SHAPE_UP;
-			}
-		} else if (dripstoneThickness == DripstoneThickness.FRUSTUM) {
-			voxelShape = FRUSTUM_SHAPE;
-		} else if (dripstoneThickness == DripstoneThickness.MIDDLE) {
-			voxelShape = MIDDLE_SHAPE;
-		} else {
-			voxelShape = BASE_SHAPE;
-		}
-
-		Vec3 vec3 = state.getOffset(pos);
-		return voxelShape.move(vec3.x, 0.0, vec3.z);
+		VoxelShape voxelShape = switch ((DripstoneThickness)state.getValue(THICKNESS)) {
+			case TIP_MERGE -> SHAPE_TIP_MERGE;
+			case TIP -> state.getValue(TIP_DIRECTION) == Direction.DOWN ? SHAPE_TIP_DOWN : SHAPE_TIP_UP;
+			case FRUSTUM -> SHAPE_FRUSTUM;
+			case MIDDLE -> SHAPE_MIDDLE;
+			case BASE -> SHAPE_BASE;
+		};
+		return voxelShape.move(state.getOffset(pos));
 	}
 
 	@Override
@@ -297,7 +283,7 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 
 	@Override
 	protected float getMaxHorizontalOffset() {
-		return 0.125F;
+		return MAX_HORIZONTAL_OFFSET;
 	}
 
 	@Override
@@ -417,7 +403,7 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 		Vec3 vec3 = state.getOffset(pos);
 		double d = 0.0625;
 		double e = pos.getX() + 0.5 + vec3.x;
-		double f = pos.getY() + 1 - 0.6875F - 0.0625;
+		double f = pos.getY() + STALACTITE_DRIP_START_PIXEL - 0.0625;
 		double g = pos.getZ() + 0.5 + vec3.z;
 		Fluid fluid2 = getDripFluid(level, fluid);
 		ParticleOptions particleOptions = fluid2.is(FluidTags.LAVA) ? ParticleTypes.DRIPPING_DRIPSTONE_LAVA : ParticleTypes.DRIPPING_DRIPSTONE_WATER;
@@ -590,12 +576,12 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 	private static Optional<BlockPos> findBlockVertical(
 		LevelAccessor level,
 		BlockPos pos,
-		AxisDirection axis,
+		Direction.AxisDirection axis,
 		BiPredicate<BlockPos, BlockState> positionalStatePredicate,
 		Predicate<BlockState> statePredicate,
 		int maxIterations
 	) {
-		Direction direction = Direction.get(axis, Axis.Y);
+		Direction direction = Direction.get(axis, Direction.Axis.Y);
 		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
 
 		for (int i = 1; i < maxIterations; i++) {

@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -177,28 +178,8 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock())) {
-			boolean bl;
-			if (level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity chiseledBookShelfBlockEntity && !chiseledBookShelfBlockEntity.isEmpty()) {
-				for (int i = 0; i < 6; i++) {
-					ItemStack itemStack = chiseledBookShelfBlockEntity.getItem(i);
-					if (!itemStack.isEmpty()) {
-						Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-					}
-				}
-
-				chiseledBookShelfBlockEntity.clearContent();
-				bl = true;
-			} else {
-				bl = false;
-			}
-
-			super.onRemove(state, level, pos, newState, movedByPiston);
-			if (bl) {
-				level.updateNeighbourForOutputSignal(pos, this);
-			}
-		}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		Containers.updateNeighboursAfterDestroy(state, level, pos);
 	}
 
 	@Override

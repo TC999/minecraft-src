@@ -9,6 +9,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSyntaxException;
+import com.google.gson.internal.Streams;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
@@ -16,6 +17,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -648,6 +650,47 @@ public class GsonHelper {
 			List<Entry<String, JsonElement>> list = new ArrayList(entries);
 			list.sort(Entry.comparingByKey(sorter));
 			return list;
+		}
+	}
+
+	public static boolean encodesLongerThan(JsonElement element, int maxLength) {
+		try {
+			Streams.write(element, new JsonWriter(Streams.writerForAppendable(new GsonHelper.CountedAppendable(maxLength))));
+			return false;
+		} catch (IllegalStateException var3) {
+			return true;
+		} catch (IOException var4) {
+			throw new UncheckedIOException(var4);
+		}
+	}
+
+	static class CountedAppendable implements Appendable {
+		private int totalCount;
+		private final int limit;
+
+		public CountedAppendable(int limit) {
+			this.limit = limit;
+		}
+
+		private Appendable accountChars(int chars) {
+			this.totalCount += chars;
+			if (this.totalCount > this.limit) {
+				throw new IllegalStateException("Character count over limit: " + this.totalCount + " > " + this.limit);
+			} else {
+				return this;
+			}
+		}
+
+		public Appendable append(CharSequence charSequence) {
+			return this.accountChars(charSequence.length());
+		}
+
+		public Appendable append(CharSequence charSequence, int i, int j) {
+			return this.accountChars(j - i);
+		}
+
+		public Appendable append(char c) {
+			return this.accountChars(1);
 		}
 	}
 }

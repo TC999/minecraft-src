@@ -1,10 +1,11 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +17,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -30,13 +32,13 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.Tilt;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -54,31 +56,21 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 		object2IntArrayMap.put(Tilt.FULL, 100);
 	});
 	private static final int MAX_GEN_HEIGHT = 5;
-	private static final int STEM_WIDTH = 6;
 	private static final int ENTITY_DETECTION_MIN_Y = 11;
 	private static final int LOWEST_LEAF_TOP = 13;
-	private static final Map<Tilt, VoxelShape> LEAF_SHAPES = ImmutableMap.of(
-		Tilt.NONE,
-		Block.box(0.0, 11.0, 0.0, 16.0, 15.0, 16.0),
-		Tilt.UNSTABLE,
-		Block.box(0.0, 11.0, 0.0, 16.0, 15.0, 16.0),
-		Tilt.PARTIAL,
-		Block.box(0.0, 11.0, 0.0, 16.0, 13.0, 16.0),
-		Tilt.FULL,
-		Shapes.empty()
+	private static final Map<Tilt, VoxelShape> SHAPE_LEAF = Maps.newEnumMap(
+		Map.of(
+			Tilt.NONE,
+			Block.column(16.0, 11.0, 15.0),
+			Tilt.UNSTABLE,
+			Block.column(16.0, 11.0, 15.0),
+			Tilt.PARTIAL,
+			Block.column(16.0, 11.0, 13.0),
+			Tilt.FULL,
+			Shapes.empty()
+		)
 	);
-	private static final VoxelShape STEM_SLICER = Block.box(0.0, 13.0, 0.0, 16.0, 16.0, 16.0);
-	private static final Map<Direction, VoxelShape> STEM_SHAPES = ImmutableMap.of(
-		Direction.NORTH,
-		Shapes.joinUnoptimized(BigDripleafStemBlock.NORTH_SHAPE, STEM_SLICER, BooleanOp.ONLY_FIRST),
-		Direction.SOUTH,
-		Shapes.joinUnoptimized(BigDripleafStemBlock.SOUTH_SHAPE, STEM_SLICER, BooleanOp.ONLY_FIRST),
-		Direction.EAST,
-		Shapes.joinUnoptimized(BigDripleafStemBlock.EAST_SHAPE, STEM_SLICER, BooleanOp.ONLY_FIRST),
-		Direction.WEST,
-		Shapes.joinUnoptimized(BigDripleafStemBlock.WEST_SHAPE, STEM_SLICER, BooleanOp.ONLY_FIRST)
-	);
-	private final Map<BlockState, VoxelShape> shapesCache;
+	private final Function<BlockState, VoxelShape> shapes;
 
 	@Override
 	public MapCodec<BigDripleafBlock> codec() {
@@ -88,11 +80,15 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 	protected BigDripleafBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH).setValue(TILT, Tilt.NONE));
-		this.shapesCache = this.getShapeForEachState(BigDripleafBlock::calculateShape);
+		this.shapes = this.makeShapes();
 	}
 
-	private static VoxelShape calculateShape(BlockState state) {
-		return Shapes.or((VoxelShape)LEAF_SHAPES.get(state.getValue(TILT)), (VoxelShape)STEM_SHAPES.get(state.getValue(FACING)));
+	private Function<BlockState, VoxelShape> makeShapes() {
+		Map<Direction, VoxelShape> map = Shapes.rotateHorizontal(Block.column(6.0, 0.0, 13.0).move(0.0, 0.0, 0.25).optimize());
+		return this.getShapeForEachState(
+			blockState -> Shapes.or((VoxelShape)SHAPE_LEAF.get(blockState.getValue(TILT)), (VoxelShape)map.get(blockState.getValue(FACING))),
+			new Property[]{WATERLOGGED}
+		);
 	}
 
 	public static void placeWithRandomHeight(LevelAccessor level, RandomSource random, BlockPos pos, Direction direction) {
@@ -193,7 +189,7 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (!level.isClientSide) {
 			if (state.getValue(TILT) == Tilt.NONE && canEntityTilt(pos, entity) && !level.hasNeighborSignal(pos)) {
 				this.setTiltAndScheduleTick(state, level, pos, Tilt.UNSTABLE, null);
@@ -262,12 +258,12 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)LEAF_SHAPES.get(state.getValue(TILT));
+		return (VoxelShape)SHAPE_LEAF.get(state.getValue(TILT));
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)this.shapesCache.get(state);
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override

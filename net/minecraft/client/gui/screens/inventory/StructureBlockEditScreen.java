@@ -31,6 +31,7 @@ public class StructureBlockEditScreen extends Screen {
 	private static final Component INTEGRITY_LABEL = Component.translatable("structure_block.integrity");
 	private static final Component CUSTOM_DATA_LABEL = Component.translatable("structure_block.custom_data");
 	private static final Component INCLUDE_ENTITIES_LABEL = Component.translatable("structure_block.include_entities");
+	private static final Component STRICT_LABEL = Component.translatable("structure_block.strict");
 	private static final Component DETECT_SIZE_LABEL = Component.translatable("structure_block.detect_size");
 	private static final Component SHOW_AIR_LABEL = Component.translatable("structure_block.show_air");
 	private static final Component SHOW_BOUNDING_BOX_LABEL = Component.translatable("structure_block.show_boundingbox");
@@ -43,6 +44,7 @@ public class StructureBlockEditScreen extends Screen {
 	private Rotation initialRotation = Rotation.NONE;
 	private StructureMode initialMode = StructureMode.DATA;
 	private boolean initialEntityIgnoring;
+	private boolean initialStrict;
 	private boolean initialShowAir;
 	private boolean initialShowBoundingBox;
 	private EditBox nameEdit;
@@ -63,6 +65,7 @@ public class StructureBlockEditScreen extends Screen {
 	private Button rot270Button;
 	private Button detectButton;
 	private CycleButton<Boolean> includeEntitiesButton;
+	private CycleButton<Boolean> strictButton;
 	private CycleButton<Mirror> mirrorButton;
 	private CycleButton<Boolean> toggleAirButton;
 	private CycleButton<Boolean> toggleBoundingBox;
@@ -85,6 +88,7 @@ public class StructureBlockEditScreen extends Screen {
 		this.structure.setRotation(this.initialRotation);
 		this.structure.setMode(this.initialMode);
 		this.structure.setIgnoreEntities(this.initialEntityIgnoring);
+		this.structure.setStrict(this.initialStrict);
 		this.structure.setShowAir(this.initialShowAir);
 		this.structure.setShowBoundingBox(this.initialShowBoundingBox);
 		this.minecraft.setScreen(null);
@@ -98,6 +102,7 @@ public class StructureBlockEditScreen extends Screen {
 		this.initialRotation = this.structure.getRotation();
 		this.initialMode = this.structure.getMode();
 		this.initialEntityIgnoring = this.structure.isIgnoreEntities();
+		this.initialStrict = this.structure.isStrict();
 		this.initialShowAir = this.structure.getShowAir();
 		this.initialShowBoundingBox = this.structure.getShowBoundingBox();
 		this.saveButton = this.addRenderableWidget(Button.builder(Component.translatable("structure_block.button.save"), button -> {
@@ -132,6 +137,11 @@ public class StructureBlockEditScreen extends Screen {
 			CycleButton.onOffBuilder(!this.structure.isIgnoreEntities())
 				.displayOnlyValue()
 				.create(this.width / 2 + 4 + 100, 160, 50, 20, INCLUDE_ENTITIES_LABEL, (cycleButton, boolean_) -> this.structure.setIgnoreEntities(!boolean_))
+		);
+		this.strictButton = this.addRenderableWidget(
+			CycleButton.onOffBuilder(this.structure.isStrict())
+				.displayOnlyValue()
+				.create(this.width / 2 + 4 + 100, 120, 50, 20, STRICT_LABEL, (cycleButton, boolean_) -> this.structure.setStrict(boolean_))
 		);
 		this.mirrorButton = this.addRenderableWidget(
 			CycleButton.<Mirror>builder(Mirror::symbol)
@@ -289,6 +299,7 @@ public class StructureBlockEditScreen extends Screen {
 		this.loadButton.visible = false;
 		this.detectButton.visible = false;
 		this.includeEntitiesButton.visible = false;
+		this.strictButton.visible = false;
 		this.mirrorButton.visible = false;
 		this.rot0Button.visible = false;
 		this.rot90Button.visible = false;
@@ -308,6 +319,7 @@ public class StructureBlockEditScreen extends Screen {
 				this.saveButton.visible = true;
 				this.detectButton.visible = true;
 				this.includeEntitiesButton.visible = true;
+				this.strictButton.visible = false;
 				this.toggleAirButton.visible = true;
 				break;
 			case LOAD:
@@ -319,6 +331,7 @@ public class StructureBlockEditScreen extends Screen {
 				this.seedEdit.setVisible(true);
 				this.loadButton.visible = true;
 				this.includeEntitiesButton.visible = true;
+				this.strictButton.visible = true;
 				this.mirrorButton.visible = true;
 				this.rot0Button.visible = true;
 				this.rot90Button.visible = true;
@@ -358,6 +371,7 @@ public class StructureBlockEditScreen extends Screen {
 					this.structure.getRotation(),
 					this.dataEdit.getValue(),
 					this.structure.isIgnoreEntities(),
+					this.structure.isStrict(),
 					this.structure.getShowAir(),
 					this.structure.getShowBoundingBox(),
 					f,
@@ -439,6 +453,7 @@ public class StructureBlockEditScreen extends Screen {
 			guiGraphics.drawString(this.font, INTEGRITY_LABEL, this.width / 2 - 153, 110, 10526880);
 			this.integrityEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 			this.seedEdit.render(guiGraphics, mouseX, mouseY, partialTick);
+			guiGraphics.drawString(this.font, STRICT_LABEL, this.width / 2 + 154 - this.font.width(STRICT_LABEL), 110, 10526880);
 			guiGraphics.drawString(this.font, SHOW_BOUNDING_BOX_LABEL, this.width / 2 + 154 - this.font.width(SHOW_BOUNDING_BOX_LABEL), 70, 10526880);
 		}
 

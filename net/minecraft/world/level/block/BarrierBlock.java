@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -85,12 +86,12 @@ public class BarrierBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
-		return player != null && player.isCreative() ? SimpleWaterloggedBlock.super.pickupBlock(player, level, pos, state) : ItemStack.EMPTY;
+	public ItemStack pickupBlock(@Nullable LivingEntity owner, LevelAccessor level, BlockPos pos, BlockState state) {
+		return owner instanceof Player player && player.isCreative() ? SimpleWaterloggedBlock.super.pickupBlock(owner, level, pos, state) : ItemStack.EMPTY;
 	}
 
 	@Override
-	public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
-		return player != null && player.isCreative() ? SimpleWaterloggedBlock.super.canPlaceLiquid(player, level, pos, state, fluid) : false;
+	public boolean canPlaceLiquid(@Nullable LivingEntity owner, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+		return owner instanceof Player player && player.isCreative() ? SimpleWaterloggedBlock.super.canPlaceLiquid(owner, level, pos, state, fluid) : false;
 	}
 }

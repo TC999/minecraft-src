@@ -1,6 +1,5 @@
 package com.mojang.blaze3d.vertex;
 
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.Direction;
@@ -20,7 +19,7 @@ public class SheetedDecalTextureGenerator implements VertexConsumer {
 	private float y;
 	private float z;
 
-	public SheetedDecalTextureGenerator(VertexConsumer delegate, Pose pose, float textureScale) {
+	public SheetedDecalTextureGenerator(VertexConsumer delegate, PoseStack.Pose pose, float textureScale) {
 		this.delegate = delegate;
 		this.cameraInversePose = new Matrix4f(pose.pose()).invert();
 		this.normalInversePose = new Matrix3f(pose.normal()).invert();

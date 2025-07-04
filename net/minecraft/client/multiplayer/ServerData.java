@@ -1,16 +1,19 @@
 package net.minecraft.client.multiplayer;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import java.io.IOException;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.status.ServerStatus.Players;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.PngInfo;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -48,16 +51,8 @@ public class ServerData {
 		CompoundTag compoundTag = new CompoundTag();
 		compoundTag.putString("name", this.name);
 		compoundTag.putString("ip", this.ip);
-		if (this.iconBytes != null) {
-			compoundTag.putString("icon", Base64.getEncoder().encodeToString(this.iconBytes));
-		}
-
-		if (this.packStatus == ServerData.ServerPackStatus.ENABLED) {
-			compoundTag.putBoolean("acceptTextures", true);
-		} else if (this.packStatus == ServerData.ServerPackStatus.DISABLED) {
-			compoundTag.putBoolean("acceptTextures", false);
-		}
-
+		compoundTag.storeNullable("icon", ExtraCodecs.BASE64_STRING, this.iconBytes);
+		compoundTag.store(ServerData.ServerPackStatus.FIELD_CODEC, this.packStatus);
 		return compoundTag;
 	}
 
@@ -73,26 +68,11 @@ public class ServerData {
 	 * Takes an NBTTagCompound with 'name' and 'ip' keys, returns a ServerData instance.
 	 */
 	public static ServerData read(CompoundTag nbtCompound) {
-		ServerData serverData = new ServerData(nbtCompound.getString("name"), nbtCompound.getString("ip"), ServerData.Type.OTHER);
-		if (nbtCompound.contains("icon", 8)) {
-			try {
-				byte[] bs = Base64.getDecoder().decode(nbtCompound.getString("icon"));
-				serverData.setIconBytes(validateIcon(bs));
-			} catch (IllegalArgumentException var3) {
-				LOGGER.warn("Malformed base64 server icon", (Throwable)var3);
-			}
-		}
-
-		if (nbtCompound.contains("acceptTextures", 99)) {
-			if (nbtCompound.getBoolean("acceptTextures")) {
-				serverData.setResourcePackStatus(ServerData.ServerPackStatus.ENABLED);
-			} else {
-				serverData.setResourcePackStatus(ServerData.ServerPackStatus.DISABLED);
-			}
-		} else {
-			serverData.setResourcePackStatus(ServerData.ServerPackStatus.PROMPT);
-		}
-
+		ServerData serverData = new ServerData(nbtCompound.getStringOr("name", ""), nbtCompound.getStringOr("ip", ""), ServerData.Type.OTHER);
+		serverData.setIconBytes((byte[])nbtCompound.read("icon", ExtraCodecs.BASE64_STRING).orElse(null));
+		serverData.setResourcePackStatus(
+			(ServerData.ServerPackStatus)nbtCompound.read(ServerData.ServerPackStatus.FIELD_CODEC).orElse(ServerData.ServerPackStatus.PROMPT)
+		);
 		return serverData;
 	}
 
@@ -162,6 +142,15 @@ public class ServerData {
 		DISABLED("disabled"),
 		PROMPT("prompt");
 
+		public static final MapCodec<ServerData.ServerPackStatus> FIELD_CODEC = Codec.BOOL
+			.optionalFieldOf("acceptTextures")
+			.xmap(optional -> (ServerData.ServerPackStatus)optional.map(boolean_ -> boolean_ ? ENABLED : DISABLED).orElse(PROMPT), serverPackStatus -> {
+				return switch (serverPackStatus) {
+					case ENABLED -> Optional.of(true);
+					case DISABLED -> Optional.of(false);
+					case PROMPT -> Optional.empty();
+				};
+			});
 		private final Component name;
 
 		private ServerPackStatus(final String name) {

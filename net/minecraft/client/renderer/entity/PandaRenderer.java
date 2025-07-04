@@ -6,36 +6,44 @@ import com.mojang.math.Axis;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.Util;
 import net.minecraft.client.model.PandaModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.PandaHoldsItemLayer;
 import net.minecraft.client.renderer.entity.state.HoldingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.PandaRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Panda;
-import net.minecraft.world.entity.animal.Panda.Gene;
 
 @Environment(EnvType.CLIENT)
 public class PandaRenderer extends AgeableMobRenderer<Panda, PandaRenderState, PandaModel> {
-	private static final Map<Gene, ResourceLocation> TEXTURES = Util.make(Maps.newEnumMap(Gene.class), enumMap -> {
-		enumMap.put(Gene.NORMAL, ResourceLocation.withDefaultNamespace("textures/entity/panda/panda.png"));
-		enumMap.put(Gene.LAZY, ResourceLocation.withDefaultNamespace("textures/entity/panda/lazy_panda.png"));
-		enumMap.put(Gene.WORRIED, ResourceLocation.withDefaultNamespace("textures/entity/panda/worried_panda.png"));
-		enumMap.put(Gene.PLAYFUL, ResourceLocation.withDefaultNamespace("textures/entity/panda/playful_panda.png"));
-		enumMap.put(Gene.BROWN, ResourceLocation.withDefaultNamespace("textures/entity/panda/brown_panda.png"));
-		enumMap.put(Gene.WEAK, ResourceLocation.withDefaultNamespace("textures/entity/panda/weak_panda.png"));
-		enumMap.put(Gene.AGGRESSIVE, ResourceLocation.withDefaultNamespace("textures/entity/panda/aggressive_panda.png"));
-	});
+	private static final Map<Panda.Gene, ResourceLocation> TEXTURES = Maps.newEnumMap(
+		Map.of(
+			Panda.Gene.NORMAL,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/panda.png"),
+			Panda.Gene.LAZY,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/lazy_panda.png"),
+			Panda.Gene.WORRIED,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/worried_panda.png"),
+			Panda.Gene.PLAYFUL,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/playful_panda.png"),
+			Panda.Gene.BROWN,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/brown_panda.png"),
+			Panda.Gene.WEAK,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/weak_panda.png"),
+			Panda.Gene.AGGRESSIVE,
+			ResourceLocation.withDefaultNamespace("textures/entity/panda/aggressive_panda.png")
+		)
+	);
 
-	public PandaRenderer(EntityRendererProvider.Context context) {
+	public PandaRenderer(Context context) {
 		super(context, new PandaModel(context.bakeLayer(ModelLayers.PANDA)), new PandaModel(context.bakeLayer(ModelLayers.PANDA_BABY)), 0.9F);
 		this.addLayer(new PandaHoldsItemLayer(this));
 	}
 
 	public ResourceLocation getTextureLocation(PandaRenderState pandaRenderState) {
-		return (ResourceLocation)TEXTURES.getOrDefault(pandaRenderState.variant, (ResourceLocation)TEXTURES.get(Gene.NORMAL));
+		return (ResourceLocation)TEXTURES.getOrDefault(pandaRenderState.variant, (ResourceLocation)TEXTURES.get(Panda.Gene.NORMAL));
 	}
 
 	public PandaRenderState createRenderState() {

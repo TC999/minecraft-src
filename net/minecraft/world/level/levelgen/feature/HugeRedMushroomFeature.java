@@ -31,22 +31,20 @@ public class HugeRedMushroomFeature extends AbstractHugeMushroomFeature {
 					boolean bl6 = bl3 || bl4;
 					if (i >= treeHeight || bl5 != bl6) {
 						mutablePos.setWithOffset(pos, l, i, m);
-						if (!level.getBlockState(mutablePos).isSolidRender()) {
-							BlockState blockState = config.capProvider.getState(random, pos);
-							if (blockState.hasProperty(HugeMushroomBlock.WEST)
-								&& blockState.hasProperty(HugeMushroomBlock.EAST)
-								&& blockState.hasProperty(HugeMushroomBlock.NORTH)
-								&& blockState.hasProperty(HugeMushroomBlock.SOUTH)
-								&& blockState.hasProperty(HugeMushroomBlock.UP)) {
-								blockState = blockState.setValue(HugeMushroomBlock.UP, i >= treeHeight - 1)
-									.setValue(HugeMushroomBlock.WEST, l < -k)
-									.setValue(HugeMushroomBlock.EAST, l > k)
-									.setValue(HugeMushroomBlock.NORTH, m < -k)
-									.setValue(HugeMushroomBlock.SOUTH, m > k);
-							}
-
-							this.setBlock(level, mutablePos, blockState);
+						BlockState blockState = config.capProvider.getState(random, pos);
+						if (blockState.hasProperty(HugeMushroomBlock.WEST)
+							&& blockState.hasProperty(HugeMushroomBlock.EAST)
+							&& blockState.hasProperty(HugeMushroomBlock.NORTH)
+							&& blockState.hasProperty(HugeMushroomBlock.SOUTH)
+							&& blockState.hasProperty(HugeMushroomBlock.UP)) {
+							blockState = blockState.setValue(HugeMushroomBlock.UP, i >= treeHeight - 1)
+								.setValue(HugeMushroomBlock.WEST, l < -k)
+								.setValue(HugeMushroomBlock.EAST, l > k)
+								.setValue(HugeMushroomBlock.NORTH, m < -k)
+								.setValue(HugeMushroomBlock.SOUTH, m > k);
 						}
+
+						this.placeMushroomBlock(level, mutablePos, blockState);
 					}
 				}
 			}

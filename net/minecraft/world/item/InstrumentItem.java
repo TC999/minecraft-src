@@ -1,56 +1,30 @@
 package net.minecraft.world.item;
 
-import java.util.Iterator;
-import java.util.List;
 import java.util.Optional;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.HolderSet.Named;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentUtils;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.InstrumentComponent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class InstrumentItem extends Item {
-	private final TagKey<Instrument> instruments;
-
-	public InstrumentItem(TagKey<Instrument> instruments, Item.Properties properties) {
+	public InstrumentItem(Item.Properties properties) {
 		super(properties);
-		this.instruments = instruments;
-	}
-
-	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
-		Provider provider = context.registries();
-		if (provider != null) {
-			Optional<Holder<Instrument>> optional = this.getInstrument(stack, provider);
-			if (optional.isPresent()) {
-				MutableComponent mutableComponent = ((Instrument)((Holder)optional.get()).value()).description().copy();
-				ComponentUtils.mergeStyles(mutableComponent, Style.EMPTY.withColor(ChatFormatting.GRAY));
-				tooltipComponents.add(mutableComponent);
-			}
-		}
 	}
 
 	public static ItemStack create(Item item, Holder<Instrument> instrument) {
 		ItemStack itemStack = new ItemStack(item);
-		itemStack.set(DataComponents.INSTRUMENT, instrument);
+		itemStack.set(DataComponents.INSTRUMENT, new InstrumentComponent(instrument));
 		return itemStack;
 	}
 
@@ -76,21 +50,9 @@ public class InstrumentItem extends Item {
 		return (Integer)optional.map(holder -> Mth.floor(((Instrument)holder.value()).useDuration() * 20.0F)).orElse(0);
 	}
 
-	private Optional<Holder<Instrument>> getInstrument(ItemStack stack, Provider registries) {
-		Holder<Instrument> holder = stack.get(DataComponents.INSTRUMENT);
-		if (holder != null) {
-			return Optional.of(holder);
-		} else {
-			Optional<Named<Instrument>> optional = registries.lookupOrThrow(Registries.INSTRUMENT).get(this.instruments);
-			if (optional.isPresent()) {
-				Iterator<Holder<Instrument>> iterator = ((Named)optional.get()).iterator();
-				if (iterator.hasNext()) {
-					return Optional.of((Holder)iterator.next());
-				}
-			}
-
-			return Optional.empty();
-		}
+	private Optional<Holder<Instrument>> getInstrument(ItemStack stack, HolderLookup.Provider registries) {
+		InstrumentComponent instrumentComponent = stack.get(DataComponents.INSTRUMENT);
+		return instrumentComponent != null ? instrumentComponent.unwrap(registries) : Optional.empty();
 	}
 
 	@Override

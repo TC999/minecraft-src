@@ -38,7 +38,7 @@ public class TitleCommand {
 											commandContext -> showTitle(
 												commandContext.getSource(),
 												EntityArgument.getPlayers(commandContext, "targets"),
-												ComponentArgument.getComponent(commandContext, "title"),
+												ComponentArgument.getRawComponent(commandContext, "title"),
 												"title",
 												ClientboundSetTitleTextPacket::new
 											)
@@ -53,7 +53,7 @@ public class TitleCommand {
 											commandContext -> showTitle(
 												commandContext.getSource(),
 												EntityArgument.getPlayers(commandContext, "targets"),
-												ComponentArgument.getComponent(commandContext, "title"),
+												ComponentArgument.getRawComponent(commandContext, "title"),
 												"subtitle",
 												ClientboundSetSubtitleTextPacket::new
 											)
@@ -68,7 +68,7 @@ public class TitleCommand {
 											commandContext -> showTitle(
 												commandContext.getSource(),
 												EntityArgument.getPlayers(commandContext, "targets"),
-												ComponentArgument.getComponent(commandContext, "title"),
+												ComponentArgument.getRawComponent(commandContext, "title"),
 												"actionbar",
 												ClientboundSetActionBarTextPacket::new
 											)

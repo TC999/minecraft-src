@@ -243,8 +243,8 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		ServerTextFilter.IgnoreStrategy NEVER_IGNORE = (string, i) -> false;
 		ServerTextFilter.IgnoreStrategy IGNORE_FULLY_FILTERED = (string, i) -> string.length() == i;
 
-		static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int threshold) {
-			return (string, j) -> j >= threshold;
+		static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int theshold) {
+			return (string, j) -> j >= theshold;
 		}
 
 		static ServerTextFilter.IgnoreStrategy select(int threshold) {

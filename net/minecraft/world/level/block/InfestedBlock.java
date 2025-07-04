@@ -51,7 +51,7 @@ public class InfestedBlock extends Block {
 	private void spawnInfestation(ServerLevel level, BlockPos pos) {
 		Silverfish silverfish = EntityType.SILVERFISH.create(level, EntitySpawnReason.TRIGGERED);
 		if (silverfish != null) {
-			silverfish.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+			silverfish.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
 			level.addFreshEntity(silverfish);
 			silverfish.spawnAnim();
 		}

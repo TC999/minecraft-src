@@ -1,7 +1,6 @@
 package com.mojang.realmsclient.gui.screens;
 
 import com.mojang.realmsclient.RealmsAvailability;
-import com.mojang.realmsclient.RealmsAvailability.Type;
 import com.mojang.realmsclient.dto.RealmsNotification;
 import com.mojang.realmsclient.gui.RealmsDataFetcher;
 import com.mojang.realmsclient.gui.task.DataFetcher.Subscription;
@@ -23,7 +22,7 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 	private static final ResourceLocation NEWS_SPRITE = ResourceLocation.withDefaultNamespace("icon/news");
 	private static final ResourceLocation INVITE_SPRITE = ResourceLocation.withDefaultNamespace("icon/invite");
 	private static final ResourceLocation TRIAL_AVAILABLE_SPRITE = ResourceLocation.withDefaultNamespace("icon/trial_available");
-	private final CompletableFuture<Boolean> validClient = RealmsAvailability.get().thenApply(result -> result.type() == Type.SUCCESS);
+	private final CompletableFuture<Boolean> validClient = RealmsAvailability.get().thenApply(result -> result.type() == RealmsAvailability.Type.SUCCESS);
 	@Nullable
 	private Subscription realmsDataSubscription;
 	@Nullable

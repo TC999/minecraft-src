@@ -5,6 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.ZombifiedPiglinModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.ZombifiedPiglinRenderState;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +16,7 @@ public class ZombifiedPiglinRenderer extends HumanoidMobRenderer<ZombifiedPiglin
 	private static final ResourceLocation ZOMBIFIED_PIGLIN_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/piglin/zombified_piglin.png");
 
 	public ZombifiedPiglinRenderer(
-		EntityRendererProvider.Context context,
+		Context context,
 		ModelLayerLocation adultModel,
 		ModelLayerLocation babyModel,
 		ModelLayerLocation innerArmorLayer,
@@ -36,7 +37,7 @@ public class ZombifiedPiglinRenderer extends HumanoidMobRenderer<ZombifiedPiglin
 				new HumanoidArmorModel(context.bakeLayer(innerArmorLayer)),
 				new HumanoidArmorModel(context.bakeLayer(outerArmorLayer)),
 				new HumanoidArmorModel(context.bakeLayer(innerArmorBaby)),
-				new HumanoidArmorModel(context.bakeLayer(innerArmorBaby)),
+				new HumanoidArmorModel(context.bakeLayer(outerArmorBaby)),
 				context.getEquipmentRenderer()
 			)
 		);

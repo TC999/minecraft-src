@@ -11,13 +11,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 
-public record TrimPattern(ResourceLocation assetId, Holder<Item> templateItem, Component description, boolean decal) {
+public record TrimPattern(ResourceLocation assetId, Component description, boolean decal) {
 	public static final Codec<TrimPattern> DIRECT_CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				ResourceLocation.CODEC.fieldOf("asset_id").forGetter(TrimPattern::assetId),
-				Item.CODEC.fieldOf("template_item").forGetter(TrimPattern::templateItem),
 				ComponentSerialization.CODEC.fieldOf("description").forGetter(TrimPattern::description),
 				Codec.BOOL.fieldOf("decal").orElse(false).forGetter(TrimPattern::decal)
 			)
@@ -26,8 +24,6 @@ public record TrimPattern(ResourceLocation assetId, Holder<Item> templateItem, C
 	public static final StreamCodec<RegistryFriendlyByteBuf, TrimPattern> DIRECT_STREAM_CODEC = StreamCodec.composite(
 		ResourceLocation.STREAM_CODEC,
 		TrimPattern::assetId,
-		ByteBufCodecs.holderRegistry(Registries.ITEM),
-		TrimPattern::templateItem,
 		ComponentSerialization.STREAM_CODEC,
 		TrimPattern::description,
 		ByteBufCodecs.BOOL,

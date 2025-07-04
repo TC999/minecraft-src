@@ -4,7 +4,7 @@ import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
 
-public class EndTag implements Tag {
+public final class EndTag implements Tag {
 	private static final int SELF_SIZE_IN_BYTES = 8;
 	public static final TagType<EndTag> TYPE = new TagType<EndTag>() {
 		public EndTag load(DataInput dataInput, NbtAccounter nbtAccounter) {
@@ -35,11 +35,6 @@ public class EndTag implements Tag {
 		public String getPrettyName() {
 			return "TAG_End";
 		}
-
-		@Override
-		public boolean isValue() {
-			return true;
-		}
 	};
 	public static final EndTag INSTANCE = new EndTag();
 
@@ -67,12 +62,11 @@ public class EndTag implements Tag {
 
 	@Override
 	public String toString() {
-		return this.getAsString();
+		StringTagVisitor stringTagVisitor = new StringTagVisitor();
+		stringTagVisitor.visitEnd(this);
+		return stringTagVisitor.build();
 	}
 
-	/**
-	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
-	 */
 	public EndTag copy() {
 		return this;
 	}

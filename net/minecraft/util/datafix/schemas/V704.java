@@ -9,13 +9,12 @@ import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.Type;
 import com.mojang.datafixers.types.templates.TypeTemplate;
 import com.mojang.datafixers.types.templates.Hook.HookFunction;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.util.datafix.fixes.BlockEntityIdFix;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V704 extends Schema {
@@ -151,10 +150,6 @@ public class V704 extends Schema {
 		super(versionKey, parent);
 	}
 
-	protected static void registerInventory(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
-		schema.register(map, name, (Supplier<TypeTemplate>)(() -> DSL.optionalFields("Items", DSL.list(References.ITEM_STACK.in(schema)))));
-	}
-
 	@Override
 	public Type<?> getChoiceType(TypeReference typeReference, String string) {
 		return Objects.equals(typeReference.typeName(), References.BLOCK_ENTITY.typeName())
@@ -164,34 +159,9 @@ public class V704 extends Schema {
 
 	@Override
 	public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
-		Map<String, Supplier<TypeTemplate>> map = Maps.<String, Supplier<TypeTemplate>>newHashMap();
-		registerInventory(schema, map, "minecraft:furnace");
-		registerInventory(schema, map, "minecraft:chest");
-		schema.registerSimple(map, "minecraft:ender_chest");
-		schema.register(map, "minecraft:jukebox", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("RecordItem", References.ITEM_STACK.in(schema))));
-		registerInventory(schema, map, "minecraft:dispenser");
-		registerInventory(schema, map, "minecraft:dropper");
-		schema.registerSimple(map, "minecraft:sign");
-		schema.register(map, "minecraft:mob_spawner", (Function<String, TypeTemplate>)(string -> References.UNTAGGED_SPAWNER.in(schema)));
-		schema.registerSimple(map, "minecraft:noteblock");
-		schema.registerSimple(map, "minecraft:piston");
-		registerInventory(schema, map, "minecraft:brewing_stand");
-		schema.registerSimple(map, "minecraft:enchanting_table");
-		schema.registerSimple(map, "minecraft:end_portal");
-		schema.registerSimple(map, "minecraft:beacon");
-		schema.registerSimple(map, "minecraft:skull");
-		schema.registerSimple(map, "minecraft:daylight_detector");
-		registerInventory(schema, map, "minecraft:hopper");
-		schema.registerSimple(map, "minecraft:comparator");
-		schema.register(
-			map,
-			"minecraft:flower_pot",
-			(Function<String, TypeTemplate>)(string -> DSL.optionalFields("Item", DSL.or(DSL.constType(DSL.intType()), References.ITEM_NAME.in(schema))))
-		);
-		schema.registerSimple(map, "minecraft:banner");
-		schema.registerSimple(map, "minecraft:structure_block");
-		schema.registerSimple(map, "minecraft:end_gateway");
-		schema.registerSimple(map, "minecraft:command_block");
+		Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
+		BlockEntityIdFix.ID_MAP
+			.forEach((string, string2) -> map.put(string2, (Supplier)Objects.requireNonNull((Supplier)map.remove(string), () -> "Didn't find " + string + " in schema")));
 		return map;
 	}
 
@@ -206,23 +176,7 @@ public class V704 extends Schema {
 		schema.registerType(
 			true,
 			References.ITEM_STACK,
-			() -> DSL.hook(
-				DSL.optionalFields(
-					"id",
-					References.ITEM_NAME.in(schema),
-					"tag",
-					DSL.optionalFields(
-						Pair.of("EntityTag", References.ENTITY_TREE.in(schema)),
-						Pair.of("BlockEntityTag", References.BLOCK_ENTITY.in(schema)),
-						Pair.of("CanDestroy", DSL.list(References.BLOCK_NAME.in(schema))),
-						Pair.of("CanPlaceOn", DSL.list(References.BLOCK_NAME.in(schema))),
-						Pair.of("Items", DSL.list(References.ITEM_STACK.in(schema))),
-						Pair.of("ChargedProjectiles", DSL.list(References.ITEM_STACK.in(schema)))
-					)
-				),
-				ADD_NAMES,
-				HookFunction.IDENTITY
-			)
+			() -> DSL.hook(DSL.optionalFields("id", References.ITEM_NAME.in(schema), "tag", V99.itemStackTag(schema)), ADD_NAMES, HookFunction.IDENTITY)
 		);
 	}
 }

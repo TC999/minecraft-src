@@ -63,7 +63,7 @@ public class FontSet implements AutoCloseable {
 	}
 
 	private void resetTextures() {
-		this.closeTextures();
+		this.textures.clear();
 		this.glyphs.clear();
 		this.glyphInfos.clear();
 		this.glyphsByWidth.clear();
@@ -99,14 +99,6 @@ public class FontSet implements AutoCloseable {
 	}
 
 	public void close() {
-		this.closeTextures();
-	}
-
-	private void closeTextures() {
-		for (FontTexture fontTexture : this.textures) {
-			fontTexture.close();
-		}
-
 		this.textures.clear();
 	}
 
@@ -172,7 +164,7 @@ public class FontSet implements AutoCloseable {
 		GlyphRenderTypes glyphRenderTypes = bl
 			? GlyphRenderTypes.createForColorTexture(resourceLocation)
 			: GlyphRenderTypes.createForIntensityTexture(resourceLocation);
-		FontTexture fontTexture2 = new FontTexture(glyphRenderTypes, bl);
+		FontTexture fontTexture2 = new FontTexture(resourceLocation::toString, glyphRenderTypes, bl);
 		this.textures.add(fontTexture2);
 		this.textureManager.register(resourceLocation, fontTexture2);
 		BakedGlyph bakedGlyph2 = fontTexture2.add(glyphInfo);

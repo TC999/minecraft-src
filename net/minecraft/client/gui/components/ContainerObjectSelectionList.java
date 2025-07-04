@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenDirection;
@@ -90,8 +91,8 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 	}
 
 	@Override
-	public NarratableEntry.NarrationPriority narrationPriority() {
-		return this.isFocused() ? NarratableEntry.NarrationPriority.FOCUSED : super.narrationPriority();
+	public NarrationPriority narrationPriority() {
+		return this.isFocused() ? NarrationPriority.FOCUSED : super.narrationPriority();
 	}
 
 	@Override
@@ -117,7 +118,9 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 	}
 
 	@Environment(EnvType.CLIENT)
-	public abstract static class Entry<E extends ContainerObjectSelectionList.Entry<E>> extends AbstractSelectionList.Entry<E> implements ContainerEventHandler {
+	public abstract static class Entry<E extends ContainerObjectSelectionList.Entry<E>>
+		extends net.minecraft.client.gui.components.AbstractSelectionList.Entry<E>
+		implements ContainerEventHandler {
 		@Nullable
 		private GuiEventListener focused;
 		@Nullable
@@ -209,7 +212,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 					narrationElementOutput.add(
 						NarratedElementType.POSITION, Component.translatable("narrator.position.object_list", narratableSearchResult.index + 1, list.size())
 					);
-					if (narratableSearchResult.priority == NarratableEntry.NarrationPriority.FOCUSED) {
+					if (narratableSearchResult.priority == NarrationPriority.FOCUSED) {
 						narrationElementOutput.add(NarratedElementType.USAGE, Component.translatable("narration.component_list.usage"));
 					}
 				}

@@ -1,5 +1,6 @@
 package net.minecraft.world.level.levelgen.structure.structures;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -10,11 +11,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -36,7 +40,7 @@ public final class JigsawStructure extends Structure {
 					Codec.intRange(0, 20).fieldOf("size").forGetter(jigsawStructure -> jigsawStructure.maxDepth),
 					HeightProvider.CODEC.fieldOf("start_height").forGetter(jigsawStructure -> jigsawStructure.startHeight),
 					Codec.BOOL.fieldOf("use_expansion_hack").forGetter(jigsawStructure -> jigsawStructure.useExpansionHack),
-					Types.CODEC.optionalFieldOf("project_start_to_heightmap").forGetter(jigsawStructure -> jigsawStructure.projectStartToHeightmap),
+					Heightmap.Types.CODEC.optionalFieldOf("project_start_to_heightmap").forGetter(jigsawStructure -> jigsawStructure.projectStartToHeightmap),
 					Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter(jigsawStructure -> jigsawStructure.maxDistanceFromCenter),
 					Codec.list(PoolAliasBinding.CODEC).optionalFieldOf("pool_aliases", List.of()).forGetter(jigsawStructure -> jigsawStructure.poolAliases),
 					DimensionPadding.CODEC.optionalFieldOf("dimension_padding", DEFAULT_DIMENSION_PADDING).forGetter(jigsawStructure -> jigsawStructure.dimensionPadding),
@@ -50,7 +54,7 @@ public final class JigsawStructure extends Structure {
 	private final int maxDepth;
 	private final HeightProvider startHeight;
 	private final boolean useExpansionHack;
-	private final Optional<Types> projectStartToHeightmap;
+	private final Optional<Heightmap.Types> projectStartToHeightmap;
 	private final int maxDistanceFromCenter;
 	private final List<PoolAliasBinding> poolAliases;
 	private final DimensionPadding dimensionPadding;
@@ -67,13 +71,13 @@ public final class JigsawStructure extends Structure {
 	}
 
 	public JigsawStructure(
-		Structure.StructureSettings settings,
+		StructureSettings settings,
 		Holder<StructureTemplatePool> startPool,
 		Optional<ResourceLocation> startJigsawName,
 		int maxDepth,
 		HeightProvider startHeight,
 		boolean useExpansionHack,
-		Optional<Types> projectStartToHeightmap,
+		Optional<Heightmap.Types> projectStartToHeightmap,
 		int maxDistanceFromCenter,
 		List<PoolAliasBinding> poolAliases,
 		DimensionPadding dimensionPadding,
@@ -93,12 +97,12 @@ public final class JigsawStructure extends Structure {
 	}
 
 	public JigsawStructure(
-		Structure.StructureSettings settings,
+		StructureSettings settings,
 		Holder<StructureTemplatePool> startPool,
 		int maxDepth,
 		HeightProvider startHeight,
 		boolean useExpansionHack,
-		Types projectStartToHeightmap
+		Heightmap.Types projectStartToHeightmap
 	) {
 		this(
 			settings,
@@ -115,9 +119,7 @@ public final class JigsawStructure extends Structure {
 		);
 	}
 
-	public JigsawStructure(
-		Structure.StructureSettings settings, Holder<StructureTemplatePool> startPool, int maxDepth, HeightProvider startHeight, boolean useExpansionHack
-	) {
+	public JigsawStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int maxDepth, HeightProvider startHeight, boolean useExpansionHack) {
 		this(
 			settings,
 			startPool,
@@ -134,7 +136,7 @@ public final class JigsawStructure extends Structure {
 	}
 
 	@Override
-	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
+	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
 		ChunkPos chunkPos = context.chunkPos();
 		int i = this.startHeight.sample(context.random(), new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
 		BlockPos blockPos = new BlockPos(chunkPos.getMinBlockX(), i, chunkPos.getMinBlockZ());
@@ -156,5 +158,15 @@ public final class JigsawStructure extends Structure {
 	@Override
 	public StructureType<?> type() {
 		return StructureType.JIGSAW;
+	}
+
+	@VisibleForTesting
+	public Holder<StructureTemplatePool> getStartPool() {
+		return this.startPool;
+	}
+
+	@VisibleForTesting
+	public List<PoolAliasBinding> getPoolAliases() {
+		return this.poolAliases;
 	}
 }

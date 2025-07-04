@@ -20,7 +20,7 @@ public class V3325 extends NamespacedSchema {
 		schema.register(
 			map, "minecraft:block_display", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("block_state", References.BLOCK_STATE.in(schema)))
 		);
-		schema.registerSimple(map, "minecraft:text_display");
+		schema.register(map, "minecraft:text_display", (Supplier<TypeTemplate>)(() -> DSL.optionalFields("text", References.TEXT_COMPONENT.in(schema))));
 		return map;
 	}
 }

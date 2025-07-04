@@ -31,7 +31,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -58,10 +57,13 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	private static final float KNOCKBACK_RESISTANCE = 0.6F;
 	private static final int ATTACK_DAMAGE = 6;
 	private static final float BABY_ATTACK_DAMAGE = 0.5F;
+	private static final boolean DEFAULT_IMMUNE_TO_ZOMBIFICATION = false;
+	private static final int DEFAULT_TIME_IN_OVERWORLD = 0;
+	private static final boolean DEFAULT_CANNOT_BE_HUNTED = false;
 	public static final int CONVERSION_TIME = 300;
 	private int attackAnimationRemainingTicks;
-	private int timeInOverworld;
-	private boolean cannotBeHunted;
+	private int timeInOverworld = 0;
+	private boolean cannotBeHunted = false;
 	protected static final ImmutableList<? extends SensorType<? extends Sensor<? super Hoglin>>> SENSOR_TYPES = ImmutableList.of(
 		SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS, SensorType.NEAREST_ADULT, SensorType.HOGLIN_SPECIFIC_SENSOR
 	);
@@ -126,9 +128,9 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected void blockedByShield(LivingEntity defender) {
+	protected void blockedByItem(LivingEntity entity) {
 		if (this.isAdult()) {
-			HoglinBase.throwTarget(this, defender);
+			HoglinBase.throwTarget(this, entity);
 		}
 	}
 
@@ -143,7 +145,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected Provider<Hoglin> brainProvider() {
+	protected Brain.Provider<Hoglin> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -263,7 +265,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	private void finishConversion() {
-		this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), zoglin -> zoglin.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0)));
+		this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), zoglin -> zoglin.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0)));
 	}
 
 	@Override
@@ -284,22 +286,17 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (this.isImmuneToZombification()) {
-			tag.putBoolean("IsImmuneToZombification", true);
-		}
-
+		tag.putBoolean("IsImmuneToZombification", this.isImmuneToZombification());
 		tag.putInt("TimeInOverworld", this.timeInOverworld);
-		if (this.cannotBeHunted) {
-			tag.putBoolean("CannotBeHunted", true);
-		}
+		tag.putBoolean("CannotBeHunted", this.cannotBeHunted);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setImmuneToZombification(tag.getBoolean("IsImmuneToZombification"));
-		this.timeInOverworld = tag.getInt("TimeInOverworld");
-		this.setCannotBeHunted(tag.getBoolean("CannotBeHunted"));
+		this.setImmuneToZombification(tag.getBooleanOr("IsImmuneToZombification", false));
+		this.timeInOverworld = tag.getIntOr("TimeInOverworld", 0);
+		this.setCannotBeHunted(tag.getBooleanOr("CannotBeHunted", false));
 	}
 
 	public void setImmuneToZombification(boolean immuneToZombification) {

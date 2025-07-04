@@ -3,14 +3,18 @@ package net.minecraft.client.resources.model;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.VisibleForDebug;
 
 @Environment(EnvType.CLIENT)
 public interface ModelBaker {
-	BakedModel bake(ResourceLocation location, ModelState transform);
+	ResolvedModel getModel(ResourceLocation modelLocation);
 
 	SpriteGetter sprites();
 
-	@VisibleForDebug
-	ModelDebugName rootName();
+	<T> T compute(ModelBaker.SharedOperationKey<T> key);
+
+	@FunctionalInterface
+	@Environment(EnvType.CLIENT)
+	public interface SharedOperationKey<T> {
+		T compute(ModelBaker modelBaker);
+	}
 }

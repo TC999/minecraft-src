@@ -45,11 +45,11 @@ public class ContainerHelper {
 	}
 
 	public static void loadAllItems(CompoundTag tag, NonNullList<ItemStack> items, HolderLookup.Provider levelRegistry) {
-		ListTag listTag = tag.getList("Items", 10);
+		ListTag listTag = tag.getListOrEmpty("Items");
 
 		for (int i = 0; i < listTag.size(); i++) {
-			CompoundTag compoundTag = listTag.getCompound(i);
-			int j = compoundTag.getByte("Slot") & 255;
+			CompoundTag compoundTag = listTag.getCompoundOrEmpty(i);
+			int j = compoundTag.getByteOr("Slot", (byte)0) & 255;
 			if (j >= 0 && j < items.size()) {
 				items.set(j, (ItemStack)ItemStack.parse(levelRegistry, compoundTag).orElse(ItemStack.EMPTY));
 			}

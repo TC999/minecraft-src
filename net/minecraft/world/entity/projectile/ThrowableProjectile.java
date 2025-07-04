@@ -3,6 +3,7 @@ package net.minecraft.world.entity.projectile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -87,7 +88,7 @@ public abstract class ThrowableProjectile extends Projectile {
 			for (BlockPos blockPos : BlockPos.betweenClosed(this.getBoundingBox())) {
 				BlockState blockState = this.level().getBlockState(blockPos);
 				if (blockState.is(Blocks.BUBBLE_COLUMN)) {
-					blockState.entityInside(this.level(), blockPos, this);
+					blockState.entityInside(this.level(), blockPos, this, InsideBlockEffectApplier.NOOP);
 				}
 			}
 		}

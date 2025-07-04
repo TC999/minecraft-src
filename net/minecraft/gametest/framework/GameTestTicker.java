@@ -10,6 +10,7 @@ public class GameTestTicker {
 	private final Collection<GameTestInfo> testInfos = Lists.<GameTestInfo>newCopyOnWriteArrayList();
 	@Nullable
 	private GameTestRunner runner;
+	private GameTestTicker.State state = GameTestTicker.State.IDLE;
 
 	private GameTestTicker() {
 	}
@@ -19,10 +20,14 @@ public class GameTestTicker {
 	}
 
 	public void clear() {
-		this.testInfos.clear();
-		if (this.runner != null) {
-			this.runner.stop();
-			this.runner = null;
+		if (this.state != GameTestTicker.State.IDLE) {
+			this.state = GameTestTicker.State.HALTING;
+		} else {
+			this.testInfos.clear();
+			if (this.runner != null) {
+				this.runner.stop();
+				this.runner = null;
+			}
 		}
 	}
 
@@ -36,8 +41,20 @@ public class GameTestTicker {
 
 	public void tick() {
 		if (this.runner != null) {
+			this.state = GameTestTicker.State.RUNNING;
 			this.testInfos.forEach(gameTestInfo -> gameTestInfo.tick(this.runner));
 			this.testInfos.removeIf(GameTestInfo::isDone);
+			GameTestTicker.State state = this.state;
+			this.state = GameTestTicker.State.IDLE;
+			if (state == GameTestTicker.State.HALTING) {
+				this.clear();
+			}
 		}
+	}
+
+	static enum State {
+		IDLE,
+		RUNNING,
+		HALTING;
 	}
 }

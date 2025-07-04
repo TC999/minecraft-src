@@ -1,9 +1,8 @@
 package net.minecraft.world.level.block.entity;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -15,43 +14,36 @@ import net.minecraft.world.level.block.TrialSpawnerBlock;
 import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawner;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
-import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector.EntitySelector;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import org.slf4j.Logger;
 
 public class TrialSpawnerBlockEntity extends BlockEntity implements Spawner, TrialSpawner.StateAccessor {
-	private static final Logger LOGGER = LogUtils.getLogger();
-	private TrialSpawner trialSpawner;
+	private TrialSpawner trialSpawner = this.createDefaultSpawner();
 
 	public TrialSpawnerBlockEntity(BlockPos pos, BlockState state) {
 		super(BlockEntityType.TRIAL_SPAWNER, pos, state);
+	}
+
+	private TrialSpawner createDefaultSpawner() {
 		PlayerDetector playerDetector = PlayerDetector.NO_CREATIVE_PLAYERS;
-		EntitySelector entitySelector = EntitySelector.SELECT_FROM_LEVEL;
-		this.trialSpawner = new TrialSpawner(this, playerDetector, entitySelector);
+		PlayerDetector.EntitySelector entitySelector = PlayerDetector.EntitySelector.SELECT_FROM_LEVEL;
+		return new TrialSpawner(this, playerDetector, entitySelector);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		this.trialSpawner
-			.codec()
-			.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
-			.resultOrPartial(LOGGER::error)
-			.ifPresent(trialSpawner -> this.trialSpawner = trialSpawner);
+		this.trialSpawner = (TrialSpawner)tag.read(this.trialSpawner.codec(), registries.createSerializationContext(NbtOps.INSTANCE))
+			.orElseGet(this::createDefaultSpawner);
 		if (this.level != null) {
 			this.markUpdated();
 		}
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		this.trialSpawner
-			.codec()
-			.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this.trialSpawner)
-			.ifSuccess(tagx -> tag.merge((CompoundTag)tagx))
-			.ifError(error -> LOGGER.warn("Failed to encode TrialSpawner {}", error.message()));
+		tag.store(this.trialSpawner.codec(), registries.createSerializationContext(NbtOps.INSTANCE), this.trialSpawner);
 	}
 
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -59,7 +51,7 @@ public class TrialSpawnerBlockEntity extends BlockEntity implements Spawner, Tri
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.trialSpawner.getData().getUpdateTag(this.getBlockState().getValue(TrialSpawnerBlock.STATE));
 	}
 

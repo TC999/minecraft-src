@@ -1,7 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
 import java.util.Collection;
@@ -10,11 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -27,6 +22,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -37,24 +33,9 @@ import org.jetbrains.annotations.Nullable;
 public class MultifaceBlock extends Block implements SimpleWaterloggedBlock {
 	public static final MapCodec<MultifaceBlock> CODEC = simpleCodec(MultifaceBlock::new);
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	private static final float AABB_OFFSET = 1.0F;
-	private static final VoxelShape UP_AABB = Block.box(0.0, 15.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape DOWN_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 1.0, 16.0);
-	private static final VoxelShape WEST_AABB = Block.box(0.0, 0.0, 0.0, 1.0, 16.0, 16.0);
-	private static final VoxelShape EAST_AABB = Block.box(15.0, 0.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape NORTH_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 1.0);
-	private static final VoxelShape SOUTH_AABB = Block.box(0.0, 0.0, 15.0, 16.0, 16.0, 16.0);
 	private static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = PipeBlock.PROPERTY_BY_DIRECTION;
-	private static final Map<Direction, VoxelShape> SHAPE_BY_DIRECTION = Util.make(Maps.newEnumMap(Direction.class), enumMap -> {
-		enumMap.put(Direction.NORTH, NORTH_AABB);
-		enumMap.put(Direction.EAST, EAST_AABB);
-		enumMap.put(Direction.SOUTH, SOUTH_AABB);
-		enumMap.put(Direction.WEST, WEST_AABB);
-		enumMap.put(Direction.UP, UP_AABB);
-		enumMap.put(Direction.DOWN, DOWN_AABB);
-	});
 	protected static final Direction[] DIRECTIONS = Direction.values();
-	private final ImmutableMap<BlockState, VoxelShape> shapesCache;
+	private final Function<BlockState, VoxelShape> shapes;
 	private final boolean canRotate;
 	private final boolean canMirrorX;
 	private final boolean canMirrorZ;
@@ -67,10 +48,25 @@ public class MultifaceBlock extends Block implements SimpleWaterloggedBlock {
 	public MultifaceBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 		this.registerDefaultState(getDefaultMultifaceState(this.stateDefinition));
-		this.shapesCache = this.getShapeForEachState(MultifaceBlock::calculateMultifaceShape);
-		this.canRotate = Plane.HORIZONTAL.stream().allMatch(this::isFaceSupported);
-		this.canMirrorX = Plane.HORIZONTAL.stream().filter(Axis.X).filter(this::isFaceSupported).count() % 2L == 0L;
-		this.canMirrorZ = Plane.HORIZONTAL.stream().filter(Axis.Z).filter(this::isFaceSupported).count() % 2L == 0L;
+		this.shapes = this.makeShapes();
+		this.canRotate = Direction.Plane.HORIZONTAL.stream().allMatch(this::isFaceSupported);
+		this.canMirrorX = Direction.Plane.HORIZONTAL.stream().filter(Direction.Axis.X).filter(this::isFaceSupported).count() % 2L == 0L;
+		this.canMirrorZ = Direction.Plane.HORIZONTAL.stream().filter(Direction.Axis.Z).filter(this::isFaceSupported).count() % 2L == 0L;
+	}
+
+	private Function<BlockState, VoxelShape> makeShapes() {
+		Map<Direction, VoxelShape> map = Shapes.rotateAll(Block.boxZ(16.0, 0.0, 1.0));
+		return this.getShapeForEachState(blockState -> {
+			VoxelShape voxelShape = Shapes.empty();
+
+			for (Direction direction : DIRECTIONS) {
+				if (hasFace(blockState, direction)) {
+					voxelShape = Shapes.or(voxelShape, (VoxelShape)map.get(direction));
+				}
+			}
+
+			return voxelShape.isEmpty() ? Shapes.block() : voxelShape;
+		}, new Property[]{WATERLOGGED});
 	}
 
 	public static Set<Direction> availableFaces(BlockState state) {
@@ -142,7 +138,7 @@ public class MultifaceBlock extends Block implements SimpleWaterloggedBlock {
 		}
 
 		if (!hasAnyFace(state)) {
-			return this.getFluidState(state).createLegacyBlock();
+			return Blocks.AIR.defaultBlockState();
 		} else {
 			return hasFace(state, direction) && !canAttachTo(level, direction, neighborPos, neighborState) ? removeFace(state, getFaceProperty(direction)) : state;
 		}
@@ -155,7 +151,7 @@ public class MultifaceBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return this.shapesCache.get(state);
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
@@ -279,18 +275,6 @@ public class MultifaceBlock extends Block implements SimpleWaterloggedBlock {
 		}
 
 		return blockState;
-	}
-
-	private static VoxelShape calculateMultifaceShape(BlockState state) {
-		VoxelShape voxelShape = Shapes.empty();
-
-		for (Direction direction : DIRECTIONS) {
-			if (hasFace(state, direction)) {
-				voxelShape = Shapes.or(voxelShape, (VoxelShape)SHAPE_BY_DIRECTION.get(direction));
-			}
-		}
-
-		return voxelShape.isEmpty() ? Shapes.block() : voxelShape;
 	}
 
 	protected static boolean hasAnyFace(BlockState state) {

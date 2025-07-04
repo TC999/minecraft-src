@@ -9,22 +9,19 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
-import net.minecraft.world.item.component.SuspiciousStewEffects.Entry;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class FlowerBlock extends BushBlock implements SuspiciousEffectHolder {
+public class FlowerBlock extends VegetationBlock implements SuspiciousEffectHolder {
 	protected static final MapCodec<SuspiciousStewEffects> EFFECTS_FIELD = SuspiciousStewEffects.CODEC.fieldOf("suspicious_stew_effects");
 	public static final MapCodec<FlowerBlock> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(EFFECTS_FIELD.forGetter(FlowerBlock::getSuspiciousEffects), propertiesCodec()).apply(instance, FlowerBlock::new)
 	);
-	protected static final float AABB_OFFSET = 3.0F;
-	protected static final VoxelShape SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 10.0, 11.0);
+	private static final VoxelShape SHAPE = Block.column(6.0, 0.0, 10.0);
 	private final SuspiciousStewEffects suspiciousStewEffects;
 
 	@Override
@@ -42,13 +39,12 @@ public class FlowerBlock extends BushBlock implements SuspiciousEffectHolder {
 	}
 
 	protected static SuspiciousStewEffects makeEffectList(Holder<MobEffect> effect, float seconds) {
-		return new SuspiciousStewEffects(List.of(new Entry(effect, Mth.floor(seconds * 20.0F))));
+		return new SuspiciousStewEffects(List.of(new SuspiciousStewEffects.Entry(effect, Mth.floor(seconds * 20.0F))));
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Vec3 vec3 = state.getOffset(pos);
-		return SHAPE.move(vec3.x, vec3.y, vec3.z);
+		return SHAPE.move(state.getOffset(pos));
 	}
 
 	@Override

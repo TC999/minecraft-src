@@ -2,6 +2,7 @@ package net.minecraft;
 
 import com.google.common.collect.Lists;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -38,6 +39,11 @@ public enum ChatFormatting implements StringRepresentable {
 	RESET("RESET", 'r', -1, null);
 
 	public static final Codec<ChatFormatting> CODEC = StringRepresentable.fromEnum(ChatFormatting::values);
+	public static final Codec<ChatFormatting> COLOR_CODEC = CODEC.validate(
+		chatFormatting -> chatFormatting.isFormat()
+			? DataResult.error(() -> "Formatting was not a valid color: " + chatFormatting)
+			: DataResult.success(chatFormatting)
+	);
 	public static final char PREFIX_CODE = '§';
 	private static final Map<String, ChatFormatting> FORMATTING_BY_NAME = (Map<String, ChatFormatting>)Arrays.stream(values())
 		.collect(Collectors.toMap(chatFormatting -> cleanName(chatFormatting.name), chatFormatting -> chatFormatting));

@@ -25,6 +25,6 @@ public class V1906 extends NamespacedSchema {
 	}
 
 	protected static void registerInventory(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
-		schema.register(map, name, (Supplier<TypeTemplate>)(() -> DSL.optionalFields("Items", DSL.list(References.ITEM_STACK.in(schema)))));
+		schema.register(map, name, (Supplier<TypeTemplate>)(() -> V1458.nameableInventory(schema)));
 	}
 }

@@ -34,7 +34,7 @@ public class PacketEncoder<T extends PacketListener> extends MessageToByteEncode
 		} catch (Throwable var9) {
 			LOGGER.error("Error sending packet {}", packetType, var9);
 			if (packet.isSkippable()) {
-				throw new SkipPacketException(var9);
+				throw new SkipPacketEncoderException(var9);
 			}
 
 			throw var9;

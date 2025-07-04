@@ -50,7 +50,8 @@ public class BlockColors {
 			Blocks.GRASS_BLOCK,
 			Blocks.FERN,
 			Blocks.SHORT_GRASS,
-			Blocks.POTTED_FERN
+			Blocks.POTTED_FERN,
+			Blocks.BUSH
 		);
 		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> {
 			if (i != 0) {
@@ -58,7 +59,7 @@ public class BlockColors {
 			} else {
 				return -1;
 			}
-		}, Blocks.PINK_PETALS);
+		}, Blocks.PINK_PETALS, Blocks.WILDFLOWERS);
 		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> -10380959, Blocks.SPRUCE_LEAVES);
 		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> -8345771, Blocks.BIRCH_LEAVES);
 		blockColors.register(
@@ -71,6 +72,12 @@ public class BlockColors {
 			Blocks.DARK_OAK_LEAVES,
 			Blocks.VINE,
 			Blocks.MANGROVE_LEAVES
+		);
+		blockColors.register(
+			(blockState, blockAndTintGetter, blockPos, i) -> blockAndTintGetter != null && blockPos != null
+				? BiomeColors.getAverageDryFoliageColor(blockAndTintGetter, blockPos)
+				: -10732494,
+			Blocks.LEAF_LITTER
 		);
 		blockColors.register(
 			(blockState, blockAndTintGetter, blockPos, i) -> blockAndTintGetter != null && blockPos != null

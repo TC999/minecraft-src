@@ -1,7 +1,6 @@
 package net.minecraft.client.renderer.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.gui.screens.AddRealmPopupScreen;
 import java.io.FileNotFoundException;
@@ -25,7 +24,6 @@ import net.minecraft.ReportedException;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.PreparableReloadListener.PreparationBarrier;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -39,7 +37,7 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 	public TextureManager(ResourceManager resourceManager) {
 		this.resourceManager = resourceManager;
 		NativeImage nativeImage = MissingTextureAtlasSprite.generateMissingImage();
-		this.register(MissingTextureAtlasSprite.getLocation(), new DynamicTexture(nativeImage));
+		this.register(MissingTextureAtlasSprite.getLocation(), new DynamicTexture(() -> "(intentionally-)Missing Texture", nativeImage));
 	}
 
 	public void registerAndLoad(ResourceLocation textureId, ReloadableTexture texture) {
@@ -90,8 +88,6 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 		} catch (Exception var4) {
 			LOGGER.warn("Failed to close texture {}", path, var4);
 		}
-
-		texture.releaseId();
 	}
 
 	public AbstractTexture getTexture(ResourceLocation path) {
@@ -126,33 +122,27 @@ public class TextureManager implements PreparableReloadListener, Tickable, AutoC
 	}
 
 	@Override
-	public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
+	public CompletableFuture<Void> reload(
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+	) {
 		List<TextureManager.PendingReload> list = new ArrayList();
 		this.byPath.forEach((resourceLocation, abstractTexture) -> {
 			if (abstractTexture instanceof ReloadableTexture reloadableTexture) {
-				list.add(scheduleLoad(manager, resourceLocation, reloadableTexture, backgroundExecutor));
+				list.add(scheduleLoad(resourceManager, resourceLocation, reloadableTexture, executor));
 			}
 		});
 		return CompletableFuture.allOf((CompletableFuture[])list.stream().map(TextureManager.PendingReload::newContents).toArray(CompletableFuture[]::new))
-			.thenCompose(barrier::wait)
+			.thenCompose(preparationBarrier::wait)
 			.thenAcceptAsync(void_ -> {
 				AddRealmPopupScreen.updateCarouselImages(this.resourceManager);
 
 				for (TextureManager.PendingReload pendingReload : list) {
 					pendingReload.texture.apply((TextureContents)pendingReload.newContents.join());
 				}
-			}, gameExecutor);
+			}, executor2);
 	}
 
 	public void dumpAllSheets(Path path) {
-		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(() -> this._dumpAllSheets(path));
-		} else {
-			this._dumpAllSheets(path);
-		}
-	}
-
-	private void _dumpAllSheets(Path path) {
 		try {
 			Files.createDirectories(path);
 		} catch (IOException var3) {

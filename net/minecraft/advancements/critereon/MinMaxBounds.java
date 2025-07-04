@@ -7,10 +7,13 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 
 public interface MinMaxBounds<T extends Number> {
 	SimpleCommandExceptionType ERROR_EMPTY = new SimpleCommandExceptionType(Component.translatable("argument.range.empty"));
@@ -40,6 +43,30 @@ public interface MinMaxBounds<T extends Number> {
 				Optional<T> optional = minMaxBounds.unwrapPoint();
 				return optional.isPresent() ? Either.right((Number)optional.get()) : Either.left(minMaxBounds);
 			});
+	}
+
+	static <B extends ByteBuf, T extends Number, R extends MinMaxBounds<T>> StreamCodec<B, R> createStreamCodec(
+		StreamCodec<B, T> streamCodec, MinMaxBounds.BoundsFactory<T, R> boundsFactory
+	) {
+		return new StreamCodec<B, R>() {
+			private static final int MIN_FLAG = 1;
+			public static final int MAX_FLAG = 2;
+
+			public R decode(B byteBuf) {
+				byte b = byteBuf.readByte();
+				Optional<T> optional = (b & 1) != 0 ? Optional.of(streamCodec.decode(byteBuf)) : Optional.empty();
+				Optional<T> optional2 = (b & 2) != 0 ? Optional.of(streamCodec.decode(byteBuf)) : Optional.empty();
+				return boundsFactory.create(optional, optional2);
+			}
+
+			public void encode(B byteBuf, R minMaxBounds) {
+				Optional<T> optional = minMaxBounds.min();
+				Optional<T> optional2 = minMaxBounds.max();
+				byteBuf.writeByte((optional.isPresent() ? 1 : 0) | (optional2.isPresent() ? 2 : 0));
+				optional.ifPresent(number -> streamCodec.encode(byteBuf, (T)number));
+				optional2.ifPresent(number -> streamCodec.encode(byteBuf, (T)number));
+			}
+		};
 	}
 
 	static <T extends Number, R extends MinMaxBounds<T>> R fromReader(
@@ -123,6 +150,9 @@ public interface MinMaxBounds<T extends Number> {
 	public record Doubles(Optional<Double> min, Optional<Double> max, Optional<Double> minSq, Optional<Double> maxSq) implements MinMaxBounds<Double> {
 		public static final MinMaxBounds.Doubles ANY = new MinMaxBounds.Doubles(Optional.empty(), Optional.empty());
 		public static final Codec<MinMaxBounds.Doubles> CODEC = MinMaxBounds.createCodec((Codec<T>)Codec.DOUBLE, MinMaxBounds.Doubles::new);
+		public static final StreamCodec<ByteBuf, MinMaxBounds.Doubles> STREAM_CODEC = MinMaxBounds.createStreamCodec(
+			(StreamCodec<ByteBuf, T>)ByteBufCodecs.DOUBLE, MinMaxBounds.Doubles::new
+		);
 
 		private Doubles(Optional<Double> min, Optional<Double> max) {
 			this(min, max, squareOpt(min), squareOpt(max));
@@ -178,6 +208,9 @@ public interface MinMaxBounds<T extends Number> {
 	public record Ints(Optional<Integer> min, Optional<Integer> max, Optional<Long> minSq, Optional<Long> maxSq) implements MinMaxBounds<Integer> {
 		public static final MinMaxBounds.Ints ANY = new MinMaxBounds.Ints(Optional.empty(), Optional.empty());
 		public static final Codec<MinMaxBounds.Ints> CODEC = MinMaxBounds.createCodec((Codec<T>)Codec.INT, MinMaxBounds.Ints::new);
+		public static final StreamCodec<ByteBuf, MinMaxBounds.Ints> STREAM_CODEC = MinMaxBounds.createStreamCodec(
+			(StreamCodec<ByteBuf, T>)ByteBufCodecs.INT, MinMaxBounds.Ints::new
+		);
 
 		private Ints(Optional<Integer> min, Optional<Integer> max) {
 			this(min, max, min.map(integer -> integer.longValue() * integer.longValue()), squareOpt(max));

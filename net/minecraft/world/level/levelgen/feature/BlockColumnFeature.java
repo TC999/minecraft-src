@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.BlockColumnConfiguration.Layer;
 
 public class BlockColumnFeature extends Feature<BlockColumnConfiguration> {
 	public BlockColumnFeature(Codec<BlockColumnConfiguration> codec) {
@@ -21,7 +22,7 @@ public class BlockColumnFeature extends Feature<BlockColumnConfiguration> {
 		int j = 0;
 
 		for (int k = 0; k < i; k++) {
-			is[k] = ((BlockColumnConfiguration.Layer)blockColumnConfiguration.layers().get(k)).height().sample(randomSource);
+			is[k] = ((Layer)blockColumnConfiguration.layers().get(k)).height().sample(randomSource);
 			j += is[k];
 		}
 
@@ -43,7 +44,7 @@ public class BlockColumnFeature extends Feature<BlockColumnConfiguration> {
 			for (int l = 0; l < i; l++) {
 				int m = is[l];
 				if (m != 0) {
-					BlockColumnConfiguration.Layer layer = (BlockColumnConfiguration.Layer)blockColumnConfiguration.layers().get(l);
+					Layer layer = (Layer)blockColumnConfiguration.layers().get(l);
 
 					for (int n = 0; n < m; n++) {
 						worldGenLevel.setBlock(mutableBlockPos, layer.state().getState(randomSource, mutableBlockPos), 2);

@@ -32,7 +32,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Turtle;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -152,7 +152,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
 			int j = localDate.get(ChronoField.MONTH_OF_YEAR);
 			if (j == 10 && i == 31 && randomSource.nextFloat() < 0.25F) {
 				this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(randomSource.nextFloat() < 0.1F ? Blocks.JACK_O_LANTERN : Blocks.CARVED_PUMPKIN));
-				this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.0F;
+				this.setDropChance(EquipmentSlot.HEAD, 0.0F);
 			}
 		}
 
@@ -226,8 +226,8 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
 	}
 
 	@Override
-	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
-		super.setItemSlot(slot, stack);
+	public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
+		super.onEquipItem(slot, oldItem, newItem);
 		if (!this.level().isClientSide) {
 			this.reassessWeaponGoal();
 		}

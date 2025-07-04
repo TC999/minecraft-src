@@ -28,27 +28,20 @@ public class ItemModelResolver {
 		this.clientProperties = modelManager::getItemProperties;
 	}
 
-	public void updateForLiving(ItemStackRenderState renderState, ItemStack stack, ItemDisplayContext displayContext, boolean leftHand, LivingEntity entity) {
-		this.updateForTopItem(renderState, stack, displayContext, leftHand, entity.level(), entity, entity.getId() + displayContext.ordinal());
+	public void updateForLiving(ItemStackRenderState renderState, ItemStack stack, ItemDisplayContext displayContext, LivingEntity entity) {
+		this.updateForTopItem(renderState, stack, displayContext, entity.level(), entity, entity.getId() + displayContext.ordinal());
 	}
 
 	public void updateForNonLiving(ItemStackRenderState renderState, ItemStack stack, ItemDisplayContext displayContext, Entity entity) {
-		this.updateForTopItem(renderState, stack, displayContext, false, entity.level(), null, entity.getId());
+		this.updateForTopItem(renderState, stack, displayContext, entity.level(), null, entity.getId());
 	}
 
 	public void updateForTopItem(
-		ItemStackRenderState renderState,
-		ItemStack stack,
-		ItemDisplayContext displayContext,
-		boolean leftHand,
-		@Nullable Level level,
-		@Nullable LivingEntity entity,
-		int seed
+		ItemStackRenderState renderState, ItemStack stack, ItemDisplayContext displayContext, @Nullable Level level, @Nullable LivingEntity entity, int seed
 	) {
 		renderState.clear();
 		if (!stack.isEmpty()) {
 			renderState.displayContext = displayContext;
-			renderState.isLeftHand = leftHand;
 			this.appendItemLayers(renderState, stack, displayContext, level, entity, seed);
 		}
 	}

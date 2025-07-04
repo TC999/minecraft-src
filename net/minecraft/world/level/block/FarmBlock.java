@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 public class FarmBlock extends Block {
 	public static final MapCodec<FarmBlock> CODEC = simpleCodec(FarmBlock::new);
 	public static final IntegerProperty MOISTURE = BlockStateProperties.MOISTURE;
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 15.0, 16.0);
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 15.0);
 	public static final int MAX_MOISTURE = 7;
 
 	@Override
@@ -108,9 +108,9 @@ public class FarmBlock extends Block {
 	}
 
 	@Override
-	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
 		if (level instanceof ServerLevel serverLevel
-			&& level.random.nextFloat() < fallDistance - 0.5F
+			&& level.random.nextFloat() < fallDistance - 0.5
 			&& entity instanceof LivingEntity
 			&& (entity instanceof Player || serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))
 			&& entity.getBbWidth() * entity.getBbWidth() * entity.getBbHeight() > 0.512F) {

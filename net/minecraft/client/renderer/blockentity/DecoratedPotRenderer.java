@@ -19,6 +19,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotPatterns;
 import net.minecraft.world.level.block.entity.PotDecorations;
+import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlockEntity> {
@@ -45,7 +47,7 @@ public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlo
 	private final ModelPart bottom;
 	private static final float WOBBLE_AMPLITUDE = 0.125F;
 
-	public DecoratedPotRenderer(BlockEntityRendererProvider.Context context) {
+	public DecoratedPotRenderer(Context context) {
 		this(context.getModelSet());
 	}
 
@@ -103,7 +105,7 @@ public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlo
 		return Sheets.DECORATED_POT_SIDE;
 	}
 
-	public void render(DecoratedPotBlockEntity decoratedPotBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(DecoratedPotBlockEntity decoratedPotBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
 		poseStack.pushPose();
 		Direction direction = decoratedPotBlockEntity.getDirection();
 		poseStack.translate(0.5, 0.0, 0.5);

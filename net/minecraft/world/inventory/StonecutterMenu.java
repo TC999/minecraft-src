@@ -76,7 +76,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 
 			@Override
 			public void onTake(Player player, ItemStack stack) {
-				stack.onCraftedBy(player.level(), player, stack.getCount());
+				stack.onCraftedBy(player, stack.getCount());
 				StonecutterMenu.this.resultContainer.awardUsedRecipes(player, this.getRelevantItems());
 				ItemStack itemStack = StonecutterMenu.this.inputSlot.remove(1);
 				if (!itemStack.isEmpty()) {
@@ -204,7 +204,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 			Item item = itemStack2.getItem();
 			itemStack = itemStack2.copy();
 			if (index == 1) {
-				item.onCraftedBy(itemStack2, player.level(), player);
+				item.onCraftedBy(itemStack2, player);
 				if (!this.moveItemStackTo(itemStack2, 2, 38, true)) {
 					return ItemStack.EMPTY;
 				}

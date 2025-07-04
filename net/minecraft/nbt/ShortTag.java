@@ -3,18 +3,16 @@ package net.minecraft.nbt;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
-import net.minecraft.nbt.StreamTagVisitor.ValueResult;
-import net.minecraft.nbt.TagType.StaticSize;
 
-public class ShortTag extends NumericTag {
+public record ShortTag(short value) implements NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 10;
-	public static final TagType<ShortTag> TYPE = new StaticSize<ShortTag>() {
+	public static final TagType<ShortTag> TYPE = new TagType.StaticSize<ShortTag>() {
 		public ShortTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
 			return ShortTag.valueOf(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -37,16 +35,13 @@ public class ShortTag extends NumericTag {
 		public String getPrettyName() {
 			return "TAG_Short";
 		}
-
-		@Override
-		public boolean isValue() {
-			return true;
-		}
 	};
-	private final short data;
 
-	ShortTag(short data) {
-		this.data = data;
+	@Deprecated(
+		forRemoval = true
+	)
+	public ShortTag(short value) {
+		this.value = value;
 	}
 
 	public static ShortTag valueOf(short data) {
@@ -55,7 +50,7 @@ public class ShortTag extends NumericTag {
 
 	@Override
 	public void write(DataOutput output) throws IOException {
-		output.writeShort(this.data);
+		output.writeShort(this.value);
 	}
 
 	@Override
@@ -77,57 +72,56 @@ public class ShortTag extends NumericTag {
 		return this;
 	}
 
-	public boolean equals(Object object) {
-		return this == object ? true : object instanceof ShortTag && this.data == ((ShortTag)object).data;
-	}
-
-	public int hashCode() {
-		return this.data;
-	}
-
 	@Override
 	public void accept(TagVisitor visitor) {
 		visitor.visitShort(this);
 	}
 
 	@Override
-	public long getAsLong() {
-		return this.data;
+	public long longValue() {
+		return this.value;
 	}
 
 	@Override
-	public int getAsInt() {
-		return this.data;
+	public int intValue() {
+		return this.value;
 	}
 
 	@Override
-	public short getAsShort() {
-		return this.data;
+	public short shortValue() {
+		return this.value;
 	}
 
 	@Override
-	public byte getAsByte() {
-		return (byte)(this.data & 255);
+	public byte byteValue() {
+		return (byte)(this.value & 255);
 	}
 
 	@Override
-	public double getAsDouble() {
-		return this.data;
+	public double doubleValue() {
+		return this.value;
 	}
 
 	@Override
-	public float getAsFloat() {
-		return this.data;
+	public float floatValue() {
+		return this.value;
 	}
 
 	@Override
-	public Number getAsNumber() {
-		return this.data;
+	public Number box() {
+		return this.value;
 	}
 
 	@Override
-	public ValueResult accept(StreamTagVisitor visitor) {
-		return visitor.visit(this.data);
+	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+		return visitor.visit(this.value);
+	}
+
+	@Override
+	public String toString() {
+		StringTagVisitor stringTagVisitor = new StringTagVisitor();
+		stringTagVisitor.visitShort(this);
+		return stringTagVisitor.build();
 	}
 
 	static class Cache {

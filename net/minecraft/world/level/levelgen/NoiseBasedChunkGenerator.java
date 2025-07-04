@@ -42,9 +42,6 @@ import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Aquifer.FluidPicker;
 import net.minecraft.world.level.levelgen.Aquifer.FluidStatus;
-import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
-import net.minecraft.world.level.levelgen.DensityFunctions.BeardifierMarker;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.carver.CarvingContext;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
@@ -111,7 +108,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	public int getBaseHeight(int x, int z, Types type, LevelHeightAccessor level, RandomState random) {
+	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
 		return this.iterateNoiseColumn(level, random, x, z, null, type.isOpaque()).orElse(level.getMinY());
 	}
 
@@ -126,7 +123,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
 		DecimalFormat decimalFormat = new DecimalFormat("0.000");
 		NoiseRouter noiseRouter = random.router();
-		SinglePointContext singlePointContext = new SinglePointContext(pos.getX(), pos.getY(), pos.getZ());
+		DensityFunction.SinglePointContext singlePointContext = new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ());
 		double d = noiseRouter.ridges().compute(singlePointContext);
 		info.add(
 			"NoiseRouter T: "
@@ -179,7 +176,15 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 			double d = (double)p / m;
 			double e = (double)q / m;
 			NoiseChunk noiseChunk = new NoiseChunk(
-				1, random, r, s, noiseSettings, BeardifierMarker.INSTANCE, this.settings.value(), (FluidPicker)this.globalFluidPicker.get(), Blender.empty()
+				1,
+				random,
+				r,
+				s,
+				noiseSettings,
+				DensityFunctions.BeardifierMarker.INSTANCE,
+				this.settings.value(),
+				(FluidPicker)this.globalFluidPicker.get(),
+				Blender.empty()
 			);
 			noiseChunk.initializeForFirstCellX();
 			noiseChunk.advanceCellX(0);
@@ -308,8 +313,8 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
 
 	private ChunkAccess doFill(Blender blender, StructureManager structureManager, RandomState random, ChunkAccess chunk, int minCellY, int cellCountY) {
 		NoiseChunk noiseChunk = chunk.getOrCreateNoiseChunk(chunkAccess -> this.createNoiseChunk(chunkAccess, structureManager, blender, random));
-		Heightmap heightmap = chunk.getOrCreateHeightmapUnprimed(Types.OCEAN_FLOOR_WG);
-		Heightmap heightmap2 = chunk.getOrCreateHeightmapUnprimed(Types.WORLD_SURFACE_WG);
+		Heightmap heightmap = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
+		Heightmap heightmap2 = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
 		ChunkPos chunkPos = chunk.getPos();
 		int i = chunkPos.getMinBlockX();
 		int j = chunkPos.getMinBlockZ();

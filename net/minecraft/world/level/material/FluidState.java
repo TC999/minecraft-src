@@ -13,11 +13,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateHolder;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -126,11 +129,20 @@ public final class FluidState extends StateHolder<Fluid, FluidState> {
 		return this.getType().getShape(this, level, pos);
 	}
 
+	@Nullable
+	public AABB getAABB(BlockGetter level, BlockPos pos) {
+		return this.getType().getAABB(this, level, pos);
+	}
+
 	public Holder<Fluid> holder() {
 		return this.owner.builtInRegistryHolder();
 	}
 
 	public Stream<TagKey<Fluid>> getTags() {
 		return this.owner.builtInRegistryHolder().tags();
+	}
+
+	public void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
+		this.getType().entityInside(level, pos, entity, effectApplier);
 	}
 }

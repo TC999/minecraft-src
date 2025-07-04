@@ -7,8 +7,8 @@ import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.client.gui.components.ChatComponent.State;
+import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -38,12 +38,12 @@ public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketLis
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final GameProfile localGameProfile;
 	private FeatureFlagSet enabledFeatures;
-	private final RegistryAccess.Frozen receivedRegistries;
+	private final Frozen receivedRegistries;
 	private final RegistryDataCollector registryDataCollector = new RegistryDataCollector();
 	@Nullable
 	private KnownPacksManager knownPacks;
 	@Nullable
-	protected ChatComponent.State chatState;
+	protected State chatState;
 
 	public ClientConfigurationPacketListenerImpl(Minecraft minecraft, Connection connection, CommonListenerCookie commonListenerCookie) {
 		super(minecraft, connection, commonListenerCookie);
@@ -116,7 +116,7 @@ public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketLis
 	@Override
 	public void handleConfigurationFinished(ClientboundFinishConfigurationPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
-		RegistryAccess.Frozen frozen = this.runWithResources(
+		Frozen frozen = this.runWithResources(
 			resourceProvider -> this.registryDataCollector.collectGameRegistries(resourceProvider, this.receivedRegistries, this.connection.isMemoryConnection())
 		);
 		this.connection
@@ -141,7 +141,12 @@ public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketLis
 				)
 			);
 		this.connection.send(ServerboundFinishConfigurationPacket.INSTANCE);
-		this.connection.setupOutboundProtocol(GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(frozen)));
+		this.connection.setupOutboundProtocol(GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(frozen), new GameProtocols.Context() {
+			@Override
+			public boolean hasInfiniteMaterials() {
+				return true;
+			}
+		}));
 	}
 
 	@Override

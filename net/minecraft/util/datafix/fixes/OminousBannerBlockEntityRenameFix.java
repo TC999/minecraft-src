@@ -1,10 +1,11 @@
 package net.minecraft.util.datafix.fixes;
 
 import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.OpticFinder;
 import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
-import com.mojang.serialization.Dynamic;
-import java.util.Optional;
+import com.mojang.datafixers.types.Type;
+import com.mojang.datafixers.util.Pair;
 
 public class OminousBannerBlockEntityRenameFix extends NamedEntityFix {
 	public OminousBannerBlockEntityRenameFix(Schema outputSchema, boolean changesType) {
@@ -13,17 +14,14 @@ public class OminousBannerBlockEntityRenameFix extends NamedEntityFix {
 
 	@Override
 	protected Typed<?> fix(Typed<?> typed) {
-		return typed.update(DSL.remainderFinder(), this::fixTag);
-	}
-
-	private Dynamic<?> fixTag(Dynamic<?> tag) {
-		Optional<String> optional = tag.get("CustomName").asString().result();
-		if (optional.isPresent()) {
-			String string = (String)optional.get();
-			string = string.replace("\"translate\":\"block.minecraft.illager_banner\"", "\"translate\":\"block.minecraft.ominous_banner\"");
-			return tag.set("CustomName", tag.createString(string));
-		} else {
-			return tag;
-		}
+		OpticFinder<?> opticFinder = typed.getType().findField("CustomName");
+		OpticFinder<Pair<String, String>> opticFinder2 = DSL.typeFinder((Type<Pair<String, String>>)this.getInputSchema().getType(References.TEXT_COMPONENT));
+		return typed.updateTyped(
+			opticFinder,
+			typedx -> typedx.update(
+				opticFinder2,
+				pair -> pair.mapSecond(string -> string.replace("\"translate\":\"block.minecraft.illager_banner\"", "\"translate\":\"block.minecraft.ominous_banner\""))
+			)
+		);
 	}
 }

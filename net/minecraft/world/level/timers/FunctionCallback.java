@@ -1,16 +1,15 @@
 package net.minecraft.world.level.timers;
 
-import net.minecraft.nbt.CompoundTag;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionManager;
 
-public class FunctionCallback implements TimerCallback<MinecraftServer> {
-	final ResourceLocation functionId;
-
-	public FunctionCallback(ResourceLocation functionId) {
-		this.functionId = functionId;
-	}
+public record FunctionCallback(ResourceLocation functionId) implements TimerCallback<MinecraftServer> {
+	public static final MapCodec<FunctionCallback> CODEC = RecordCodecBuilder.mapCodec(
+		instance -> instance.group(ResourceLocation.CODEC.fieldOf("Name").forGetter(FunctionCallback::functionId)).apply(instance, FunctionCallback::new)
+	);
 
 	public void handle(MinecraftServer obj, TimerQueue<MinecraftServer> manager, long gameTime) {
 		ServerFunctionManager serverFunctionManager = obj.getFunctions();
@@ -18,18 +17,8 @@ public class FunctionCallback implements TimerCallback<MinecraftServer> {
 			.ifPresent(commandFunction -> serverFunctionManager.execute(commandFunction, serverFunctionManager.getGameLoopSender()));
 	}
 
-	public static class Serializer extends TimerCallback.Serializer<MinecraftServer, FunctionCallback> {
-		public Serializer() {
-			super(ResourceLocation.withDefaultNamespace("function"), FunctionCallback.class);
-		}
-
-		public void serialize(CompoundTag compoundTag, FunctionCallback functionCallback) {
-			compoundTag.putString("Name", functionCallback.functionId.toString());
-		}
-
-		public FunctionCallback deserialize(CompoundTag compoundTag) {
-			ResourceLocation resourceLocation = ResourceLocation.parse(compoundTag.getString("Name"));
-			return new FunctionCallback(resourceLocation);
-		}
+	@Override
+	public MapCodec<FunctionCallback> codec() {
+		return CODEC;
 	}
 }

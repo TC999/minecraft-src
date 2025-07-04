@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +29,7 @@ public class AmethystClusterBlock extends AmethystBlock implements SimpleWaterlo
 	public static final MapCodec<AmethystClusterBlock> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
 				Codec.FLOAT.fieldOf("height").forGetter(amethystClusterBlock -> amethystClusterBlock.height),
-				Codec.FLOAT.fieldOf("aabb_offset").forGetter(amethystClusterBlock -> amethystClusterBlock.aabbOffset),
+				Codec.FLOAT.fieldOf("width").forGetter(amethystClusterBlock -> amethystClusterBlock.width),
 				propertiesCodec()
 			)
 			.apply(instance, AmethystClusterBlock::new)
@@ -35,13 +37,8 @@ public class AmethystClusterBlock extends AmethystBlock implements SimpleWaterlo
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 	private final float height;
-	private final float aabbOffset;
-	protected final VoxelShape northAabb;
-	protected final VoxelShape southAabb;
-	protected final VoxelShape eastAabb;
-	protected final VoxelShape westAabb;
-	protected final VoxelShape upAabb;
-	protected final VoxelShape downAabb;
+	private final float width;
+	private final Map<Direction, VoxelShape> shapes;
 
 	@Override
 	public MapCodec<AmethystClusterBlock> codec() {
@@ -51,34 +48,14 @@ public class AmethystClusterBlock extends AmethystBlock implements SimpleWaterlo
 	public AmethystClusterBlock(float height, float aabbOffset, BlockBehaviour.Properties properties) {
 		super(properties);
 		this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false).setValue(FACING, Direction.UP));
-		this.upAabb = Block.box(aabbOffset, 0.0, aabbOffset, 16.0F - aabbOffset, height, 16.0F - aabbOffset);
-		this.downAabb = Block.box(aabbOffset, 16.0F - height, aabbOffset, 16.0F - aabbOffset, 16.0, 16.0F - aabbOffset);
-		this.northAabb = Block.box(aabbOffset, aabbOffset, 16.0F - height, 16.0F - aabbOffset, 16.0F - aabbOffset, 16.0);
-		this.southAabb = Block.box(aabbOffset, aabbOffset, 0.0, 16.0F - aabbOffset, 16.0F - aabbOffset, height);
-		this.eastAabb = Block.box(0.0, aabbOffset, aabbOffset, height, 16.0F - aabbOffset, 16.0F - aabbOffset);
-		this.westAabb = Block.box(16.0F - height, aabbOffset, aabbOffset, 16.0, 16.0F - aabbOffset, 16.0F - aabbOffset);
+		this.shapes = Shapes.rotateAll(Block.boxZ(aabbOffset, 16.0F - height, 16.0));
 		this.height = height;
-		this.aabbOffset = aabbOffset;
+		this.width = aabbOffset;
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Direction direction = state.getValue(FACING);
-		switch (direction) {
-			case NORTH:
-				return this.northAabb;
-			case SOUTH:
-				return this.southAabb;
-			case EAST:
-				return this.eastAabb;
-			case WEST:
-				return this.westAabb;
-			case DOWN:
-				return this.downAabb;
-			case UP:
-			default:
-				return this.upAabb;
-		}
+		return (VoxelShape)this.shapes.get(state.getValue(FACING));
 	}
 
 	@Override

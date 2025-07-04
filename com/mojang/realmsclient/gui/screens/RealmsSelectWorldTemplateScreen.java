@@ -156,7 +156,7 @@ public class RealmsSelectWorldTemplateScreen extends RealmsScreen {
 		(new Thread("realms-template-fetcher") {
 			public void run() {
 				WorldTemplatePaginatedList worldTemplatePaginatedList = output;
-				RealmsClient realmsClient = RealmsClient.create();
+				RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 				while (worldTemplatePaginatedList != null) {
 					Either<WorldTemplatePaginatedList, Exception> either = RealmsSelectWorldTemplateScreen.this.fetchTemplates(worldTemplatePaginatedList, realmsClient);

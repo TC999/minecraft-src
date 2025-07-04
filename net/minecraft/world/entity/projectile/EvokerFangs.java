@@ -1,6 +1,7 @@
 package net.minecraft.world.entity.projectile;
 
 import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
@@ -19,7 +20,8 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 	public static final int ATTACK_DURATION = 20;
 	public static final int LIFE_OFFSET = 2;
 	public static final int ATTACK_TRIGGER_TICKS = 14;
-	private int warmupDelayTicks;
+	private static final int DEFAULT_WARMUP_DELAY = 0;
+	private int warmupDelayTicks = 0;
 	private boolean sentSpikeEvent;
 	private int lifeTicks = 22;
 	private boolean clientSideAttackStarted;
@@ -63,18 +65,14 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.warmupDelayTicks = tag.getInt("Warmup");
-		if (tag.hasUUID("Owner")) {
-			this.ownerUUID = tag.getUUID("Owner");
-		}
+		this.warmupDelayTicks = tag.getIntOr("Warmup", 0);
+		this.ownerUUID = (UUID)tag.read("Owner", UUIDUtil.CODEC).orElse(null);
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
 		tag.putInt("Warmup", this.warmupDelayTicks);
-		if (this.ownerUUID != null) {
-			tag.putUUID("Owner", this.ownerUUID);
-		}
+		tag.storeNullable("Owner", UUIDUtil.CODEC, this.ownerUUID);
 	}
 
 	@Override

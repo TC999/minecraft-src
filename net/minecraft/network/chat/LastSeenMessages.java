@@ -8,14 +8,14 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.util.SignatureUpdater;
+import net.minecraft.util.SignatureUpdater.Output;
 
 public record LastSeenMessages(List<MessageSignature> entries) {
 	public static final Codec<LastSeenMessages> CODEC = MessageSignature.CODEC.listOf().xmap(LastSeenMessages::new, LastSeenMessages::entries);
 	public static LastSeenMessages EMPTY = new LastSeenMessages(List.of());
 	public static final int LAST_SEEN_MESSAGES_MAX_LENGTH = 20;
 
-	public void updateSignature(SignatureUpdater.Output updaterOutput) throws SignatureException {
+	public void updateSignature(Output updaterOutput) throws SignatureException {
 		updaterOutput.update(Ints.toByteArray(this.entries.size()));
 
 		for (MessageSignature messageSignature : this.entries) {
@@ -25,6 +25,17 @@ public record LastSeenMessages(List<MessageSignature> entries) {
 
 	public LastSeenMessages.Packed pack(MessageSignatureCache signatureCache) {
 		return new LastSeenMessages.Packed(this.entries.stream().map(messageSignature -> messageSignature.pack(signatureCache)).toList());
+	}
+
+	public byte computeChecksum() {
+		int i = 1;
+
+		for (MessageSignature messageSignature : this.entries) {
+			i = 31 * i + messageSignature.checksum();
+		}
+
+		byte b = (byte)i;
+		return b == 0 ? 1 : b;
 	}
 
 	public record Packed(List<MessageSignature.Packed> entries) {
@@ -54,14 +65,21 @@ public record LastSeenMessages(List<MessageSignature> entries) {
 		}
 	}
 
-	public record Update(int offset, BitSet acknowledged) {
+	public record Update(int offset, BitSet acknowledged, byte checksum) {
+		public static final byte IGNORE_CHECKSUM = 0;
+
 		public Update(FriendlyByteBuf buffer) {
-			this(buffer.readVarInt(), buffer.readFixedBitSet(20));
+			this(buffer.readVarInt(), buffer.readFixedBitSet(20), buffer.readByte());
 		}
 
 		public void write(FriendlyByteBuf buffer) {
 			buffer.writeVarInt(this.offset);
 			buffer.writeFixedBitSet(this.acknowledged, 20);
+			buffer.writeByte(this.checksum);
+		}
+
+		public boolean verifyChecksum(LastSeenMessages messages) {
+			return this.checksum == 0 || this.checksum == messages.computeChecksum();
 		}
 	}
 }

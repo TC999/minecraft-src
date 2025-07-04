@@ -44,7 +44,7 @@ public class FaviconTexture implements AutoCloseable {
 			try {
 				this.checkOpen();
 				if (this.texture == null) {
-					this.texture = new DynamicTexture(image);
+					this.texture = new DynamicTexture(() -> "Favicon " + this.textureLocation, image);
 				} else {
 					this.texture.setPixels(image);
 					this.texture.upload();

@@ -1,7 +1,6 @@
 package net.minecraft.world.level.levelgen.structure.structures;
 
 import com.google.common.collect.Lists;
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -46,10 +45,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.RuleProcessor
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import org.slf4j.Logger;
 
 public class RuinedPortalPiece extends TemplateStructurePiece {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final float PROBABILITY_OF_GOLD_GONE = 0.3F;
 	private static final float PROBABILITY_OF_MAGMA_INSTEAD_OF_NETHERRACK = 0.07F;
 	private static final float PROBABILITY_OF_MAGMA_INSTEAD_OF_LAVA = 0.2F;
@@ -82,29 +79,26 @@ public class RuinedPortalPiece extends TemplateStructurePiece {
 
 	public RuinedPortalPiece(StructureTemplateManager structureTemplateManager, CompoundTag tag) {
 		super(StructurePieceType.RUINED_PORTAL, tag, structureTemplateManager, resourceLocation -> makeSettings(structureTemplateManager, tag, resourceLocation));
-		this.verticalPlacement = RuinedPortalPiece.VerticalPlacement.byName(tag.getString("VerticalPlacement"));
-		this.properties = RuinedPortalPiece.Properties.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, tag.get("Properties"))).getPartialOrThrow();
+		this.verticalPlacement = (RuinedPortalPiece.VerticalPlacement)tag.read("VerticalPlacement", RuinedPortalPiece.VerticalPlacement.CODEC).orElseThrow();
+		this.properties = (RuinedPortalPiece.Properties)tag.read("Properties", RuinedPortalPiece.Properties.CODEC).orElseThrow();
 	}
 
 	@Override
 	protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
 		super.addAdditionalSaveData(context, tag);
-		tag.putString("Rotation", this.placeSettings.getRotation().name());
-		tag.putString("Mirror", this.placeSettings.getMirror().name());
-		tag.putString("VerticalPlacement", this.verticalPlacement.getName());
-		RuinedPortalPiece.Properties.CODEC
-			.encodeStart(NbtOps.INSTANCE, this.properties)
-			.resultOrPartial(LOGGER::error)
-			.ifPresent(tagx -> tag.put("Properties", tagx));
+		tag.store("Rotation", Rotation.LEGACY_CODEC, this.placeSettings.getRotation());
+		tag.store("Mirror", Mirror.LEGACY_CODEC, this.placeSettings.getMirror());
+		tag.store("VerticalPlacement", RuinedPortalPiece.VerticalPlacement.CODEC, this.verticalPlacement);
+		tag.store("Properties", RuinedPortalPiece.Properties.CODEC, this.properties);
 	}
 
 	private static StructurePlaceSettings makeSettings(StructureTemplateManager structureTemplateManager, CompoundTag tag, ResourceLocation location) {
 		StructureTemplate structureTemplate = structureTemplateManager.getOrCreate(location);
 		BlockPos blockPos = new BlockPos(structureTemplate.getSize().getX() / 2, 0, structureTemplate.getSize().getZ() / 2);
 		return makeSettings(
-			Mirror.valueOf(tag.getString("Mirror")),
-			Rotation.valueOf(tag.getString("Rotation")),
-			RuinedPortalPiece.VerticalPlacement.byName(tag.getString("VerticalPlacement")),
+			(Mirror)tag.read("Mirror", Mirror.LEGACY_CODEC).orElseThrow(),
+			(Rotation)tag.read("Rotation", Rotation.LEGACY_CODEC).orElseThrow(),
+			(RuinedPortalPiece.VerticalPlacement)tag.read("VerticalPlacement", RuinedPortalPiece.VerticalPlacement.CODEC).orElseThrow(),
 			blockPos,
 			RuinedPortalPiece.Properties.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, tag.get("Properties"))).getPartialOrThrow()
 		);
@@ -326,9 +320,7 @@ public class RuinedPortalPiece extends TemplateStructurePiece {
 		UNDERGROUND("underground"),
 		IN_NETHER("in_nether");
 
-		public static final StringRepresentable.EnumCodec<RuinedPortalPiece.VerticalPlacement> CODEC = StringRepresentable.fromEnum(
-			RuinedPortalPiece.VerticalPlacement::values
-		);
+		public static final Codec<RuinedPortalPiece.VerticalPlacement> CODEC = StringRepresentable.fromEnum(RuinedPortalPiece.VerticalPlacement::values);
 		private final String name;
 
 		private VerticalPlacement(final String name) {
@@ -337,10 +329,6 @@ public class RuinedPortalPiece extends TemplateStructurePiece {
 
 		public String getName() {
 			return this.name;
-		}
-
-		public static RuinedPortalPiece.VerticalPlacement byName(String name) {
-			return (RuinedPortalPiece.VerticalPlacement)CODEC.byName(name);
 		}
 
 		@Override

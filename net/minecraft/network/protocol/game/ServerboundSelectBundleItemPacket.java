@@ -12,6 +12,9 @@ public record ServerboundSelectBundleItemPacket(int slotId, int selectedItemInde
 
 	private ServerboundSelectBundleItemPacket(FriendlyByteBuf buffer) {
 		this(buffer.readVarInt(), buffer.readVarInt());
+		if (this.selectedItemIndex < 0 && this.selectedItemIndex != -1) {
+			throw new IllegalArgumentException("Invalid selectedItemIndex: " + this.selectedItemIndex);
+		}
 	}
 
 	private void write(FriendlyByteBuf buffer) {

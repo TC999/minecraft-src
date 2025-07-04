@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.MatrixUtil;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -16,11 +15,8 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class ItemRenderer {
-	public static final ResourceLocation ENCHANTED_GLINT_ENTITY = ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_entity.png");
+	public static final ResourceLocation ENCHANTED_GLINT_ARMOR = ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_armor.png");
 	public static final ResourceLocation ENCHANTED_GLINT_ITEM = ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_item.png");
 	public static final int GUI_SLOT_CENTER_X = 8;
 	public static final int GUI_SLOT_CENTER_Y = 8;
@@ -45,19 +41,6 @@ public class ItemRenderer {
 		this.resolver = resolver;
 	}
 
-	private static void renderModelLists(BakedModel model, int[] tintLayers, int packedLight, int packedOverlay, PoseStack poseStack, VertexConsumer buffer) {
-		RandomSource randomSource = RandomSource.create();
-		long l = 42L;
-
-		for (Direction direction : Direction.values()) {
-			randomSource.setSeed(42L);
-			renderQuadList(poseStack, buffer, model.getQuads(null, direction, randomSource), tintLayers, packedLight, packedOverlay);
-		}
-
-		randomSource.setSeed(42L);
-		renderQuadList(poseStack, buffer, model.getQuads(null, null, randomSource), tintLayers, packedLight, packedOverlay);
-	}
-
 	public static void renderItem(
 		ItemDisplayContext displayContext,
 		PoseStack poseStack,
@@ -65,13 +48,13 @@ public class ItemRenderer {
 		int packedLight,
 		int packedOverlay,
 		int[] tintLayers,
-		BakedModel model,
+		List<BakedQuad> quads,
 		RenderType renderType,
 		ItemStackRenderState.FoilType foilType
 	) {
 		VertexConsumer vertexConsumer;
 		if (foilType == ItemStackRenderState.FoilType.SPECIAL) {
-			Pose pose = poseStack.last().copy();
+			PoseStack.Pose pose = poseStack.last().copy();
 			if (displayContext == ItemDisplayContext.GUI) {
 				MatrixUtil.mulComponentWise(pose.pose(), 0.5F);
 			} else if (displayContext.firstPerson()) {
@@ -83,7 +66,7 @@ public class ItemRenderer {
 			vertexConsumer = getFoilBuffer(bufferSource, renderType, true, foilType != ItemStackRenderState.FoilType.NONE);
 		}
 
-		renderModelLists(model, tintLayers, packedLight, packedOverlay, poseStack, vertexConsumer);
+		renderQuadList(poseStack, vertexConsumer, quads, tintLayers, packedLight, packedOverlay);
 	}
 
 	public static VertexConsumer getArmorFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, boolean hasFoil) {
@@ -92,7 +75,7 @@ public class ItemRenderer {
 			: bufferSource.getBuffer(renderType);
 	}
 
-	private static VertexConsumer getCompassFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, Pose pose) {
+	private static VertexConsumer getCompassFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, PoseStack.Pose pose) {
 		return VertexMultiConsumer.create(
 			new SheetedDecalTextureGenerator(bufferSource.getBuffer(RenderType.glint()), pose, 0.0078125F), bufferSource.getBuffer(renderType)
 		);
@@ -109,11 +92,11 @@ public class ItemRenderer {
 	}
 
 	private static int getLayerColorSafe(int[] tintLayers, int index) {
-		return index >= tintLayers.length ? -1 : tintLayers[index];
+		return index >= 0 && index < tintLayers.length ? tintLayers[index] : -1;
 	}
 
 	private static void renderQuadList(PoseStack poseStack, VertexConsumer buffer, List<BakedQuad> quads, int[] tintLayers, int packedLight, int packedOverlay) {
-		Pose pose = poseStack.last();
+		PoseStack.Pose pose = poseStack.last();
 
 		for (BakedQuad bakedQuad : quads) {
 			float f;
@@ -121,7 +104,7 @@ public class ItemRenderer {
 			float h;
 			float j;
 			if (bakedQuad.isTinted()) {
-				int i = getLayerColorSafe(tintLayers, bakedQuad.getTintIndex());
+				int i = getLayerColorSafe(tintLayers, bakedQuad.tintIndex());
 				f = ARGB.alpha(i) / 255.0F;
 				g = ARGB.red(i) / 255.0F;
 				h = ARGB.green(i) / 255.0F;
@@ -140,29 +123,28 @@ public class ItemRenderer {
 	public void renderStatic(
 		ItemStack stack,
 		ItemDisplayContext displayContext,
-		int combinedLight,
-		int combinedOverlay,
+		int packedLight,
+		int packedOverlay,
 		PoseStack poseStack,
 		MultiBufferSource bufferSource,
 		@Nullable Level level,
 		int seed
 	) {
-		this.renderStatic(null, stack, displayContext, false, poseStack, bufferSource, level, combinedLight, combinedOverlay, seed);
+		this.renderStatic(null, stack, displayContext, poseStack, bufferSource, level, packedLight, packedOverlay, seed);
 	}
 
 	public void renderStatic(
 		@Nullable LivingEntity entity,
-		ItemStack itemStack,
-		ItemDisplayContext diplayContext,
-		boolean leftHand,
+		ItemStack stack,
+		ItemDisplayContext displayContext,
 		PoseStack poseStack,
 		MultiBufferSource bufferSource,
 		@Nullable Level level,
-		int combinedLight,
-		int combinedOverlay,
+		int packedLight,
+		int packedOverlay,
 		int seed
 	) {
-		this.resolver.updateForTopItem(this.scratchItemStackRenderState, itemStack, diplayContext, leftHand, level, entity, seed);
-		this.scratchItemStackRenderState.render(poseStack, bufferSource, combinedLight, combinedOverlay);
+		this.resolver.updateForTopItem(this.scratchItemStackRenderState, stack, displayContext, level, entity, seed);
+		this.scratchItemStackRenderState.render(poseStack, bufferSource, packedLight, packedOverlay);
 	}
 }

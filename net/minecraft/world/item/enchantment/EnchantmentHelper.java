@@ -36,7 +36,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
 import net.minecraft.world.item.enchantment.providers.EnchantmentProvider;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,13 +52,13 @@ public class EnchantmentHelper {
 		return itemEnchantments.getLevel(enchantment);
 	}
 
-	public static ItemEnchantments updateEnchantments(ItemStack stack, Consumer<Mutable> updater) {
+	public static ItemEnchantments updateEnchantments(ItemStack stack, Consumer<ItemEnchantments.Mutable> updater) {
 		DataComponentType<ItemEnchantments> dataComponentType = getComponentType(stack);
 		ItemEnchantments itemEnchantments = stack.get(dataComponentType);
 		if (itemEnchantments == null) {
 			return ItemEnchantments.EMPTY;
 		} else {
-			Mutable mutable = new Mutable(itemEnchantments);
+			ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(itemEnchantments);
 			updater.accept(mutable);
 			ItemEnchantments itemEnchantments2 = mutable.toImmutable();
 			stack.set(dataComponentType, itemEnchantments2);
@@ -120,7 +119,7 @@ public class EnchantmentHelper {
 
 	public static ItemStack createBook(EnchantmentInstance enchantmant) {
 		ItemStack itemStack = new ItemStack(Items.ENCHANTED_BOOK);
-		itemStack.enchant(enchantmant.enchantment, enchantmant.level);
+		itemStack.enchant(enchantmant.enchantment(), enchantmant.level());
 		return itemStack;
 	}
 
@@ -507,7 +506,7 @@ public class EnchantmentHelper {
 		}
 
 		for (EnchantmentInstance enchantmentInstance : list) {
-			stack.enchant(enchantmentInstance.enchantment, enchantmentInstance.level);
+			stack.enchant(enchantmentInstance.enchantment(), enchantmentInstance.level());
 		}
 
 		return stack;
@@ -524,7 +523,7 @@ public class EnchantmentHelper {
 			level = Mth.clamp(Math.round(level + level * f), 1, Integer.MAX_VALUE);
 			List<EnchantmentInstance> list2 = getAvailableEnchantmentResults(level, stack, possibleEnchantments);
 			if (!list2.isEmpty()) {
-				WeightedRandom.getRandomItem(random, list2).ifPresent(list::add);
+				WeightedRandom.getRandomItem(random, list2, EnchantmentInstance::weight).ifPresent(list::add);
 
 				while (random.nextInt(50) <= level) {
 					if (!list.isEmpty()) {
@@ -535,7 +534,7 @@ public class EnchantmentHelper {
 						break;
 					}
 
-					WeightedRandom.getRandomItem(random, list2).ifPresent(list::add);
+					WeightedRandom.getRandomItem(random, list2, EnchantmentInstance::weight).ifPresent(list::add);
 					level /= 2;
 				}
 			}
@@ -545,7 +544,7 @@ public class EnchantmentHelper {
 	}
 
 	public static void filterCompatibleEnchantments(List<EnchantmentInstance> dataList, EnchantmentInstance data) {
-		dataList.removeIf(enchantmentInstance2 -> !Enchantment.areCompatible(data.enchantment, enchantmentInstance2.enchantment));
+		dataList.removeIf(enchantmentInstance2 -> !Enchantment.areCompatible(data.enchantment(), enchantmentInstance2.enchantment()));
 	}
 
 	public static boolean isEnchantmentCompatible(Collection<Holder<Enchantment>> currentEnchantments, Holder<Enchantment> newEnchantment) {

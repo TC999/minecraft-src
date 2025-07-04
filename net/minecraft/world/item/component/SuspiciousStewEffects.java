@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -42,8 +43,8 @@ public record SuspiciousStewEffects(List<SuspiciousStewEffects.Entry> effects) i
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
-		if (tooltipFlag.isCreative()) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag flag, DataComponentGetter componentGetter) {
+		if (flag.isCreative()) {
 			List<MobEffectInstance> list = new ArrayList();
 
 			for (SuspiciousStewEffects.Entry entry : this.effects) {

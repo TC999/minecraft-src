@@ -61,7 +61,7 @@ public class SetSpawnCommand {
 		ResourceKey<Level> resourceKey = source.getLevel().dimension();
 
 		for (ServerPlayer serverPlayer : targets) {
-			serverPlayer.setRespawnPosition(resourceKey, pos, angle, true, false);
+			serverPlayer.setRespawnPosition(new ServerPlayer.RespawnConfig(resourceKey, pos, angle, true), false);
 		}
 
 		String string = resourceKey.location().toString();

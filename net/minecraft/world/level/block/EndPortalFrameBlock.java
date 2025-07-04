@@ -26,9 +26,8 @@ public class EndPortalFrameBlock extends Block {
 	public static final MapCodec<EndPortalFrameBlock> CODEC = simpleCodec(EndPortalFrameBlock::new);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty HAS_EYE = BlockStateProperties.EYE;
-	protected static final VoxelShape BASE_SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 13.0, 16.0);
-	protected static final VoxelShape EYE_SHAPE = Block.box(4.0, 13.0, 4.0, 12.0, 16.0, 12.0);
-	protected static final VoxelShape FULL_SHAPE = Shapes.or(BASE_SHAPE, EYE_SHAPE);
+	private static final VoxelShape SHAPE_EMPTY = Block.column(16.0, 0.0, 13.0);
+	private static final VoxelShape SHAPE_FULL = Shapes.or(SHAPE_EMPTY, Block.column(8.0, 13.0, 16.0));
 	private static BlockPattern portalShape;
 
 	@Override
@@ -48,7 +47,7 @@ public class EndPortalFrameBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(HAS_EYE) ? FULL_SHAPE : BASE_SHAPE;
+		return state.getValue(HAS_EYE) ? SHAPE_FULL : SHAPE_EMPTY;
 	}
 
 	@Override

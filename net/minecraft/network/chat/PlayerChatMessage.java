@@ -9,9 +9,10 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import net.minecraft.Util;
-import net.minecraft.util.SignatureUpdater;
 import net.minecraft.util.SignatureValidator;
+import net.minecraft.util.SignatureUpdater.Output;
 import org.jetbrains.annotations.Nullable;
 
 public record PlayerChatMessage(
@@ -69,7 +70,7 @@ public record PlayerChatMessage(
 		return new PlayerChatMessage(signedMessageLink, null, signedMessageBody, this.unsignedContent, this.filterMask);
 	}
 
-	public static void updateSignature(SignatureUpdater.Output output, SignedMessageLink link, SignedMessageBody body) throws SignatureException {
+	public static void updateSignature(Output output, SignedMessageLink link, SignedMessageBody body) throws SignatureException {
 		output.update(Ints.toByteArray(1));
 		link.updateSignature(output);
 		body.updateSignature(output);
@@ -121,5 +122,30 @@ public record PlayerChatMessage(
 
 	public boolean isFullyFiltered() {
 		return this.filterMask.isFullyFiltered();
+	}
+
+	public static String describeSigned(PlayerChatMessage chatMessage) {
+		return "'"
+			+ chatMessage.signedBody.content()
+			+ "' @ "
+			+ chatMessage.signedBody.timeStamp()
+			+ "\n - From: "
+			+ chatMessage.link.sender()
+			+ "/"
+			+ chatMessage.link.sessionId()
+			+ ", message #"
+			+ chatMessage.link.index()
+			+ "\n - Salt: "
+			+ chatMessage.signedBody.salt()
+			+ "\n - Signature: "
+			+ MessageSignature.describe(chatMessage.signature)
+			+ "\n - Last Seen: [\n"
+			+ (String)chatMessage.signedBody
+				.lastSeen()
+				.entries()
+				.stream()
+				.map(messageSignature -> "     " + MessageSignature.describe(messageSignature) + "\n")
+				.collect(Collectors.joining())
+			+ " ]\n";
 	}
 }

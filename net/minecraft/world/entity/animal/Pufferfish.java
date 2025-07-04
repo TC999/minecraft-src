@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -31,13 +32,14 @@ public class Pufferfish extends AbstractFish {
 	private static final EntityDataAccessor<Integer> PUFF_STATE = SynchedEntityData.defineId(Pufferfish.class, EntityDataSerializers.INT);
 	int inflateCounter;
 	int deflateTimer;
-	private static final TargetingConditions.Selector SCARY_MOB = (livingEntity, serverLevel) -> livingEntity instanceof Player player && player.isCreative()
+	private static final Selector SCARY_MOB = (livingEntity, serverLevel) -> livingEntity instanceof Player player && player.isCreative()
 		? false
 		: !livingEntity.getType().is(EntityTypeTags.NOT_SCARY_FOR_PUFFERFISH);
 	static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forNonCombat().ignoreInvisibilityTesting().ignoreLineOfSight().selector(SCARY_MOB);
 	public static final int STATE_SMALL = 0;
 	public static final int STATE_MID = 1;
 	public static final int STATE_FULL = 2;
+	private static final int DEFAULT_PUFF_STATE = 0;
 
 	public Pufferfish(EntityType<? extends Pufferfish> entityType, Level level) {
 		super(entityType, level);
@@ -76,7 +78,7 @@ public class Pufferfish extends AbstractFish {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setPuffState(Math.min(tag.getInt("PuffState"), 2));
+		this.setPuffState(Math.min(tag.getIntOr("PuffState", 0), 2));
 	}
 
 	@Override

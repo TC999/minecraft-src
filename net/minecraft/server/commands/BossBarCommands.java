@@ -73,7 +73,7 @@ public class BossBarCommands {
 									Commands.argument("name", ComponentArgument.textComponent(context))
 										.executes(
 											commandContext -> createBar(
-												commandContext.getSource(), ResourceLocationArgument.getId(commandContext, "id"), ComponentArgument.getComponent(commandContext, "name")
+												commandContext.getSource(), ResourceLocationArgument.getId(commandContext, "id"), ComponentArgument.getResolvedComponent(commandContext, "name")
 											)
 										)
 								)
@@ -97,7 +97,9 @@ public class BossBarCommands {
 									Commands.literal("name")
 										.then(
 											Commands.argument("name", ComponentArgument.textComponent(context))
-												.executes(commandContext -> setName(commandContext.getSource(), getBossBar(commandContext), ComponentArgument.getComponent(commandContext, "name")))
+												.executes(
+													commandContext -> setName(commandContext.getSource(), getBossBar(commandContext), ComponentArgument.getResolvedComponent(commandContext, "name"))
+												)
 										)
 								)
 								.then(

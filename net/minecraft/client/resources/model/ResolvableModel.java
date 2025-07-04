@@ -10,6 +10,6 @@ public interface ResolvableModel {
 
 	@Environment(EnvType.CLIENT)
 	public interface Resolver {
-		UnbakedModel resolve(ResourceLocation model);
+		void markDependency(ResourceLocation resourceLocation);
 	}
 }

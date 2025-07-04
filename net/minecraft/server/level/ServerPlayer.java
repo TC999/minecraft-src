@@ -1,10 +1,13 @@
 package net.minecraft.server.level;
 
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.LoadingCache;
 import com.google.common.net.InetAddresses;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Either;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.net.InetSocketAddress;
 import java.util.Collection;
 import java.util.HashSet;
@@ -27,16 +30,15 @@ import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -44,7 +46,6 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.OutgoingChatMessage;
 import net.minecraft.network.chat.RemoteChatSession;
 import net.minecraft.network.chat.ChatType.Bound;
-import net.minecraft.network.chat.HoverEvent.Action;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAnimatePacket;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -75,6 +76,7 @@ import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
@@ -85,6 +87,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.level.ServerPlayer.1.1;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.network.TextFilter;
 import net.minecraft.server.players.PlayerList;
@@ -123,7 +126,6 @@ import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -142,6 +144,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.inventory.RemoteSlot;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -149,7 +152,7 @@ import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.ServerItemCooldowns;
-import net.minecraft.world.item.WrittenBookItem;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -179,8 +182,8 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.ScoreAccess;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Team;
-import net.minecraft.world.scores.Team.Visibility;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -195,11 +198,14 @@ public class ServerPlayer extends Player {
 	public static final String ENDER_PEARLS_TAG = "ender_pearls";
 	public static final String ENDER_PEARL_DIMENSION_TAG = "ender_pearl_dimension";
 	private static final AttributeModifier CREATIVE_BLOCK_INTERACTION_RANGE_MODIFIER = new AttributeModifier(
-		ResourceLocation.withDefaultNamespace("creative_mode_block_range"), 0.5, Operation.ADD_VALUE
+		ResourceLocation.withDefaultNamespace("creative_mode_block_range"), 0.5, AttributeModifier.Operation.ADD_VALUE
 	);
 	private static final AttributeModifier CREATIVE_ENTITY_INTERACTION_RANGE_MODIFIER = new AttributeModifier(
-		ResourceLocation.withDefaultNamespace("creative_mode_entity_range"), 2.0, Operation.ADD_VALUE
+		ResourceLocation.withDefaultNamespace("creative_mode_entity_range"), 2.0, AttributeModifier.Operation.ADD_VALUE
 	);
+	private static final Component SPAWN_SET_MESSAGE = Component.translatable("block.minecraft.set_spawn");
+	private static final boolean DEFAULT_SEEN_CREDITS = false;
+	private static final boolean DEFAULT_SPAWN_EXTRA_PARTICLES_ON_FALL = false;
 	public ServerGamePacketListenerImpl connection;
 	public final MinecraftServer server;
 	public final ServerPlayerGameMode gameMode;
@@ -228,7 +234,7 @@ public class ServerPlayer extends Player {
 	@Nullable
 	private Entity camera;
 	private boolean isChangingDimension;
-	public boolean seenCredits;
+	public boolean seenCredits = false;
 	private final ServerRecipeBook recipeBook;
 	@Nullable
 	private Vec3 levitationStartPos;
@@ -247,28 +253,27 @@ public class ServerPlayer extends Player {
 	 */
 	private SectionPos lastSectionPos = SectionPos.of(0, 0, 0);
 	private ChunkTrackingView chunkTrackingView = ChunkTrackingView.EMPTY;
-	private ResourceKey<Level> respawnDimension = Level.OVERWORLD;
 	@Nullable
-	private BlockPos respawnPosition;
-	private boolean respawnForced;
-	private float respawnAngle;
+	private ServerPlayer.RespawnConfig respawnConfig;
 	private final TextFilter textFilter;
 	private boolean textFilteringEnabled;
 	private boolean allowsListing;
-	private boolean spawnExtraParticlesOnFall;
-	private WardenSpawnTracker wardenSpawnTracker = new WardenSpawnTracker(0, 0, 0);
+	private boolean spawnExtraParticlesOnFall = false;
+	private WardenSpawnTracker wardenSpawnTracker = new WardenSpawnTracker();
 	@Nullable
 	private BlockPos raidOmenPosition;
 	private Vec3 lastKnownClientMovement = Vec3.ZERO;
 	private Input lastClientInput = Input.EMPTY;
 	private final Set<ThrownEnderpearl> enderPearls = new HashSet();
 	private final ContainerSynchronizer containerSynchronizer = new ContainerSynchronizer() {
-		@Override
-		public void sendInitialData(AbstractContainerMenu container, NonNullList<ItemStack> items, ItemStack carriedItem, int[] initialData) {
-			ServerPlayer.this.connection.send(new ClientboundContainerSetContentPacket(container.containerId, container.incrementStateId(), items, carriedItem));
+		private final LoadingCache<TypedDataComponent<?>, Integer> cache = CacheBuilder.newBuilder().maximumSize(256L).build(new 1(this));
 
-			for (int i = 0; i < initialData.length; i++) {
-				this.broadcastDataValue(container, i, initialData[i]);
+		@Override
+		public void sendInitialData(AbstractContainerMenu container, List<ItemStack> items, ItemStack carried, int[] remoteDataSlots) {
+			ServerPlayer.this.connection.send(new ClientboundContainerSetContentPacket(container.containerId, container.incrementStateId(), items, carried));
+
+			for (int i = 0; i < remoteDataSlots.length; i++) {
+				this.broadcastDataValue(container, i, remoteDataSlots[i]);
 			}
 		}
 
@@ -279,7 +284,7 @@ public class ServerPlayer extends Player {
 
 		@Override
 		public void sendCarriedChange(AbstractContainerMenu containerMenu, ItemStack stack) {
-			ServerPlayer.this.connection.send(new ClientboundSetCursorItemPacket(stack.copy()));
+			ServerPlayer.this.connection.send(new ClientboundSetCursorItemPacket(stack));
 		}
 
 		@Override
@@ -289,6 +294,11 @@ public class ServerPlayer extends Player {
 
 		private void broadcastDataValue(AbstractContainerMenu container, int id, int value) {
 			ServerPlayer.this.connection.send(new ClientboundContainerSetDataPacket(container.containerId, id, value));
+		}
+
+		@Override
+		public RemoteSlot createSlot() {
+			return new RemoteSlot.Synchronized(this.cache::getUnchecked);
 		}
 	};
 	private final ContainerListener containerListener = new ContainerListener() {
@@ -342,7 +352,7 @@ public class ServerPlayer extends Player {
 		this.server = server;
 		this.stats = server.getPlayerList().getPlayerStats(this);
 		this.advancements = server.getPlayerList().getPlayerAdvancements(this);
-		this.moveTo(this.adjustSpawnLocation(level, level.getSharedSpawnPos()).getBottomCenter(), 0.0F, 0.0F);
+		this.snapTo(this.adjustSpawnLocation(level, level.getSharedSpawnPos()).getBottomCenter(), 0.0F, 0.0F);
 		this.updateOptions(clientInformation);
 		this.object = null;
 	}
@@ -418,83 +428,32 @@ public class ServerPlayer extends Player {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("warden_spawn_tracker", 10)) {
-			WardenSpawnTracker.CODEC
-				.parse(new Dynamic<>(NbtOps.INSTANCE, tag.get("warden_spawn_tracker")))
-				.resultOrPartial(LOGGER::error)
-				.ifPresent(wardenSpawnTracker -> this.wardenSpawnTracker = wardenSpawnTracker);
-		}
-
-		if (tag.contains("enteredNetherPosition", 10)) {
-			CompoundTag compoundTag = tag.getCompound("enteredNetherPosition");
-			this.enteredNetherPosition = new Vec3(compoundTag.getDouble("x"), compoundTag.getDouble("y"), compoundTag.getDouble("z"));
-		}
-
-		this.seenCredits = tag.getBoolean("seenCredits");
-		if (tag.contains("recipeBook", 10)) {
-			this.recipeBook.fromNbt(tag.getCompound("recipeBook"), resourceKey -> this.server.getRecipeManager().byKey(resourceKey).isPresent());
-		}
-
+		this.wardenSpawnTracker = (WardenSpawnTracker)tag.read("warden_spawn_tracker", WardenSpawnTracker.CODEC).orElseGet(WardenSpawnTracker::new);
+		this.enteredNetherPosition = (Vec3)tag.read("entered_nether_pos", Vec3.CODEC).orElse(null);
+		this.seenCredits = tag.getBooleanOr("seenCredits", false);
+		this.recipeBook.fromNbt(tag.getCompoundOrEmpty("recipeBook"), resourceKey -> this.server.getRecipeManager().byKey(resourceKey).isPresent());
 		if (this.isSleeping()) {
 			this.stopSleeping();
 		}
 
-		if (tag.contains("SpawnX", 99) && tag.contains("SpawnY", 99) && tag.contains("SpawnZ", 99)) {
-			this.respawnPosition = new BlockPos(tag.getInt("SpawnX"), tag.getInt("SpawnY"), tag.getInt("SpawnZ"));
-			this.respawnForced = tag.getBoolean("SpawnForced");
-			this.respawnAngle = tag.getFloat("SpawnAngle");
-			if (tag.contains("SpawnDimension")) {
-				this.respawnDimension = (ResourceKey<Level>)Level.RESOURCE_KEY_CODEC
-					.parse(NbtOps.INSTANCE, tag.get("SpawnDimension"))
-					.resultOrPartial(LOGGER::error)
-					.orElse(Level.OVERWORLD);
-			}
-		}
-
-		this.spawnExtraParticlesOnFall = tag.getBoolean("spawn_extra_particles_on_fall");
-		Tag tag2 = tag.get("raid_omen_position");
-		if (tag2 != null) {
-			BlockPos.CODEC.parse(NbtOps.INSTANCE, tag2).resultOrPartial(LOGGER::error).ifPresent(blockPos -> this.raidOmenPosition = blockPos);
-		}
+		this.respawnConfig = (ServerPlayer.RespawnConfig)tag.read("respawn", ServerPlayer.RespawnConfig.CODEC).orElse(null);
+		this.spawnExtraParticlesOnFall = tag.getBooleanOr("spawn_extra_particles_on_fall", false);
+		this.raidOmenPosition = (BlockPos)tag.read("raid_omen_position", BlockPos.CODEC).orElse(null);
 	}
 
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		WardenSpawnTracker.CODEC
-			.encodeStart(NbtOps.INSTANCE, this.wardenSpawnTracker)
-			.resultOrPartial(LOGGER::error)
-			.ifPresent(tagx -> tag.put("warden_spawn_tracker", tagx));
+		tag.store("warden_spawn_tracker", WardenSpawnTracker.CODEC, this.wardenSpawnTracker);
 		this.storeGameTypes(tag);
 		tag.putBoolean("seenCredits", this.seenCredits);
-		if (this.enteredNetherPosition != null) {
-			CompoundTag compoundTag = new CompoundTag();
-			compoundTag.putDouble("x", this.enteredNetherPosition.x);
-			compoundTag.putDouble("y", this.enteredNetherPosition.y);
-			compoundTag.putDouble("z", this.enteredNetherPosition.z);
-			tag.put("enteredNetherPosition", compoundTag);
-		}
-
+		tag.storeNullable("entered_nether_pos", Vec3.CODEC, this.enteredNetherPosition);
 		this.saveParentVehicle(tag);
 		tag.put("recipeBook", this.recipeBook.toNbt());
 		tag.putString("Dimension", this.level().dimension().location().toString());
-		if (this.respawnPosition != null) {
-			tag.putInt("SpawnX", this.respawnPosition.getX());
-			tag.putInt("SpawnY", this.respawnPosition.getY());
-			tag.putInt("SpawnZ", this.respawnPosition.getZ());
-			tag.putBoolean("SpawnForced", this.respawnForced);
-			tag.putFloat("SpawnAngle", this.respawnAngle);
-			ResourceLocation.CODEC
-				.encodeStart(NbtOps.INSTANCE, this.respawnDimension.location())
-				.resultOrPartial(LOGGER::error)
-				.ifPresent(tagx -> tag.put("SpawnDimension", tagx));
-		}
-
+		tag.storeNullable("respawn", ServerPlayer.RespawnConfig.CODEC, this.respawnConfig);
 		tag.putBoolean("spawn_extra_particles_on_fall", this.spawnExtraParticlesOnFall);
-		if (this.raidOmenPosition != null) {
-			BlockPos.CODEC.encodeStart(NbtOps.INSTANCE, this.raidOmenPosition).resultOrPartial(LOGGER::error).ifPresent(tagx -> tag.put("raid_omen_position", tagx));
-		}
-
+		tag.storeNullable("raid_omen_position", BlockPos.CODEC, this.raidOmenPosition);
 		this.saveEnderPearls(tag);
 	}
 
@@ -505,46 +464,42 @@ public class ServerPlayer extends Player {
 			CompoundTag compoundTag = new CompoundTag();
 			CompoundTag compoundTag2 = new CompoundTag();
 			entity.save(compoundTag2);
-			compoundTag.putUUID("Attach", entity2.getUUID());
+			compoundTag.store("Attach", UUIDUtil.CODEC, entity2.getUUID());
 			compoundTag.put("Entity", compoundTag2);
 			tag.put("RootVehicle", compoundTag);
 		}
 	}
 
-	public void loadAndSpawnParentVehicle(Optional<CompoundTag> tag) {
-		if (tag.isPresent() && ((CompoundTag)tag.get()).contains("RootVehicle", 10) && this.level() instanceof ServerLevel serverLevel) {
-			CompoundTag compoundTag = ((CompoundTag)tag.get()).getCompound("RootVehicle");
+	public void loadAndSpawnParentVehicle(CompoundTag tag) {
+		Optional<CompoundTag> optional = tag.getCompound("RootVehicle");
+		if (!optional.isEmpty()) {
+			ServerLevel serverLevel = this.serverLevel();
 			Entity entity = EntityType.loadEntityRecursive(
-				compoundTag.getCompound("Entity"), serverLevel, EntitySpawnReason.LOAD, entityx -> !serverLevel.addWithUUID(entityx) ? null : entityx
+				((CompoundTag)optional.get()).getCompoundOrEmpty("Entity"),
+				serverLevel,
+				EntitySpawnReason.LOAD,
+				entityx -> !serverLevel.addWithUUID(entityx) ? null : entityx
 			);
-			if (entity == null) {
-				return;
-			}
-
-			UUID uUID;
-			if (compoundTag.hasUUID("Attach")) {
-				uUID = compoundTag.getUUID("Attach");
-			} else {
-				uUID = null;
-			}
-
-			if (entity.getUUID().equals(uUID)) {
-				this.startRiding(entity, true);
-			} else {
-				for (Entity entity2 : entity.getIndirectPassengers()) {
-					if (entity2.getUUID().equals(uUID)) {
-						this.startRiding(entity2, true);
-						break;
+			if (entity != null) {
+				UUID uUID = (UUID)((CompoundTag)optional.get()).read("Attach", UUIDUtil.CODEC).orElse(null);
+				if (entity.getUUID().equals(uUID)) {
+					this.startRiding(entity, true);
+				} else {
+					for (Entity entity2 : entity.getIndirectPassengers()) {
+						if (entity2.getUUID().equals(uUID)) {
+							this.startRiding(entity2, true);
+							break;
+						}
 					}
 				}
-			}
 
-			if (!this.isPassenger()) {
-				LOGGER.warn("Couldn't reattach entity to player");
-				entity.discard();
+				if (!this.isPassenger()) {
+					LOGGER.warn("Couldn't reattach entity to player");
+					entity.discard();
 
-				for (Entity entity2x : entity.getIndirectPassengers()) {
-					entity2x.discard();
+					for (Entity entity2x : entity.getIndirectPassengers()) {
+						entity2x.discard();
+					}
 				}
 			}
 		}
@@ -560,10 +515,7 @@ public class ServerPlayer extends Player {
 				} else {
 					CompoundTag compoundTag = new CompoundTag();
 					thrownEnderpearl.save(compoundTag);
-					ResourceLocation.CODEC
-						.encodeStart(NbtOps.INSTANCE, thrownEnderpearl.level().dimension().location())
-						.resultOrPartial(LOGGER::error)
-						.ifPresent(tagx -> compoundTag.put("ender_pearl_dimension", tagx));
+					compoundTag.store("ender_pearl_dimension", Level.RESOURCE_KEY_CODEC, thrownEnderpearl.level().dimension());
 					listTag.add(compoundTag);
 				}
 			}
@@ -572,35 +524,24 @@ public class ServerPlayer extends Player {
 		}
 	}
 
-	public void loadAndSpawnEnderpearls(Optional<CompoundTag> tag) {
-		if (tag.isPresent() && ((CompoundTag)tag.get()).contains("ender_pearls", 9) && ((CompoundTag)tag.get()).get("ender_pearls") instanceof ListTag listTag) {
-			listTag.forEach(
-				tagx -> {
-					if (tagx instanceof CompoundTag compoundTag && compoundTag.contains("ender_pearl_dimension")) {
-						Optional<ResourceKey<Level>> optional = Level.RESOURCE_KEY_CODEC
-							.parse(NbtOps.INSTANCE, compoundTag.get("ender_pearl_dimension"))
-							.resultOrPartial(LOGGER::error);
-						if (optional.isEmpty()) {
-							LOGGER.warn("No dimension defined for ender pearl, skipping");
-							return;
-						}
+	public void loadAndSpawnEnderPearls(CompoundTag tag) {
+		tag.getList("ender_pearls").ifPresent(listTag -> listTag.compoundStream().forEach(this::loadAndSpawnEnderPearl));
+	}
 
-						ServerLevel serverLevel = this.level().getServer().getLevel((ResourceKey<Level>)optional.get());
-						if (serverLevel != null) {
-							Entity entity = EntityType.loadEntityRecursive(
-								compoundTag, serverLevel, EntitySpawnReason.LOAD, entityx -> !serverLevel.addWithUUID(entityx) ? null : entityx
-							);
-							if (entity != null) {
-								placeEnderPearlTicket(serverLevel, entity.chunkPosition());
-							} else {
-								LOGGER.warn("Failed to spawn player ender pearl in level ({}), skipping", optional.get());
-							}
-						} else {
-							LOGGER.warn("Trying to load ender pearl without level ({}) being loaded, skipping", optional.get());
-						}
-					}
+	private void loadAndSpawnEnderPearl(CompoundTag tag) {
+		Optional<ResourceKey<Level>> optional = tag.read("ender_pearl_dimension", Level.RESOURCE_KEY_CODEC);
+		if (!optional.isEmpty()) {
+			ServerLevel serverLevel = this.serverLevel().getServer().getLevel((ResourceKey<Level>)optional.get());
+			if (serverLevel != null) {
+				Entity entity = EntityType.loadEntityRecursive(tag, serverLevel, EntitySpawnReason.LOAD, entityx -> !serverLevel.addWithUUID(entityx) ? null : entityx);
+				if (entity != null) {
+					placeEnderPearlTicket(serverLevel, entity.chunkPosition());
+				} else {
+					LOGGER.warn("Failed to spawn player ender pearl in level ({}), skipping", optional.get());
 				}
-			);
+			} else {
+				LOGGER.warn("Trying to load ender pearl without level ({}) being loaded, skipping", optional.get());
+			}
 		}
 	}
 
@@ -677,7 +618,7 @@ public class ServerPlayer extends Player {
 		Entity entity = this.getCamera();
 		if (entity != this) {
 			if (entity.isAlive()) {
-				this.absMoveTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
+				this.absSnapTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
 				this.serverLevel().getChunkSource().move(this);
 				if (this.wantsToStopRiding()) {
 					this.setCamera(this);
@@ -695,7 +636,7 @@ public class ServerPlayer extends Player {
 		this.trackStartFallingPosition();
 		this.trackEnteredOrExitedLavaOnVehicle();
 		this.updatePlayerAttributes();
-		this.advancements.flushDirty(this);
+		this.advancements.flushDirty(this, true);
 	}
 
 	private void updatePlayerAttributes() {
@@ -828,7 +769,7 @@ public class ServerPlayer extends Player {
 	}
 
 	public void trackStartFallingPosition() {
-		if (this.fallDistance > 0.0F && this.startingToFallPosition == null) {
+		if (this.fallDistance > 0.0 && this.startingToFallPosition == null) {
 			this.startingToFallPosition = this.position();
 			if (this.currentImpulseImpactPos != null && this.currentImpulseImpactPos.y <= this.startingToFallPosition.y) {
 				CriteriaTriggers.FALL_AFTER_EXPLOSION.trigger(this, this.currentImpulseImpactPos, this.currentExplosionCause);
@@ -869,17 +810,17 @@ public class ServerPlayer extends Player {
 							String string = component.getString(256);
 							Component component2 = Component.translatable("death.attack.message_too_long", Component.literal(string).withStyle(ChatFormatting.YELLOW));
 							Component component3 = Component.translatable("death.attack.even_more_magic", this.getDisplayName())
-								.withStyle(style -> style.withHoverEvent(new HoverEvent(Action.SHOW_TEXT, component2)));
+								.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(component2)));
 							return new ClientboundPlayerCombatKillPacket(this.getId(), component3);
 						}
 					)
 				);
 			Team team = this.getTeam();
-			if (team == null || team.getDeathMessageVisibility() == Visibility.ALWAYS) {
+			if (team == null || team.getDeathMessageVisibility() == Team.Visibility.ALWAYS) {
 				this.server.getPlayerList().broadcastSystemMessage(component, false);
-			} else if (team.getDeathMessageVisibility() == Visibility.HIDE_FOR_OTHER_TEAMS) {
+			} else if (team.getDeathMessageVisibility() == Team.Visibility.HIDE_FOR_OTHER_TEAMS) {
 				this.server.getPlayerList().broadcastSystemToTeam(this, component);
-			} else if (team.getDeathMessageVisibility() == Visibility.HIDE_FOR_OWN_TEAM) {
+			} else if (team.getDeathMessageVisibility() == Team.Visibility.HIDE_FOR_OWN_TEAM) {
 				this.server.getPlayerList().broadcastSystemToAllExceptTeam(this, component);
 			}
 		} else {
@@ -981,12 +922,10 @@ public class ServerPlayer extends Player {
 	}
 
 	public TeleportTransition findRespawnPositionAndUseSpawnBlock(boolean useCharge, PostTeleportTransition postTeleportTransition) {
-		BlockPos blockPos = this.getRespawnPosition();
-		float f = this.getRespawnAngle();
-		boolean bl = this.isRespawnForced();
-		ServerLevel serverLevel = this.server.getLevel(this.getRespawnDimension());
-		if (serverLevel != null && blockPos != null) {
-			Optional<ServerPlayer.RespawnPosAngle> optional = findRespawnAndUseSpawnBlock(serverLevel, blockPos, f, bl, useCharge);
+		ServerPlayer.RespawnConfig respawnConfig = this.getRespawnConfig();
+		ServerLevel serverLevel = this.server.getLevel(ServerPlayer.RespawnConfig.getDimensionOrDefault(respawnConfig));
+		if (serverLevel != null && respawnConfig != null) {
+			Optional<ServerPlayer.RespawnPosAngle> optional = findRespawnAndUseSpawnBlock(serverLevel, respawnConfig, useCharge);
 			if (optional.isPresent()) {
 				ServerPlayer.RespawnPosAngle respawnPosAngle = (ServerPlayer.RespawnPosAngle)optional.get();
 				return new TeleportTransition(serverLevel, respawnPosAngle.position(), Vec3.ZERO, respawnPosAngle.yaw(), 0.0F, postTeleportTransition);
@@ -999,27 +938,32 @@ public class ServerPlayer extends Player {
 	}
 
 	private static Optional<ServerPlayer.RespawnPosAngle> findRespawnAndUseSpawnBlock(
-		ServerLevel level, BlockPos pos, float angle, boolean forced, boolean useCharge
+		ServerLevel level, ServerPlayer.RespawnConfig respawnConfig, boolean useCharge
 	) {
-		BlockState blockState = level.getBlockState(pos);
+		BlockPos blockPos = respawnConfig.pos;
+		float f = respawnConfig.angle;
+		boolean bl = respawnConfig.forced;
+		BlockState blockState = level.getBlockState(blockPos);
 		Block block = blockState.getBlock();
-		if (block instanceof RespawnAnchorBlock && (forced || (Integer)blockState.getValue(RespawnAnchorBlock.CHARGE) > 0) && RespawnAnchorBlock.canSetSpawn(level)) {
-			Optional<Vec3> optional = RespawnAnchorBlock.findStandUpPosition(EntityType.PLAYER, level, pos);
-			if (!forced && useCharge && optional.isPresent()) {
-				level.setBlock(pos, blockState.setValue(RespawnAnchorBlock.CHARGE, (Integer)blockState.getValue(RespawnAnchorBlock.CHARGE) - 1), 3);
+		if (block instanceof RespawnAnchorBlock && (bl || (Integer)blockState.getValue(RespawnAnchorBlock.CHARGE) > 0) && RespawnAnchorBlock.canSetSpawn(level)) {
+			Optional<Vec3> optional = RespawnAnchorBlock.findStandUpPosition(EntityType.PLAYER, level, blockPos);
+			if (!bl && useCharge && optional.isPresent()) {
+				level.setBlock(blockPos, blockState.setValue(RespawnAnchorBlock.CHARGE, (Integer)blockState.getValue(RespawnAnchorBlock.CHARGE) - 1), 3);
 			}
 
-			return optional.map(vec3 -> ServerPlayer.RespawnPosAngle.of(vec3, pos));
+			return optional.map(vec3 -> ServerPlayer.RespawnPosAngle.of(vec3, blockPos));
 		} else if (block instanceof BedBlock && BedBlock.canSetSpawn(level)) {
-			return BedBlock.findStandUpPosition(EntityType.PLAYER, level, pos, blockState.getValue(BedBlock.FACING), angle)
-				.map(vec3 -> ServerPlayer.RespawnPosAngle.of(vec3, pos));
-		} else if (!forced) {
+			return BedBlock.findStandUpPosition(EntityType.PLAYER, level, blockPos, blockState.getValue(BedBlock.FACING), f)
+				.map(vec3 -> ServerPlayer.RespawnPosAngle.of(vec3, blockPos));
+		} else if (!bl) {
 			return Optional.empty();
 		} else {
-			boolean bl = block.isPossibleToRespawnInThis(blockState);
-			BlockState blockState2 = level.getBlockState(pos.above());
-			boolean bl2 = blockState2.getBlock().isPossibleToRespawnInThis(blockState2);
-			return bl && bl2 ? Optional.of(new ServerPlayer.RespawnPosAngle(new Vec3(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5), angle)) : Optional.empty();
+			boolean bl2 = block.isPossibleToRespawnInThis(blockState);
+			BlockState blockState2 = level.getBlockState(blockPos.above());
+			boolean bl3 = blockState2.getBlock().isPossibleToRespawnInThis(blockState2);
+			return bl2 && bl3
+				? Optional.of(new ServerPlayer.RespawnPosAngle(new Vec3(blockPos.getX() + 0.5, blockPos.getY() + 0.1, blockPos.getZ() + 0.5), f))
+				: Optional.empty();
 		}
 	}
 
@@ -1046,7 +990,7 @@ public class ServerPlayer extends Player {
 			ServerLevel serverLevel2 = this.serverLevel();
 			ResourceKey<Level> resourceKey = serverLevel2.dimension();
 			if (!teleportTransition.asPassenger()) {
-				this.stopRiding();
+				this.removeVehicle();
 			}
 
 			if (serverLevel.dimension() == resourceKey) {
@@ -1136,8 +1080,8 @@ public class ServerPlayer extends Player {
 		} else if (this.bedBlocked(bedPos, direction)) {
 			return Either.left(Player.BedSleepingProblem.OBSTRUCTED);
 		} else {
-			this.setRespawnPosition(this.level().dimension(), bedPos, this.getYRot(), false, true);
-			if (this.level().isDay()) {
+			this.setRespawnPosition(new ServerPlayer.RespawnConfig(this.level().dimension(), bedPos, this.getYRot(), false), true);
+			if (this.level().isBrightOutside()) {
 				return Either.left(Player.BedSleepingProblem.NOT_POSSIBLE_NOW);
 			} else {
 				if (!this.isCreative()) {
@@ -1202,12 +1146,6 @@ public class ServerPlayer extends Player {
 	}
 
 	@Override
-	public void dismountTo(double x, double y, double z) {
-		this.removeVehicle();
-		this.setPos(x, y, z);
-	}
-
-	@Override
 	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
 		return super.isInvulnerableTo(level, damageSource) || this.isChangingDimension() && !damageSource.is(DamageTypes.ENDER_PEARL) || !this.hasClientLoaded();
 	}
@@ -1221,9 +1159,9 @@ public class ServerPlayer extends Player {
 
 	@Override
 	protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
-		if (this.spawnExtraParticlesOnFall && onGround && this.fallDistance > 0.0F) {
+		if (this.spawnExtraParticlesOnFall && onGround && this.fallDistance > 0.0) {
 			Vec3 vec3 = pos.getCenter().add(0.0, 0.5, 0.0);
-			int i = (int)Mth.clamp(50.0F * this.fallDistance, 0.0F, 200.0F);
+			int i = (int)Mth.clamp(50.0 * this.fallDistance, 0.0, 200.0);
 			this.serverLevel().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), vec3.x, vec3.y, vec3.z, i, 0.3F, 0.3F, 0.3F, 0.15F);
 			this.spawnExtraParticlesOnFall = false;
 		}
@@ -1306,7 +1244,7 @@ public class ServerPlayer extends Player {
 	@Override
 	public void openItemGui(ItemStack stack, InteractionHand hand) {
 		if (stack.has(DataComponents.WRITTEN_BOOK_CONTENT)) {
-			if (WrittenBookItem.resolveBookComponents(stack, this.createCommandSourceStack(), this)) {
+			if (WrittenBookContent.resolveForItem(stack, this.createCommandSourceStack(), this)) {
 				this.containerMenu.broadcastChanges();
 			}
 
@@ -1619,8 +1557,8 @@ public class ServerPlayer extends Player {
 	}
 
 	@Override
-	public void moveTo(double x, double y, double z) {
-		super.moveTo(x, y, z);
+	public void snapTo(double x, double y, double z) {
+		super.snapTo(x, y, z);
 		this.connection.resetPosition();
 	}
 
@@ -1669,14 +1607,10 @@ public class ServerPlayer extends Player {
 		}
 	}
 
+	@NotNull
 	@Override
-	public boolean isSpectator() {
-		return this.gameMode.getGameModeForPlayer() == GameType.SPECTATOR;
-	}
-
-	@Override
-	public boolean isCreative() {
-		return this.gameMode.getGameModeForPlayer() == GameType.CREATIVE;
+	public GameType gameMode() {
+		return this.gameMode.getGameModeForPlayer();
 	}
 
 	public CommandSource commandSource() {
@@ -1840,7 +1774,7 @@ public class ServerPlayer extends Player {
 
 	@Override
 	public void attack(Entity target) {
-		if (this.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+		if (this.isSpectator()) {
 			this.setCamera(target);
 		} else {
 			super.attack(target);
@@ -1882,43 +1816,20 @@ public class ServerPlayer extends Player {
 	}
 
 	@Nullable
-	public BlockPos getRespawnPosition() {
-		return this.respawnPosition;
-	}
-
-	public float getRespawnAngle() {
-		return this.respawnAngle;
-	}
-
-	public ResourceKey<Level> getRespawnDimension() {
-		return this.respawnDimension;
-	}
-
-	public boolean isRespawnForced() {
-		return this.respawnForced;
+	public ServerPlayer.RespawnConfig getRespawnConfig() {
+		return this.respawnConfig;
 	}
 
 	public void copyRespawnPosition(ServerPlayer player) {
-		this.setRespawnPosition(player.getRespawnDimension(), player.getRespawnPosition(), player.getRespawnAngle(), player.isRespawnForced(), false);
+		this.setRespawnPosition(player.respawnConfig, false);
 	}
 
-	public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos position, float angle, boolean forced, boolean sendMessage) {
-		if (position != null) {
-			boolean bl = position.equals(this.respawnPosition) && dimension.equals(this.respawnDimension);
-			if (sendMessage && !bl) {
-				this.sendSystemMessage(Component.translatable("block.minecraft.set_spawn"));
-			}
-
-			this.respawnPosition = position;
-			this.respawnDimension = dimension;
-			this.respawnAngle = angle;
-			this.respawnForced = forced;
-		} else {
-			this.respawnPosition = null;
-			this.respawnDimension = Level.OVERWORLD;
-			this.respawnAngle = 0.0F;
-			this.respawnForced = false;
+	public void setRespawnPosition(@Nullable ServerPlayer.RespawnConfig respawnConfig, boolean displayInChat) {
+		if (displayInChat && respawnConfig != null && !respawnConfig.isSamePosition(this.respawnConfig)) {
+			this.sendSystemMessage(SPAWN_SET_MESSAGE);
 		}
+
+		this.respawnConfig = respawnConfig;
 	}
 
 	public SectionPos getLastSectionPos() {
@@ -1948,56 +1859,17 @@ public class ServerPlayer extends Player {
 	}
 
 	@Override
-	public ItemEntity drop(ItemStack droppedItem, boolean dropAround, boolean includeThrowerName) {
-		ItemEntity itemEntity = this.createItemStackToDrop(droppedItem, dropAround, includeThrowerName);
-		if (itemEntity == null) {
-			return null;
-		} else {
-			this.level().addFreshEntity(itemEntity);
-			ItemStack itemStack = itemEntity.getItem();
-			if (includeThrowerName) {
-				if (!itemStack.isEmpty()) {
-					this.awardStat(Stats.ITEM_DROPPED.get(itemStack.getItem()), droppedItem.getCount());
-				}
-
+	public ItemEntity drop(ItemStack stack, boolean randomizeMotion, boolean includeThrower) {
+		ItemEntity itemEntity = super.drop(stack, randomizeMotion, includeThrower);
+		if (includeThrower) {
+			ItemStack itemStack = itemEntity != null ? itemEntity.getItem() : ItemStack.EMPTY;
+			if (!itemStack.isEmpty()) {
+				this.awardStat(Stats.ITEM_DROPPED.get(itemStack.getItem()), stack.getCount());
 				this.awardStat(Stats.DROP);
 			}
-
-			return itemEntity;
 		}
-	}
 
-	@Nullable
-	private ItemEntity createItemStackToDrop(ItemStack droppedItem, boolean dropAround, boolean includeThrowerName) {
-		if (droppedItem.isEmpty()) {
-			return null;
-		} else {
-			double d = this.getEyeY() - 0.3F;
-			ItemEntity itemEntity = new ItemEntity(this.level(), this.getX(), d, this.getZ(), droppedItem);
-			itemEntity.setPickUpDelay(40);
-			if (includeThrowerName) {
-				itemEntity.setThrower(this);
-			}
-
-			if (dropAround) {
-				float f = this.random.nextFloat() * 0.5F;
-				float g = this.random.nextFloat() * (float) (Math.PI * 2);
-				itemEntity.setDeltaMovement(-Mth.sin(g) * f, 0.2F, Mth.cos(g) * f);
-			} else {
-				float f = 0.3F;
-				float g = Mth.sin(this.getXRot() * (float) (Math.PI / 180.0));
-				float h = Mth.cos(this.getXRot() * (float) (Math.PI / 180.0));
-				float i = Mth.sin(this.getYRot() * (float) (Math.PI / 180.0));
-				float j = Mth.cos(this.getYRot() * (float) (Math.PI / 180.0));
-				float k = this.random.nextFloat() * (float) (Math.PI * 2);
-				float l = 0.02F * this.random.nextFloat();
-				itemEntity.setDeltaMovement(
-					-i * h * 0.3F + Math.cos(k) * l, -g * 0.3F + 0.1F + (this.random.nextFloat() - this.random.nextFloat()) * 0.1F, j * h * 0.3F + Math.sin(k) * l
-				);
-			}
-
-			return itemEntity;
-		}
+		return itemEntity;
 	}
 
 	public TextFilter getTextFilter() {
@@ -2011,7 +1883,7 @@ public class ServerPlayer extends Player {
 
 	@Nullable
 	private static GameType readPlayerMode(@Nullable CompoundTag tag, String key) {
-		return tag != null && tag.contains(key, 99) ? GameType.byId(tag.getInt(key)) : null;
+		return tag != null ? (GameType)tag.read(key, GameType.LEGACY_ID_CODEC).orElse(null) : null;
 	}
 
 	private GameType calculateGameModeForNewPlayer(@Nullable GameType gameType) {
@@ -2028,11 +1900,9 @@ public class ServerPlayer extends Player {
 	}
 
 	private void storeGameTypes(CompoundTag tag) {
-		tag.putInt("playerGameType", this.gameMode.getGameModeForPlayer().getId());
+		tag.store("playerGameType", GameType.LEGACY_ID_CODEC, this.gameMode.getGameModeForPlayer());
 		GameType gameType = this.gameMode.getPreviousGameModeForPlayer();
-		if (gameType != null) {
-			tag.putInt("previousPlayerGameType", gameType.getId());
-		}
+		tag.storeNullable("previousPlayerGameType", GameType.LEGACY_ID_CODEC, gameType);
 	}
 
 	@Override
@@ -2061,7 +1931,7 @@ public class ServerPlayer extends Player {
 	public boolean drop(boolean dropStack) {
 		Inventory inventory = this.getInventory();
 		ItemStack itemStack = inventory.removeFromSelected(dropStack);
-		this.containerMenu.findSlot(inventory, inventory.selected).ifPresent(i -> this.containerMenu.setRemoteSlot(i, inventory.getSelected()));
+		this.containerMenu.findSlot(inventory, inventory.getSelectedSlot()).ifPresent(i -> this.containerMenu.setRemoteSlot(i, inventory.getSelectedItem()));
 		return this.drop(itemStack, false, true) != null;
 	}
 
@@ -2118,6 +1988,7 @@ public class ServerPlayer extends Player {
 				this.server.getPlayerList().sendActiveEffects(livingEntity, this.connection);
 			}
 
+			this.connection.send(new ClientboundSetPassengersPacket(vehicle));
 			return true;
 		} else {
 			return false;
@@ -2125,13 +1996,17 @@ public class ServerPlayer extends Player {
 	}
 
 	@Override
-	public void stopRiding() {
+	public void removeVehicle() {
 		Entity entity = this.getVehicle();
-		super.stopRiding();
+		super.removeVehicle();
 		if (entity instanceof LivingEntity livingEntity) {
 			for (MobEffectInstance mobEffectInstance : livingEntity.getActiveEffects()) {
 				this.connection.send(new ClientboundRemoveMobEffectPacket(entity.getId(), mobEffectInstance.getEffect()));
 			}
+		}
+
+		if (entity != null) {
+			this.connection.send(new ClientboundSetPassengersPacket(entity));
 		}
 	}
 
@@ -2222,8 +2097,28 @@ public class ServerPlayer extends Player {
 	}
 
 	public static long placeEnderPearlTicket(ServerLevel level, ChunkPos pos) {
-		level.getChunkSource().addRegionTicket(TicketType.ENDER_PEARL, pos, 2, pos);
+		level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, pos, 2);
 		return TicketType.ENDER_PEARL.timeout();
+	}
+
+	public record RespawnConfig(ResourceKey<Level> dimension, BlockPos pos, float angle, boolean forced) {
+		public static final Codec<ServerPlayer.RespawnConfig> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension", Level.OVERWORLD).forGetter(ServerPlayer.RespawnConfig::dimension),
+					BlockPos.CODEC.fieldOf("pos").forGetter(ServerPlayer.RespawnConfig::pos),
+					Codec.FLOAT.optionalFieldOf("angle", 0.0F).forGetter(ServerPlayer.RespawnConfig::angle),
+					Codec.BOOL.optionalFieldOf("forced", false).forGetter(ServerPlayer.RespawnConfig::forced)
+				)
+				.apply(instance, ServerPlayer.RespawnConfig::new)
+		);
+
+		static ResourceKey<Level> getDimensionOrDefault(@Nullable ServerPlayer.RespawnConfig respawnConfig) {
+			return respawnConfig != null ? respawnConfig.dimension() : Level.OVERWORLD;
+		}
+
+		public boolean isSamePosition(@Nullable ServerPlayer.RespawnConfig respawnConfig) {
+			return respawnConfig != null && this.dimension == respawnConfig.dimension && this.pos.equals(respawnConfig.pos);
+		}
 	}
 
 	record RespawnPosAngle(Vec3 position, float yaw) {

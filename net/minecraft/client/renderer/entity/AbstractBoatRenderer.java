@@ -8,6 +8,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.BoatRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -16,7 +17,7 @@ import org.joml.Quaternionf;
 
 @Environment(EnvType.CLIENT)
 public abstract class AbstractBoatRenderer extends EntityRenderer<AbstractBoat, BoatRenderState> {
-	public AbstractBoatRenderer(EntityRendererProvider.Context context) {
+	public AbstractBoatRenderer(Context context) {
 		super(context);
 		this.shadowRadius = 0.8F;
 	}
@@ -30,7 +31,7 @@ public abstract class AbstractBoatRenderer extends EntityRenderer<AbstractBoat, 
 			poseStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(f) * f * boatRenderState.damageTime / 10.0F * boatRenderState.hurtDir));
 		}
 
-		if (!Mth.equal(boatRenderState.bubbleAngle, 0.0F)) {
+		if (!boatRenderState.isUnderWater && !Mth.equal(boatRenderState.bubbleAngle, 0.0F)) {
 			poseStack.mulPose(new Quaternionf().setAngleAxis(boatRenderState.bubbleAngle * (float) (Math.PI / 180.0), 1.0F, 0.0F, 1.0F));
 		}
 

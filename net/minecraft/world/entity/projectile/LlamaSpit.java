@@ -51,7 +51,7 @@ public class LlamaSpit extends Projectile {
 		float g = 0.99F;
 		if (this.level().getBlockStates(this.getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir)) {
 			this.discard();
-		} else if (this.isInWaterOrBubble()) {
+		} else if (this.isInWater()) {
 			this.discard();
 		} else {
 			this.setDeltaMovement(vec3.scale(0.99F));

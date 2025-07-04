@@ -1,11 +1,13 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.item.ItemStack;
@@ -20,25 +22,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBlock {
 	public static final MapCodec<PitcherCropBlock> CODEC = simpleCodec(PitcherCropBlock::new);
-	public static final IntegerProperty AGE = BlockStateProperties.AGE_4;
 	public static final int MAX_AGE = 4;
+	public static final IntegerProperty AGE = BlockStateProperties.AGE_4;
+	public static final EnumProperty<DoubleBlockHalf> HALF = DoublePlantBlock.HALF;
 	private static final int DOUBLE_PLANT_AGE_INTERSECTION = 3;
 	private static final int BONEMEAL_INCREASE = 1;
-	private static final VoxelShape FULL_UPPER_SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 15.0, 13.0);
-	private static final VoxelShape FULL_LOWER_SHAPE = Block.box(3.0, -1.0, 3.0, 13.0, 16.0, 13.0);
-	private static final VoxelShape COLLISION_SHAPE_BULB = Block.box(5.0, -1.0, 5.0, 11.0, 3.0, 11.0);
-	private static final VoxelShape COLLISION_SHAPE_CROP = Block.box(3.0, -1.0, 3.0, 13.0, 5.0, 13.0);
-	private static final VoxelShape[] UPPER_SHAPE_BY_AGE = new VoxelShape[]{Block.box(3.0, 0.0, 3.0, 13.0, 11.0, 13.0), FULL_UPPER_SHAPE};
-	private static final VoxelShape[] LOWER_SHAPE_BY_AGE = new VoxelShape[]{
-		COLLISION_SHAPE_BULB, Block.box(3.0, -1.0, 3.0, 13.0, 14.0, 13.0), FULL_LOWER_SHAPE, FULL_LOWER_SHAPE, FULL_LOWER_SHAPE
-	};
+	private static final VoxelShape SHAPE_BULB = Block.column(6.0, -1.0, 3.0);
+	private static final VoxelShape SHAPE_CROP = Block.column(10.0, -1.0, 5.0);
+	private final Function<BlockState, VoxelShape> shapes = this.makeShapes();
 
 	@Override
 	public MapCodec<PitcherCropBlock> codec() {
@@ -49,6 +49,19 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
 		super(properties);
 	}
 
+	private Function<BlockState, VoxelShape> makeShapes() {
+		int[] is = new int[]{0, 9, 11, 22, 26};
+		return this.getShapeForEachState(blockState -> {
+			int i = (blockState.getValue(AGE) == 0 ? 4 : 6) + is[blockState.getValue(AGE)];
+			int j = blockState.getValue(AGE) == 0 ? 6 : 10;
+
+			return switch ((DoubleBlockHalf)blockState.getValue(HALF)) {
+				case LOWER -> Block.column(j, -1.0, Math.min(16, -1 + i));
+				case UPPER -> Block.column(j, 0.0, Math.max(0, -1 + i - 16));
+			};
+		});
+	}
+
 	@Nullable
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -57,17 +70,15 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(HALF) == DoubleBlockHalf.UPPER
-			? UPPER_SHAPE_BY_AGE[Math.min(Math.abs(4 - ((Integer)state.getValue(AGE) + 1)), UPPER_SHAPE_BY_AGE.length - 1)]
-			: LOWER_SHAPE_BY_AGE[state.getValue(AGE)];
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
 	public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		if ((Integer)state.getValue(AGE) == 0) {
-			return COLLISION_SHAPE_BULB;
+		if (state.getValue(HALF) == DoubleBlockHalf.LOWER) {
+			return state.getValue(AGE) == 0 ? SHAPE_BULB : SHAPE_CROP;
 		} else {
-			return state.getValue(HALF) == DoubleBlockHalf.LOWER ? COLLISION_SHAPE_CROP : super.getCollisionShape(state, level, pos, context);
+			return Shapes.empty();
 		}
 	}
 
@@ -106,12 +117,10 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
 	}
 
 	@Override
-	public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
 			serverLevel.destroyBlock(pos, true, entity);
 		}
-
-		super.entityInside(state, level, pos, entity);
 	}
 
 	@Override

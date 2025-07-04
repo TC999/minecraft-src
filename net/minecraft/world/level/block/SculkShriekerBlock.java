@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -24,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Ticker;
+import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -36,8 +35,8 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 	public static final BooleanProperty SHRIEKING = BlockStateProperties.SHRIEKING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final BooleanProperty CAN_SUMMON = BlockStateProperties.CAN_SUMMON;
-	protected static final VoxelShape COLLIDER = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
-	public static final double TOP_Y = COLLIDER.max(Axis.Y);
+	private static final VoxelShape SHAPE_COLLISION = Block.column(16.0, 0.0, 8.0);
+	public static final double TOP_Y = SHAPE_COLLISION.max(Direction.Axis.Y);
 
 	@Override
 	public MapCodec<SculkShriekerBlock> codec() {
@@ -70,15 +69,6 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (level instanceof ServerLevel serverLevel && (Boolean)state.getValue(SHRIEKING) && !state.is(newState.getBlock())) {
-			serverLevel.getBlockEntity(pos, BlockEntityType.SCULK_SHRIEKER).ifPresent(sculkShriekerBlockEntity -> sculkShriekerBlockEntity.tryRespond(serverLevel));
-		}
-
-		super.onRemove(state, level, pos, newState, movedByPiston);
-	}
-
-	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if ((Boolean)state.getValue(SHRIEKING)) {
 			level.setBlock(pos, state.setValue(SHRIEKING, false), 3);
@@ -88,12 +78,12 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return COLLIDER;
+		return SHAPE_COLLISION;
 	}
 
 	@Override
 	protected VoxelShape getOcclusionShape(BlockState state) {
-		return COLLIDER;
+		return SHAPE_COLLISION;
 	}
 
 	@Override
@@ -151,7 +141,7 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 			? BaseEntityBlock.createTickerHelper(
 				blockEntityType,
 				BlockEntityType.SCULK_SHRIEKER,
-				(levelx, blockPos, blockState, sculkShriekerBlockEntity) -> Ticker.tick(
+				(levelx, blockPos, blockState, sculkShriekerBlockEntity) -> VibrationSystem.Ticker.tick(
 					levelx, sculkShriekerBlockEntity.getVibrationData(), sculkShriekerBlockEntity.getVibrationUser()
 				)
 			)

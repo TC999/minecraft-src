@@ -116,7 +116,8 @@ public class AdvancementCommands {
 												commandContext.getSource(),
 												EntityArgument.getPlayers(commandContext, "targets"),
 												AdvancementCommands.Action.GRANT,
-												commandContext.getSource().getServer().getAdvancements().getAllAdvancements()
+												commandContext.getSource().getServer().getAdvancements().getAllAdvancements(),
+												false
 											)
 										)
 								)
@@ -223,10 +224,20 @@ public class AdvancementCommands {
 	private static int perform(
 		CommandSourceStack source, Collection<ServerPlayer> targets, AdvancementCommands.Action action, Collection<AdvancementHolder> advancements
 	) throws CommandSyntaxException {
+		return perform(source, targets, action, advancements, true);
+	}
+
+	private static int perform(
+		CommandSourceStack source,
+		Collection<ServerPlayer> targets,
+		AdvancementCommands.Action action,
+		Collection<AdvancementHolder> advancements,
+		boolean grantEverything
+	) throws CommandSyntaxException {
 		int i = 0;
 
 		for (ServerPlayer serverPlayer : targets) {
-			i += action.perform(serverPlayer, advancements);
+			i += action.perform(serverPlayer, advancements, grantEverything);
 		}
 
 		if (i == 0) {
@@ -369,18 +380,20 @@ public class AdvancementCommands {
 			this.key = "commands.advancement." + key;
 		}
 
-		/**
-		 * Applies this action to all the given advancements.
-		 * 
-		 * @return The number of players affected.
-		 */
-		public int perform(ServerPlayer player, Iterable<AdvancementHolder> advancements) {
+		public int perform(ServerPlayer player, Iterable<AdvancementHolder> advancements, boolean grantEverything) {
 			int i = 0;
+			if (!grantEverything) {
+				player.getAdvancements().flushDirty(player, true);
+			}
 
 			for (AdvancementHolder advancementHolder : advancements) {
 				if (this.perform(player, advancementHolder)) {
 					i++;
 				}
+			}
+
+			if (!grantEverything) {
+				player.getAdvancements().flushDirty(player, false);
 			}
 
 			return i;

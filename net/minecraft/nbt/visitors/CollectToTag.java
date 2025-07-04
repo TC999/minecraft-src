@@ -2,7 +2,6 @@ package net.minecraft.nbt.visitors;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.function.Consumer;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -22,22 +21,23 @@ import net.minecraft.nbt.TagType;
 import org.jetbrains.annotations.Nullable;
 
 public class CollectToTag implements StreamTagVisitor {
-	private String lastId = "";
-	@Nullable
-	private Tag rootTag;
-	private final Deque<Consumer<Tag>> consumerStack = new ArrayDeque();
+	private final Deque<CollectToTag.ContainerBuilder> containerStack = new ArrayDeque();
+
+	public CollectToTag() {
+		this.containerStack.addLast(new CollectToTag.RootBuilder());
+	}
 
 	@Nullable
 	public Tag getResult() {
-		return this.rootTag;
+		return ((CollectToTag.ContainerBuilder)this.containerStack.getFirst()).build();
 	}
 
 	protected int depth() {
-		return this.consumerStack.size();
+		return this.containerStack.size() - 1;
 	}
 
 	private void appendEntry(Tag tag) {
-		((Consumer)this.consumerStack.getLast()).accept(tag);
+		((CollectToTag.ContainerBuilder)this.containerStack.getLast()).acceptValue(tag);
 	}
 
 	@Override
@@ -124,43 +124,93 @@ public class CollectToTag implements StreamTagVisitor {
 
 	@Override
 	public StreamTagVisitor.EntryResult visitEntry(TagType<?> type, String id) {
-		this.lastId = id;
+		((CollectToTag.ContainerBuilder)this.containerStack.getLast()).acceptKey(id);
 		this.enterContainerIfNeeded(type);
 		return StreamTagVisitor.EntryResult.ENTER;
 	}
 
 	private void enterContainerIfNeeded(TagType<?> type) {
 		if (type == ListTag.TYPE) {
-			ListTag listTag = new ListTag();
-			this.appendEntry(listTag);
-			this.consumerStack.addLast(listTag::add);
+			this.containerStack.addLast(new CollectToTag.ListBuilder());
 		} else if (type == CompoundTag.TYPE) {
-			CompoundTag compoundTag = new CompoundTag();
-			this.appendEntry(compoundTag);
-			this.consumerStack.addLast((Consumer)tag -> compoundTag.put(this.lastId, tag));
+			this.containerStack.addLast(new CollectToTag.CompoundBuilder());
 		}
 	}
 
 	@Override
 	public StreamTagVisitor.ValueResult visitContainerEnd() {
-		this.consumerStack.removeLast();
+		CollectToTag.ContainerBuilder containerBuilder = (CollectToTag.ContainerBuilder)this.containerStack.removeLast();
+		Tag tag = containerBuilder.build();
+		if (tag != null) {
+			((CollectToTag.ContainerBuilder)this.containerStack.getLast()).acceptValue(tag);
+		}
+
 		return StreamTagVisitor.ValueResult.CONTINUE;
 	}
 
 	@Override
 	public StreamTagVisitor.ValueResult visitRootEntry(TagType<?> type) {
-		if (type == ListTag.TYPE) {
-			ListTag listTag = new ListTag();
-			this.rootTag = listTag;
-			this.consumerStack.addLast(listTag::add);
-		} else if (type == CompoundTag.TYPE) {
-			CompoundTag compoundTag = new CompoundTag();
-			this.rootTag = compoundTag;
-			this.consumerStack.addLast((Consumer)tag -> compoundTag.put(this.lastId, tag));
-		} else {
-			this.consumerStack.addLast((Consumer)tag -> this.rootTag = tag);
+		this.enterContainerIfNeeded(type);
+		return StreamTagVisitor.ValueResult.CONTINUE;
+	}
+
+	static class CompoundBuilder implements CollectToTag.ContainerBuilder {
+		private final CompoundTag compound = new CompoundTag();
+		private String lastId = "";
+
+		@Override
+		public void acceptKey(String lastId) {
+			this.lastId = lastId;
 		}
 
-		return StreamTagVisitor.ValueResult.CONTINUE;
+		@Override
+		public void acceptValue(Tag tag) {
+			this.compound.put(this.lastId, tag);
+		}
+
+		@Override
+		public Tag build() {
+			return this.compound;
+		}
+	}
+
+	interface ContainerBuilder {
+		default void acceptKey(String lastId) {
+		}
+
+		void acceptValue(Tag tag);
+
+		@Nullable
+		Tag build();
+	}
+
+	static class ListBuilder implements CollectToTag.ContainerBuilder {
+		private final ListTag list = new ListTag();
+
+		@Override
+		public void acceptValue(Tag tag) {
+			this.list.addAndUnwrap(tag);
+		}
+
+		@Override
+		public Tag build() {
+			return this.list;
+		}
+	}
+
+	static class RootBuilder implements CollectToTag.ContainerBuilder {
+		@Nullable
+		private Tag result;
+
+		@Override
+		public void acceptValue(Tag tag) {
+			this.result = tag;
+		}
+
+		@Nullable
+		@Override
+		public Tag build() {
+			return this.result;
+		}
 	}
 }

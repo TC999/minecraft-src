@@ -3,17 +3,18 @@ package net.minecraft.world.entity.ai.goal;
 import java.util.EnumSet;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
 
 public class EatBlockGoal extends Goal {
 	private static final int EAT_ANIMATION_TICKS = 40;
-	private static final Predicate<BlockState> IS_TALL_GRASS = BlockStatePredicate.forBlock(Blocks.SHORT_GRASS);
+	private static final Predicate<BlockState> IS_EDIBLE = blockState -> blockState.is(BlockTags.EDIBLE_FOR_SHEEP);
 	/**
 	 * The entity owner of this AITask
 	 */
@@ -30,7 +31,7 @@ public class EatBlockGoal extends Goal {
 	public EatBlockGoal(Mob mob) {
 		this.mob = mob;
 		this.level = mob.level();
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+		this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
 	}
 
 	@Override
@@ -39,7 +40,7 @@ public class EatBlockGoal extends Goal {
 			return false;
 		} else {
 			BlockPos blockPos = this.mob.blockPosition();
-			return IS_TALL_GRASS.test(this.level.getBlockState(blockPos)) ? true : this.level.getBlockState(blockPos.below()).is(Blocks.GRASS_BLOCK);
+			return IS_EDIBLE.test(this.level.getBlockState(blockPos)) ? true : this.level.getBlockState(blockPos.below()).is(Blocks.GRASS_BLOCK);
 		}
 	}
 
@@ -72,7 +73,7 @@ public class EatBlockGoal extends Goal {
 		this.eatAnimationTick = Math.max(0, this.eatAnimationTick - 1);
 		if (this.eatAnimationTick == this.adjustedTickDelay(4)) {
 			BlockPos blockPos = this.mob.blockPosition();
-			if (IS_TALL_GRASS.test(this.level.getBlockState(blockPos))) {
+			if (IS_EDIBLE.test(this.level.getBlockState(blockPos))) {
 				if (getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
 					this.level.destroyBlock(blockPos, false);
 				}

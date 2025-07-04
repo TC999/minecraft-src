@@ -21,7 +21,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -84,7 +83,7 @@ public class Breeze extends Monster {
 	}
 
 	@Override
-	protected Provider<Breeze> brainProvider() {
+	protected Brain.Provider<Breeze> brainProvider() {
 		return Brain.provider(BreezeAi.MEMORY_TYPES, BreezeAi.SENSOR_TYPES);
 	}
 
@@ -279,12 +278,12 @@ public class Breeze extends Monster {
 	}
 
 	@Override
-	public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
-		if (fallDistance > 3.0F) {
+	public boolean causeFallDamage(double fallDistance, float damageMultiplier, DamageSource damageSource) {
+		if (fallDistance > 3.0) {
 			this.playSound(SoundEvents.BREEZE_LAND, 1.0F, 1.0F);
 		}
 
-		return super.causeFallDamage(fallDistance, multiplier, source);
+		return super.causeFallDamage(fallDistance, damageMultiplier, damageSource);
 	}
 
 	@Override

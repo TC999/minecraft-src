@@ -20,7 +20,7 @@ public class V3808_1 extends NamespacedSchema {
 			map,
 			"minecraft:llama",
 			(Function<String, TypeTemplate>)(string -> DSL.optionalFields(
-				"Items", DSL.list(References.ITEM_STACK.in(schema)), "SaddleItem", References.ITEM_STACK.in(schema), V100.equipment(schema)
+				"Items", DSL.list(References.ITEM_STACK.in(schema)), "SaddleItem", References.ITEM_STACK.in(schema)
 			))
 		);
 		return map;

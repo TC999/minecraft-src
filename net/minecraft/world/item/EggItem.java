@@ -14,7 +14,7 @@ import net.minecraft.world.entity.projectile.ThrownEgg;
 import net.minecraft.world.level.Level;
 
 public class EggItem extends Item implements ProjectileItem {
-	public static float PROJECTILE_SHOOT_POWER = 1.5F;
+	public static final float PROJECTILE_SHOOT_POWER = 1.5F;
 
 	public EggItem(Item.Properties properties) {
 		super(properties);
@@ -27,7 +27,7 @@ public class EggItem extends Item implements ProjectileItem {
 			null, player.getX(), player.getY(), player.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F)
 		);
 		if (level instanceof ServerLevel serverLevel) {
-			Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, itemStack, player, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F);
+			Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, itemStack, player, 0.0F, 1.5F, 1.0F);
 		}
 
 		player.awardStat(Stats.ITEM_USED.get(this));

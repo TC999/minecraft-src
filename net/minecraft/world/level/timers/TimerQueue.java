@@ -86,11 +86,10 @@ public class TimerQueue<T> {
 	}
 
 	private void loadEvent(CompoundTag tag) {
-		CompoundTag compoundTag = tag.getCompound("Callback");
-		TimerCallback<T> timerCallback = this.callbacksRegistry.deserialize(compoundTag);
+		TimerCallback<T> timerCallback = (TimerCallback<T>)tag.read("Callback", this.callbacksRegistry.codec()).orElse(null);
 		if (timerCallback != null) {
-			String string = tag.getString("Name");
-			long l = tag.getLong("TriggerTime");
+			String string = tag.getStringOr("Name", "");
+			long l = tag.getLongOr("TriggerTime", 0L);
 			this.schedule(string, l, timerCallback);
 		}
 	}
@@ -99,7 +98,7 @@ public class TimerQueue<T> {
 		CompoundTag compoundTag = new CompoundTag();
 		compoundTag.putString("Name", event.id);
 		compoundTag.putLong("TriggerTime", event.triggerTime);
-		compoundTag.put("Callback", this.callbacksRegistry.serialize(event.callback));
+		compoundTag.store("Callback", this.callbacksRegistry.codec(), event.callback);
 		return compoundTag;
 	}
 

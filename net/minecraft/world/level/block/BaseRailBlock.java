@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -24,9 +25,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBlock {
-	protected static final VoxelShape FLAT_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
-	protected static final VoxelShape HALF_BLOCK_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	private static final VoxelShape SHAPE_FLAT = Block.column(16.0, 0.0, 2.0);
+	private static final VoxelShape SHAPE_SLOPE = Block.column(16.0, 0.0, 8.0);
 	private final boolean isStraight;
 
 	public static boolean isRail(Level level, BlockPos pos) {
@@ -51,8 +52,7 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		RailShape railShape = state.is(this) ? state.getValue(this.getShapeProperty()) : null;
-		return railShape != null && railShape.isSlope() ? HALF_BLOCK_AABB : FLAT_AABB;
+		return ((RailShape)state.getValue(this.getShapeProperty())).isSlope() ? SHAPE_SLOPE : SHAPE_FLAT;
 	}
 
 	@Override
@@ -121,9 +121,8 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 		if (!movedByPiston) {
-			super.onRemove(state, level, pos, newState, movedByPiston);
 			if (((RailShape)state.getValue(this.getShapeProperty())).isSlope()) {
 				level.updateNeighborsAt(pos.above(), this);
 			}

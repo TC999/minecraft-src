@@ -42,8 +42,7 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class SignBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final float AABB_OFFSET = 4.0F;
-	protected static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
+	private static final VoxelShape SHAPE = Block.column(8.0, 0.0, 16.0);
 	private final WoodType type;
 
 	protected SignBlock(WoodType type, BlockBehaviour.Properties properties) {

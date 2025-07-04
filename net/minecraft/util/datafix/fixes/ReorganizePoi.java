@@ -37,7 +37,7 @@ public class ReorganizePoi extends DataFix {
 			if (optional.isPresent()) {
 				Dynamic<T> dynamic2 = (Dynamic<T>)optional.get();
 				Dynamic<T> dynamic3 = dynamic.createMap(ImmutableMap.of(dynamic.createString("Records"), dynamic2));
-				map.put(dynamic.createInt(i), dynamic3);
+				map.put(dynamic.createString(Integer.toString(i)), dynamic3);
 				dynamic = dynamic.remove(string);
 			}
 		}

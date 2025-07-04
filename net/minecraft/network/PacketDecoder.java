@@ -27,7 +27,17 @@ public class PacketDecoder<T extends PacketListener> extends ByteToMessageDecode
 	protected void decode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> list) throws Exception {
 		int i = byteBuf.readableBytes();
 		if (i != 0) {
-			Packet<? super T> packet = this.protocolInfo.codec().decode(byteBuf);
+			Packet<? super T> packet;
+			try {
+				packet = this.protocolInfo.codec().decode(byteBuf);
+			} catch (Exception var7) {
+				if (var7 instanceof SkipPacketException) {
+					byteBuf.skipBytes(byteBuf.readableBytes());
+				}
+
+				throw var7;
+			}
+
 			PacketType<? extends Packet<? super T>> packetType = packet.type();
 			JvmProfiler.INSTANCE.onPacketReceived(this.protocolInfo.id(), packetType, channelHandlerContext.channel().remoteAddress(), i);
 			if (byteBuf.readableBytes() > 0) {

@@ -39,7 +39,7 @@ public final class StructureStart {
 
 	@Nullable
 	public static StructureStart loadStaticStart(StructurePieceSerializationContext context, CompoundTag tag, long seed) {
-		String string = tag.getString("id");
+		String string = tag.getStringOr("id", "");
 		if ("INVALID".equals(string)) {
 			return INVALID_START;
 		} else {
@@ -49,9 +49,9 @@ public final class StructureStart {
 				LOGGER.error("Unknown stucture id: {}", string);
 				return null;
 			} else {
-				ChunkPos chunkPos = new ChunkPos(tag.getInt("ChunkX"), tag.getInt("ChunkZ"));
-				int i = tag.getInt("references");
-				ListTag listTag = tag.getList("Children", 10);
+				ChunkPos chunkPos = new ChunkPos(tag.getIntOr("ChunkX", 0), tag.getIntOr("ChunkZ", 0));
+				int i = tag.getIntOr("references", 0);
+				ListTag listTag = tag.getListOrEmpty("Children");
 
 				try {
 					PiecesContainer piecesContainer = PiecesContainer.load(listTag, context);

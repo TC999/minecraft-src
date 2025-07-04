@@ -354,7 +354,7 @@ public abstract class AbstractContainerScreen<T extends AbstractContainerMenu> e
 		if (super.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		} else {
-			boolean bl = this.minecraft.options.keyPickItem.matchesMouse(button) && this.minecraft.gameMode.hasInfiniteItems();
+			boolean bl = this.minecraft.options.keyPickItem.matchesMouse(button) && this.minecraft.player.hasInfiniteMaterials();
 			Slot slot = this.getHoveredSlot(mouseX, mouseY);
 			long l = Util.getMillis();
 			this.doubleclick = this.lastClickSlot == slot && l - this.lastClickTime < 250L && this.lastClickButton == button;

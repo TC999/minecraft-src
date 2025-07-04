@@ -15,14 +15,10 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.SheepRenderState;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.item.DyeColor;
 
 @Environment(EnvType.CLIENT)
 public class SheepWoolLayer extends RenderLayer<SheepRenderState, SheepModel> {
-	private static final ResourceLocation SHEEP_FUR_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/sheep/sheep_fur.png");
+	private static final ResourceLocation SHEEP_WOOL_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/sheep/sheep_wool.png");
 	private final EntityModel<SheepRenderState> adultModel;
 	private final EntityModel<SheepRenderState> babyModel;
 
@@ -38,27 +34,11 @@ public class SheepWoolLayer extends RenderLayer<SheepRenderState, SheepModel> {
 			if (sheepRenderState.isInvisible) {
 				if (sheepRenderState.appearsGlowing) {
 					entityModel.setupAnim(sheepRenderState);
-					VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.outline(SHEEP_FUR_LOCATION));
+					VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.outline(SHEEP_WOOL_LOCATION));
 					entityModel.renderToBuffer(poseStack, vertexConsumer, i, LivingEntityRenderer.getOverlayCoords(sheepRenderState, 0.0F), -16777216);
 				}
 			} else {
-				int r;
-				if (sheepRenderState.customName != null && "jeb_".equals(sheepRenderState.customName.getString())) {
-					int j = 25;
-					int k = Mth.floor(sheepRenderState.ageInTicks);
-					int l = k / 25 + sheepRenderState.id;
-					int m = DyeColor.values().length;
-					int n = l % m;
-					int o = (l + 1) % m;
-					float h = (k % 25 + Mth.frac(sheepRenderState.ageInTicks)) / 25.0F;
-					int p = Sheep.getColor(DyeColor.byId(n));
-					int q = Sheep.getColor(DyeColor.byId(o));
-					r = ARGB.lerp(h, p, q);
-				} else {
-					r = Sheep.getColor(sheepRenderState.woolColor);
-				}
-
-				coloredCutoutModelCopyLayerRender(entityModel, SHEEP_FUR_LOCATION, poseStack, multiBufferSource, i, sheepRenderState, r);
+				coloredCutoutModelCopyLayerRender(entityModel, SHEEP_WOOL_LOCATION, poseStack, multiBufferSource, i, sheepRenderState, sheepRenderState.getWoolColor());
 			}
 		}
 	}

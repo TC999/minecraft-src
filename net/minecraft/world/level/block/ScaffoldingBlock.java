@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -27,10 +26,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
 	public static final MapCodec<ScaffoldingBlock> CODEC = simpleCodec(ScaffoldingBlock::new);
 	private static final int TICK_DELAY = 1;
-	private static final VoxelShape STABLE_SHAPE;
-	private static final VoxelShape UNSTABLE_SHAPE;
-	private static final VoxelShape UNSTABLE_SHAPE_BOTTOM = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
-	private static final VoxelShape BELOW_BLOCK = Shapes.block().move(0.0, -1.0, 0.0);
+	private static final VoxelShape SHAPE_STABLE = Shapes.or(
+		Block.column(16.0, 14.0, 16.0),
+		(VoxelShape)Shapes.rotateHorizontal(Block.box(0.0, 0.0, 0.0, 2.0, 16.0, 2.0)).values().stream().reduce(Shapes.empty(), Shapes::or)
+	);
+	private static final VoxelShape SHAPE_UNSTABLE_BOTTOM = Block.column(16.0, 0.0, 2.0);
+	private static final VoxelShape SHAPE_UNSTABLE = Shapes.or(
+		SHAPE_STABLE,
+		SHAPE_UNSTABLE_BOTTOM,
+		(VoxelShape)Shapes.rotateHorizontal(Block.boxZ(16.0, 0.0, 2.0, 0.0, 2.0)).values().stream().reduce(Shapes.empty(), Shapes::or)
+	);
+	private static final VoxelShape SHAPE_BELOW_BLOCK = Shapes.block().move(0.0, -1.0, 0.0).optimize();
 	public static final int STABILITY_MAX_DISTANCE = 7;
 	public static final IntegerProperty DISTANCE = BlockStateProperties.STABILITY_DISTANCE;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -54,7 +60,7 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		if (!context.isHoldingItem(state.getBlock().asItem())) {
-			return state.getValue(BOTTOM) ? UNSTABLE_SHAPE : STABLE_SHAPE;
+			return state.getValue(BOTTOM) ? SHAPE_UNSTABLE : SHAPE_STABLE;
 		} else {
 			return Shapes.block();
 		}
@@ -132,10 +138,12 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		if (context.isAbove(Shapes.block(), pos, true) && !context.isDescending()) {
-			return STABLE_SHAPE;
+		if (context.isPlacement()) {
+			return Shapes.empty();
+		} else if (context.isAbove(Shapes.block(), pos, true) && !context.isDescending()) {
+			return SHAPE_STABLE;
 		} else {
-			return state.getValue(DISTANCE) != 0 && state.getValue(BOTTOM) && context.isAbove(BELOW_BLOCK, pos, true) ? UNSTABLE_SHAPE_BOTTOM : Shapes.empty();
+			return state.getValue(DISTANCE) != 0 && state.getValue(BOTTOM) && context.isAbove(SHAPE_BELOW_BLOCK, pos, true) ? SHAPE_UNSTABLE_BOTTOM : Shapes.empty();
 		}
 	}
 
@@ -158,7 +166,7 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
 			return 0;
 		}
 
-		for (Direction direction : Plane.HORIZONTAL) {
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			BlockState blockState2 = level.getBlockState(mutableBlockPos.setWithOffset(pos, direction));
 			if (blockState2.is(Blocks.SCAFFOLDING)) {
 				i = Math.min(i, (Integer)blockState2.getValue(DISTANCE) + 1);
@@ -169,19 +177,5 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
 		}
 
 		return i;
-	}
-
-	static {
-		VoxelShape voxelShape = Block.box(0.0, 14.0, 0.0, 16.0, 16.0, 16.0);
-		VoxelShape voxelShape2 = Block.box(0.0, 0.0, 0.0, 2.0, 16.0, 2.0);
-		VoxelShape voxelShape3 = Block.box(14.0, 0.0, 0.0, 16.0, 16.0, 2.0);
-		VoxelShape voxelShape4 = Block.box(0.0, 0.0, 14.0, 2.0, 16.0, 16.0);
-		VoxelShape voxelShape5 = Block.box(14.0, 0.0, 14.0, 16.0, 16.0, 16.0);
-		STABLE_SHAPE = Shapes.or(voxelShape, voxelShape2, voxelShape3, voxelShape4, voxelShape5);
-		VoxelShape voxelShape6 = Block.box(0.0, 0.0, 0.0, 2.0, 2.0, 16.0);
-		VoxelShape voxelShape7 = Block.box(14.0, 0.0, 0.0, 16.0, 2.0, 16.0);
-		VoxelShape voxelShape8 = Block.box(0.0, 0.0, 14.0, 16.0, 2.0, 16.0);
-		VoxelShape voxelShape9 = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 2.0);
-		UNSTABLE_SHAPE = Shapes.or(ScaffoldingBlock.UNSTABLE_SHAPE_BOTTOM, STABLE_SHAPE, voxelShape7, voxelShape6, voxelShape9, voxelShape8);
 	}
 }

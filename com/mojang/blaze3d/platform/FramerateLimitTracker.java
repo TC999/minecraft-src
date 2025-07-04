@@ -27,23 +27,41 @@ public class FramerateLimitTracker {
 	}
 
 	public int getFramerateLimit() {
+		return switch (this.getThrottleReason()) {
+			case NONE -> this.framerateLimit;
+			case WINDOW_ICONIFIED -> 10;
+			case LONG_AFK -> 10;
+			case SHORT_AFK -> Math.min(this.framerateLimit, 30);
+			case OUT_OF_LEVEL_MENU -> 60;
+		};
+	}
+
+	public FramerateLimitTracker.FramerateThrottleReason getThrottleReason() {
 		InactivityFpsLimit inactivityFpsLimit = this.options.inactivityFpsLimit().get();
 		if (this.minecraft.getWindow().isIconified()) {
-			return 10;
+			return FramerateLimitTracker.FramerateThrottleReason.WINDOW_ICONIFIED;
 		} else {
 			if (inactivityFpsLimit == InactivityFpsLimit.AFK) {
 				long l = Util.getMillis() - this.latestInputTime;
 				if (l > 600000L) {
-					return 10;
+					return FramerateLimitTracker.FramerateThrottleReason.LONG_AFK;
 				}
 
 				if (l > 60000L) {
-					return Math.min(this.framerateLimit, 30);
+					return FramerateLimitTracker.FramerateThrottleReason.SHORT_AFK;
 				}
 			}
 
-			return this.minecraft.level != null || this.minecraft.screen == null && this.minecraft.getOverlay() == null ? this.framerateLimit : 60;
+			return this.minecraft.level != null || this.minecraft.screen == null && this.minecraft.getOverlay() == null
+				? FramerateLimitTracker.FramerateThrottleReason.NONE
+				: FramerateLimitTracker.FramerateThrottleReason.OUT_OF_LEVEL_MENU;
 		}
+	}
+
+	public boolean isHeavilyThrottled() {
+		FramerateLimitTracker.FramerateThrottleReason framerateThrottleReason = this.getThrottleReason();
+		return framerateThrottleReason == FramerateLimitTracker.FramerateThrottleReason.WINDOW_ICONIFIED
+			|| framerateThrottleReason == FramerateLimitTracker.FramerateThrottleReason.LONG_AFK;
 	}
 
 	public void setFramerateLimit(int framerateLimit) {
@@ -52,5 +70,14 @@ public class FramerateLimitTracker {
 
 	public void onInputReceived() {
 		this.latestInputTime = Util.getMillis();
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static enum FramerateThrottleReason {
+		NONE,
+		WINDOW_ICONIFIED,
+		LONG_AFK,
+		SHORT_AFK,
+		OUT_OF_LEVEL_MENU;
 	}
 }

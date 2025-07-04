@@ -22,8 +22,7 @@ public class V3083 extends NamespacedSchema {
 				"Inventory",
 				DSL.list(References.ITEM_STACK.in(schema)),
 				"listener",
-				DSL.optionalFields("event", DSL.optionalFields("game_event", References.GAME_EVENT_NAME.in(schema))),
-				V100.equipment(schema)
+				DSL.optionalFields("event", DSL.optionalFields("game_event", References.GAME_EVENT_NAME.in(schema)))
 			))
 		);
 		return map;

@@ -14,7 +14,7 @@ public class V2509 extends NamespacedSchema {
 	public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema) {
 		Map<String, Supplier<TypeTemplate>> map = super.registerEntities(schema);
 		map.remove("minecraft:zombie_pigman");
-		schema.register(map, "minecraft:zombified_piglin", (Supplier<TypeTemplate>)(() -> V100.equipment(schema)));
+		schema.registerSimple(map, "minecraft:zombified_piglin");
 		return map;
 	}
 }

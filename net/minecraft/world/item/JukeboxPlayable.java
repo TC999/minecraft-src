@@ -1,11 +1,11 @@
 package net.minecraft.world.item;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionResult;
@@ -27,36 +26,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 
-public record JukeboxPlayable(EitherHolder<JukeboxSong> song, boolean showInTooltip) implements TooltipProvider {
-	public static final Codec<JukeboxPlayable> CODEC = RecordCodecBuilder.create(
-		instance -> instance.group(
-				EitherHolder.codec(Registries.JUKEBOX_SONG, JukeboxSong.CODEC).fieldOf("song").forGetter(JukeboxPlayable::song),
-				Codec.BOOL.optionalFieldOf("show_in_tooltip", true).forGetter(JukeboxPlayable::showInTooltip)
-			)
-			.apply(instance, JukeboxPlayable::new)
-	);
+public record JukeboxPlayable(EitherHolder<JukeboxSong> song) implements TooltipProvider {
+	public static final Codec<JukeboxPlayable> CODEC = EitherHolder.codec(Registries.JUKEBOX_SONG, JukeboxSong.CODEC)
+		.xmap(JukeboxPlayable::new, JukeboxPlayable::song);
 	public static final StreamCodec<RegistryFriendlyByteBuf, JukeboxPlayable> STREAM_CODEC = StreamCodec.composite(
-		EitherHolder.streamCodec(Registries.JUKEBOX_SONG, JukeboxSong.STREAM_CODEC),
-		JukeboxPlayable::song,
-		ByteBufCodecs.BOOL,
-		JukeboxPlayable::showInTooltip,
-		JukeboxPlayable::new
+		EitherHolder.streamCodec(Registries.JUKEBOX_SONG, JukeboxSong.STREAM_CODEC), JukeboxPlayable::song, JukeboxPlayable::new
 	);
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag flag, DataComponentGetter componentGetter) {
 		HolderLookup.Provider provider = context.registries();
-		if (this.showInTooltip && provider != null) {
+		if (provider != null) {
 			this.song.unwrap(provider).ifPresent(holder -> {
 				MutableComponent mutableComponent = ((JukeboxSong)holder.value()).description().copy();
 				ComponentUtils.mergeStyles(mutableComponent, Style.EMPTY.withColor(ChatFormatting.GRAY));
 				tooltipAdder.accept(mutableComponent);
 			});
 		}
-	}
-
-	public JukeboxPlayable withTooltip(boolean showInTooltip) {
-		return new JukeboxPlayable(this.song, showInTooltip);
 	}
 
 	public static InteractionResult tryInsertIntoJukebox(Level level, BlockPos pos, ItemStack stack, Player player) {

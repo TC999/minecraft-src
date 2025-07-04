@@ -9,7 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.network.chat.ChatTypeDecoration.Parameter.Selector;
-import net.minecraft.network.chat.Style.Serializer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
@@ -21,7 +20,7 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 		instance -> instance.group(
 				Codec.STRING.fieldOf("translation_key").forGetter(ChatTypeDecoration::translationKey),
 				ChatTypeDecoration.Parameter.CODEC.listOf().fieldOf("parameters").forGetter(ChatTypeDecoration::parameters),
-				Serializer.CODEC.optionalFieldOf("style", Style.EMPTY).forGetter(ChatTypeDecoration::style)
+				Style.Serializer.CODEC.optionalFieldOf("style", Style.EMPTY).forGetter(ChatTypeDecoration::style)
 			)
 			.apply(instance, ChatTypeDecoration::new)
 	);
@@ -30,7 +29,7 @@ public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.
 		ChatTypeDecoration::translationKey,
 		ChatTypeDecoration.Parameter.STREAM_CODEC.apply(ByteBufCodecs.list()),
 		ChatTypeDecoration::parameters,
-		Serializer.TRUSTED_STREAM_CODEC,
+		Style.Serializer.TRUSTED_STREAM_CODEC,
 		ChatTypeDecoration::style,
 		ChatTypeDecoration::new
 	);

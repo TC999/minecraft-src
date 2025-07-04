@@ -6,7 +6,7 @@ import net.minecraft.world.entity.animal.TropicalFish;
 
 @Environment(EnvType.CLIENT)
 public class TropicalFishRenderState extends LivingEntityRenderState {
-	public TropicalFish.Pattern variant = TropicalFish.Pattern.FLOPPER;
+	public TropicalFish.Pattern pattern = TropicalFish.Pattern.FLOPPER;
 	public int baseColor = -1;
 	public int patternColor = -1;
 }

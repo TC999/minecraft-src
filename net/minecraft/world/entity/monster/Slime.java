@@ -33,7 +33,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
-import net.minecraft.world.entity.ai.control.MoveControl.Operation;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -55,10 +54,11 @@ public class Slime extends Mob implements Enemy {
 	public static final int MIN_SIZE = 1;
 	public static final int MAX_SIZE = 127;
 	public static final int MAX_NATURAL_SIZE = 4;
+	private static final boolean DEFAULT_WAS_ON_GROUND = false;
 	public float targetSquish;
 	public float squish;
 	public float oSquish;
-	private boolean wasOnGround;
+	private boolean wasOnGround = false;
 
 	public Slime(EntityType<? extends Slime> entityType, Level level) {
 		super(entityType, level);
@@ -122,9 +122,9 @@ public class Slime extends Mob implements Enemy {
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
-		this.setSize(tag.getInt("Size") + 1, false);
+		this.setSize(tag.getIntOr("Size", 0) + 1, false);
 		super.readAdditionalSaveData(tag);
-		this.wasOnGround = tag.getBoolean("wasOnGround");
+		this.wasOnGround = tag.getBooleanOr("wasOnGround", false);
 	}
 
 	public boolean isTiny() {
@@ -221,7 +221,7 @@ public class Slime extends Mob implements Enemy {
 				float m = (l / 2 - 0.5F) * g;
 				this.convertTo(this.getType(), new ConversionParams(ConversionType.SPLIT_ON_DEATH, false, false, playerTeam), EntitySpawnReason.TRIGGERED, slime -> {
 					slime.setSize(j, true);
-					slime.moveTo(this.getX() + h, this.getY() + 0.5, this.getZ() + m, this.random.nextFloat() * 360.0F, 0.0F);
+					slime.snapTo(this.getX() + h, this.getY() + 0.5, this.getZ() + m, this.random.nextFloat() * 360.0F, 0.0F);
 				});
 			}
 		}
@@ -491,7 +491,7 @@ public class Slime extends Mob implements Enemy {
 
 		public void setWantedMovement(double speed) {
 			this.speedModifier = speed;
-			this.operation = Operation.MOVE_TO;
+			this.operation = MoveControl.Operation.MOVE_TO;
 		}
 
 		@Override
@@ -499,10 +499,10 @@ public class Slime extends Mob implements Enemy {
 			this.mob.setYRot(this.rotlerp(this.mob.getYRot(), this.yRot, 90.0F));
 			this.mob.yHeadRot = this.mob.getYRot();
 			this.mob.yBodyRot = this.mob.getYRot();
-			if (this.operation != Operation.MOVE_TO) {
+			if (this.operation != MoveControl.Operation.MOVE_TO) {
 				this.mob.setZza(0.0F);
 			} else {
-				this.operation = Operation.WAIT;
+				this.operation = MoveControl.Operation.WAIT;
 				if (this.mob.onGround()) {
 					this.mob.setSpeed((float)(this.speedModifier * this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED)));
 					if (this.jumpDelay-- <= 0) {

@@ -1,32 +1,34 @@
 package com.mojang.blaze3d.vertex;
 
-import com.google.common.collect.Queues;
 import com.mojang.math.MatrixUtil;
-import java.util.Deque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.Util;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
+import org.joml.Matrix4fc;
+import org.joml.Quaternionfc;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 @Environment(EnvType.CLIENT)
 public class PoseStack {
-	private final Deque<PoseStack.Pose> poseStack = Util.make(Queues.<PoseStack.Pose>newArrayDeque(), arrayDeque -> {
-		Matrix4f matrix4f = new Matrix4f();
-		Matrix3f matrix3f = new Matrix3f();
-		arrayDeque.add(new PoseStack.Pose(matrix4f, matrix3f));
-	});
+	private final List<PoseStack.Pose> poses = new ArrayList(16);
+	private int lastIndex;
+
+	public PoseStack() {
+		this.poses.add(new PoseStack.Pose());
+	}
 
 	public void translate(double x, double y, double z) {
 		this.translate((float)x, (float)y, (float)z);
 	}
 
 	public void translate(float x, float y, float z) {
-		PoseStack.Pose pose = (PoseStack.Pose)this.poseStack.getLast();
-		pose.pose.translate(x, y, z);
+		this.last().translate(x, y, z);
 	}
 
 	public void translate(Vec3 vector) {
@@ -34,85 +36,66 @@ public class PoseStack {
 	}
 
 	public void scale(float x, float y, float z) {
-		PoseStack.Pose pose = (PoseStack.Pose)this.poseStack.getLast();
-		pose.pose.scale(x, y, z);
-		if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) {
-			if (x < 0.0F || y < 0.0F || z < 0.0F) {
-				pose.normal.scale(Math.signum(x), Math.signum(y), Math.signum(z));
-			}
-		} else {
-			pose.normal.scale(1.0F / x, 1.0F / y, 1.0F / z);
-			pose.trustedNormals = false;
-		}
+		this.last().scale(x, y, z);
 	}
 
-	public void mulPose(Quaternionf quaternion) {
-		PoseStack.Pose pose = (PoseStack.Pose)this.poseStack.getLast();
-		pose.pose.rotate(quaternion);
-		pose.normal.rotate(quaternion);
+	public void mulPose(Quaternionfc pose) {
+		this.last().rotate(pose);
 	}
 
-	public void rotateAround(Quaternionf quaternion, float x, float y, float z) {
-		PoseStack.Pose pose = (PoseStack.Pose)this.poseStack.getLast();
-		pose.pose.rotateAround(quaternion, x, y, z);
-		pose.normal.rotate(quaternion);
+	public void rotateAround(Quaternionfc quaternion, float x, float y, float z) {
+		this.last().rotateAround(quaternion, x, y, z);
 	}
 
 	public void pushPose() {
-		this.poseStack.addLast(new PoseStack.Pose((PoseStack.Pose)this.poseStack.getLast()));
+		PoseStack.Pose pose = this.last();
+		this.lastIndex++;
+		if (this.lastIndex >= this.poses.size()) {
+			this.poses.add(pose.copy());
+		} else {
+			((PoseStack.Pose)this.poses.get(this.lastIndex)).set(pose);
+		}
 	}
 
 	public void popPose() {
-		this.poseStack.removeLast();
+		if (this.lastIndex == 0) {
+			throw new NoSuchElementException();
+		} else {
+			this.lastIndex--;
+		}
 	}
 
 	public PoseStack.Pose last() {
-		return (PoseStack.Pose)this.poseStack.getLast();
+		return (PoseStack.Pose)this.poses.get(this.lastIndex);
 	}
 
-	public boolean clear() {
-		return this.poseStack.size() == 1;
+	public boolean isEmpty() {
+		return this.lastIndex == 0;
 	}
 
 	public void setIdentity() {
-		PoseStack.Pose pose = (PoseStack.Pose)this.poseStack.getLast();
-		pose.pose.identity();
-		pose.normal.identity();
-		pose.trustedNormals = true;
+		this.last().setIdentity();
 	}
 
-	public void mulPose(Matrix4f pose) {
-		PoseStack.Pose pose2 = (PoseStack.Pose)this.poseStack.getLast();
-		pose2.pose.mul(pose);
-		if (!MatrixUtil.isPureTranslation(pose)) {
-			if (MatrixUtil.isOrthonormal(pose)) {
-				pose2.normal.mul(new Matrix3f(pose));
-			} else {
-				pose2.computeNormalMatrix();
-			}
-		}
+	public void mulPose(Matrix4fc pose) {
+		this.last().mulPose(pose);
 	}
 
 	@Environment(EnvType.CLIENT)
 	public static final class Pose {
-		final Matrix4f pose;
-		final Matrix3f normal;
-		boolean trustedNormals = true;
+		private final Matrix4f pose = new Matrix4f();
+		private final Matrix3f normal = new Matrix3f();
+		private boolean trustedNormals = true;
 
-		Pose(Matrix4f pose, Matrix3f normal) {
-			this.pose = pose;
-			this.normal = normal;
-		}
-
-		Pose(PoseStack.Pose pose) {
-			this.pose = new Matrix4f(pose.pose);
-			this.normal = new Matrix3f(pose.normal);
-			this.trustedNormals = pose.trustedNormals;
-		}
-
-		void computeNormalMatrix() {
+		private void computeNormalMatrix() {
 			this.normal.set(this.pose).invert().transpose();
 			this.trustedNormals = false;
+		}
+
+		void set(PoseStack.Pose pose) {
+			this.pose.set(pose.pose);
+			this.normal.set(pose.normal);
+			this.trustedNormals = pose.trustedNormals;
 		}
 
 		public Matrix4f pose() {
@@ -123,8 +106,8 @@ public class PoseStack {
 			return this.normal;
 		}
 
-		public Vector3f transformNormal(Vector3f vector, Vector3f destination) {
-			return this.transformNormal(vector.x, vector.y, vector.z, destination);
+		public Vector3f transformNormal(Vector3fc pos, Vector3f destination) {
+			return this.transformNormal(pos.x(), pos.y(), pos.z(), destination);
 		}
 
 		public Vector3f transformNormal(float x, float y, float z, Vector3f destination) {
@@ -132,8 +115,53 @@ public class PoseStack {
 			return this.trustedNormals ? vector3f : vector3f.normalize();
 		}
 
+		public Matrix4f translate(float x, float y, float z) {
+			return this.pose.translate(x, y, z);
+		}
+
+		public void scale(float x, float y, float z) {
+			this.pose.scale(x, y, z);
+			if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) {
+				if (x < 0.0F || y < 0.0F || z < 0.0F) {
+					this.normal.scale(Math.signum(x), Math.signum(y), Math.signum(z));
+				}
+			} else {
+				this.normal.scale(1.0F / x, 1.0F / y, 1.0F / z);
+				this.trustedNormals = false;
+			}
+		}
+
+		public void rotate(Quaternionfc pose) {
+			this.pose.rotate(pose);
+			this.normal.rotate(pose);
+		}
+
+		public void rotateAround(Quaternionfc pose, float x, float y, float z) {
+			this.pose.rotateAround(pose, x, y, z);
+			this.normal.rotate(pose);
+		}
+
+		public void setIdentity() {
+			this.pose.identity();
+			this.normal.identity();
+			this.trustedNormals = true;
+		}
+
+		public void mulPose(Matrix4fc pose) {
+			this.pose.mul(pose);
+			if (!MatrixUtil.isPureTranslation(pose)) {
+				if (MatrixUtil.isOrthonormal(pose)) {
+					this.normal.mul(new Matrix3f(pose));
+				} else {
+					this.computeNormalMatrix();
+				}
+			}
+		}
+
 		public PoseStack.Pose copy() {
-			return new PoseStack.Pose(this);
+			PoseStack.Pose pose = new PoseStack.Pose();
+			pose.set(this);
+			return pose;
 		}
 	}
 }

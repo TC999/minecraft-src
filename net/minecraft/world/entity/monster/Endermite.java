@@ -27,7 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class Endermite extends Monster {
 	private static final int MAX_LIFE = 2400;
-	private int life;
+	private static final int DEFAULT_LIFE = 0;
+	private int life = 0;
 
 	public Endermite(EntityType<? extends Endermite> entityType, Level level) {
 		super(entityType, level);
@@ -78,7 +79,7 @@ public class Endermite extends Monster {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.life = tag.getInt("Lifetime");
+		this.life = tag.getIntOr("Lifetime", 0);
 	}
 
 	@Override

@@ -42,8 +42,10 @@ import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.WorldData;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -61,7 +63,7 @@ public class WorldUpgrader implements AutoCloseable {
 	final Set<ResourceKey<Level>> levels;
 	final boolean eraseCache;
 	final boolean recreateRegionFiles;
-	final LevelStorageAccess levelStorage;
+	final LevelStorageSource.LevelStorageAccess levelStorage;
 	private final Thread thread;
 	final DataFixer dataFixer;
 	volatile boolean running = true;
@@ -76,13 +78,21 @@ public class WorldUpgrader implements AutoCloseable {
 	static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
 	final DimensionDataStorage overworldDataStorage;
 
-	public WorldUpgrader(LevelStorageAccess levelStorage, DataFixer dataFixer, RegistryAccess registryAccess, boolean eraseCache, boolean recreateRegionFiles) {
+	public WorldUpgrader(
+		LevelStorageSource.LevelStorageAccess levelStorage,
+		DataFixer dataFixer,
+		WorldData worldData,
+		RegistryAccess registryAccess,
+		boolean eraseCache,
+		boolean recreateRegionFiles
+	) {
 		this.dimensions = registryAccess.lookupOrThrow(Registries.LEVEL_STEM);
 		this.levels = (Set<ResourceKey<Level>>)this.dimensions.registryKeySet().stream().map(Registries::levelStemToLevel).collect(Collectors.toUnmodifiableSet());
 		this.eraseCache = eraseCache;
 		this.dataFixer = dataFixer;
 		this.levelStorage = levelStorage;
-		this.overworldDataStorage = new DimensionDataStorage(this.levelStorage.getDimensionPath(Level.OVERWORLD).resolve("data"), dataFixer, registryAccess);
+		SavedData.Context context = new SavedData.Context(null, worldData.worldGenOptions().seed());
+		this.overworldDataStorage = new DimensionDataStorage(context, this.levelStorage.getDimensionPath(Level.OVERWORLD).resolve("data"), dataFixer, registryAccess);
 		this.recreateRegionFiles = recreateRegionFiles;
 		this.thread = THREAD_FACTORY.newThread(this::work);
 		this.thread.setUncaughtExceptionHandler((thread, throwable) -> {
@@ -354,7 +364,7 @@ public class WorldUpgrader implements AutoCloseable {
 				CompoundTag compoundTag2 = chunkStorage.upgradeChunkTag(
 					resourceKey, () -> WorldUpgrader.this.overworldDataStorage, compoundTag, chunkGenerator.getTypeNameForDataFixer()
 				);
-				ChunkPos chunkPos2 = new ChunkPos(compoundTag2.getInt("xPos"), compoundTag2.getInt("zPos"));
+				ChunkPos chunkPos2 = new ChunkPos(compoundTag2.getIntOr("xPos", 0), compoundTag2.getIntOr("zPos", 0));
 				if (!chunkPos2.equals(chunkPos)) {
 					WorldUpgrader.LOGGER.warn("Chunk {} has invalid position {}", chunkPos, chunkPos2);
 				}
@@ -365,14 +375,17 @@ public class WorldUpgrader implements AutoCloseable {
 					compoundTag2.remove("Heightmaps");
 					bl = bl || compoundTag2.contains("isLightOn");
 					compoundTag2.remove("isLightOn");
-					ListTag listTag = compoundTag2.getList("sections", 10);
+					ListTag listTag = compoundTag2.getListOrEmpty("sections");
 
 					for (int j = 0; j < listTag.size(); j++) {
-						CompoundTag compoundTag3 = listTag.getCompound(j);
-						bl = bl || compoundTag3.contains("BlockLight");
-						compoundTag3.remove("BlockLight");
-						bl = bl || compoundTag3.contains("SkyLight");
-						compoundTag3.remove("SkyLight");
+						Optional<CompoundTag> optional = listTag.getCompound(j);
+						if (!optional.isEmpty()) {
+							CompoundTag compoundTag3 = (CompoundTag)optional.get();
+							bl = bl || compoundTag3.contains("BlockLight");
+							compoundTag3.remove("BlockLight");
+							bl = bl || compoundTag3.contains("SkyLight");
+							compoundTag3.remove("SkyLight");
+						}
 					}
 				}
 

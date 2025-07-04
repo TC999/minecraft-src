@@ -59,12 +59,12 @@ public interface RandomSource {
 
 	double nextGaussian();
 
-	default double triangle(double center, double maxDeviation) {
-		return center + maxDeviation * (this.nextDouble() - this.nextDouble());
+	default double triangle(double min, double max) {
+		return min + max * (this.nextDouble() - this.nextDouble());
 	}
 
-	default float triangle(float center, float maxDeviation) {
-		return center + maxDeviation * (this.nextFloat() - this.nextFloat());
+	default float triangle(float min, float max) {
+		return min + max * (this.nextFloat() - this.nextFloat());
 	}
 
 	default void consumeCount(int count) {

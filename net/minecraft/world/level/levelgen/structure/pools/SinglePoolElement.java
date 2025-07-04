@@ -103,7 +103,7 @@ public class SinglePoolElement extends StructurePoolElement {
 		for (StructureTemplate.StructureBlockInfo structureBlockInfo : list) {
 			CompoundTag compoundTag = structureBlockInfo.nbt();
 			if (compoundTag != null) {
-				StructureMode structureMode = StructureMode.valueOf(compoundTag.getString("mode"));
+				StructureMode structureMode = (StructureMode)compoundTag.read("mode", StructureMode.LEGACY_CODEC).orElseThrow();
 				if (structureMode == StructureMode.DATA) {
 					list2.add(structureBlockInfo);
 				}
@@ -188,5 +188,10 @@ public class SinglePoolElement extends StructurePoolElement {
 
 	public String toString() {
 		return "Single[" + this.template + "]";
+	}
+
+	@VisibleForTesting
+	public ResourceLocation getTemplateLocation() {
+		return this.template.orThrow();
 	}
 }

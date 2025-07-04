@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableMap.Builder;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -18,7 +19,7 @@ public class BlockEntityRenderers {
 		PROVIDERS.put(type, renderProvider);
 	}
 
-	public static Map<BlockEntityType<?>, BlockEntityRenderer<?>> createEntityRenderers(BlockEntityRendererProvider.Context context) {
+	public static Map<BlockEntityType<?>, BlockEntityRenderer<?>> createEntityRenderers(Context context) {
 		Builder<BlockEntityType<?>, BlockEntityRenderer<?>> builder = ImmutableMap.builder();
 		PROVIDERS.forEach((blockEntityType, blockEntityRendererProvider) -> {
 			try {
@@ -45,7 +46,8 @@ public class BlockEntityRenderers {
 		register(BlockEntityType.BEACON, BeaconRenderer::new);
 		register(BlockEntityType.SKULL, SkullBlockRenderer::new);
 		register(BlockEntityType.BANNER, BannerRenderer::new);
-		register(BlockEntityType.STRUCTURE_BLOCK, StructureBlockRenderer::new);
+		register(BlockEntityType.STRUCTURE_BLOCK, BlockEntityWithBoundingBoxRenderer::new);
+		register(BlockEntityType.TEST_INSTANCE_BLOCK, TestInstanceRenderer::new);
 		register(BlockEntityType.SHULKER_BOX, ShulkerBoxRenderer::new);
 		register(BlockEntityType.BED, BedRenderer::new);
 		register(BlockEntityType.CONDUIT, ConduitRenderer::new);

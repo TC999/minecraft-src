@@ -11,10 +11,12 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.BlockDisplayEntityRenderState;
 import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
 import net.minecraft.client.renderer.entity.state.ItemDisplayEntityRenderState;
@@ -39,7 +41,7 @@ import org.joml.Quaternionf;
 public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEntityRenderState> extends EntityRenderer<T, ST> {
 	private final EntityRenderDispatcher entityRenderDispatcher;
 
-	protected DisplayRenderer(EntityRendererProvider.Context context) {
+	protected DisplayRenderer(Context context) {
 		super(context);
 		this.entityRenderDispatcher = context.getEntityRenderDispatcher();
 	}
@@ -134,7 +136,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
 	public static class BlockDisplayRenderer extends DisplayRenderer<Display.BlockDisplay, BlockRenderState, BlockDisplayEntityRenderState> {
 		private final BlockRenderDispatcher blockRenderer;
 
-		protected BlockDisplayRenderer(EntityRendererProvider.Context context) {
+		protected BlockDisplayRenderer(Context context) {
 			super(context);
 			this.blockRenderer = context.getBlockRenderDispatcher();
 		}
@@ -158,7 +160,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
 	public static class ItemDisplayRenderer extends DisplayRenderer<Display.ItemDisplay, ItemRenderState, ItemDisplayEntityRenderState> {
 		private final ItemModelResolver itemModelResolver;
 
-		protected ItemDisplayRenderer(EntityRendererProvider.Context context) {
+		protected ItemDisplayRenderer(Context context) {
 			super(context);
 			this.itemModelResolver = context.getItemModelResolver();
 		}
@@ -189,7 +191,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
 	public static class TextDisplayRenderer extends DisplayRenderer<Display.TextDisplay, TextRenderState, TextDisplayEntityRenderState> {
 		private final Font font;
 
-		protected TextDisplayRenderer(EntityRendererProvider.Context context) {
+		protected TextDisplayRenderer(Context context) {
 			super(context);
 			this.font = context.getFont();
 		}
@@ -261,16 +263,7 @@ public abstract class DisplayRenderer<T extends Display, S, ST extends DisplayEn
 				};
 				this.font
 					.drawInBatch(
-						cachedLine.contents(),
-						h,
-						g,
-						c << 24 | 16777215,
-						bl3,
-						matrix4f,
-						multiBufferSource,
-						bl ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.POLYGON_OFFSET,
-						0,
-						i
+						cachedLine.contents(), h, g, c << 24 | 16777215, bl3, matrix4f, multiBufferSource, bl ? DisplayMode.SEE_THROUGH : DisplayMode.POLYGON_OFFSET, 0, i
 					);
 				g += l;
 			}

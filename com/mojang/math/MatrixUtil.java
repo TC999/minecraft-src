@@ -4,6 +4,7 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.joml.Math;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -147,15 +148,30 @@ public class MatrixUtil {
 		return Triple.of(quaternionf2, vector3f, quaternionf.conjugate());
 	}
 
-	public static boolean isIdentity(Matrix4f matrix) {
-		return (matrix.properties() & 4) != 0;
+	private static boolean checkPropertyRaw(Matrix4fc matrix, int property) {
+		return (matrix.properties() & property) != 0;
 	}
 
-	public static boolean isPureTranslation(Matrix4f matrix) {
-		return (matrix.properties() & 8) != 0;
+	public static boolean checkProperty(Matrix4fc matrix, int property) {
+		if (checkPropertyRaw(matrix, property)) {
+			return true;
+		} else if (matrix instanceof Matrix4f matrix4f) {
+			matrix4f.determineProperties();
+			return checkPropertyRaw(matrix, property);
+		} else {
+			return false;
+		}
 	}
 
-	public static boolean isOrthonormal(Matrix4f matrix) {
-		return (matrix.properties() & 16) != 0;
+	public static boolean isIdentity(Matrix4fc matrix) {
+		return checkProperty(matrix, 4);
+	}
+
+	public static boolean isPureTranslation(Matrix4fc matrix) {
+		return checkProperty(matrix, 8);
+	}
+
+	public static boolean isOrthonormal(Matrix4fc matrix) {
+		return checkProperty(matrix, 16);
 	}
 }

@@ -6,6 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.CatModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.CatCollarLayer;
 import net.minecraft.client.renderer.entity.state.CatRenderState;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +15,7 @@ import net.minecraft.world.entity.animal.Cat;
 
 @Environment(EnvType.CLIENT)
 public class CatRenderer extends AgeableMobRenderer<Cat, CatRenderState, CatModel> {
-	public CatRenderer(EntityRendererProvider.Context context) {
+	public CatRenderer(Context context) {
 		super(context, new CatModel(context.bakeLayer(ModelLayers.CAT)), new CatModel(context.bakeLayer(ModelLayers.CAT_BABY)), 0.4F);
 		this.addLayer(new CatCollarLayer(this, context.getModelSet()));
 	}
@@ -29,7 +30,7 @@ public class CatRenderer extends AgeableMobRenderer<Cat, CatRenderState, CatMode
 
 	public void extractRenderState(Cat cat, CatRenderState catRenderState, float f) {
 		super.extractRenderState(cat, catRenderState, f);
-		catRenderState.texture = cat.getVariant().value().texture();
+		catRenderState.texture = cat.getVariant().value().assetInfo().texturePath();
 		catRenderState.isCrouching = cat.isCrouching();
 		catRenderState.isSprinting = cat.isSprinting();
 		catRenderState.isSitting = cat.isInSittingPose();

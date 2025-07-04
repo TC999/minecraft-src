@@ -19,6 +19,7 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 	private static final int FLAG_IGNORE_ENTITIES = 1;
 	private static final int FLAG_SHOW_AIR = 2;
 	private static final int FLAG_SHOW_BOUNDING_BOX = 4;
+	private static final int FLAG_STRICT = 8;
 	private final BlockPos pos;
 	private final StructureBlockEntity.UpdateType updateType;
 	private final StructureMode mode;
@@ -29,6 +30,7 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 	private final Rotation rotation;
 	private final String data;
 	private final boolean ignoreEntities;
+	private final boolean strict;
 	private final boolean showAir;
 	private final boolean showBoundingBox;
 	private final float integrity;
@@ -45,6 +47,7 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 		Rotation rotation,
 		String data,
 		boolean ignoreEntities,
+		boolean strict,
 		boolean showAir,
 		boolean showBoundingBox,
 		float integrity,
@@ -60,6 +63,7 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 		this.rotation = rotation;
 		this.data = data;
 		this.ignoreEntities = ignoreEntities;
+		this.strict = strict;
 		this.showAir = showAir;
 		this.showBoundingBox = showBoundingBox;
 		this.integrity = integrity;
@@ -82,6 +86,7 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 		this.seed = buffer.readVarLong();
 		int k = buffer.readByte();
 		this.ignoreEntities = (k & 1) != 0;
+		this.strict = (k & 8) != 0;
 		this.showAir = (k & 2) != 0;
 		this.showBoundingBox = (k & 4) != 0;
 	}
@@ -116,6 +121,10 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 
 		if (this.showBoundingBox) {
 			i |= 4;
+		}
+
+		if (this.strict) {
+			i |= 8;
 		}
 
 		buffer.writeByte(i);
@@ -171,6 +180,10 @@ public class ServerboundSetStructureBlockPacket implements Packet<ServerGamePack
 
 	public boolean isIgnoreEntities() {
 		return this.ignoreEntities;
+	}
+
+	public boolean isStrict() {
+		return this.strict;
 	}
 
 	public boolean isShowAir() {

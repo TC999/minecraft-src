@@ -44,7 +44,7 @@ public class EnderChestBlock extends AbstractChestBlock<EnderChestBlockEntity> i
 	public static final MapCodec<EnderChestBlock> CODEC = simpleCodec(EnderChestBlock::new);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
+	private static final VoxelShape SHAPE = Block.column(14.0, 0.0, 14.0);
 	private static final Component CONTAINER_TITLE = Component.translatable("container.enderchest");
 
 	@Override

@@ -13,8 +13,6 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
-import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
-import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -25,28 +23,17 @@ import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class Unstitcher implements SpriteSource {
+public record Unstitcher(ResourceLocation resource, List<Unstitcher.Region> regions, double xDivisor, double yDivisor) implements SpriteSource {
 	static final Logger LOGGER = LogUtils.getLogger();
-	public static final MapCodec<Unstitcher> CODEC = RecordCodecBuilder.mapCodec(
+	public static final MapCodec<Unstitcher> MAP_CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
-				ResourceLocation.CODEC.fieldOf("resource").forGetter(unstitcher -> unstitcher.resource),
-				ExtraCodecs.nonEmptyList(Unstitcher.Region.CODEC.listOf()).fieldOf("regions").forGetter(unstitcher -> unstitcher.regions),
-				Codec.DOUBLE.optionalFieldOf("divisor_x", 1.0).forGetter(unstitcher -> unstitcher.xDivisor),
-				Codec.DOUBLE.optionalFieldOf("divisor_y", 1.0).forGetter(unstitcher -> unstitcher.yDivisor)
+				ResourceLocation.CODEC.fieldOf("resource").forGetter(Unstitcher::resource),
+				ExtraCodecs.nonEmptyList(Unstitcher.Region.CODEC.listOf()).fieldOf("regions").forGetter(Unstitcher::regions),
+				Codec.DOUBLE.optionalFieldOf("divisor_x", 1.0).forGetter(Unstitcher::xDivisor),
+				Codec.DOUBLE.optionalFieldOf("divisor_y", 1.0).forGetter(Unstitcher::yDivisor)
 			)
 			.apply(instance, Unstitcher::new)
 	);
-	private final ResourceLocation resource;
-	private final List<Unstitcher.Region> regions;
-	private final double xDivisor;
-	private final double yDivisor;
-
-	public Unstitcher(ResourceLocation resource, List<Unstitcher.Region> regions, double xDivisor, double yDivisor) {
-		this.resource = resource;
-		this.regions = regions;
-		this.xDivisor = xDivisor;
-		this.yDivisor = yDivisor;
-	}
 
 	@Override
 	public void run(ResourceManager resourceManager, SpriteSource.Output output) {
@@ -64,12 +51,12 @@ public class Unstitcher implements SpriteSource {
 	}
 
 	@Override
-	public SpriteSourceType type() {
-		return SpriteSources.UNSTITCHER;
+	public MapCodec<Unstitcher> codec() {
+		return MAP_CODEC;
 	}
 
 	@Environment(EnvType.CLIENT)
-	record Region(ResourceLocation sprite, double x, double y, double width, double height) {
+	public record Region(ResourceLocation sprite, double x, double y, double width, double height) {
 		public static final Codec<Unstitcher.Region> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
 					ResourceLocation.CODEC.fieldOf("sprite").forGetter(Unstitcher.Region::sprite),

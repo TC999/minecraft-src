@@ -1,7 +1,9 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
+import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -22,28 +24,20 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
 	public static final MapCodec<LeverBlock> CODEC = simpleCodec(LeverBlock::new);
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-	protected static final int DEPTH = 6;
-	protected static final int WIDTH = 6;
-	protected static final int HEIGHT = 8;
-	protected static final VoxelShape NORTH_AABB = Block.box(5.0, 4.0, 10.0, 11.0, 12.0, 16.0);
-	protected static final VoxelShape SOUTH_AABB = Block.box(5.0, 4.0, 0.0, 11.0, 12.0, 6.0);
-	protected static final VoxelShape WEST_AABB = Block.box(10.0, 4.0, 5.0, 16.0, 12.0, 11.0);
-	protected static final VoxelShape EAST_AABB = Block.box(0.0, 4.0, 5.0, 6.0, 12.0, 11.0);
-	protected static final VoxelShape UP_AABB_Z = Block.box(5.0, 0.0, 4.0, 11.0, 6.0, 12.0);
-	protected static final VoxelShape UP_AABB_X = Block.box(4.0, 0.0, 5.0, 12.0, 6.0, 11.0);
-	protected static final VoxelShape DOWN_AABB_Z = Block.box(5.0, 10.0, 4.0, 11.0, 16.0, 12.0);
-	protected static final VoxelShape DOWN_AABB_X = Block.box(4.0, 10.0, 5.0, 12.0, 16.0, 11.0);
+	private final Function<BlockState, VoxelShape> shapes;
 
 	@Override
 	public MapCodec<LeverBlock> codec() {
@@ -53,41 +47,19 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
 	protected LeverBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(FACE, AttachFace.WALL));
+		this.shapes = this.makeShapes();
+	}
+
+	private Function<BlockState, VoxelShape> makeShapes() {
+		Map<AttachFace, Map<Direction, VoxelShape>> map = Shapes.rotateAttachFace(Block.boxZ(6.0, 8.0, 10.0, 16.0));
+		return this.getShapeForEachState(
+			blockState -> (VoxelShape)((Map)map.get(blockState.getValue(FACE))).get(blockState.getValue(FACING)), new Property[]{POWERED}
+		);
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch ((AttachFace)state.getValue(FACE)) {
-			case FLOOR:
-				switch (((Direction)state.getValue(FACING)).getAxis()) {
-					case X:
-						return UP_AABB_X;
-					case Z:
-					default:
-						return UP_AABB_Z;
-				}
-			case WALL:
-				switch ((Direction)state.getValue(FACING)) {
-					case EAST:
-						return EAST_AABB;
-					case WEST:
-						return WEST_AABB;
-					case SOUTH:
-						return SOUTH_AABB;
-					case NORTH:
-					default:
-						return NORTH_AABB;
-				}
-			case CEILING:
-			default:
-				switch (((Direction)state.getValue(FACING)).getAxis()) {
-					case X:
-						return DOWN_AABB_X;
-					case Z:
-					default:
-						return DOWN_AABB_Z;
-				}
-		}
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
@@ -143,13 +115,9 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!movedByPiston && !state.is(newState.getBlock())) {
-			if ((Boolean)state.getValue(POWERED)) {
-				this.updateNeighbours(state, level, pos);
-			}
-
-			super.onRemove(state, level, pos, newState, movedByPiston);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (!movedByPiston && (Boolean)state.getValue(POWERED)) {
+			this.updateNeighbours(state, level, pos);
 		}
 	}
 

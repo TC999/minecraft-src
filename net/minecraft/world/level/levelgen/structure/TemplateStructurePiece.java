@@ -58,8 +58,8 @@ public abstract class TemplateStructurePiece extends StructurePiece {
 	) {
 		super(type, tag);
 		this.setOrientation(Direction.NORTH);
-		this.templateName = tag.getString("Template");
-		this.templatePosition = new BlockPos(tag.getInt("TPX"), tag.getInt("TPY"), tag.getInt("TPZ"));
+		this.templateName = tag.getStringOr("Template", "");
+		this.templatePosition = new BlockPos(tag.getIntOr("TPX", 0), tag.getIntOr("TPY", 0), tag.getIntOr("TPZ", 0));
 		ResourceLocation resourceLocation = this.makeTemplateLocation();
 		this.template = structureTemplateManager.getOrCreate(resourceLocation);
 		this.placeSettings = (StructurePlaceSettings)placeSettingsFactory.apply(resourceLocation);
@@ -87,16 +87,16 @@ public abstract class TemplateStructurePiece extends StructurePiece {
 		if (this.template.placeInWorld(level, this.templatePosition, pos, this.placeSettings, random, 2)) {
 			for (StructureTemplate.StructureBlockInfo structureBlockInfo : this.template.filterBlocks(this.templatePosition, this.placeSettings, Blocks.STRUCTURE_BLOCK)) {
 				if (structureBlockInfo.nbt() != null) {
-					StructureMode structureMode = StructureMode.valueOf(structureBlockInfo.nbt().getString("mode"));
+					StructureMode structureMode = (StructureMode)structureBlockInfo.nbt().read("mode", StructureMode.LEGACY_CODEC).orElseThrow();
 					if (structureMode == StructureMode.DATA) {
-						this.handleDataMarker(structureBlockInfo.nbt().getString("metadata"), structureBlockInfo.pos(), level, random, box);
+						this.handleDataMarker(structureBlockInfo.nbt().getStringOr("metadata", ""), structureBlockInfo.pos(), level, random, box);
 					}
 				}
 			}
 
 			for (StructureTemplate.StructureBlockInfo structureBlockInfo2 : this.template.filterBlocks(this.templatePosition, this.placeSettings, Blocks.JIGSAW)) {
 				if (structureBlockInfo2.nbt() != null) {
-					String string = structureBlockInfo2.nbt().getString("final_state");
+					String string = structureBlockInfo2.nbt().getStringOr("final_state", "minecraft:air");
 					BlockState blockState = Blocks.AIR.defaultBlockState();
 
 					try {

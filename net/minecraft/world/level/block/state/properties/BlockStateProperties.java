@@ -3,13 +3,10 @@ package net.minecraft.world.level.block.state.properties;
 import java.util.function.Predicate;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
 import net.minecraft.world.level.block.entity.vault.VaultState;
 
 public class BlockStateProperties {
-	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 	public static final BooleanProperty ATTACHED = BooleanProperty.create("attached");
 	public static final BooleanProperty BERRIES = BooleanProperty.create("berries");
 	public static final BooleanProperty BLOOM = BooleanProperty.create("bloom");
@@ -45,8 +42,8 @@ public class BlockStateProperties {
 	public static final BooleanProperty TRIGGERED = BooleanProperty.create("triggered");
 	public static final BooleanProperty UNSTABLE = BooleanProperty.create("unstable");
 	public static final BooleanProperty WATERLOGGED = BooleanProperty.create("waterlogged");
-	public static final EnumProperty<Axis> HORIZONTAL_AXIS = EnumProperty.create("axis", Axis.class, Axis.X, Axis.Z);
-	public static final EnumProperty<Axis> AXIS = EnumProperty.create("axis", Axis.class);
+	public static final EnumProperty<Direction.Axis> HORIZONTAL_AXIS = EnumProperty.create("axis", Direction.Axis.class, Direction.Axis.X, Direction.Axis.Z);
+	public static final EnumProperty<Direction.Axis> AXIS = EnumProperty.create("axis", Direction.Axis.class);
 	public static final BooleanProperty UP = BooleanProperty.create("up");
 	public static final BooleanProperty DOWN = BooleanProperty.create("down");
 	public static final BooleanProperty NORTH = BooleanProperty.create("north");
@@ -57,8 +54,9 @@ public class BlockStateProperties {
 		"facing", Direction.class, Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP, Direction.DOWN
 	);
 	public static final EnumProperty<Direction> FACING_HOPPER = EnumProperty.create("facing", Direction.class, (Predicate)(direction -> direction != Direction.UP));
-	public static final EnumProperty<Direction> HORIZONTAL_FACING = EnumProperty.create("facing", Direction.class, Plane.HORIZONTAL);
+	public static final EnumProperty<Direction> HORIZONTAL_FACING = EnumProperty.create("facing", Direction.class, Direction.Plane.HORIZONTAL);
 	public static final IntegerProperty FLOWER_AMOUNT = IntegerProperty.create("flower_amount", 1, 4);
+	public static final IntegerProperty SEGMENT_AMOUNT = IntegerProperty.create("segment_amount", 1, 4);
 	public static final EnumProperty<FrontAndTop> ORIENTATION = EnumProperty.create("orientation", FrontAndTop.class);
 	public static final EnumProperty<AttachFace> ATTACH_FACE = EnumProperty.create("face", AttachFace.class);
 	public static final EnumProperty<BellAttachType> BELL_ATTACHMENT = EnumProperty.create("attachment", BellAttachType.class);
@@ -151,5 +149,8 @@ public class BlockStateProperties {
 	public static final BooleanProperty CRAFTING = BooleanProperty.create("crafting");
 	public static final EnumProperty<TrialSpawnerState> TRIAL_SPAWNER_STATE = EnumProperty.create("trial_spawner_state", TrialSpawnerState.class);
 	public static final EnumProperty<VaultState> VAULT_STATE = EnumProperty.create("vault_state", VaultState.class);
+	public static final EnumProperty<CreakingHeartState> CREAKING_HEART_STATE = EnumProperty.create("creaking_heart_state", CreakingHeartState.class);
 	public static final BooleanProperty OMINOUS = BooleanProperty.create("ominous");
+	public static final EnumProperty<TestBlockMode> TEST_BLOCK_MODE = EnumProperty.create("mode", TestBlockMode.class);
+	public static final BooleanProperty MAP = BooleanProperty.create("map");
 }

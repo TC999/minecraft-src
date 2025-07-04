@@ -1,11 +1,12 @@
 package net.minecraft.world.level.block;
 
+import com.mojang.math.OctahedralGroup;
+import com.mojang.math.Quadrant;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.stream.IntStream;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -35,55 +36,21 @@ public class StairBlock extends Block implements SimpleWaterloggedBlock {
 	public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
 	public static final EnumProperty<StairsShape> SHAPE = BlockStateProperties.STAIRS_SHAPE;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final VoxelShape TOP_AABB = SlabBlock.TOP_AABB;
-	protected static final VoxelShape BOTTOM_AABB = SlabBlock.BOTTOM_AABB;
-	protected static final VoxelShape OCTET_NNN = Block.box(0.0, 0.0, 0.0, 8.0, 8.0, 8.0);
-	protected static final VoxelShape OCTET_NNP = Block.box(0.0, 0.0, 8.0, 8.0, 8.0, 16.0);
-	protected static final VoxelShape OCTET_NPN = Block.box(0.0, 8.0, 0.0, 8.0, 16.0, 8.0);
-	protected static final VoxelShape OCTET_NPP = Block.box(0.0, 8.0, 8.0, 8.0, 16.0, 16.0);
-	protected static final VoxelShape OCTET_PNN = Block.box(8.0, 0.0, 0.0, 16.0, 8.0, 8.0);
-	protected static final VoxelShape OCTET_PNP = Block.box(8.0, 0.0, 8.0, 16.0, 8.0, 16.0);
-	protected static final VoxelShape OCTET_PPN = Block.box(8.0, 8.0, 0.0, 16.0, 16.0, 8.0);
-	protected static final VoxelShape OCTET_PPP = Block.box(8.0, 8.0, 8.0, 16.0, 16.0, 16.0);
-	protected static final VoxelShape[] TOP_SHAPES = makeShapes(TOP_AABB, OCTET_NNN, OCTET_PNN, OCTET_NNP, OCTET_PNP);
-	protected static final VoxelShape[] BOTTOM_SHAPES = makeShapes(BOTTOM_AABB, OCTET_NPN, OCTET_PPN, OCTET_NPP, OCTET_PPP);
-	private static final int[] SHAPE_BY_STATE = new int[]{12, 5, 3, 10, 14, 13, 7, 11, 13, 7, 11, 14, 8, 4, 1, 2, 4, 1, 2, 8};
+	private static final VoxelShape SHAPE_OUTER = Shapes.or(Block.column(16.0, 0.0, 8.0), Block.box(0.0, 8.0, 0.0, 8.0, 16.0, 8.0));
+	private static final VoxelShape SHAPE_STRAIGHT = Shapes.or(SHAPE_OUTER, Shapes.rotate(SHAPE_OUTER, OctahedralGroup.fromXYAngles(Quadrant.R0, Quadrant.R90)));
+	private static final VoxelShape SHAPE_INNER = Shapes.or(SHAPE_STRAIGHT, Shapes.rotate(SHAPE_STRAIGHT, OctahedralGroup.fromXYAngles(Quadrant.R0, Quadrant.R90)));
+	private static final Map<Direction, VoxelShape> SHAPE_BOTTOM_OUTER = Shapes.rotateHorizontal(SHAPE_OUTER);
+	private static final Map<Direction, VoxelShape> SHAPE_BOTTOM_STRAIGHT = Shapes.rotateHorizontal(SHAPE_STRAIGHT);
+	private static final Map<Direction, VoxelShape> SHAPE_BOTTOM_INNER = Shapes.rotateHorizontal(SHAPE_INNER);
+	private static final Map<Direction, VoxelShape> SHAPE_TOP_OUTER = Shapes.rotateHorizontal(Shapes.rotate(SHAPE_OUTER, OctahedralGroup.INVERT_Y));
+	private static final Map<Direction, VoxelShape> SHAPE_TOP_STRAIGHT = Shapes.rotateHorizontal(Shapes.rotate(SHAPE_STRAIGHT, OctahedralGroup.INVERT_Y));
+	private static final Map<Direction, VoxelShape> SHAPE_TOP_INNER = Shapes.rotateHorizontal(Shapes.rotate(SHAPE_INNER, OctahedralGroup.INVERT_Y));
 	private final Block base;
 	protected final BlockState baseState;
 
 	@Override
 	public MapCodec<? extends StairBlock> codec() {
 		return CODEC;
-	}
-
-	private static VoxelShape[] makeShapes(VoxelShape slabShape, VoxelShape nwCorner, VoxelShape neCorner, VoxelShape swCorner, VoxelShape seCorner) {
-		return (VoxelShape[])IntStream.range(0, 16).mapToObj(i -> makeStairShape(i, slabShape, nwCorner, neCorner, swCorner, seCorner)).toArray(VoxelShape[]::new);
-	}
-
-	/**
-	 * Combines the shapes according to the mode set in the bitfield
-	 */
-	private static VoxelShape makeStairShape(
-		int bitfield, VoxelShape slabShape, VoxelShape nwCorner, VoxelShape neCorner, VoxelShape swCorner, VoxelShape seCorner
-	) {
-		VoxelShape voxelShape = slabShape;
-		if ((bitfield & 1) != 0) {
-			voxelShape = Shapes.or(slabShape, nwCorner);
-		}
-
-		if ((bitfield & 2) != 0) {
-			voxelShape = Shapes.or(voxelShape, neCorner);
-		}
-
-		if ((bitfield & 4) != 0) {
-			voxelShape = Shapes.or(voxelShape, swCorner);
-		}
-
-		if ((bitfield & 8) != 0) {
-			voxelShape = Shapes.or(voxelShape, seCorner);
-		}
-
-		return voxelShape;
 	}
 
 	protected StairBlock(BlockState baseState, BlockBehaviour.Properties properties) {
@@ -102,11 +69,20 @@ public class StairBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (state.getValue(HALF) == Half.TOP ? TOP_SHAPES : BOTTOM_SHAPES)[SHAPE_BY_STATE[this.getShapeIndex(state)]];
-	}
+		boolean bl = state.getValue(HALF) == Half.BOTTOM;
+		Direction direction = state.getValue(FACING);
 
-	private int getShapeIndex(BlockState state) {
-		return ((StairsShape)state.getValue(SHAPE)).ordinal() * 4 + ((Direction)state.getValue(FACING)).get2DDataValue();
+		Map var10000 = switch ((StairsShape)state.getValue(SHAPE)) {
+			case STRAIGHT -> bl ? SHAPE_BOTTOM_STRAIGHT : SHAPE_TOP_STRAIGHT;
+			case OUTER_LEFT, OUTER_RIGHT -> bl ? SHAPE_BOTTOM_OUTER : SHAPE_TOP_OUTER;
+			case INNER_RIGHT, INNER_LEFT -> bl ? SHAPE_BOTTOM_INNER : SHAPE_TOP_INNER;
+		};
+
+		return (VoxelShape)var10000.get(switch ((StairsShape)state.getValue(SHAPE)) {
+			case STRAIGHT, OUTER_LEFT, INNER_RIGHT -> direction;
+			case INNER_LEFT -> direction.getCounterClockWise();
+			case OUTER_RIGHT -> direction.getClockWise();
+		});
 	}
 
 	@Override
@@ -200,14 +176,14 @@ public class StairBlock extends Block implements SimpleWaterloggedBlock {
 		StairsShape stairsShape = state.getValue(SHAPE);
 		switch (mirror) {
 			case LEFT_RIGHT:
-				if (direction.getAxis() == Axis.Z) {
+				if (direction.getAxis() == Direction.Axis.Z) {
 					switch (stairsShape) {
-						case INNER_LEFT:
-							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_RIGHT);
-						case INNER_RIGHT:
-							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_LEFT);
 						case OUTER_LEFT:
 							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.OUTER_RIGHT);
+						case INNER_RIGHT:
+							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_LEFT);
+						case INNER_LEFT:
+							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_RIGHT);
 						case OUTER_RIGHT:
 							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.OUTER_LEFT);
 						default:
@@ -216,18 +192,18 @@ public class StairBlock extends Block implements SimpleWaterloggedBlock {
 				}
 				break;
 			case FRONT_BACK:
-				if (direction.getAxis() == Axis.X) {
+				if (direction.getAxis() == Direction.Axis.X) {
 					switch (stairsShape) {
-						case INNER_LEFT:
-							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_LEFT);
-						case INNER_RIGHT:
-							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_RIGHT);
-						case OUTER_LEFT:
-							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.OUTER_RIGHT);
-						case OUTER_RIGHT:
-							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.OUTER_LEFT);
 						case STRAIGHT:
 							return state.rotate(Rotation.CLOCKWISE_180);
+						case OUTER_LEFT:
+							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.OUTER_RIGHT);
+						case INNER_RIGHT:
+							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_RIGHT);
+						case INNER_LEFT:
+							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_LEFT);
+						case OUTER_RIGHT:
+							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.OUTER_LEFT);
 					}
 				}
 		}

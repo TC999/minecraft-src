@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -90,7 +91,10 @@ public class AdvancementTab {
 		guiGraphics.enableScissor(x, y, x + 234, y + 113);
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate((float)x, (float)y, 0.0F);
-		ResourceLocation resourceLocation = (ResourceLocation)this.display.getBackground().orElse(TextureManager.INTENTIONAL_MISSING_TEXTURE);
+		ResourceLocation resourceLocation = (ResourceLocation)this.display
+			.getBackground()
+			.map(ClientAsset::texturePath)
+			.orElse(TextureManager.INTENTIONAL_MISSING_TEXTURE);
 		int i = Mth.floor(this.scrollX);
 		int j = Mth.floor(this.scrollY);
 		int k = i % 16;

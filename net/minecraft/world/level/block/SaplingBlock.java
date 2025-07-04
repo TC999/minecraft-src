@@ -17,14 +17,13 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class SaplingBlock extends BushBlock implements BonemealableBlock {
+public class SaplingBlock extends VegetationBlock implements BonemealableBlock {
 	public static final MapCodec<SaplingBlock> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(TreeGrower.CODEC.fieldOf("tree").forGetter(saplingBlock -> saplingBlock.treeGrower), propertiesCodec())
 			.apply(instance, SaplingBlock::new)
 	);
 	public static final IntegerProperty STAGE = BlockStateProperties.STAGE;
-	protected static final float AABB_OFFSET = 6.0F;
-	protected static final VoxelShape SHAPE = Block.box(2.0, 0.0, 2.0, 14.0, 12.0, 14.0);
+	private static final VoxelShape SHAPE = Block.column(12.0, 0.0, 12.0);
 	protected final TreeGrower treeGrower;
 
 	@Override
@@ -52,7 +51,7 @@ public class SaplingBlock extends BushBlock implements BonemealableBlock {
 
 	public void advanceTree(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
 		if ((Integer)state.getValue(STAGE) == 0) {
-			level.setBlock(pos, state.cycle(STAGE), 4);
+			level.setBlock(pos, state.cycle(STAGE), 260);
 		} else {
 			this.treeGrower.growTree(level, level.getChunkSource().getGenerator(), pos, state, random);
 		}

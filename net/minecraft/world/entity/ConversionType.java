@@ -38,14 +38,14 @@ public enum ConversionType {
 					ItemStack itemStack = oldMob.getItemBySlot(equipmentSlot);
 					if (!itemStack.isEmpty()) {
 						newMob.setItemSlot(equipmentSlot, itemStack.copyAndClear());
-						newMob.setDropChance(equipmentSlot, oldMob.getEquipmentDropChance(equipmentSlot));
+						newMob.setDropChance(equipmentSlot, oldMob.getDropChances().byEquipment(equipmentSlot));
 					}
 				}
 			}
 
 			newMob.fallDistance = oldMob.fallDistance;
 			newMob.setSharedFlag(7, oldMob.isFallFlying());
-			newMob.lastHurtByPlayerTime = oldMob.lastHurtByPlayerTime;
+			newMob.lastHurtByPlayerMemoryTime = oldMob.lastHurtByPlayerMemoryTime;
 			newMob.hurtTime = oldMob.hurtTime;
 			newMob.yBodyRot = oldMob.yBodyRot;
 			newMob.setOnGround(oldMob.onGround());

@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -107,10 +106,10 @@ public class RedStoneOreBlock extends Block {
 		for (Direction direction : Direction.values()) {
 			BlockPos blockPos = pos.relative(direction);
 			if (!level.getBlockState(blockPos).isSolidRender()) {
-				Axis axis = direction.getAxis();
-				double e = axis == Axis.X ? 0.5 + 0.5625 * direction.getStepX() : randomSource.nextFloat();
-				double f = axis == Axis.Y ? 0.5 + 0.5625 * direction.getStepY() : randomSource.nextFloat();
-				double g = axis == Axis.Z ? 0.5 + 0.5625 * direction.getStepZ() : randomSource.nextFloat();
+				Direction.Axis axis = direction.getAxis();
+				double e = axis == Direction.Axis.X ? 0.5 + 0.5625 * direction.getStepX() : randomSource.nextFloat();
+				double f = axis == Direction.Axis.Y ? 0.5 + 0.5625 * direction.getStepY() : randomSource.nextFloat();
+				double g = axis == Direction.Axis.Z ? 0.5 + 0.5625 * direction.getStepZ() : randomSource.nextFloat();
 				level.addParticle(DustParticleOptions.REDSTONE, pos.getX() + e, pos.getY() + f, pos.getZ() + g, 0.0, 0.0, 0.0);
 			}
 		}

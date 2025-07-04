@@ -1,9 +1,8 @@
 package net.minecraft.data.loot.packs;
 
 import java.util.function.BiConsumer;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.network.chat.Component;
@@ -34,15 +33,14 @@ import net.minecraft.world.level.storage.loot.functions.SetOminousBottleAmplifie
 import net.minecraft.world.level.storage.loot.functions.SetPotionFunction;
 import net.minecraft.world.level.storage.loot.functions.SetStewEffectFunction;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction.Builder;
-import net.minecraft.world.level.storage.loot.functions.SetNameFunction.Target;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
-public record VanillaChestLoot(Provider registries) implements LootTableSubProvider {
+public record VanillaChestLoot(HolderLookup.Provider registries) implements LootTableSubProvider {
 	@Override
 	public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> biConsumer) {
-		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		biConsumer.accept(
 			BuiltInLootTables.ABANDONED_MINESHAFT,
 			LootTable.lootTable()
@@ -302,7 +300,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 										.setZoom((byte)1)
 										.setSkipKnownStructures(false)
 								)
-								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), Target.ITEM_NAME))
+								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), SetNameFunction.Target.ITEM_NAME))
 						)
 				)
 		);
@@ -334,7 +332,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 										.setZoom((byte)1)
 										.setSkipKnownStructures(false)
 								)
-								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), Target.ITEM_NAME))
+								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), SetNameFunction.Target.ITEM_NAME))
 						)
 				)
 		);
@@ -361,6 +359,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.IRON_HORSE_ARMOR))
 						.add(LootItem.lootTableItem(Items.GOLDEN_HORSE_ARMOR))
 						.add(LootItem.lootTableItem(Items.DIAMOND_HORSE_ARMOR))
+				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
 				)
 		);
 		biConsumer.accept(
@@ -390,6 +394,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.COMPASS).setWeight(5))
 						.add(LootItem.lootTableItem(Items.BREAD).setWeight(15).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F))))
 						.add(LootItem.lootTableItem(Items.STICK).setWeight(5).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F))))
+				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
 				)
 		);
 		biConsumer.accept(
@@ -494,6 +504,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.SADDLE).setWeight(1))
 						.add(LootItem.lootTableItem(Items.EMERALD).setWeight(1).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F))))
 				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
+				)
 		);
 		biConsumer.accept(
 			BuiltInLootTables.VILLAGE_TEMPLE,
@@ -526,6 +542,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.EMERALD).setWeight(2).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F))))
 						.add(LootItem.lootTableItem(Blocks.OAK_SAPLING).setWeight(5).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F))))
 				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
+				)
 		);
 		biConsumer.accept(
 			BuiltInLootTables.VILLAGE_TAIGA_HOUSE,
@@ -546,6 +568,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.SPRUCE_SIGN).setWeight(1))
 						.add(LootItem.lootTableItem(Items.SPRUCE_LOG).setWeight(10).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
 				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
+				)
 		);
 		biConsumer.accept(
 			BuiltInLootTables.VILLAGE_SAVANNA_HOUSE,
@@ -563,6 +591,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.SADDLE).setWeight(1))
 						.add(LootItem.lootTableItem(Blocks.TORCH).setWeight(1).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F))))
 						.add(LootItem.lootTableItem(Items.BUCKET).setWeight(1))
+				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
 				)
 		);
 		biConsumer.accept(
@@ -582,6 +616,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.SNOWBALL).setWeight(10).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 7.0F))))
 						.add(LootItem.lootTableItem(Items.COAL).setWeight(5).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F))))
 				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
+				)
 		);
 		biConsumer.accept(
 			BuiltInLootTables.VILLAGE_DESERT_HOUSE,
@@ -597,6 +637,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.BOOK).setWeight(1))
 						.add(LootItem.lootTableItem(Blocks.DEAD_BUSH).setWeight(2).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
 						.add(LootItem.lootTableItem(Items.EMERALD).setWeight(1).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
+				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.BUNDLE).setWeight(1).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+						.add(EmptyLootItem.emptyItem().setWeight(2))
 				)
 		);
 		biConsumer.accept(BuiltInLootTables.WOODLAND_MANSION, this.woodlandMansionLootTable());
@@ -631,6 +677,12 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 						.add(LootItem.lootTableItem(Items.BELL).setWeight(1))
 						.add(LootItem.lootTableItem(Items.ENCHANTED_GOLDEN_APPLE).setWeight(1))
 						.add(LootItem.lootTableItem(Items.GOLD_BLOCK).setWeight(1).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F))))
+				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(EmptyLootItem.emptyItem().setWeight(1))
+						.add(LootItem.lootTableItem(Items.LODESTONE).setWeight(2).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F))))
 				)
 		);
 		biConsumer.accept(
@@ -1133,7 +1185,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 	}
 
 	public void spawnerLootTables(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
-		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		output.accept(
 			BuiltInLootTables.SPAWNER_TRIAL_CHAMBER_KEY,
 			LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(Items.TRIAL_KEY)))
@@ -1261,7 +1313,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 							.apply(
 								SetStewEffectFunction.stewEffect()
 									.withEffect(MobEffects.NIGHT_VISION, UniformGenerator.between(7.0F, 10.0F))
-									.withEffect(MobEffects.JUMP, UniformGenerator.between(7.0F, 10.0F))
+									.withEffect(MobEffects.JUMP_BOOST, UniformGenerator.between(7.0F, 10.0F))
 									.withEffect(MobEffects.WEAKNESS, UniformGenerator.between(6.0F, 8.0F))
 									.withEffect(MobEffects.BLINDNESS, UniformGenerator.between(5.0F, 7.0F))
 									.withEffect(MobEffects.POISON, UniformGenerator.between(10.0F, 20.0F))
@@ -1301,7 +1353,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 									.setZoom((byte)1)
 									.setSkipKnownStructures(false)
 							)
-							.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), Target.ITEM_NAME))
+							.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), SetNameFunction.Target.ITEM_NAME))
 					)
 			)
 			.withPool(
@@ -1644,7 +1696,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 	}
 
 	public LootTable.Builder bastionOtherLootTable() {
-		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return LootTable.lootTable()
 			.withPool(
 				LootPool.lootPool()
@@ -1827,7 +1879,7 @@ public record VanillaChestLoot(Provider registries) implements LootTableSubProvi
 	}
 
 	public LootTable.Builder ancientCityLootTable() {
-		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return LootTable.lootTable()
 			.withPool(
 				LootPool.lootPool()

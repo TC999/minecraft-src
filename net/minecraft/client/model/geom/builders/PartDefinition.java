@@ -12,7 +12,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.ModelPart.Cube;
 
 @Environment(EnvType.CLIENT)
 public class PartDefinition {
@@ -30,17 +29,22 @@ public class PartDefinition {
 		return this.addOrReplaceChild(name, partDefinition);
 	}
 
-	public PartDefinition addOrReplaceChild(String name, PartDefinition child) {
-		PartDefinition partDefinition = (PartDefinition)this.children.put(name, child);
+	public PartDefinition addOrReplaceChild(String name, PartDefinition chuld) {
+		PartDefinition partDefinition = (PartDefinition)this.children.put(name, chuld);
 		if (partDefinition != null) {
-			child.children.putAll(partDefinition.children);
+			chuld.children.putAll(partDefinition.children);
 		}
 
-		return child;
+		return chuld;
 	}
 
 	public PartDefinition clearChild(String name) {
-		return this.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.ZERO);
+		PartDefinition partDefinition = (PartDefinition)this.children.get(name);
+		if (partDefinition == null) {
+			throw new IllegalArgumentException("No child with name: " + name);
+		} else {
+			return this.addOrReplaceChild(name, CubeListBuilder.create(), partDefinition.partPose);
+		}
 	}
 
 	public ModelPart bake(int texWidth, int texHeight) {
@@ -52,7 +56,7 @@ public class PartDefinition {
 					Entry::getKey, entry -> ((PartDefinition)entry.getValue()).bake(texWidth, texHeight), (modelPartx, modelPart2) -> modelPartx, Object2ObjectArrayMap::new
 				)
 			);
-		List<Cube> list = this.cubes.stream().map(cubeDefinition -> cubeDefinition.bake(texWidth, texHeight)).toList();
+		List<ModelPart.Cube> list = this.cubes.stream().map(cubeDefinition -> cubeDefinition.bake(texWidth, texHeight)).toList();
 		ModelPart modelPart = new ModelPart(list, object2ObjectArrayMap);
 		modelPart.setInitialPose(this.partPose);
 		modelPart.loadPose(this.partPose);

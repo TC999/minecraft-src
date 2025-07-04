@@ -30,7 +30,7 @@ public class YieldJobSite {
 					(memoryAccessor, memoryAccessor2, memoryAccessor3, memoryAccessor4, memoryAccessor5) -> (serverLevel, villager, l) -> {
 						if (villager.isBaby()) {
 							return false;
-						} else if (villager.getVillagerData().getProfession() != VillagerProfession.NONE) {
+						} else if (!villager.getVillagerData().profession().is(VillagerProfession.NONE)) {
 							return false;
 						} else {
 							BlockPos blockPos = instance.<GlobalPos>get(memoryAccessor).pos();
@@ -69,8 +69,8 @@ public class YieldJobSite {
 			return false;
 		} else {
 			Optional<GlobalPos> optional = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE);
-			VillagerProfession villagerProfession = villager.getVillagerData().getProfession();
-			if (villagerProfession.heldJobSite().test(poi)) {
+			Holder<VillagerProfession> holder = villager.getVillagerData().profession();
+			if (holder.value().heldJobSite().test(poi)) {
 				return optional.isEmpty() ? canReachPos(villager, pos, poi.value()) : ((GlobalPos)optional.get()).pos().equals(pos);
 			} else {
 				return false;

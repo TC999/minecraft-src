@@ -1,9 +1,6 @@
 package net.minecraft.client.renderer.texture.atlas;
 
-import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -14,33 +11,19 @@ import net.minecraft.client.renderer.texture.atlas.sources.SingleFile;
 import net.minecraft.client.renderer.texture.atlas.sources.SourceFilter;
 import net.minecraft.client.renderer.texture.atlas.sources.Unstitcher;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
 
 @Environment(EnvType.CLIENT)
 public class SpriteSources {
-	private static final BiMap<ResourceLocation, SpriteSourceType> TYPES = HashBiMap.create();
-	public static final SpriteSourceType SINGLE_FILE = register("single", SingleFile.CODEC);
-	public static final SpriteSourceType DIRECTORY = register("directory", DirectoryLister.CODEC);
-	public static final SpriteSourceType FILTER = register("filter", SourceFilter.CODEC);
-	public static final SpriteSourceType UNSTITCHER = register("unstitch", Unstitcher.CODEC);
-	public static final SpriteSourceType PALETTED_PERMUTATIONS = register("paletted_permutations", PalettedPermutations.CODEC);
-	public static Codec<SpriteSourceType> TYPE_CODEC = ResourceLocation.CODEC.flatXmap(resourceLocation -> {
-		SpriteSourceType spriteSourceType = (SpriteSourceType)TYPES.get(resourceLocation);
-		return spriteSourceType != null ? DataResult.success(spriteSourceType) : DataResult.error(() -> "Unknown type " + resourceLocation);
-	}, spriteSourceType -> {
-		ResourceLocation resourceLocation = (ResourceLocation)TYPES.inverse().get(spriteSourceType);
-		return spriteSourceType != null ? DataResult.success(resourceLocation) : DataResult.error(() -> "Unknown type " + resourceLocation);
-	});
-	public static Codec<SpriteSource> CODEC = TYPE_CODEC.dispatch(SpriteSource::type, SpriteSourceType::codec);
-	public static Codec<List<SpriteSource>> FILE_CODEC = CODEC.listOf().fieldOf("sources").codec();
+	private static final ExtraCodecs.LateBoundIdMapper<ResourceLocation, MapCodec<? extends SpriteSource>> ID_MAPPER = new ExtraCodecs.LateBoundIdMapper<>();
+	public static final Codec<SpriteSource> CODEC = ID_MAPPER.codec(ResourceLocation.CODEC).dispatch(SpriteSource::codec, mapCodec -> mapCodec);
+	public static final Codec<List<SpriteSource>> FILE_CODEC = CODEC.listOf().fieldOf("sources").codec();
 
-	private static SpriteSourceType register(String name, MapCodec<? extends SpriteSource> codec) {
-		SpriteSourceType spriteSourceType = new SpriteSourceType(codec);
-		ResourceLocation resourceLocation = ResourceLocation.withDefaultNamespace(name);
-		SpriteSourceType spriteSourceType2 = (SpriteSourceType)TYPES.putIfAbsent(resourceLocation, spriteSourceType);
-		if (spriteSourceType2 != null) {
-			throw new IllegalStateException("Duplicate registration " + resourceLocation);
-		} else {
-			return spriteSourceType;
-		}
+	public static void bootstrap() {
+		ID_MAPPER.put(ResourceLocation.withDefaultNamespace("single"), SingleFile.MAP_CODEC);
+		ID_MAPPER.put(ResourceLocation.withDefaultNamespace("directory"), DirectoryLister.MAP_CODEC);
+		ID_MAPPER.put(ResourceLocation.withDefaultNamespace("filter"), SourceFilter.MAP_CODEC);
+		ID_MAPPER.put(ResourceLocation.withDefaultNamespace("unstitch"), Unstitcher.MAP_CODEC);
+		ID_MAPPER.put(ResourceLocation.withDefaultNamespace("paletted_permutations"), PalettedPermutations.MAP_CODEC);
 	}
 }

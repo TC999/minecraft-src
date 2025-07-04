@@ -151,7 +151,7 @@ public class RealmsPlayerScreen extends RealmsScreen {
 		}
 
 		private void op(int index) {
-			RealmsClient realmsClient = RealmsClient.create();
+			RealmsClient realmsClient = RealmsClient.getOrCreate();
 			UUID uUID = ((PlayerInfo)RealmsPlayerScreen.this.serverData.players.get(index)).getUuid();
 
 			try {
@@ -161,10 +161,11 @@ public class RealmsPlayerScreen extends RealmsScreen {
 			}
 
 			this.updateOpButtons();
+			this.setFocused(this.removeOpButton);
 		}
 
 		private void deop(int index) {
-			RealmsClient realmsClient = RealmsClient.create();
+			RealmsClient realmsClient = RealmsClient.getOrCreate();
 			UUID uUID = ((PlayerInfo)RealmsPlayerScreen.this.serverData.players.get(index)).getUuid();
 
 			try {
@@ -174,6 +175,7 @@ public class RealmsPlayerScreen extends RealmsScreen {
 			}
 
 			this.updateOpButtons();
+			this.setFocused(this.makeOpButton);
 		}
 
 		private void uninvite(int index) {
@@ -181,7 +183,7 @@ public class RealmsPlayerScreen extends RealmsScreen {
 				PlayerInfo playerInfo = (PlayerInfo)RealmsPlayerScreen.this.serverData.players.get(index);
 				RealmsConfirmScreen realmsConfirmScreen = new RealmsConfirmScreen(bl -> {
 					if (bl) {
-						RealmsClient realmsClient = RealmsClient.create();
+						RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 						try {
 							realmsClient.uninvite(RealmsPlayerScreen.this.serverData.id, playerInfo.getUuid());

@@ -1,19 +1,19 @@
 package net.minecraft.data.tags;
 
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 
 public class EntityTypeTagsProvider extends IntrinsicHolderTagsProvider<EntityType<?>> {
-	public EntityTypeTagsProvider(PackOutput output, CompletableFuture<Provider> provider) {
+	public EntityTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
 		super(output, Registries.ENTITY_TYPE, provider, entityType -> entityType.builtInRegistryHolder().key());
 	}
 
 	@Override
-	protected void addTags(Provider provider) {
+	protected void addTags(HolderLookup.Provider provider) {
 		this.tag(EntityTypeTags.SKELETONS).add(EntityType.SKELETON, EntityType.STRAY, EntityType.WITHER_SKELETON, EntityType.SKELETON_HORSE, EntityType.BOGGED);
 		this.tag(EntityTypeTags.ZOMBIES)
 			.add(
@@ -166,5 +166,17 @@ public class EntityTypeTagsProvider extends IntrinsicHolderTagsProvider<EntityTy
 				EntityType.MANGROVE_BOAT,
 				EntityType.BAMBOO_RAFT
 			);
+		this.tag(EntityTypeTags.CAN_EQUIP_SADDLE)
+			.add(
+				EntityType.HORSE,
+				EntityType.SKELETON_HORSE,
+				EntityType.ZOMBIE_HORSE,
+				EntityType.DONKEY,
+				EntityType.MULE,
+				EntityType.PIG,
+				EntityType.STRIDER,
+				EntityType.CAMEL
+			);
+		this.tag(EntityTypeTags.CAN_WEAR_HORSE_ARMOR).add(EntityType.HORSE);
 	}
 }

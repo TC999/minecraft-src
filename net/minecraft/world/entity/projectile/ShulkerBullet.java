@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -52,11 +52,11 @@ public class ShulkerBullet extends Projectile {
 		this.noPhysics = true;
 	}
 
-	public ShulkerBullet(Level level, LivingEntity shooter, Entity finalTarget, Axis axis) {
+	public ShulkerBullet(Level level, LivingEntity shooter, Entity finalTarget, Direction.Axis axis) {
 		this(EntityType.SHULKER_BULLET, level);
 		this.setOwner(shooter);
 		Vec3 vec3 = shooter.getBoundingBox().getCenter();
-		this.moveTo(vec3.x, vec3.y, vec3.z, this.getYRot(), this.getXRot());
+		this.snapTo(vec3.x, vec3.y, vec3.z, this.getYRot(), this.getXRot());
 		this.finalTarget = finalTarget;
 		this.currentMoveDirection = Direction.UP;
 		this.selectNextMoveDirection(axis);
@@ -71,13 +71,10 @@ public class ShulkerBullet extends Projectile {
 	protected void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		if (this.finalTarget != null) {
-			tag.putUUID("Target", this.finalTarget.getUUID());
+			tag.store("Target", UUIDUtil.CODEC, this.finalTarget.getUUID());
 		}
 
-		if (this.currentMoveDirection != null) {
-			tag.putInt("Dir", this.currentMoveDirection.get3DDataValue());
-		}
-
+		tag.storeNullable("Dir", Direction.LEGACY_ID_CODEC, this.currentMoveDirection);
 		tag.putInt("Steps", this.flightSteps);
 		tag.putDouble("TXD", this.targetDeltaX);
 		tag.putDouble("TYD", this.targetDeltaY);
@@ -87,17 +84,12 @@ public class ShulkerBullet extends Projectile {
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.flightSteps = tag.getInt("Steps");
-		this.targetDeltaX = tag.getDouble("TXD");
-		this.targetDeltaY = tag.getDouble("TYD");
-		this.targetDeltaZ = tag.getDouble("TZD");
-		if (tag.contains("Dir", 99)) {
-			this.currentMoveDirection = Direction.from3DDataValue(tag.getInt("Dir"));
-		}
-
-		if (tag.hasUUID("Target")) {
-			this.targetId = tag.getUUID("Target");
-		}
+		this.flightSteps = tag.getIntOr("Steps", 0);
+		this.targetDeltaX = tag.getDoubleOr("TXD", 0.0);
+		this.targetDeltaY = tag.getDoubleOr("TYD", 0.0);
+		this.targetDeltaZ = tag.getDoubleOr("TZD", 0.0);
+		this.currentMoveDirection = (Direction)tag.read("Dir", Direction.LEGACY_ID_CODEC).orElse(null);
+		this.targetId = (UUID)tag.read("Target", UUIDUtil.CODEC).orElse(null);
 	}
 
 	@Override
@@ -113,7 +105,7 @@ public class ShulkerBullet extends Projectile {
 		this.currentMoveDirection = direction;
 	}
 
-	private void selectNextMoveDirection(@Nullable Axis axis) {
+	private void selectNextMoveDirection(@Nullable Direction.Axis axis) {
 		double d = 0.5;
 		BlockPos blockPos;
 		if (this.finalTarget == null) {
@@ -130,7 +122,7 @@ public class ShulkerBullet extends Projectile {
 		if (!blockPos.closerToCenterThan(this.position(), 2.0)) {
 			BlockPos blockPos2 = this.blockPosition();
 			List<Direction> list = Lists.<Direction>newArrayList();
-			if (axis != Axis.X) {
+			if (axis != Direction.Axis.X) {
 				if (blockPos2.getX() < blockPos.getX() && this.level().isEmptyBlock(blockPos2.east())) {
 					list.add(Direction.EAST);
 				} else if (blockPos2.getX() > blockPos.getX() && this.level().isEmptyBlock(blockPos2.west())) {
@@ -138,7 +130,7 @@ public class ShulkerBullet extends Projectile {
 				}
 			}
 
-			if (axis != Axis.Y) {
+			if (axis != Direction.Axis.Y) {
 				if (blockPos2.getY() < blockPos.getY() && this.level().isEmptyBlock(blockPos2.above())) {
 					list.add(Direction.UP);
 				} else if (blockPos2.getY() > blockPos.getY() && this.level().isEmptyBlock(blockPos2.below())) {
@@ -146,7 +138,7 @@ public class ShulkerBullet extends Projectile {
 				}
 			}
 
-			if (axis != Axis.Z) {
+			if (axis != Direction.Axis.Z) {
 				if (blockPos2.getZ() < blockPos.getZ() && this.level().isEmptyBlock(blockPos2.south())) {
 					list.add(Direction.SOUTH);
 				} else if (blockPos2.getZ() > blockPos.getZ() && this.level().isEmptyBlock(blockPos2.north())) {
@@ -248,19 +240,24 @@ public class ShulkerBullet extends Projectile {
 
 			if (this.currentMoveDirection != null) {
 				BlockPos blockPos = this.blockPosition();
-				Axis axis = this.currentMoveDirection.getAxis();
+				Direction.Axis axis = this.currentMoveDirection.getAxis();
 				if (this.level().loadedAndEntityCanStandOn(blockPos.relative(this.currentMoveDirection), this)) {
 					this.selectNextMoveDirection(axis);
 				} else {
 					BlockPos blockPos2 = this.finalTarget.blockPosition();
-					if (axis == Axis.X && blockPos.getX() == blockPos2.getX()
-						|| axis == Axis.Z && blockPos.getZ() == blockPos2.getZ()
-						|| axis == Axis.Y && blockPos.getY() == blockPos2.getY()) {
+					if (axis == Direction.Axis.X && blockPos.getX() == blockPos2.getX()
+						|| axis == Direction.Axis.Z && blockPos.getZ() == blockPos2.getZ()
+						|| axis == Direction.Axis.Y && blockPos.getY() == blockPos2.getY()) {
 						this.selectNextMoveDirection(axis);
 					}
 				}
 			}
 		}
+	}
+
+	@Override
+	protected boolean isAffectedByBlocks() {
+		return !this.isRemoved();
 	}
 
 	@Override

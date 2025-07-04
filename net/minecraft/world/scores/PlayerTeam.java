@@ -1,11 +1,16 @@
 package net.minecraft.world.scores;
 
 import com.google.common.collect.Sets;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
@@ -33,7 +38,23 @@ public class PlayerTeam extends Team {
 		this.scoreboard = scoreboard;
 		this.name = name;
 		this.displayName = Component.literal(name);
-		this.displayNameStyle = Style.EMPTY.withInsertion(name).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(name)));
+		this.displayNameStyle = Style.EMPTY.withInsertion(name).withHoverEvent(new HoverEvent.ShowText(Component.literal(name)));
+	}
+
+	public PlayerTeam.Packed pack() {
+		return new PlayerTeam.Packed(
+			this.name,
+			Optional.of(this.displayName),
+			this.color != ChatFormatting.RESET ? Optional.of(this.color) : Optional.empty(),
+			this.allowFriendlyFire,
+			this.seeFriendlyInvisibles,
+			this.playerPrefix,
+			this.playerSuffix,
+			this.nameTagVisibility,
+			this.deathMessageVisibility,
+			this.collisionRule,
+			List.copyOf(this.players)
+		);
 	}
 
 	public Scoreboard getScoreboard() {
@@ -212,5 +233,36 @@ public class PlayerTeam extends Team {
 	@Override
 	public ChatFormatting getColor() {
 		return this.color;
+	}
+
+	public record Packed(
+		String name,
+		Optional<Component> displayName,
+		Optional<ChatFormatting> color,
+		boolean allowFriendlyFire,
+		boolean seeFriendlyInvisibles,
+		Component memberNamePrefix,
+		Component memberNameSuffix,
+		Team.Visibility nameTagVisibility,
+		Team.Visibility deathMessageVisibility,
+		Team.CollisionRule collisionRule,
+		List<String> players
+	) {
+		public static final Codec<PlayerTeam.Packed> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					Codec.STRING.fieldOf("Name").forGetter(PlayerTeam.Packed::name),
+					ComponentSerialization.CODEC.optionalFieldOf("DisplayName").forGetter(PlayerTeam.Packed::displayName),
+					ChatFormatting.COLOR_CODEC.optionalFieldOf("TeamColor").forGetter(PlayerTeam.Packed::color),
+					Codec.BOOL.optionalFieldOf("AllowFriendlyFire", true).forGetter(PlayerTeam.Packed::allowFriendlyFire),
+					Codec.BOOL.optionalFieldOf("SeeFriendlyInvisibles", true).forGetter(PlayerTeam.Packed::seeFriendlyInvisibles),
+					ComponentSerialization.CODEC.optionalFieldOf("MemberNamePrefix", CommonComponents.EMPTY).forGetter(PlayerTeam.Packed::memberNamePrefix),
+					ComponentSerialization.CODEC.optionalFieldOf("MemberNameSuffix", CommonComponents.EMPTY).forGetter(PlayerTeam.Packed::memberNameSuffix),
+					Team.Visibility.CODEC.optionalFieldOf("NameTagVisibility", Team.Visibility.ALWAYS).forGetter(PlayerTeam.Packed::nameTagVisibility),
+					Team.Visibility.CODEC.optionalFieldOf("DeathMessageVisibility", Team.Visibility.ALWAYS).forGetter(PlayerTeam.Packed::deathMessageVisibility),
+					Team.CollisionRule.CODEC.optionalFieldOf("CollisionRule", Team.CollisionRule.ALWAYS).forGetter(PlayerTeam.Packed::collisionRule),
+					Codec.STRING.listOf().optionalFieldOf("Players", List.of()).forGetter(PlayerTeam.Packed::players)
+				)
+				.apply(instance, PlayerTeam.Packed::new)
+		);
 	}
 }

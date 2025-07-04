@@ -34,7 +34,7 @@ public record SetBlockProperties(BlockItemStateProperties properties, Vec3i offs
 		BlockPos blockPos = BlockPos.containing(origin).offset(this.offset);
 		BlockState blockState = entity.level().getBlockState(blockPos);
 		BlockState blockState2 = this.properties.apply(blockState);
-		if (!blockState.equals(blockState2) && entity.level().setBlock(blockPos, blockState2, 3)) {
+		if (blockState != blockState2 && entity.level().setBlock(blockPos, blockState2, 3)) {
 			this.triggerGameEvent.ifPresent(holder -> level.gameEvent(entity, holder, blockPos));
 		}
 	}

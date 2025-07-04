@@ -5,26 +5,26 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import it.unimi.dsi.fastutil.doubles.Double2DoubleFunction;
 import java.util.Arrays;
-import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Holder.Direct;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.CubicSpline;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ToFloatFunction;
 import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.DensityFunctions.Marker.Type;
+import net.minecraft.world.level.levelgen.DensityFunctions.Spline.Coordinate;
+import net.minecraft.world.level.levelgen.DensityFunctions.Spline.Point;
+import net.minecraft.world.level.levelgen.DensityFunctions.WeirdScaledSampler.RarityValueMapper;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
-import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
+import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
 import org.slf4j.Logger;
 
 public final class DensityFunctions {
@@ -45,7 +45,7 @@ public final class DensityFunctions {
 		register(registry, "beardifier", DensityFunctions.BeardifierMarker.CODEC);
 		register(registry, "old_blended_noise", BlendedNoise.CODEC);
 
-		for (DensityFunctions.Marker.Type type : DensityFunctions.Marker.Type.values()) {
+		for (Type type : Type.values()) {
 			register(registry, type.getSerializedName(), type.codec);
 		}
 
@@ -60,11 +60,11 @@ public final class DensityFunctions {
 		register(registry, "blend_density", DensityFunctions.BlendDensity.CODEC);
 		register(registry, "clamp", DensityFunctions.Clamp.CODEC);
 
-		for (DensityFunctions.Mapped.Type type2 : DensityFunctions.Mapped.Type.values()) {
+		for (net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type type2 : net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type.values()) {
 			register(registry, type2.getSerializedName(), type2.codec);
 		}
 
-		for (DensityFunctions.TwoArgumentSimpleFunction.Type type3 : DensityFunctions.TwoArgumentSimpleFunction.Type.values()) {
+		for (net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type type3 : net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.values()) {
 			register(registry, type3.getSerializedName(), type3.codec);
 		}
 
@@ -109,50 +109,50 @@ public final class DensityFunctions {
 	}
 
 	public static DensityFunction interpolated(DensityFunction wrapped) {
-		return new DensityFunctions.Marker(DensityFunctions.Marker.Type.Interpolated, wrapped);
+		return new DensityFunctions.Marker(Type.Interpolated, wrapped);
 	}
 
 	public static DensityFunction flatCache(DensityFunction wrapped) {
-		return new DensityFunctions.Marker(DensityFunctions.Marker.Type.FlatCache, wrapped);
+		return new DensityFunctions.Marker(Type.FlatCache, wrapped);
 	}
 
 	public static DensityFunction cache2d(DensityFunction wrapped) {
-		return new DensityFunctions.Marker(DensityFunctions.Marker.Type.Cache2D, wrapped);
+		return new DensityFunctions.Marker(Type.Cache2D, wrapped);
 	}
 
 	public static DensityFunction cacheOnce(DensityFunction wrapped) {
-		return new DensityFunctions.Marker(DensityFunctions.Marker.Type.CacheOnce, wrapped);
+		return new DensityFunctions.Marker(Type.CacheOnce, wrapped);
 	}
 
 	public static DensityFunction cacheAllInCell(DensityFunction wrapped) {
-		return new DensityFunctions.Marker(DensityFunctions.Marker.Type.CacheAllInCell, wrapped);
+		return new DensityFunctions.Marker(Type.CacheAllInCell, wrapped);
 	}
 
-	public static DensityFunction mappedNoise(Holder<NormalNoise.NoiseParameters> noiseData, @Deprecated double xzScale, double yScale, double fromY, double toY) {
+	public static DensityFunction mappedNoise(Holder<NoiseParameters> noiseData, @Deprecated double xzScale, double yScale, double fromY, double toY) {
 		return mapFromUnitTo(new DensityFunctions.Noise(new DensityFunction.NoiseHolder(noiseData), xzScale, yScale), fromY, toY);
 	}
 
-	public static DensityFunction mappedNoise(Holder<NormalNoise.NoiseParameters> noiseData, double yScale, double fromY, double toY) {
+	public static DensityFunction mappedNoise(Holder<NoiseParameters> noiseData, double yScale, double fromY, double toY) {
 		return mappedNoise(noiseData, 1.0, yScale, fromY, toY);
 	}
 
-	public static DensityFunction mappedNoise(Holder<NormalNoise.NoiseParameters> noiseData, double fromY, double toY) {
+	public static DensityFunction mappedNoise(Holder<NoiseParameters> noiseData, double fromY, double toY) {
 		return mappedNoise(noiseData, 1.0, 1.0, fromY, toY);
 	}
 
-	public static DensityFunction shiftedNoise2d(DensityFunction shiftX, DensityFunction shiftZ, double xzScale, Holder<NormalNoise.NoiseParameters> noiseData) {
+	public static DensityFunction shiftedNoise2d(DensityFunction shiftX, DensityFunction shiftZ, double xzScale, Holder<NoiseParameters> noiseData) {
 		return new DensityFunctions.ShiftedNoise(shiftX, zero(), shiftZ, xzScale, 0.0, new DensityFunction.NoiseHolder(noiseData));
 	}
 
-	public static DensityFunction noise(Holder<NormalNoise.NoiseParameters> noiseData) {
+	public static DensityFunction noise(Holder<NoiseParameters> noiseData) {
 		return noise(noiseData, 1.0, 1.0);
 	}
 
-	public static DensityFunction noise(Holder<NormalNoise.NoiseParameters> noiseData, double xzScale, double yScale) {
+	public static DensityFunction noise(Holder<NoiseParameters> noiseData, double xzScale, double yScale) {
 		return new DensityFunctions.Noise(new DensityFunction.NoiseHolder(noiseData), xzScale, yScale);
 	}
 
-	public static DensityFunction noise(Holder<NormalNoise.NoiseParameters> noiseData, double yScale) {
+	public static DensityFunction noise(Holder<NoiseParameters> noiseData, double yScale) {
 		return noise(noiseData, 1.0, yScale);
 	}
 
@@ -162,15 +162,15 @@ public final class DensityFunctions {
 		return new DensityFunctions.RangeChoice(input, minInclusive, maxExclusive, whenInRange, whenOutOfRange);
 	}
 
-	public static DensityFunction shiftA(Holder<NormalNoise.NoiseParameters> noiseData) {
+	public static DensityFunction shiftA(Holder<NoiseParameters> noiseData) {
 		return new DensityFunctions.ShiftA(new DensityFunction.NoiseHolder(noiseData));
 	}
 
-	public static DensityFunction shiftB(Holder<NormalNoise.NoiseParameters> noiseData) {
+	public static DensityFunction shiftB(Holder<NoiseParameters> noiseData) {
 		return new DensityFunctions.ShiftB(new DensityFunction.NoiseHolder(noiseData));
 	}
 
-	public static DensityFunction shift(Holder<NormalNoise.NoiseParameters> noiseData) {
+	public static DensityFunction shift(Holder<NoiseParameters> noiseData) {
 		return new DensityFunctions.Shift(new DensityFunction.NoiseHolder(noiseData));
 	}
 
@@ -182,29 +182,35 @@ public final class DensityFunctions {
 		return new DensityFunctions.EndIslandDensityFunction(seed);
 	}
 
-	public static DensityFunction weirdScaledSampler(
-		DensityFunction input, Holder<NormalNoise.NoiseParameters> noiseData, DensityFunctions.WeirdScaledSampler.RarityValueMapper rarityValueMapper
-	) {
+	public static DensityFunction weirdScaledSampler(DensityFunction input, Holder<NoiseParameters> noiseData, RarityValueMapper rarityValueMapper) {
 		return new DensityFunctions.WeirdScaledSampler(input, new DensityFunction.NoiseHolder(noiseData), rarityValueMapper);
 	}
 
 	public static DensityFunction add(DensityFunction argument1, DensityFunction argument2) {
-		return DensityFunctions.TwoArgumentSimpleFunction.create(DensityFunctions.TwoArgumentSimpleFunction.Type.ADD, argument1, argument2);
+		return DensityFunctions.TwoArgumentSimpleFunction.create(
+			net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.ADD, argument1, argument2
+		);
 	}
 
 	public static DensityFunction mul(DensityFunction argument1, DensityFunction argument2) {
-		return DensityFunctions.TwoArgumentSimpleFunction.create(DensityFunctions.TwoArgumentSimpleFunction.Type.MUL, argument1, argument2);
+		return DensityFunctions.TwoArgumentSimpleFunction.create(
+			net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MUL, argument1, argument2
+		);
 	}
 
 	public static DensityFunction min(DensityFunction argument1, DensityFunction argument2) {
-		return DensityFunctions.TwoArgumentSimpleFunction.create(DensityFunctions.TwoArgumentSimpleFunction.Type.MIN, argument1, argument2);
+		return DensityFunctions.TwoArgumentSimpleFunction.create(
+			net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MIN, argument1, argument2
+		);
 	}
 
 	public static DensityFunction max(DensityFunction argument1, DensityFunction argument2) {
-		return DensityFunctions.TwoArgumentSimpleFunction.create(DensityFunctions.TwoArgumentSimpleFunction.Type.MAX, argument1, argument2);
+		return DensityFunctions.TwoArgumentSimpleFunction.create(
+			net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MAX, argument1, argument2
+		);
 	}
 
-	public static DensityFunction spline(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline) {
+	public static DensityFunction spline(CubicSpline<Point, Coordinate> spline) {
 		return new DensityFunctions.Spline(spline);
 	}
 
@@ -220,7 +226,7 @@ public final class DensityFunctions {
 		return new DensityFunctions.YClampedGradient(fromY, toY, fromValue, toValue);
 	}
 
-	public static DensityFunction map(DensityFunction input, DensityFunctions.Mapped.Type type) {
+	public static DensityFunction map(DensityFunction input, net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type type) {
 		return DensityFunctions.Mapped.create(type, input);
 	}
 
@@ -252,25 +258,35 @@ public final class DensityFunctions {
 		return add(mul(deltaFunction, add(maxFunction, constant(-min))), constant(min));
 	}
 
-	record Ap2(DensityFunctions.TwoArgumentSimpleFunction.Type type, DensityFunction argument1, DensityFunction argument2, double minValue, double maxValue)
-		implements DensityFunctions.TwoArgumentSimpleFunction {
+	record Ap2(
+		net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type type,
+		DensityFunction argument1,
+		DensityFunction argument2,
+		double minValue,
+		double maxValue
+	) implements DensityFunctions.TwoArgumentSimpleFunction {
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		@Override
 		public double compute(DensityFunction.FunctionContext context) {
 			double d = this.argument1.compute(context);
 
-			return switch (this.type) {
-				case ADD -> d + this.argument2.compute(context);
-				case MUL -> d == 0.0 ? 0.0 : d * this.argument2.compute(context);
-				case MIN -> d < this.argument2.minValue() ? d : Math.min(d, this.argument2.compute(context));
-				case MAX -> d > this.argument2.maxValue() ? d : Math.max(d, this.argument2.compute(context));
+			return switch (this.type.ordinal()) {
+				case 0 -> d + this.argument2.compute(context);
+				case 1 -> d == 0.0 ? 0.0 : d * this.argument2.compute(context);
+				case 2 -> d < this.argument2.minValue() ? d : Math.min(d, this.argument2.compute(context));
+				case 3 -> d > this.argument2.maxValue() ? d : Math.max(d, this.argument2.compute(context));
+				default -> throw new MatchException(null, null);
 			};
 		}
 
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		@Override
 		public void fillArray(double[] array, DensityFunction.ContextProvider contextProvider) {
 			this.argument1.fillArray(array, contextProvider);
-			switch (this.type) {
-				case ADD:
+			switch (this.type.ordinal()) {
+				case 0:
 					double[] ds = new double[array.length];
 					this.argument2.fillArray(ds, contextProvider);
 
@@ -278,13 +294,13 @@ public final class DensityFunctions {
 						array[i] += ds[i];
 					}
 					break;
-				case MUL:
+				case 1:
 					for (int j = 0; j < array.length; j++) {
 						double d = array[j];
 						array[j] = d == 0.0 ? 0.0 : d * this.argument2.compute(contextProvider.forIndex(j));
 					}
 					break;
-				case MIN:
+				case 2:
 					double e = this.argument2.minValue();
 
 					for (int k = 0; k < array.length; k++) {
@@ -292,7 +308,7 @@ public final class DensityFunctions {
 						array[k] = f < e ? f : Math.min(f, this.argument2.compute(contextProvider.forIndex(k)));
 					}
 					break;
-				case MAX:
+				case 3:
 					double e = this.argument2.maxValue();
 
 					for (int k = 0; k < array.length; k++) {
@@ -567,7 +583,7 @@ public final class DensityFunctions {
 
 		@Override
 		public DensityFunction mapAll(DensityFunction.Visitor visitor) {
-			return visitor.apply(new DensityFunctions.HolderHolder(new Holder.Direct<>(this.function.value().mapAll(visitor))));
+			return visitor.apply(new DensityFunctions.HolderHolder(new Direct<>(this.function.value().mapAll(visitor))));
 		}
 
 		@Override
@@ -586,28 +602,32 @@ public final class DensityFunctions {
 		}
 	}
 
-	protected record Mapped(DensityFunctions.Mapped.Type type, DensityFunction input, double minValue, double maxValue)
+	protected record Mapped(net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type type, DensityFunction input, double minValue, double maxValue)
 		implements DensityFunctions.PureTransformer {
-		public static DensityFunctions.Mapped create(DensityFunctions.Mapped.Type type, DensityFunction input) {
+		public static DensityFunctions.Mapped create(net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type type, DensityFunction input) {
 			double d = input.minValue();
 			double e = transform(type, d);
 			double f = transform(type, input.maxValue());
-			return type != DensityFunctions.Mapped.Type.ABS && type != DensityFunctions.Mapped.Type.SQUARE
+			return type != net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type.ABS
+					&& type != net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type.SQUARE
 				? new DensityFunctions.Mapped(type, input, e, f)
 				: new DensityFunctions.Mapped(type, input, Math.max(0.0, d), Math.max(e, f));
 		}
 
-		private static double transform(DensityFunctions.Mapped.Type type, double value) {
-			return switch (type) {
-				case ABS -> Math.abs(value);
-				case SQUARE -> value * value;
-				case CUBE -> value * value * value;
-				case HALF_NEGATIVE -> value > 0.0 ? value : value * 0.5;
-				case QUARTER_NEGATIVE -> value > 0.0 ? value : value * 0.25;
-				case SQUEEZE -> {
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
+		private static double transform(net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type type, double value) {
+			return switch (type.ordinal()) {
+				case 0 -> Math.abs(value);
+				case 1 -> value * value;
+				case 2 -> value * value * value;
+				case 3 -> value > 0.0 ? value : value * 0.5;
+				case 4 -> value > 0.0 ? value : value * 0.25;
+				case 5 -> {
 					double d = Mth.clamp(value, -1.0, 1.0);
 					yield d / 2.0 - d * d * d / 24.0;
 				}
+				default -> throw new MatchException(null, null);
 			};
 		}
 
@@ -624,32 +644,9 @@ public final class DensityFunctions {
 		public KeyDispatchDataCodec<? extends DensityFunction> codec() {
 			return this.type.codec;
 		}
-
-		static enum Type implements StringRepresentable {
-			ABS("abs"),
-			SQUARE("square"),
-			CUBE("cube"),
-			HALF_NEGATIVE("half_negative"),
-			QUARTER_NEGATIVE("quarter_negative"),
-			SQUEEZE("squeeze");
-
-			private final String name;
-			final KeyDispatchDataCodec<DensityFunctions.Mapped> codec = DensityFunctions.singleFunctionArgumentCodec(
-				densityFunction -> DensityFunctions.Mapped.create(this, densityFunction), DensityFunctions.Mapped::input
-			);
-
-			private Type(final String name) {
-				this.name = name;
-			}
-
-			@Override
-			public String getSerializedName() {
-				return this.name;
-			}
-		}
 	}
 
-	protected record Marker(DensityFunctions.Marker.Type type, DensityFunction wrapped) implements DensityFunctions.MarkerOrMarked {
+	protected record Marker(Type type, DensityFunction wrapped) implements DensityFunctions.MarkerOrMarked {
 		@Override
 		public double compute(DensityFunction.FunctionContext context) {
 			return this.wrapped.compute(context);
@@ -669,32 +666,10 @@ public final class DensityFunctions {
 		public double maxValue() {
 			return this.wrapped.maxValue();
 		}
-
-		static enum Type implements StringRepresentable {
-			Interpolated("interpolated"),
-			FlatCache("flat_cache"),
-			Cache2D("cache_2d"),
-			CacheOnce("cache_once"),
-			CacheAllInCell("cache_all_in_cell");
-
-			private final String name;
-			final KeyDispatchDataCodec<DensityFunctions.MarkerOrMarked> codec = DensityFunctions.singleFunctionArgumentCodec(
-				densityFunction -> new DensityFunctions.Marker(this, densityFunction), DensityFunctions.MarkerOrMarked::wrapped
-			);
-
-			private Type(final String name) {
-				this.name = name;
-			}
-
-			@Override
-			public String getSerializedName() {
-				return this.name;
-			}
-		}
 	}
 
 	public interface MarkerOrMarked extends DensityFunction {
-		DensityFunctions.Marker.Type type();
+		Type type();
 
 		DensityFunction wrapped();
 
@@ -709,14 +684,14 @@ public final class DensityFunctions {
 		}
 	}
 
-	record MulOrAdd(DensityFunctions.MulOrAdd.Type specificType, DensityFunction input, double minValue, double maxValue, double argument)
-		implements DensityFunctions.PureTransformer,
-		DensityFunctions.TwoArgumentSimpleFunction {
+	record MulOrAdd(
+		net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type specificType, DensityFunction input, double minValue, double maxValue, double argument
+	) implements DensityFunctions.PureTransformer, DensityFunctions.TwoArgumentSimpleFunction {
 		@Override
-		public DensityFunctions.TwoArgumentSimpleFunction.Type type() {
-			return this.specificType == DensityFunctions.MulOrAdd.Type.MUL
-				? DensityFunctions.TwoArgumentSimpleFunction.Type.MUL
-				: DensityFunctions.TwoArgumentSimpleFunction.Type.ADD;
+		public net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type type() {
+			return this.specificType == net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type.MUL
+				? net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MUL
+				: net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.ADD;
 		}
 
 		@Override
@@ -729,11 +704,14 @@ public final class DensityFunctions {
 			return this.input;
 		}
 
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		@Override
 		public double transform(double value) {
-			return switch (this.specificType) {
-				case MUL -> value * this.argument;
-				case ADD -> value + this.argument;
+			return switch (this.specificType.ordinal()) {
+				case 0 -> value * this.argument;
+				case 1 -> value + this.argument;
+				default -> throw new MatchException(null, null);
 			};
 		}
 
@@ -744,7 +722,7 @@ public final class DensityFunctions {
 			double e = densityFunction.maxValue();
 			double f;
 			double g;
-			if (this.specificType == DensityFunctions.MulOrAdd.Type.ADD) {
+			if (this.specificType == net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type.ADD) {
 				f = d + this.argument;
 				g = e + this.argument;
 			} else if (this.argument >= 0.0) {
@@ -756,11 +734,6 @@ public final class DensityFunctions {
 			}
 
 			return new DensityFunctions.MulOrAdd(this.specificType, densityFunction, f, g, this.argument);
-		}
-
-		static enum Type {
-			MUL,
-			ADD;
 		}
 	}
 
@@ -1025,17 +998,15 @@ public final class DensityFunctions {
 		}
 	}
 
-	public record Spline(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline) implements DensityFunction {
-		private static final Codec<CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>> SPLINE_CODEC = CubicSpline.codec(
-			DensityFunctions.Spline.Coordinate.CODEC
-		);
+	public record Spline(CubicSpline<Point, Coordinate> spline) implements DensityFunction {
+		private static final Codec<CubicSpline<Point, Coordinate>> SPLINE_CODEC = CubicSpline.codec(Coordinate.CODEC);
 		private static final MapCodec<DensityFunctions.Spline> DATA_CODEC = SPLINE_CODEC.fieldOf("spline")
 			.xmap(DensityFunctions.Spline::new, DensityFunctions.Spline::spline);
 		public static final KeyDispatchDataCodec<DensityFunctions.Spline> CODEC = DensityFunctions.makeCodec(DATA_CODEC);
 
 		@Override
 		public double compute(DensityFunction.FunctionContext context) {
-			return this.spline.apply(new DensityFunctions.Spline.Point(context));
+			return this.spline.apply(new Point(context));
 		}
 
 		@Override
@@ -1062,56 +1033,6 @@ public final class DensityFunctions {
 		public KeyDispatchDataCodec<? extends DensityFunction> codec() {
 			return CODEC;
 		}
-
-		public record Coordinate(Holder<DensityFunction> function) implements ToFloatFunction<DensityFunctions.Spline.Point> {
-			public static final Codec<DensityFunctions.Spline.Coordinate> CODEC = DensityFunction.CODEC
-				.xmap(DensityFunctions.Spline.Coordinate::new, DensityFunctions.Spline.Coordinate::function);
-
-			public String toString() {
-				Optional<ResourceKey<DensityFunction>> optional = this.function.unwrapKey();
-				if (optional.isPresent()) {
-					ResourceKey<DensityFunction> resourceKey = (ResourceKey<DensityFunction>)optional.get();
-					if (resourceKey == NoiseRouterData.CONTINENTS) {
-						return "continents";
-					}
-
-					if (resourceKey == NoiseRouterData.EROSION) {
-						return "erosion";
-					}
-
-					if (resourceKey == NoiseRouterData.RIDGES) {
-						return "weirdness";
-					}
-
-					if (resourceKey == NoiseRouterData.RIDGES_FOLDED) {
-						return "ridges";
-					}
-				}
-
-				return "Coordinate[" + this.function + "]";
-			}
-
-			public float apply(DensityFunctions.Spline.Point object) {
-				return (float)this.function.value().compute(object.context());
-			}
-
-			@Override
-			public float minValue() {
-				return this.function.isBound() ? (float)this.function.value().minValue() : Float.NEGATIVE_INFINITY;
-			}
-
-			@Override
-			public float maxValue() {
-				return this.function.isBound() ? (float)this.function.value().maxValue() : Float.POSITIVE_INFINITY;
-			}
-
-			public DensityFunctions.Spline.Coordinate mapAll(DensityFunction.Visitor visitor) {
-				return new DensityFunctions.Spline.Coordinate(new Holder.Direct<>(this.function.value().mapAll(visitor)));
-			}
-		}
-
-		public record Point(DensityFunction.FunctionContext context) {
-		}
 	}
 
 	interface TransformerWithContext extends DensityFunction {
@@ -1137,37 +1058,45 @@ public final class DensityFunctions {
 	interface TwoArgumentSimpleFunction extends DensityFunction {
 		Logger LOGGER = LogUtils.getLogger();
 
+		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
+		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		static DensityFunctions.TwoArgumentSimpleFunction create(
-			DensityFunctions.TwoArgumentSimpleFunction.Type type, DensityFunction argument1, DensityFunction argument2
+			net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type type, DensityFunction argument1, DensityFunction argument2
 		) {
 			double d = argument1.minValue();
 			double e = argument2.minValue();
 			double f = argument1.maxValue();
 			double g = argument2.maxValue();
-			if (type == DensityFunctions.TwoArgumentSimpleFunction.Type.MIN || type == DensityFunctions.TwoArgumentSimpleFunction.Type.MAX) {
+			if (type == net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MIN
+				|| type == net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MAX) {
 				boolean bl = d >= g;
 				boolean bl2 = e >= f;
 				if (bl || bl2) {
 					LOGGER.warn("Creating a " + type + " function between two non-overlapping inputs: " + argument1 + " and " + argument2);
 				}
 			}
-			double h = switch (type) {
-				case ADD -> d + e;
-				case MUL -> d > 0.0 && e > 0.0 ? d * e : (f < 0.0 && g < 0.0 ? f * g : Math.min(d * g, f * e));
-				case MIN -> Math.min(d, e);
-				case MAX -> Math.max(d, e);
+			double h = switch (type.ordinal()) {
+				case 0 -> d + e;
+				case 1 -> d > 0.0 && e > 0.0 ? d * e : (f < 0.0 && g < 0.0 ? f * g : Math.min(d * g, f * e));
+				case 2 -> Math.min(d, e);
+				case 3 -> Math.max(d, e);
+				default -> throw new MatchException(null, null);
 			};
 
-			double i = switch (type) {
-				case ADD -> f + g;
-				case MUL -> d > 0.0 && e > 0.0 ? f * g : (f < 0.0 && g < 0.0 ? d * e : Math.max(d * e, f * g));
-				case MIN -> Math.min(f, g);
-				case MAX -> Math.max(f, g);
+			double i = switch (type.ordinal()) {
+				case 0 -> f + g;
+				case 1 -> d > 0.0 && e > 0.0 ? f * g : (f < 0.0 && g < 0.0 ? d * e : Math.max(d * e, f * g));
+				case 2 -> Math.min(f, g);
+				case 3 -> Math.max(f, g);
+				default -> throw new MatchException(null, null);
 			};
-			if (type == DensityFunctions.TwoArgumentSimpleFunction.Type.MUL || type == DensityFunctions.TwoArgumentSimpleFunction.Type.ADD) {
+			if (type == net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.MUL
+				|| type == net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.ADD) {
 				if (argument1 instanceof DensityFunctions.Constant constant) {
 					return new DensityFunctions.MulOrAdd(
-						type == DensityFunctions.TwoArgumentSimpleFunction.Type.ADD ? DensityFunctions.MulOrAdd.Type.ADD : DensityFunctions.MulOrAdd.Type.MUL,
+						type == net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.ADD
+							? net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type.ADD
+							: net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type.MUL,
 						argument2,
 						h,
 						i,
@@ -1177,7 +1106,9 @@ public final class DensityFunctions {
 
 				if (argument2 instanceof DensityFunctions.Constant constant) {
 					return new DensityFunctions.MulOrAdd(
-						type == DensityFunctions.TwoArgumentSimpleFunction.Type.ADD ? DensityFunctions.MulOrAdd.Type.ADD : DensityFunctions.MulOrAdd.Type.MUL,
+						type == net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type.ADD
+							? net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type.ADD
+							: net.minecraft.world.level.levelgen.DensityFunctions.MulOrAdd.Type.MUL,
 						argument1,
 						h,
 						i,
@@ -1189,7 +1120,7 @@ public final class DensityFunctions {
 			return new DensityFunctions.Ap2(type, argument1, argument2, h, i);
 		}
 
-		DensityFunctions.TwoArgumentSimpleFunction.Type type();
+		net.minecraft.world.level.levelgen.DensityFunctions.TwoArgumentSimpleFunction.Type type();
 
 		DensityFunction argument1();
 
@@ -1199,41 +1130,15 @@ public final class DensityFunctions {
 		default KeyDispatchDataCodec<? extends DensityFunction> codec() {
 			return this.type().codec;
 		}
-
-		public static enum Type implements StringRepresentable {
-			ADD("add"),
-			MUL("mul"),
-			MIN("min"),
-			MAX("max");
-
-			final KeyDispatchDataCodec<DensityFunctions.TwoArgumentSimpleFunction> codec = DensityFunctions.doubleFunctionArgumentCodec(
-				(densityFunction, densityFunction2) -> DensityFunctions.TwoArgumentSimpleFunction.create(this, densityFunction, densityFunction2),
-				DensityFunctions.TwoArgumentSimpleFunction::argument1,
-				DensityFunctions.TwoArgumentSimpleFunction::argument2
-			);
-			private final String name;
-
-			private Type(final String name) {
-				this.name = name;
-			}
-
-			@Override
-			public String getSerializedName() {
-				return this.name;
-			}
-		}
 	}
 
-	protected record WeirdScaledSampler(
-		DensityFunction input, DensityFunction.NoiseHolder noise, DensityFunctions.WeirdScaledSampler.RarityValueMapper rarityValueMapper
-	) implements DensityFunctions.TransformerWithContext {
+	protected record WeirdScaledSampler(DensityFunction input, DensityFunction.NoiseHolder noise, RarityValueMapper rarityValueMapper)
+		implements DensityFunctions.TransformerWithContext {
 		private static final MapCodec<DensityFunctions.WeirdScaledSampler> DATA_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					DensityFunction.HOLDER_HELPER_CODEC.fieldOf("input").forGetter(DensityFunctions.WeirdScaledSampler::input),
 					DensityFunction.NoiseHolder.CODEC.fieldOf("noise").forGetter(DensityFunctions.WeirdScaledSampler::noise),
-					DensityFunctions.WeirdScaledSampler.RarityValueMapper.CODEC
-						.fieldOf("rarity_value_mapper")
-						.forGetter(DensityFunctions.WeirdScaledSampler::rarityValueMapper)
+					RarityValueMapper.CODEC.fieldOf("rarity_value_mapper").forGetter(DensityFunctions.WeirdScaledSampler::rarityValueMapper)
 				)
 				.apply(instance, DensityFunctions.WeirdScaledSampler::new)
 		);
@@ -1263,29 +1168,6 @@ public final class DensityFunctions {
 		@Override
 		public KeyDispatchDataCodec<? extends DensityFunction> codec() {
 			return CODEC;
-		}
-
-		public static enum RarityValueMapper implements StringRepresentable {
-			TYPE1("type_1", NoiseRouterData.QuantizedSpaghettiRarity::getSpaghettiRarity3D, 2.0),
-			TYPE2("type_2", NoiseRouterData.QuantizedSpaghettiRarity::getSphaghettiRarity2D, 3.0);
-
-			public static final Codec<DensityFunctions.WeirdScaledSampler.RarityValueMapper> CODEC = StringRepresentable.fromEnum(
-				DensityFunctions.WeirdScaledSampler.RarityValueMapper::values
-			);
-			private final String name;
-			final Double2DoubleFunction mapper;
-			final double maxRarity;
-
-			private RarityValueMapper(final String name, final Double2DoubleFunction mapper, final double maxRarity) {
-				this.name = name;
-				this.mapper = mapper;
-				this.maxRarity = maxRarity;
-			}
-
-			@Override
-			public String getSerializedName() {
-				return this.name;
-			}
 		}
 	}
 

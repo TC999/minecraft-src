@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -19,8 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class KelpBlock extends GrowingPlantHeadBlock implements LiquidBlockContainer {
 	public static final MapCodec<KelpBlock> CODEC = simpleCodec(KelpBlock::new);
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
 	private static final double GROW_PER_TICK_PROBABILITY = 0.14;
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 9.0);
 
 	@Override
 	public MapCodec<KelpBlock> codec() {
@@ -47,7 +47,7 @@ public class KelpBlock extends GrowingPlantHeadBlock implements LiquidBlockConta
 	}
 
 	@Override
-	public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+	public boolean canPlaceLiquid(@Nullable LivingEntity owner, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
 		return false;
 	}
 

@@ -1,7 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
@@ -21,6 +19,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,21 +28,7 @@ public class WallSignBlock extends SignBlock {
 		instance -> instance.group(WoodType.CODEC.fieldOf("wood_type").forGetter(SignBlock::type), propertiesCodec()).apply(instance, WallSignBlock::new)
 	);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-	protected static final float AABB_THICKNESS = 2.0F;
-	protected static final float AABB_BOTTOM = 4.5F;
-	protected static final float AABB_TOP = 12.5F;
-	private static final Map<Direction, VoxelShape> AABBS = Maps.newEnumMap(
-		ImmutableMap.of(
-			Direction.NORTH,
-			Block.box(0.0, 4.5, 14.0, 16.0, 12.5, 16.0),
-			Direction.SOUTH,
-			Block.box(0.0, 4.5, 0.0, 16.0, 12.5, 2.0),
-			Direction.EAST,
-			Block.box(0.0, 4.5, 0.0, 2.0, 12.5, 16.0),
-			Direction.WEST,
-			Block.box(14.0, 4.5, 0.0, 16.0, 12.5, 16.0)
-		)
-	);
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(16.0, 4.5, 12.5, 14.0, 16.0));
 
 	@Override
 	public MapCodec<WallSignBlock> codec() {
@@ -57,7 +42,7 @@ public class WallSignBlock extends SignBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)AABBS.get(state.getValue(FACING));
+		return (VoxelShape)SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override
@@ -110,8 +95,7 @@ public class WallSignBlock extends SignBlock {
 
 	@Override
 	public Vec3 getSignHitboxCenterPosition(BlockState state) {
-		VoxelShape voxelShape = (VoxelShape)AABBS.get(state.getValue(FACING));
-		return voxelShape.bounds().getCenter();
+		return ((VoxelShape)SHAPES.get(state.getValue(FACING))).bounds().getCenter();
 	}
 
 	@Override

@@ -23,6 +23,7 @@ import net.minecraft.util.SimpleBitStorage;
 import net.minecraft.util.ThreadingDetector;
 import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.util.SimpleBitStorage.InitializationException;
+import net.minecraft.world.level.chunk.Palette.Factory;
 import net.minecraft.world.level.chunk.PalettedContainer.Strategy.1;
 import net.minecraft.world.level.chunk.PalettedContainer.Strategy.2;
 import net.minecraft.world.level.chunk.PalettedContainerRO.PackedData;
@@ -173,7 +174,7 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 			int i = buffer.readByte();
 			PalettedContainer.Data<T> data = this.createOrReuseData(this.data, i);
 			data.palette.read(buffer);
-			buffer.readLongArray(data.storage.getRaw());
+			buffer.readFixedSizeLongArray(data.storage.getRaw());
 			this.data = data;
 		} finally {
 			this.release();
@@ -300,7 +301,7 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 		}
 	}
 
-	record Configuration<T>(Palette.Factory factory, int bits) {
+	record Configuration<T>(Factory factory, int bits) {
 		public PalettedContainer.Data<T> createData(IdMap<T> registry, PaletteResize<T> paletteResize, int size) {
 			BitStorage bitStorage = (BitStorage)(this.bits == 0 ? new ZeroBitStorage(size) : new SimpleBitStorage(this.bits, size));
 			Palette<T> palette = this.factory.create(this.bits, registry, paletteResize, List.of());
@@ -329,7 +330,7 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 		public void write(FriendlyByteBuf buffer) {
 			buffer.writeByte(this.storage.getBits());
 			this.palette.write(buffer);
-			buffer.writeLongArray(this.storage.getRaw());
+			buffer.writeFixedSizeLongArray(this.storage.getRaw());
 		}
 
 		public PalettedContainer.Data<T> copy(PaletteResize<T> resizeHandler) {
@@ -338,10 +339,10 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
 	}
 
 	public abstract static class Strategy {
-		public static final Palette.Factory SINGLE_VALUE_PALETTE_FACTORY = SingleValuePalette::create;
-		public static final Palette.Factory LINEAR_PALETTE_FACTORY = LinearPalette::create;
-		public static final Palette.Factory HASHMAP_PALETTE_FACTORY = HashMapPalette::create;
-		static final Palette.Factory GLOBAL_PALETTE_FACTORY = GlobalPalette::create;
+		public static final Factory SINGLE_VALUE_PALETTE_FACTORY = SingleValuePalette::create;
+		public static final Factory LINEAR_PALETTE_FACTORY = LinearPalette::create;
+		public static final Factory HASHMAP_PALETTE_FACTORY = HashMapPalette::create;
+		static final Factory GLOBAL_PALETTE_FACTORY = GlobalPalette::create;
 		public static final PalettedContainer.Strategy SECTION_STATES = new 1(4);
 		public static final PalettedContainer.Strategy SECTION_BIOMES = new 2(2);
 		private final int sizeBits;

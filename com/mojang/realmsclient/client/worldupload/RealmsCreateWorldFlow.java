@@ -49,7 +49,7 @@ public class RealmsCreateWorldFlow {
 				}
 
 				RealmsWorldOptions realmsWorldOptions = RealmsWorldOptions.createFromSettings(
-					primaryLevelData.getLevelSettings(), SharedConstants.getCurrentVersion().getName()
+					primaryLevelData.getLevelSettings(), primaryLevelData.getLevelSettings().allowCommands(), SharedConstants.getCurrentVersion().getName()
 				);
 				RealmsWorldUpload realmsWorldUpload = new RealmsWorldUpload(
 					path2, realmsWorldOptions, minecraft.getUser(), server.id, slot, RealmsWorldUploadStatusTracker.noOp()

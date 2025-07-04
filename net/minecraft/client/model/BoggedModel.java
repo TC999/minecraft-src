@@ -24,7 +24,7 @@ public class BoggedModel extends SkeletonModel<BoggedRenderState> {
 		MeshDefinition meshDefinition = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		SkeletonModel.createDefaultSkeletonMesh(partDefinition);
-		PartDefinition partDefinition2 = partDefinition.getChild("head").clearChild("mushrooms");
+		PartDefinition partDefinition2 = partDefinition.getChild("head").addOrReplaceChild("mushrooms", CubeListBuilder.create(), PartPose.ZERO);
 		partDefinition2.addOrReplaceChild(
 			"red_mushroom_1",
 			CubeListBuilder.create().texOffs(50, 16).addBox(-3.0F, -3.0F, 0.0F, 6.0F, 4.0F, 0.0F),

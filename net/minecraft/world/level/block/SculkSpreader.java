@@ -3,9 +3,7 @@ package net.minecraft.world.level.block;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -23,7 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -33,7 +30,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public class SculkSpreader {
 	public static final int MAX_GROWTH_RATE_RADIUS = 24;
@@ -49,7 +45,6 @@ public class SculkSpreader {
 	private final int chargeDecayRate;
 	private final int additionalDecayRate;
 	private List<SculkSpreader.ChargeCursor> cursors = new ArrayList();
-	private static final Logger LOGGER = LogUtils.getLogger();
 
 	public SculkSpreader(
 		boolean isWorldGeneration, TagKey<Block> replaceableBlocks, int growthSpawnCoat, int noGrowthRadius, int chargeDecayRate, int additionalDecayRate
@@ -104,27 +99,12 @@ public class SculkSpreader {
 	}
 
 	public void load(CompoundTag tag) {
-		if (tag.contains("cursors", 9)) {
-			this.cursors.clear();
-			List<SculkSpreader.ChargeCursor> list = (List<SculkSpreader.ChargeCursor>)SculkSpreader.ChargeCursor.CODEC
-				.listOf()
-				.parse(new Dynamic<>(NbtOps.INSTANCE, tag.getList("cursors", 10)))
-				.resultOrPartial(LOGGER::error)
-				.orElseGet(ArrayList::new);
-			int i = Math.min(list.size(), 32);
-
-			for (int j = 0; j < i; j++) {
-				this.addCursor((SculkSpreader.ChargeCursor)list.get(j));
-			}
-		}
+		this.cursors.clear();
+		((List)tag.read("cursors", SculkSpreader.ChargeCursor.CODEC.sizeLimitedListOf(32)).orElse(List.of())).forEach(this::addCursor);
 	}
 
 	public void save(CompoundTag tag) {
-		SculkSpreader.ChargeCursor.CODEC
-			.listOf()
-			.encodeStart(NbtOps.INSTANCE, this.cursors)
-			.resultOrPartial(LOGGER::error)
-			.ifPresent(tagx -> tag.put("cursors", tagx));
+		tag.store("cursors", SculkSpreader.ChargeCursor.CODEC.listOf(), this.cursors);
 	}
 
 	public void addCursors(BlockPos pos, int charge) {

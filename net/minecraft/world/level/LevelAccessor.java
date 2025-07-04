@@ -13,7 +13,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkSource;
@@ -70,25 +69,22 @@ public interface LevelAccessor extends CommonLevelAccessor, LevelTimeAccess, Sch
 
 	RandomSource getRandom();
 
-	default void blockUpdated(BlockPos pos, Block block) {
+	default void updateNeighborsAt(BlockPos pos, Block block) {
 	}
 
 	default void neighborShapeChanged(Direction direction, BlockPos pos, BlockPos neighborPos, BlockState neighborState, int flags, int recursionLeft) {
 		NeighborUpdater.executeShapeUpdate(this, direction, pos, neighborPos, neighborState, flags, recursionLeft - 1);
 	}
 
-	default void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source) {
-		this.playSound(player, pos, sound, source, 1.0F, 1.0F);
+	default void playSound(@Nullable Entity entity, BlockPos pos, SoundEvent sound, SoundSource source) {
+		this.playSound(entity, pos, sound, source, 1.0F, 1.0F);
 	}
 
-	/**
-	 * Plays a sound. On the server, the sound is broadcast to all nearby <em>except</em> the given player. On the client, the sound only plays if the given player is the client player. Thus, this method is intended to be called from code running on both sides. The client plays it locally and the server plays it for everyone else.
-	 */
-	void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch);
+	void playSound(@Nullable Entity entity, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch);
 
 	void addParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed);
 
-	void levelEvent(@Nullable Player player, int type, BlockPos pos, int data);
+	void levelEvent(@Nullable Entity entity, int type, BlockPos pos, int data);
 
 	default void levelEvent(int type, BlockPos pos, int data) {
 		this.levelEvent(null, type, pos, data);

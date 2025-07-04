@@ -21,9 +21,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.BossEvent.BossBarColor;
-import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -65,6 +64,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 	private static final List<EntityDataAccessor<Integer>> DATA_TARGETS = ImmutableList.of(DATA_TARGET_A, DATA_TARGET_B, DATA_TARGET_C);
 	private static final EntityDataAccessor<Integer> DATA_ID_INV = SynchedEntityData.defineId(WitherBoss.class, EntityDataSerializers.INT);
 	private static final int INVULNERABLE_TICKS = 220;
+	private static final int DEFAULT_INVULNERABLE_TICKS = 0;
 	private final float[] xRotHeads = new float[2];
 	private final float[] yRotHeads = new float[2];
 	private final float[] xRotOHeads = new float[2];
@@ -72,7 +72,9 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 	private final int[] nextHeadUpdate = new int[2];
 	private final int[] idleHeadUpdates = new int[2];
 	private int destroyBlocksTick;
-	private final ServerBossEvent bossEvent = (ServerBossEvent)new ServerBossEvent(this.getDisplayName(), BossBarColor.PURPLE, BossBarOverlay.PROGRESS)
+	private final ServerBossEvent bossEvent = (ServerBossEvent)new ServerBossEvent(
+			this.getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS
+		)
 		.setDarkenScreen(true);
 	private static final Selector LIVING_ENTITY_SELECTOR = (livingEntity, serverLevel) -> !livingEntity.getType().is(EntityTypeTags.WITHER_FRIENDS)
 		&& livingEntity.attackable();
@@ -122,7 +124,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setInvulnerableTicks(tag.getInt("Invul"));
+		this.setInvulnerableTicks(tag.getIntOr("Invul", 0));
 		if (this.hasCustomName()) {
 			this.bossEvent.setName(this.getDisplayName());
 		}

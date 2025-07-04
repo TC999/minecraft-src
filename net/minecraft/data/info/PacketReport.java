@@ -10,7 +10,8 @@ import java.util.stream.Stream;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.network.ProtocolInfo.Unbound;
+import net.minecraft.data.PackOutput.Target;
+import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
 import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.network.protocol.handshake.HandshakeProtocols;
@@ -26,7 +27,7 @@ public class PacketReport implements DataProvider {
 
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
-		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("packets.json");
+		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("packets.json");
 		return DataProvider.saveStable(output, this.serializePackets(), path);
 	}
 
@@ -43,14 +44,15 @@ public class PacketReport implements DataProvider {
 					GameProtocols.CLIENTBOUND_TEMPLATE,
 					GameProtocols.SERVERBOUND_TEMPLATE
 				)
-				.collect(Collectors.groupingBy(Unbound::id)))
+				.map(ProtocolInfo.DetailsProvider::details)
+				.collect(Collectors.groupingBy(ProtocolInfo.Details::id)))
 			.forEach((connectionProtocol, list) -> {
 				JsonObject jsonObject2 = new JsonObject();
 				jsonObject.add(connectionProtocol.id(), jsonObject2);
-				list.forEach(unbound -> {
+				list.forEach(details -> {
 					JsonObject jsonObject2x = new JsonObject();
-					jsonObject2.add(unbound.flow().id(), jsonObject2x);
-					unbound.listPackets((packetType, i) -> {
+					jsonObject2.add(details.flow().id(), jsonObject2x);
+					details.listPackets((packetType, i) -> {
 						JsonObject jsonObject2xx = new JsonObject();
 						jsonObject2xx.addProperty("protocol_id", i);
 						jsonObject2x.add(packetType.id().toString(), jsonObject2xx);

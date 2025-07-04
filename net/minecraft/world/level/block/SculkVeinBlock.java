@@ -14,7 +14,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.MultifaceSpreader.DefaultSpreaderConfig;
 import net.minecraft.world.level.block.MultifaceSpreader.SpreadType;
-import net.minecraft.world.level.block.SculkSpreader.ChargeCursor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -88,7 +87,9 @@ public class SculkVeinBlock extends MultifaceSpreadeableBlock implements SculkBe
 	}
 
 	@Override
-	public int attemptUseCharge(ChargeCursor cursor, LevelAccessor level, BlockPos pos, RandomSource random, SculkSpreader spreader, boolean shouldConvertBlocks) {
+	public int attemptUseCharge(
+		SculkSpreader.ChargeCursor cursor, LevelAccessor level, BlockPos pos, RandomSource random, SculkSpreader spreader, boolean shouldConvertBlocks
+	) {
 		if (shouldConvertBlocks && this.attemptPlaceSculk(spreader, level, cursor.getPos(), random)) {
 			return cursor.getCharge() - 1;
 		} else {

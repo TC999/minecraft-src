@@ -3,6 +3,7 @@ package net.minecraft.world.level.storage;
 import com.google.common.collect.Iterables;
 import com.mojang.datafixers.DataFixer;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -18,31 +19,35 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Map.Entry;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BiFunction;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.FastBufferedInputStream;
 import net.minecraft.util.Mth;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedData.Factory;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public class DimensionDataStorage implements AutoCloseable {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final Map<String, Optional<SavedData>> cache = new HashMap();
+	private final SavedData.Context context;
+	private final Map<SavedDataType<?>, Optional<SavedData>> cache = new HashMap();
 	private final DataFixer fixerUpper;
-	private final Provider registries;
+	private final HolderLookup.Provider registries;
 	private final Path dataFolder;
 	private CompletableFuture<?> pendingWriteFuture = CompletableFuture.completedFuture(null);
 
-	public DimensionDataStorage(Path dataFolder, DataFixer fixerUpper, Provider registries) {
+	public DimensionDataStorage(SavedData.Context context, Path dataFolder, DataFixer fixerUpper, HolderLookup.Provider registries) {
+		this.context = context;
 		this.fixerUpper = fixerUpper;
 		this.dataFolder = dataFolder;
 		this.registries = registries;
@@ -52,46 +57,50 @@ public class DimensionDataStorage implements AutoCloseable {
 		return this.dataFolder.resolve(filename + ".dat");
 	}
 
-	public <T extends SavedData> T computeIfAbsent(Factory<T> factory, String name) {
-		T savedData = this.get(factory, name);
+	public <T extends SavedData> T computeIfAbsent(SavedDataType<T> type) {
+		T savedData = this.get(type);
 		if (savedData != null) {
 			return savedData;
 		} else {
-			T savedData2 = (T)factory.constructor().get();
-			this.set(name, savedData2);
+			T savedData2 = (T)type.constructor().apply(this.context);
+			this.set(type, savedData2);
 			return savedData2;
 		}
 	}
 
 	@Nullable
-	public <T extends SavedData> T get(Factory<T> factory, String name) {
-		Optional<SavedData> optional = (Optional<SavedData>)this.cache.get(name);
+	public <T extends SavedData> T get(SavedDataType<T> type) {
+		Optional<SavedData> optional = (Optional<SavedData>)this.cache.get(type);
 		if (optional == null) {
-			optional = Optional.ofNullable(this.readSavedData(factory.deserializer(), factory.type(), name));
-			this.cache.put(name, optional);
+			optional = Optional.ofNullable(this.readSavedData(type));
+			this.cache.put(type, optional);
 		}
 
 		return (T)optional.orElse(null);
 	}
 
 	@Nullable
-	private <T extends SavedData> T readSavedData(BiFunction<CompoundTag, Provider, T> reader, DataFixTypes dataFixType, String filename) {
+	private <T extends SavedData> T readSavedData(SavedDataType<T> type) {
 		try {
-			Path path = this.getDataFile(filename);
+			Path path = this.getDataFile(type.id());
 			if (Files.exists(path, new LinkOption[0])) {
-				CompoundTag compoundTag = this.readTagFromDisk(filename, dataFixType, SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-				return (T)reader.apply(compoundTag.getCompound("data"), this.registries);
+				CompoundTag compoundTag = this.readTagFromDisk(type.id(), type.dataFixType(), SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+				RegistryOps<Tag> registryOps = this.registries.createSerializationContext(NbtOps.INSTANCE);
+				return (T)((Codec)type.codec().apply(this.context))
+					.parse(registryOps, compoundTag.get("data"))
+					.resultOrPartial(string -> LOGGER.error("Failed to parse saved data for '{}': {}", type, string))
+					.orElse(null);
 			}
-		} catch (Exception var6) {
-			LOGGER.error("Error loading saved data: {}", filename, var6);
+		} catch (Exception var5) {
+			LOGGER.error("Error loading saved data: {}", type, var5);
 		}
 
 		return null;
 	}
 
-	public void set(String name, SavedData savedData) {
-		this.cache.put(name, Optional.of(savedData));
-		savedData.setDirty();
+	public <T extends SavedData> void set(SavedDataType<T> type, T value) {
+		this.cache.put(type, Optional.of(value));
+		value.setDirty();
 	}
 
 	public CompoundTag readTagFromDisk(String filename, DataFixTypes dataFixType, int version) throws IOException {
@@ -174,7 +183,7 @@ public class DimensionDataStorage implements AutoCloseable {
 	}
 
 	public CompletableFuture<?> scheduleSave() {
-		Map<Path, CompoundTag> map = this.collectDirtyTagsToSave();
+		Map<SavedDataType<?>, CompoundTag> map = this.collectDirtyTagsToSave();
 		if (map.isEmpty()) {
 			return CompletableFuture.completedFuture(null);
 		} else {
@@ -185,10 +194,10 @@ public class DimensionDataStorage implements AutoCloseable {
 					List<CompletableFuture<?>> list = new ArrayList(i);
 					int k = Mth.positiveCeilDiv(j, i);
 
-					for (List<Entry<Path, CompoundTag>> list2 : Iterables.partition(map.entrySet(), k)) {
+					for (List<Entry<SavedDataType<?>, CompoundTag>> list2 : Iterables.partition(map.entrySet(), k)) {
 						list.add(CompletableFuture.runAsync(() -> {
-							for (Entry<Path, CompoundTag> entry : list2) {
-								tryWrite((Path)entry.getKey(), (CompoundTag)entry.getValue());
+							for (Entry<SavedDataType<?>, CompoundTag> entry : list2) {
+								this.tryWrite((SavedDataType<?>)entry.getKey(), (CompoundTag)entry.getValue());
 							}
 						}, Util.ioPool()));
 					}
@@ -201,7 +210,7 @@ public class DimensionDataStorage implements AutoCloseable {
 						object -> CompletableFuture.allOf(
 							(CompletableFuture[])map.entrySet()
 								.stream()
-								.map(entry -> CompletableFuture.runAsync(() -> tryWrite((Path)entry.getKey(), (CompoundTag)entry.getValue()), Util.ioPool()))
+								.map(entry -> CompletableFuture.runAsync(() -> this.tryWrite((SavedDataType<?>)entry.getKey(), (CompoundTag)entry.getValue()), Util.ioPool()))
 								.toArray(CompletableFuture[]::new)
 						)
 					);
@@ -211,20 +220,31 @@ public class DimensionDataStorage implements AutoCloseable {
 		}
 	}
 
-	private Map<Path, CompoundTag> collectDirtyTagsToSave() {
-		Map<Path, CompoundTag> map = new Object2ObjectArrayMap<>();
-		this.cache
-			.forEach(
-				(string, optional) -> optional.filter(SavedData::isDirty).ifPresent(savedData -> map.put(this.getDataFile(string), savedData.save(this.registries)))
-			);
+	private Map<SavedDataType<?>, CompoundTag> collectDirtyTagsToSave() {
+		Map<SavedDataType<?>, CompoundTag> map = new Object2ObjectArrayMap<>();
+		RegistryOps<Tag> registryOps = this.registries.createSerializationContext(NbtOps.INSTANCE);
+		this.cache.forEach((savedDataType, optional) -> optional.filter(SavedData::isDirty).ifPresent(savedData -> {
+			map.put(savedDataType, this.encodeUnchecked(savedDataType, savedData, registryOps));
+			savedData.setDirty(false);
+		}));
 		return map;
 	}
 
-	private static void tryWrite(Path path, CompoundTag tag) {
+	private <T extends SavedData> CompoundTag encodeUnchecked(SavedDataType<T> type, SavedData data, RegistryOps<Tag> ops) {
+		Codec<T> codec = (Codec<T>)type.codec().apply(this.context);
+		CompoundTag compoundTag = new CompoundTag();
+		compoundTag.put("data", codec.encodeStart(ops, (T)data).getOrThrow());
+		NbtUtils.addCurrentDataVersion(compoundTag);
+		return compoundTag;
+	}
+
+	private void tryWrite(SavedDataType<?> type, CompoundTag tag) {
+		Path path = this.getDataFile(type.id());
+
 		try {
 			NbtIo.writeCompressed(tag, path);
-		} catch (IOException var3) {
-			LOGGER.error("Could not save data to {}", path.getFileName(), var3);
+		} catch (IOException var5) {
+			LOGGER.error("Could not save data to {}", path.getFileName(), var5);
 		}
 	}
 

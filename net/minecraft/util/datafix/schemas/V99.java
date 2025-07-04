@@ -66,14 +66,6 @@ public class V99 extends Schema {
 		super(versionKey, parent);
 	}
 
-	protected static TypeTemplate equipment(Schema schema) {
-		return DSL.optionalFields("Equipment", DSL.list(References.ITEM_STACK.in(schema)));
-	}
-
-	protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
-		schema.register(map, name, (Supplier<TypeTemplate>)(() -> equipment(schema)));
-	}
-
 	protected static void registerThrowableProjectile(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
 		schema.register(map, name, (Supplier<TypeTemplate>)(() -> DSL.optionalFields("inTile", References.BLOCK_NAME.in(schema))));
 	}
@@ -149,69 +141,61 @@ public class V99 extends Schema {
 				"DisplayTile", References.BLOCK_NAME.in(schema), "Items", DSL.list(References.ITEM_STACK.in(schema))
 			))
 		);
-		registerMinecart(schema, map, "MinecartCommandBlock");
-		registerMob(schema, map, "ArmorStand");
-		registerMob(schema, map, "Creeper");
-		registerMob(schema, map, "Skeleton");
-		registerMob(schema, map, "Spider");
-		registerMob(schema, map, "Giant");
-		registerMob(schema, map, "Zombie");
-		registerMob(schema, map, "Slime");
-		registerMob(schema, map, "Ghast");
-		registerMob(schema, map, "PigZombie");
 		schema.register(
-			map, "Enderman", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("carried", References.BLOCK_NAME.in(schema), equipment(schema)))
+			map,
+			"MinecartCommandBlock",
+			(Supplier<TypeTemplate>)(() -> DSL.optionalFields("DisplayTile", References.BLOCK_NAME.in(schema), "LastOutput", References.TEXT_COMPONENT.in(schema)))
 		);
-		registerMob(schema, map, "CaveSpider");
-		registerMob(schema, map, "Silverfish");
-		registerMob(schema, map, "Blaze");
-		registerMob(schema, map, "LavaSlime");
-		registerMob(schema, map, "EnderDragon");
-		registerMob(schema, map, "WitherBoss");
-		registerMob(schema, map, "Bat");
-		registerMob(schema, map, "Witch");
-		registerMob(schema, map, "Endermite");
-		registerMob(schema, map, "Guardian");
-		registerMob(schema, map, "Pig");
-		registerMob(schema, map, "Sheep");
-		registerMob(schema, map, "Cow");
-		registerMob(schema, map, "Chicken");
-		registerMob(schema, map, "Squid");
-		registerMob(schema, map, "Wolf");
-		registerMob(schema, map, "MushroomCow");
-		registerMob(schema, map, "SnowMan");
-		registerMob(schema, map, "Ozelot");
-		registerMob(schema, map, "VillagerGolem");
+		schema.registerSimple(map, "ArmorStand");
+		schema.registerSimple(map, "Creeper");
+		schema.registerSimple(map, "Skeleton");
+		schema.registerSimple(map, "Spider");
+		schema.registerSimple(map, "Giant");
+		schema.registerSimple(map, "Zombie");
+		schema.registerSimple(map, "Slime");
+		schema.registerSimple(map, "Ghast");
+		schema.registerSimple(map, "PigZombie");
+		schema.register(map, "Enderman", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("carried", References.BLOCK_NAME.in(schema))));
+		schema.registerSimple(map, "CaveSpider");
+		schema.registerSimple(map, "Silverfish");
+		schema.registerSimple(map, "Blaze");
+		schema.registerSimple(map, "LavaSlime");
+		schema.registerSimple(map, "EnderDragon");
+		schema.registerSimple(map, "WitherBoss");
+		schema.registerSimple(map, "Bat");
+		schema.registerSimple(map, "Witch");
+		schema.registerSimple(map, "Endermite");
+		schema.registerSimple(map, "Guardian");
+		schema.registerSimple(map, "Pig");
+		schema.registerSimple(map, "Sheep");
+		schema.registerSimple(map, "Cow");
+		schema.registerSimple(map, "Chicken");
+		schema.registerSimple(map, "Squid");
+		schema.registerSimple(map, "Wolf");
+		schema.registerSimple(map, "MushroomCow");
+		schema.registerSimple(map, "SnowMan");
+		schema.registerSimple(map, "Ozelot");
+		schema.registerSimple(map, "VillagerGolem");
 		schema.register(
 			map,
 			"EntityHorse",
 			(Function<String, TypeTemplate>)(string -> DSL.optionalFields(
-				"Items",
-				DSL.list(References.ITEM_STACK.in(schema)),
-				"ArmorItem",
-				References.ITEM_STACK.in(schema),
-				"SaddleItem",
-				References.ITEM_STACK.in(schema),
-				equipment(schema)
+				"Items", DSL.list(References.ITEM_STACK.in(schema)), "ArmorItem", References.ITEM_STACK.in(schema), "SaddleItem", References.ITEM_STACK.in(schema)
 			))
 		);
-		registerMob(schema, map, "Rabbit");
+		schema.registerSimple(map, "Rabbit");
 		schema.register(
 			map,
 			"Villager",
 			(Function<String, TypeTemplate>)(string -> DSL.optionalFields(
-				"Inventory",
-				DSL.list(References.ITEM_STACK.in(schema)),
-				"Offers",
-				DSL.optionalFields("Recipes", DSL.list(References.VILLAGER_TRADE.in(schema))),
-				equipment(schema)
+				"Inventory", DSL.list(References.ITEM_STACK.in(schema)), "Offers", DSL.optionalFields("Recipes", DSL.list(References.VILLAGER_TRADE.in(schema)))
 			))
 		);
 		schema.registerSimple(map, "EnderCrystal");
 		schema.register(map, "AreaEffectCloud", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("Particle", References.PARTICLE.in(schema))));
 		schema.registerSimple(map, "ShulkerBullet");
 		schema.registerSimple(map, "DragonFireball");
-		registerMob(schema, map, "Shulker");
+		schema.registerSimple(map, "Shulker");
 		return map;
 	}
 
@@ -224,16 +208,16 @@ public class V99 extends Schema {
 		schema.register(map, "RecordPlayer", (Function<String, TypeTemplate>)(string -> DSL.optionalFields("RecordItem", References.ITEM_STACK.in(schema))));
 		registerInventory(schema, map, "Trap");
 		registerInventory(schema, map, "Dropper");
-		schema.registerSimple(map, "Sign");
+		schema.register(map, "Sign", (Supplier<TypeTemplate>)(() -> sign(schema)));
 		schema.register(map, "MobSpawner", (Function<String, TypeTemplate>)(string -> References.UNTAGGED_SPAWNER.in(schema)));
 		schema.registerSimple(map, "Music");
 		schema.registerSimple(map, "Piston");
 		registerInventory(schema, map, "Cauldron");
 		schema.registerSimple(map, "EnchantTable");
 		schema.registerSimple(map, "Airportal");
-		schema.registerSimple(map, "Control");
+		schema.register(map, "Control", (Supplier<TypeTemplate>)(() -> DSL.optionalFields("LastOutput", References.TEXT_COMPONENT.in(schema))));
 		schema.registerSimple(map, "Beacon");
-		schema.registerSimple(map, "Skull");
+		schema.register(map, "Skull", (Supplier<TypeTemplate>)(() -> DSL.optionalFields("custom_name", References.TEXT_COMPONENT.in(schema))));
 		schema.registerSimple(map, "DLDetector");
 		registerInventory(schema, map, "Hopper");
 		schema.registerSimple(map, "Comparator");
@@ -242,15 +226,30 @@ public class V99 extends Schema {
 			"FlowerPot",
 			(Function<String, TypeTemplate>)(string -> DSL.optionalFields("Item", DSL.or(DSL.constType(DSL.intType()), References.ITEM_NAME.in(schema))))
 		);
-		schema.registerSimple(map, "Banner");
+		schema.register(map, "Banner", (Supplier<TypeTemplate>)(() -> DSL.optionalFields("CustomName", References.TEXT_COMPONENT.in(schema))));
 		schema.registerSimple(map, "Structure");
 		schema.registerSimple(map, "EndGateway");
 		return map;
 	}
 
+	public static TypeTemplate sign(Schema schema) {
+		return DSL.optionalFields(
+			Pair.of("Text1", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("Text2", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("Text3", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("Text4", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("FilteredText1", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("FilteredText2", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("FilteredText3", References.TEXT_COMPONENT.in(schema)),
+			Pair.of("FilteredText4", References.TEXT_COMPONENT.in(schema))
+		);
+	}
+
 	@Override
 	public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> map, Map<String, Supplier<TypeTemplate>> map2) {
-		schema.registerType(false, References.LEVEL, DSL::remainder);
+		schema.registerType(
+			false, References.LEVEL, () -> DSL.optionalFields("CustomBossEvents", DSL.compoundList(DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema))))
+		);
 		schema.registerType(
 			false,
 			References.PLAYER,
@@ -276,24 +275,18 @@ public class V99 extends Schema {
 		);
 		schema.registerType(true, References.ENTITY_TREE, () -> DSL.optionalFields("Riding", References.ENTITY_TREE.in(schema), References.ENTITY.in(schema)));
 		schema.registerType(false, References.ENTITY_NAME, () -> DSL.constType(NamespacedSchema.namespacedString()));
-		schema.registerType(true, References.ENTITY, () -> DSL.taggedChoiceLazy("id", DSL.string(), map));
+		schema.registerType(
+			true,
+			References.ENTITY,
+			() -> DSL.and(
+				References.ENTITY_EQUIPMENT.in(schema), DSL.optionalFields("CustomName", DSL.constType(DSL.string()), DSL.taggedChoiceLazy("id", DSL.string(), map))
+			)
+		);
 		schema.registerType(
 			true,
 			References.ITEM_STACK,
 			() -> DSL.hook(
-				DSL.optionalFields(
-					"id",
-					DSL.or(DSL.constType(DSL.intType()), References.ITEM_NAME.in(schema)),
-					"tag",
-					DSL.optionalFields(
-						Pair.of("EntityTag", References.ENTITY_TREE.in(schema)),
-						Pair.of("BlockEntityTag", References.BLOCK_ENTITY.in(schema)),
-						Pair.of("CanDestroy", DSL.list(References.BLOCK_NAME.in(schema))),
-						Pair.of("CanPlaceOn", DSL.list(References.BLOCK_NAME.in(schema))),
-						Pair.of("Items", DSL.list(References.ITEM_STACK.in(schema))),
-						Pair.of("ChargedProjectiles", DSL.list(References.ITEM_STACK.in(schema)))
-					)
-				),
+				DSL.optionalFields("id", DSL.or(DSL.constType(DSL.intType()), References.ITEM_NAME.in(schema)), "tag", itemStackTag(schema)),
 				ADD_NAMES,
 				HookFunction.IDENTITY
 			)
@@ -303,15 +296,27 @@ public class V99 extends Schema {
 		schema.registerType(false, References.ITEM_NAME, () -> DSL.constType(NamespacedSchema.namespacedString()));
 		schema.registerType(false, References.STATS, DSL::remainder);
 		schema.registerType(false, References.SAVED_DATA_COMMAND_STORAGE, DSL::remainder);
-		schema.registerType(false, References.SAVED_DATA_FORCED_CHUNKS, DSL::remainder);
-		schema.registerType(false, References.SAVED_DATA_MAP_DATA, DSL::remainder);
+		schema.registerType(false, References.SAVED_DATA_TICKETS, DSL::remainder);
+		schema.registerType(
+			false, References.SAVED_DATA_MAP_DATA, () -> DSL.optionalFields("banners", DSL.list(DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema))))
+		);
 		schema.registerType(false, References.SAVED_DATA_MAP_INDEX, DSL::remainder);
 		schema.registerType(false, References.SAVED_DATA_RAIDS, DSL::remainder);
 		schema.registerType(false, References.SAVED_DATA_RANDOM_SEQUENCES, DSL::remainder);
 		schema.registerType(
 			false,
 			References.SAVED_DATA_SCOREBOARD,
-			() -> DSL.optionalFields("data", DSL.optionalFields("Objectives", DSL.list(References.OBJECTIVE.in(schema)), "Teams", DSL.list(References.TEAM.in(schema))))
+			() -> DSL.optionalFields(
+				"data",
+				DSL.optionalFields(
+					"Objectives",
+					DSL.list(References.OBJECTIVE.in(schema)),
+					"Teams",
+					DSL.list(References.TEAM.in(schema)),
+					"PlayerScores",
+					DSL.list(DSL.optionalFields("display", References.TEXT_COMPONENT.in(schema)))
+				)
+			)
 		);
 		schema.registerType(
 			false,
@@ -320,7 +325,18 @@ public class V99 extends Schema {
 		);
 		schema.registerType(false, References.STRUCTURE_FEATURE, DSL::remainder);
 		schema.registerType(false, References.OBJECTIVE, DSL::remainder);
-		schema.registerType(false, References.TEAM, DSL::remainder);
+		schema.registerType(
+			false,
+			References.TEAM,
+			() -> DSL.optionalFields(
+				"MemberNamePrefix",
+				References.TEXT_COMPONENT.in(schema),
+				"MemberNameSuffix",
+				References.TEXT_COMPONENT.in(schema),
+				"DisplayName",
+				References.TEXT_COMPONENT.in(schema)
+			)
+		);
 		schema.registerType(true, References.UNTAGGED_SPAWNER, DSL::remainder);
 		schema.registerType(false, References.POI_CHUNK, DSL::remainder);
 		schema.registerType(false, References.WORLD_GEN_SETTINGS, DSL::remainder);
@@ -332,6 +348,36 @@ public class V99 extends Schema {
 			() -> DSL.optionalFields("buy", References.ITEM_STACK.in(schema), "buyB", References.ITEM_STACK.in(schema), "sell", References.ITEM_STACK.in(schema))
 		);
 		schema.registerType(true, References.PARTICLE, () -> DSL.constType(DSL.string()));
+		schema.registerType(true, References.TEXT_COMPONENT, () -> DSL.constType(DSL.string()));
+		schema.registerType(
+			false,
+			References.STRUCTURE,
+			() -> DSL.optionalFields(
+				"entities",
+				DSL.list(DSL.optionalFields("nbt", References.ENTITY_TREE.in(schema))),
+				"blocks",
+				DSL.list(DSL.optionalFields("nbt", References.BLOCK_ENTITY.in(schema))),
+				"palette",
+				DSL.list(References.BLOCK_STATE.in(schema))
+			)
+		);
+		schema.registerType(false, References.BLOCK_STATE, DSL::remainder);
+		schema.registerType(false, References.FLAT_BLOCK_STATE, DSL::remainder);
+		schema.registerType(true, References.ENTITY_EQUIPMENT, () -> DSL.optional(DSL.field("Equipment", DSL.list(References.ITEM_STACK.in(schema)))));
+	}
+
+	public static TypeTemplate itemStackTag(Schema schema) {
+		return DSL.optionalFields(
+			Pair.of("EntityTag", References.ENTITY_TREE.in(schema)),
+			Pair.of("BlockEntityTag", References.BLOCK_ENTITY.in(schema)),
+			Pair.of("CanDestroy", DSL.list(References.BLOCK_NAME.in(schema))),
+			Pair.of("CanPlaceOn", DSL.list(References.BLOCK_NAME.in(schema))),
+			Pair.of("Items", DSL.list(References.ITEM_STACK.in(schema))),
+			Pair.of("ChargedProjectiles", DSL.list(References.ITEM_STACK.in(schema))),
+			Pair.of("pages", DSL.list(References.TEXT_COMPONENT.in(schema))),
+			Pair.of("filtered_pages", DSL.compoundList(References.TEXT_COMPONENT.in(schema))),
+			Pair.of("display", DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema), "Lore", DSL.list(References.TEXT_COMPONENT.in(schema))))
+		);
 	}
 
 	protected static <T> T addNames(Dynamic<T> tag, Map<String, String> blockEntityRenames, Map<String, String> entityRenames) {

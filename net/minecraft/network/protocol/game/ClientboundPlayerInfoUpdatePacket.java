@@ -173,7 +173,7 @@ public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacke
 				player.getGameProfile(),
 				true,
 				player.connection.latency(),
-				player.gameMode.getGameModeForPlayer(),
+				player.gameMode(),
 				player.getTabListDisplayName(),
 				player.isModelPartShown(PlayerModelPart.HAT),
 				player.getTabListOrder(),

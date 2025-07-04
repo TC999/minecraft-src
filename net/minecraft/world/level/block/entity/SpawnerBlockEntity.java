@@ -1,7 +1,7 @@
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +27,7 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 			super.setNextSpawnData(level, pos, nextSpawnData);
 			if (level != null) {
 				BlockState blockState = level.getBlockState(pos);
-				level.sendBlockUpdated(pos, blockState, blockState, 4);
+				level.sendBlockUpdated(pos, blockState, blockState, 260);
 			}
 		}
 	};
@@ -37,13 +37,13 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.spawner.load(this.level, this.worldPosition, tag);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		this.spawner.save(tag);
 	}
@@ -61,7 +61,7 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		CompoundTag compoundTag = this.saveCustomOnly(registries);
 		compoundTag.remove("SpawnPotentials");
 		return compoundTag;

@@ -41,7 +41,7 @@ import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -55,16 +55,16 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.biome.FeatureSorter.StepFeatureData;
-import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -74,7 +74,6 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureSet.StructureSelectionEntry;
-import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride.BoundingBoxType;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
@@ -336,7 +335,7 @@ public abstract class ChunkGenerator {
 
 			try {
 				Registry<PlacedFeature> registry2 = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
-				int j = Math.max(Decoration.values().length, i);
+				int j = Math.max(GenerationStep.Decoration.values().length, i);
 
 				for (int k = 0; k < j; k++) {
 					int m = 0;
@@ -427,7 +426,7 @@ public abstract class ChunkGenerator {
 
 	public abstract int getGenDepth();
 
-	public WeightedRandomList<SpawnerData> getMobsAt(Holder<Biome> biome, StructureManager structureManager, MobCategory category, BlockPos pos) {
+	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome, StructureManager structureManager, MobCategory category, BlockPos pos) {
 		Map<Structure, LongSet> map = structureManager.getAllStructuresAt(pos);
 
 		for (Entry<Structure, LongSet> entry : map.entrySet()) {
@@ -435,7 +434,7 @@ public abstract class ChunkGenerator {
 			StructureSpawnOverride structureSpawnOverride = (StructureSpawnOverride)structure.spawnOverrides().get(category);
 			if (structureSpawnOverride != null) {
 				MutableBoolean mutableBoolean = new MutableBoolean(false);
-				Predicate<StructureStart> predicate = structureSpawnOverride.boundingBox() == BoundingBoxType.PIECE
+				Predicate<StructureStart> predicate = structureSpawnOverride.boundingBox() == StructureSpawnOverride.BoundingBoxType.PIECE
 					? structureStart -> structureManager.structureHasPieceAt(pos, structureStart)
 					: structureStart -> structureStart.getBoundingBox().isInside(pos);
 				structureManager.fillStartsForStructure(structure, (LongSet)entry.getValue(), structureStart -> {
@@ -614,15 +613,15 @@ public abstract class ChunkGenerator {
 
 	public abstract int getMinY();
 
-	public abstract int getBaseHeight(int x, int z, Types type, LevelHeightAccessor level, RandomState random);
+	public abstract int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random);
 
 	public abstract NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor height, RandomState random);
 
-	public int getFirstFreeHeight(int x, int z, Types type, LevelHeightAccessor level, RandomState random) {
+	public int getFirstFreeHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
 		return this.getBaseHeight(x, z, type, level, random);
 	}
 
-	public int getFirstOccupiedHeight(int x, int z, Types types, LevelHeightAccessor level, RandomState random) {
+	public int getFirstOccupiedHeight(int x, int z, Heightmap.Types types, LevelHeightAccessor level, RandomState random) {
 		return this.getBaseHeight(x, z, types, level, random) - 1;
 	}
 

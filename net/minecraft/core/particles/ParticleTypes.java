@@ -56,6 +56,9 @@ public class ParticleTypes {
 	public static final SimpleParticleType INFESTED = register("infested", false);
 	public static final SimpleParticleType CHERRY_LEAVES = register("cherry_leaves", false);
 	public static final SimpleParticleType PALE_OAK_LEAVES = register("pale_oak_leaves", false);
+	public static final ParticleType<ColorParticleOption> TINTED_LEAVES = register(
+		"tinted_leaves", false, ColorParticleOption::codec, ColorParticleOption::streamCodec
+	);
 	public static final SimpleParticleType SCULK_SOUL = register("sculk_soul", false);
 	public static final ParticleType<SculkChargeParticleOptions> SCULK_CHARGE = register(
 		"sculk_charge", true, particleType -> SculkChargeParticleOptions.CODEC, particleType -> SculkChargeParticleOptions.STREAM_CODEC
@@ -145,6 +148,7 @@ public class ParticleTypes {
 	public static final ParticleType<BlockParticleOption> BLOCK_CRUMBLE = register(
 		"block_crumble", false, BlockParticleOption::codec, BlockParticleOption::streamCodec
 	);
+	public static final SimpleParticleType FIREFLY = register("firefly", false);
 	public static final Codec<ParticleOptions> CODEC = BuiltInRegistries.PARTICLE_TYPE
 		.byNameCodec()
 		.dispatch("type", ParticleOptions::getType, ParticleType::codec);

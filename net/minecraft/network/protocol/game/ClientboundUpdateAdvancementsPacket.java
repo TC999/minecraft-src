@@ -22,14 +22,20 @@ public class ClientboundUpdateAdvancementsPacket implements Packet<ClientGamePac
 	private final List<AdvancementHolder> added;
 	private final Set<ResourceLocation> removed;
 	private final Map<ResourceLocation, AdvancementProgress> progress;
+	private final boolean showAdvancements;
 
 	public ClientboundUpdateAdvancementsPacket(
-		boolean reset, Collection<AdvancementHolder> added, Set<ResourceLocation> removed, Map<ResourceLocation, AdvancementProgress> progress
+		boolean reset,
+		Collection<AdvancementHolder> added,
+		Set<ResourceLocation> removed,
+		Map<ResourceLocation, AdvancementProgress> progress,
+		boolean showAdvancements
 	) {
 		this.reset = reset;
 		this.added = List.copyOf(added);
 		this.removed = Set.copyOf(removed);
 		this.progress = Map.copyOf(progress);
+		this.showAdvancements = showAdvancements;
 	}
 
 	private ClientboundUpdateAdvancementsPacket(RegistryFriendlyByteBuf buffer) {
@@ -37,6 +43,7 @@ public class ClientboundUpdateAdvancementsPacket implements Packet<ClientGamePac
 		this.added = AdvancementHolder.LIST_STREAM_CODEC.decode(buffer);
 		this.removed = buffer.readCollection(Sets::newLinkedHashSetWithExpectedSize, FriendlyByteBuf::readResourceLocation);
 		this.progress = buffer.readMap(FriendlyByteBuf::readResourceLocation, AdvancementProgress::fromNetwork);
+		this.showAdvancements = buffer.readBoolean();
 	}
 
 	private void write(RegistryFriendlyByteBuf buffer) {
@@ -46,6 +53,7 @@ public class ClientboundUpdateAdvancementsPacket implements Packet<ClientGamePac
 		buffer.writeMap(
 			this.progress, FriendlyByteBuf::writeResourceLocation, (friendlyByteBuf, advancementProgress) -> advancementProgress.serializeToNetwork(friendlyByteBuf)
 		);
+		buffer.writeBoolean(this.showAdvancements);
 	}
 
 	@Override
@@ -74,5 +82,9 @@ public class ClientboundUpdateAdvancementsPacket implements Packet<ClientGamePac
 
 	public boolean shouldReset() {
 		return this.reset;
+	}
+
+	public boolean shouldShowAdvancements() {
+		return this.showAdvancements;
 	}
 }

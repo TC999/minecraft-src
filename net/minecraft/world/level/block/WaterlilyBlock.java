@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -14,9 +15,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class WaterlilyBlock extends BushBlock {
+public class WaterlilyBlock extends VegetationBlock {
 	public static final MapCodec<WaterlilyBlock> CODEC = simpleCodec(WaterlilyBlock::new);
-	protected static final VoxelShape AABB = Block.box(1.0, 0.0, 1.0, 15.0, 1.5, 15.0);
+	private static final VoxelShape SHAPE = Block.column(14.0, 0.0, 1.5);
 
 	@Override
 	public MapCodec<WaterlilyBlock> codec() {
@@ -28,8 +29,8 @@ public class WaterlilyBlock extends BushBlock {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-		super.entityInside(state, level, pos, entity);
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
+		super.entityInside(state, level, pos, entity, effectApplier);
 		if (level instanceof ServerLevel && entity instanceof AbstractBoat) {
 			level.destroyBlock(new BlockPos(pos), true, entity);
 		}
@@ -37,7 +38,7 @@ public class WaterlilyBlock extends BushBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return AABB;
+		return SHAPE;
 	}
 
 	@Override

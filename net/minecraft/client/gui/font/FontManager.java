@@ -76,11 +76,11 @@ public class FontManager implements PreparableReloadListener, AutoCloseable {
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
 	) {
-		return this.prepare(manager, backgroundExecutor)
-			.thenCompose(barrier::wait)
-			.thenAcceptAsync(preparation -> this.apply(preparation, Profiler.get()), gameExecutor);
+		return this.prepare(resourceManager, executor)
+			.thenCompose(preparationBarrier::wait)
+			.thenAcceptAsync(preparation -> this.apply(preparation, Profiler.get()), executor2);
 	}
 
 	private CompletableFuture<FontManager.Preparation> prepare(ResourceManager resourceManager, Executor executor) {

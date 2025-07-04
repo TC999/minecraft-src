@@ -28,7 +28,7 @@ public class StonecutterBlock extends Block {
 	public static final MapCodec<StonecutterBlock> CODEC = simpleCodec(StonecutterBlock::new);
 	private static final Component CONTAINER_TITLE = Component.translatable("container.stonecutter");
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 9.0);
 
 	@Override
 	public MapCodec<StonecutterBlock> codec() {

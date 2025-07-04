@@ -36,6 +36,20 @@ public class V3818_3 extends NamespacedSchema {
 		sequencedMap.put("minecraft:entity_data", (Supplier)() -> References.ENTITY_TREE.in(schema));
 		sequencedMap.put("minecraft:pot_decorations", (Supplier)() -> DSL.list(References.ITEM_NAME.in(schema)));
 		sequencedMap.put("minecraft:food", (Supplier)() -> DSL.optionalFields("using_converts_to", References.ITEM_STACK.in(schema)));
+		sequencedMap.put("minecraft:custom_name", (Supplier)() -> References.TEXT_COMPONENT.in(schema));
+		sequencedMap.put("minecraft:item_name", (Supplier)() -> References.TEXT_COMPONENT.in(schema));
+		sequencedMap.put("minecraft:lore", (Supplier)() -> DSL.list(References.TEXT_COMPONENT.in(schema)));
+		sequencedMap.put(
+			"minecraft:written_book_content",
+			(Supplier)() -> DSL.optionalFields(
+				"pages",
+				DSL.list(
+					DSL.or(
+						DSL.optionalFields("raw", References.TEXT_COMPONENT.in(schema), "filtered", References.TEXT_COMPONENT.in(schema)), References.TEXT_COMPONENT.in(schema)
+					)
+				)
+			)
+		);
 		return sequencedMap;
 	}
 

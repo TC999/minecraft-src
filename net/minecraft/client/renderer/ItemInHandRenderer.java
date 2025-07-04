@@ -131,12 +131,12 @@ public class ItemInHandRenderer {
 	}
 
 	public void renderItem(
-		LivingEntity entity, ItemStack itemStack, ItemDisplayContext displayContext, boolean leftHand, PoseStack poseStack, MultiBufferSource buffer, int seed
+		LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight
 	) {
-		if (!itemStack.isEmpty()) {
+		if (!stack.isEmpty()) {
 			this.itemRenderer
 				.renderStatic(
-					entity, itemStack, displayContext, leftHand, poseStack, buffer, entity.level(), seed, OverlayTexture.NO_OVERLAY, entity.getId() + displayContext.ordinal()
+					entity, stack, displayContext, poseStack, bufferSource, entity.level(), packedLight, OverlayTexture.NO_OVERLAY, entity.getId() + displayContext.ordinal()
 				);
 		}
 	}
@@ -409,7 +409,7 @@ public class ItemInHandRenderer {
 				boolean bl2 = CrossbowItem.isCharged(stack);
 				boolean bl3 = humanoidArm == HumanoidArm.RIGHT;
 				int i = bl3 ? 1 : -1;
-				if (player.isUsingItem() && player.getUseItemRemainingTicks() > 0 && player.getUsedItemHand() == hand) {
+				if (player.isUsingItem() && player.getUseItemRemainingTicks() > 0 && player.getUsedItemHand() == hand && !bl2) {
 					this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
 					poseStack.translate(i * -0.4785682F, -0.094387F, 0.05731531F);
 					poseStack.mulPose(Axis.XP.rotationDegrees(-11.935F));
@@ -440,7 +440,7 @@ public class ItemInHandRenderer {
 				}
 
 				this.renderItem(
-					player, stack, bl3 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, !bl3, poseStack, buffer, combinedLight
+					player, stack, bl3 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, poseStack, buffer, combinedLight
 				);
 			} else {
 				boolean bl2 = humanoidArm == HumanoidArm.RIGHT;
@@ -527,7 +527,7 @@ public class ItemInHandRenderer {
 				}
 
 				this.renderItem(
-					player, stack, bl2 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, !bl2, poseStack, buffer, combinedLight
+					player, stack, bl2 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, poseStack, buffer, combinedLight
 				);
 			}
 

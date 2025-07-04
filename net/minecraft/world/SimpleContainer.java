@@ -219,10 +219,7 @@ public class SimpleContainer implements Container, StackedContentsCompatible {
 
 	public void fromTag(ListTag tag, HolderLookup.Provider levelRegistry) {
 		this.clearContent();
-
-		for (int i = 0; i < tag.size(); i++) {
-			ItemStack.parse(levelRegistry, tag.getCompound(i)).ifPresent(this::addItem);
-		}
+		tag.compoundStream().flatMap(compoundTag -> ItemStack.parse(levelRegistry, compoundTag).stream()).forEach(this::addItem);
 	}
 
 	public ListTag createTag(HolderLookup.Provider levelRegistry) {

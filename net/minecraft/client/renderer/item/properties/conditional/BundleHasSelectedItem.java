@@ -15,8 +15,8 @@ public record BundleHasSelectedItem() implements ConditionalItemModelProperty {
 	public static final MapCodec<BundleHasSelectedItem> MAP_CODEC = MapCodec.unit(new BundleHasSelectedItem());
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-		return BundleItem.hasSelectedItem(stack);
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
+		return BundleItem.hasSelectedItem(itemStack);
 	}
 
 	@Override

@@ -15,8 +15,8 @@ public record ExtendedView() implements ConditionalItemModelProperty {
 	public static final MapCodec<ExtendedView> MAP_CODEC = MapCodec.unit(new ExtendedView());
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-		return displayContext == ItemDisplayContext.GUI && Screen.hasShiftDown();
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
+		return itemDisplayContext == ItemDisplayContext.GUI && Screen.hasShiftDown();
 	}
 
 	@Override

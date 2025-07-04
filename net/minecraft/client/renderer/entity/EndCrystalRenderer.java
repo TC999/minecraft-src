@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EndCrystalRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,7 @@ public class EndCrystalRenderer extends EntityRenderer<EndCrystal, EndCrystalRen
 	private static final RenderType RENDER_TYPE = RenderType.entityCutoutNoCull(END_CRYSTAL_LOCATION);
 	private final EndCrystalModel model;
 
-	public EndCrystalRenderer(EntityRendererProvider.Context context) {
+	public EndCrystalRenderer(Context context) {
 		super(context);
 		this.shadowRadius = 0.5F;
 		this.model = new EndCrystalModel(context.bakeLayer(ModelLayers.END_CRYSTAL));

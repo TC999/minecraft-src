@@ -1,17 +1,13 @@
 package net.minecraft.world.item;
 
-import com.google.common.collect.Lists;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -95,26 +91,7 @@ public class CrossbowItem extends ProjectileWeaponItem {
 	@Override
 	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
 		int i = this.getUseDuration(stack, entity) - timeLeft;
-		float f = getPowerForTime(i, stack, entity);
-		if (f >= 1.0F && !isCharged(stack) && tryLoadProjectiles(entity, stack)) {
-			CrossbowItem.ChargingSounds chargingSounds = this.getChargingSounds(stack);
-			chargingSounds.end()
-				.ifPresent(
-					holder -> level.playSound(
-						null,
-						entity.getX(),
-						entity.getY(),
-						entity.getZ(),
-						(SoundEvent)holder.value(),
-						entity.getSoundSource(),
-						1.0F,
-						1.0F / (level.getRandom().nextFloat() * 0.5F + 1.0F) + 0.2F
-					)
-				);
-			return true;
-		} else {
-			return false;
-		}
+		return getPowerForTime(i, stack, entity) >= 1.0F && isCharged(stack);
 	}
 
 	private static boolean tryLoadProjectiles(LivingEntity shooter, ItemStack crossbowStack) {
@@ -239,12 +216,28 @@ public class CrossbowItem extends ProjectileWeaponItem {
 						)
 					);
 			}
+
+			if (f >= 1.0F && !isCharged(stack) && tryLoadProjectiles(livingEntity, stack)) {
+				chargingSounds.end()
+					.ifPresent(
+						holder -> level.playSound(
+							null,
+							livingEntity.getX(),
+							livingEntity.getY(),
+							livingEntity.getZ(),
+							(SoundEvent)holder.value(),
+							livingEntity.getSoundSource(),
+							1.0F,
+							1.0F / (level.getRandom().nextFloat() * 0.5F + 1.0F) + 0.2F
+						)
+					);
+			}
 		}
 	}
 
 	@Override
 	public int getUseDuration(ItemStack stack, LivingEntity entity) {
-		return getChargeDuration(stack, entity) + 3;
+		return 72000;
 	}
 
 	public static int getChargeDuration(ItemStack stack, LivingEntity shooter) {
@@ -268,26 +261,6 @@ public class CrossbowItem extends ProjectileWeaponItem {
 		}
 
 		return f;
-	}
-
-	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		ChargedProjectiles chargedProjectiles = stack.get(DataComponents.CHARGED_PROJECTILES);
-		if (chargedProjectiles != null && !chargedProjectiles.isEmpty()) {
-			ItemStack itemStack = (ItemStack)chargedProjectiles.getItems().get(0);
-			tooltipComponents.add(Component.translatable("item.minecraft.crossbow.projectile").append(CommonComponents.SPACE).append(itemStack.getDisplayName()));
-			if (tooltipFlag.isAdvanced() && itemStack.is(Items.FIREWORK_ROCKET)) {
-				List<Component> list = Lists.<Component>newArrayList();
-				Items.FIREWORK_ROCKET.appendHoverText(itemStack, context, list, tooltipFlag);
-				if (!list.isEmpty()) {
-					for (int i = 0; i < list.size(); i++) {
-						list.set(i, Component.literal("  ").append((Component)list.get(i)).withStyle(ChatFormatting.GRAY));
-					}
-
-					tooltipComponents.addAll(list);
-				}
-			}
-		}
 	}
 
 	@Override

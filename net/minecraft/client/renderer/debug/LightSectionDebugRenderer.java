@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.lighting.LayerLightSectionStorage.SectionType;
 import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
 import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -119,11 +119,11 @@ public class LightSectionDebugRenderer implements DebugRenderer.SimpleDebugRende
 				for (int k = 0; k < i; k++) {
 					for (int l = 0; l < i; l++) {
 						SectionPos sectionPos = SectionPos.of(pos.x() + l - radius, pos.y() + k - radius, pos.z() + j - radius);
-						LayerLightSectionStorage.SectionType sectionType = levelLightEngine.getDebugSectionType(lightLayer, sectionPos);
-						if (sectionType == LayerLightSectionStorage.SectionType.LIGHT_AND_DATA) {
+						SectionType sectionType = levelLightEngine.getDebugSectionType(lightLayer, sectionPos);
+						if (sectionType == SectionType.LIGHT_AND_DATA) {
 							this.lightAndBlocksShape.fill(l, k, j);
 							this.lightShape.fill(l, k, j);
-						} else if (sectionType == LayerLightSectionStorage.SectionType.LIGHT_ONLY) {
+						} else if (sectionType == SectionType.LIGHT_ONLY) {
 							this.lightShape.fill(l, k, j);
 						}
 					}

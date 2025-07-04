@@ -16,8 +16,7 @@ public enum SupportType {
 		}
 	},
 	CENTER {
-		private final int CENTER_SUPPORT_WIDTH = 1;
-		private final VoxelShape CENTER_SUPPORT_SHAPE = Block.box(7.0, 0.0, 7.0, 9.0, 10.0, 9.0);
+		private final VoxelShape CENTER_SUPPORT_SHAPE = Block.column(2.0, 0.0, 10.0);
 
 		@Override
 		public boolean isSupporting(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
@@ -25,8 +24,7 @@ public enum SupportType {
 		}
 	},
 	RIGID {
-		private final int RIGID_SUPPORT_WIDTH = 2;
-		private final VoxelShape RIGID_SUPPORT_SHAPE = Shapes.join(Shapes.block(), Block.box(2.0, 0.0, 2.0, 14.0, 16.0, 14.0), BooleanOp.ONLY_FIRST);
+		private final VoxelShape RIGID_SUPPORT_SHAPE = Shapes.join(Shapes.block(), Block.column(12.0, 0.0, 16.0), BooleanOp.ONLY_FIRST);
 
 		@Override
 		public boolean isSupporting(BlockState state, BlockGetter level, BlockPos pos, Direction face) {

@@ -5,9 +5,9 @@ import java.util.function.Predicate;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -17,6 +17,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
@@ -53,13 +54,19 @@ import org.slf4j.Logger;
 
 public class FallingBlockEntity extends Entity {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private BlockState blockState = Blocks.SAND.defaultBlockState();
-	public int time;
+	private static final BlockState DEFAULT_BLOCK_STATE = Blocks.SAND.defaultBlockState();
+	private static final int DEFAULT_TIME = 0;
+	private static final float DEFAULT_FALL_DAMAGE_PER_DISTANCE = 0.0F;
+	private static final int DEFAULT_MAX_FALL_DAMAGE = 40;
+	private static final boolean DEFAULT_DROP_ITEM = true;
+	private static final boolean DEFAULT_CANCEL_DROP = false;
+	private BlockState blockState = DEFAULT_BLOCK_STATE;
+	public int time = 0;
 	public boolean dropItem = true;
-	private boolean cancelDrop;
+	private boolean cancelDrop = false;
 	private boolean hurtEntities;
 	private int fallDamageMax = 40;
-	private float fallDamagePerDistance;
+	private float fallDamagePerDistance = 0.0F;
 	@Nullable
 	public CompoundTag blockData;
 	public boolean forceTickAfterTeleportToDuplicate;
@@ -198,15 +205,12 @@ public class FallingBlockEntity extends Entity {
 										BlockEntity blockEntity = this.level().getBlockEntity(blockPos);
 										if (blockEntity != null) {
 											CompoundTag compoundTag = blockEntity.saveWithoutMetadata(this.level().registryAccess());
-
-											for (String string : this.blockData.getAllKeys()) {
-												compoundTag.put(string, this.blockData.get(string).copy());
-											}
+											this.blockData.forEach((string, tag) -> compoundTag.put(string, tag.copy()));
 
 											try {
 												blockEntity.loadWithComponents(compoundTag, this.level().registryAccess());
-											} catch (Exception var16) {
-												LOGGER.error("Failed to load block entity from falling block", (Throwable)var16);
+											} catch (Exception var15) {
+												LOGGER.error("Failed to load block entity from falling block", (Throwable)var15);
 											}
 
 											blockEntity.setChanged();
@@ -243,20 +247,20 @@ public class FallingBlockEntity extends Entity {
 	}
 
 	@Override
-	public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+	public boolean causeFallDamage(double fallDistance, float damageMultiplier, DamageSource damageSource) {
 		if (!this.hurtEntities) {
 			return false;
 		} else {
-			int i = Mth.ceil(fallDistance - 1.0F);
+			int i = Mth.ceil(fallDistance - 1.0);
 			if (i < 0) {
 				return false;
 			} else {
 				Predicate<Entity> predicate = EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(EntitySelector.LIVING_ENTITY_STILL_ALIVE);
-				DamageSource damageSource = this.blockState.getBlock() instanceof Fallable fallable
+				DamageSource damageSource2 = this.blockState.getBlock() instanceof Fallable fallable
 					? fallable.getFallDamageSource(this)
 					: this.damageSources().fallingBlock(this);
 				float f = Math.min(Mth.floor(i * this.fallDamagePerDistance), this.fallDamageMax);
-				this.level().getEntities(this, this.getBoundingBox(), predicate).forEach(entity -> entity.hurt(damageSource, f));
+				this.level().getEntities(this, this.getBoundingBox(), predicate).forEach(entity -> entity.hurt(damageSource2, f));
 				boolean bl = this.blockState.is(BlockTags.ANVIL);
 				if (bl && f > 0.0F && this.random.nextFloat() < 0.05F + i * 0.05F) {
 					BlockState blockState = AnvilBlock.damage(this.blockState);
@@ -274,7 +278,8 @@ public class FallingBlockEntity extends Entity {
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.put("BlockState", NbtUtils.writeBlockState(this.blockState));
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		tag.store("BlockState", BlockState.CODEC, registryOps, this.blockState);
 		tag.putInt("Time", this.time);
 		tag.putBoolean("DropItem", this.dropItem);
 		tag.putBoolean("HurtEntities", this.hurtEntities);
@@ -289,28 +294,16 @@ public class FallingBlockEntity extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.blockState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("BlockState"));
-		this.time = tag.getInt("Time");
-		if (tag.contains("HurtEntities", 99)) {
-			this.hurtEntities = tag.getBoolean("HurtEntities");
-			this.fallDamagePerDistance = tag.getFloat("FallHurtAmount");
-			this.fallDamageMax = tag.getInt("FallHurtMax");
-		} else if (this.blockState.is(BlockTags.ANVIL)) {
-			this.hurtEntities = true;
-		}
-
-		if (tag.contains("DropItem", 99)) {
-			this.dropItem = tag.getBoolean("DropItem");
-		}
-
-		if (tag.contains("TileEntityData", 10)) {
-			this.blockData = tag.getCompound("TileEntityData").copy();
-		}
-
-		this.cancelDrop = tag.getBoolean("CancelDrop");
-		if (this.blockState.isAir()) {
-			this.blockState = Blocks.SAND.defaultBlockState();
-		}
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		this.blockState = (BlockState)tag.read("BlockState", BlockState.CODEC, registryOps).orElse(DEFAULT_BLOCK_STATE);
+		this.time = tag.getIntOr("Time", 0);
+		boolean bl = this.blockState.is(BlockTags.ANVIL);
+		this.hurtEntities = tag.getBooleanOr("HurtEntities", bl);
+		this.fallDamagePerDistance = tag.getFloatOr("FallHurtAmount", 0.0F);
+		this.fallDamageMax = tag.getIntOr("FallHurtMax", 40);
+		this.dropItem = tag.getBooleanOr("DropItem", true);
+		this.blockData = (CompoundTag)tag.getCompound("TileEntityData").map(CompoundTag::copy).orElse(null);
+		this.cancelDrop = tag.getBooleanOr("CancelDrop", false);
 	}
 
 	public void setHurtsEntities(float fallDamagePerDistance, int fallDamageMax) {

@@ -2,31 +2,27 @@ package net.minecraft.util.valueproviders;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.List;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.SimpleWeightedRandomList;
-import net.minecraft.util.random.WeightedEntry;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
 
 public class WeightedListInt extends IntProvider {
 	public static final MapCodec<WeightedListInt> CODEC = RecordCodecBuilder.mapCodec(
-		instance -> instance.group(
-				SimpleWeightedRandomList.wrappedCodec(IntProvider.CODEC).fieldOf("distribution").forGetter(weightedListInt -> weightedListInt.distribution)
-			)
+		instance -> instance.group(WeightedList.nonEmptyCodec(IntProvider.CODEC).fieldOf("distribution").forGetter(weightedListInt -> weightedListInt.distribution))
 			.apply(instance, WeightedListInt::new)
 	);
-	private final SimpleWeightedRandomList<IntProvider> distribution;
+	private final WeightedList<IntProvider> distribution;
 	private final int minValue;
 	private final int maxValue;
 
-	public WeightedListInt(SimpleWeightedRandomList<IntProvider> distribution) {
+	public WeightedListInt(WeightedList<IntProvider> distribution) {
 		this.distribution = distribution;
-		List<WeightedEntry.Wrapper<IntProvider>> list = distribution.unwrap();
 		int i = Integer.MAX_VALUE;
 		int j = Integer.MIN_VALUE;
 
-		for (WeightedEntry.Wrapper<IntProvider> wrapper : list) {
-			int k = wrapper.data().getMinValue();
-			int l = wrapper.data().getMaxValue();
+		for (Weighted<IntProvider> weighted : distribution.unwrap()) {
+			int k = weighted.value().getMinValue();
+			int l = weighted.value().getMaxValue();
 			i = Math.min(i, k);
 			j = Math.max(j, l);
 		}
@@ -37,7 +33,7 @@ public class WeightedListInt extends IntProvider {
 
 	@Override
 	public int sample(RandomSource random) {
-		return ((IntProvider)this.distribution.getRandomValue(random).orElseThrow(IllegalStateException::new)).sample(random);
+		return this.distribution.getRandomOrThrow(random).sample(random);
 	}
 
 	@Override

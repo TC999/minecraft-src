@@ -1,6 +1,8 @@
 package net.minecraft.client.multiplayer;
 
 import com.google.common.collect.Lists;
+import com.google.common.primitives.Shorts;
+import com.google.common.primitives.SignedBytes;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -20,6 +22,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.HashedStack;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerGamePacketListener;
 import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
@@ -121,7 +124,7 @@ public class MultiPlayerGameMode {
 		} else {
 			Level level = this.minecraft.level;
 			BlockState blockState = level.getBlockState(pos);
-			if (!this.minecraft.player.getMainHandItem().getItem().canAttackBlock(blockState, level, pos, this.minecraft.player)) {
+			if (!this.minecraft.player.getMainHandItem().canDestroyBlock(blockState, level, pos, this.minecraft.player)) {
 				return false;
 			} else {
 				Block block = blockState.getBlock();
@@ -152,7 +155,7 @@ public class MultiPlayerGameMode {
 		} else if (!this.minecraft.level.getWorldBorder().isWithinBounds(loc)) {
 			return false;
 		} else {
-			if (this.localPlayerMode.isCreative()) {
+			if (this.minecraft.player.getAbilities().instabuild) {
 				BlockState blockState = this.minecraft.level.getBlockState(loc);
 				this.minecraft.getTutorial().onDestroyBlock(this.minecraft.level, loc, blockState, 1.0F);
 				this.startPrediction(this.minecraft.level, i -> {
@@ -212,7 +215,7 @@ public class MultiPlayerGameMode {
 		if (this.destroyDelay > 0) {
 			this.destroyDelay--;
 			return true;
-		} else if (this.localPlayerMode.isCreative() && this.minecraft.level.getWorldBorder().isWithinBounds(posBlock)) {
+		} else if (this.minecraft.player.getAbilities().instabuild && this.minecraft.level.getWorldBorder().isWithinBounds(posBlock)) {
 			this.destroyDelay = 5;
 			BlockState blockState = this.minecraft.level.getBlockState(posBlock);
 			this.minecraft.getTutorial().onDestroyBlock(this.minecraft.level, posBlock, blockState, 1.0F);
@@ -291,7 +294,7 @@ public class MultiPlayerGameMode {
 	 * Syncs the current player item with the server
 	 */
 	private void ensureHasSentCarriedItem() {
-		int i = this.minecraft.player.getInventory().selected;
+		int i = this.minecraft.player.getInventory().getSelectedSlot();
 		if (i != this.carriedIndex) {
 			this.carriedIndex = i;
 			this.connection.send(new ServerboundSetCarriedItemPacket(this.carriedIndex));
@@ -342,7 +345,7 @@ public class MultiPlayerGameMode {
 			if (!itemStack.isEmpty() && !player.getCooldowns().isOnCooldown(itemStack)) {
 				UseOnContext useOnContext = new UseOnContext(player, hand, result);
 				InteractionResult interactionResult3;
-				if (this.localPlayerMode.isCreative()) {
+				if (player.hasInfiniteMaterials()) {
 					int i = itemStack.getCount();
 					interactionResult3 = itemStack.useOn(useOnContext);
 					itemStack.setCount(i);
@@ -443,20 +446,21 @@ public class MultiPlayerGameMode {
 			}
 
 			abstractContainerMenu.clicked(slotId, mouseButton, clickType, player);
-			Int2ObjectMap<ItemStack> int2ObjectMap = new Int2ObjectOpenHashMap<>();
+			Int2ObjectMap<HashedStack> int2ObjectMap = new Int2ObjectOpenHashMap<>();
 
 			for (int j = 0; j < i; j++) {
 				ItemStack itemStack = (ItemStack)list.get(j);
 				ItemStack itemStack2 = nonNullList.get(j).getItem();
 				if (!ItemStack.matches(itemStack, itemStack2)) {
-					int2ObjectMap.put(j, itemStack2.copy());
+					int2ObjectMap.put(j, HashedStack.create(itemStack2, this.connection.decoratedHashOpsGenenerator()));
 				}
 			}
 
+			HashedStack hashedStack = HashedStack.create(abstractContainerMenu.getCarried(), this.connection.decoratedHashOpsGenenerator());
 			this.connection
 				.send(
 					new ServerboundContainerClickPacket(
-						containerId, abstractContainerMenu.getStateId(), slotId, mouseButton, clickType, abstractContainerMenu.getCarried().copy(), int2ObjectMap
+						containerId, abstractContainerMenu.getStateId(), Shorts.checkedCast(slotId), SignedBytes.checkedCast(mouseButton), clickType, int2ObjectMap, hashedStack
 					)
 				);
 		}
@@ -477,7 +481,7 @@ public class MultiPlayerGameMode {
 	 * Used in PlayerControllerMP to update the server with an ItemStack in a slot.
 	 */
 	public void handleCreativeModeItemAdd(ItemStack stack, int slotId) {
-		if (this.localPlayerMode.isCreative() && this.connection.isFeatureEnabled(stack.getItem().requiredFeatures())) {
+		if (this.minecraft.player.hasInfiniteMaterials() && this.connection.isFeatureEnabled(stack.getItem().requiredFeatures())) {
 			this.connection.send(new ServerboundSetCreativeModeSlotPacket(slotId, stack));
 		}
 	}
@@ -487,7 +491,7 @@ public class MultiPlayerGameMode {
 	 */
 	public void handleCreativeModeItemDrop(ItemStack stack) {
 		boolean bl = this.minecraft.screen instanceof AbstractContainerScreen && !(this.minecraft.screen instanceof CreativeModeInventoryScreen);
-		if (this.localPlayerMode.isCreative() && !bl && !stack.isEmpty() && this.connection.isFeatureEnabled(stack.getItem().requiredFeatures())) {
+		if (this.minecraft.player.hasInfiniteMaterials() && !bl && !stack.isEmpty() && this.connection.isFeatureEnabled(stack.getItem().requiredFeatures())) {
 			this.connection.send(new ServerboundSetCreativeModeSlotPacket(-1, stack));
 			this.minecraft.player.getDropSpamThrottler().increment();
 		}
@@ -508,13 +512,6 @@ public class MultiPlayerGameMode {
 	 */
 	public boolean hasMissTime() {
 		return !this.localPlayerMode.isCreative();
-	}
-
-	/**
-	 * Returns {@code true} if player is in creative mode.
-	 */
-	public boolean hasInfiniteItems() {
-		return this.localPlayerMode.isCreative();
 	}
 
 	/**

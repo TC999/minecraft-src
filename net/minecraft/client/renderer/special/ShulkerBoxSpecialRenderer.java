@@ -38,7 +38,8 @@ public class ShulkerBoxSpecialRenderer implements NoDataSpecialModelRenderer {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Unbaked(ResourceLocation texture, float openness, Direction orientation) implements SpecialModelRenderer.Unbaked {
+	public record Unbaked(ResourceLocation texture, float openness, Direction orientation)
+		implements net.minecraft.client.renderer.special.SpecialModelRenderer.Unbaked {
 		public static final MapCodec<ShulkerBoxSpecialRenderer.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					ResourceLocation.CODEC.fieldOf("texture").forGetter(ShulkerBoxSpecialRenderer.Unbaked::texture),
@@ -63,7 +64,7 @@ public class ShulkerBoxSpecialRenderer implements NoDataSpecialModelRenderer {
 
 		@Override
 		public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
-			return new ShulkerBoxSpecialRenderer(new ShulkerBoxRenderer(modelSet), this.openness, this.orientation, Sheets.createShulkerMaterial(this.texture));
+			return new ShulkerBoxSpecialRenderer(new ShulkerBoxRenderer(modelSet), this.openness, this.orientation, Sheets.SHULKER_MAPPER.apply(this.texture));
 		}
 	}
 }

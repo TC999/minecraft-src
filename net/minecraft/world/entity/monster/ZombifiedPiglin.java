@@ -108,10 +108,6 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 			this.maybeAlertOthers();
 		}
 
-		if (this.isAngry()) {
-			this.lastHurtByPlayerTime = this.tickCount;
-		}
-
 		super.customServerAiStep(level);
 	}
 
@@ -157,10 +153,6 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 		if (this.getTarget() == null && livingEntity != null) {
 			this.playFirstAngerSoundIn = FIRST_ANGER_SOUND_DELAY.sample(this.random);
 			this.ticksUntilNextAlert = ALERT_INTERVAL.sample(this.random);
-		}
-
-		if (livingEntity instanceof Player) {
-			this.setLastHurtByPlayer((Player)livingEntity);
 		}
 
 		super.setTarget(livingEntity);

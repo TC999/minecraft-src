@@ -22,7 +22,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.BundleTooltip;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.component.BundleContents;
-import net.minecraft.world.item.component.BundleContents.Mutable;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.math.Fraction;
 
@@ -53,7 +53,7 @@ public class BundleItem extends Item {
 			return false;
 		} else {
 			ItemStack itemStack = slot.getItem();
-			Mutable mutable = new Mutable(bundleContents);
+			BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
 			if (action == ClickAction.PRIMARY && !itemStack.isEmpty()) {
 				if (mutable.tryTransfer(slot, player) > 0) {
 					playInsertSound(player);
@@ -94,7 +94,7 @@ public class BundleItem extends Item {
 			if (bundleContents == null) {
 				return false;
 			} else {
-				Mutable mutable = new Mutable(bundleContents);
+				BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
 				if (action == ClickAction.PRIMARY && !other.isEmpty()) {
 					if (slot.allowModification(player) && mutable.tryInsert(other) > 0) {
 						playInsertSound(player);
@@ -159,7 +159,7 @@ public class BundleItem extends Item {
 	public static void toggleSelectedItem(ItemStack bundle, int selectedItem) {
 		BundleContents bundleContents = bundle.get(DataComponents.BUNDLE_CONTENTS);
 		if (bundleContents != null) {
-			Mutable mutable = new Mutable(bundleContents);
+			BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
 			mutable.toggleSelectedItem(selectedItem);
 			bundle.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
 		}
@@ -201,7 +201,7 @@ public class BundleItem extends Item {
 	}
 
 	private static Optional<ItemStack> removeOneItemFromBundle(ItemStack stack, Player player, BundleContents bundleContents) {
-		Mutable mutable = new Mutable(bundleContents);
+		BundleContents.Mutable mutable = new BundleContents.Mutable(bundleContents);
 		ItemStack itemStack = mutable.removeOne();
 		if (itemStack != null) {
 			playRemoveOneSound(player);
@@ -235,9 +235,10 @@ public class BundleItem extends Item {
 
 	@Override
 	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-		return !stack.has(DataComponents.HIDE_TOOLTIP) && !stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)
-			? Optional.ofNullable(stack.get(DataComponents.BUNDLE_CONTENTS)).map(BundleTooltip::new)
-			: Optional.empty();
+		TooltipDisplay tooltipDisplay = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+		return !tooltipDisplay.shows(DataComponents.BUNDLE_CONTENTS)
+			? Optional.empty()
+			: Optional.ofNullable(stack.get(DataComponents.BUNDLE_CONTENTS)).map(BundleTooltip::new);
 	}
 
 	@Override

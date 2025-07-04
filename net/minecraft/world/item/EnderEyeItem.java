@@ -54,7 +54,9 @@ public class EnderEyeItem extends Item {
 
 				for (int i = 0; i < 3; i++) {
 					for (int j = 0; j < 3; j++) {
-						level.setBlock(blockPos2.offset(i, 0, j), Blocks.END_PORTAL.defaultBlockState(), 2);
+						BlockPos blockPos3 = blockPos2.offset(i, 0, j);
+						level.destroyBlock(blockPos3, true, null);
+						level.setBlock(blockPos3, Blocks.END_PORTAL.defaultBlockState(), 2);
 					}
 				}
 

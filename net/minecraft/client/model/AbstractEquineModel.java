@@ -21,13 +21,6 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 	private static final float DEG_30 = (float) (Math.PI / 6);
 	private static final float DEG_15 = (float) (Math.PI / 12);
 	protected static final String HEAD_PARTS = "head_parts";
-	private static final String SADDLE = "saddle";
-	private static final String LEFT_SADDLE_MOUTH = "left_saddle_mouth";
-	private static final String LEFT_SADDLE_LINE = "left_saddle_line";
-	private static final String RIGHT_SADDLE_MOUTH = "right_saddle_mouth";
-	private static final String RIGHT_SADDLE_LINE = "right_saddle_line";
-	private static final String HEAD_SADDLE = "head_saddle";
-	private static final String MOUTH_SADDLE_WRAP = "mouth_saddle_wrap";
 	protected static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(true, 16.2F, 1.36F, 2.7272F, 2.0F, 20.0F, Set.of("head_parts"));
 	protected final ModelPart body;
 	protected final ModelPart headParts;
@@ -36,8 +29,6 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 	private final ModelPart rightFrontLeg;
 	private final ModelPart leftFrontLeg;
 	private final ModelPart tail;
-	private final ModelPart[] saddleParts;
-	private final ModelPart[] ridingParts;
 
 	public AbstractEquineModel(ModelPart root) {
 		super(root);
@@ -48,15 +39,6 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 		this.rightFrontLeg = root.getChild("right_front_leg");
 		this.leftFrontLeg = root.getChild("left_front_leg");
 		this.tail = this.body.getChild("tail");
-		ModelPart modelPart = this.body.getChild("saddle");
-		ModelPart modelPart2 = this.headParts.getChild("left_saddle_mouth");
-		ModelPart modelPart3 = this.headParts.getChild("right_saddle_mouth");
-		ModelPart modelPart4 = this.headParts.getChild("left_saddle_line");
-		ModelPart modelPart5 = this.headParts.getChild("right_saddle_line");
-		ModelPart modelPart6 = this.headParts.getChild("head_saddle");
-		ModelPart modelPart7 = this.headParts.getChild("mouth_saddle_wrap");
-		this.saddleParts = new ModelPart[]{modelPart, modelPart2, modelPart3, modelPart6, modelPart7};
-		this.ridingParts = new ModelPart[]{modelPart4, modelPart5};
 	}
 
 	public static MeshDefinition createBodyMesh(CubeDeformation cubeDeformation) {
@@ -106,31 +88,6 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 			CubeListBuilder.create().texOffs(42, 36).addBox(-1.5F, 0.0F, 0.0F, 3.0F, 14.0F, 4.0F, cubeDeformation),
 			PartPose.offsetAndRotation(0.0F, -5.0F, 2.0F, (float) (Math.PI / 6), 0.0F, 0.0F)
 		);
-		partDefinition2.addOrReplaceChild(
-			"saddle", CubeListBuilder.create().texOffs(26, 0).addBox(-5.0F, -8.0F, -9.0F, 10.0F, 9.0F, 9.0F, new CubeDeformation(0.5F)), PartPose.ZERO
-		);
-		partDefinition3.addOrReplaceChild(
-			"left_saddle_mouth", CubeListBuilder.create().texOffs(29, 5).addBox(2.0F, -9.0F, -6.0F, 1.0F, 2.0F, 2.0F, cubeDeformation), PartPose.ZERO
-		);
-		partDefinition3.addOrReplaceChild(
-			"right_saddle_mouth", CubeListBuilder.create().texOffs(29, 5).addBox(-3.0F, -9.0F, -6.0F, 1.0F, 2.0F, 2.0F, cubeDeformation), PartPose.ZERO
-		);
-		partDefinition3.addOrReplaceChild(
-			"left_saddle_line",
-			CubeListBuilder.create().texOffs(32, 2).addBox(3.1F, -6.0F, -8.0F, 0.0F, 3.0F, 16.0F),
-			PartPose.rotation((float) (-Math.PI / 6), 0.0F, 0.0F)
-		);
-		partDefinition3.addOrReplaceChild(
-			"right_saddle_line",
-			CubeListBuilder.create().texOffs(32, 2).addBox(-3.1F, -6.0F, -8.0F, 0.0F, 3.0F, 16.0F),
-			PartPose.rotation((float) (-Math.PI / 6), 0.0F, 0.0F)
-		);
-		partDefinition3.addOrReplaceChild(
-			"head_saddle", CubeListBuilder.create().texOffs(1, 1).addBox(-3.0F, -11.0F, -1.9F, 6.0F, 5.0F, 6.0F, new CubeDeformation(0.22F)), PartPose.ZERO
-		);
-		partDefinition3.addOrReplaceChild(
-			"mouth_saddle_wrap", CubeListBuilder.create().texOffs(19, 0).addBox(-2.0F, -11.0F, -4.0F, 4.0F, 5.0F, 2.0F, new CubeDeformation(0.2F)), PartPose.ZERO
-		);
 		partDefinition4.addOrReplaceChild(
 			"left_ear", CubeListBuilder.create().texOffs(19, 16).addBox(0.55F, -13.0F, 4.0F, 2.0F, 3.0F, 1.0F, new CubeDeformation(-0.001F)), PartPose.ZERO
 		);
@@ -173,15 +130,6 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 
 	public void setupAnim(T equineRenderState) {
 		super.setupAnim(equineRenderState);
-
-		for (ModelPart modelPart : this.saddleParts) {
-			modelPart.visible = equineRenderState.isSaddled;
-		}
-
-		for (ModelPart modelPart : this.ridingParts) {
-			modelPart.visible = equineRenderState.isRidden && equineRenderState.isSaddled;
-		}
-
 		float f = Mth.clamp(equineRenderState.yRot, -20.0F, 20.0F);
 		float g = equineRenderState.xRot * (float) (Math.PI / 180.0);
 		float h = equineRenderState.walkAnimationSpeed;

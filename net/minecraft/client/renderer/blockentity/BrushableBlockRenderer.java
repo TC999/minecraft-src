@@ -6,6 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
@@ -13,16 +14,17 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class BrushableBlockRenderer implements BlockEntityRenderer<BrushableBlockEntity> {
 	private final ItemRenderer itemRenderer;
 
-	public BrushableBlockRenderer(BlockEntityRendererProvider.Context context) {
+	public BrushableBlockRenderer(Context context) {
 		this.itemRenderer = context.getItemRenderer();
 	}
 
-	public void render(BrushableBlockEntity brushableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(BrushableBlockEntity brushableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
 		if (brushableBlockEntity.getLevel() != null) {
 			int k = (Integer)brushableBlockEntity.getBlockState().getValue(BlockStateProperties.DUSTED);
 			if (k > 0) {
@@ -39,7 +41,10 @@ public class BrushableBlockRenderer implements BlockEntityRenderer<BrushableBloc
 						poseStack.mulPose(Axis.YP.rotationDegrees((bl ? 90 : 0) + 11));
 						poseStack.scale(0.5F, 0.5F, 0.5F);
 						int l = LevelRenderer.getLightColor(
-							brushableBlockEntity.getLevel(), brushableBlockEntity.getBlockState(), brushableBlockEntity.getBlockPos().relative(direction)
+							LevelRenderer.BrightnessGetter.DEFAULT,
+							brushableBlockEntity.getLevel(),
+							brushableBlockEntity.getBlockState(),
+							brushableBlockEntity.getBlockPos().relative(direction)
 						);
 						this.itemRenderer
 							.renderStatic(itemStack, ItemDisplayContext.FIXED, l, OverlayTexture.NO_OVERLAY, poseStack, multiBufferSource, brushableBlockEntity.getLevel(), 0);

@@ -12,7 +12,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Aquifer;
-import net.minecraft.world.level.levelgen.carver.WorldCarver.CarveSkipChecker;
 
 /**
  * A carver which creates Minecraft's most common cave types.
@@ -46,7 +45,7 @@ public class CaveWorldCarver extends WorldCarver<CaveCarverConfiguration> {
 			double g = caveCarverConfiguration.horizontalRadiusMultiplier.sample(randomSource);
 			double h = caveCarverConfiguration.verticalRadiusMultiplier.sample(randomSource);
 			double l = caveCarverConfiguration.floorLevel.sample(randomSource);
-			CarveSkipChecker carveSkipChecker = (carvingContextx, ex, fx, gx, ix) -> shouldSkip(ex, fx, gx, l);
+			WorldCarver.CarveSkipChecker carveSkipChecker = (carvingContextx, ex, fx, gx, ix) -> shouldSkip(ex, fx, gx, l);
 			int m = 1;
 			if (randomSource.nextInt(4) == 0) {
 				double n = caveCarverConfiguration.yScale.sample(randomSource);
@@ -117,7 +116,7 @@ public class CaveWorldCarver extends WorldCarver<CaveCarverConfiguration> {
 		float radius,
 		double horizontalVerticalRatio,
 		CarvingMask carvingMask,
-		CarveSkipChecker skipChecker
+		WorldCarver.CarveSkipChecker skipChecker
 	) {
 		double d = 1.5 + Mth.sin((float) (Math.PI / 2)) * radius;
 		double e = d * horizontalVerticalRatio;
@@ -143,7 +142,7 @@ public class CaveWorldCarver extends WorldCarver<CaveCarverConfiguration> {
 		int branchCount,
 		double horizontalVerticalRatio,
 		CarvingMask carvingMask,
-		CarveSkipChecker skipChecker
+		WorldCarver.CarveSkipChecker skipChecker
 	) {
 		RandomSource randomSource = RandomSource.create(seed);
 		int i = randomSource.nextInt(branchCount / 2) + branchCount / 4;

@@ -1,15 +1,12 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -21,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -38,13 +36,7 @@ public class VineBlock extends Block {
 		.stream()
 		.filter(entry -> entry.getKey() != Direction.DOWN)
 		.collect(Util.toMap());
-	protected static final float AABB_OFFSET = 1.0F;
-	private static final VoxelShape UP_AABB = Block.box(0.0, 15.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape WEST_AABB = Block.box(0.0, 0.0, 0.0, 1.0, 16.0, 16.0);
-	private static final VoxelShape EAST_AABB = Block.box(15.0, 0.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape NORTH_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 1.0);
-	private static final VoxelShape SOUTH_AABB = Block.box(0.0, 0.0, 15.0, 16.0, 16.0, 16.0);
-	private final Map<BlockState, VoxelShape> shapesCache;
+	private final Function<BlockState, VoxelShape> shapes;
 
 	@Override
 	public MapCodec<VineBlock> codec() {
@@ -56,42 +48,27 @@ public class VineBlock extends Block {
 		this.registerDefaultState(
 			this.stateDefinition.any().setValue(UP, false).setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
 		);
-		this.shapesCache = ImmutableMap.copyOf(
-			(Map<? extends BlockState, ? extends VoxelShape>)this.stateDefinition
-				.getPossibleStates()
-				.stream()
-				.collect(Collectors.toMap(Function.identity(), VineBlock::calculateShape))
-		);
+		this.shapes = this.makeShapes();
 	}
 
-	private static VoxelShape calculateShape(BlockState state) {
-		VoxelShape voxelShape = Shapes.empty();
-		if ((Boolean)state.getValue(UP)) {
-			voxelShape = UP_AABB;
-		}
+	private Function<BlockState, VoxelShape> makeShapes() {
+		Map<Direction, VoxelShape> map = Shapes.rotateAll(Block.boxZ(16.0, 0.0, 1.0));
+		return this.getShapeForEachState(blockState -> {
+			VoxelShape voxelShape = Shapes.empty();
 
-		if ((Boolean)state.getValue(NORTH)) {
-			voxelShape = Shapes.or(voxelShape, NORTH_AABB);
-		}
+			for (Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
+				if ((Boolean)blockState.getValue((Property)entry.getValue())) {
+					voxelShape = Shapes.or(voxelShape, (VoxelShape)map.get(entry.getKey()));
+				}
+			}
 
-		if ((Boolean)state.getValue(SOUTH)) {
-			voxelShape = Shapes.or(voxelShape, SOUTH_AABB);
-		}
-
-		if ((Boolean)state.getValue(EAST)) {
-			voxelShape = Shapes.or(voxelShape, EAST_AABB);
-		}
-
-		if ((Boolean)state.getValue(WEST)) {
-			voxelShape = Shapes.or(voxelShape, WEST_AABB);
-		}
-
-		return voxelShape.isEmpty() ? Shapes.block() : voxelShape;
+			return voxelShape.isEmpty() ? Shapes.block() : voxelShape;
+		});
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)this.shapesCache.get(state);
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
@@ -127,7 +104,7 @@ public class VineBlock extends Block {
 			BlockPos blockPos = pos.relative(direction);
 			if (isAcceptableNeighbour(level, blockPos, direction)) {
 				return true;
-			} else if (direction.getAxis() == Axis.Y) {
+			} else if (direction.getAxis() == Direction.Axis.Y) {
 				return false;
 			} else {
 				BooleanProperty booleanProperty = (BooleanProperty)PROPERTY_BY_DIRECTION.get(direction);
@@ -149,7 +126,7 @@ public class VineBlock extends Block {
 
 		BlockState blockState = null;
 
-		for (Direction direction : Plane.HORIZONTAL) {
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			BooleanProperty booleanProperty = getPropertyForFace(direction);
 			if ((Boolean)state.getValue(booleanProperty)) {
 				boolean bl = this.canSupportAtFace(level, pos, direction);
@@ -236,7 +213,7 @@ public class VineBlock extends Block {
 
 							BlockState blockState2 = state;
 
-							for (Direction direction2 : Plane.HORIZONTAL) {
+							for (Direction direction2 : Direction.Plane.HORIZONTAL) {
 								if (random.nextBoolean() || !isAcceptableNeighbour(level, blockPos.relative(direction2), direction2)) {
 									blockState2 = blockState2.setValue(getPropertyForFace(direction2), false);
 								}
@@ -267,7 +244,7 @@ public class VineBlock extends Block {
 	}
 
 	private BlockState copyRandomFaces(BlockState sourceState, BlockState spreadState, RandomSource random) {
-		for (Direction direction : Plane.HORIZONTAL) {
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			if (random.nextBoolean()) {
 				BooleanProperty booleanProperty = getPropertyForFace(direction);
 				if ((Boolean)sourceState.getValue(booleanProperty)) {

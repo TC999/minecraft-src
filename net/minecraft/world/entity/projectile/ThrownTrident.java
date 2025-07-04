@@ -28,7 +28,8 @@ public class ThrownTrident extends AbstractArrow {
 	private static final EntityDataAccessor<Byte> ID_LOYALTY = SynchedEntityData.defineId(ThrownTrident.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Boolean> ID_FOIL = SynchedEntityData.defineId(ThrownTrident.class, EntityDataSerializers.BOOLEAN);
 	private static final float WATER_INERTIA = 0.99F;
-	private boolean dealtDamage;
+	private static final boolean DEFAULT_DEALT_DAMAGE = false;
+	private boolean dealtDamage = false;
 	public int clientSideReturnTridentTickCount;
 
 	public ThrownTrident(EntityType<? extends ThrownTrident> entityType, Level level) {
@@ -182,7 +183,7 @@ public class ThrownTrident extends AbstractArrow {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.dealtDamage = tag.getBoolean("DealtDamage");
+		this.dealtDamage = tag.getBooleanOr("DealtDamage", false);
 		this.entityData.set(ID_LOYALTY, this.getLoyaltyFromItem(this.getPickupItemStackOrigin()));
 	}
 

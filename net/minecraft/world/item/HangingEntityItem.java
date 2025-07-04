@@ -1,13 +1,12 @@
 package net.minecraft.world.item;
 
-import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
@@ -17,7 +16,7 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -60,11 +59,7 @@ public class HangingEntityItem extends Item {
 				hangingEntity = new GlowItemFrame(level, blockPos2, direction);
 			}
 
-			CustomData customData = itemStack.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
-			if (!customData.isEmpty()) {
-				EntityType.updateCustomEntityTag(level, player, hangingEntity, customData);
-			}
-
+			EntityType.createDefaultStackConfig(level, itemStack, player).accept(hangingEntity);
 			if (hangingEntity.survives()) {
 				if (!level.isClientSide) {
 					hangingEntity.playPlacementSound();
@@ -85,26 +80,15 @@ public class HangingEntityItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
-		Provider provider = context.registries();
-		if (provider != null && this.type == EntityType.PAINTING) {
-			CustomData customData = stack.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
-			if (!customData.isEmpty()) {
-				customData.read(provider.createSerializationContext(NbtOps.INSTANCE), Painting.VARIANT_MAP_CODEC)
-					.result()
-					.ifPresentOrElse(
-						holder -> {
-							((PaintingVariant)holder.value()).title().ifPresent(tooltipComponents::add);
-							((PaintingVariant)holder.value()).author().ifPresent(tooltipComponents::add);
-							tooltipComponents.add(
-								Component.translatable("painting.dimensions", ((PaintingVariant)holder.value()).width(), ((PaintingVariant)holder.value()).height())
-							);
-						},
-						() -> tooltipComponents.add(TOOLTIP_RANDOM_VARIANT)
-					);
-			} else if (tooltipFlag.isCreative()) {
-				tooltipComponents.add(TOOLTIP_RANDOM_VARIANT);
+	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
+		if (this.type == EntityType.PAINTING && tooltipDisplay.shows(DataComponents.PAINTING_VARIANT)) {
+			Holder<PaintingVariant> holder = stack.get(DataComponents.PAINTING_VARIANT);
+			if (holder != null) {
+				holder.value().title().ifPresent(tooltipAdder);
+				holder.value().author().ifPresent(tooltipAdder);
+				tooltipAdder.accept(Component.translatable("painting.dimensions", holder.value().width(), holder.value().height()));
+			} else if (flag.isCreative()) {
+				tooltipAdder.accept(TOOLTIP_RANDOM_VARIANT);
 			}
 		}
 	}

@@ -1,9 +1,13 @@
 package net.minecraft.world.level.block;
 
+import com.mojang.math.OctahedralGroup;
+import com.mojang.math.Quadrant;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -50,17 +54,11 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	);
 	public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
 	public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
-	protected static final int HEIGHT = 9;
-	protected static final VoxelShape BASE = Block.box(0.0, 3.0, 0.0, 16.0, 9.0, 16.0);
-	private static final int LEG_WIDTH = 3;
-	protected static final VoxelShape LEG_NORTH_WEST = Block.box(0.0, 0.0, 0.0, 3.0, 3.0, 3.0);
-	protected static final VoxelShape LEG_SOUTH_WEST = Block.box(0.0, 0.0, 13.0, 3.0, 3.0, 16.0);
-	protected static final VoxelShape LEG_NORTH_EAST = Block.box(13.0, 0.0, 0.0, 16.0, 3.0, 3.0);
-	protected static final VoxelShape LEG_SOUTH_EAST = Block.box(13.0, 0.0, 13.0, 16.0, 3.0, 16.0);
-	protected static final VoxelShape NORTH_SHAPE = Shapes.or(BASE, LEG_NORTH_WEST, LEG_NORTH_EAST);
-	protected static final VoxelShape SOUTH_SHAPE = Shapes.or(BASE, LEG_SOUTH_WEST, LEG_SOUTH_EAST);
-	protected static final VoxelShape WEST_SHAPE = Shapes.or(BASE, LEG_NORTH_WEST, LEG_SOUTH_WEST);
-	protected static final VoxelShape EAST_SHAPE = Shapes.or(BASE, LEG_NORTH_EAST, LEG_SOUTH_EAST);
+	private static final Map<Direction, VoxelShape> SHAPES = Util.make(() -> {
+		VoxelShape voxelShape = Block.box(0.0, 0.0, 0.0, 3.0, 3.0, 3.0);
+		VoxelShape voxelShape2 = Shapes.rotate(voxelShape, OctahedralGroup.fromXYAngles(Quadrant.R0, Quadrant.R90));
+		return Shapes.rotateHorizontal(Shapes.or(Block.column(16.0, 3.0, 9.0), voxelShape, voxelShape2));
+	});
 	private final DyeColor color;
 
 	@Override
@@ -135,8 +133,8 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	}
 
 	@Override
-	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
-		super.fallOn(level, state, pos, entity, fallDistance * 0.5F);
+	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
+		super.fallOn(level, state, pos, entity, fallDistance * 0.5);
 	}
 
 	@Override
@@ -185,7 +183,7 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide && player.isCreative()) {
+		if (!level.isClientSide && player.preventsBlockDrops()) {
 			BedPart bedPart = state.getValue(PART);
 			if (bedPart == BedPart.FOOT) {
 				BlockPos blockPos = pos.relative(getNeighbourDirection(bedPart, state.getValue(FACING)));
@@ -214,17 +212,7 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Direction direction = getConnectedDirection(state).getOpposite();
-		switch (direction) {
-			case NORTH:
-				return NORTH_SHAPE;
-			case SOUTH:
-				return SOUTH_SHAPE;
-			case WEST:
-				return WEST_SHAPE;
-			default:
-				return EAST_SHAPE;
-		}
+		return (VoxelShape)SHAPES.get(getConnectedDirection(state).getOpposite());
 	}
 
 	public static Direction getConnectedDirection(BlockState state) {
@@ -315,7 +303,7 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 		if (!level.isClientSide) {
 			BlockPos blockPos = pos.relative(state.getValue(FACING));
 			level.setBlock(blockPos, state.setValue(PART, BedPart.HEAD), 3);
-			level.blockUpdated(pos, Blocks.AIR);
+			level.updateNeighborsAt(pos, Blocks.AIR);
 			state.updateNeighbourShapes(level, pos, 3);
 		}
 	}

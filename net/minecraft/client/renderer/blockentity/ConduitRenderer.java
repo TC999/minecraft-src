@@ -13,35 +13,34 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.MaterialMapper;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.ConduitBlockEntity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class ConduitRenderer implements BlockEntityRenderer<ConduitBlockEntity> {
-	public static final Material SHELL_TEXTURE = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/conduit/base"));
-	public static final Material ACTIVE_SHELL_TEXTURE = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/conduit/cage"));
-	public static final Material WIND_TEXTURE = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/conduit/wind"));
-	public static final Material VERTICAL_WIND_TEXTURE = new Material(
-		TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/conduit/wind_vertical")
-	);
-	public static final Material OPEN_EYE_TEXTURE = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/conduit/open_eye"));
-	public static final Material CLOSED_EYE_TEXTURE = new Material(
-		TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/conduit/closed_eye")
-	);
+	public static final MaterialMapper MAPPER = new MaterialMapper(TextureAtlas.LOCATION_BLOCKS, "entity/conduit");
+	public static final Material SHELL_TEXTURE = MAPPER.defaultNamespaceApply("base");
+	public static final Material ACTIVE_SHELL_TEXTURE = MAPPER.defaultNamespaceApply("cage");
+	public static final Material WIND_TEXTURE = MAPPER.defaultNamespaceApply("wind");
+	public static final Material VERTICAL_WIND_TEXTURE = MAPPER.defaultNamespaceApply("wind_vertical");
+	public static final Material OPEN_EYE_TEXTURE = MAPPER.defaultNamespaceApply("open_eye");
+	public static final Material CLOSED_EYE_TEXTURE = MAPPER.defaultNamespaceApply("closed_eye");
 	private final ModelPart eye;
 	private final ModelPart wind;
 	private final ModelPart shell;
 	private final ModelPart cage;
 	private final BlockEntityRenderDispatcher renderer;
 
-	public ConduitRenderer(BlockEntityRendererProvider.Context context) {
+	public ConduitRenderer(Context context) {
 		this.renderer = context.getBlockEntityRenderDispatcher();
 		this.eye = context.bakeLayer(ModelLayers.CONDUIT_EYE);
 		this.wind = context.bakeLayer(ModelLayers.CONDUIT_WIND);
@@ -79,7 +78,7 @@ public class ConduitRenderer implements BlockEntityRenderer<ConduitBlockEntity> 
 		return LayerDefinition.create(meshDefinition, 32, 16);
 	}
 
-	public void render(ConduitBlockEntity conduitBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(ConduitBlockEntity conduitBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
 		float g = conduitBlockEntity.tickCount + f;
 		if (!conduitBlockEntity.isActive()) {
 			float h = conduitBlockEntity.getActiveRotation(0.0F);

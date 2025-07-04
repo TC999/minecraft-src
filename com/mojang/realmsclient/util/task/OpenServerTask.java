@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.RealmsServer;
+import com.mojang.realmsclient.dto.RealmsServer.State;
 import com.mojang.realmsclient.exception.RetryCallException;
 import com.mojang.realmsclient.gui.screens.RealmsConfigureWorldScreen;
 import net.fabricmc.api.EnvType;
@@ -30,7 +31,7 @@ public class OpenServerTask extends LongRunningTask {
 	}
 
 	public void run() {
-		RealmsClient realmsClient = RealmsClient.create();
+		RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 		for (int i = 0; i < 25; i++) {
 			if (this.aborted()) {
@@ -45,7 +46,7 @@ public class OpenServerTask extends LongRunningTask {
 							((RealmsConfigureWorldScreen)this.returnScreen).stateChanged();
 						}
 
-						this.serverData.state = RealmsServer.State.OPEN;
+						this.serverData.state = State.OPEN;
 						if (this.join) {
 							RealmsMainScreen.play(this.serverData, this.returnScreen);
 						} else {

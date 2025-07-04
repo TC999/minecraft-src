@@ -75,7 +75,7 @@ public class DragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
 						}
 
 						DragonFireball dragonFireball = new DragonFireball(level, this.dragon, vec34.normalize());
-						dragonFireball.moveTo(l, m, n, 0.0F, 0.0F);
+						dragonFireball.snapTo(l, m, n, 0.0F, 0.0F);
 						level.addFreshEntity(dragonFireball);
 						this.fireballCharge = 0;
 						if (this.currentPath != null) {

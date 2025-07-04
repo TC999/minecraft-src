@@ -26,7 +26,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -53,6 +52,7 @@ public class Ocelot extends Animal {
 	public static final double WALK_SPEED_MOD = 0.8;
 	public static final double SPRINT_SPEED_MOD = 1.33;
 	private static final EntityDataAccessor<Boolean> DATA_TRUSTING = SynchedEntityData.defineId(Ocelot.class, EntityDataSerializers.BOOLEAN);
+	private static final boolean DEFAULT_TRUSTING = false;
 	@Nullable
 	private Ocelot.OcelotAvoidEntityGoal<Player> ocelotAvoidPlayersGoal;
 	@Nullable
@@ -81,7 +81,7 @@ public class Ocelot extends Animal {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setTrusting(tag.getBoolean("Trusting"));
+		this.setTrusting(tag.getBooleanOr("Trusting", false));
 	}
 
 	@Override
@@ -251,7 +251,7 @@ public class Ocelot extends Animal {
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
-			spawnGroupData = new AgeableMobGroupData(1.0F);
+			spawnGroupData = new AgeableMob.AgeableMobGroupData(1.0F);
 		}
 
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);

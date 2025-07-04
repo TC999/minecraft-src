@@ -3,8 +3,9 @@ package net.minecraft.data.recipes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.Advancement.Builder;
 import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
 import net.minecraft.core.Holder;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.TransmuteRecipe;
+import net.minecraft.world.item.crafting.TransmuteResult;
 import org.jetbrains.annotations.Nullable;
 
 public class TransmuteRecipeBuilder implements RecipeBuilder {
@@ -53,13 +55,17 @@ public class TransmuteRecipeBuilder implements RecipeBuilder {
 	@Override
 	public void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey) {
 		this.ensureValid(resourceKey);
-		Builder builder = output.advancement()
+		Advancement.Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
-			.rewards(net.minecraft.advancements.AdvancementRewards.Builder.recipe(resourceKey))
+			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
 			.requirements(Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		TransmuteRecipe transmuteRecipe = new TransmuteRecipe(
-			(String)Objects.requireNonNullElse(this.group, ""), RecipeBuilder.determineBookCategory(this.category), this.input, this.material, this.result
+			(String)Objects.requireNonNullElse(this.group, ""),
+			RecipeBuilder.determineBookCategory(this.category),
+			this.input,
+			this.material,
+			new TransmuteResult(this.result.value())
 		);
 		output.accept(resourceKey, transmuteRecipe, builder.build(resourceKey.location().withPrefix("recipes/" + this.category.getFolderName() + "/")));
 	}

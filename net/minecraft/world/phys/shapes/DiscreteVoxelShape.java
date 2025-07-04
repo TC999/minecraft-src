@@ -1,5 +1,6 @@
 package net.minecraft.world.phys.shapes;
 
+import com.mojang.math.OctahedralGroup;
 import net.minecraft.core.AxisCycle;
 import net.minecraft.core.Direction;
 
@@ -16,6 +17,41 @@ public abstract class DiscreteVoxelShape {
 			this.zSize = zSize;
 		} else {
 			throw new IllegalArgumentException("Need all positive sizes: x: " + xSize + ", y: " + ySize + ", z: " + zSize);
+		}
+	}
+
+	public DiscreteVoxelShape rotate(OctahedralGroup octahedralGroup) {
+		if (octahedralGroup == OctahedralGroup.IDENTITY) {
+			return this;
+		} else {
+			Direction.Axis axis = octahedralGroup.permute(Direction.Axis.X);
+			Direction.Axis axis2 = octahedralGroup.permute(Direction.Axis.Y);
+			Direction.Axis axis3 = octahedralGroup.permute(Direction.Axis.Z);
+			int i = axis.choose(this.xSize, this.ySize, this.zSize);
+			int j = axis2.choose(this.xSize, this.ySize, this.zSize);
+			int k = axis3.choose(this.xSize, this.ySize, this.zSize);
+			boolean bl = octahedralGroup.inverts(axis);
+			boolean bl2 = octahedralGroup.inverts(axis2);
+			boolean bl3 = octahedralGroup.inverts(axis3);
+			boolean bl4 = axis.choose(bl, bl2, bl3);
+			boolean bl5 = axis2.choose(bl, bl2, bl3);
+			boolean bl6 = axis3.choose(bl, bl2, bl3);
+			DiscreteVoxelShape discreteVoxelShape = new BitSetDiscreteVoxelShape(i, j, k);
+
+			for (int l = 0; l < this.xSize; l++) {
+				for (int m = 0; m < this.ySize; m++) {
+					for (int n = 0; n < this.zSize; n++) {
+						if (this.isFull(l, m, n)) {
+							int o = axis.choose(l, m, n);
+							int p = axis2.choose(l, m, n);
+							int q = axis3.choose(l, m, n);
+							discreteVoxelShape.fill(bl4 ? i - 1 - o : o, bl5 ? j - 1 - p : p, bl6 ? k - 1 - q : q);
+						}
+					}
+				}
+			}
+
+			return discreteVoxelShape;
 		}
 	}
 

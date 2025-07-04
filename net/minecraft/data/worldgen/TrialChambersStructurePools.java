@@ -7,7 +7,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasBinding;
@@ -20,7 +20,7 @@ public class TrialChambersStructurePools {
 	public static final List<PoolAliasBinding> ALIAS_BINDINGS = ImmutableList.<PoolAliasBinding>builder()
 		.add(
 			PoolAliasBinding.randomGroup(
-				SimpleWeightedRandomList.<List<PoolAliasBinding>>builder()
+				WeightedList.<List<PoolAliasBinding>>builder()
 					.add(
 						List.of(
 							PoolAliasBinding.direct(spawner("contents/ranged"), spawner("ranged/skeleton")),
@@ -44,14 +44,13 @@ public class TrialChambersStructurePools {
 		)
 		.add(
 			PoolAliasBinding.random(
-				spawner("contents/melee"),
-				SimpleWeightedRandomList.<String>builder().add(spawner("melee/zombie")).add(spawner("melee/husk")).add(spawner("melee/spider")).build()
+				spawner("contents/melee"), WeightedList.<String>builder().add(spawner("melee/zombie")).add(spawner("melee/husk")).add(spawner("melee/spider")).build()
 			)
 		)
 		.add(
 			PoolAliasBinding.random(
 				spawner("contents/small_melee"),
-				SimpleWeightedRandomList.<String>builder()
+				WeightedList.<String>builder()
 					.add(spawner("small_melee/slime"))
 					.add(spawner("small_melee/cave_spider"))
 					.add(spawner("small_melee/silverfish"))

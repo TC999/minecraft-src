@@ -1,20 +1,21 @@
 package net.minecraft.data.tags;
 
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.tags.IntrinsicHolderTagsProvider.IntrinsicTagAppender;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block> {
-	public VanillaBlockTagsProvider(PackOutput output, CompletableFuture<Provider> lookupProvider) {
+	public VanillaBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
 		super(output, Registries.BLOCK, lookupProvider, block -> block.builtInRegistryHolder().key());
 	}
 
 	@Override
-	protected void addTags(Provider provider) {
+	protected void addTags(HolderLookup.Provider provider) {
 		Block[] blocks = new Block[]{
 			Blocks.DANDELION,
 			Blocks.OPEN_EYEBLOSSOM,
@@ -43,8 +44,10 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			Blocks.MANGROVE_PROPAGULE,
 			Blocks.CHERRY_LEAVES,
 			Blocks.PINK_PETALS,
+			Blocks.WILDFLOWERS,
 			Blocks.CHORUS_FLOWER,
-			Blocks.SPORE_BLOSSOM
+			Blocks.SPORE_BLOSSOM,
+			Blocks.CACTUS_FLOWER
 		};
 		this.tag(BlockTags.WOOL)
 			.add(
@@ -284,7 +287,8 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.CRIMSON_ROOTS,
 				Blocks.WARPED_FUNGUS,
 				Blocks.WARPED_NYLIUM,
-				Blocks.WARPED_ROOTS
+				Blocks.WARPED_ROOTS,
+				Blocks.CACTUS_FLOWER
 			);
 		this.tag(BlockTags.FLOWER_POTS)
 			.add(
@@ -697,7 +701,9 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.END_STONE,
 				Blocks.IRON_BARS,
 				Blocks.RESPAWN_ANCHOR,
-				Blocks.REINFORCED_DEEPSLATE
+				Blocks.REINFORCED_DEEPSLATE,
+				Blocks.TEST_BLOCK,
+				Blocks.TEST_INSTANCE_BLOCK
 			);
 		this.tag(BlockTags.DRAGON_TRANSPARENT).add(Blocks.LIGHT).addTag(BlockTags.FIRE);
 		this.tag(BlockTags.WITHER_IMMUNE)
@@ -714,7 +720,9 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.JIGSAW,
 				Blocks.MOVING_PISTON,
 				Blocks.LIGHT,
-				Blocks.REINFORCED_DEEPSLATE
+				Blocks.REINFORCED_DEEPSLATE,
+				Blocks.TEST_BLOCK,
+				Blocks.TEST_INSTANCE_BLOCK
 			);
 		this.tag(BlockTags.WITHER_SUMMON_BASE_BLOCKS).add(Blocks.SOUL_SAND, Blocks.SOUL_SOIL);
 		this.tag(BlockTags.FLOWERS).addTag(BlockTags.SMALL_FLOWERS).add(blocks2);
@@ -753,7 +761,8 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			.add(Blocks.TORCH, Blocks.SOUL_TORCH, Blocks.REDSTONE_TORCH, Blocks.TRIPWIRE)
 			.addTag(BlockTags.SIGNS)
 			.addTag(BlockTags.BANNERS)
-			.addTag(BlockTags.PRESSURE_PLATES);
+			.addTag(BlockTags.PRESSURE_PLATES)
+			.add(Blocks.CACTUS_FLOWER);
 		this.tag(BlockTags.CLIMBABLE)
 			.add(
 				Blocks.LADDER,
@@ -807,6 +816,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			);
 		this.tag(BlockTags.UNSTABLE_BOTTOM_CENTER).addTag(BlockTags.FENCE_GATES);
 		this.tag(BlockTags.MUSHROOM_GROW_BLOCK).add(Blocks.MYCELIUM).add(Blocks.PODZOL).add(Blocks.CRIMSON_NYLIUM).add(Blocks.WARPED_NYLIUM);
+		this.tag(BlockTags.EDIBLE_FOR_SHEEP).add(Blocks.SHORT_GRASS).add(Blocks.SHORT_DRY_GRASS).add(Blocks.TALL_DRY_GRASS).add(Blocks.FERN);
 		this.tag(BlockTags.INFINIBURN_OVERWORLD).add(Blocks.NETHERRACK, Blocks.MAGMA_BLOCK);
 		this.tag(BlockTags.INFINIBURN_NETHER).addTag(BlockTags.INFINIBURN_OVERWORLD);
 		this.tag(BlockTags.INFINIBURN_END).addTag(BlockTags.INFINIBURN_OVERWORLD).add(Blocks.BEDROCK);
@@ -889,7 +899,16 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 		this.tag(BlockTags.CRYSTAL_SOUND_BLOCKS).add(Blocks.AMETHYST_BLOCK, Blocks.BUDDING_AMETHYST);
 		this.tag(BlockTags.CAULDRONS).add(Blocks.CAULDRON, Blocks.WATER_CAULDRON, Blocks.LAVA_CAULDRON, Blocks.POWDER_SNOW_CAULDRON);
 		this.tag(BlockTags.INSIDE_STEP_SOUND_BLOCKS)
-			.add(Blocks.POWDER_SNOW, Blocks.SCULK_VEIN, Blocks.GLOW_LICHEN, Blocks.LILY_PAD, Blocks.SMALL_AMETHYST_BUD, Blocks.PINK_PETALS);
+			.add(
+				Blocks.POWDER_SNOW,
+				Blocks.SCULK_VEIN,
+				Blocks.GLOW_LICHEN,
+				Blocks.LILY_PAD,
+				Blocks.SMALL_AMETHYST_BUD,
+				Blocks.PINK_PETALS,
+				Blocks.WILDFLOWERS,
+				Blocks.LEAF_LITTER
+			);
 		this.tag(BlockTags.COMBINATION_STEP_SOUND_BLOCKS)
 			.addTag(BlockTags.WOOL_CARPETS)
 			.add(Blocks.MOSS_CARPET, Blocks.PALE_MOSS_CARPET, Blocks.SNOW, Blocks.NETHER_SPROUTS, Blocks.WARPED_ROOTS, Blocks.CRIMSON_ROOTS, Blocks.RESIN_CLUMP);
@@ -908,84 +927,64 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			.add(Blocks.SNOW_BLOCK)
 			.add(Blocks.POWDER_SNOW);
 		this.tag(BlockTags.SMALL_DRIPLEAF_PLACEABLE).add(Blocks.CLAY).add(Blocks.MOSS_BLOCK);
-		this.tag(BlockTags.BIG_DRIPLEAF_PLACEABLE).addTag(BlockTags.SMALL_DRIPLEAF_PLACEABLE).addTag(BlockTags.DIRT).add(Blocks.FARMLAND);
+		this.tag(BlockTags.BIG_DRIPLEAF_PLACEABLE)
+			.addTag(BlockTags.SMALL_DRIPLEAF_PLACEABLE)
+			.add(
+				Blocks.DIRT,
+				Blocks.GRASS_BLOCK,
+				Blocks.PODZOL,
+				Blocks.COARSE_DIRT,
+				Blocks.MYCELIUM,
+				Blocks.ROOTED_DIRT,
+				Blocks.MOSS_BLOCK,
+				Blocks.MUD,
+				Blocks.MUDDY_MANGROVE_ROOTS,
+				Blocks.FARMLAND
+			);
 		this.tag(BlockTags.OCCLUDES_VIBRATION_SIGNALS).addTag(BlockTags.WOOL);
 		this.tag(BlockTags.DAMPENS_VIBRATIONS).addTag(BlockTags.WOOL).addTag(BlockTags.WOOL_CARPETS);
 		this.tag(BlockTags.SNOW).add(Blocks.SNOW, Blocks.SNOW_BLOCK, Blocks.POWDER_SNOW);
 		this.tag(BlockTags.MINEABLE_WITH_AXE)
 			.add(
 				Blocks.NOTE_BLOCK,
-				Blocks.ATTACHED_MELON_STEM,
-				Blocks.ATTACHED_PUMPKIN_STEM,
-				Blocks.AZALEA,
 				Blocks.BAMBOO,
 				Blocks.BARREL,
 				Blocks.BEE_NEST,
 				Blocks.BEEHIVE,
-				Blocks.BEETROOTS,
 				Blocks.BIG_DRIPLEAF_STEM,
 				Blocks.BIG_DRIPLEAF,
 				Blocks.BOOKSHELF,
 				Blocks.BROWN_MUSHROOM_BLOCK,
-				Blocks.BROWN_MUSHROOM,
 				Blocks.CAMPFIRE,
-				Blocks.CARROTS,
 				Blocks.CARTOGRAPHY_TABLE,
 				Blocks.CARVED_PUMPKIN,
-				Blocks.CAVE_VINES_PLANT,
-				Blocks.CAVE_VINES,
 				Blocks.CHEST,
 				Blocks.CHORUS_FLOWER,
 				Blocks.CHORUS_PLANT,
 				Blocks.COCOA,
 				Blocks.COMPOSTER,
 				Blocks.CRAFTING_TABLE,
-				Blocks.CRIMSON_FUNGUS,
 				Blocks.DAYLIGHT_DETECTOR,
-				Blocks.DEAD_BUSH,
-				Blocks.FERN,
 				Blocks.FLETCHING_TABLE,
 				Blocks.GLOW_LICHEN,
-				Blocks.SHORT_GRASS,
-				Blocks.HANGING_ROOTS,
 				Blocks.JACK_O_LANTERN,
 				Blocks.JUKEBOX,
 				Blocks.LADDER,
-				Blocks.LARGE_FERN,
 				Blocks.LECTERN,
-				Blocks.LILY_PAD,
 				Blocks.LOOM,
-				Blocks.MELON_STEM,
 				Blocks.MELON,
 				Blocks.MUSHROOM_STEM,
-				Blocks.NETHER_WART,
-				Blocks.POTATOES,
-				Blocks.PUMPKIN_STEM,
 				Blocks.PUMPKIN,
 				Blocks.RED_MUSHROOM_BLOCK,
-				Blocks.RED_MUSHROOM,
-				Blocks.SCAFFOLDING,
-				Blocks.SMALL_DRIPLEAF,
 				Blocks.SMITHING_TABLE,
 				Blocks.SOUL_CAMPFIRE,
-				Blocks.SPORE_BLOSSOM,
-				Blocks.SUGAR_CANE,
-				Blocks.SWEET_BERRY_BUSH,
-				Blocks.TALL_GRASS,
 				Blocks.TRAPPED_CHEST,
-				Blocks.TWISTING_VINES_PLANT,
-				Blocks.TWISTING_VINES,
-				Blocks.VINE,
-				Blocks.WARPED_FUNGUS,
-				Blocks.WEEPING_VINES_PLANT,
-				Blocks.WEEPING_VINES,
-				Blocks.WHEAT
+				Blocks.VINE
 			)
 			.addTag(BlockTags.BANNERS)
 			.addTag(BlockTags.FENCE_GATES)
 			.addTag(BlockTags.LOGS)
 			.addTag(BlockTags.PLANKS)
-			.addTag(BlockTags.SAPLINGS)
 			.addTag(BlockTags.SIGNS)
 			.addTag(BlockTags.WOODEN_BUTTONS)
 			.addTag(BlockTags.WOODEN_DOORS)
@@ -1001,6 +1000,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			.add(Blocks.CHISELED_BOOKSHELF)
 			.add(Blocks.CREAKING_HEART);
 		this.tag(BlockTags.MINEABLE_WITH_HOE)
+			.addTag(BlockTags.LEAVES)
 			.add(
 				Blocks.NETHER_WART_BLOCK,
 				Blocks.WARPED_WART_BLOCK,
@@ -1010,16 +1010,6 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.SHROOMLIGHT,
 				Blocks.SPONGE,
 				Blocks.WET_SPONGE,
-				Blocks.JUNGLE_LEAVES,
-				Blocks.OAK_LEAVES,
-				Blocks.SPRUCE_LEAVES,
-				Blocks.PALE_OAK_LEAVES,
-				Blocks.DARK_OAK_LEAVES,
-				Blocks.ACACIA_LEAVES,
-				Blocks.BIRCH_LEAVES,
-				Blocks.AZALEA_LEAVES,
-				Blocks.FLOWERING_AZALEA_LEAVES,
-				Blocks.MANGROVE_LEAVES,
 				Blocks.SCULK_SENSOR,
 				Blocks.CALIBRATED_SCULK_SENSOR,
 				Blocks.MOSS_BLOCK,
@@ -1029,9 +1019,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.SCULK,
 				Blocks.SCULK_CATALYST,
 				Blocks.SCULK_VEIN,
-				Blocks.SCULK_SHRIEKER,
-				Blocks.PINK_PETALS,
-				Blocks.CHERRY_LEAVES
+				Blocks.SCULK_SHRIEKER
 			);
 		this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
 			.add(
@@ -1453,58 +1441,10 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			.addTag(BlockTags.CONCRETE_POWDER);
 		this.tag(BlockTags.SWORD_EFFICIENT)
 			.addTag(BlockTags.LEAVES)
-			.addTag(BlockTags.SAPLINGS)
-			.addTag(BlockTags.CROPS)
-			.add(
-				Blocks.SHORT_GRASS,
-				Blocks.FERN,
-				Blocks.DEAD_BUSH,
-				Blocks.VINE,
-				Blocks.GLOW_LICHEN,
-				Blocks.SUNFLOWER,
-				Blocks.LILAC,
-				Blocks.ROSE_BUSH,
-				Blocks.PEONY,
-				Blocks.TALL_GRASS,
-				Blocks.LARGE_FERN,
-				Blocks.HANGING_ROOTS,
-				Blocks.PITCHER_PLANT
-			)
-			.add(
-				Blocks.BROWN_MUSHROOM,
-				Blocks.RED_MUSHROOM,
-				Blocks.SUGAR_CANE,
-				Blocks.PUMPKIN,
-				Blocks.CARVED_PUMPKIN,
-				Blocks.JACK_O_LANTERN,
-				Blocks.MELON,
-				Blocks.ATTACHED_PUMPKIN_STEM,
-				Blocks.ATTACHED_MELON_STEM,
-				Blocks.LILY_PAD,
-				Blocks.COCOA,
-				Blocks.PITCHER_CROP,
-				Blocks.SWEET_BERRY_BUSH,
-				Blocks.CAVE_VINES,
-				Blocks.CAVE_VINES_PLANT,
-				Blocks.SPORE_BLOSSOM,
-				Blocks.PINK_PETALS,
-				Blocks.BIG_DRIPLEAF,
-				Blocks.BIG_DRIPLEAF_STEM,
-				Blocks.SMALL_DRIPLEAF
-			)
-			.add(
-				Blocks.NETHER_WART,
-				Blocks.WARPED_FUNGUS,
-				Blocks.WARPED_ROOTS,
-				Blocks.NETHER_SPROUTS,
-				Blocks.CRIMSON_FUNGUS,
-				Blocks.WEEPING_VINES,
-				Blocks.WEEPING_VINES_PLANT,
-				Blocks.TWISTING_VINES,
-				Blocks.TWISTING_VINES_PLANT,
-				Blocks.CRIMSON_ROOTS
-			)
+			.add(Blocks.VINE, Blocks.GLOW_LICHEN)
+			.add(Blocks.PUMPKIN, Blocks.CARVED_PUMPKIN, Blocks.JACK_O_LANTERN, Blocks.MELON, Blocks.COCOA, Blocks.BIG_DRIPLEAF, Blocks.BIG_DRIPLEAF_STEM)
 			.add(Blocks.CHORUS_PLANT, Blocks.CHORUS_FLOWER);
+		this.tag(BlockTags.SWORD_INSTANTLY_MINES).add(Blocks.BAMBOO, Blocks.BAMBOO_SAPLING);
 		this.tag(BlockTags.NEEDS_DIAMOND_TOOL).add(Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, Blocks.NETHERITE_BLOCK, Blocks.RESPAWN_ANCHOR, Blocks.ANCIENT_DEBRIS);
 		this.tag(BlockTags.NEEDS_IRON_TOOL)
 			.add(
@@ -1627,6 +1567,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 		this.tag(BlockTags.WOLVES_SPAWNABLE_ON).add(Blocks.GRASS_BLOCK, Blocks.SNOW, Blocks.SNOW_BLOCK, Blocks.COARSE_DIRT, Blocks.PODZOL);
 		this.tag(BlockTags.FROGS_SPAWNABLE_ON).add(Blocks.GRASS_BLOCK, Blocks.MUD, Blocks.MANGROVE_ROOTS, Blocks.MUDDY_MANGROVE_ROOTS);
 		this.tag(BlockTags.BATS_SPAWNABLE_ON).addTag(BlockTags.BASE_STONE_OVERWORLD);
+		this.tag(BlockTags.CAMELS_SPAWNABLE_ON).addTag(BlockTags.SAND);
 		this.tag(BlockTags.TERRACOTTA)
 			.add(
 				Blocks.TERRACOTTA,
@@ -1726,7 +1667,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 			);
 		this.tag(BlockTags.MANGROVE_ROOTS_CAN_GROW_THROUGH)
 			.add(Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.MANGROVE_ROOTS, Blocks.MOSS_CARPET, Blocks.VINE, Blocks.MANGROVE_PROPAGULE, Blocks.SNOW);
-		this.tag(BlockTags.DEAD_BUSH_MAY_PLACE_ON).addTag(BlockTags.SAND).addTag(BlockTags.TERRACOTTA).addTag(BlockTags.DIRT);
+		this.tag(BlockTags.DRY_VEGETATION_MAY_PLACE_ON).addTag(BlockTags.SAND).addTag(BlockTags.TERRACOTTA).addTag(BlockTags.DIRT).add(Blocks.FARMLAND);
 		this.tag(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON).add(Blocks.ICE).add(Blocks.PACKED_ICE).add(Blocks.BARRIER);
 		this.tag(BlockTags.SNOW_LAYER_CAN_SURVIVE_ON).add(Blocks.HONEY_BLOCK).add(Blocks.SOUL_SAND).add(Blocks.MUD);
 		this.tag(BlockTags.REPLACEABLE_BY_TREES)
@@ -1748,8 +1689,39 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.HANGING_ROOTS,
 				Blocks.PITCHER_PLANT
 			)
+			.add(Blocks.WATER, Blocks.SEAGRASS, Blocks.TALL_SEAGRASS, Blocks.BUSH, Blocks.FIREFLY_BUSH)
+			.add(Blocks.WARPED_ROOTS, Blocks.NETHER_SPROUTS, Blocks.CRIMSON_ROOTS, Blocks.LEAF_LITTER, Blocks.SHORT_DRY_GRASS, Blocks.TALL_DRY_GRASS);
+		this.tag(BlockTags.REPLACEABLE_BY_MUSHROOMS)
+			.addTag(BlockTags.LEAVES)
+			.addTag(BlockTags.SMALL_FLOWERS)
+			.add(Blocks.PALE_MOSS_CARPET)
+			.add(
+				Blocks.SHORT_GRASS,
+				Blocks.FERN,
+				Blocks.DEAD_BUSH,
+				Blocks.VINE,
+				Blocks.GLOW_LICHEN,
+				Blocks.SUNFLOWER,
+				Blocks.LILAC,
+				Blocks.ROSE_BUSH,
+				Blocks.PEONY,
+				Blocks.TALL_GRASS,
+				Blocks.LARGE_FERN,
+				Blocks.HANGING_ROOTS,
+				Blocks.PITCHER_PLANT
+			)
 			.add(Blocks.WATER, Blocks.SEAGRASS, Blocks.TALL_SEAGRASS)
-			.add(Blocks.WARPED_ROOTS, Blocks.NETHER_SPROUTS, Blocks.CRIMSON_ROOTS);
+			.add(Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM, Blocks.BROWN_MUSHROOM_BLOCK, Blocks.RED_MUSHROOM_BLOCK)
+			.add(
+				Blocks.WARPED_ROOTS,
+				Blocks.NETHER_SPROUTS,
+				Blocks.CRIMSON_ROOTS,
+				Blocks.LEAF_LITTER,
+				Blocks.SHORT_DRY_GRASS,
+				Blocks.TALL_DRY_GRASS,
+				Blocks.BUSH,
+				Blocks.FIREFLY_BUSH
+			);
 		this.tag(BlockTags.COMPLETES_FIND_TREE_TUTORIAL).addTag(BlockTags.LOGS).addTag(BlockTags.LEAVES).addTag(BlockTags.WART_BLOCKS);
 		this.tag(BlockTags.SNAPS_GOAT_HORN)
 			.addTag(BlockTags.OVERWORLD_NATURAL_LOGS)
@@ -1775,7 +1747,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 				Blocks.MUDDY_MANGROVE_ROOTS
 			);
 		this.tag(BlockTags.SNIFFER_EGG_HATCH_BOOST).add(Blocks.MOSS_BLOCK);
-		IntrinsicHolderTagsProvider.IntrinsicTagAppender<Block> intrinsicTagAppender = this.tag(BlockTags.REPLACEABLE);
+		IntrinsicTagAppender<Block> intrinsicTagAppender = this.tag(BlockTags.REPLACEABLE);
 		provider.lookupOrThrow(Registries.BLOCK)
 			.filterElements(block -> block.defaultBlockState().canBeReplaced())
 			.listElementIds()
@@ -1799,6 +1771,7 @@ public class VanillaBlockTagsProvider extends IntrinsicHolderTagsProvider<Block>
 		this.tag(BlockTags.CAMEL_SAND_STEP_SOUND_BLOCKS).addTag(BlockTags.SAND).addTag(BlockTags.CONCRETE_POWDER);
 		this.tag(BlockTags.DOES_NOT_BLOCK_HOPPERS).addTag(BlockTags.BEEHIVES);
 		this.tag(BlockTags.BLOCKS_WIND_CHARGE_EXPLOSIONS).add(Blocks.BARRIER, Blocks.BEDROCK);
+		this.tag(BlockTags.PLAYS_AMBIENT_DESERT_BLOCK_SOUNDS).addTag(BlockTags.TERRACOTTA).add(Blocks.SAND, Blocks.RED_SAND);
 		this.tag(BlockTags.AIR).add(Blocks.AIR, Blocks.VOID_AIR, Blocks.CAVE_AIR);
 	}
 }

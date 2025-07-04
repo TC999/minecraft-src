@@ -1,6 +1,5 @@
 package net.minecraft.world.item;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -76,13 +75,5 @@ public class PotionItem extends Item {
 	public Component getName(ItemStack stack) {
 		PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
 		return potionContents != null ? potionContents.getName(this.descriptionId + ".effect.") : super.getName(stack);
-	}
-
-	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
-		if (potionContents != null) {
-			potionContents.addPotionTooltip(tooltipComponents::add, 1.0F, context.tickRate());
-		}
 	}
 }

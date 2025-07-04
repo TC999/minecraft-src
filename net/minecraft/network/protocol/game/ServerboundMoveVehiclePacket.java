@@ -22,9 +22,11 @@ public record ServerboundMoveVehiclePacket(Vec3 position, float yRot, float xRot
 	);
 
 	public static ServerboundMoveVehiclePacket fromEntity(Entity entity) {
-		return new ServerboundMoveVehiclePacket(
-			new Vec3(entity.lerpTargetX(), entity.lerpTargetY(), entity.lerpTargetZ()), entity.getYRot(), entity.getXRot(), entity.onGround()
-		);
+		return entity.isInterpolating()
+			? new ServerboundMoveVehiclePacket(
+				entity.getInterpolation().position(), entity.getInterpolation().yRot(), entity.getInterpolation().xRot(), entity.onGround()
+			)
+			: new ServerboundMoveVehiclePacket(entity.position(), entity.getYRot(), entity.getXRot(), entity.onGround());
 	}
 
 	@Override

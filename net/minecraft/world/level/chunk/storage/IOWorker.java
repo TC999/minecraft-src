@@ -21,7 +21,7 @@ import net.minecraft.nbt.visitors.CollectFields;
 import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.util.Unit;
 import net.minecraft.util.thread.PriorityConsecutiveExecutor;
-import net.minecraft.util.thread.StrictQueue;
+import net.minecraft.util.thread.StrictQueue.RunnableWithPriority;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -110,7 +110,7 @@ public class IOWorker implements ChunkScanAccess, AutoCloseable {
 	}
 
 	private boolean isOldChunk(CompoundTag chunkData) {
-		return chunkData.contains("DataVersion", 99) && chunkData.getInt("DataVersion") >= 4185 ? chunkData.contains("blending_data", 10) : true;
+		return chunkData.getIntOr("DataVersion", 0) < 4295 ? true : chunkData.getCompound("blending_data").isPresent();
 	}
 
 	public CompletableFuture<Void> store(ChunkPos chunkPos, @Nullable CompoundTag chunkData) {
@@ -219,7 +219,7 @@ public class IOWorker implements ChunkScanAccess, AutoCloseable {
 	}
 
 	private void tellStorePending() {
-		this.consecutiveExecutor.schedule(new StrictQueue.RunnableWithPriority(IOWorker.Priority.BACKGROUND.ordinal(), this::storePendingChunk));
+		this.consecutiveExecutor.schedule(new RunnableWithPriority(IOWorker.Priority.BACKGROUND.ordinal(), this::storePendingChunk));
 	}
 
 	private void runStore(ChunkPos chunkPos, IOWorker.PendingStore pendingStore) {

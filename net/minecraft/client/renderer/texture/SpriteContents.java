@@ -1,6 +1,8 @@
 package net.minecraft.client.renderer.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -130,9 +132,11 @@ public class SpriteContents implements Entry, AutoCloseable {
 		return list.size() <= 1 ? null : new SpriteContents.AnimatedTexture(List.copyOf(list), i, metadata.interpolatedFrames());
 	}
 
-	void upload(int x, int y, int frameX, int frameY, NativeImage[] atlasData) {
+	void upload(int x, int y, int sourceX, int sourceY, NativeImage[] images, GpuTexture texture) {
 		for (int i = 0; i < this.byMipLevel.length; i++) {
-			atlasData[i].upload(i, x >> i, y >> i, frameX >> i, frameY >> i, this.width >> i, this.height >> i, false);
+			RenderSystem.getDevice()
+				.createCommandEncoder()
+				.writeToTexture(texture, images[i], i, x >> i, y >> i, this.width >> i, this.height >> i, sourceX >> i, sourceY >> i);
 		}
 	}
 
@@ -185,11 +189,11 @@ public class SpriteContents implements Entry, AutoCloseable {
 		return ARGB.alpha(this.originalImage.getPixel(i, j)) == 0;
 	}
 
-	public void uploadFirstFrame(int x, int y) {
+	public void uploadFirstFrame(int x, int y, GpuTexture texture) {
 		if (this.animatedTexture != null) {
-			this.animatedTexture.uploadFirstFrame(x, y);
+			this.animatedTexture.uploadFirstFrame(x, y, texture);
 		} else {
-			this.upload(x, y, 0, 0, this.byMipLevel);
+			this.upload(x, y, 0, 0, this.byMipLevel, texture);
 		}
 	}
 
@@ -213,18 +217,18 @@ public class SpriteContents implements Entry, AutoCloseable {
 			return frameIndex / this.frameRowSize;
 		}
 
-		void uploadFrame(int x, int y, int frameIndex) {
+		void uploadFrame(int x, int y, int frameIndex, GpuTexture texture) {
 			int i = this.getFrameX(frameIndex) * SpriteContents.this.width;
 			int j = this.getFrameY(frameIndex) * SpriteContents.this.height;
-			SpriteContents.this.upload(x, y, i, j, SpriteContents.this.byMipLevel);
+			SpriteContents.this.upload(x, y, i, j, SpriteContents.this.byMipLevel, texture);
 		}
 
 		public SpriteTicker createTicker() {
 			return SpriteContents.this.new Ticker(this, this.interpolateFrames ? SpriteContents.this.new InterpolationData() : null);
 		}
 
-		public void uploadFirstFrame(int x, int y) {
-			this.uploadFrame(x, y, ((SpriteContents.FrameInfo)this.frames.get(0)).index);
+		public void uploadFirstFrame(int x, int y, GpuTexture texture) {
+			this.uploadFrame(x, y, ((SpriteContents.FrameInfo)this.frames.get(0)).index, texture);
 		}
 
 		public IntStream getUniqueFrames() {
@@ -248,7 +252,7 @@ public class SpriteContents implements Entry, AutoCloseable {
 			}
 		}
 
-		void uploadInterpolatedFrame(int x, int y, SpriteContents.Ticker ticker) {
+		void uploadInterpolatedFrame(int x, int y, SpriteContents.Ticker ticker, GpuTexture texture) {
 			SpriteContents.AnimatedTexture animatedTexture = ticker.animationInfo;
 			List<SpriteContents.FrameInfo> list = animatedTexture.frames;
 			SpriteContents.FrameInfo frameInfo = (SpriteContents.FrameInfo)list.get(ticker.frame);
@@ -269,7 +273,7 @@ public class SpriteContents implements Entry, AutoCloseable {
 					}
 				}
 
-				SpriteContents.this.upload(x, y, 0, 0, this.activeFrame);
+				SpriteContents.this.upload(x, y, 0, 0, this.activeFrame, texture);
 			}
 		}
 
@@ -302,7 +306,7 @@ public class SpriteContents implements Entry, AutoCloseable {
 		}
 
 		@Override
-		public void tickAndUpload(int x, int y) {
+		public void tickAndUpload(int x, int y, GpuTexture texture) {
 			this.subFrame++;
 			SpriteContents.FrameInfo frameInfo = (SpriteContents.FrameInfo)this.animationInfo.frames.get(this.frame);
 			if (this.subFrame >= frameInfo.time) {
@@ -311,10 +315,10 @@ public class SpriteContents implements Entry, AutoCloseable {
 				this.subFrame = 0;
 				int j = ((SpriteContents.FrameInfo)this.animationInfo.frames.get(this.frame)).index;
 				if (i != j) {
-					this.animationInfo.uploadFrame(x, y, j);
+					this.animationInfo.uploadFrame(x, y, j, texture);
 				}
 			} else if (this.interpolationData != null) {
-				this.interpolationData.uploadInterpolatedFrame(x, y, this);
+				this.interpolationData.uploadInterpolatedFrame(x, y, this, texture);
 			}
 		}
 

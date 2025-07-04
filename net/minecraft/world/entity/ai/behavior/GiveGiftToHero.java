@@ -21,7 +21,7 @@ public class GiveGiftToHero extends Behavior<Villager> {
 	private static final int MIN_TIME_BETWEEN_GIFTS = 600;
 	private static final int MAX_TIME_BETWEEN_GIFTS = 6600;
 	private static final int TIME_TO_DELAY_FOR_HEAD_TO_FINISH_TURNING = 20;
-	private static final Map<VillagerProfession, ResourceKey<LootTable>> GIFTS = ImmutableMap.<VillagerProfession, ResourceKey<LootTable>>builder()
+	private static final Map<ResourceKey<VillagerProfession>, ResourceKey<LootTable>> GIFTS = ImmutableMap.<ResourceKey<VillagerProfession>, ResourceKey<LootTable>>builder()
 		.put(VillagerProfession.ARMORER, BuiltInLootTables.ARMORER_GIFT)
 		.put(VillagerProfession.BUTCHER, BuiltInLootTables.BUTCHER_GIFT)
 		.put(VillagerProfession.CARTOGRAPHER, BuiltInLootTables.CARTOGRAPHER_GIFT)
@@ -110,8 +110,8 @@ public class GiveGiftToHero extends Behavior<Villager> {
 		if (villager.isBaby()) {
 			return BuiltInLootTables.BABY_VILLAGER_GIFT;
 		} else {
-			VillagerProfession villagerProfession = villager.getVillagerData().getProfession();
-			return (ResourceKey<LootTable>)GIFTS.getOrDefault(villagerProfession, BuiltInLootTables.UNEMPLOYED_GIFT);
+			Optional<ResourceKey<VillagerProfession>> optional = villager.getVillagerData().profession().unwrapKey();
+			return optional.isEmpty() ? BuiltInLootTables.UNEMPLOYED_GIFT : (ResourceKey)GIFTS.getOrDefault(optional.get(), BuiltInLootTables.UNEMPLOYED_GIFT);
 		}
 	}
 

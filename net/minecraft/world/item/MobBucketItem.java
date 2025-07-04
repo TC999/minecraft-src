@@ -1,22 +1,15 @@
 package net.minecraft.world.item;
 
-import com.mojang.serialization.MapCodec;
-import java.util.List;
-import java.util.Optional;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Bucketable;
-import net.minecraft.world.entity.animal.TropicalFish;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -25,7 +18,6 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 public class MobBucketItem extends BucketItem {
-	private static final MapCodec<TropicalFish.Variant> VARIANT_FIELD_CODEC = TropicalFish.Variant.CODEC.fieldOf("BucketVariantTag");
 	private final EntityType<? extends Mob> type;
 	private final SoundEvent emptySound;
 
@@ -36,16 +28,16 @@ public class MobBucketItem extends BucketItem {
 	}
 
 	@Override
-	public void checkExtraContent(@Nullable Player player, Level level, ItemStack containerStack, BlockPos pos) {
+	public void checkExtraContent(@Nullable LivingEntity entity, Level level, ItemStack stack, BlockPos pos) {
 		if (level instanceof ServerLevel) {
-			this.spawn((ServerLevel)level, containerStack, pos);
-			level.gameEvent(player, GameEvent.ENTITY_PLACE, pos);
+			this.spawn((ServerLevel)level, stack, pos);
+			level.gameEvent(entity, GameEvent.ENTITY_PLACE, pos);
 		}
 	}
 
 	@Override
-	protected void playEmptySound(@Nullable Player player, LevelAccessor level, BlockPos pos) {
-		level.playSound(player, pos, this.emptySound, SoundSource.NEUTRAL, 1.0F, 1.0F);
+	protected void playEmptySound(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos) {
+		level.playSound(entity, pos, this.emptySound, SoundSource.NEUTRAL, 1.0F, 1.0F);
 	}
 
 	private void spawn(ServerLevel serverLevel, ItemStack bucketedMobStack, BlockPos pos) {
@@ -59,38 +51,6 @@ public class MobBucketItem extends BucketItem {
 		if (mob != null) {
 			serverLevel.addFreshEntityWithPassengers(mob);
 			mob.playAmbientSound();
-		}
-	}
-
-	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-		if (this.type == EntityType.TROPICAL_FISH) {
-			CustomData customData = stack.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY);
-			if (customData.isEmpty()) {
-				return;
-			}
-
-			Optional<TropicalFish.Variant> optional = customData.read(VARIANT_FIELD_CODEC).result();
-			if (optional.isPresent()) {
-				TropicalFish.Variant variant = (TropicalFish.Variant)optional.get();
-				ChatFormatting[] chatFormattings = new ChatFormatting[]{ChatFormatting.ITALIC, ChatFormatting.GRAY};
-				String string = "color.minecraft." + variant.baseColor();
-				String string2 = "color.minecraft." + variant.patternColor();
-				int i = TropicalFish.COMMON_VARIANTS.indexOf(variant);
-				if (i != -1) {
-					tooltipComponents.add(Component.translatable(TropicalFish.getPredefinedName(i)).withStyle(chatFormattings));
-					return;
-				}
-
-				tooltipComponents.add(variant.pattern().displayName().plainCopy().withStyle(chatFormattings));
-				MutableComponent mutableComponent = Component.translatable(string);
-				if (!string.equals(string2)) {
-					mutableComponent.append(", ").append(Component.translatable(string2));
-				}
-
-				mutableComponent.withStyle(chatFormattings);
-				tooltipComponents.add(mutableComponent);
-			}
 		}
 	}
 }

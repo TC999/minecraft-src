@@ -25,10 +25,6 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.GameRules.GameRuleTypeVisitor;
-import net.minecraft.world.level.GameRules.Key;
-import net.minecraft.world.level.GameRules.Type;
-import net.minecraft.world.level.GameRules.Value;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -86,9 +82,9 @@ public class Bootstrap {
 	private static void checkGameruleTranslations(Set<String> translations) {
 		final Language language = Language.getInstance();
 		GameRules gameRules = new GameRules(FeatureFlags.REGISTRY.allFlags());
-		gameRules.visitGameRuleTypes(new GameRuleTypeVisitor() {
+		gameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
 			@Override
-			public <T extends Value<T>> void visit(Key<T> key, Type<T> type) {
+			public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> key, GameRules.Type<T> type) {
 				if (!language.has(key.getDescriptionId())) {
 					translations.add(key.getId());
 				}

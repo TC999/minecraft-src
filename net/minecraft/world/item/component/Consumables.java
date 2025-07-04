@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.component.Consumable.Builder;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.item.consume_effects.ClearAllStatusEffectsConsumeEffect;
 import net.minecraft.world.item.consume_effects.RemoveStatusEffectsConsumeEffect;
@@ -28,7 +29,7 @@ public class Consumables {
 			new ApplyStatusEffectsConsumeEffect(
 				List.of(
 					new MobEffectInstance(MobEffects.REGENERATION, 400, 1),
-					new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 6000, 0),
+					new MobEffectInstance(MobEffects.RESISTANCE, 6000, 0),
 					new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 6000, 0),
 					new MobEffectInstance(MobEffects.ABSORPTION, 2400, 3)
 				)
@@ -47,7 +48,7 @@ public class Consumables {
 		.onConsume(
 			new ApplyStatusEffectsConsumeEffect(
 				List.of(
-					new MobEffectInstance(MobEffects.POISON, 1200, 1), new MobEffectInstance(MobEffects.HUNGER, 300, 2), new MobEffectInstance(MobEffects.CONFUSION, 300, 0)
+					new MobEffectInstance(MobEffects.POISON, 1200, 1), new MobEffectInstance(MobEffects.HUNGER, 300, 2), new MobEffectInstance(MobEffects.NAUSEA, 300, 0)
 				)
 			)
 		)
@@ -61,11 +62,11 @@ public class Consumables {
 	public static final Consumable MILK_BUCKET = defaultDrink().onConsume(ClearAllStatusEffectsConsumeEffect.INSTANCE).build();
 	public static final Consumable CHORUS_FRUIT = defaultFood().onConsume(new TeleportRandomlyConsumeEffect()).build();
 
-	public static Consumable.Builder defaultFood() {
+	public static Builder defaultFood() {
 		return Consumable.builder().consumeSeconds(1.6F).animation(ItemUseAnimation.EAT).sound(SoundEvents.GENERIC_EAT).hasConsumeParticles(true);
 	}
 
-	public static Consumable.Builder defaultDrink() {
+	public static Builder defaultDrink() {
 		return Consumable.builder().consumeSeconds(1.6F).animation(ItemUseAnimation.DRINK).sound(SoundEvents.GENERIC_DRINK).hasConsumeParticles(false);
 	}
 }

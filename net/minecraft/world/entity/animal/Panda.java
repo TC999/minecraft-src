@@ -1,5 +1,6 @@
 package net.minecraft.world.entity.animal;
 
+import com.mojang.serialization.Codec;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -230,15 +231,15 @@ public class Panda extends Animal {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		tag.putString("MainGene", this.getMainGene().getSerializedName());
-		tag.putString("HiddenGene", this.getHiddenGene().getSerializedName());
+		tag.store("MainGene", Panda.Gene.CODEC, this.getMainGene());
+		tag.store("HiddenGene", Panda.Gene.CODEC, this.getHiddenGene());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setMainGene(Panda.Gene.byName(tag.getString("MainGene")));
-		this.setHiddenGene(Panda.Gene.byName(tag.getString("HiddenGene")));
+		this.setMainGene((Panda.Gene)tag.read("MainGene", Panda.Gene.CODEC).orElse(Panda.Gene.NORMAL));
+		this.setHiddenGene((Panda.Gene)tag.read("HiddenGene", Panda.Gene.CODEC).orElse(Panda.Gene.NORMAL));
 	}
 
 	@Nullable
@@ -698,7 +699,7 @@ public class Panda extends Animal {
 		WEAK(5, "weak", true),
 		AGGRESSIVE(6, "aggressive", false);
 
-		public static final StringRepresentable.EnumCodec<Panda.Gene> CODEC = StringRepresentable.fromEnum(Panda.Gene::values);
+		public static final Codec<Panda.Gene> CODEC = StringRepresentable.fromEnum(Panda.Gene::values);
 		private static final IntFunction<Panda.Gene> BY_ID = ByIdMap.continuous(Panda.Gene::getId, values(), OutOfBoundsStrategy.ZERO);
 		private static final int MAX_GENE = 6;
 		private final int id;
@@ -734,10 +735,6 @@ public class Panda extends Animal {
 
 		public static Panda.Gene byId(int index) {
 			return (Panda.Gene)BY_ID.apply(index);
-		}
-
-		public static Panda.Gene byName(String name) {
-			return (Panda.Gene)CODEC.byName(name, NORMAL);
 		}
 
 		public static Panda.Gene getRandom(RandomSource random) {

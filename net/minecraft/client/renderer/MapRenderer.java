@@ -7,6 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.state.MapRenderState;
 import net.minecraft.client.renderer.state.MapRenderState.MapDecorationRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -81,17 +82,7 @@ public class MapRenderer {
 					poseStack.scale(g, g, 1.0F);
 					poseStack.translate(0.0F, 0.0F, -0.1F);
 					font.drawInBatch(
-						mapDecorationRenderState.name,
-						0.0F,
-						0.0F,
-						-1,
-						false,
-						poseStack.last().pose(),
-						bufferSource,
-						Font.DisplayMode.NORMAL,
-						Integer.MIN_VALUE,
-						packedLight,
-						false
+						mapDecorationRenderState.name, 0.0F, 0.0F, -1, false, poseStack.last().pose(), bufferSource, DisplayMode.NORMAL, Integer.MIN_VALUE, packedLight, false
 					);
 					poseStack.popPose();
 				}

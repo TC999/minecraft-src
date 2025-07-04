@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 public class HangingRootsBlock extends Block implements SimpleWaterloggedBlock {
 	public static final MapCodec<HangingRootsBlock> CODEC = simpleCodec(HangingRootsBlock::new);
 	private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final VoxelShape SHAPE = Block.box(2.0, 10.0, 2.0, 14.0, 16.0, 14.0);
+	private static final VoxelShape SHAPE = Block.column(12.0, 10.0, 16.0);
 
 	@Override
 	public MapCodec<HangingRootsBlock> codec() {

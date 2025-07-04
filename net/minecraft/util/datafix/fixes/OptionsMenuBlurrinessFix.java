@@ -15,10 +15,10 @@ public class OptionsMenuBlurrinessFix extends DataFix {
 		return this.fixTypeEverywhereTyped(
 			"OptionsMenuBlurrinessFix",
 			this.getInputSchema().getType(References.OPTIONS),
-			typed -> typed.update(
-				DSL.remainderFinder(),
-				dynamic -> dynamic.update("menuBackgroundBlurriness", dynamicx -> dynamicx.createInt(this.convertToIntRange(dynamicx.asString("0.5"))))
-			)
+			typed -> typed.update(DSL.remainderFinder(), dynamic -> dynamic.update("menuBackgroundBlurriness", dynamicx -> {
+				int i = this.convertToIntRange(dynamicx.asString("0.5"));
+				return dynamicx.createString(String.valueOf(i));
+			}))
 		);
 	}
 

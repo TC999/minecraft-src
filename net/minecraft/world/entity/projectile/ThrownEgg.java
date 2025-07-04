@@ -1,5 +1,7 @@
 package net.minecraft.world.entity.projectile;
 
+import java.util.Optional;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityDimensions;
@@ -69,7 +71,10 @@ public class ThrownEgg extends ThrowableItemProjectile {
 					Chicken chicken = EntityType.CHICKEN.create(this.level(), EntitySpawnReason.TRIGGERED);
 					if (chicken != null) {
 						chicken.setAge(-24000);
-						chicken.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+						chicken.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+						Optional.ofNullable(this.getItem().get(DataComponents.CHICKEN_VARIANT))
+							.flatMap(eitherHolder -> eitherHolder.unwrap(this.registryAccess()))
+							.ifPresent(chicken::setVariant);
 						if (!chicken.fudgePositionAfterSizeChange(ZERO_SIZED_DIMENSIONS)) {
 							break;
 						}

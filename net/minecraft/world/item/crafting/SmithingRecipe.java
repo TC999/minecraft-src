@@ -14,13 +14,13 @@ public interface SmithingRecipe extends Recipe<SmithingRecipeInput> {
 
 	default boolean matches(SmithingRecipeInput smithingRecipeInput, Level level) {
 		return Ingredient.testOptionalIngredient(this.templateIngredient(), smithingRecipeInput.template())
-			&& Ingredient.testOptionalIngredient(this.baseIngredient(), smithingRecipeInput.base())
+			&& this.baseIngredient().test(smithingRecipeInput.base())
 			&& Ingredient.testOptionalIngredient(this.additionIngredient(), smithingRecipeInput.addition());
 	}
 
 	Optional<Ingredient> templateIngredient();
 
-	Optional<Ingredient> baseIngredient();
+	Ingredient baseIngredient();
 
 	Optional<Ingredient> additionIngredient();
 

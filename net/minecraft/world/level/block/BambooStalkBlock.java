@@ -6,8 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -22,19 +20,15 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class BambooStalkBlock extends Block implements BonemealableBlock {
 	public static final MapCodec<BambooStalkBlock> CODEC = simpleCodec(BambooStalkBlock::new);
-	protected static final float SMALL_LEAVES_AABB_OFFSET = 3.0F;
-	protected static final float LARGE_LEAVES_AABB_OFFSET = 5.0F;
-	protected static final float COLLISION_AABB_OFFSET = 1.5F;
-	protected static final VoxelShape SMALL_SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
-	protected static final VoxelShape LARGE_SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 16.0, 13.0);
-	protected static final VoxelShape COLLISION_SHAPE = Block.box(6.5, 0.0, 6.5, 9.5, 16.0, 9.5);
+	private static final VoxelShape SHAPE_SMALL = Block.column(6.0, 0.0, 16.0);
+	private static final VoxelShape SHAPE_LARGE = Block.column(10.0, 0.0, 16.0);
+	private static final VoxelShape SHAPE_COLLISION = Block.column(3.0, 0.0, 16.0);
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_1;
 	public static final EnumProperty<BambooLeaves> LEAVES = BlockStateProperties.BAMBOO_LEAVES;
 	public static final IntegerProperty STAGE = BlockStateProperties.STAGE;
@@ -66,9 +60,8 @@ public class BambooStalkBlock extends Block implements BonemealableBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		VoxelShape voxelShape = state.getValue(LEAVES) == BambooLeaves.LARGE ? LARGE_SHAPE : SMALL_SHAPE;
-		Vec3 vec3 = state.getOffset(pos);
-		return voxelShape.move(vec3.x, vec3.y, vec3.z);
+		VoxelShape voxelShape = state.getValue(LEAVES) == BambooLeaves.LARGE ? SHAPE_LARGE : SHAPE_SMALL;
+		return voxelShape.move(state.getOffset(pos));
 	}
 
 	@Override
@@ -78,8 +71,7 @@ public class BambooStalkBlock extends Block implements BonemealableBlock {
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		Vec3 vec3 = state.getOffset(pos);
-		return COLLISION_SHAPE.move(vec3.x, vec3.y, vec3.z);
+		return SHAPE_COLLISION.move(state.getOffset(pos));
 	}
 
 	@Override
@@ -192,11 +184,6 @@ public class BambooStalkBlock extends Block implements BonemealableBlock {
 			i++;
 			k++;
 		}
-	}
-
-	@Override
-	protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-		return player.getMainHandItem().getItem() instanceof SwordItem ? 1.0F : super.getDestroyProgress(state, player, level, pos);
 	}
 
 	protected void growBamboo(BlockState state, Level level, BlockPos pos, RandomSource random, int age) {

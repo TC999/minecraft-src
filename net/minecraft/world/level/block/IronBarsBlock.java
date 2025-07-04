@@ -28,7 +28,7 @@ public class IronBarsBlock extends CrossCollisionBlock {
 	}
 
 	protected IronBarsBlock(BlockBehaviour.Properties properties) {
-		super(1.0F, 1.0F, 16.0F, 16.0F, 16.0F, properties);
+		super(2.0F, 16.0F, 2.0F, 16.0F, 16.0F, properties);
 		this.registerDefaultState(
 			this.stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false).setValue(WATERLOGGED, false)
 		);

@@ -28,7 +28,6 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePieceAccessor;
-import net.minecraft.world.level.levelgen.structure.StructurePiece.BlockSelector;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.StrongholdPiece.SmallDoorType;
@@ -212,7 +211,7 @@ public class StrongholdPieces {
 
 		public ChestCorridor(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_CHEST_CORRIDOR, tag);
-			this.hasPlacedChest = tag.getBoolean("Chest");
+			this.hasPlacedChest = tag.getBooleanOr("Chest", false);
 		}
 
 		@Override
@@ -270,7 +269,7 @@ public class StrongholdPieces {
 
 		public FillerCorridor(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_FILLER_CORRIDOR, tag);
-			this.steps = tag.getInt("Steps");
+			this.steps = tag.getIntOr("Steps", 0);
 		}
 
 		@Override
@@ -348,10 +347,10 @@ public class StrongholdPieces {
 
 		public FiveCrossing(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_FIVE_CROSSING, tag);
-			this.leftLow = tag.getBoolean("leftLow");
-			this.leftHigh = tag.getBoolean("leftHigh");
-			this.rightLow = tag.getBoolean("rightLow");
-			this.rightHigh = tag.getBoolean("rightHigh");
+			this.leftLow = tag.getBooleanOr("leftLow", false);
+			this.leftHigh = tag.getBooleanOr("leftHigh", false);
+			this.rightLow = tag.getBooleanOr("rightLow", false);
+			this.rightHigh = tag.getBooleanOr("rightHigh", false);
 		}
 
 		@Override
@@ -513,7 +512,7 @@ public class StrongholdPieces {
 
 		public Library(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_LIBRARY, tag);
-			this.isTall = tag.getBoolean("Tall");
+			this.isTall = tag.getBooleanOr("Tall", false);
 		}
 
 		@Override
@@ -678,7 +677,7 @@ public class StrongholdPieces {
 
 		public PortalRoom(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_PORTAL_ROOM, tag);
-			this.hasPlacedSpawner = tag.getBoolean("Mob");
+			this.hasPlacedSpawner = tag.getBooleanOr("Mob", false);
 		}
 
 		@Override
@@ -917,7 +916,7 @@ public class StrongholdPieces {
 
 		public RoomCrossing(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_ROOM_CROSSING, tag);
-			this.type = tag.getInt("Type");
+			this.type = tag.getIntOr("Type", 0);
 		}
 
 		@Override
@@ -1033,7 +1032,7 @@ public class StrongholdPieces {
 		}
 	}
 
-	static class SmoothStoneSelector extends BlockSelector {
+	static class SmoothStoneSelector extends StructurePiece.BlockSelector {
 		@Override
 		public void next(RandomSource random, int x, int y, int z, boolean wall) {
 			if (wall) {
@@ -1075,7 +1074,7 @@ public class StrongholdPieces {
 
 		public StairsDown(StructurePieceType structurePieceType, CompoundTag compoundTag) {
 			super(structurePieceType, compoundTag);
-			this.isSource = compoundTag.getBoolean("Source");
+			this.isSource = compoundTag.getBooleanOr("Source", false);
 		}
 
 		public StairsDown(CompoundTag tag) {
@@ -1170,8 +1169,8 @@ public class StrongholdPieces {
 
 		public Straight(CompoundTag tag) {
 			super(StructurePieceType.STRONGHOLD_STRAIGHT, tag);
-			this.leftChild = tag.getBoolean("Left");
-			this.rightChild = tag.getBoolean("Right");
+			this.leftChild = tag.getBooleanOr("Left", false);
+			this.rightChild = tag.getBooleanOr("Right", false);
 		}
 
 		@Override
@@ -1285,12 +1284,12 @@ public class StrongholdPieces {
 
 		public StrongholdPiece(StructurePieceType structurePieceType, CompoundTag compoundTag) {
 			super(structurePieceType, compoundTag);
-			this.entryDoor = SmallDoorType.valueOf(compoundTag.getString("EntryDoor"));
+			this.entryDoor = (SmallDoorType)compoundTag.read("EntryDoor", SmallDoorType.LEGACY_CODEC).orElseThrow();
 		}
 
 		@Override
 		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
-			tag.putString("EntryDoor", this.entryDoor.name());
+			tag.store("EntryDoor", SmallDoorType.LEGACY_CODEC, this.entryDoor);
 		}
 
 		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.

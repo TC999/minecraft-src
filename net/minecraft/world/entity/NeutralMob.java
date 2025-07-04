@@ -2,6 +2,7 @@ package net.minecraft.world.entity;
 
 import java.util.Objects;
 import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -26,31 +27,16 @@ public interface NeutralMob {
 
 	default void addPersistentAngerSaveData(CompoundTag nbt) {
 		nbt.putInt("AngerTime", this.getRemainingPersistentAngerTime());
-		if (this.getPersistentAngerTarget() != null) {
-			nbt.putUUID("AngryAt", this.getPersistentAngerTarget());
-		}
+		nbt.storeNullable("AngryAt", UUIDUtil.CODEC, this.getPersistentAngerTarget());
 	}
 
 	default void readPersistentAngerSaveData(Level level, CompoundTag tag) {
-		this.setRemainingPersistentAngerTime(tag.getInt("AngerTime"));
-		if (level instanceof ServerLevel) {
-			if (!tag.hasUUID("AngryAt")) {
-				this.setPersistentAngerTarget(null);
-			} else {
-				UUID uUID = tag.getUUID("AngryAt");
-				this.setPersistentAngerTarget(uUID);
-				Entity entity = ((ServerLevel)level).getEntity(uUID);
-				if (entity != null) {
-					if (entity instanceof Mob mob) {
-						this.setTarget(mob);
-						this.setLastHurtByMob(mob);
-					}
-
-					if (entity instanceof Player player) {
-						this.setTarget(player);
-						this.setLastHurtByPlayer(player);
-					}
-				}
+		this.setRemainingPersistentAngerTime(tag.getIntOr("AngerTime", 0));
+		if (level instanceof ServerLevel serverLevel) {
+			UUID uUID = (UUID)tag.read("AngryAt", UUIDUtil.CODEC).orElse(null);
+			this.setPersistentAngerTarget(uUID);
+			if ((uUID != null ? serverLevel.getEntity(uUID) : null) instanceof LivingEntity livingEntity) {
+				this.setTarget(livingEntity);
 			}
 		}
 	}
@@ -118,8 +104,6 @@ public interface NeutralMob {
 	 * Hint to AI tasks that we were attacked by the passed EntityLivingBase and should retaliate. Is not guaranteed to change our actual active target (for example if we are currently busy attacking someone else)
 	 */
 	void setLastHurtByMob(@Nullable LivingEntity livingEntity);
-
-	void setLastHurtByPlayer(@Nullable Player player);
 
 	/**
 	 * Sets the active target the Task system uses for tracking

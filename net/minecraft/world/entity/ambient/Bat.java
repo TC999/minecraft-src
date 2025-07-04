@@ -35,6 +35,7 @@ public class Bat extends AmbientCreature {
 	private static final EntityDataAccessor<Byte> DATA_ID_FLAGS = SynchedEntityData.defineId(Bat.class, EntityDataSerializers.BYTE);
 	private static final int FLAG_RESTING = 1;
 	private static final TargetingConditions BAT_RESTING_TARGETING = TargetingConditions.forNonCombat().range(4.0);
+	private static final byte DEFAULT_FLAGS = 0;
 	public final AnimationState flyAnimationState = new AnimationState();
 	public final AnimationState restAnimationState = new AnimationState();
 	@Nullable
@@ -210,7 +211,7 @@ public class Bat extends AmbientCreature {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.entityData.set(DATA_ID_FLAGS, tag.getByte("BatFlags"));
+		this.entityData.set(DATA_ID_FLAGS, tag.getByteOr("BatFlags", (byte)0));
 	}
 
 	@Override

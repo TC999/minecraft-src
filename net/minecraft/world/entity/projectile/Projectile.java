@@ -2,9 +2,11 @@ package net.minecraft.world.entity.projectile;
 
 import com.google.common.base.MoreObjects;
 import it.unimi.dsi.fastutil.doubles.DoubleDoubleImmutablePair;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -37,12 +39,14 @@ import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class Projectile extends Entity implements TraceableEntity {
+	private static final boolean DEFAULT_LEFT_OWNER = false;
+	private static final boolean DEFAULT_HAS_BEEN_SHOT = false;
 	@Nullable
 	private UUID ownerUUID;
 	@Nullable
 	private Entity cachedOwner;
-	private boolean leftOwner;
-	private boolean hasBeenShot;
+	private boolean leftOwner = false;
+	private boolean hasBeenShot = false;
 	@Nullable
 	private Entity lastDeflectedBy;
 
@@ -81,10 +85,7 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
-		if (this.ownerUUID != null) {
-			tag.putUUID("Owner", this.ownerUUID);
-		}
-
+		tag.storeNullable("Owner", UUIDUtil.CODEC, this.ownerUUID);
 		if (this.leftOwner) {
 			tag.putBoolean("LeftOwner", true);
 		}
@@ -98,18 +99,15 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		if (tag.hasUUID("Owner")) {
-			this.setOwnerThroughUUID(tag.getUUID("Owner"));
-		}
-
-		this.leftOwner = tag.getBoolean("LeftOwner");
-		this.hasBeenShot = tag.getBoolean("HasBeenShot");
+		this.setOwnerThroughUUID((UUID)tag.read("Owner", UUIDUtil.CODEC).orElse(null));
+		this.leftOwner = tag.getBooleanOr("LeftOwner", false);
+		this.hasBeenShot = tag.getBooleanOr("HasBeenShot", false);
 	}
 
-	protected void setOwnerThroughUUID(UUID uuid) {
-		if (this.ownerUUID != uuid) {
+	protected void setOwnerThroughUUID(@Nullable UUID uuid) {
+		if (!Objects.equals(this.ownerUUID, uuid)) {
 			this.ownerUUID = uuid;
-			this.cachedOwner = this.findOwner(uuid);
+			this.cachedOwner = uuid != null ? this.findOwner(uuid) : null;
 		}
 	}
 
@@ -176,14 +174,28 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 		this.setDeltaMovement(this.getDeltaMovement().add(vec3.x, shooter.onGround() ? 0.0 : vec3.y, vec3.z));
 	}
 
+	@Override
+	public void onAboveBubbleColumn(boolean downwards, BlockPos pos) {
+		double d = downwards ? -0.03 : 0.1;
+		this.setDeltaMovement(this.getDeltaMovement().add(0.0, d, 0.0));
+		sendBubbleColumnParticles(this.level(), pos);
+	}
+
+	@Override
+	public void onInsideBubbleColumn(boolean downwards) {
+		double d = downwards ? -0.03 : 0.06;
+		this.setDeltaMovement(this.getDeltaMovement().add(0.0, d, 0.0));
+		this.resetFallDistance();
+	}
+
 	public static <T extends Projectile> T spawnProjectileFromRotation(
-		Projectile.ProjectileFactory<T> factory, ServerLevel level, ItemStack spawnedFrom, LivingEntity owner, float z, float velocity, float inaccuracy
+		Projectile.ProjectileFactory<T> factory, ServerLevel level, ItemStack spawnedFrom, LivingEntity owner, float z, float velocity, float innaccuracy
 	) {
 		return spawnProjectile(
 			factory.create(level, owner, spawnedFrom),
 			level,
 			spawnedFrom,
-			projectile -> projectile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), z, velocity, inaccuracy)
+			projectile -> projectile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), z, velocity, innaccuracy)
 		);
 	}
 
@@ -342,8 +354,6 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	@Override
 	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
 		super.recreateFromPacket(packet);
-		Vec3 vec3 = new Vec3(packet.getXa(), packet.getYa(), packet.getZa());
-		this.setDeltaMovement(vec3);
 		Entity entity = this.level().getEntity(packet.getData());
 		if (entity != null) {
 			this.setOwner(entity);

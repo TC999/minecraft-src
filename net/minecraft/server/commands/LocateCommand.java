@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderSet.ListBacked;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -27,8 +28,8 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import org.slf4j.Logger;
@@ -89,7 +90,7 @@ public class LocateCommand {
 		);
 	}
 
-	private static Optional<? extends HolderSet.ListBacked<Structure>> getHolders(Result<Structure> structure, Registry<Structure> structureRegistry) {
+	private static Optional<? extends ListBacked<Structure>> getHolders(Result<Structure> structure, Registry<Structure> structureRegistry) {
 		return structure.unwrap().map(resourceKey -> structureRegistry.get(resourceKey).map(holder -> HolderSet.direct(holder)), structureRegistry::get);
 	}
 
@@ -125,7 +126,7 @@ public class LocateCommand {
 		BlockPos blockPos = BlockPos.containing(source.getPosition());
 		ServerLevel serverLevel = source.getLevel();
 		Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
-		Optional<Pair<Holder<PoiType>, BlockPos>> optional = serverLevel.getPoiManager().findClosestWithType(poiType, blockPos, 256, PoiManager.Occupancy.ANY);
+		Optional<Pair<Holder<PoiType>, BlockPos>> optional = serverLevel.getPoiManager().findClosestWithType(poiType, blockPos, 256, Occupancy.ANY);
 		stopwatch.stop();
 		if (optional.isEmpty()) {
 			throw ERROR_POI_NOT_FOUND.create(poiType.asPrintable());
@@ -179,8 +180,8 @@ public class LocateCommand {
 		Component component = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", blockPos.getX(), string, blockPos.getZ()))
 			.withStyle(
 				style -> style.withColor(ChatFormatting.GREEN)
-					.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + blockPos.getX() + " " + string + " " + blockPos.getZ()))
-					.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip")))
+					.withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + blockPos.getX() + " " + string + " " + blockPos.getZ()))
+					.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.coordinates.tooltip")))
 			);
 		source.sendSuccess(() -> Component.translatable(translationKey, elementName, component, i), false);
 		LOGGER.info("Locating element " + elementName + " took " + duration.toMillis() + " ms");

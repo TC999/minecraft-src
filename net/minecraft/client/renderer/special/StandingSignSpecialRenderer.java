@@ -34,7 +34,7 @@ public class StandingSignSpecialRenderer implements NoDataSpecialModelRenderer {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Unbaked(WoodType woodType, Optional<ResourceLocation> texture) implements SpecialModelRenderer.Unbaked {
+	public record Unbaked(WoodType woodType, Optional<ResourceLocation> texture) implements net.minecraft.client.renderer.special.SpecialModelRenderer.Unbaked {
 		public static final MapCodec<StandingSignSpecialRenderer.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					WoodType.CODEC.fieldOf("wood_type").forGetter(StandingSignSpecialRenderer.Unbaked::woodType),
@@ -55,7 +55,7 @@ public class StandingSignSpecialRenderer implements NoDataSpecialModelRenderer {
 		@Override
 		public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
 			Model model = SignRenderer.createSignModel(modelSet, this.woodType, true);
-			Material material = (Material)this.texture.map(Sheets::createSignMaterial).orElseGet(() -> Sheets.getSignMaterial(this.woodType));
+			Material material = (Material)this.texture.map(Sheets.SIGN_MAPPER::apply).orElseGet(() -> Sheets.getSignMaterial(this.woodType));
 			return new StandingSignSpecialRenderer(model, material);
 		}
 	}

@@ -118,11 +118,9 @@ public class ObserverBlock extends DirectionalBlock {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock())) {
-			if (!level.isClientSide && (Boolean)state.getValue(POWERED) && level.getBlockTicks().hasScheduledTick(pos, this)) {
-				this.updateNeighborsInFront(level, pos, state.setValue(POWERED, false));
-			}
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if ((Boolean)state.getValue(POWERED) && level.getBlockTicks().hasScheduledTick(pos, this)) {
+			this.updateNeighborsInFront(level, pos, state.setValue(POWERED, false));
 		}
 	}
 

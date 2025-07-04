@@ -38,7 +38,7 @@ import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,7 +47,8 @@ public class Phantom extends FlyingMob implements Enemy {
 	public static final int TICKS_PER_FLAP = Mth.ceil(24.166098F);
 	private static final EntityDataAccessor<Integer> ID_SIZE = SynchedEntityData.defineId(Phantom.class, EntityDataSerializers.INT);
 	Vec3 moveTargetPoint = Vec3.ZERO;
-	BlockPos anchorPoint = BlockPos.ZERO;
+	@Nullable
+	BlockPos anchorPoint;
 	Phantom.AttackPhase attackPhase = Phantom.AttackPhase.CIRCLE;
 
 	public Phantom(EntityType<? extends Phantom> entityType, Level level) {
@@ -162,20 +163,15 @@ public class Phantom extends FlyingMob implements Enemy {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("AX")) {
-			this.anchorPoint = new BlockPos(tag.getInt("AX"), tag.getInt("AY"), tag.getInt("AZ"));
-		}
-
-		this.setPhantomSize(tag.getInt("Size"));
+		this.anchorPoint = (BlockPos)tag.read("anchor_pos", BlockPos.CODEC).orElse(null);
+		this.setPhantomSize(tag.getIntOr("size", 0));
 	}
 
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		tag.putInt("AX", this.anchorPoint.getX());
-		tag.putInt("AY", this.anchorPoint.getY());
-		tag.putInt("AZ", this.anchorPoint.getZ());
-		tag.putInt("Size", this.getPhantomSize());
+		tag.storeNullable("anchor_pos", BlockPos.CODEC, this.anchorPoint);
+		tag.putInt("size", this.getPhantomSize());
 	}
 
 	@Override
@@ -282,7 +278,11 @@ public class Phantom extends FlyingMob implements Enemy {
 
 		@Override
 		public void stop() {
-			Phantom.this.anchorPoint = Phantom.this.level().getHeightmapPos(Types.MOTION_BLOCKING, Phantom.this.anchorPoint).above(10 + Phantom.this.random.nextInt(20));
+			if (Phantom.this.anchorPoint != null) {
+				Phantom.this.anchorPoint = Phantom.this.level()
+					.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, Phantom.this.anchorPoint)
+					.above(10 + Phantom.this.random.nextInt(20));
+			}
 		}
 
 		@Override
@@ -299,9 +299,11 @@ public class Phantom extends FlyingMob implements Enemy {
 		}
 
 		private void setAnchorAboveTarget() {
-			Phantom.this.anchorPoint = Phantom.this.getTarget().blockPosition().above(20 + Phantom.this.random.nextInt(20));
-			if (Phantom.this.anchorPoint.getY() < Phantom.this.level().getSeaLevel()) {
-				Phantom.this.anchorPoint = new BlockPos(Phantom.this.anchorPoint.getX(), Phantom.this.level().getSeaLevel() + 1, Phantom.this.anchorPoint.getZ());
+			if (Phantom.this.anchorPoint != null) {
+				Phantom.this.anchorPoint = Phantom.this.getTarget().blockPosition().above(20 + Phantom.this.random.nextInt(20));
+				if (Phantom.this.anchorPoint.getY() < Phantom.this.level().getSeaLevel()) {
+					Phantom.this.anchorPoint = new BlockPos(Phantom.this.anchorPoint.getX(), Phantom.this.level().getSeaLevel() + 1, Phantom.this.anchorPoint.getZ());
+				}
 			}
 		}
 	}
@@ -372,7 +374,7 @@ public class Phantom extends FlyingMob implements Enemy {
 		}
 
 		private void selectNext() {
-			if (BlockPos.ZERO.equals(Phantom.this.anchorPoint)) {
+			if (Phantom.this.anchorPoint == null) {
 				Phantom.this.anchorPoint = Phantom.this.blockPosition();
 			}
 

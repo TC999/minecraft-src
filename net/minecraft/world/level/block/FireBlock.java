@@ -1,12 +1,11 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +24,7 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -38,17 +38,12 @@ public class FireBlock extends BaseFireBlock {
 	public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
 	public static final BooleanProperty WEST = PipeBlock.WEST;
 	public static final BooleanProperty UP = PipeBlock.UP;
-	private static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = (Map<Direction, BooleanProperty>)PipeBlock.PROPERTY_BY_DIRECTION
+	public static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = (Map<Direction, BooleanProperty>)PipeBlock.PROPERTY_BY_DIRECTION
 		.entrySet()
 		.stream()
 		.filter(entry -> entry.getKey() != Direction.DOWN)
 		.collect(Util.toMap());
-	private static final VoxelShape UP_AABB = Block.box(0.0, 15.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape WEST_AABB = Block.box(0.0, 0.0, 0.0, 1.0, 16.0, 16.0);
-	private static final VoxelShape EAST_AABB = Block.box(15.0, 0.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape NORTH_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 1.0);
-	private static final VoxelShape SOUTH_AABB = Block.box(0.0, 0.0, 15.0, 16.0, 16.0, 16.0);
-	private final Map<BlockState, VoxelShape> shapesCache;
+	private final Function<BlockState, VoxelShape> shapes;
 	private static final int IGNITE_INSTANT = 60;
 	private static final int IGNITE_EASY = 30;
 	private static final int IGNITE_MEDIUM = 15;
@@ -70,38 +65,22 @@ public class FireBlock extends BaseFireBlock {
 		this.registerDefaultState(
 			this.stateDefinition.any().setValue(AGE, 0).setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false).setValue(UP, false)
 		);
-		this.shapesCache = ImmutableMap.copyOf(
-			(Map<? extends BlockState, ? extends VoxelShape>)this.stateDefinition
-				.getPossibleStates()
-				.stream()
-				.filter(blockState -> (Integer)blockState.getValue(AGE) == 0)
-				.collect(Collectors.toMap(Function.identity(), FireBlock::calculateShape))
-		);
+		this.shapes = this.makeShapes();
 	}
 
-	private static VoxelShape calculateShape(BlockState state) {
-		VoxelShape voxelShape = Shapes.empty();
-		if ((Boolean)state.getValue(UP)) {
-			voxelShape = UP_AABB;
-		}
+	private Function<BlockState, VoxelShape> makeShapes() {
+		Map<Direction, VoxelShape> map = Shapes.rotateAll(Block.boxZ(16.0, 0.0, 1.0));
+		return this.getShapeForEachState(blockState -> {
+			VoxelShape voxelShape = Shapes.empty();
 
-		if ((Boolean)state.getValue(NORTH)) {
-			voxelShape = Shapes.or(voxelShape, NORTH_AABB);
-		}
+			for (Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
+				if ((Boolean)blockState.getValue((Property)entry.getValue())) {
+					voxelShape = Shapes.or(voxelShape, (VoxelShape)map.get(entry.getKey()));
+				}
+			}
 
-		if ((Boolean)state.getValue(SOUTH)) {
-			voxelShape = Shapes.or(voxelShape, SOUTH_AABB);
-		}
-
-		if ((Boolean)state.getValue(EAST)) {
-			voxelShape = Shapes.or(voxelShape, EAST_AABB);
-		}
-
-		if ((Boolean)state.getValue(WEST)) {
-			voxelShape = Shapes.or(voxelShape, WEST_AABB);
-		}
-
-		return voxelShape.isEmpty() ? DOWN_AABB : voxelShape;
+			return voxelShape.isEmpty() ? SHAPE : voxelShape;
+		}, new Property[]{AGE});
 	}
 
 	@Override
@@ -120,7 +99,7 @@ public class FireBlock extends BaseFireBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)this.shapesCache.get(state.setValue(AGE, 0));
+		return (VoxelShape)this.shapes.apply(state);
 	}
 
 	@Override
@@ -157,68 +136,70 @@ public class FireBlock extends BaseFireBlock {
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		level.scheduleTick(pos, this, getFireTickDelay(level.random));
 		if (level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) {
-			if (!state.canSurvive(level, pos)) {
-				level.removeBlock(pos, false);
-			}
-
-			BlockState blockState = level.getBlockState(pos.below());
-			boolean bl = blockState.is(level.dimensionType().infiniburn());
-			int i = (Integer)state.getValue(AGE);
-			if (!bl && level.isRaining() && this.isNearRain(level, pos) && random.nextFloat() < 0.2F + i * 0.03F) {
-				level.removeBlock(pos, false);
-			} else {
-				int j = Math.min(15, i + random.nextInt(3) / 2);
-				if (i != j) {
-					state = state.setValue(AGE, j);
-					level.setBlock(pos, state, 4);
+			if (level.getGameRules().getBoolean(GameRules.RULE_ALLOWFIRETICKAWAYFROMPLAYERS) || level.anyPlayerCloseEnoughForSpawning(pos)) {
+				if (!state.canSurvive(level, pos)) {
+					level.removeBlock(pos, false);
 				}
 
-				if (!bl) {
-					if (!this.isValidFireLocation(level, pos)) {
-						BlockPos blockPos = pos.below();
-						if (!level.getBlockState(blockPos).isFaceSturdy(level, blockPos, Direction.UP) || i > 3) {
-							level.removeBlock(pos, false);
+				BlockState blockState = level.getBlockState(pos.below());
+				boolean bl = blockState.is(level.dimensionType().infiniburn());
+				int i = (Integer)state.getValue(AGE);
+				if (!bl && level.isRaining() && this.isNearRain(level, pos) && random.nextFloat() < 0.2F + i * 0.03F) {
+					level.removeBlock(pos, false);
+				} else {
+					int j = Math.min(15, i + random.nextInt(3) / 2);
+					if (i != j) {
+						state = state.setValue(AGE, j);
+						level.setBlock(pos, state, 260);
+					}
+
+					if (!bl) {
+						if (!this.isValidFireLocation(level, pos)) {
+							BlockPos blockPos = pos.below();
+							if (!level.getBlockState(blockPos).isFaceSturdy(level, blockPos, Direction.UP) || i > 3) {
+								level.removeBlock(pos, false);
+							}
+
+							return;
 						}
 
-						return;
+						if (i == 15 && random.nextInt(4) == 0 && !this.canBurn(level.getBlockState(pos.below()))) {
+							level.removeBlock(pos, false);
+							return;
+						}
 					}
 
-					if (i == 15 && random.nextInt(4) == 0 && !this.canBurn(level.getBlockState(pos.below()))) {
-						level.removeBlock(pos, false);
-						return;
-					}
-				}
+					boolean bl2 = level.getBiome(pos).is(BiomeTags.INCREASED_FIRE_BURNOUT);
+					int k = bl2 ? -50 : 0;
+					this.checkBurnOut(level, pos.east(), 300 + k, random, i);
+					this.checkBurnOut(level, pos.west(), 300 + k, random, i);
+					this.checkBurnOut(level, pos.below(), 250 + k, random, i);
+					this.checkBurnOut(level, pos.above(), 250 + k, random, i);
+					this.checkBurnOut(level, pos.north(), 300 + k, random, i);
+					this.checkBurnOut(level, pos.south(), 300 + k, random, i);
+					BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
-				boolean bl2 = level.getBiome(pos).is(BiomeTags.INCREASED_FIRE_BURNOUT);
-				int k = bl2 ? -50 : 0;
-				this.checkBurnOut(level, pos.east(), 300 + k, random, i);
-				this.checkBurnOut(level, pos.west(), 300 + k, random, i);
-				this.checkBurnOut(level, pos.below(), 250 + k, random, i);
-				this.checkBurnOut(level, pos.above(), 250 + k, random, i);
-				this.checkBurnOut(level, pos.north(), 300 + k, random, i);
-				this.checkBurnOut(level, pos.south(), 300 + k, random, i);
-				BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-
-				for (int l = -1; l <= 1; l++) {
-					for (int m = -1; m <= 1; m++) {
-						for (int n = -1; n <= 4; n++) {
-							if (l != 0 || n != 0 || m != 0) {
-								int o = 100;
-								if (n > 1) {
-									o += (n - 1) * 100;
-								}
-
-								mutableBlockPos.setWithOffset(pos, l, n, m);
-								int p = this.getIgniteOdds(level, mutableBlockPos);
-								if (p > 0) {
-									int q = (p + 40 + level.getDifficulty().getId() * 7) / (i + 30);
-									if (bl2) {
-										q /= 2;
+					for (int l = -1; l <= 1; l++) {
+						for (int m = -1; m <= 1; m++) {
+							for (int n = -1; n <= 4; n++) {
+								if (l != 0 || n != 0 || m != 0) {
+									int o = 100;
+									if (n > 1) {
+										o += (n - 1) * 100;
 									}
 
-									if (q > 0 && random.nextInt(o) <= q && (!level.isRaining() || !this.isNearRain(level, mutableBlockPos))) {
-										int r = Math.min(15, i + random.nextInt(5) / 4);
-										level.setBlock(mutableBlockPos, this.getStateWithAge(level, mutableBlockPos, r), 3);
+									mutableBlockPos.setWithOffset(pos, l, n, m);
+									int p = this.getIgniteOdds(level, mutableBlockPos);
+									if (p > 0) {
+										int q = (p + 40 + level.getDifficulty().getId() * 7) / (i + 30);
+										if (bl2) {
+											q /= 2;
+										}
+
+										if (q > 0 && random.nextInt(o) <= q && (!level.isRaining() || !this.isNearRain(level, mutableBlockPos))) {
+											int r = Math.min(15, i + random.nextInt(5) / 4);
+											level.setBlock(mutableBlockPos, this.getStateWithAge(level, mutableBlockPos, r), 3);
+										}
 									}
 								}
 							}
@@ -258,7 +239,7 @@ public class FireBlock extends BaseFireBlock {
 
 			Block block = blockState.getBlock();
 			if (block instanceof TntBlock) {
-				TntBlock.explode(level, pos);
+				TntBlock.prime(level, pos);
 			}
 		}
 	}
@@ -429,6 +410,8 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.SHORT_GRASS, 60, 100);
 		fireBlock.setFlammable(Blocks.FERN, 60, 100);
 		fireBlock.setFlammable(Blocks.DEAD_BUSH, 60, 100);
+		fireBlock.setFlammable(Blocks.SHORT_DRY_GRASS, 60, 100);
+		fireBlock.setFlammable(Blocks.TALL_DRY_GRASS, 60, 100);
 		fireBlock.setFlammable(Blocks.SUNFLOWER, 60, 100);
 		fireBlock.setFlammable(Blocks.LILAC, 60, 100);
 		fireBlock.setFlammable(Blocks.ROSE_BUSH, 60, 100);
@@ -453,6 +436,9 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.PITCHER_PLANT, 60, 100);
 		fireBlock.setFlammable(Blocks.WITHER_ROSE, 60, 100);
 		fireBlock.setFlammable(Blocks.PINK_PETALS, 60, 100);
+		fireBlock.setFlammable(Blocks.WILDFLOWERS, 60, 100);
+		fireBlock.setFlammable(Blocks.LEAF_LITTER, 60, 100);
+		fireBlock.setFlammable(Blocks.CACTUS_FLOWER, 60, 100);
 		fireBlock.setFlammable(Blocks.WHITE_WOOL, 30, 60);
 		fireBlock.setFlammable(Blocks.ORANGE_WOOL, 30, 60);
 		fireBlock.setFlammable(Blocks.MAGENTA_WOOL, 30, 60);
@@ -512,5 +498,7 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.SMALL_DRIPLEAF, 60, 100);
 		fireBlock.setFlammable(Blocks.HANGING_ROOTS, 30, 60);
 		fireBlock.setFlammable(Blocks.GLOW_LICHEN, 15, 100);
+		fireBlock.setFlammable(Blocks.FIREFLY_BUSH, 60, 100);
+		fireBlock.setFlammable(Blocks.BUSH, 60, 100);
 	}
 }

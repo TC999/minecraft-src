@@ -13,13 +13,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.EnterBlockTrigger.TriggerInstance;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.Slots;
-import net.minecraft.advancements.critereon.ItemPredicate.Builder;
-import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,6 +31,7 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.BlockFamily.Variant;
+import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.data.recipes.RecipeProvider.Runner.1;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -46,6 +48,8 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -53,7 +57,7 @@ import net.minecraft.world.level.block.SuspiciousEffectHolder;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class RecipeProvider {
-	protected final Provider registries;
+	protected final HolderLookup.Provider registries;
 	private final HolderGetter<Item> items;
 	protected final RecipeOutput output;
 	private static final Map<Variant, RecipeProvider.FamilyRecipeProvider> SHAPE_BUILDERS = ImmutableMap.<Variant, RecipeProvider.FamilyRecipeProvider>builder()
@@ -83,7 +87,7 @@ public abstract class RecipeProvider {
 		.put(Variant.WALL, (recipeProvider, itemLike, itemLike2) -> recipeProvider.wallBuilder(RecipeCategory.DECORATIONS, itemLike, Ingredient.of(itemLike2)))
 		.build();
 
-	protected RecipeProvider(Provider registries, RecipeOutput output) {
+	protected RecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
 		this.registries = registries;
 		this.items = registries.lookupOrThrow(Registries.ITEM);
 		this.output = output;
@@ -117,7 +121,7 @@ public abstract class RecipeProvider {
 
 	private <T extends AbstractCookingRecipe> void oreCooking(
 		RecipeSerializer<T> serializer,
-		AbstractCookingRecipe.Factory<T> recipeFactory,
+		Factory<T> recipeFactory,
 		List<ItemLike> ingredients,
 		RecipeCategory category,
 		ItemLike result,
@@ -142,12 +146,13 @@ public abstract class RecipeProvider {
 			.save(this.output, getItemName(resultItem) + "_smithing");
 	}
 
-	protected void trimSmithing(Item templateItem, ResourceKey<Recipe<?>> key) {
+	protected void trimSmithing(Item template, ResourceKey<TrimPattern> pattern, ResourceKey<Recipe<?>> recipe) {
+		Reference<TrimPattern> reference = this.registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(pattern);
 		SmithingTrimRecipeBuilder.smithingTrim(
-				Ingredient.of(templateItem), this.tag(ItemTags.TRIMMABLE_ARMOR), this.tag(ItemTags.TRIM_MATERIALS), RecipeCategory.MISC
+				Ingredient.of(template), this.tag(ItemTags.TRIMMABLE_ARMOR), this.tag(ItemTags.TRIM_MATERIALS), reference, RecipeCategory.MISC
 			)
-			.unlocks("has_smithing_trim_template", this.has(templateItem))
-			.save(this.output, key);
+			.unlocks("has_smithing_trim_template", this.has(template))
+			.save(this.output, recipe);
 	}
 
 	protected void twoByTwoPacker(RecipeCategory category, ItemLike packed, ItemLike unpacked) {
@@ -504,7 +509,7 @@ public abstract class RecipeProvider {
 	}
 
 	protected <T extends AbstractCookingRecipe> void cookRecipes(
-		String cookingMethod, RecipeSerializer<T> cookingSerializer, AbstractCookingRecipe.Factory<T> recipeFactory, int cookingTime
+		String cookingMethod, RecipeSerializer<T> cookingSerializer, Factory<T> recipeFactory, int cookingTime
 	) {
 		this.simpleCookingRecipe(cookingMethod, cookingSerializer, recipeFactory, cookingTime, Items.BEEF, Items.COOKED_BEEF, 0.35F);
 		this.simpleCookingRecipe(cookingMethod, cookingSerializer, recipeFactory, cookingTime, Items.CHICKEN, Items.COOKED_CHICKEN, 0.35F);
@@ -518,13 +523,7 @@ public abstract class RecipeProvider {
 	}
 
 	private <T extends AbstractCookingRecipe> void simpleCookingRecipe(
-		String cookingMethod,
-		RecipeSerializer<T> cookingSerializer,
-		AbstractCookingRecipe.Factory<T> recipeFactory,
-		int cookingTime,
-		ItemLike material,
-		ItemLike result,
-		float experience
+		String cookingMethod, RecipeSerializer<T> cookingSerializer, Factory<T> recipeFactory, int cookingTime, ItemLike material, ItemLike result, float experience
 	) {
 		SimpleCookingRecipeBuilder.generic(Ingredient.of(material), RecipeCategory.FOOD, result, experience, cookingTime, cookingSerializer, recipeFactory)
 			.unlockedBy(getHasName(material), this.has(material))
@@ -620,25 +619,24 @@ public abstract class RecipeProvider {
 		return CriteriaTriggers.ENTER_BLOCK.createCriterion(new TriggerInstance(Optional.empty(), Optional.of(block.builtInRegistryHolder()), Optional.empty()));
 	}
 
-	private Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> has(Ints count, ItemLike item) {
-		return inventoryTrigger(Builder.item().of(this.items, item).withCount(count));
+	private Criterion<InventoryChangeTrigger.TriggerInstance> has(MinMaxBounds.Ints count, ItemLike item) {
+		return inventoryTrigger(ItemPredicate.Builder.item().of(this.items, item).withCount(count));
 	}
 
-	protected Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> has(ItemLike itemLike) {
-		return inventoryTrigger(Builder.item().of(this.items, itemLike));
+	protected Criterion<InventoryChangeTrigger.TriggerInstance> has(ItemLike itemLike) {
+		return inventoryTrigger(ItemPredicate.Builder.item().of(this.items, itemLike));
 	}
 
-	protected Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> has(TagKey<Item> tag) {
-		return inventoryTrigger(Builder.item().of(this.items, tag));
+	protected Criterion<InventoryChangeTrigger.TriggerInstance> has(TagKey<Item> tag) {
+		return inventoryTrigger(ItemPredicate.Builder.item().of(this.items, tag));
 	}
 
-	private static Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> inventoryTrigger(Builder... items) {
-		return inventoryTrigger((ItemPredicate[])Arrays.stream(items).map(Builder::build).toArray(ItemPredicate[]::new));
+	private static Criterion<InventoryChangeTrigger.TriggerInstance> inventoryTrigger(ItemPredicate.Builder... items) {
+		return inventoryTrigger((ItemPredicate[])Arrays.stream(items).map(ItemPredicate.Builder::build).toArray(ItemPredicate[]::new));
 	}
 
-	private static Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> inventoryTrigger(ItemPredicate... predicates) {
-		return CriteriaTriggers.INVENTORY_CHANGED
-			.createCriterion(new net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance(Optional.empty(), Slots.ANY, List.of(predicates)));
+	private static Criterion<InventoryChangeTrigger.TriggerInstance> inventoryTrigger(ItemPredicate... predicates) {
+		return CriteriaTriggers.INVENTORY_CHANGED.createCriterion(new InventoryChangeTrigger.TriggerInstance(Optional.empty(), Slots.ANY, List.of(predicates)));
 	}
 
 	protected static String getHasName(ItemLike itemLike) {
@@ -696,9 +694,9 @@ public abstract class RecipeProvider {
 
 	protected abstract static class Runner implements DataProvider {
 		private final PackOutput packOutput;
-		private final CompletableFuture<Provider> registries;
+		private final CompletableFuture<HolderLookup.Provider> registries;
 
-		protected Runner(PackOutput packOutput, CompletableFuture<Provider> registries) {
+		protected Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
 			this.packOutput = packOutput;
 			this.registries = registries;
 		}
@@ -706,8 +704,8 @@ public abstract class RecipeProvider {
 		@Override
 		public final CompletableFuture<?> run(CachedOutput output) {
 			return this.registries.thenCompose(provider -> {
-				PackOutput.PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registries.RECIPE);
-				PackOutput.PathProvider pathProvider2 = this.packOutput.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
+				PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registries.RECIPE);
+				PathProvider pathProvider2 = this.packOutput.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
 				Set<ResourceKey<Recipe<?>>> set = Sets.<ResourceKey<Recipe<?>>>newHashSet();
 				List<CompletableFuture<?>> list = new ArrayList();
 				RecipeOutput recipeOutput = new 1(this, set, list, output, provider, pathProvider, pathProvider2);
@@ -716,6 +714,6 @@ public abstract class RecipeProvider {
 			});
 		}
 
-		protected abstract RecipeProvider createRecipeProvider(Provider registries, RecipeOutput output);
+		protected abstract RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output);
 	}
 }

@@ -12,6 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CreakingHeartBlock;
+import net.minecraft.world.level.block.state.properties.CreakingHeartState;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 
 public class CreakingHeartDecorator extends TreeDecorator {
@@ -48,7 +49,8 @@ public class CreakingHeartDecorator extends TreeDecorator {
 				}).findFirst();
 				if (!optional.isEmpty()) {
 					context.setBlock(
-						(BlockPos)optional.get(), Blocks.CREAKING_HEART.defaultBlockState().setValue(CreakingHeartBlock.ACTIVE, true).setValue(CreakingHeartBlock.NATURAL, true)
+						(BlockPos)optional.get(),
+						Blocks.CREAKING_HEART.defaultBlockState().setValue(CreakingHeartBlock.STATE, CreakingHeartState.DORMANT).setValue(CreakingHeartBlock.NATURAL, true)
 					);
 				}
 			}

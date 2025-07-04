@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.BonemealableBlock.Type;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
@@ -74,7 +73,8 @@ public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableB
 						continue;
 					}
 
-					holder = ((RandomPatchConfiguration)((ConfiguredFeature)list.get(0)).config()).feature();
+					int k = random.nextInt(list.size());
+					holder = ((RandomPatchConfiguration)((ConfiguredFeature)list.get(k)).config()).feature();
 				} else {
 					if (!optional.isPresent()) {
 						continue;
@@ -89,7 +89,7 @@ public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableB
 	}
 
 	@Override
-	public Type getType() {
-		return Type.NEIGHBOR_SPREADER;
+	public BonemealableBlock.Type getType() {
+		return BonemealableBlock.Type.NEIGHBOR_SPREADER;
 	}
 }

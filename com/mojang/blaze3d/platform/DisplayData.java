@@ -5,18 +5,12 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
 @Environment(EnvType.CLIENT)
-public class DisplayData {
-	public final int width;
-	public final int height;
-	public final OptionalInt fullscreenWidth;
-	public final OptionalInt fullscreenHeight;
-	public final boolean isFullscreen;
+public record DisplayData(int width, int height, OptionalInt fullscreenWidth, OptionalInt fullscreenHeight, boolean isFullscreen) {
+	public DisplayData withSize(int width, int height) {
+		return new DisplayData(width, height, this.fullscreenWidth, this.fullscreenHeight, this.isFullscreen);
+	}
 
-	public DisplayData(int width, int height, OptionalInt fullscreenWidth, OptionalInt fullscreenHeight, boolean isFullscreen) {
-		this.width = width;
-		this.height = height;
-		this.fullscreenWidth = fullscreenWidth;
-		this.fullscreenHeight = fullscreenHeight;
-		this.isFullscreen = isFullscreen;
+	public DisplayData withFullscreen(boolean fullscreen) {
+		return new DisplayData(this.width, this.height, this.fullscreenWidth, this.fullscreenHeight, fullscreen);
 	}
 }

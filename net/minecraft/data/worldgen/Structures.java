@@ -9,7 +9,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
@@ -23,6 +23,8 @@ import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
+import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings.Builder;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.structures.BuriedTreasureStructure;
@@ -51,12 +53,12 @@ public class Structures {
 		context.register(
 			BuiltinStructures.PILLAGER_OUTPOST,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_PILLAGER_OUTPOST))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_PILLAGER_OUTPOST))
 					.spawnOverrides(
 						Map.of(
 							MobCategory.MONSTER,
 							new StructureSpawnOverride(
-								StructureSpawnOverride.BoundingBoxType.STRUCTURE, WeightedRandomList.create(new MobSpawnSettings.SpawnerData(EntityType.PILLAGER, 1, 1, 1))
+								StructureSpawnOverride.BoundingBoxType.STRUCTURE, WeightedList.of(new MobSpawnSettings.SpawnerData(EntityType.PILLAGER, 1, 1))
 							)
 						)
 					)
@@ -72,51 +74,37 @@ public class Structures {
 		context.register(
 			BuiltinStructures.MINESHAFT,
 			new MineshaftStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_MINESHAFT))
-					.generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES)
-					.build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_MINESHAFT)).generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES).build(),
 				MineshaftStructure.Type.NORMAL
 			)
 		);
 		context.register(
 			BuiltinStructures.MINESHAFT_MESA,
 			new MineshaftStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_MINESHAFT_MESA))
-					.generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES)
-					.build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_MINESHAFT_MESA)).generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES).build(),
 				MineshaftStructure.Type.MESA
 			)
 		);
 		context.register(
-			BuiltinStructures.WOODLAND_MANSION, new WoodlandMansionStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_WOODLAND_MANSION)))
+			BuiltinStructures.WOODLAND_MANSION, new WoodlandMansionStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_WOODLAND_MANSION)))
 		);
+		context.register(BuiltinStructures.JUNGLE_TEMPLE, new JungleTempleStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_JUNGLE_TEMPLE))));
+		context.register(BuiltinStructures.DESERT_PYRAMID, new DesertPyramidStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_DESERT_PYRAMID))));
+		context.register(BuiltinStructures.IGLOO, new IglooStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_IGLOO))));
+		context.register(BuiltinStructures.SHIPWRECK, new ShipwreckStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_SHIPWRECK)), false));
 		context.register(
-			BuiltinStructures.JUNGLE_TEMPLE, new JungleTempleStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_JUNGLE_TEMPLE)))
-		);
-		context.register(
-			BuiltinStructures.DESERT_PYRAMID, new DesertPyramidStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_DESERT_PYRAMID)))
-		);
-		context.register(BuiltinStructures.IGLOO, new IglooStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_IGLOO))));
-		context.register(
-			BuiltinStructures.SHIPWRECK, new ShipwreckStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_SHIPWRECK)), false)
-		);
-		context.register(
-			BuiltinStructures.SHIPWRECK_BEACHED, new ShipwreckStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_SHIPWRECK_BEACHED)), true)
+			BuiltinStructures.SHIPWRECK_BEACHED, new ShipwreckStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_SHIPWRECK_BEACHED)), true)
 		);
 		context.register(
 			BuiltinStructures.SWAMP_HUT,
 			new SwampHutStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_SWAMP_HUT))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_SWAMP_HUT))
 					.spawnOverrides(
 						Map.of(
 							MobCategory.MONSTER,
-							new StructureSpawnOverride(
-								StructureSpawnOverride.BoundingBoxType.PIECE, WeightedRandomList.create(new MobSpawnSettings.SpawnerData(EntityType.WITCH, 1, 1, 1))
-							),
+							new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE, WeightedList.of(new MobSpawnSettings.SpawnerData(EntityType.WITCH, 1, 1))),
 							MobCategory.CREATURE,
-							new StructureSpawnOverride(
-								StructureSpawnOverride.BoundingBoxType.PIECE, WeightedRandomList.create(new MobSpawnSettings.SpawnerData(EntityType.CAT, 1, 1, 1))
-							)
+							new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE, WeightedList.of(new MobSpawnSettings.SpawnerData(EntityType.CAT, 1, 1)))
 						)
 					)
 					.build()
@@ -124,19 +112,17 @@ public class Structures {
 		);
 		context.register(
 			BuiltinStructures.STRONGHOLD,
-			new StrongholdStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_STRONGHOLD)).terrainAdapation(TerrainAdjustment.BURY).build()
-			)
+			new StrongholdStructure(new Builder(holderGetter.getOrThrow(BiomeTags.HAS_STRONGHOLD)).terrainAdapation(TerrainAdjustment.BURY).build())
 		);
 		context.register(
 			BuiltinStructures.OCEAN_MONUMENT,
 			new OceanMonumentStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_OCEAN_MONUMENT))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_OCEAN_MONUMENT))
 					.spawnOverrides(
 						Map.of(
 							MobCategory.MONSTER,
 							new StructureSpawnOverride(
-								StructureSpawnOverride.BoundingBoxType.STRUCTURE, WeightedRandomList.create(new MobSpawnSettings.SpawnerData(EntityType.GUARDIAN, 1, 2, 4))
+								StructureSpawnOverride.BoundingBoxType.STRUCTURE, WeightedList.of(new MobSpawnSettings.SpawnerData(EntityType.GUARDIAN, 2, 4))
 							),
 							MobCategory.UNDERGROUND_WATER_CREATURE,
 							new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.STRUCTURE, MobSpawnSettings.EMPTY_MOB_LIST),
@@ -149,16 +135,16 @@ public class Structures {
 		);
 		context.register(
 			BuiltinStructures.OCEAN_RUIN_COLD,
-			new OceanRuinStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_OCEAN_RUIN_COLD)), OceanRuinStructure.Type.COLD, 0.3F, 0.9F)
+			new OceanRuinStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_OCEAN_RUIN_COLD)), OceanRuinStructure.Type.COLD, 0.3F, 0.9F)
 		);
 		context.register(
 			BuiltinStructures.OCEAN_RUIN_WARM,
-			new OceanRuinStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_OCEAN_RUIN_WARM)), OceanRuinStructure.Type.WARM, 0.3F, 0.9F)
+			new OceanRuinStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_OCEAN_RUIN_WARM)), OceanRuinStructure.Type.WARM, 0.3F, 0.9F)
 		);
 		context.register(
 			BuiltinStructures.FORTRESS,
 			new NetherFortressStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_NETHER_FORTRESS))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_NETHER_FORTRESS))
 					.spawnOverrides(
 						Map.of(MobCategory.MONSTER, new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE, NetherFortressStructure.FORTRESS_ENEMIES))
 					)
@@ -169,26 +155,24 @@ public class Structures {
 		context.register(
 			BuiltinStructures.NETHER_FOSSIL,
 			new NetherFossilStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_NETHER_FOSSIL))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_NETHER_FOSSIL))
 					.generationStep(GenerationStep.Decoration.UNDERGROUND_DECORATION)
 					.terrainAdapation(TerrainAdjustment.BEARD_THIN)
 					.build(),
 				UniformHeight.of(VerticalAnchor.absolute(32), VerticalAnchor.belowTop(2))
 			)
 		);
-		context.register(BuiltinStructures.END_CITY, new EndCityStructure(new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_END_CITY))));
+		context.register(BuiltinStructures.END_CITY, new EndCityStructure(new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_END_CITY))));
 		context.register(
 			BuiltinStructures.BURIED_TREASURE,
 			new BuriedTreasureStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_BURIED_TREASURE))
-					.generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES)
-					.build()
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_BURIED_TREASURE)).generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES).build()
 			)
 		);
 		context.register(
 			BuiltinStructures.BASTION_REMNANT,
 			new JigsawStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_BASTION_REMNANT)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_BASTION_REMNANT)),
 				holderGetter2.getOrThrow(BastionPieces.START),
 				6,
 				ConstantHeight.of(VerticalAnchor.absolute(33)),
@@ -198,7 +182,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.VILLAGE_PLAINS,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_PLAINS)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_PLAINS)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
 				holderGetter2.getOrThrow(PlainVillagePools.START),
 				6,
 				ConstantHeight.of(VerticalAnchor.absolute(0)),
@@ -209,7 +193,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.VILLAGE_DESERT,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_DESERT)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_DESERT)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
 				holderGetter2.getOrThrow(DesertVillagePools.START),
 				6,
 				ConstantHeight.of(VerticalAnchor.absolute(0)),
@@ -220,7 +204,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.VILLAGE_SAVANNA,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_SAVANNA)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_SAVANNA)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
 				holderGetter2.getOrThrow(SavannaVillagePools.START),
 				6,
 				ConstantHeight.of(VerticalAnchor.absolute(0)),
@@ -231,7 +215,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.VILLAGE_SNOWY,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_SNOWY)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_SNOWY)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
 				holderGetter2.getOrThrow(SnowyVillagePools.START),
 				6,
 				ConstantHeight.of(VerticalAnchor.absolute(0)),
@@ -242,7 +226,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.VILLAGE_TAIGA,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_TAIGA)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_VILLAGE_TAIGA)).terrainAdapation(TerrainAdjustment.BEARD_THIN).build(),
 				holderGetter2.getOrThrow(TaigaVillagePools.START),
 				6,
 				ConstantHeight.of(VerticalAnchor.absolute(0)),
@@ -253,7 +237,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_STANDARD,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_STANDARD)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_STANDARD)),
 				List.of(
 					new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.UNDERGROUND, 1.0F, 0.2F, false, false, true, false, 0.5F),
 					new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.ON_LAND_SURFACE, 0.5F, 0.2F, false, false, true, false, 0.5F)
@@ -263,28 +247,28 @@ public class Structures {
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_DESERT,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_DESERT)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_DESERT)),
 				new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.PARTLY_BURIED, 0.0F, 0.0F, false, false, false, false, 1.0F)
 			)
 		);
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_JUNGLE,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_JUNGLE)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_JUNGLE)),
 				new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.ON_LAND_SURFACE, 0.5F, 0.8F, true, true, false, false, 1.0F)
 			)
 		);
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_SWAMP,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_SWAMP)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_SWAMP)),
 				new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.ON_OCEAN_FLOOR, 0.0F, 0.5F, false, true, false, false, 1.0F)
 			)
 		);
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_MOUNTAIN,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_MOUNTAIN)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_MOUNTAIN)),
 				List.of(
 					new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.IN_MOUNTAIN, 1.0F, 0.2F, false, false, true, false, 0.5F),
 					new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.ON_LAND_SURFACE, 0.5F, 0.2F, false, false, true, false, 0.5F)
@@ -294,26 +278,26 @@ public class Structures {
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_OCEAN,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_OCEAN)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_OCEAN)),
 				new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.ON_OCEAN_FLOOR, 0.0F, 0.8F, false, false, true, false, 1.0F)
 			)
 		);
 		context.register(
 			BuiltinStructures.RUINED_PORTAL_NETHER,
 			new RuinedPortalStructure(
-				new Structure.StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_NETHER)),
+				new StructureSettings(holderGetter.getOrThrow(BiomeTags.HAS_RUINED_PORTAL_NETHER)),
 				new RuinedPortalStructure.Setup(RuinedPortalPiece.VerticalPlacement.IN_NETHER, 0.5F, 0.0F, false, false, false, true, 1.0F)
 			)
 		);
 		context.register(
 			BuiltinStructures.ANCIENT_CITY,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_ANCIENT_CITY))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_ANCIENT_CITY))
 					.spawnOverrides(
-						(Map<MobCategory, StructureSpawnOverride>)Arrays.stream(MobCategory.values())
+						(Map)Arrays.stream(MobCategory.values())
 							.collect(
 								Collectors.toMap(
-									mobCategory -> mobCategory, mobCategory -> new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.STRUCTURE, WeightedRandomList.create())
+									mobCategory -> mobCategory, mobCategory -> new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.STRUCTURE, WeightedList.of())
 								)
 							)
 					)
@@ -335,7 +319,7 @@ public class Structures {
 		context.register(
 			BuiltinStructures.TRAIL_RUINS,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_TRAIL_RUINS))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_TRAIL_RUINS))
 					.generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES)
 					.terrainAdapation(TerrainAdjustment.BURY)
 					.build(),
@@ -349,15 +333,13 @@ public class Structures {
 		context.register(
 			BuiltinStructures.TRIAL_CHAMBERS,
 			new JigsawStructure(
-				new Structure.StructureSettings.Builder(holderGetter.getOrThrow(BiomeTags.HAS_TRIAL_CHAMBERS))
+				new Builder(holderGetter.getOrThrow(BiomeTags.HAS_TRIAL_CHAMBERS))
 					.generationStep(GenerationStep.Decoration.UNDERGROUND_STRUCTURES)
 					.terrainAdapation(TerrainAdjustment.ENCAPSULATE)
 					.spawnOverrides(
-						(Map<MobCategory, StructureSpawnOverride>)Arrays.stream(MobCategory.values())
+						(Map)Arrays.stream(MobCategory.values())
 							.collect(
-								Collectors.toMap(
-									mobCategory -> mobCategory, mobCategory -> new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE, WeightedRandomList.create())
-								)
+								Collectors.toMap(mobCategory -> mobCategory, mobCategory -> new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE, WeightedList.of()))
 							)
 					)
 					.build(),

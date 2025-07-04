@@ -1,8 +1,10 @@
 package net.minecraft.util.datafix.fixes;
 
 import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.OpticFinder;
 import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.schemas.Schema;
+import com.mojang.datafixers.types.Type;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Dynamic;
 import org.slf4j.Logger;
@@ -16,45 +18,36 @@ public class LevelUUIDFix extends AbstractUUIDFix {
 
 	@Override
 	protected TypeRewriteRule makeRule() {
-		return this.fixTypeEverywhereTyped(
-			"LevelUUIDFix",
-			this.getInputSchema().getType(this.typeReference),
-			typed -> typed.updateTyped(DSL.remainderFinder(), typedx -> typedx.update(DSL.remainderFinder(), dynamic -> {
-				dynamic = this.updateCustomBossEvents(dynamic);
-				dynamic = this.updateDragonFight(dynamic);
-				return this.updateWanderingTrader(dynamic);
-			}))
+		Type<?> type = this.getInputSchema().getType(this.typeReference);
+		OpticFinder<?> opticFinder = type.findField("CustomBossEvents");
+		OpticFinder<?> opticFinder2 = DSL.typeFinder(
+			DSL.and(DSL.optional(DSL.field("Name", this.getInputSchema().getTypeRaw(References.TEXT_COMPONENT))), DSL.remainderType())
 		);
+		return this.fixTypeEverywhereTyped("LevelUUIDFix", type, typed -> typed.update(DSL.remainderFinder(), dynamic -> {
+			dynamic = this.updateDragonFight(dynamic);
+			return this.updateWanderingTrader(dynamic);
+		}).updateTyped(opticFinder, typedx -> typedx.updateTyped(opticFinder2, typedxx -> typedxx.update(DSL.remainderFinder(), this::updateCustomBossEvent))));
 	}
 
-	private Dynamic<?> updateWanderingTrader(Dynamic<?> dynamic) {
-		return (Dynamic<?>)replaceUUIDString(dynamic, "WanderingTraderId", "WanderingTraderId").orElse(dynamic);
+	private Dynamic<?> updateWanderingTrader(Dynamic<?> data) {
+		return (Dynamic<?>)replaceUUIDString(data, "WanderingTraderId", "WanderingTraderId").orElse(data);
 	}
 
-	private Dynamic<?> updateDragonFight(Dynamic<?> dynamic) {
-		return dynamic.update(
+	private Dynamic<?> updateDragonFight(Dynamic<?> data) {
+		return data.update(
 			"DimensionData",
-			dynamicx -> dynamicx.updateMapValues(
+			dynamic -> dynamic.updateMapValues(
 				pair -> pair.mapSecond(
-					dynamicxx -> dynamicxx.update("DragonFight", dynamicxxx -> (Dynamic)replaceUUIDLeastMost(dynamicxxx, "DragonUUID", "Dragon").orElse(dynamicxxx))
+					dynamicx -> dynamicx.update("DragonFight", dynamicxx -> (Dynamic)replaceUUIDLeastMost(dynamicxx, "DragonUUID", "Dragon").orElse(dynamicxx))
 				)
 			)
 		);
 	}
 
-	private Dynamic<?> updateCustomBossEvents(Dynamic<?> dynamic) {
-		return dynamic.update(
-			"CustomBossEvents",
-			dynamicx -> dynamicx.updateMapValues(
-				pair -> pair.mapSecond(
-					dynamicxx -> dynamicxx.update(
-						"Players", dynamic2 -> dynamicxx.createList(dynamic2.asStream().map(dynamicxxxx -> (Dynamic)createUUIDFromML(dynamicxxxx).orElseGet(() -> {
-							LOGGER.warn("CustomBossEvents contains invalid UUIDs.");
-							return dynamicxxxx;
-						})))
-					)
-				)
-			)
-		);
+	private Dynamic<?> updateCustomBossEvent(Dynamic<?> data) {
+		return data.update("Players", dynamic2 -> data.createList(dynamic2.asStream().map(dynamicx -> (Dynamic)createUUIDFromML(dynamicx).orElseGet(() -> {
+			LOGGER.warn("CustomBossEvents contains invalid UUIDs.");
+			return dynamicx;
+		}))));
 	}
 }

@@ -222,6 +222,10 @@ public class BlockEntityType<T extends BlockEntity> {
 	public static final BlockEntityType<CrafterBlockEntity> CRAFTER = register("crafter", CrafterBlockEntity::new, Blocks.CRAFTER);
 	public static final BlockEntityType<TrialSpawnerBlockEntity> TRIAL_SPAWNER = register("trial_spawner", TrialSpawnerBlockEntity::new, Blocks.TRIAL_SPAWNER);
 	public static final BlockEntityType<VaultBlockEntity> VAULT = register("vault", VaultBlockEntity::new, Blocks.VAULT);
+	public static final BlockEntityType<TestBlockEntity> TEST_BLOCK = register("test_block", TestBlockEntity::new, Blocks.TEST_BLOCK);
+	public static final BlockEntityType<TestInstanceBlockEntity> TEST_INSTANCE_BLOCK = register(
+		"test_instance_block", TestInstanceBlockEntity::new, Blocks.TEST_INSTANCE_BLOCK
+	);
 	private static final Set<BlockEntityType<?>> OP_ONLY_CUSTOM_DATA = Set.of(COMMAND_BLOCK, LECTERN, SIGN, HANGING_SIGN, MOB_SPAWNER, TRIAL_SPAWNER);
 	private final BlockEntityType.BlockEntitySupplier<? extends T> factory;
 	private final Set<Block> validBlocks;
@@ -246,7 +250,6 @@ public class BlockEntityType<T extends BlockEntity> {
 		this.validBlocks = validBlocks;
 	}
 
-	@Nullable
 	public T create(BlockPos pos, BlockState state) {
 		return (T)this.factory.create(pos, state);
 	}

@@ -1,7 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mojang.datafixers.DataFixUtils;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,9 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class AttachedStemBlock extends BushBlock {
+public class AttachedStemBlock extends VegetationBlock {
 	public static final MapCodec<AttachedStemBlock> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
 				ResourceKey.codec(Registries.BLOCK).fieldOf("fruit").forGetter(attachedStemBlock -> attachedStemBlock.fruit),
@@ -35,19 +34,7 @@ public class AttachedStemBlock extends BushBlock {
 			.apply(instance, AttachedStemBlock::new)
 	);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-	protected static final float AABB_OFFSET = 2.0F;
-	private static final Map<Direction, VoxelShape> AABBS = Maps.newEnumMap(
-		ImmutableMap.of(
-			Direction.SOUTH,
-			Block.box(6.0, 0.0, 6.0, 10.0, 10.0, 16.0),
-			Direction.WEST,
-			Block.box(0.0, 0.0, 6.0, 10.0, 10.0, 10.0),
-			Direction.NORTH,
-			Block.box(6.0, 0.0, 0.0, 10.0, 10.0, 10.0),
-			Direction.EAST,
-			Block.box(6.0, 0.0, 6.0, 16.0, 10.0, 10.0)
-		)
-	);
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(4.0, 0.0, 10.0, 0.0, 10.0));
 	private final ResourceKey<Block> fruit;
 	private final ResourceKey<Block> stem;
 	private final ResourceKey<Item> seed;
@@ -67,7 +54,7 @@ public class AttachedStemBlock extends BushBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)AABBS.get(state.getValue(FACING));
+		return (VoxelShape)SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override

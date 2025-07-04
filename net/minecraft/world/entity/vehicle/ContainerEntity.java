@@ -3,10 +3,8 @@ package net.minecraft.world.entity.vehicle;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,8 +22,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
@@ -72,10 +70,10 @@ public interface ContainerEntity extends Container, MenuProvider {
 
 	default void readChestVehicleSaveData(CompoundTag tag, HolderLookup.Provider levelRegistry) {
 		this.clearItemStacks();
-		if (tag.contains("LootTable", 8)) {
-			this.setContainerLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(tag.getString("LootTable"))));
-			this.setContainerLootTableSeed(tag.getLong("LootTableSeed"));
-		} else {
+		ResourceKey<LootTable> resourceKey = (ResourceKey<LootTable>)tag.read("LootTable", LootTable.KEY_CODEC).orElse(null);
+		this.setContainerLootTable(resourceKey);
+		this.setContainerLootTableSeed(tag.getLongOr("LootTableSeed", 0L));
+		if (resourceKey == null) {
 			ContainerHelper.loadAllItems(tag, this.getItemStacks(), levelRegistry);
 		}
 	}
@@ -104,7 +102,7 @@ public interface ContainerEntity extends Container, MenuProvider {
 			}
 
 			this.setContainerLootTable(null);
-			LootParams.Builder builder = new LootParams.Builder((ServerLevel)this.level()).withParameter(LootContextParams.ORIGIN, this.position());
+			Builder builder = new Builder((ServerLevel)this.level()).withParameter(LootContextParams.ORIGIN, this.position());
 			if (player != null) {
 				builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
 			}

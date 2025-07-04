@@ -1,8 +1,9 @@
 package net.minecraft.client.renderer.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.TextureFormat;
 import java.io.IOException;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -25,19 +26,18 @@ public abstract class ReloadableTexture extends AbstractTexture {
 		boolean bl = textureContents.clamp();
 		boolean bl2 = textureContents.blur();
 		this.defaultBlur = bl2;
-		NativeImage nativeImage = textureContents.image();
-		if (!RenderSystem.isOnRenderThreadOrInit()) {
-			RenderSystem.recordRenderCall(() -> this.doLoad(nativeImage, bl2, bl));
-		} else {
+
+		try (NativeImage nativeImage = textureContents.image()) {
 			this.doLoad(nativeImage, bl2, bl);
 		}
 	}
 
 	private void doLoad(NativeImage image, boolean blur, boolean clamp) {
-		TextureUtil.prepareImage(this.getId(), 0, image.getWidth(), image.getHeight());
+		GpuDevice gpuDevice = RenderSystem.getDevice();
+		this.texture = gpuDevice.createTexture(this.resourceId::toString, TextureFormat.RGBA8, image.getWidth(), image.getHeight(), 1);
 		this.setFilter(blur, false);
 		this.setClamp(clamp);
-		image.upload(0, 0, 0, 0, 0, image.getWidth(), image.getHeight(), true);
+		gpuDevice.createCommandEncoder().writeToTexture(this.texture, image);
 	}
 
 	public abstract TextureContents loadContents(ResourceManager resourceManager) throws IOException;

@@ -6,6 +6,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -37,7 +38,7 @@ public record Fireworks(int flightDuration, List<FireworkExplosion> explosions) 
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag flag, DataComponentGetter componentGetter) {
 		if (this.flightDuration > 0) {
 			tooltipAdder.accept(
 				Component.translatable("item.minecraft.firework_rocket.flight")
@@ -47,9 +48,35 @@ public record Fireworks(int flightDuration, List<FireworkExplosion> explosions) 
 			);
 		}
 
-		for (FireworkExplosion fireworkExplosion : this.explosions) {
-			fireworkExplosion.addShapeNameTooltip(tooltipAdder);
-			fireworkExplosion.addAdditionalTooltip(component -> tooltipAdder.accept(Component.literal("  ").append(component)));
+		FireworkExplosion fireworkExplosion = null;
+		int i = 0;
+
+		for (FireworkExplosion fireworkExplosion2 : this.explosions) {
+			if (fireworkExplosion == null) {
+				fireworkExplosion = fireworkExplosion2;
+				i = 1;
+			} else if (fireworkExplosion.equals(fireworkExplosion2)) {
+				i++;
+			} else {
+				addExplosionTooltip(tooltipAdder, fireworkExplosion, i);
+				fireworkExplosion = fireworkExplosion2;
+				i = 1;
+			}
 		}
+
+		if (fireworkExplosion != null) {
+			addExplosionTooltip(tooltipAdder, fireworkExplosion, i);
+		}
+	}
+
+	private static void addExplosionTooltip(Consumer<Component> tooltipAdder, FireworkExplosion explosion, int count) {
+		Component component = explosion.shape().getName();
+		if (count == 1) {
+			tooltipAdder.accept(Component.translatable("item.minecraft.firework_rocket.single_star", component).withStyle(ChatFormatting.GRAY));
+		} else {
+			tooltipAdder.accept(Component.translatable("item.minecraft.firework_rocket.multiple_stars", count, component).withStyle(ChatFormatting.GRAY));
+		}
+
+		explosion.addAdditionalTooltip(componentx -> tooltipAdder.accept(Component.literal("  ").append(componentx)));
 	}
 }

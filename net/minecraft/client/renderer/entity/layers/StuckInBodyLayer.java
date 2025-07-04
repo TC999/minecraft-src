@@ -7,7 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.ModelPart.Cube;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
@@ -50,7 +49,7 @@ public abstract class StuckInBodyLayer<M extends PlayerModel> extends RenderLaye
 			for (int k = 0; k < j; k++) {
 				poseStack.pushPose();
 				ModelPart modelPart = this.getParentModel().getRandomBodyPart(randomSource);
-				Cube cube = modelPart.getRandomCube(randomSource);
+				ModelPart.Cube cube = modelPart.getRandomCube(randomSource);
 				modelPart.translateAndRotate(poseStack);
 				float h = randomSource.nextFloat();
 				float l = randomSource.nextFloat();

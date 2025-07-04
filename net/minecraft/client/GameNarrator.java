@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.main.SilentInitException;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import org.slf4j.Logger;
 
@@ -28,7 +29,7 @@ public class GameNarrator {
 		if (this.getStatus().shouldNarrateChat()) {
 			String string = message.getString();
 			this.logNarratedMessage(string);
-			this.narrator.say(string, false);
+			this.narrateMessage(string, false);
 		}
 	}
 
@@ -36,7 +37,7 @@ public class GameNarrator {
 		String string = message.getString();
 		if (this.getStatus().shouldNarrateSystem() && !string.isEmpty()) {
 			this.logNarratedMessage(string);
-			this.narrator.say(string, false);
+			this.narrateMessage(string, false);
 		}
 	}
 
@@ -49,9 +50,14 @@ public class GameNarrator {
 			this.logNarratedMessage(message);
 			if (this.narrator.active()) {
 				this.narrator.clear();
-				this.narrator.say(message, true);
+				this.narrateMessage(message, true);
 			}
 		}
+	}
+
+	private void narrateMessage(String message, boolean interrupt) {
+		this.narrator
+			.say(message, interrupt, this.minecraft.options.getSoundSourceVolume(SoundSource.VOICE) * this.minecraft.options.getSoundSourceVolume(SoundSource.MASTER));
 	}
 
 	private NarratorStatus getStatus() {
@@ -66,7 +72,7 @@ public class GameNarrator {
 
 	public void updateNarratorStatus(NarratorStatus status) {
 		this.clear();
-		this.narrator.say(Component.translatable("options.narrator").append(" : ").append(status.getName()).getString(), true);
+		this.narrateMessage(Component.translatable("options.narrator").append(" : ").append(status.getName()).getString(), true);
 		ToastManager toastManager = Minecraft.getInstance().getToastManager();
 		if (this.narrator.active()) {
 			if (status == NarratorStatus.OFF) {

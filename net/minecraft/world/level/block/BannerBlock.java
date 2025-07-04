@@ -27,7 +27,7 @@ public class BannerBlock extends AbstractBannerBlock {
 	);
 	public static final IntegerProperty ROTATION = BlockStateProperties.ROTATION_16;
 	private static final Map<DyeColor, Block> BY_COLOR = Maps.<DyeColor, Block>newHashMap();
-	private static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
+	private static final VoxelShape SHAPE = Block.column(8.0, 0.0, 16.0);
 
 	@Override
 	public MapCodec<BannerBlock> codec() {

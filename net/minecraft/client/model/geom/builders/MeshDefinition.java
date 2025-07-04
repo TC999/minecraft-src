@@ -25,4 +25,8 @@ public class MeshDefinition {
 	public MeshDefinition transformed(UnaryOperator<PartPose> transformer) {
 		return new MeshDefinition(this.root.transformed(transformer));
 	}
+
+	public MeshDefinition apply(MeshTransformer transformer) {
+		return transformer.apply(this);
+	}
 }

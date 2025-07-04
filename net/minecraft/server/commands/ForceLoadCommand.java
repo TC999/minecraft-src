@@ -89,7 +89,7 @@ public class ForceLoadCommand {
 		ChunkPos chunkPos = pos.toChunkPos();
 		ServerLevel serverLevel = source.getLevel();
 		ResourceKey<Level> resourceKey = serverLevel.dimension();
-		boolean bl = serverLevel.getForcedChunks().contains(chunkPos.toLong());
+		boolean bl = serverLevel.getForceLoadedChunks().contains(chunkPos.toLong());
 		if (bl) {
 			source.sendSuccess(
 				() -> Component.translatable("commands.forceload.query.success", Component.translationArg(chunkPos), Component.translationArg(resourceKey.location())),
@@ -104,7 +104,7 @@ public class ForceLoadCommand {
 	private static int listForceLoad(CommandSourceStack source) {
 		ServerLevel serverLevel = source.getLevel();
 		ResourceKey<Level> resourceKey = serverLevel.dimension();
-		LongSet longSet = serverLevel.getForcedChunks();
+		LongSet longSet = serverLevel.getForceLoadedChunks();
 		int i = longSet.size();
 		if (i > 0) {
 			String string = Joiner.on(", ").join(longSet.stream().sorted().map(ChunkPos::new).map(ChunkPos::toString).iterator());
@@ -123,7 +123,7 @@ public class ForceLoadCommand {
 	private static int removeAll(CommandSourceStack source) {
 		ServerLevel serverLevel = source.getLevel();
 		ResourceKey<Level> resourceKey = serverLevel.dimension();
-		LongSet longSet = serverLevel.getForcedChunks();
+		LongSet longSet = serverLevel.getForceLoadedChunks();
 		longSet.forEach(l -> serverLevel.setChunkForced(ChunkPos.getX(l), ChunkPos.getZ(l), false));
 		source.sendSuccess(() -> Component.translatable("commands.forceload.removed.all", Component.translationArg(resourceKey.location())), true);
 		return 0;

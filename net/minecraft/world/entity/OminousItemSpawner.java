@@ -3,10 +3,13 @@ package net.minecraft.world.entity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -113,17 +116,16 @@ public class OminousItemSpawner extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		ItemStack itemStack = tag.contains("item", 10)
-			? (ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("item")).orElse(ItemStack.EMPTY)
-			: ItemStack.EMPTY;
-		this.setItem(itemStack);
-		this.spawnItemAfterTicks = tag.getLong("spawn_item_after_ticks");
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		this.setItem((ItemStack)tag.read("item", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY));
+		this.spawnItemAfterTicks = tag.getLongOr("spawn_item_after_ticks", 0L);
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
 		if (!this.getItem().isEmpty()) {
-			tag.put("item", this.getItem().save(this.registryAccess()).copy());
+			RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			tag.store("item", ItemStack.CODEC, registryOps, this.getItem());
 		}
 
 		tag.putLong("spawn_item_after_ticks", this.spawnItemAfterTicks);

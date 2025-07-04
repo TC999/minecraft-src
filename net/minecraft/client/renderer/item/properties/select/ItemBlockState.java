@@ -1,6 +1,7 @@
 package net.minecraft.client.renderer.item.properties.select;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.PrimitiveCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -14,11 +15,12 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public record ItemBlockState(String property) implements SelectItemModelProperty<String> {
+	public static final PrimitiveCodec<String> VALUE_CODEC = Codec.STRING;
 	public static final SelectItemModelProperty.Type<ItemBlockState, String> TYPE = SelectItemModelProperty.Type.create(
 		RecordCodecBuilder.mapCodec(
 			instance -> instance.group(Codec.STRING.fieldOf("block_state_property").forGetter(ItemBlockState::property)).apply(instance, ItemBlockState::new)
 		),
-		Codec.STRING
+		VALUE_CODEC
 	);
 
 	@Nullable
@@ -30,5 +32,10 @@ public record ItemBlockState(String property) implements SelectItemModelProperty
 	@Override
 	public SelectItemModelProperty.Type<ItemBlockState, String> type() {
 		return TYPE;
+	}
+
+	@Override
+	public Codec<String> valueCodec() {
+		return VALUE_CODEC;
 	}
 }

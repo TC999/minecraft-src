@@ -10,11 +10,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import org.jetbrains.annotations.Nullable;
 
 public class CompassItem extends Item {
 	private static final Component LODESTONE_COMPASS_NAME = Component.translatable("item.minecraft.lodestone_compass");
@@ -29,14 +31,12 @@ public class CompassItem extends Item {
 	}
 
 	@Override
-	public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-		if (level instanceof ServerLevel serverLevel) {
-			LodestoneTracker lodestoneTracker = stack.get(DataComponents.LODESTONE_TRACKER);
-			if (lodestoneTracker != null) {
-				LodestoneTracker lodestoneTracker2 = lodestoneTracker.tick(serverLevel);
-				if (lodestoneTracker2 != lodestoneTracker) {
-					stack.set(DataComponents.LODESTONE_TRACKER, lodestoneTracker2);
-				}
+	public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+		LodestoneTracker lodestoneTracker = stack.get(DataComponents.LODESTONE_TRACKER);
+		if (lodestoneTracker != null) {
+			LodestoneTracker lodestoneTracker2 = lodestoneTracker.tick(level);
+			if (lodestoneTracker2 != lodestoneTracker) {
+				stack.set(DataComponents.LODESTONE_TRACKER, lodestoneTracker2);
 			}
 		}
 	}

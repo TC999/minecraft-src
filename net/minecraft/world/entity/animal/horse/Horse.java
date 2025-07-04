@@ -1,6 +1,9 @@
 package net.minecraft.world.entity.animal.horse;
 
 import net.minecraft.Util;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -23,7 +26,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.VariantHolder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -33,12 +35,13 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.SoundType;
 import org.jetbrains.annotations.Nullable;
 
-public class Horse extends AbstractHorse implements VariantHolder<Variant> {
+public class Horse extends AbstractHorse {
 	private static final EntityDataAccessor<Integer> DATA_ID_TYPE_VARIANT = SynchedEntityData.defineId(Horse.class, EntityDataSerializers.INT);
 	private static final EntityDimensions BABY_DIMENSIONS = EntityType.HORSE
 		.getDimensions()
 		.withAttachments(EntityAttachments.builder().attach(EntityAttachment.PASSENGER, 0.0F, EntityType.HORSE.getHeight() + 0.125F, 0.0F))
 		.scale(0.5F);
+	private static final int DEFAULT_VARIANT = 0;
 
 	public Horse(EntityType<? extends Horse> entityType, Level level) {
 		super(entityType, level);
@@ -66,7 +69,7 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setTypeVariant(tag.getInt("Variant"));
+		this.setTypeVariant(tag.getIntOr("Variant", 0));
 	}
 
 	private void setTypeVariant(int typeVariant) {
@@ -85,8 +88,30 @@ public class Horse extends AbstractHorse implements VariantHolder<Variant> {
 		return Variant.byId(this.getTypeVariant() & 0xFF);
 	}
 
-	public void setVariant(Variant variant) {
+	private void setVariant(Variant variant) {
 		this.setTypeVariant(variant.getId() & 0xFF | this.getTypeVariant() & -256);
+	}
+
+	@Nullable
+	@Override
+	public <T> T get(DataComponentType<? extends T> component) {
+		return component == DataComponents.HORSE_VARIANT ? castComponentValue((DataComponentType<T>)component, this.getVariant()) : super.get(component);
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		this.applyImplicitComponentIfPresent(componentGetter, DataComponents.HORSE_VARIANT);
+		super.applyImplicitComponents(componentGetter);
+	}
+
+	@Override
+	protected <T> boolean applyImplicitComponent(DataComponentType<T> component, T value) {
+		if (component == DataComponents.HORSE_VARIANT) {
+			this.setVariant(castComponentValue(DataComponents.HORSE_VARIANT, value));
+			return true;
+		} else {
+			return super.applyImplicitComponent(component, value);
+		}
 	}
 
 	public Markings getMarkings() {

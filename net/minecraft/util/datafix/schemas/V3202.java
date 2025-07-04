@@ -13,7 +13,7 @@ public class V3202 extends NamespacedSchema {
 	@Override
 	public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
 		Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
-		schema.registerSimple(map, "minecraft:hanging_sign");
+		map.put("minecraft:hanging_sign", (Supplier)() -> V99.sign(schema));
 		return map;
 	}
 }

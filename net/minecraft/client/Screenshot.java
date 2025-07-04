@@ -1,14 +1,15 @@
 package net.minecraft.client;
 
+import com.mojang.blaze3d.buffers.BufferType;
+import com.mojang.blaze3d.buffers.BufferUsage;
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.logging.LogUtils;
-import java.io.DataOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -23,12 +24,6 @@ import org.slf4j.Logger;
 public class Screenshot {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final String SCREENSHOT_DIR = "screenshots";
-	private int rowHeight;
-	private final DataOutputStream outputStream;
-	private final byte[] bytes;
-	private final int width;
-	private final int height;
-	private File file;
 
 	/**
 	 * Saves a screenshot in the game directory with a time-stamped filename.
@@ -41,51 +36,82 @@ public class Screenshot {
 	 * Saves a screenshot in the game directory with the given file name (or null to generate a time-stamped name).
 	 */
 	public static void grab(File gameDirectory, @Nullable String screenshotName, RenderTarget buffer, Consumer<Component> messageConsumer) {
-		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(() -> _grab(gameDirectory, screenshotName, buffer, messageConsumer));
-		} else {
-			_grab(gameDirectory, screenshotName, buffer, messageConsumer);
-		}
-	}
-
-	private static void _grab(File gameDirectory, @Nullable String screenshotName, RenderTarget buffer, Consumer<Component> messageConsumer) {
-		NativeImage nativeImage = takeScreenshot(buffer);
-		File file = new File(gameDirectory, "screenshots");
-		file.mkdir();
-		File file2;
-		if (screenshotName == null) {
-			file2 = getFile(file);
-		} else {
-			file2 = new File(file, screenshotName);
-		}
-
-		Util.ioPool()
-			.execute(
-				() -> {
-					try {
-						nativeImage.writeToFile(file2);
-						Component component = Component.literal(file2.getName())
-							.withStyle(ChatFormatting.UNDERLINE)
-							.withStyle(style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, file2.getAbsolutePath())));
-						messageConsumer.accept(Component.translatable("screenshot.success", component));
-					} catch (Exception var7) {
-						LOGGER.warn("Couldn't save screenshot", (Throwable)var7);
-						messageConsumer.accept(Component.translatable("screenshot.failure", var7.getMessage()));
-					} finally {
-						nativeImage.close();
-					}
+		takeScreenshot(
+			buffer,
+			nativeImage -> {
+				File file2 = new File(gameDirectory, "screenshots");
+				file2.mkdir();
+				File file3;
+				if (screenshotName == null) {
+					file3 = getFile(file2);
+				} else {
+					file3 = new File(file2, screenshotName);
 				}
-			);
+
+				Util.ioPool()
+					.execute(
+						() -> {
+							try {
+								NativeImage exception = nativeImage;
+
+								try {
+									nativeImage.writeToFile(file3);
+									Component component = Component.literal(file3.getName())
+										.withStyle(ChatFormatting.UNDERLINE)
+										.withStyle(style -> style.withClickEvent(new ClickEvent.OpenFile(file3.getAbsoluteFile())));
+									messageConsumer.accept(Component.translatable("screenshot.success", component));
+								} catch (Throwable var7) {
+									if (nativeImage != null) {
+										try {
+											exception.close();
+										} catch (Throwable var6) {
+											var7.addSuppressed(var6);
+										}
+									}
+
+									throw var7;
+								}
+
+								if (nativeImage != null) {
+									nativeImage.close();
+								}
+							} catch (Exception var8) {
+								LOGGER.warn("Couldn't save screenshot", (Throwable)var8);
+								messageConsumer.accept(Component.translatable("screenshot.failure", var8.getMessage()));
+							}
+						}
+					);
+			}
+		);
 	}
 
-	public static NativeImage takeScreenshot(RenderTarget framebuffer) {
-		int i = framebuffer.width;
-		int j = framebuffer.height;
-		NativeImage nativeImage = new NativeImage(i, j, false);
-		RenderSystem.bindTexture(framebuffer.getColorTextureId());
-		nativeImage.downloadTexture(0, true);
-		nativeImage.flipY();
-		return nativeImage;
+	public static void takeScreenshot(RenderTarget renderTarget, Consumer<NativeImage> writer) {
+		int i = renderTarget.width;
+		int j = renderTarget.height;
+		GpuTexture gpuTexture = renderTarget.getColorTexture();
+		if (gpuTexture == null) {
+			throw new IllegalStateException("Tried to capture screenshot of an incomplete framebuffer");
+		} else {
+			GpuBuffer gpuBuffer = RenderSystem.getDevice()
+				.createBuffer(() -> "Screenshot buffer", BufferType.PIXEL_PACK, BufferUsage.STATIC_READ, i * j * gpuTexture.getFormat().pixelSize());
+			CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
+			RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(gpuTexture, gpuBuffer, 0, () -> {
+				try (GpuBuffer.ReadView readView = commandEncoder.readBuffer(gpuBuffer)) {
+					NativeImage nativeImage = new NativeImage(i, j, false);
+
+					for (int k = 0; k < j; k++) {
+						for (int l = 0; l < i; l++) {
+							int m = readView.data().getInt((l + k * i) * gpuTexture.getFormat().pixelSize());
+							nativeImage.setPixelABGR(l, j - k - 1, m | 0xFF000000);
+						}
+					}
+
+					writer.accept(nativeImage);
+				}
+
+				gpuBuffer.close();
+			}, 0);
+		}
 	}
 
 	/**
@@ -103,59 +129,5 @@ public class Screenshot {
 
 			i++;
 		}
-	}
-
-	public Screenshot(File gameDirectory, int width, int height, int rowHeight) throws IOException {
-		this.width = width;
-		this.height = height;
-		this.rowHeight = rowHeight;
-		File file = new File(gameDirectory, "screenshots");
-		file.mkdir();
-		String string = "huge_" + Util.getFilenameFormattedDateTime();
-		int i = 1;
-
-		while ((this.file = new File(file, string + (i == 1 ? "" : "_" + i) + ".tga")).exists()) {
-			i++;
-		}
-
-		byte[] bs = new byte[18];
-		bs[2] = 2;
-		bs[12] = (byte)(width % 256);
-		bs[13] = (byte)(width / 256);
-		bs[14] = (byte)(height % 256);
-		bs[15] = (byte)(height / 256);
-		bs[16] = 24;
-		this.bytes = new byte[width * rowHeight * 3];
-		this.outputStream = new DataOutputStream(new FileOutputStream(this.file));
-		this.outputStream.write(bs);
-	}
-
-	public void addRegion(ByteBuffer buffer, int width, int height, int rowWidth, int rowHeight) {
-		int i = rowWidth;
-		int j = rowHeight;
-		if (rowWidth > this.width - width) {
-			i = this.width - width;
-		}
-
-		if (rowHeight > this.height - height) {
-			j = this.height - height;
-		}
-
-		this.rowHeight = j;
-
-		for (int k = 0; k < j; k++) {
-			buffer.position((rowHeight - j) * rowWidth * 3 + k * rowWidth * 3);
-			int l = (width + k * this.width) * 3;
-			buffer.get(this.bytes, l, i * 3);
-		}
-	}
-
-	public void saveRow() throws IOException {
-		this.outputStream.write(this.bytes, 0, this.width * 3 * this.rowHeight);
-	}
-
-	public File close() throws IOException {
-		this.outputStream.close();
-		return this.file;
 	}
 }

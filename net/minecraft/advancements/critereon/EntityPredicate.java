@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -39,7 +40,8 @@ public record EntityPredicate(
 	Optional<EntityPredicate> passenger,
 	Optional<EntityPredicate> targetedEntity,
 	Optional<String> team,
-	Optional<SlotsPredicate> slots
+	Optional<SlotsPredicate> slots,
+	DataComponentMatchers components
 ) {
 	public static final Codec<EntityPredicate> CODEC = Codec.recursive(
 		"EntityPredicate",
@@ -59,7 +61,8 @@ public record EntityPredicate(
 					codec.optionalFieldOf("passenger").forGetter(EntityPredicate::passenger),
 					codec.optionalFieldOf("targeted_entity").forGetter(EntityPredicate::targetedEntity),
 					Codec.STRING.optionalFieldOf("team").forGetter(EntityPredicate::team),
-					SlotsPredicate.CODEC.optionalFieldOf("slots").forGetter(EntityPredicate::slots)
+					SlotsPredicate.CODEC.optionalFieldOf("slots").forGetter(EntityPredicate::slots),
+					DataComponentMatchers.CODEC.forGetter(EntityPredicate::components)
 				)
 				.apply(instance, EntityPredicate::new)
 		)
@@ -115,7 +118,7 @@ public record EntityPredicate(
 			} else {
 				if (this.location.steppingOn.isPresent()) {
 					Vec3 vec3 = Vec3.atCenterOf(entity.getOnPos());
-					if (!((LocationPredicate)this.location.steppingOn.get()).matches(level, vec3.x(), vec3.y(), vec3.z())) {
+					if (!entity.onGround() || !((LocationPredicate)this.location.steppingOn.get()).matches(level, vec3.x(), vec3.y(), vec3.z())) {
 						return false;
 					}
 				}
@@ -153,9 +156,11 @@ public record EntityPredicate(
 						}
 					}
 
-					return this.slots.isPresent() && !((SlotsPredicate)this.slots.get()).matches(entity)
-						? false
-						: !this.nbt.isPresent() || ((NbtPredicate)this.nbt.get()).matches(entity);
+					if (this.slots.isPresent() && !((SlotsPredicate)this.slots.get()).matches(entity)) {
+						return false;
+					} else {
+						return !this.components.test((DataComponentGetter)entity) ? false : this.nbt.isEmpty() || ((NbtPredicate)this.nbt.get()).matches(entity);
+					}
 				}
 			}
 		}
@@ -187,6 +192,7 @@ public record EntityPredicate(
 		private Optional<EntityPredicate> targetedEntity = Optional.empty();
 		private Optional<String> team = Optional.empty();
 		private Optional<SlotsPredicate> slots = Optional.empty();
+		private DataComponentMatchers components = DataComponentMatchers.ANY;
 
 		public static EntityPredicate.Builder entity() {
 			return new EntityPredicate.Builder();
@@ -292,6 +298,11 @@ public record EntityPredicate(
 			return this;
 		}
 
+		public EntityPredicate.Builder components(DataComponentMatchers components) {
+			this.components = components;
+			return this;
+		}
+
 		public EntityPredicate build() {
 			return new EntityPredicate(
 				this.entityType,
@@ -308,7 +319,8 @@ public record EntityPredicate(
 				this.passenger,
 				this.targetedEntity,
 				this.team,
-				this.slots
+				this.slots,
+				this.components
 			);
 		}
 	}

@@ -2,11 +2,16 @@ package com.mojang.blaze3d.vertex;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.mojang.blaze3d.DontObfuscate;
+import com.mojang.blaze3d.buffers.BufferType;
 import com.mojang.blaze3d.buffers.BufferUsage;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -14,6 +19,7 @@ import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
+@DontObfuscate
 public class VertexFormat {
 	public static final int UNKNOWN_ELEMENT = -1;
 	private final List<VertexFormatElement> elements;
@@ -22,32 +28,25 @@ public class VertexFormat {
 	private final int elementsMask;
 	private final int[] offsetsByElement = new int[32];
 	@Nullable
-	private VertexBuffer immediateDrawVertexBuffer;
+	private GpuBuffer immediateDrawVertexBuffer;
+	@Nullable
+	private GpuBuffer immediateDrawIndexBuffer;
 
-	VertexFormat(List<VertexFormatElement> elements, List<String> names, IntList offsets, int vertexSize) {
-		this.elements = elements;
-		this.names = names;
-		this.vertexSize = vertexSize;
-		this.elementsMask = elements.stream().mapToInt(VertexFormatElement::mask).reduce(0, (ix, jx) -> ix | jx);
+	VertexFormat(List<VertexFormatElement> list, List<String> list2, IntList intList, int i) {
+		this.elements = list;
+		this.names = list2;
+		this.vertexSize = i;
+		this.elementsMask = list.stream().mapToInt(VertexFormatElement::mask).reduce(0, (ix, jx) -> ix | jx);
 
-		for (int i = 0; i < this.offsetsByElement.length; i++) {
-			VertexFormatElement vertexFormatElement = VertexFormatElement.byId(i);
-			int j = vertexFormatElement != null ? elements.indexOf(vertexFormatElement) : -1;
-			this.offsetsByElement[i] = j != -1 ? offsets.getInt(j) : -1;
+		for (int j = 0; j < this.offsetsByElement.length; j++) {
+			VertexFormatElement vertexFormatElement = VertexFormatElement.byId(j);
+			int k = vertexFormatElement != null ? list.indexOf(vertexFormatElement) : -1;
+			this.offsetsByElement[j] = k != -1 ? intList.getInt(k) : -1;
 		}
 	}
 
 	public static VertexFormat.Builder builder() {
 		return new VertexFormat.Builder();
-	}
-
-	public void bindAttributes(int program) {
-		int i = 0;
-
-		for (String string : this.getElementAttributeNames()) {
-			GlStateManager._glBindAttribLocation(program, i, string);
-			i++;
-		}
 	}
 
 	public String toString() {
@@ -70,22 +69,22 @@ public class VertexFormat {
 		return this.offsetsByElement;
 	}
 
-	public int getOffset(VertexFormatElement element) {
-		return this.offsetsByElement[element.id()];
+	public int getOffset(VertexFormatElement vertexFormatElement) {
+		return this.offsetsByElement[vertexFormatElement.id()];
 	}
 
-	public boolean contains(VertexFormatElement element) {
-		return (this.elementsMask & element.mask()) != 0;
+	public boolean contains(VertexFormatElement vertexFormatElement) {
+		return (this.elementsMask & vertexFormatElement.mask()) != 0;
 	}
 
 	public int getElementsMask() {
 		return this.elementsMask;
 	}
 
-	public String getElementName(VertexFormatElement element) {
-		int i = this.elements.indexOf(element);
+	public String getElementName(VertexFormatElement vertexFormatElement) {
+		int i = this.elements.indexOf(vertexFormatElement);
 		if (i == -1) {
-			throw new IllegalArgumentException(element + " is not contained in format");
+			throw new IllegalArgumentException(vertexFormatElement + " is not contained in format");
 		} else {
 			return (String)this.names.get(i);
 		}
@@ -105,35 +104,48 @@ public class VertexFormat {
 		return this.elementsMask * 31 + Arrays.hashCode(this.offsetsByElement);
 	}
 
-	public void setupBufferState() {
-		RenderSystem.assertOnRenderThread();
-		int i = this.getVertexSize();
-
-		for (int j = 0; j < this.elements.size(); j++) {
-			GlStateManager._enableVertexAttribArray(j);
-			VertexFormatElement vertexFormatElement = (VertexFormatElement)this.elements.get(j);
-			vertexFormatElement.setupBufferState(j, this.getOffset(vertexFormatElement), i);
+	public GpuBuffer uploadImmediateVertexBuffer(ByteBuffer byteBuffer) {
+		GpuDevice gpuDevice = RenderSystem.getDevice();
+		if (this.immediateDrawVertexBuffer == null) {
+			this.immediateDrawVertexBuffer = gpuDevice.createBuffer(
+				() -> "Immediate vertex buffer for " + this, BufferType.VERTICES, BufferUsage.DYNAMIC_WRITE, byteBuffer
+			);
+		} else {
+			CommandEncoder commandEncoder = gpuDevice.createCommandEncoder();
+			if (this.immediateDrawVertexBuffer.size() < byteBuffer.remaining()) {
+				this.immediateDrawVertexBuffer.close();
+				this.immediateDrawVertexBuffer = gpuDevice.createBuffer(
+					() -> "Immediate vertex buffer for " + this, BufferType.VERTICES, BufferUsage.DYNAMIC_WRITE, byteBuffer
+				);
+			} else {
+				commandEncoder.writeToBuffer(this.immediateDrawVertexBuffer, byteBuffer, 0);
+			}
 		}
+
+		return this.immediateDrawVertexBuffer;
 	}
 
-	public void clearBufferState() {
-		RenderSystem.assertOnRenderThread();
-
-		for (int i = 0; i < this.elements.size(); i++) {
-			GlStateManager._disableVertexAttribArray(i);
+	public GpuBuffer uploadImmediateIndexBuffer(ByteBuffer byteBuffer) {
+		GpuDevice gpuDevice = RenderSystem.getDevice();
+		if (this.immediateDrawIndexBuffer == null) {
+			this.immediateDrawIndexBuffer = RenderSystem.getDevice()
+				.createBuffer(() -> "Immediate index buffer for " + this, BufferType.INDICES, BufferUsage.DYNAMIC_WRITE, byteBuffer);
+		} else {
+			CommandEncoder commandEncoder = gpuDevice.createCommandEncoder();
+			if (this.immediateDrawIndexBuffer.size() < byteBuffer.remaining()) {
+				this.immediateDrawIndexBuffer.close();
+				this.immediateDrawIndexBuffer = RenderSystem.getDevice()
+					.createBuffer(() -> "Immediate index buffer for " + this, BufferType.INDICES, BufferUsage.DYNAMIC_WRITE, byteBuffer);
+			} else {
+				commandEncoder.writeToBuffer(this.immediateDrawIndexBuffer, byteBuffer, 0);
+			}
 		}
-	}
 
-	public VertexBuffer getImmediateDrawVertexBuffer() {
-		VertexBuffer vertexBuffer = this.immediateDrawVertexBuffer;
-		if (vertexBuffer == null) {
-			this.immediateDrawVertexBuffer = vertexBuffer = new VertexBuffer(BufferUsage.DYNAMIC_WRITE);
-		}
-
-		return vertexBuffer;
+		return this.immediateDrawIndexBuffer;
 	}
 
 	@Environment(EnvType.CLIENT)
+	@DontObfuscate
 	public static class Builder {
 		private final ImmutableMap.Builder<String, VertexFormatElement> elements = ImmutableMap.builder();
 		private final IntList offsets = new IntArrayList();
@@ -142,15 +154,15 @@ public class VertexFormat {
 		Builder() {
 		}
 
-		public VertexFormat.Builder add(String name, VertexFormatElement element) {
-			this.elements.put(name, element);
+		public VertexFormat.Builder add(String string, VertexFormatElement vertexFormatElement) {
+			this.elements.put(string, vertexFormatElement);
 			this.offsets.add(this.offset);
-			this.offset = this.offset + element.byteSize();
+			this.offset = this.offset + vertexFormatElement.byteSize();
 			return this;
 		}
 
-		public VertexFormat.Builder padding(int padding) {
-			this.offset += padding;
+		public VertexFormat.Builder padding(int i) {
+			this.offset += i;
 			return this;
 		}
 
@@ -164,14 +176,12 @@ public class VertexFormat {
 
 	@Environment(EnvType.CLIENT)
 	public static enum IndexType {
-		SHORT(5123, 2),
-		INT(5125, 4);
+		SHORT(2),
+		INT(4);
 
-		public final int asGLType;
 		public final int bytes;
 
-		private IndexType(final int asGLType, final int bytes) {
-			this.asGLType = asGLType;
+		private IndexType(final int bytes) {
 			this.bytes = bytes;
 		}
 
@@ -182,22 +192,20 @@ public class VertexFormat {
 
 	@Environment(EnvType.CLIENT)
 	public static enum Mode {
-		LINES(4, 2, 2, false),
-		LINE_STRIP(5, 2, 1, true),
-		DEBUG_LINES(1, 2, 2, false),
-		DEBUG_LINE_STRIP(3, 2, 1, true),
-		TRIANGLES(4, 3, 3, false),
-		TRIANGLE_STRIP(5, 3, 1, true),
-		TRIANGLE_FAN(6, 3, 1, true),
-		QUADS(4, 4, 4, false);
+		LINES(2, 2, false),
+		LINE_STRIP(2, 1, true),
+		DEBUG_LINES(2, 2, false),
+		DEBUG_LINE_STRIP(2, 1, true),
+		TRIANGLES(3, 3, false),
+		TRIANGLE_STRIP(3, 1, true),
+		TRIANGLE_FAN(3, 1, true),
+		QUADS(4, 4, false);
 
-		public final int asGLMode;
 		public final int primitiveLength;
 		public final int primitiveStride;
 		public final boolean connectedPrimitives;
 
-		private Mode(final int asGLMode, final int primitiveLength, final int primitiveStride, final boolean connectedPrimitives) {
-			this.asGLMode = asGLMode;
+		private Mode(final int primitiveLength, final int primitiveStride, final boolean connectedPrimitives) {
 			this.primitiveLength = primitiveLength;
 			this.primitiveStride = primitiveStride;
 			this.connectedPrimitives = connectedPrimitives;

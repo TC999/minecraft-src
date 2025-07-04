@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -157,39 +158,32 @@ public class StructureCheck {
 
 	@Nullable
 	private Object2IntMap<Structure> loadStructures(CompoundTag tag) {
-		if (!tag.contains("structures", 10)) {
+		Optional<CompoundTag> optional = tag.getCompound("structures").flatMap(compoundTagx -> compoundTagx.getCompound("starts"));
+		if (optional.isEmpty()) {
 			return null;
 		} else {
-			CompoundTag compoundTag = tag.getCompound("structures");
-			if (!compoundTag.contains("starts", 10)) {
-				return null;
+			CompoundTag compoundTag = (CompoundTag)optional.get();
+			if (compoundTag.isEmpty()) {
+				return Object2IntMaps.emptyMap();
 			} else {
-				CompoundTag compoundTag2 = compoundTag.getCompound("starts");
-				if (compoundTag2.isEmpty()) {
-					return Object2IntMaps.emptyMap();
-				} else {
-					Object2IntMap<Structure> object2IntMap = new Object2IntOpenHashMap<>();
-					Registry<Structure> registry = this.registryAccess.lookupOrThrow(Registries.STRUCTURE);
-
-					for (String string : compoundTag2.getAllKeys()) {
-						ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
-						if (resourceLocation != null) {
-							Structure structure = registry.getValue(resourceLocation);
-							if (structure != null) {
-								CompoundTag compoundTag3 = compoundTag2.getCompound(string);
-								if (!compoundTag3.isEmpty()) {
-									String string2 = compoundTag3.getString("id");
-									if (!"INVALID".equals(string2)) {
-										int i = compoundTag3.getInt("references");
-										object2IntMap.put(structure, i);
-									}
+				Object2IntMap<Structure> object2IntMap = new Object2IntOpenHashMap<>();
+				Registry<Structure> registry = this.registryAccess.lookupOrThrow(Registries.STRUCTURE);
+				compoundTag.forEach((string, tagx) -> {
+					ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
+					if (resourceLocation != null) {
+						Structure structure = registry.getValue(resourceLocation);
+						if (structure != null) {
+							tagx.asCompound().ifPresent(compoundTagx -> {
+								String stringx = compoundTagx.getStringOr("id", "");
+								if (!"INVALID".equals(stringx)) {
+									int i = compoundTagx.getIntOr("references", 0);
+									object2IntMap.put(structure, i);
 								}
-							}
+							});
 						}
 					}
-
-					return object2IntMap;
-				}
+				});
+				return object2IntMap;
 			}
 		}
 	}

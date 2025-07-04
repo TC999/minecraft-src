@@ -103,9 +103,10 @@ public class Octree {
 		}
 
 		public boolean add(SectionRenderDispatcher.RenderSection section) {
-			boolean bl = section.getOrigin().getX() - this.bbCenterX < 0;
-			boolean bl2 = section.getOrigin().getY() - this.bbCenterY < 0;
-			boolean bl3 = section.getOrigin().getZ() - this.bbCenterZ < 0;
+			long l = section.getSectionNode();
+			boolean bl = SectionPos.sectionToBlockCoord(SectionPos.x(l)) - this.bbCenterX < 0;
+			boolean bl2 = SectionPos.sectionToBlockCoord(SectionPos.y(l)) - this.bbCenterY < 0;
+			boolean bl3 = SectionPos.sectionToBlockCoord(SectionPos.z(l)) - this.bbCenterZ < 0;
 			boolean bl4 = bl != this.cameraXDiffNegative;
 			boolean bl5 = bl2 != this.cameraYDiffNegative;
 			boolean bl6 = bl3 != this.cameraZDiffNegative;

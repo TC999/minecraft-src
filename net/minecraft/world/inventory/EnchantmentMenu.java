@@ -113,8 +113,8 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 							List<EnchantmentInstance> list = this.getEnchantmentList(level.registryAccess(), itemStack, jx, this.costs[jx]);
 							if (list != null && !list.isEmpty()) {
 								EnchantmentInstance enchantmentInstance = (EnchantmentInstance)list.get(this.random.nextInt(list.size()));
-								this.enchantClue[jx] = idMap.getId(enchantmentInstance.enchantment);
-								this.levelClue[jx] = enchantmentInstance.level;
+								this.enchantClue[jx] = idMap.getId(enchantmentInstance.enchantment());
+								this.levelClue[jx] = enchantmentInstance.level();
 							}
 						}
 					}
@@ -141,7 +141,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 				return false;
 			} else if (this.costs[id] <= 0
 				|| itemStack.isEmpty()
-				|| (player.experienceLevel < i || player.experienceLevel < this.costs[id]) && !player.getAbilities().instabuild) {
+				|| (player.experienceLevel < i || player.experienceLevel < this.costs[id]) && !player.hasInfiniteMaterials()) {
 				return false;
 			} else {
 				this.access.execute((level, blockPos) -> {
@@ -155,7 +155,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 						}
 
 						for (EnchantmentInstance enchantmentInstance : list) {
-							itemStack3.enchant(enchantmentInstance.enchantment, enchantmentInstance.level);
+							itemStack3.enchant(enchantmentInstance.enchantment(), enchantmentInstance.level());
 						}
 
 						itemStack2.consume(i, player);

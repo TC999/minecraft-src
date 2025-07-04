@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -25,10 +24,12 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class PatrollingMonster extends Monster {
+	private static final boolean DEFAULT_PATROL_LEADER = false;
+	private static final boolean DEFAULT_PATROLLING = false;
 	@Nullable
 	private BlockPos patrolTarget;
-	private boolean patrolLeader;
-	private boolean patrolling;
+	private boolean patrolLeader = false;
+	private boolean patrolling = false;
 
 	protected PatrollingMonster(EntityType<? extends PatrollingMonster> entityType, Level level) {
 		super(entityType, level);
@@ -43,10 +44,7 @@ public abstract class PatrollingMonster extends Monster {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (this.patrolTarget != null) {
-			tag.put("patrol_target", NbtUtils.writeBlockPos(this.patrolTarget));
-		}
-
+		tag.storeNullable("patrol_target", BlockPos.CODEC, this.patrolTarget);
 		tag.putBoolean("PatrolLeader", this.patrolLeader);
 		tag.putBoolean("Patrolling", this.patrolling);
 	}
@@ -54,9 +52,9 @@ public abstract class PatrollingMonster extends Monster {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		NbtUtils.readBlockPos(tag, "patrol_target").ifPresent(blockPos -> this.patrolTarget = blockPos);
-		this.patrolLeader = tag.getBoolean("PatrolLeader");
-		this.patrolling = tag.getBoolean("Patrolling");
+		this.patrolTarget = (BlockPos)tag.read("patrol_target", BlockPos.CODEC).orElse(null);
+		this.patrolLeader = tag.getBooleanOr("PatrolLeader", false);
+		this.patrolling = tag.getBooleanOr("Patrolling", false);
 	}
 
 	public boolean canBeLeader() {

@@ -4,14 +4,14 @@ import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -27,8 +27,7 @@ public abstract class BaseFireBlock extends Block {
 	private static final int MIN_FIRE_TICKS_TO_ADD = 1;
 	private static final int MAX_FIRE_TICKS_TO_ADD = 3;
 	private final float fireDamage;
-	protected static final float AABB_OFFSET = 1.0F;
-	protected static final VoxelShape DOWN_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 1.0, 16.0);
+	protected static final VoxelShape SHAPE = Block.column(16.0, 0.0, 1.0);
 
 	public BaseFireBlock(BlockBehaviour.Properties properties, float fireDamage) {
 		super(properties);
@@ -51,7 +50,7 @@ public abstract class BaseFireBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return DOWN_AABB;
+		return SHAPE;
 	}
 
 	@Override
@@ -129,12 +128,17 @@ public abstract class BaseFireBlock extends Block {
 	protected abstract boolean canBurn(BlockState state);
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
+		effectApplier.apply(InsideBlockEffectType.FIRE_IGNITE);
+		effectApplier.runAfter(InsideBlockEffectType.FIRE_IGNITE, entityx -> entityx.hurt(entityx.level().damageSources().inFire(), this.fireDamage));
+	}
+
+	public static void fireIgnite(Entity entity) {
 		if (!entity.fireImmune()) {
 			if (entity.getRemainingFireTicks() < 0) {
 				entity.setRemainingFireTicks(entity.getRemainingFireTicks() + 1);
 			} else if (entity instanceof ServerPlayer) {
-				int i = level.getRandom().nextInt(1, 3);
+				int i = entity.level().getRandom().nextInt(1, 3);
 				entity.setRemainingFireTicks(entity.getRemainingFireTicks() + i);
 			}
 
@@ -142,16 +146,13 @@ public abstract class BaseFireBlock extends Block {
 				entity.igniteForSeconds(8.0F);
 			}
 		}
-
-		entity.hurt(level.damageSources().inFire(), this.fireDamage);
-		super.entityInside(state, level, pos, entity);
 	}
 
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		if (!oldState.is(state.getBlock())) {
 			if (inPortalDimension(level)) {
-				Optional<PortalShape> optional = PortalShape.findEmptyPortalShape(level, pos, Axis.X);
+				Optional<PortalShape> optional = PortalShape.findEmptyPortalShape(level, pos, Direction.Axis.X);
 				if (optional.isPresent()) {
 					((PortalShape)optional.get()).createPortalBlocks(level);
 					return;
@@ -203,7 +204,9 @@ public abstract class BaseFireBlock extends Block {
 			if (!bl) {
 				return false;
 			} else {
-				Axis axis = direction.getAxis().isHorizontal() ? direction.getCounterClockWise().getAxis() : Plane.HORIZONTAL.getRandomAxis(level.random);
+				Direction.Axis axis = direction.getAxis().isHorizontal()
+					? direction.getCounterClockWise().getAxis()
+					: Direction.Plane.HORIZONTAL.getRandomAxis(level.random);
 				return PortalShape.findEmptyPortalShape(level, pos, axis).isPresent();
 			}
 		}

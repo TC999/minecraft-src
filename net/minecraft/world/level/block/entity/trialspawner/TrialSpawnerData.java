@@ -17,16 +17,12 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.SimpleWeightedRandomList;
-import net.minecraft.util.random.WeightedEntry.Wrapper;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -57,7 +53,7 @@ public class TrialSpawnerData {
 				Codec.LONG.lenientOptionalFieldOf("next_mob_spawns_at", 0L).forGetter(trialSpawnerData -> trialSpawnerData.nextMobSpawnsAt),
 				Codec.intRange(0, Integer.MAX_VALUE).lenientOptionalFieldOf("total_mobs_spawned", 0).forGetter(trialSpawnerData -> trialSpawnerData.totalMobsSpawned),
 				SpawnData.CODEC.lenientOptionalFieldOf("spawn_data").forGetter(trialSpawnerData -> trialSpawnerData.nextSpawnData),
-				ResourceKey.codec(Registries.LOOT_TABLE).lenientOptionalFieldOf("ejecting_loot_table").forGetter(trialSpawnerData -> trialSpawnerData.ejectingLootTable)
+				LootTable.KEY_CODEC.lenientOptionalFieldOf("ejecting_loot_table").forGetter(trialSpawnerData -> trialSpawnerData.ejectingLootTable)
 			)
 			.apply(instance, TrialSpawnerData::new)
 	);
@@ -71,7 +67,7 @@ public class TrialSpawnerData {
 	@Nullable
 	protected Entity displayEntity;
 	@Nullable
-	private SimpleWeightedRandomList<ItemStack> dispensing;
+	private WeightedList<ItemStack> dispensing;
 	protected double spin;
 	protected double oSpin;
 
@@ -111,7 +107,7 @@ public class TrialSpawnerData {
 	}
 
 	public boolean hasMobToSpawn(TrialSpawner trialSpawner, RandomSource random) {
-		boolean bl = this.getOrCreateNextSpawnData(trialSpawner, random).getEntityToSpawn().contains("id", 8);
+		boolean bl = this.getOrCreateNextSpawnData(trialSpawner, random).getEntityToSpawn().getString("id").isPresent();
 		return bl || !trialSpawner.getConfig().spawnPotentialsDefinition().isEmpty();
 	}
 
@@ -242,8 +238,8 @@ public class TrialSpawnerData {
 		if (this.nextSpawnData.isPresent()) {
 			return (SpawnData)this.nextSpawnData.get();
 		} else {
-			SimpleWeightedRandomList<SpawnData> simpleWeightedRandomList = spawner.getConfig().spawnPotentialsDefinition();
-			Optional<SpawnData> optional = simpleWeightedRandomList.isEmpty() ? this.nextSpawnData : simpleWeightedRandomList.getRandom(random).map(Wrapper::data);
+			WeightedList<SpawnData> weightedList = spawner.getConfig().spawnPotentialsDefinition();
+			Optional<SpawnData> optional = weightedList.isEmpty() ? this.nextSpawnData : weightedList.getRandom(random);
 			this.nextSpawnData = Optional.of((SpawnData)optional.orElseGet(SpawnData::new));
 			spawner.markUpdated();
 			return (SpawnData)this.nextSpawnData.get();
@@ -257,7 +253,7 @@ public class TrialSpawnerData {
 		} else {
 			if (this.displayEntity == null) {
 				CompoundTag compoundTag = this.getOrCreateNextSpawnData(spawner, level.getRandom()).getEntityToSpawn();
-				if (compoundTag.contains("id", 8)) {
+				if (compoundTag.getString("id").isPresent()) {
 					this.displayEntity = EntityType.loadEntityRecursive(compoundTag, level, EntitySpawnReason.TRIAL_SPAWNER, Function.identity());
 				}
 			}
@@ -272,12 +268,7 @@ public class TrialSpawnerData {
 			compoundTag.putLong("next_mob_spawns_at", this.nextMobSpawnsAt);
 		}
 
-		this.nextSpawnData
-			.ifPresent(
-				spawnData -> compoundTag.put(
-					"spawn_data", (Tag)SpawnData.CODEC.encodeStart(NbtOps.INSTANCE, spawnData).result().orElseThrow(() -> new IllegalStateException("Invalid SpawnData"))
-				)
-			);
+		this.nextSpawnData.ifPresent(spawnData -> compoundTag.store("spawn_data", SpawnData.CODEC, spawnData));
 		return compoundTag;
 	}
 
@@ -289,7 +280,7 @@ public class TrialSpawnerData {
 		return this.oSpin;
 	}
 
-	SimpleWeightedRandomList<ItemStack> getDispensingItems(ServerLevel level, TrialSpawnerConfig config, BlockPos pos) {
+	WeightedList<ItemStack> getDispensingItems(ServerLevel level, TrialSpawnerConfig config, BlockPos pos) {
 		if (this.dispensing != null) {
 			return this.dispensing;
 		} else {
@@ -298,9 +289,9 @@ public class TrialSpawnerData {
 			long l = lowResolutionPosition(level, pos);
 			ObjectArrayList<ItemStack> objectArrayList = lootTable.getRandomItems(lootParams, l);
 			if (objectArrayList.isEmpty()) {
-				return SimpleWeightedRandomList.empty();
+				return WeightedList.of();
 			} else {
-				SimpleWeightedRandomList.Builder<ItemStack> builder = new SimpleWeightedRandomList.Builder<>();
+				WeightedList.Builder<ItemStack> builder = WeightedList.builder();
 
 				for (ItemStack itemStack : objectArrayList) {
 					builder.add(itemStack.copyWithCount(1), itemStack.getCount());

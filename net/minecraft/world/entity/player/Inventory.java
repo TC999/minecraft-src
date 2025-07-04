@@ -1,7 +1,8 @@
 package net.minecraft.world.entity.player;
 
-import com.google.common.collect.ImmutableList;
-import java.util.List;
+import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
@@ -19,9 +20,10 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Nameable;
+import net.minecraft.world.entity.EntityEquipment;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 
 public class Inventory implements Container, Nameable {
 	public static final int POP_TIME_DURATION = 5;
@@ -29,23 +31,49 @@ public class Inventory implements Container, Nameable {
 	public static final int SELECTION_SIZE = 9;
 	public static final int SLOT_OFFHAND = 40;
 	public static final int NOT_FOUND_INDEX = -1;
-	public final NonNullList<ItemStack> items = NonNullList.withSize(36, ItemStack.EMPTY);
-	public final NonNullList<ItemStack> armor = NonNullList.withSize(4, ItemStack.EMPTY);
-	public final NonNullList<ItemStack> offhand = NonNullList.withSize(1, ItemStack.EMPTY);
-	private final List<NonNullList<ItemStack>> compartments = ImmutableList.of(this.items, this.armor, this.offhand);
-	public int selected;
+	public static final Int2ObjectMap<EquipmentSlot> EQUIPMENT_SLOT_MAPPING = new Int2ObjectArrayMap<>(
+		Map.of(
+			EquipmentSlot.FEET.getIndex(36),
+			EquipmentSlot.FEET,
+			EquipmentSlot.LEGS.getIndex(36),
+			EquipmentSlot.LEGS,
+			EquipmentSlot.CHEST.getIndex(36),
+			EquipmentSlot.CHEST,
+			EquipmentSlot.HEAD.getIndex(36),
+			EquipmentSlot.HEAD,
+			40,
+			EquipmentSlot.OFFHAND
+		)
+	);
+	private final NonNullList<ItemStack> items = NonNullList.withSize(36, ItemStack.EMPTY);
+	private int selected;
 	public final Player player;
+	private final EntityEquipment equipment;
 	private int timesChanged;
 
-	public Inventory(Player player) {
+	public Inventory(Player player, EntityEquipment equipment) {
 		this.player = player;
+		this.equipment = equipment;
 	}
 
-	/**
-	 * Returns the item stack currently held by the player.
-	 */
-	public ItemStack getSelected() {
-		return isHotbarSlot(this.selected) ? this.items.get(this.selected) : ItemStack.EMPTY;
+	public int getSelectedSlot() {
+		return this.selected;
+	}
+
+	public void setSelectedSlot(int slot) {
+		if (!isHotbarSlot(slot)) {
+			throw new IllegalArgumentException("Invalid selected slot");
+		} else {
+			this.selected = slot;
+		}
+	}
+
+	public ItemStack getSelectedItem() {
+		return this.items.get(this.selected);
+	}
+
+	public ItemStack setSelectedItem(ItemStack stack) {
+		return this.items.set(this.selected, stack);
 	}
 
 	/**
@@ -53,6 +81,10 @@ public class Inventory implements Container, Nameable {
 	 */
 	public static int getSelectionSize() {
 		return 9;
+	}
+
+	public NonNullList<ItemStack> getNonEquipmentItems() {
+		return this.items;
 	}
 
 	private boolean hasRemainingSpaceForItem(ItemStack destination, ItemStack origin) {
@@ -76,7 +108,7 @@ public class Inventory implements Container, Nameable {
 	}
 
 	public void addAndPickItem(ItemStack stack) {
-		this.selected = this.getSuitableHotbarSlot();
+		this.setSelectedSlot(this.getSuitableHotbarSlot());
 		if (!this.items.get(this.selected).isEmpty()) {
 			int i = this.getFreeSlot();
 			if (i != -1) {
@@ -88,7 +120,7 @@ public class Inventory implements Container, Nameable {
 	}
 
 	public void pickSlot(int index) {
-		this.selected = this.getSuitableHotbarSlot();
+		this.setSelectedSlot(this.getSuitableHotbarSlot());
 		ItemStack itemStack = this.items.get(this.selected);
 		this.items.set(this.selected, this.items.get(index));
 		this.items.set(index, itemStack);
@@ -145,10 +177,6 @@ public class Inventory implements Container, Nameable {
 		}
 
 		return this.selected;
-	}
-
-	public void setSelectedHotbarSlot(int selectedHotbarSlot) {
-		this.selected = selectedHotbarSlot;
 	}
 
 	public int clearOrCountMatchingItems(Predicate<ItemStack> stackPredicate, int maxCount, Container inventory) {
@@ -220,11 +248,10 @@ public class Inventory implements Container, Nameable {
 	 * Ticks every item in inventory. Used for animations. Is called on client and server.
 	 */
 	public void tick() {
-		for (NonNullList<ItemStack> nonNullList : this.compartments) {
-			for (int i = 0; i < nonNullList.size(); i++) {
-				if (!nonNullList.get(i).isEmpty()) {
-					nonNullList.get(i).inventoryTick(this.player.level(), this.player, i, this.selected == i);
-				}
+		for (int i = 0; i < this.items.size(); i++) {
+			ItemStack itemStack = this.getItem(i);
+			if (!itemStack.isEmpty()) {
+				itemStack.inventoryTick(this.player.level(), this.player, i == this.selected ? EquipmentSlot.MAINHAND : null);
 			}
 		}
 	}
@@ -317,73 +344,60 @@ public class Inventory implements Container, Nameable {
 
 	@Override
 	public ItemStack removeItem(int slot, int amount) {
-		List<ItemStack> list = null;
-
-		for (NonNullList<ItemStack> nonNullList : this.compartments) {
-			if (slot < nonNullList.size()) {
-				list = nonNullList;
-				break;
+		if (slot < this.items.size()) {
+			return ContainerHelper.removeItem(this.items, slot, amount);
+		} else {
+			EquipmentSlot equipmentSlot = EQUIPMENT_SLOT_MAPPING.get(slot);
+			if (equipmentSlot != null) {
+				ItemStack itemStack = this.equipment.get(equipmentSlot);
+				if (!itemStack.isEmpty()) {
+					return itemStack.split(amount);
+				}
 			}
 
-			slot -= nonNullList.size();
+			return ItemStack.EMPTY;
 		}
-
-		return list != null && !((ItemStack)list.get(slot)).isEmpty() ? ContainerHelper.removeItem(list, slot, amount) : ItemStack.EMPTY;
 	}
 
 	public void removeItem(ItemStack stack) {
-		for (NonNullList<ItemStack> nonNullList : this.compartments) {
-			for (int i = 0; i < nonNullList.size(); i++) {
-				if (nonNullList.get(i) == stack) {
-					nonNullList.set(i, ItemStack.EMPTY);
-					break;
-				}
+		for (int i = 0; i < this.items.size(); i++) {
+			if (this.items.get(i) == stack) {
+				this.items.set(i, ItemStack.EMPTY);
+				return;
+			}
+		}
+
+		for (EquipmentSlot equipmentSlot : EQUIPMENT_SLOT_MAPPING.values()) {
+			ItemStack itemStack = this.equipment.get(equipmentSlot);
+			if (itemStack == stack) {
+				this.equipment.set(equipmentSlot, ItemStack.EMPTY);
+				return;
 			}
 		}
 	}
 
 	@Override
 	public ItemStack removeItemNoUpdate(int slot) {
-		NonNullList<ItemStack> nonNullList = null;
-
-		for (NonNullList<ItemStack> nonNullList2 : this.compartments) {
-			if (slot < nonNullList2.size()) {
-				nonNullList = nonNullList2;
-				break;
-			}
-
-			slot -= nonNullList2.size();
-		}
-
-		if (nonNullList != null && !nonNullList.get(slot).isEmpty()) {
-			ItemStack itemStack = nonNullList.get(slot);
-			nonNullList.set(slot, ItemStack.EMPTY);
+		if (slot < this.items.size()) {
+			ItemStack itemStack = this.items.get(slot);
+			this.items.set(slot, ItemStack.EMPTY);
 			return itemStack;
 		} else {
-			return ItemStack.EMPTY;
+			EquipmentSlot equipmentSlot = EQUIPMENT_SLOT_MAPPING.get(slot);
+			return equipmentSlot != null ? this.equipment.set(equipmentSlot, ItemStack.EMPTY) : ItemStack.EMPTY;
 		}
 	}
 
 	@Override
 	public void setItem(int slot, ItemStack stack) {
-		NonNullList<ItemStack> nonNullList = null;
-
-		for (NonNullList<ItemStack> nonNullList2 : this.compartments) {
-			if (slot < nonNullList2.size()) {
-				nonNullList = nonNullList2;
-				break;
-			}
-
-			slot -= nonNullList2.size();
+		if (slot < this.items.size()) {
+			this.items.set(slot, stack);
 		}
 
-		if (nonNullList != null) {
-			nonNullList.set(slot, stack);
+		EquipmentSlot equipmentSlot = EQUIPMENT_SLOT_MAPPING.get(slot);
+		if (equipmentSlot != null) {
+			this.equipment.set(equipmentSlot, stack);
 		}
-	}
-
-	public float getDestroySpeed(BlockState state) {
-		return this.items.get(this.selected).getDestroySpeed(state);
 	}
 
 	/**
@@ -398,22 +412,6 @@ public class Inventory implements Container, Nameable {
 			}
 		}
 
-		for (int ix = 0; ix < this.armor.size(); ix++) {
-			if (!this.armor.get(ix).isEmpty()) {
-				CompoundTag compoundTag = new CompoundTag();
-				compoundTag.putByte("Slot", (byte)(ix + 100));
-				listTag.add(this.armor.get(ix).save(this.player.registryAccess(), compoundTag));
-			}
-		}
-
-		for (int ixx = 0; ixx < this.offhand.size(); ixx++) {
-			if (!this.offhand.get(ixx).isEmpty()) {
-				CompoundTag compoundTag = new CompoundTag();
-				compoundTag.putByte("Slot", (byte)(ixx + 150));
-				listTag.add(this.offhand.get(ixx).save(this.player.registryAccess(), compoundTag));
-			}
-		}
-
 		return listTag;
 	}
 
@@ -422,26 +420,20 @@ public class Inventory implements Container, Nameable {
 	 */
 	public void load(ListTag listTag) {
 		this.items.clear();
-		this.armor.clear();
-		this.offhand.clear();
 
 		for (int i = 0; i < listTag.size(); i++) {
-			CompoundTag compoundTag = listTag.getCompound(i);
-			int j = compoundTag.getByte("Slot") & 255;
+			CompoundTag compoundTag = listTag.getCompoundOrEmpty(i);
+			int j = compoundTag.getByteOr("Slot", (byte)0) & 255;
 			ItemStack itemStack = (ItemStack)ItemStack.parse(this.player.registryAccess(), compoundTag).orElse(ItemStack.EMPTY);
-			if (j >= 0 && j < this.items.size()) {
-				this.items.set(j, itemStack);
-			} else if (j >= 100 && j < this.armor.size() + 100) {
-				this.armor.set(j - 100, itemStack);
-			} else if (j >= 150 && j < this.offhand.size() + 150) {
-				this.offhand.set(j - 150, itemStack);
+			if (j < this.items.size()) {
+				this.setItem(j, itemStack);
 			}
 		}
 	}
 
 	@Override
 	public int getContainerSize() {
-		return this.items.size() + this.armor.size() + this.offhand.size();
+		return this.items.size() + EQUIPMENT_SLOT_MAPPING.size();
 	}
 
 	@Override
@@ -452,14 +444,8 @@ public class Inventory implements Container, Nameable {
 			}
 		}
 
-		for (ItemStack itemStackx : this.armor) {
-			if (!itemStackx.isEmpty()) {
-				return false;
-			}
-		}
-
-		for (ItemStack itemStackxx : this.offhand) {
-			if (!itemStackxx.isEmpty()) {
+		for (EquipmentSlot equipmentSlot : EQUIPMENT_SLOT_MAPPING.values()) {
+			if (!this.equipment.get(equipmentSlot).isEmpty()) {
 				return false;
 			}
 		}
@@ -469,18 +455,12 @@ public class Inventory implements Container, Nameable {
 
 	@Override
 	public ItemStack getItem(int slot) {
-		List<ItemStack> list = null;
-
-		for (NonNullList<ItemStack> nonNullList : this.compartments) {
-			if (slot < nonNullList.size()) {
-				list = nonNullList;
-				break;
-			}
-
-			slot -= nonNullList.size();
+		if (slot < this.items.size()) {
+			return this.items.get(slot);
+		} else {
+			EquipmentSlot equipmentSlot = EQUIPMENT_SLOT_MAPPING.get(slot);
+			return equipmentSlot != null ? this.equipment.get(equipmentSlot) : ItemStack.EMPTY;
 		}
-
-		return list == null ? ItemStack.EMPTY : (ItemStack)list.get(slot);
 	}
 
 	@Override
@@ -489,25 +469,18 @@ public class Inventory implements Container, Nameable {
 	}
 
 	/**
-	 * @return a player armor item (as an {@code ItemStack}) contained in specified armor slot
-	 */
-	public ItemStack getArmor(int slot) {
-		return this.armor.get(slot);
-	}
-
-	/**
 	 * Drop all armor and main inventory items.
 	 */
 	public void dropAll() {
-		for (List<ItemStack> list : this.compartments) {
-			for (int i = 0; i < list.size(); i++) {
-				ItemStack itemStack = (ItemStack)list.get(i);
-				if (!itemStack.isEmpty()) {
-					this.player.drop(itemStack, true, false);
-					list.set(i, ItemStack.EMPTY);
-				}
+		for (int i = 0; i < this.items.size(); i++) {
+			ItemStack itemStack = this.items.get(i);
+			if (!itemStack.isEmpty()) {
+				this.player.drop(itemStack, true, false);
+				this.items.set(i, ItemStack.EMPTY);
 			}
 		}
+
+		this.equipment.dropAll(this.player);
 	}
 
 	@Override
@@ -521,18 +494,16 @@ public class Inventory implements Container, Nameable {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return player.canInteractWithEntity(this.player, 4.0);
+		return true;
 	}
 
 	/**
 	 * Returns {@code true} if the specified {@link net.minecraft.world.item.ItemStack} exists in the inventory.
 	 */
 	public boolean contains(ItemStack stack) {
-		for (List<ItemStack> list : this.compartments) {
-			for (ItemStack itemStack : list) {
-				if (!itemStack.isEmpty() && ItemStack.isSameItemSameComponents(itemStack, stack)) {
-					return true;
-				}
+		for (ItemStack itemStack : this) {
+			if (!itemStack.isEmpty() && ItemStack.isSameItemSameComponents(itemStack, stack)) {
+				return true;
 			}
 		}
 
@@ -540,11 +511,9 @@ public class Inventory implements Container, Nameable {
 	}
 
 	public boolean contains(TagKey<Item> tag) {
-		for (List<ItemStack> list : this.compartments) {
-			for (ItemStack itemStack : list) {
-				if (!itemStack.isEmpty() && itemStack.is(tag)) {
-					return true;
-				}
+		for (ItemStack itemStack : this) {
+			if (!itemStack.isEmpty() && itemStack.is(tag)) {
+				return true;
 			}
 		}
 
@@ -552,11 +521,9 @@ public class Inventory implements Container, Nameable {
 	}
 
 	public boolean contains(Predicate<ItemStack> predicate) {
-		for (List<ItemStack> list : this.compartments) {
-			for (ItemStack itemStack : list) {
-				if (predicate.test(itemStack)) {
-					return true;
-				}
+		for (ItemStack itemStack : this) {
+			if (predicate.test(itemStack)) {
+				return true;
 			}
 		}
 
@@ -571,14 +538,13 @@ public class Inventory implements Container, Nameable {
 			this.setItem(i, playerInventory.getItem(i));
 		}
 
-		this.selected = playerInventory.selected;
+		this.setSelectedSlot(playerInventory.getSelectedSlot());
 	}
 
 	@Override
 	public void clearContent() {
-		for (List<ItemStack> list : this.compartments) {
-			list.clear();
-		}
+		this.items.clear();
+		this.equipment.clear();
 	}
 
 	public void fillStackedContents(StackedItemContents contents) {
@@ -591,7 +557,7 @@ public class Inventory implements Container, Nameable {
 	 * @param removeStack Whether to remove the entire stack of items. If {@code false}, removes a single item.
 	 */
 	public ItemStack removeFromSelected(boolean removeStack) {
-		ItemStack itemStack = this.getSelected();
+		ItemStack itemStack = this.getSelectedItem();
 		return itemStack.isEmpty() ? ItemStack.EMPTY : this.removeItem(this.selected, removeStack ? itemStack.getCount() : 1);
 	}
 }

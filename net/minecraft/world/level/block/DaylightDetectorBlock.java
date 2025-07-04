@@ -30,7 +30,7 @@ public class DaylightDetectorBlock extends BaseEntityBlock {
 	public static final MapCodec<DaylightDetectorBlock> CODEC = simpleCodec(DaylightDetectorBlock::new);
 	public static final IntegerProperty POWER = BlockStateProperties.POWER;
 	public static final BooleanProperty INVERTED = BlockStateProperties.INVERTED;
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 6.0, 16.0);
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 6.0);
 
 	@Override
 	public MapCodec<DaylightDetectorBlock> codec() {

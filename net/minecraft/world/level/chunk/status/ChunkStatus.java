@@ -1,6 +1,7 @@
 package net.minecraft.world.level.chunk.status;
 
 import com.google.common.collect.Lists;
+import com.mojang.serialization.Codec;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -29,6 +30,7 @@ public class ChunkStatus {
 	public static final ChunkStatus LIGHT = register("light", INITIALIZE_LIGHT, FINAL_HEIGHTMAPS, ChunkType.PROTOCHUNK);
 	public static final ChunkStatus SPAWN = register("spawn", LIGHT, FINAL_HEIGHTMAPS, ChunkType.PROTOCHUNK);
 	public static final ChunkStatus FULL = register("full", SPAWN, FINAL_HEIGHTMAPS, ChunkType.LEVELCHUNK);
+	public static final Codec<ChunkStatus> CODEC = BuiltInRegistries.CHUNK_STATUS.byNameCodec();
 	private final int index;
 	private final ChunkStatus parent;
 	private final ChunkType chunkType;

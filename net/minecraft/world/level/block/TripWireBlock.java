@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -40,8 +41,8 @@ public class TripWireBlock extends Block {
 	public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
 	public static final BooleanProperty WEST = PipeBlock.WEST;
 	private static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = CrossCollisionBlock.PROPERTY_BY_DIRECTION;
-	protected static final VoxelShape AABB = Block.box(0.0, 1.0, 0.0, 16.0, 2.5, 16.0);
-	protected static final VoxelShape NOT_ATTACHED_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
+	private static final VoxelShape SHAPE_ATTACHED = Block.column(16.0, 1.0, 2.5);
+	private static final VoxelShape SHAPE_NOT_ATTACHED = Block.column(16.0, 0.0, 8.0);
 	private static final int RECHECK_PERIOD = 10;
 	private final Block hook;
 
@@ -68,7 +69,7 @@ public class TripWireBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(ATTACHED) ? AABB : NOT_ATTACHED_AABB;
+		return state.getValue(ATTACHED) ? SHAPE_ATTACHED : SHAPE_NOT_ATTACHED;
 	}
 
 	@Override
@@ -106,8 +107,8 @@ public class TripWireBlock extends Block {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!movedByPiston && !state.is(newState.getBlock())) {
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (!movedByPiston) {
 			this.updateSource(level, pos, state.setValue(POWERED, true));
 		}
 	}
@@ -115,7 +116,7 @@ public class TripWireBlock extends Block {
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		if (!level.isClientSide && !player.getMainHandItem().isEmpty() && player.getMainHandItem().is(Items.SHEARS)) {
-			level.setBlock(pos, state.setValue(DISARMED, true), 4);
+			level.setBlock(pos, state.setValue(DISARMED, true), 260);
 			level.gameEvent(player, GameEvent.SHEAR, pos);
 		}
 
@@ -142,12 +143,12 @@ public class TripWireBlock extends Block {
 	}
 
 	@Override
-	protected VoxelShape getEntityInsideCollisionShape(BlockState state, Level level, BlockPos pos) {
+	protected VoxelShape getEntityInsideCollisionShape(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
 		return state.getShape(level, pos);
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (!level.isClientSide) {
 			if (!(Boolean)state.getValue(POWERED)) {
 				this.checkPressed(level, pos, List.of(entity));

@@ -11,6 +11,9 @@ import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.InteractionResult.Fail;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.TryEmptyHandInteraction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -146,7 +149,7 @@ public class ServerPlayerGameMode {
 					return;
 				}
 
-				if (this.isCreative()) {
+				if (this.player.getAbilities().instabuild) {
 					this.destroyAndAck(pos, sequence, "creative destroy");
 					return;
 				}
@@ -241,7 +244,7 @@ public class ServerPlayerGameMode {
 	 */
 	public boolean destroyBlock(BlockPos pos) {
 		BlockState blockState = this.level.getBlockState(pos);
-		if (!this.player.getMainHandItem().getItem().canAttackBlock(blockState, this.level, pos, this.player)) {
+		if (!this.player.getMainHandItem().canDestroyBlock(blockState, this.level, pos, this.player)) {
 			return false;
 		} else {
 			BlockEntity blockEntity = this.level.getBlockEntity(pos);
@@ -258,7 +261,7 @@ public class ServerPlayerGameMode {
 					block.destroy(this.level, pos, blockState2);
 				}
 
-				if (this.isCreative()) {
+				if (this.player.preventsBlockDrops()) {
 					return true;
 				} else {
 					ItemStack itemStack = this.player.getMainHandItem();
@@ -285,7 +288,7 @@ public class ServerPlayerGameMode {
 			int j = stack.getDamageValue();
 			InteractionResult interactionResult = stack.use(level, player, hand);
 			ItemStack itemStack;
-			if (interactionResult instanceof InteractionResult.Success success) {
+			if (interactionResult instanceof Success success) {
 				itemStack = (ItemStack)Objects.requireNonNullElse(success.heldItemTransformedTo(), player.getItemInHand(hand));
 			} else {
 				itemStack = player.getItemInHand(hand);
@@ -293,7 +296,7 @@ public class ServerPlayerGameMode {
 
 			if (itemStack == stack && itemStack.getCount() == i && itemStack.getUseDuration(player) <= 0 && itemStack.getDamageValue() == j) {
 				return interactionResult;
-			} else if (interactionResult instanceof InteractionResult.Fail && itemStack.getUseDuration(player) > 0 && !player.isUsingItem()) {
+			} else if (interactionResult instanceof Fail && itemStack.getUseDuration(player) > 0 && !player.isUsingItem()) {
 				return interactionResult;
 			} else {
 				if (stack != itemStack) {
@@ -337,7 +340,7 @@ public class ServerPlayerGameMode {
 					return interactionResult;
 				}
 
-				if (interactionResult instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+				if (interactionResult instanceof TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
 					InteractionResult interactionResult2 = blockState.useWithoutItem(level, player, hitResult);
 					if (interactionResult2.consumesAction()) {
 						CriteriaTriggers.DEFAULT_BLOCK_USE.trigger(player, blockPos);
@@ -349,7 +352,7 @@ public class ServerPlayerGameMode {
 			if (!stack.isEmpty() && !player.getCooldowns().isOnCooldown(stack)) {
 				UseOnContext useOnContext = new UseOnContext(player, hand, hitResult);
 				InteractionResult interactionResult2;
-				if (this.isCreative()) {
+				if (player.hasInfiniteMaterials()) {
 					int i = stack.getCount();
 					interactionResult2 = stack.useOn(useOnContext);
 					stack.setCount(i);

@@ -20,6 +20,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -352,7 +353,7 @@ public class BlockStateParser {
 	private void readBlock() throws CommandSyntaxException {
 		int i = this.reader.getCursor();
 		this.id = ResourceLocation.read(this.reader);
-		Block block = (Block)((Holder.Reference)this.blocks.get(ResourceKey.create(Registries.BLOCK, this.id)).orElseThrow(() -> {
+		Block block = (Block)((Reference)this.blocks.get(ResourceKey.create(Registries.BLOCK, this.id)).orElseThrow(() -> {
 			this.reader.setCursor(i);
 			return ERROR_UNKNOWN_BLOCK.createWithContext(this.reader, this.id.toString());
 		})).value();
@@ -482,7 +483,7 @@ public class BlockStateParser {
 	}
 
 	private void readNbt() throws CommandSyntaxException {
-		this.nbt = new TagParser(this.reader).readStruct();
+		this.nbt = TagParser.parseCompoundAsArgument(this.reader);
 	}
 
 	private <T extends Comparable<T>> void setValue(Property<T> property, String value, int valuePosition) throws CommandSyntaxException {

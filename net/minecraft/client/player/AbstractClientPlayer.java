@@ -33,16 +33,11 @@ public abstract class AbstractClientPlayer extends Player {
 		this.clientLevel = clientLevel;
 	}
 
+	@Nullable
 	@Override
-	public boolean isSpectator() {
+	public GameType gameMode() {
 		PlayerInfo playerInfo = this.getPlayerInfo();
-		return playerInfo != null && playerInfo.getGameMode() == GameType.SPECTATOR;
-	}
-
-	@Override
-	public boolean isCreative() {
-		PlayerInfo playerInfo = this.getPlayerInfo();
-		return playerInfo != null && playerInfo.getGameMode() == GameType.CREATIVE;
+		return playerInfo != null ? playerInfo.getGameMode() : null;
 	}
 
 	@Nullable

@@ -3,7 +3,7 @@ package net.minecraft.world.level.block;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 public interface SimpleWaterloggedBlock extends BucketPickup, LiquidBlockContainer {
 	@Override
-	default boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+	default boolean canPlaceLiquid(@Nullable LivingEntity owner, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
 		return fluid == Fluids.WATER;
 	}
 
@@ -36,7 +36,7 @@ public interface SimpleWaterloggedBlock extends BucketPickup, LiquidBlockContain
 	}
 
 	@Override
-	default ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+	default ItemStack pickupBlock(@Nullable LivingEntity owner, LevelAccessor level, BlockPos pos, BlockState state) {
 		if ((Boolean)state.getValue(BlockStateProperties.WATERLOGGED)) {
 			level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, false), 3);
 			if (!state.canSurvive(level, pos)) {

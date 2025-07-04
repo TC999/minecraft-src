@@ -1,5 +1,6 @@
 package net.minecraft.commands.arguments;
 
+import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -89,7 +90,7 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 				reader.skip();
 				int i = reader.peek();
 				if (i == 123) {
-					CompoundTag compoundTag2 = new TagParser(reader).readStruct();
+					CompoundTag compoundTag2 = TagParser.parseCompoundAsArgument(reader);
 					reader.expect(']');
 					yield new NbtPathArgument.MatchElementNode(compoundTag2);
 				} else if (i == 93) {
@@ -106,7 +107,7 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 					throw ERROR_INVALID_NODE.createWithContext(reader);
 				}
 
-				CompoundTag compoundTag = new TagParser(reader).readStruct();
+				CompoundTag compoundTag = TagParser.parseCompoundAsArgument(reader);
 				yield new NbtPathArgument.MatchRootObjectNode(compoundTag);
 			}
 			default -> readObjectNode(reader, readUnquotedName(reader));
@@ -114,8 +115,10 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 	}
 
 	private static NbtPathArgument.Node readObjectNode(StringReader reader, String name) throws CommandSyntaxException {
-		if (reader.canRead() && reader.peek() == '{') {
-			CompoundTag compoundTag = new TagParser(reader).readStruct();
+		if (name.isEmpty()) {
+			throw ERROR_INVALID_NODE.createWithContext(reader);
+		} else if (reader.canRead() && reader.peek() == '{') {
+			CompoundTag compoundTag = TagParser.parseCompoundAsArgument(reader);
 			return new NbtPathArgument.MatchObjectNode(name, compoundTag);
 		} else {
 			return new NbtPathArgument.CompoundChildNode(name);
@@ -163,21 +166,21 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 
 		@Override
 		public void getTag(Tag tag, List<Tag> tags) {
-			if (tag instanceof CollectionTag) {
-				tags.addAll((CollectionTag)tag);
+			if (tag instanceof CollectionTag collectionTag) {
+				Iterables.addAll(tags, collectionTag);
 			}
 		}
 
 		@Override
 		public void getOrCreateTag(Tag tag, Supplier<Tag> supplier, List<Tag> tags) {
-			if (tag instanceof CollectionTag<?> collectionTag) {
+			if (tag instanceof CollectionTag collectionTag) {
 				if (collectionTag.isEmpty()) {
 					Tag tag2 = (Tag)supplier.get();
 					if (collectionTag.addTag(0, tag2)) {
 						tags.add(tag2);
 					}
 				} else {
-					tags.addAll(collectionTag);
+					Iterables.addAll(tags, collectionTag);
 				}
 			}
 		}
@@ -189,7 +192,7 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 
 		@Override
 		public int setTag(Tag tag, Supplier<Tag> supplier) {
-			if (!(tag instanceof CollectionTag<?> collectionTag)) {
+			if (!(tag instanceof CollectionTag collectionTag)) {
 				return 0;
 			} else {
 				int i = collectionTag.size();
@@ -219,7 +222,7 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 
 		@Override
 		public int removeTag(Tag tag) {
-			if (tag instanceof CollectionTag<?> collectionTag) {
+			if (tag instanceof CollectionTag collectionTag) {
 				int i = collectionTag.size();
 				if (i > 0) {
 					collectionTag.clear();
@@ -301,11 +304,11 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 
 		@Override
 		public void getTag(Tag tag, List<Tag> tags) {
-			if (tag instanceof CollectionTag<?> collectionTag) {
+			if (tag instanceof CollectionTag collectionTag) {
 				int i = collectionTag.size();
 				int j = this.index < 0 ? i + this.index : this.index;
 				if (0 <= j && j < i) {
-					tags.add((Tag)collectionTag.get(j));
+					tags.add(collectionTag.get(j));
 				}
 			}
 		}
@@ -322,11 +325,11 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 
 		@Override
 		public int setTag(Tag tag, Supplier<Tag> supplier) {
-			if (tag instanceof CollectionTag<?> collectionTag) {
+			if (tag instanceof CollectionTag collectionTag) {
 				int i = collectionTag.size();
 				int j = this.index < 0 ? i + this.index : this.index;
 				if (0 <= j && j < i) {
-					Tag tag2 = (Tag)collectionTag.get(j);
+					Tag tag2 = collectionTag.get(j);
 					Tag tag3 = (Tag)supplier.get();
 					if (!tag3.equals(tag2) && collectionTag.setTag(j, tag3)) {
 						return 1;
@@ -339,7 +342,7 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 
 		@Override
 		public int removeTag(Tag tag) {
-			if (tag instanceof CollectionTag<?> collectionTag) {
+			if (tag instanceof CollectionTag collectionTag) {
 				int i = collectionTag.size();
 				int j = this.index < 0 ? i + this.index : this.index;
 				if (0 <= j && j < i) {
@@ -613,15 +616,14 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 				return true;
 			} else {
 				if (tag instanceof CompoundTag compoundTag) {
-					for (String string : compoundTag.getAllKeys()) {
-						Tag tag2 = compoundTag.get(string);
-						if (tag2 != null && isTooDeep(tag2, currentDepth + 1)) {
+					for (Tag tag2 : compoundTag.values()) {
+						if (isTooDeep(tag2, currentDepth + 1)) {
 							return true;
 						}
 					}
 				} else if (tag instanceof ListTag) {
-					for (Tag tag3 : (ListTag)tag) {
-						if (isTooDeep(tag3, currentDepth + 1)) {
+					for (Tag tag2x : (ListTag)tag) {
+						if (isTooDeep(tag2x, currentDepth + 1)) {
 							return true;
 						}
 					}
@@ -674,7 +676,7 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
 			boolean bl = false;
 
 			for (Tag tag3 : collection) {
-				if (!(tag3 instanceof CollectionTag<?> collectionTag)) {
+				if (!(tag3 instanceof CollectionTag collectionTag)) {
 					throw NbtPathArgument.ERROR_EXPECTED_LIST.create(tag3);
 				}
 

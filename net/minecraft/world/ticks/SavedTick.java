@@ -1,23 +1,16 @@
 package net.minecraft.world.ticks;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.Hash.Strategy;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 
 public record SavedTick<T>(T type, BlockPos pos, int delay, TickPriority priority) {
-	private static final String TAG_ID = "i";
-	private static final String TAG_X = "x";
-	private static final String TAG_Y = "y";
-	private static final String TAG_Z = "z";
-	private static final String TAG_DELAY = "t";
-	private static final String TAG_PRIORITY = "p";
 	public static final Strategy<SavedTick<?>> UNIQUE_TICK_HASH = new Strategy<SavedTick<?>>() {
 		public int hashCode(SavedTick<?> savedTick) {
 			return 31 * savedTick.pos().hashCode() + savedTick.type().hashCode();
@@ -32,42 +25,27 @@ public record SavedTick<T>(T type, BlockPos pos, int delay, TickPriority priorit
 		}
 	};
 
-	public static <T> List<SavedTick<T>> loadTickList(ListTag tickList, Function<String, Optional<T>> idParser, ChunkPos chunkPos) {
-		List<SavedTick<T>> list = new ArrayList(tickList.size());
+	public static <T> Codec<SavedTick<T>> codec(Codec<T> codec) {
+		MapCodec<BlockPos> mapCodec = RecordCodecBuilder.mapCodec(
+			instance -> instance.group(
+					Codec.INT.fieldOf("x").forGetter(Vec3i::getX), Codec.INT.fieldOf("y").forGetter(Vec3i::getY), Codec.INT.fieldOf("z").forGetter(Vec3i::getZ)
+				)
+				.apply(instance, BlockPos::new)
+		);
+		return RecordCodecBuilder.create(
+			instance -> instance.group(
+					codec.fieldOf("i").forGetter(SavedTick::type),
+					mapCodec.forGetter(SavedTick::pos),
+					Codec.INT.fieldOf("t").forGetter(SavedTick::delay),
+					TickPriority.CODEC.fieldOf("p").forGetter(SavedTick::priority)
+				)
+				.apply(instance, SavedTick::new)
+		);
+	}
+
+	public static <T> List<SavedTick<T>> filterTickListForChunk(List<SavedTick<T>> tickList, ChunkPos chunkPos) {
 		long l = chunkPos.toLong();
-
-		for (int i = 0; i < tickList.size(); i++) {
-			CompoundTag compoundTag = tickList.getCompound(i);
-			loadTick(compoundTag, idParser).ifPresent(savedTick -> {
-				if (ChunkPos.asLong(savedTick.pos()) == l) {
-					list.add(savedTick);
-				}
-			});
-		}
-
-		return list;
-	}
-
-	public static <T> Optional<SavedTick<T>> loadTick(CompoundTag tag, Function<String, Optional<T>> idParser) {
-		return ((Optional)idParser.apply(tag.getString("i"))).map(object -> {
-			BlockPos blockPos = new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
-			return new SavedTick<>(object, blockPos, tag.getInt("t"), TickPriority.byValue(tag.getInt("p")));
-		});
-	}
-
-	private static CompoundTag saveTick(String id, BlockPos pos, int delay, TickPriority priority) {
-		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.putString("i", id);
-		compoundTag.putInt("x", pos.getX());
-		compoundTag.putInt("y", pos.getY());
-		compoundTag.putInt("z", pos.getZ());
-		compoundTag.putInt("t", delay);
-		compoundTag.putInt("p", priority.getValue());
-		return compoundTag;
-	}
-
-	public CompoundTag save(Function<T, String> idGetter) {
-		return saveTick((String)idGetter.apply(this.type), this.pos, this.delay, this.priority);
+		return tickList.stream().filter(savedTick -> ChunkPos.asLong(savedTick.pos()) == l).toList();
 	}
 
 	public ScheduledTick<T> unpack(long gameTime, long subTickOrder) {

@@ -4,36 +4,33 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay;
 import org.jetbrains.annotations.Nullable;
 
 public class SmithingTransformRecipe implements SmithingRecipe {
 	final Optional<Ingredient> template;
-	final Optional<Ingredient> base;
+	final Ingredient base;
 	final Optional<Ingredient> addition;
-	final ItemStack result;
+	final TransmuteResult result;
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public SmithingTransformRecipe(Optional<Ingredient> template, Optional<Ingredient> base, Optional<Ingredient> addition, ItemStack result) {
+	public SmithingTransformRecipe(Optional<Ingredient> template, Ingredient base, Optional<Ingredient> addition, TransmuteResult result) {
 		this.template = template;
 		this.base = base;
 		this.addition = addition;
 		this.result = result;
 	}
 
-	public ItemStack assemble(SmithingRecipeInput smithingRecipeInput, Provider provider) {
-		ItemStack itemStack = smithingRecipeInput.base().transmuteCopy(this.result.getItem(), this.result.getCount());
-		itemStack.applyComponents(this.result.getComponentsPatch());
-		return itemStack;
+	public ItemStack assemble(SmithingRecipeInput smithingRecipeInput, HolderLookup.Provider provider) {
+		return this.result.apply(smithingRecipeInput.base());
 	}
 
 	@Override
@@ -42,7 +39,7 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 	}
 
 	@Override
-	public Optional<Ingredient> baseIngredient() {
+	public Ingredient baseIngredient() {
 		return this.base;
 	}
 
@@ -59,7 +56,7 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 	@Override
 	public PlacementInfo placementInfo() {
 		if (this.placementInfo == null) {
-			this.placementInfo = PlacementInfo.createFromOptionals(List.of(this.template, this.base, this.addition));
+			this.placementInfo = PlacementInfo.createFromOptionals(List.of(this.template, Optional.of(this.base), this.addition));
 		}
 
 		return this.placementInfo;
@@ -70,10 +67,10 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 		return List.of(
 			new SmithingRecipeDisplay(
 				Ingredient.optionalIngredientToDisplay(this.template),
-				Ingredient.optionalIngredientToDisplay(this.base),
+				this.base.display(),
 				Ingredient.optionalIngredientToDisplay(this.addition),
-				new ItemStackSlotDisplay(this.result),
-				new ItemSlotDisplay(Items.SMITHING_TABLE)
+				this.result.display(),
+				new SlotDisplay.ItemSlotDisplay(Items.SMITHING_TABLE)
 			)
 		);
 	}
@@ -82,20 +79,20 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 		private static final MapCodec<SmithingTransformRecipe> CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					Ingredient.CODEC.optionalFieldOf("template").forGetter(smithingTransformRecipe -> smithingTransformRecipe.template),
-					Ingredient.CODEC.optionalFieldOf("base").forGetter(smithingTransformRecipe -> smithingTransformRecipe.base),
+					Ingredient.CODEC.fieldOf("base").forGetter(smithingTransformRecipe -> smithingTransformRecipe.base),
 					Ingredient.CODEC.optionalFieldOf("addition").forGetter(smithingTransformRecipe -> smithingTransformRecipe.addition),
-					ItemStack.STRICT_CODEC.fieldOf("result").forGetter(smithingTransformRecipe -> smithingTransformRecipe.result)
+					TransmuteResult.CODEC.fieldOf("result").forGetter(smithingTransformRecipe -> smithingTransformRecipe.result)
 				)
 				.apply(instance, SmithingTransformRecipe::new)
 		);
 		public static final StreamCodec<RegistryFriendlyByteBuf, SmithingTransformRecipe> STREAM_CODEC = StreamCodec.composite(
 			Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC,
 			smithingTransformRecipe -> smithingTransformRecipe.template,
-			Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC,
+			Ingredient.CONTENTS_STREAM_CODEC,
 			smithingTransformRecipe -> smithingTransformRecipe.base,
 			Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC,
 			smithingTransformRecipe -> smithingTransformRecipe.addition,
-			ItemStack.STREAM_CODEC,
+			TransmuteResult.STREAM_CODEC,
 			smithingTransformRecipe -> smithingTransformRecipe.result,
 			SmithingTransformRecipe::new
 		);

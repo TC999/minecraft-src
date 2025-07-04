@@ -27,7 +27,6 @@ import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.glfw.GLFWWindowCloseCallback;
 import org.lwjgl.glfw.GLFWImage.Buffer;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
@@ -74,16 +73,18 @@ public final class Window implements AutoCloseable {
 		Optional<VideoMode> optional = VideoMode.read(preferredFullscreenVideoMode);
 		if (optional.isPresent()) {
 			this.preferredFullscreenVideoMode = optional;
-		} else if (displayData.fullscreenWidth.isPresent() && displayData.fullscreenHeight.isPresent()) {
-			this.preferredFullscreenVideoMode = Optional.of(new VideoMode(displayData.fullscreenWidth.getAsInt(), displayData.fullscreenHeight.getAsInt(), 8, 8, 8, 60));
+		} else if (displayData.fullscreenWidth().isPresent() && displayData.fullscreenHeight().isPresent()) {
+			this.preferredFullscreenVideoMode = Optional.of(
+				new VideoMode(displayData.fullscreenWidth().getAsInt(), displayData.fullscreenHeight().getAsInt(), 8, 8, 8, 60)
+			);
 		} else {
 			this.preferredFullscreenVideoMode = Optional.empty();
 		}
 
-		this.actuallyFullscreen = this.fullscreen = displayData.isFullscreen;
+		this.actuallyFullscreen = this.fullscreen = displayData.isFullscreen();
 		Monitor monitor = screenManager.getMonitor(GLFW.glfwGetPrimaryMonitor());
-		this.windowedWidth = this.width = displayData.width > 0 ? displayData.width : 1;
-		this.windowedHeight = this.height = displayData.height > 0 ? displayData.height : 1;
+		this.windowedWidth = this.width = Math.max(displayData.width(), 1);
+		this.windowedHeight = this.height = Math.max(displayData.height(), 1);
 		GLFW.glfwDefaultWindowHints();
 		GLFW.glfwWindowHint(139265, 196609);
 		GLFW.glfwWindowHint(139275, 221185);
@@ -104,10 +105,6 @@ public final class Window implements AutoCloseable {
 			this.windowedY = this.y = js[0];
 		}
 
-		GLFW.glfwMakeContextCurrent(this.window);
-		GL.createCapabilities();
-		int i = RenderSystem.maxSupportedTextureSize();
-		GLFW.glfwSetWindowSizeLimits(this.window, -1, -1, i, i);
 		this.setMode();
 		this.refreshFramebufferSize();
 		GLFW.glfwSetFramebufferSizeCallback(this.window, this::onFramebufferResize);
@@ -223,7 +220,7 @@ public final class Window implements AutoCloseable {
 	}
 
 	public void updateVsync(boolean vsync) {
-		RenderSystem.assertOnRenderThreadOrInit();
+		RenderSystem.assertOnRenderThread();
 		this.vsync = vsync;
 		GLFW.glfwSwapInterval(vsync ? 1 : 0);
 	}

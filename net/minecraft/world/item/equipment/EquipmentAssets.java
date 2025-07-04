@@ -18,6 +18,7 @@ public interface EquipmentAssets {
 	ResourceKey<EquipmentAsset> NETHERITE = createId("netherite");
 	ResourceKey<EquipmentAsset> ARMADILLO_SCUTE = createId("armadillo_scute");
 	ResourceKey<EquipmentAsset> ELYTRA = createId("elytra");
+	ResourceKey<EquipmentAsset> SADDLE = createId("saddle");
 	Map<DyeColor, ResourceKey<EquipmentAsset>> CARPETS = Util.makeEnumMap(DyeColor.class, dyeColor -> createId(dyeColor.getSerializedName() + "_carpet"));
 	ResourceKey<EquipmentAsset> TRADER_LLAMA = createId("trader_llama");
 

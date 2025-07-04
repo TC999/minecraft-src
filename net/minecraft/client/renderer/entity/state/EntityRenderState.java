@@ -1,13 +1,17 @@
 package net.minecraft.client.renderer.entity.state;
 
+import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.CrashReportCategory;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class EntityRenderState {
+	public EntityType<?> entityType;
 	public double x;
 	public double y;
 	public double z;
@@ -27,6 +31,15 @@ public class EntityRenderState {
 	public Vec3 nameTagAttachment;
 	@Nullable
 	public EntityRenderState.LeashState leashState;
+	@Nullable
+	public HitboxesRenderState hitboxesRenderState;
+	@Nullable
+	public ServerHitboxesRenderState serverHitboxesRenderState;
+
+	public void fillCrashReportCategory(CrashReportCategory crashReportCategory) {
+		crashReportCategory.setDetail("EntityRenderState", this.getClass().getCanonicalName());
+		crashReportCategory.setDetail("Entity's Exact location", String.format(Locale.ROOT, "%.2f, %.2f, %.2f", this.x, this.y, this.z));
+	}
 
 	@Environment(EnvType.CLIENT)
 	public static class LeashState {

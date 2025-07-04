@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
+import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -25,23 +25,15 @@ public class EntityAttachments {
 	}
 
 	public EntityAttachments scale(float xScale, float yScale, float zScale) {
-		Map<EntityAttachment, List<Vec3>> map = new EnumMap(EntityAttachment.class);
+		return new EntityAttachments(Util.makeEnumMap(EntityAttachment.class, entityAttachment -> {
+			List<Vec3> list = new ArrayList();
 
-		for (Entry<EntityAttachment, List<Vec3>> entry : this.attachments.entrySet()) {
-			map.put((EntityAttachment)entry.getKey(), scalePoints((List<Vec3>)entry.getValue(), xScale, yScale, zScale));
-		}
+			for (Vec3 vec3 : (List)this.attachments.get(entityAttachment)) {
+				list.add(vec3.multiply(xScale, yScale, zScale));
+			}
 
-		return new EntityAttachments(map);
-	}
-
-	private static List<Vec3> scalePoints(List<Vec3> attachmentPoints, float xScale, float yScale, float zScale) {
-		List<Vec3> list = new ArrayList(attachmentPoints.size());
-
-		for (Vec3 vec3 : attachmentPoints) {
-			list.add(vec3.multiply(xScale, yScale, zScale));
-		}
-
-		return list;
+			return list;
+		}));
 	}
 
 	@Nullable
@@ -89,13 +81,10 @@ public class EntityAttachments {
 		}
 
 		public EntityAttachments build(float width, float height) {
-			Map<EntityAttachment, List<Vec3>> map = new EnumMap(EntityAttachment.class);
-
-			for (EntityAttachment entityAttachment : EntityAttachment.values()) {
+			Map<EntityAttachment, List<Vec3>> map = Util.makeEnumMap(EntityAttachment.class, entityAttachment -> {
 				List<Vec3> list = (List<Vec3>)this.attachments.get(entityAttachment);
-				map.put(entityAttachment, list != null ? List.copyOf(list) : entityAttachment.createFallbackPoints(width, height));
-			}
-
+				return list == null ? entityAttachment.createFallbackPoints(width, height) : List.copyOf(list);
+			});
 			return new EntityAttachments(map);
 		}
 	}

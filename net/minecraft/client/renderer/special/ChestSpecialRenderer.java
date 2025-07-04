@@ -43,7 +43,7 @@ public class ChestSpecialRenderer implements NoDataSpecialModelRenderer {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Unbaked(ResourceLocation texture, float openness) implements SpecialModelRenderer.Unbaked {
+	public record Unbaked(ResourceLocation texture, float openness) implements net.minecraft.client.renderer.special.SpecialModelRenderer.Unbaked {
 		public static final MapCodec<ChestSpecialRenderer.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					ResourceLocation.CODEC.fieldOf("texture").forGetter(ChestSpecialRenderer.Unbaked::texture),
@@ -64,7 +64,7 @@ public class ChestSpecialRenderer implements NoDataSpecialModelRenderer {
 		@Override
 		public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
 			ChestModel chestModel = new ChestModel(modelSet.bakeLayer(ModelLayers.CHEST));
-			Material material = Sheets.chestMaterial(this.texture);
+			Material material = Sheets.CHEST_MAPPER.apply(this.texture);
 			return new ChestSpecialRenderer(chestModel, material, this.openness);
 		}
 	}

@@ -11,7 +11,7 @@ public class V1928 extends NamespacedSchema {
 	}
 
 	protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
-		schema.register(map, name, (Supplier<TypeTemplate>)(() -> V100.equipment(schema)));
+		schema.registerSimple(map, name);
 	}
 
 	@Override

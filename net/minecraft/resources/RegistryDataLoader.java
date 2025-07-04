@@ -27,20 +27,20 @@ import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
 import net.minecraft.Util;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
-import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.core.RegistryAccess.ImmutableRegistryAccess;
 import net.minecraft.core.RegistrySynchronization.PackedRegistryEntry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatType;
-import net.minecraft.resources.RegistryOps.RegistryInfo;
-import net.minecraft.resources.RegistryOps.RegistryInfoLookup;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -48,7 +48,13 @@ import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.tags.TagNetworkSerialization.NetworkPayload;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.entity.animal.WolfVariant;
+import net.minecraft.world.entity.animal.CatVariant;
+import net.minecraft.world.entity.animal.ChickenVariant;
+import net.minecraft.world.entity.animal.CowVariant;
+import net.minecraft.world.entity.animal.PigVariant;
+import net.minecraft.world.entity.animal.frog.FrogVariant;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
 import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.JukeboxSong;
@@ -106,6 +112,12 @@ public class RegistryDataLoader {
 		new RegistryDataLoader.RegistryData<>(Registries.TRIM_MATERIAL, TrimMaterial.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.TRIAL_SPAWNER_CONFIG, TrialSpawnerConfig.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.WOLF_VARIANT, WolfVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.WOLF_SOUND_VARIANT, WolfSoundVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.PIG_VARIANT, PigVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.FROG_VARIANT, FrogVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.CAT_VARIANT, CatVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.COW_VARIANT, CowVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.CHICKEN_VARIANT, ChickenVariant.DIRECT_CODEC, true),
 		new RegistryDataLoader.RegistryData<>(Registries.PAINTING_VARIANT, PaintingVariant.DIRECT_CODEC, true),
 		new RegistryDataLoader.RegistryData<>(Registries.DAMAGE_TYPE, DamageType.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST, MultiNoiseBiomeSourceParameterList.DIRECT_CODEC),
@@ -113,7 +125,9 @@ public class RegistryDataLoader {
 		new RegistryDataLoader.RegistryData<>(Registries.ENCHANTMENT, Enchantment.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.ENCHANTMENT_PROVIDER, EnchantmentProvider.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.JUKEBOX_SONG, JukeboxSong.DIRECT_CODEC),
-		new RegistryDataLoader.RegistryData<>(Registries.INSTRUMENT, Instrument.DIRECT_CODEC)
+		new RegistryDataLoader.RegistryData<>(Registries.INSTRUMENT, Instrument.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.TEST_ENVIRONMENT, TestEnvironmentDefinition.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.TEST_INSTANCE, GameTestInstance.DIRECT_CODEC)
 	);
 	public static final List<RegistryDataLoader.RegistryData<?>> DIMENSION_REGISTRIES = List.of(
 		new RegistryDataLoader.RegistryData<>(Registries.LEVEL_STEM, LevelStem.CODEC)
@@ -123,37 +137,49 @@ public class RegistryDataLoader {
 		new RegistryDataLoader.RegistryData<>(Registries.CHAT_TYPE, ChatType.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.TRIM_PATTERN, TrimPattern.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.TRIM_MATERIAL, TrimMaterial.DIRECT_CODEC),
-		new RegistryDataLoader.RegistryData<>(Registries.WOLF_VARIANT, WolfVariant.DIRECT_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.WOLF_VARIANT, WolfVariant.NETWORK_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.WOLF_SOUND_VARIANT, WolfSoundVariant.NETWORK_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.PIG_VARIANT, PigVariant.NETWORK_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.FROG_VARIANT, FrogVariant.NETWORK_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.CAT_VARIANT, CatVariant.NETWORK_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.COW_VARIANT, CowVariant.NETWORK_CODEC, true),
+		new RegistryDataLoader.RegistryData<>(Registries.CHICKEN_VARIANT, ChickenVariant.NETWORK_CODEC, true),
 		new RegistryDataLoader.RegistryData<>(Registries.PAINTING_VARIANT, PaintingVariant.DIRECT_CODEC, true),
 		new RegistryDataLoader.RegistryData<>(Registries.DIMENSION_TYPE, DimensionType.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.DAMAGE_TYPE, DamageType.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.BANNER_PATTERN, BannerPattern.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.ENCHANTMENT, Enchantment.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.JUKEBOX_SONG, JukeboxSong.DIRECT_CODEC),
-		new RegistryDataLoader.RegistryData<>(Registries.INSTRUMENT, Instrument.DIRECT_CODEC)
+		new RegistryDataLoader.RegistryData<>(Registries.INSTRUMENT, Instrument.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.TEST_ENVIRONMENT, TestEnvironmentDefinition.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.TEST_INSTANCE, GameTestInstance.DIRECT_CODEC)
 	);
 
-	public static Frozen load(ResourceManager resourceManager, List<RegistryLookup<?>> registryLookups, List<RegistryDataLoader.RegistryData<?>> registryData) {
+	public static Frozen load(
+		ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> registryLookups, List<RegistryDataLoader.RegistryData<?>> registryData
+	) {
 		return load((loader, registryInfoLookup) -> loader.loadFromResources(resourceManager, registryInfoLookup), registryLookups, registryData);
 	}
 
 	public static Frozen load(
 		Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> elements,
 		ResourceProvider resourceProvider,
-		List<RegistryLookup<?>> registryLookups,
+		List<HolderLookup.RegistryLookup<?>> registryLookups,
 		List<RegistryDataLoader.RegistryData<?>> registryData
 	) {
 		return load((loader, registryInfoLookup) -> loader.loadFromNetwork(elements, resourceProvider, registryInfoLookup), registryLookups, registryData);
 	}
 
 	private static Frozen load(
-		RegistryDataLoader.LoadingFunction loadingFunction, List<RegistryLookup<?>> registryLookups, List<RegistryDataLoader.RegistryData<?>> registryData
+		RegistryDataLoader.LoadingFunction loadingFunction,
+		List<HolderLookup.RegistryLookup<?>> registryLookups,
+		List<RegistryDataLoader.RegistryData<?>> registryData
 	) {
 		Map<ResourceKey<?>, Exception> map = new HashMap();
 		List<RegistryDataLoader.Loader<?>> list = (List<RegistryDataLoader.Loader<?>>)registryData.stream()
 			.map(registryDatax -> registryDatax.create(Lifecycle.stable(), map))
 			.collect(Collectors.toUnmodifiableList());
-		RegistryInfoLookup registryInfoLookup = createContext(registryLookups, list);
+		RegistryOps.RegistryInfoLookup registryInfoLookup = createContext(registryLookups, list);
 		list.forEach(loader -> loadingFunction.apply(loader, registryInfoLookup));
 		list.forEach(loader -> {
 			Registry<?> registry = loader.registry();
@@ -165,7 +191,7 @@ public class RegistryDataLoader {
 			}
 
 			if (loader.data.requiredNonEmpty && registry.size() == 0) {
-				map.put(registry.key(), new IllegalStateException("Registry must be non-empty"));
+				map.put(registry.key(), new IllegalStateException("Registry must be non-empty: " + registry.key().location()));
 			}
 		});
 		if (!map.isEmpty()) {
@@ -175,24 +201,24 @@ public class RegistryDataLoader {
 		}
 	}
 
-	private static RegistryInfoLookup createContext(List<RegistryLookup<?>> registryLookups, List<RegistryDataLoader.Loader<?>> loaders) {
-		final Map<ResourceKey<? extends Registry<?>>, RegistryInfo<?>> map = new HashMap();
+	private static RegistryOps.RegistryInfoLookup createContext(List<HolderLookup.RegistryLookup<?>> registryLookups, List<RegistryDataLoader.Loader<?>> loaders) {
+		final Map<ResourceKey<? extends Registry<?>>, RegistryOps.RegistryInfo<?>> map = new HashMap();
 		registryLookups.forEach(registryLookup -> map.put(registryLookup.key(), createInfoForContextRegistry(registryLookup)));
 		loaders.forEach(loader -> map.put(loader.registry.key(), createInfoForNewRegistry(loader.registry)));
-		return new RegistryInfoLookup() {
+		return new RegistryOps.RegistryInfoLookup() {
 			@Override
-			public <T> Optional<RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
-				return Optional.ofNullable((RegistryInfo)map.get(registryKey));
+			public <T> Optional<RegistryOps.RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
+				return Optional.ofNullable((RegistryOps.RegistryInfo)map.get(registryKey));
 			}
 		};
 	}
 
-	private static <T> RegistryInfo<T> createInfoForNewRegistry(WritableRegistry<T> registry) {
-		return new RegistryInfo<>(registry, registry.createRegistrationLookup(), registry.registryLifecycle());
+	private static <T> RegistryOps.RegistryInfo<T> createInfoForNewRegistry(WritableRegistry<T> registry) {
+		return new RegistryOps.RegistryInfo<>(registry, registry.createRegistrationLookup(), registry.registryLifecycle());
 	}
 
-	private static <T> RegistryInfo<T> createInfoForContextRegistry(RegistryLookup<T> registryLookup) {
-		return new RegistryInfo<>(registryLookup, registryLookup, registryLookup.registryLifecycle());
+	private static <T> RegistryOps.RegistryInfo<T> createInfoForContextRegistry(HolderLookup.RegistryLookup<T> registryLookup) {
+		return new RegistryOps.RegistryInfo<>(registryLookup, registryLookup, registryLookup.registryLifecycle());
 	}
 
 	private static ReportedException logErrors(Map<ResourceKey<?>, Exception> errors) {
@@ -279,7 +305,7 @@ public class RegistryDataLoader {
 
 	static <E> void loadContentsFromManager(
 		ResourceManager resourceManager,
-		RegistryInfoLookup registryInfoLookup,
+		RegistryOps.RegistryInfoLookup registryInfoLookup,
 		WritableRegistry<E> registry,
 		Decoder<E> codec,
 		Map<ResourceKey<?>, Exception> loadingErrors
@@ -308,7 +334,7 @@ public class RegistryDataLoader {
 	static <E> void loadContentsFromNetwork(
 		Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> elements,
 		ResourceProvider resourceProvider,
-		RegistryInfoLookup registryInfoLookup,
+		RegistryOps.RegistryInfoLookup registryInfoLookup,
 		WritableRegistry<E> registry,
 		Decoder<E> codec,
 		Map<ResourceKey<?>, Exception> loadingErrors
@@ -348,14 +374,14 @@ public class RegistryDataLoader {
 
 	record Loader<T>(RegistryDataLoader.RegistryData<T> data, WritableRegistry<T> registry, Map<ResourceKey<?>, Exception> loadingErrors) {
 
-		public void loadFromResources(ResourceManager resouceManager, RegistryInfoLookup registryInfoLookup) {
+		public void loadFromResources(ResourceManager resouceManager, RegistryOps.RegistryInfoLookup registryInfoLookup) {
 			RegistryDataLoader.loadContentsFromManager(resouceManager, registryInfoLookup, this.registry, this.data.elementCodec, this.loadingErrors);
 		}
 
 		public void loadFromNetwork(
 			Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> elements,
 			ResourceProvider resourceProvider,
-			RegistryInfoLookup registryInfoLookup
+			RegistryOps.RegistryInfoLookup registryInfoLookup
 		) {
 			RegistryDataLoader.loadContentsFromNetwork(elements, resourceProvider, registryInfoLookup, this.registry, this.data.elementCodec, this.loadingErrors);
 		}
@@ -363,7 +389,7 @@ public class RegistryDataLoader {
 
 	@FunctionalInterface
 	interface LoadingFunction {
-		void apply(RegistryDataLoader.Loader<?> loader, RegistryInfoLookup registryInfoLookup);
+		void apply(RegistryDataLoader.Loader<?> loader, RegistryOps.RegistryInfoLookup registryInfoLookup);
 	}
 
 	public record NetworkedRegistryData(List<PackedRegistryEntry> elements, NetworkPayload tags) {

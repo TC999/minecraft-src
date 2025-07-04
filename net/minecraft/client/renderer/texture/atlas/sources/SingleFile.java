@@ -7,29 +7,24 @@ import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
-import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
-import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class SingleFile implements SpriteSource {
+public record SingleFile(ResourceLocation resourceId, Optional<ResourceLocation> spriteId) implements SpriteSource {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	public static final MapCodec<SingleFile> CODEC = RecordCodecBuilder.mapCodec(
+	public static final MapCodec<SingleFile> MAP_CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
-				ResourceLocation.CODEC.fieldOf("resource").forGetter(singleFile -> singleFile.resourceId),
-				ResourceLocation.CODEC.optionalFieldOf("sprite").forGetter(singleFile -> singleFile.spriteId)
+				ResourceLocation.CODEC.fieldOf("resource").forGetter(SingleFile::resourceId),
+				ResourceLocation.CODEC.optionalFieldOf("sprite").forGetter(SingleFile::spriteId)
 			)
 			.apply(instance, SingleFile::new)
 	);
-	private final ResourceLocation resourceId;
-	private final Optional<ResourceLocation> spriteId;
 
-	public SingleFile(ResourceLocation resourceId, Optional<ResourceLocation> spriteId) {
-		this.resourceId = resourceId;
-		this.spriteId = spriteId;
+	public SingleFile(ResourceLocation resourceId) {
+		this(resourceId, Optional.empty());
 	}
 
 	@Override
@@ -44,7 +39,7 @@ public class SingleFile implements SpriteSource {
 	}
 
 	@Override
-	public SpriteSourceType type() {
-		return SpriteSources.SINGLE_FILE;
+	public MapCodec<SingleFile> codec() {
+		return MAP_CODEC;
 	}
 }

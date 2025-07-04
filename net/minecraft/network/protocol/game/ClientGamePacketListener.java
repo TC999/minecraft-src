@@ -19,11 +19,6 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	void handleAddEntity(ClientboundAddEntityPacket packet);
 
 	/**
-	 * Spawns an experience orb and sets its value (amount of XP)
-	 */
-	void handleAddExperienceOrb(ClientboundAddExperienceOrbPacket packet);
-
-	/**
 	 * May create a scoreboard objective, remove an objective from the scoreboard or update an objectives' displayname
 	 */
 	void handleAddObjective(ClientboundSetObjectivePacket packet);
@@ -334,4 +329,6 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	void handleSetCursorItem(ClientboundSetCursorItemPacket packet);
 
 	void handleSetPlayerInventory(ClientboundSetPlayerInventoryPacket packet);
+
+	void handleTestInstanceBlockStatus(ClientboundTestInstanceBlockStatus status);
 }

@@ -35,10 +35,10 @@ public class RealmsCreateRealmScreen extends RealmsScreen {
 	private EditBox descriptionBox;
 	private final Runnable createWorldRunnable;
 
-	public RealmsCreateRealmScreen(RealmsMainScreen lastScreen, RealmsServer server, boolean isSnapshot) {
+	public RealmsCreateRealmScreen(RealmsMainScreen lastScreen, RealmsServer server, boolean isSnapshor) {
 		super(CREATE_REALM_TEXT);
 		this.lastScreen = lastScreen;
-		this.createWorldRunnable = () -> this.createWorld(server, isSnapshot);
+		this.createWorldRunnable = () -> this.createWorld(server, isSnapshor);
 	}
 
 	@Override
@@ -101,7 +101,7 @@ public class RealmsCreateRealmScreen extends RealmsScreen {
 	}
 
 	private static RealmsServer createSnapshotRealm(RealmsServer server) {
-		RealmsClient realmsClient = RealmsClient.create();
+		RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 		try {
 			return realmsClient.createSnapshotRealm(server.id);

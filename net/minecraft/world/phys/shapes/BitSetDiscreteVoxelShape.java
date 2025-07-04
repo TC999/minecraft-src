@@ -1,8 +1,7 @@
 package net.minecraft.world.phys.shapes;
 
 import java.util.BitSet;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.world.phys.shapes.DiscreteVoxelShape.IntLineConsumer;
+import net.minecraft.core.Direction;
 
 public final class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
 	private final BitSet storage;
@@ -59,12 +58,12 @@ public final class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
 			}
 		}
 
-		this.xMin = shape.firstFull(Axis.X);
-		this.yMin = shape.firstFull(Axis.Y);
-		this.zMin = shape.firstFull(Axis.Z);
-		this.xMax = shape.lastFull(Axis.X);
-		this.yMax = shape.lastFull(Axis.Y);
-		this.zMax = shape.lastFull(Axis.Z);
+		this.xMin = shape.firstFull(Direction.Axis.X);
+		this.yMin = shape.firstFull(Direction.Axis.Y);
+		this.zMin = shape.firstFull(Direction.Axis.Z);
+		this.xMax = shape.lastFull(Direction.Axis.X);
+		this.yMax = shape.lastFull(Direction.Axis.Y);
+		this.zMax = shape.lastFull(Direction.Axis.Z);
 	}
 
 	protected int getIndex(int x, int y, int z) {
@@ -99,12 +98,12 @@ public final class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
 	}
 
 	@Override
-	public int firstFull(Axis axis) {
+	public int firstFull(Direction.Axis axis) {
 		return axis.choose(this.xMin, this.yMin, this.zMin);
 	}
 
 	@Override
-	public int lastFull(Axis axis) {
+	public int lastFull(Direction.Axis axis) {
 		return axis.choose(this.xMax, this.yMax, this.zMax);
 	}
 
@@ -151,7 +150,7 @@ public final class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
 		return bitSetDiscreteVoxelShape;
 	}
 
-	protected static void forAllBoxes(DiscreteVoxelShape shape, IntLineConsumer consumer, boolean combine) {
+	protected static void forAllBoxes(DiscreteVoxelShape shape, DiscreteVoxelShape.IntLineConsumer consumer, boolean combine) {
 		BitSetDiscreteVoxelShape bitSetDiscreteVoxelShape = new BitSetDiscreteVoxelShape(shape);
 
 		for (int i = 0; i < bitSetDiscreteVoxelShape.ySize; i++) {

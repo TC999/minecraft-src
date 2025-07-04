@@ -36,15 +36,10 @@ public class ArrayVoxelShape extends VoxelShape {
 
 	@Override
 	public DoubleList getCoords(Direction.Axis axis) {
-		switch (axis) {
-			case X:
-				return this.xs;
-			case Y:
-				return this.ys;
-			case Z:
-				return this.zs;
-			default:
-				throw new IllegalArgumentException();
-		}
+		return switch (axis) {
+			case X -> this.xs;
+			case Y -> this.ys;
+			case Z -> this.zs;
+		};
 	}
 }

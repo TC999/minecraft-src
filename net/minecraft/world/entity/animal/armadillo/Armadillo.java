@@ -1,5 +1,6 @@
 package net.minecraft.world.entity.animal.armadillo;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
@@ -34,7 +35,6 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
@@ -124,7 +124,7 @@ public class Armadillo extends Animal {
 	}
 
 	@Override
-	protected Provider<Armadillo> brainProvider() {
+	protected Brain.Provider<Armadillo> brainProvider() {
 		return ArmadilloAi.brainProvider();
 	}
 
@@ -249,17 +249,15 @@ public class Armadillo extends Animal {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		tag.putString("state", this.getState().getSerializedName());
+		tag.store("state", Armadillo.ArmadilloState.CODEC, this.getState());
 		tag.putInt("scute_time", this.scuteTime);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.switchToState(Armadillo.ArmadilloState.fromName(tag.getString("state")));
-		if (tag.contains("scute_time")) {
-			this.scuteTime = tag.getInt("scute_time");
-		}
+		this.switchToState((Armadillo.ArmadilloState)tag.read("state", Armadillo.ArmadilloState.CODEC).orElse(Armadillo.ArmadilloState.IDLE));
+		tag.getInt("scute_time").ifPresent(integer -> this.scuteTime = integer);
 	}
 
 	public void rollUp() {
@@ -386,7 +384,7 @@ public class Armadillo extends Animal {
 		SCARED("SCARED", 2, "scared", true, 50, 2),
 		UNROLLING("UNROLLING", 3, "unrolling", true, 30, 3);
 
-		private static final StringRepresentable.EnumCodec<Armadillo.ArmadilloState> CODEC = StringRepresentable.fromEnum(Armadillo.ArmadilloState::values);
+		static final Codec<Armadillo.ArmadilloState> CODEC = StringRepresentable.fromEnum(Armadillo.ArmadilloState::values);
 		private static final IntFunction<Armadillo.ArmadilloState> BY_ID = ByIdMap.continuous(Armadillo.ArmadilloState::id, values(), OutOfBoundsStrategy.ZERO);
 		public static final StreamCodec<ByteBuf, Armadillo.ArmadilloState> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Armadillo.ArmadilloState::id);
 		private final String name;
@@ -399,10 +397,6 @@ public class Armadillo extends Animal {
 			this.isThreatened = isThreatened;
 			this.animationDuration = animationDuration;
 			this.id = id;
-		}
-
-		public static Armadillo.ArmadilloState fromName(String name) {
-			return (Armadillo.ArmadilloState)CODEC.byName(name, IDLE);
 		}
 
 		@Override

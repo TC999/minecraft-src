@@ -19,6 +19,8 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import net.minecraft.server.network.ServerTextFilter.IgnoreStrategy;
+import net.minecraft.server.network.ServerTextFilter.MessageEncoder;
 import net.minecraft.util.GsonHelper;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,8 +32,8 @@ public class PlayerSafetyServiceTextFilter extends ServerTextFilter {
 
 	private PlayerSafetyServiceTextFilter(
 		URL chatEndpoint,
-		ServerTextFilter.MessageEncoder chatEncoder,
-		ServerTextFilter.IgnoreStrategy chatIgnoreStrategy,
+		MessageEncoder chatEncoder,
+		IgnoreStrategy chatIgnoreStrategy,
 		ExecutorService workerPool,
 		ConfidentialClientApplication client,
 		ClientCredentialParameters clientParameters,
@@ -71,7 +73,7 @@ public class PlayerSafetyServiceTextFilter extends ServerTextFilter {
 			throw new RuntimeException(var26);
 		}
 
-		ServerTextFilter.MessageEncoder messageEncoder = (gameProfile, string3x) -> {
+		MessageEncoder messageEncoder = (gameProfile, string3x) -> {
 			JsonObject jsonObjectx = new JsonObject();
 			jsonObjectx.addProperty("userId", gameProfile.getId().toString());
 			jsonObjectx.addProperty("userDisplayName", gameProfile.getName());
@@ -82,7 +84,7 @@ public class PlayerSafetyServiceTextFilter extends ServerTextFilter {
 			jsonObjectx.addProperty("language", "*");
 			return jsonObjectx;
 		};
-		ServerTextFilter.IgnoreStrategy ignoreStrategy = ServerTextFilter.IgnoreStrategy.select(i);
+		IgnoreStrategy ignoreStrategy = IgnoreStrategy.select(i);
 		ExecutorService executorService = createWorkerPool(j);
 
 		IClientCertificate iClientCertificate;
@@ -140,7 +142,7 @@ public class PlayerSafetyServiceTextFilter extends ServerTextFilter {
 	}
 
 	@Override
-	protected FilteredText filterText(String text, ServerTextFilter.IgnoreStrategy ignoreStrategy, JsonObject response) {
+	protected FilteredText filterText(String text, IgnoreStrategy ignoreStrategy, JsonObject response) {
 		JsonObject jsonObject = GsonHelper.getAsJsonObject(response, "result", null);
 		if (jsonObject == null) {
 			return FilteredText.fullyFiltered(text);

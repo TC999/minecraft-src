@@ -1,29 +1,27 @@
 package net.minecraft.client.data.models.blockstates;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.renderer.block.model.BlockModelDefinition;
+import net.minecraft.client.renderer.block.model.multipart.Condition;
+import net.minecraft.client.renderer.block.model.multipart.Selector;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 
 @Environment(EnvType.CLIENT)
-public class MultiPartGenerator implements BlockStateGenerator {
+public class MultiPartGenerator implements BlockModelDefinitionGenerator {
 	private final Block block;
-	private final List<MultiPartGenerator.Entry> parts = Lists.<MultiPartGenerator.Entry>newArrayList();
+	private final List<MultiPartGenerator.Entry> parts = new ArrayList();
 
 	private MultiPartGenerator(Block block) {
 		this.block = block;
 	}
 
 	@Override
-	public Block getBlock() {
+	public Block block() {
 		return this.block;
 	}
 
@@ -31,77 +29,36 @@ public class MultiPartGenerator implements BlockStateGenerator {
 		return new MultiPartGenerator(block);
 	}
 
-	public MultiPartGenerator with(List<Variant> variants) {
-		this.parts.add(new MultiPartGenerator.Entry(variants));
+	public MultiPartGenerator with(MultiVariant variants) {
+		this.parts.add(new MultiPartGenerator.Entry(Optional.empty(), variants));
 		return this;
 	}
 
-	public MultiPartGenerator with(Variant variant) {
-		return this.with(ImmutableList.of(variant));
+	private void validateCondition(Condition condition) {
+		condition.instantiate(this.block.getStateDefinition());
 	}
 
-	public MultiPartGenerator with(Condition condition, List<Variant> variants) {
-		this.parts.add(new MultiPartGenerator.ConditionalEntry(condition, variants));
+	public MultiPartGenerator with(Condition condition, MultiVariant variants) {
+		this.validateCondition(condition);
+		this.parts.add(new MultiPartGenerator.Entry(Optional.of(condition), variants));
 		return this;
 	}
 
-	public MultiPartGenerator with(Condition condition, Variant... variants) {
-		return this.with(condition, ImmutableList.copyOf(variants));
+	public MultiPartGenerator with(ConditionBuilder condition, MultiVariant variants) {
+		return this.with(condition.build(), variants);
 	}
 
-	public MultiPartGenerator with(Condition condition, Variant variant) {
-		return this.with(condition, ImmutableList.of(variant));
-	}
-
-	public JsonElement get() {
-		StateDefinition<Block, BlockState> stateDefinition = this.block.getStateDefinition();
-		this.parts.forEach(entry -> entry.validate(stateDefinition));
-		JsonArray jsonArray = new JsonArray();
-		this.parts.stream().map(MultiPartGenerator.Entry::get).forEach(jsonArray::add);
-		JsonObject jsonObject = new JsonObject();
-		jsonObject.add("multipart", jsonArray);
-		return jsonObject;
+	@Override
+	public BlockModelDefinition create() {
+		return new BlockModelDefinition(
+			Optional.empty(), Optional.of(new BlockModelDefinition.MultiPartDefinition(this.parts.stream().map(MultiPartGenerator.Entry::toUnbaked).toList()))
+		);
 	}
 
 	@Environment(EnvType.CLIENT)
-	static class ConditionalEntry extends MultiPartGenerator.Entry {
-		private final Condition condition;
-
-		ConditionalEntry(Condition condition, List<Variant> variants) {
-			super(variants);
-			this.condition = condition;
-		}
-
-		@Override
-		public void validate(StateDefinition<?, ?> stateDefinition) {
-			this.condition.validate(stateDefinition);
-		}
-
-		@Override
-		public void decorate(JsonObject json) {
-			json.add("when", (JsonElement)this.condition.get());
-		}
-	}
-
-	@Environment(EnvType.CLIENT)
-	static class Entry implements Supplier<JsonElement> {
-		private final List<Variant> variants;
-
-		Entry(List<Variant> variants) {
-			this.variants = variants;
-		}
-
-		public void validate(StateDefinition<?, ?> stateDefinition) {
-		}
-
-		public void decorate(JsonObject json) {
-		}
-
-		public JsonElement get() {
-			JsonObject jsonObject = new JsonObject();
-			this.decorate(jsonObject);
-			jsonObject.add("apply", Variant.convertList(this.variants));
-			return jsonObject;
+	record Entry(Optional<Condition> condition, MultiVariant variants) {
+		public Selector toUnbaked() {
+			return new Selector(this.condition, this.variants.toUnbaked());
 		}
 	}
 }

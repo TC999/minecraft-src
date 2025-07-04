@@ -5,16 +5,16 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.HumanoidArmorModel;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.ArrowLayer;
 import net.minecraft.client.renderer.entity.layers.BeeStingerLayer;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
@@ -53,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, PlayerRenderState, PlayerModel> {
-	public PlayerRenderer(EntityRendererProvider.Context context, boolean useSlimModel) {
+	public PlayerRenderer(Context context, boolean useSlimModel) {
 		super(context, new PlayerModel(context.bakeLayer(useSlimModel ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), useSlimModel), 0.5F);
 		this.addLayer(
 			new HumanoidArmorLayer<>(
@@ -83,56 +83,56 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		return playerRenderState.isCrouching ? vec3.add(0.0, playerRenderState.scale * -2.0F / 16.0, 0.0) : vec3;
 	}
 
-	private static HumanoidModel.ArmPose getArmPose(AbstractClientPlayer player, HumanoidArm arm) {
+	private static ArmPose getArmPose(AbstractClientPlayer player, HumanoidArm arm) {
 		ItemStack itemStack = player.getItemInHand(InteractionHand.MAIN_HAND);
 		ItemStack itemStack2 = player.getItemInHand(InteractionHand.OFF_HAND);
-		HumanoidModel.ArmPose armPose = getArmPose(player, itemStack, InteractionHand.MAIN_HAND);
-		HumanoidModel.ArmPose armPose2 = getArmPose(player, itemStack2, InteractionHand.OFF_HAND);
+		ArmPose armPose = getArmPose(player, itemStack, InteractionHand.MAIN_HAND);
+		ArmPose armPose2 = getArmPose(player, itemStack2, InteractionHand.OFF_HAND);
 		if (armPose.isTwoHanded()) {
-			armPose2 = itemStack2.isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
+			armPose2 = itemStack2.isEmpty() ? ArmPose.EMPTY : ArmPose.ITEM;
 		}
 
 		return player.getMainArm() == arm ? armPose : armPose2;
 	}
 
-	private static HumanoidModel.ArmPose getArmPose(Player player, ItemStack stack, InteractionHand hand) {
+	private static ArmPose getArmPose(Player player, ItemStack stack, InteractionHand hand) {
 		if (stack.isEmpty()) {
-			return HumanoidModel.ArmPose.EMPTY;
+			return ArmPose.EMPTY;
+		} else if (!player.swinging && stack.is(Items.CROSSBOW) && CrossbowItem.isCharged(stack)) {
+			return ArmPose.CROSSBOW_HOLD;
 		} else {
 			if (player.getUsedItemHand() == hand && player.getUseItemRemainingTicks() > 0) {
 				ItemUseAnimation itemUseAnimation = stack.getUseAnimation();
 				if (itemUseAnimation == ItemUseAnimation.BLOCK) {
-					return HumanoidModel.ArmPose.BLOCK;
+					return ArmPose.BLOCK;
 				}
 
 				if (itemUseAnimation == ItemUseAnimation.BOW) {
-					return HumanoidModel.ArmPose.BOW_AND_ARROW;
+					return ArmPose.BOW_AND_ARROW;
 				}
 
 				if (itemUseAnimation == ItemUseAnimation.SPEAR) {
-					return HumanoidModel.ArmPose.THROW_SPEAR;
+					return ArmPose.THROW_SPEAR;
 				}
 
 				if (itemUseAnimation == ItemUseAnimation.CROSSBOW) {
-					return HumanoidModel.ArmPose.CROSSBOW_CHARGE;
+					return ArmPose.CROSSBOW_CHARGE;
 				}
 
 				if (itemUseAnimation == ItemUseAnimation.SPYGLASS) {
-					return HumanoidModel.ArmPose.SPYGLASS;
+					return ArmPose.SPYGLASS;
 				}
 
 				if (itemUseAnimation == ItemUseAnimation.TOOT_HORN) {
-					return HumanoidModel.ArmPose.TOOT_HORN;
+					return ArmPose.TOOT_HORN;
 				}
 
 				if (itemUseAnimation == ItemUseAnimation.BRUSH) {
-					return HumanoidModel.ArmPose.BRUSH;
+					return ArmPose.BRUSH;
 				}
-			} else if (!player.swinging && stack.is(Items.CROSSBOW) && CrossbowItem.isCharged(stack)) {
-				return HumanoidModel.ArmPose.CROSSBOW_HOLD;
 			}
 
-			return HumanoidModel.ArmPose.ITEM;
+			return ArmPose.ITEM;
 		}
 	}
 
@@ -202,7 +202,7 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		if (playerRenderState.isUsingItem) {
 			ItemStack itemStack = abstractClientPlayer.getItemInHand(playerRenderState.useItemHand);
 			if (itemStack.is(Items.SPYGLASS)) {
-				this.itemModelResolver.updateForLiving(playerRenderState.heldOnHead, itemStack, ItemDisplayContext.HEAD, false, abstractClientPlayer);
+				this.itemModelResolver.updateForLiving(playerRenderState.heldOnHead, itemStack, ItemDisplayContext.HEAD, abstractClientPlayer);
 			}
 		}
 	}
@@ -211,13 +211,11 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		renderState.fallFlyingTimeInTicks = player.getFallFlyingTicks() + partialTick;
 		Vec3 vec3 = player.getViewVector(partialTick);
 		Vec3 vec32 = player.getDeltaMovementLerped(partialTick);
-		double d = vec32.horizontalDistanceSqr();
-		double e = vec3.horizontalDistanceSqr();
-		if (d > 0.0 && e > 0.0) {
+		if (vec32.horizontalDistanceSqr() > 1.0E-5F && vec3.horizontalDistanceSqr() > 1.0E-5F) {
 			renderState.shouldApplyFlyingYRot = true;
-			double f = Math.min(1.0, (vec32.x * vec3.x + vec32.z * vec3.z) / Math.sqrt(d * e));
-			double g = vec32.x * vec3.z - vec32.z * vec3.x;
-			renderState.flyingYRot = (float)(Math.signum(g) * Math.acos(f));
+			double d = vec32.horizontal().normalize().dot(vec3.horizontal().normalize());
+			double e = vec32.x * vec3.z - vec32.z * vec3.x;
+			renderState.flyingYRot = (float)(Math.signum(e) * Math.acos(Math.min(1.0, Math.abs(d))));
 		} else {
 			renderState.shouldApplyFlyingYRot = false;
 			renderState.flyingYRot = 0.0F;
@@ -246,9 +244,12 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 	@Nullable
 	private static Parrot.Variant getParrotOnShoulder(AbstractClientPlayer player, boolean leftShoulder) {
 		CompoundTag compoundTag = leftShoulder ? player.getShoulderEntityLeft() : player.getShoulderEntityRight();
-		return EntityType.byString(compoundTag.getString("id")).filter(entityType -> entityType == EntityType.PARROT).isPresent()
-			? Parrot.Variant.byId(compoundTag.getInt("Variant"))
-			: null;
+		if (compoundTag.isEmpty()) {
+			return null;
+		} else {
+			EntityType<?> entityType = (EntityType<?>)compoundTag.read("id", EntityType.CODEC).orElse(null);
+			return entityType == EntityType.PARROT ? (Parrot.Variant)compoundTag.read("Variant", Parrot.Variant.LEGACY_CODEC).orElse(Parrot.Variant.RED_BLUE) : null;
+		}
 	}
 
 	public void renderRightHand(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, ResourceLocation skinTexture, boolean isSleeveVisible) {

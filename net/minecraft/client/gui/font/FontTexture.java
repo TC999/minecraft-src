@@ -1,9 +1,12 @@
 package net.minecraft.client.gui.font;
 
 import com.mojang.blaze3d.font.SheetGlyphInfo;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.TextureFormat;
 import java.nio.file.Path;
+import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
@@ -19,17 +22,12 @@ public class FontTexture extends AbstractTexture implements Dumpable {
 	private final boolean colored;
 	private final FontTexture.Node root;
 
-	public FontTexture(GlyphRenderTypes renderTypes, boolean colored) {
+	public FontTexture(Supplier<String> label, GlyphRenderTypes renderTypes, boolean colored) {
 		this.colored = colored;
 		this.root = new FontTexture.Node(0, 0, 256, 256);
-		TextureUtil.prepareImage(colored ? NativeImage.InternalGlFormat.RGBA : NativeImage.InternalGlFormat.RED, this.getId(), 256, 256);
-		this.setFilter(false, false);
+		this.texture = RenderSystem.getDevice().createTexture(label, colored ? TextureFormat.RGBA8 : TextureFormat.RED8, 256, 256, 1);
+		this.texture.setTextureFilter(FilterMode.NEAREST, false);
 		this.renderTypes = renderTypes;
-	}
-
-	@Override
-	public void close() {
-		this.releaseId();
 	}
 
 	@Nullable
@@ -38,9 +36,8 @@ public class FontTexture extends AbstractTexture implements Dumpable {
 			return null;
 		} else {
 			FontTexture.Node node = this.root.insert(glyphInfo);
-			if (node != null) {
-				this.bind();
-				glyphInfo.upload(node.x, node.y);
+			if (node != null && this.texture != null) {
+				glyphInfo.upload(node.x, node.y, this.texture);
 				float f = 256.0F;
 				float g = 256.0F;
 				float h = 0.01F;
@@ -63,8 +60,10 @@ public class FontTexture extends AbstractTexture implements Dumpable {
 
 	@Override
 	public void dumpContents(ResourceLocation resourceLocation, Path path) {
-		String string = resourceLocation.toDebugFileName();
-		TextureUtil.writeAsPNG(path, string, this.getId(), 0, 256, 256, i -> (i & 0xFF000000) == 0 ? -16777216 : i);
+		if (this.texture != null) {
+			String string = resourceLocation.toDebugFileName();
+			TextureUtil.writeAsPNG(path, string, this.texture, 0, i -> (i & 0xFF000000) == 0 ? -16777216 : i);
+		}
 	}
 
 	@Environment(EnvType.CLIENT)

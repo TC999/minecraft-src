@@ -1,36 +1,51 @@
 package net.minecraft.world;
 
-import com.mojang.datafixers.util.Pair;
-import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.saveddata.SavedData;
-import org.slf4j.Logger;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class RandomSequences extends SavedData {
-	private static final Logger LOGGER = LogUtils.getLogger();
+	public static final SavedDataType<RandomSequences> TYPE = new SavedDataType<>(
+		"random_sequences", context -> new RandomSequences(context.worldSeed()), context -> codec(context.worldSeed()), DataFixTypes.SAVED_DATA_RANDOM_SEQUENCES
+	);
 	private final long worldSeed;
 	private int salt;
 	private boolean includeWorldSeed = true;
 	private boolean includeSequenceId = true;
 	private final Map<ResourceLocation, RandomSequence> sequences = new Object2ObjectOpenHashMap<>();
 
-	public static SavedData.Factory<RandomSequences> factory(long seed) {
-		return new SavedData.Factory<>(() -> new RandomSequences(seed), (compoundTag, provider) -> load(seed, compoundTag), DataFixTypes.SAVED_DATA_RANDOM_SEQUENCES);
-	}
-
 	public RandomSequences(long seed) {
 		this.worldSeed = seed;
+	}
+
+	private RandomSequences(long worldSeed, int salt, boolean includeWorldSeed, boolean includeSequenceId, Map<ResourceLocation, RandomSequence> sequences) {
+		this.worldSeed = worldSeed;
+		this.salt = salt;
+		this.includeWorldSeed = includeWorldSeed;
+		this.includeSequenceId = includeSequenceId;
+		this.sequences.putAll(sequences);
+	}
+
+	public static Codec<RandomSequences> codec(long worldSeed) {
+		return RecordCodecBuilder.create(
+			instance -> instance.group(
+					RecordCodecBuilder.point(worldSeed),
+					Codec.INT.fieldOf("salt").forGetter(randomSequences -> randomSequences.salt),
+					Codec.BOOL.optionalFieldOf("include_world_seed", true).forGetter(randomSequences -> randomSequences.includeWorldSeed),
+					Codec.BOOL.optionalFieldOf("include_sequence_id", true).forGetter(randomSequences -> randomSequences.includeSequenceId),
+					Codec.unboundedMap(ResourceLocation.CODEC, RandomSequence.CODEC).fieldOf("sequences").forGetter(randomSequences -> randomSequences.sequences)
+				)
+				.apply(instance, RandomSequences::new)
+		);
 	}
 
 	public RandomSource get(ResourceLocation location) {
@@ -55,45 +70,6 @@ public class RandomSequences extends SavedData {
 		this.salt = salt;
 		this.includeWorldSeed = includeWorldSeed;
 		this.includeSequenceId = includeSequenceId;
-	}
-
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-		tag.putInt("salt", this.salt);
-		tag.putBoolean("include_world_seed", this.includeWorldSeed);
-		tag.putBoolean("include_sequence_id", this.includeSequenceId);
-		CompoundTag compoundTag = new CompoundTag();
-		this.sequences
-			.forEach(
-				(resourceLocation, randomSequence) -> compoundTag.put(
-					resourceLocation.toString(), (Tag)RandomSequence.CODEC.encodeStart(NbtOps.INSTANCE, randomSequence).result().orElseThrow()
-				)
-			);
-		tag.put("sequences", compoundTag);
-		return tag;
-	}
-
-	private static boolean getBooleanWithDefault(CompoundTag tag, String key, boolean defaultValue) {
-		return tag.contains(key, 1) ? tag.getBoolean(key) : defaultValue;
-	}
-
-	public static RandomSequences load(long seed, CompoundTag tag) {
-		RandomSequences randomSequences = new RandomSequences(seed);
-		randomSequences.setSeedDefaults(
-			tag.getInt("salt"), getBooleanWithDefault(tag, "include_world_seed", true), getBooleanWithDefault(tag, "include_sequence_id", true)
-		);
-		CompoundTag compoundTag = tag.getCompound("sequences");
-
-		for (String string : compoundTag.getAllKeys()) {
-			try {
-				RandomSequence randomSequence = (RandomSequence)((Pair)RandomSequence.CODEC.decode(NbtOps.INSTANCE, compoundTag.get(string)).result().get()).getFirst();
-				randomSequences.sequences.put(ResourceLocation.parse(string), randomSequence);
-			} catch (Exception var9) {
-				LOGGER.error("Failed to load random sequence {}", string, var9);
-			}
-		}
-
-		return randomSequences;
 	}
 
 	public int clear() {

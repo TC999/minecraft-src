@@ -21,6 +21,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.CeilingHangingSignBlock;
@@ -44,7 +45,7 @@ public class HangingSignRenderer extends AbstractSignRenderer {
 	private static final Vec3 TEXT_OFFSET = new Vec3(0.0, -0.32F, 0.073F);
 	private final Map<HangingSignRenderer.ModelKey, Model> hangingSignModels;
 
-	public HangingSignRenderer(BlockEntityRendererProvider.Context context) {
+	public HangingSignRenderer(Context context) {
 		super(context);
 		Stream<HangingSignRenderer.ModelKey> stream = WoodType.values()
 			.flatMap(

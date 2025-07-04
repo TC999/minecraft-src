@@ -1,24 +1,21 @@
 package net.minecraft.nbt;
 
-import it.unimi.dsi.fastutil.longs.LongSet;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.List;
-import net.minecraft.nbt.StreamTagVisitor.ValueResult;
-import net.minecraft.nbt.TagType.VariableSize;
+import java.util.Optional;
 import org.apache.commons.lang3.ArrayUtils;
 
-public class LongArrayTag extends CollectionTag<LongTag> {
+public final class LongArrayTag implements CollectionTag {
 	private static final int SELF_SIZE_IN_BYTES = 24;
-	public static final TagType<LongArrayTag> TYPE = new VariableSize<LongArrayTag>() {
+	public static final TagType<LongArrayTag> TYPE = new TagType.VariableSize<LongArrayTag>() {
 		public LongArrayTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
 			return new LongArrayTag(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -56,25 +53,6 @@ public class LongArrayTag extends CollectionTag<LongTag> {
 		this.data = data;
 	}
 
-	public LongArrayTag(LongSet dataSet) {
-		this.data = dataSet.toLongArray();
-	}
-
-	public LongArrayTag(List<Long> dataList) {
-		this(toArray(dataList));
-	}
-
-	private static long[] toArray(List<Long> dataList) {
-		long[] ls = new long[dataList.size()];
-
-		for (int i = 0; i < dataList.size(); i++) {
-			Long long_ = (Long)dataList.get(i);
-			ls[i] = long_ == null ? 0L : long_;
-		}
-
-		return ls;
-	}
-
 	@Override
 	public void write(DataOutput output) throws IOException {
 		output.writeInt(this.data.length);
@@ -101,7 +79,9 @@ public class LongArrayTag extends CollectionTag<LongTag> {
 
 	@Override
 	public String toString() {
-		return this.getAsString();
+		StringTagVisitor stringTagVisitor = new StringTagVisitor();
+		stringTagVisitor.visitLongArray(this);
+		return stringTagVisitor.build();
 	}
 
 	public LongArrayTag copy() {
@@ -127,6 +107,7 @@ public class LongArrayTag extends CollectionTag<LongTag> {
 		return this.data;
 	}
 
+	@Override
 	public int size() {
 		return this.data.length;
 	}
@@ -135,20 +116,10 @@ public class LongArrayTag extends CollectionTag<LongTag> {
 		return LongTag.valueOf(this.data[index]);
 	}
 
-	public LongTag set(int i, LongTag longTag) {
-		long l = this.data[i];
-		this.data[i] = longTag.getAsLong();
-		return LongTag.valueOf(l);
-	}
-
-	public void add(int i, LongTag longTag) {
-		this.data = ArrayUtils.add(this.data, i, longTag.getAsLong());
-	}
-
 	@Override
 	public boolean setTag(int index, Tag tag) {
-		if (tag instanceof NumericTag) {
-			this.data[index] = ((NumericTag)tag).getAsLong();
+		if (tag instanceof NumericTag numericTag) {
+			this.data[index] = numericTag.longValue();
 			return true;
 		} else {
 			return false;
@@ -157,8 +128,8 @@ public class LongArrayTag extends CollectionTag<LongTag> {
 
 	@Override
 	public boolean addTag(int index, Tag tag) {
-		if (tag instanceof NumericTag) {
-			this.data = ArrayUtils.add(this.data, index, ((NumericTag)tag).getAsLong());
+		if (tag instanceof NumericTag numericTag) {
+			this.data = ArrayUtils.add(this.data, index, numericTag.longValue());
 			return true;
 		} else {
 			return false;
@@ -172,16 +143,17 @@ public class LongArrayTag extends CollectionTag<LongTag> {
 	}
 
 	@Override
-	public byte getElementType() {
-		return 4;
-	}
-
 	public void clear() {
 		this.data = new long[0];
 	}
 
 	@Override
-	public ValueResult accept(StreamTagVisitor visitor) {
+	public Optional<long[]> asLongArray() {
+		return Optional.of(this.data);
+	}
+
+	@Override
+	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
 		return visitor.visit(this.data);
 	}
 }

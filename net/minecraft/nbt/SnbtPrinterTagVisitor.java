@@ -52,37 +52,37 @@ public class SnbtPrinterTagVisitor implements TagVisitor {
 
 	@Override
 	public void visitString(StringTag tag) {
-		this.result = StringTag.quoteAndEscape(tag.getAsString());
+		this.result = StringTag.quoteAndEscape(tag.value());
 	}
 
 	@Override
 	public void visitByte(ByteTag tag) {
-		this.result = tag.getAsNumber() + "b";
+		this.result = tag.value() + "b";
 	}
 
 	@Override
 	public void visitShort(ShortTag tag) {
-		this.result = tag.getAsNumber() + "s";
+		this.result = tag.value() + "s";
 	}
 
 	@Override
 	public void visitInt(IntTag tag) {
-		this.result = String.valueOf(tag.getAsNumber());
+		this.result = String.valueOf(tag.value());
 	}
 
 	@Override
 	public void visitLong(LongTag tag) {
-		this.result = tag.getAsNumber() + "L";
+		this.result = tag.value() + "L";
 	}
 
 	@Override
 	public void visitFloat(FloatTag tag) {
-		this.result = tag.getAsFloat() + "f";
+		this.result = tag.value() + "f";
 	}
 
 	@Override
 	public void visitDouble(DoubleTag tag) {
-		this.result = tag.getAsDouble() + "d";
+		this.result = tag.value() + "d";
 	}
 
 	@Override
@@ -213,7 +213,7 @@ public class SnbtPrinterTagVisitor implements TagVisitor {
 	}
 
 	protected List<String> getKeys(CompoundTag tag) {
-		Set<String> set = Sets.<String>newHashSet(tag.getAllKeys());
+		Set<String> set = Sets.<String>newHashSet(tag.keySet());
 		List<String> list = Lists.<String>newArrayList();
 		List<String> list2 = (List<String>)KEY_ORDER.get(this.pathString());
 		if (list2 != null) {

@@ -3,6 +3,7 @@ package net.minecraft.world.level.levelgen.feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -38,14 +39,22 @@ public class EndPodiumFeature extends Feature<NoneFeatureConfiguration> {
 					if (bl) {
 						this.setBlock(worldGenLevel, blockPos2, Blocks.BEDROCK.defaultBlockState());
 					} else if (blockPos2.getY() < blockPos.getY()) {
-						this.setBlock(worldGenLevel, blockPos2, Blocks.END_STONE.defaultBlockState());
+						if (this.active) {
+							this.dropPreviousAndSetBlock(worldGenLevel, blockPos2, Blocks.END_STONE);
+						} else {
+							this.setBlock(worldGenLevel, blockPos2, Blocks.END_STONE.defaultBlockState());
+						}
 					}
 				} else if (blockPos2.getY() > blockPos.getY()) {
-					this.setBlock(worldGenLevel, blockPos2, Blocks.AIR.defaultBlockState());
+					if (this.active) {
+						this.dropPreviousAndSetBlock(worldGenLevel, blockPos2, Blocks.AIR);
+					} else {
+						this.setBlock(worldGenLevel, blockPos2, Blocks.AIR.defaultBlockState());
+					}
 				} else if (!bl) {
 					this.setBlock(worldGenLevel, blockPos2, Blocks.BEDROCK.defaultBlockState());
 				} else if (this.active) {
-					this.setBlock(worldGenLevel, new BlockPos(blockPos2), Blocks.END_PORTAL.defaultBlockState());
+					this.dropPreviousAndSetBlock(worldGenLevel, new BlockPos(blockPos2), Blocks.END_PORTAL);
 				} else {
 					this.setBlock(worldGenLevel, new BlockPos(blockPos2), Blocks.AIR.defaultBlockState());
 				}
@@ -63,5 +72,12 @@ public class EndPodiumFeature extends Feature<NoneFeatureConfiguration> {
 		}
 
 		return true;
+	}
+
+	private void dropPreviousAndSetBlock(WorldGenLevel level, BlockPos pos, Block block) {
+		if (!level.getBlockState(pos).is(block)) {
+			level.destroyBlock(pos, true, null);
+			this.setBlock(level, pos, block.defaultBlockState());
+		}
 	}
 }

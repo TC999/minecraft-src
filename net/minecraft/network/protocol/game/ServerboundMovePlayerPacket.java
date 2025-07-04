@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
+import net.minecraft.world.phys.Vec3;
 
 public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePacketListener> {
 	private static final int FLAG_ON_GROUND = 1;
@@ -104,6 +105,10 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 			ServerboundMovePlayerPacket.Pos::write, ServerboundMovePlayerPacket.Pos::read
 		);
 
+		public Pos(Vec3 pos, boolean onGround, boolean horizonralCollision) {
+			super(pos.x, pos.y, pos.z, 0.0F, 0.0F, onGround, horizonralCollision, true, false);
+		}
+
 		public Pos(double x, double y, double z, boolean onGround, boolean horizontalCollision) {
 			super(x, y, z, 0.0F, 0.0F, onGround, horizontalCollision, true, false);
 		}
@@ -138,6 +143,10 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 		public static final StreamCodec<FriendlyByteBuf, ServerboundMovePlayerPacket.PosRot> STREAM_CODEC = Packet.codec(
 			ServerboundMovePlayerPacket.PosRot::write, ServerboundMovePlayerPacket.PosRot::read
 		);
+
+		public PosRot(Vec3 pos, float yRot, float xRot, boolean onGround, boolean horizontalCollision) {
+			super(pos.x, pos.y, pos.z, yRot, xRot, onGround, horizontalCollision, true, true);
+		}
 
 		public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision) {
 			super(x, y, z, yRot, xRot, onGround, horizontalCollision, true, true);

@@ -5,8 +5,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.BeeStingerModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
 import net.minecraft.resources.ResourceLocation;
 
@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 public class BeeStingerLayer<M extends PlayerModel> extends StuckInBodyLayer<M> {
 	private static final ResourceLocation BEE_STINGER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/bee/bee_stinger.png");
 
-	public BeeStingerLayer(LivingEntityRenderer<?, PlayerRenderState, M> renderer, EntityRendererProvider.Context context) {
+	public BeeStingerLayer(LivingEntityRenderer<?, PlayerRenderState, M> renderer, Context context) {
 		super(renderer, new BeeStingerModel(context.bakeLayer(ModelLayers.BEE_STINGER)), BEE_STINGER_LOCATION, StuckInBodyLayer.PlacementStyle.ON_SURFACE);
 	}
 

@@ -28,6 +28,7 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
+import net.minecraft.tags.TagLoader.EntryWithSource;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -69,13 +70,13 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 
 	@Override
 	public CompletableFuture<Void> reload(
-		PreparableReloadListener.PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
 	) {
-		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> completableFuture = CompletableFuture.supplyAsync(
-			() -> this.tagsLoader.load(manager), backgroundExecutor
+		CompletableFuture<Map<ResourceLocation, List<EntryWithSource>>> completableFuture = CompletableFuture.supplyAsync(
+			() -> this.tagsLoader.load(resourceManager), executor
 		);
 		CompletableFuture<Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>>> completableFuture2 = CompletableFuture.supplyAsync(
-				() -> LISTER.listMatchingResources(manager), backgroundExecutor
+				() -> LISTER.listMatchingResources(resourceManager), executor
 			)
 			.thenCompose(
 				map -> {
@@ -90,7 +91,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 						map2.put(resourceLocation2, CompletableFuture.supplyAsync(() -> {
 							List<String> list = readLines((Resource)entry.getValue());
 							return CommandFunction.fromLines(resourceLocation2, this.dispatcher, commandSourceStack, list);
-						}, backgroundExecutor));
+						}, executor));
 					}
 
 					CompletableFuture<?>[] completableFutures = (CompletableFuture<?>[])map2.values().toArray(new CompletableFuture[0]);
@@ -98,7 +99,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 				}
 			);
 		return completableFuture.thenCombine(completableFuture2, Pair::of)
-			.thenCompose(barrier::wait)
+			.thenCompose(preparationBarrier::wait)
 			.thenAcceptAsync(
 				pair -> {
 					Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>> map = (Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>>)pair.getSecond();
@@ -113,9 +114,9 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 						return null;
 					}).join());
 					this.functions = builder.build();
-					this.tags = this.tagsLoader.build((Map<ResourceLocation, List<TagLoader.EntryWithSource>>)pair.getFirst());
+					this.tags = this.tagsLoader.build((Map<ResourceLocation, List<EntryWithSource>>)pair.getFirst());
 				},
-				gameExecutor
+				executor2
 			);
 	}
 

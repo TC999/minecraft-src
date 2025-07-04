@@ -10,8 +10,12 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringUtil;
@@ -27,6 +31,7 @@ public abstract class BaseCommandBlock implements CommandSource {
 	 */
 	private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("HH:mm:ss");
 	private static final Component DEFAULT_NAME = Component.literal("@");
+	private static final int NO_LAST_EXECUTION = -1;
 	private long lastExecution = -1L;
 	private boolean updateLastExecution = true;
 	/**
@@ -67,17 +72,15 @@ public abstract class BaseCommandBlock implements CommandSource {
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider levelRegistry) {
 		tag.putString("Command", this.command);
 		tag.putInt("SuccessCount", this.successCount);
-		if (this.customName != null) {
-			tag.putString("CustomName", Component.Serializer.toJson(this.customName, levelRegistry));
-		}
-
+		RegistryOps<Tag> registryOps = levelRegistry.createSerializationContext(NbtOps.INSTANCE);
+		tag.storeNullable("CustomName", ComponentSerialization.CODEC, registryOps, this.customName);
 		tag.putBoolean("TrackOutput", this.trackOutput);
-		if (this.lastOutput != null && this.trackOutput) {
-			tag.putString("LastOutput", Component.Serializer.toJson(this.lastOutput, levelRegistry));
+		if (this.trackOutput) {
+			tag.storeNullable("LastOutput", ComponentSerialization.CODEC, registryOps, this.lastOutput);
 		}
 
 		tag.putBoolean("UpdateLastExecution", this.updateLastExecution);
-		if (this.updateLastExecution && this.lastExecution > 0L) {
+		if (this.updateLastExecution && this.lastExecution != -1L) {
 			tag.putLong("LastExecution", this.lastExecution);
 		}
 
@@ -85,34 +88,19 @@ public abstract class BaseCommandBlock implements CommandSource {
 	}
 
 	public void load(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		this.command = tag.getString("Command");
-		this.successCount = tag.getInt("SuccessCount");
-		if (tag.contains("CustomName", 8)) {
-			this.setCustomName(BlockEntity.parseCustomNameSafe(tag.getString("CustomName"), levelRegistry));
-		} else {
-			this.setCustomName(null);
-		}
-
-		if (tag.contains("TrackOutput", 1)) {
-			this.trackOutput = tag.getBoolean("TrackOutput");
-		}
-
-		if (tag.contains("LastOutput", 8) && this.trackOutput) {
-			try {
-				this.lastOutput = Component.Serializer.fromJson(tag.getString("LastOutput"), levelRegistry);
-			} catch (Throwable var4) {
-				this.lastOutput = Component.literal(var4.getMessage());
-			}
+		this.command = tag.getStringOr("Command", "");
+		this.successCount = tag.getIntOr("SuccessCount", 0);
+		this.setCustomName(BlockEntity.parseCustomNameSafe(tag.get("CustomName"), levelRegistry));
+		this.trackOutput = tag.getBooleanOr("TrackOutput", true);
+		if (this.trackOutput) {
+			this.lastOutput = BlockEntity.parseCustomNameSafe(tag.get("LastOutput"), levelRegistry);
 		} else {
 			this.lastOutput = null;
 		}
 
-		if (tag.contains("UpdateLastExecution")) {
-			this.updateLastExecution = tag.getBoolean("UpdateLastExecution");
-		}
-
-		if (this.updateLastExecution && tag.contains("LastExecution")) {
-			this.lastExecution = tag.getLong("LastExecution");
+		this.updateLastExecution = tag.getBooleanOr("UpdateLastExecution", true);
+		if (this.updateLastExecution) {
+			this.lastExecution = tag.getLongOr("LastExecution", -1L);
 		} else {
 			this.lastExecution = -1L;
 		}

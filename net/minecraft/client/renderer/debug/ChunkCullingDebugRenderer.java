@@ -35,7 +35,7 @@ public class ChunkCullingDebugRenderer implements DebugRenderer.SimpleDebugRende
 			for (SectionRenderDispatcher.RenderSection renderSection : levelRenderer.getVisibleSections()) {
 				SectionOcclusionGraph.Node node = sectionOcclusionGraph.getNode(renderSection);
 				if (node != null) {
-					BlockPos blockPos = renderSection.getOrigin();
+					BlockPos blockPos = renderSection.getRenderOrigin();
 					poseStack.pushPose();
 					poseStack.translate(blockPos.getX() - camX, blockPos.getY() - camY, blockPos.getZ() - camZ);
 					Matrix4f matrix4f = poseStack.last().pose();

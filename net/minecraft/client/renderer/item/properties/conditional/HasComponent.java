@@ -24,8 +24,8 @@ public record HasComponent(DataComponentType<?> componentType, boolean ignoreDef
 	);
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-		return this.ignoreDefault ? stack.hasNonDefault(this.componentType) : stack.has(this.componentType);
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
+		return this.ignoreDefault ? itemStack.hasNonDefault(this.componentType) : itemStack.has(this.componentType);
 	}
 
 	@Override

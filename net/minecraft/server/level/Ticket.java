@@ -1,48 +1,50 @@
 package net.minecraft.server.level;
 
-import java.util.Objects;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.Util;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.ExtraCodecs;
 
-public final class Ticket<T> implements Comparable<Ticket<?>> {
-	private final TicketType<T> type;
+public class Ticket {
+	public static final MapCodec<Ticket> CODEC = RecordCodecBuilder.mapCodec(
+		instance -> instance.group(
+				BuiltInRegistries.TICKET_TYPE.byNameCodec().fieldOf("type").forGetter(Ticket::getType),
+				ExtraCodecs.NON_NEGATIVE_INT.fieldOf("level").forGetter(Ticket::getTicketLevel),
+				Codec.LONG.optionalFieldOf("ticks_left", 0L).forGetter(ticket -> ticket.ticksLeft)
+			)
+			.apply(instance, Ticket::new)
+	);
+	private final TicketType type;
 	private final int ticketLevel;
-	private final T key;
-	private long createdTick;
+	private long ticksLeft;
 
-	protected Ticket(TicketType<T> type, int ticketLevel, T key) {
+	public Ticket(TicketType type, int ticketLevel) {
+		this(type, ticketLevel, type.timeout());
+	}
+
+	private Ticket(TicketType type, int ticketLevel, long ticksLeft) {
 		this.type = type;
 		this.ticketLevel = ticketLevel;
-		this.key = key;
-	}
-
-	public int compareTo(Ticket<?> other) {
-		int i = Integer.compare(this.ticketLevel, other.ticketLevel);
-		if (i != 0) {
-			return i;
-		} else {
-			int j = Integer.compare(System.identityHashCode(this.type), System.identityHashCode(other.type));
-			return j != 0 ? j : this.type.getComparator().compare(this.key, other.key);
-		}
-	}
-
-	public boolean equals(Object object) {
-		if (this == object) {
-			return true;
-		} else {
-			return !(object instanceof Ticket<?> ticket)
-				? false
-				: this.ticketLevel == ticket.ticketLevel && Objects.equals(this.type, ticket.type) && Objects.equals(this.key, ticket.key);
-		}
-	}
-
-	public int hashCode() {
-		return Objects.hash(new Object[]{this.type, this.ticketLevel, this.key});
+		this.ticksLeft = ticksLeft;
 	}
 
 	public String toString() {
-		return "Ticket[" + this.type + " " + this.ticketLevel + " (" + this.key + ")] at " + this.createdTick;
+		return this.type.hasTimeout()
+			? "Ticket["
+				+ Util.getRegisteredName(BuiltInRegistries.TICKET_TYPE, this.type)
+				+ " "
+				+ this.ticketLevel
+				+ "] with "
+				+ this.ticksLeft
+				+ " ticks left ( out of"
+				+ this.type.timeout()
+				+ ")"
+			: "Ticket[" + Util.getRegisteredName(BuiltInRegistries.TICKET_TYPE, this.type) + " " + this.ticketLevel + "] with no timeout";
 	}
 
-	public TicketType<T> getType() {
+	public TicketType getType() {
 		return this.type;
 	}
 
@@ -50,12 +52,17 @@ public final class Ticket<T> implements Comparable<Ticket<?>> {
 		return this.ticketLevel;
 	}
 
-	protected void setCreatedTick(long timestamp) {
-		this.createdTick = timestamp;
+	public void resetTicksLeft() {
+		this.ticksLeft = this.type.timeout();
 	}
 
-	protected boolean timedOut(long currentTime) {
-		long l = this.type.timeout();
-		return l != 0L && currentTime - this.createdTick > l;
+	public void decreaseTicksLeft() {
+		if (this.type.hasTimeout()) {
+			this.ticksLeft--;
+		}
+	}
+
+	public boolean isTimedOut() {
+		return this.type.hasTimeout() && this.ticksLeft < 0L;
 	}
 }

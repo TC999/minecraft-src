@@ -36,12 +36,12 @@ public abstract class WaterAnimal extends PathfinderMob {
 		return 1 + this.random.nextInt(3);
 	}
 
-	protected void handleAirSupply(int airSupply) {
-		if (this.isAlive() && !this.isInWaterOrBubble()) {
+	protected void handleAirSupply(ServerLevel level, int airSupply) {
+		if (this.isAlive() && !this.isInWater()) {
 			this.setAirSupply(airSupply - 1);
 			if (this.getAirSupply() == -20) {
 				this.setAirSupply(0);
-				this.hurt(this.damageSources().drown(), 2.0F);
+				this.hurtServer(level, this.damageSources().drown(), 2.0F);
 			}
 		} else {
 			this.setAirSupply(300);
@@ -52,7 +52,9 @@ public abstract class WaterAnimal extends PathfinderMob {
 	public void baseTick() {
 		int i = this.getAirSupply();
 		super.baseTick();
-		this.handleAirSupply(i);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			this.handleAirSupply(serverLevel, i);
+		}
 	}
 
 	@Override

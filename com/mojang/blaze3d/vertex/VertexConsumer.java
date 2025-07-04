@@ -1,16 +1,15 @@
 package com.mojang.blaze3d.vertex;
 
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.core.Vec3i;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.lwjgl.system.MemoryStack;
 
 @Environment(EnvType.CLIENT)
@@ -56,7 +55,7 @@ public interface VertexConsumer {
 		return this.setUv1(packedOverlay & 65535, packedOverlay >> 16 & 65535);
 	}
 
-	default void putBulkData(Pose pose, BakedQuad quad, float red, float green, float blue, float alpha, int packedLight, int packedOverlay) {
+	default void putBulkData(PoseStack.Pose pose, BakedQuad quad, float red, float green, float blue, float alpha, int packedLight, int packedOverlay) {
 		this.putBulkData(
 			pose,
 			quad,
@@ -72,16 +71,25 @@ public interface VertexConsumer {
 	}
 
 	default void putBulkData(
-		Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, float alpha, int[] lightmap, int packedOverlay, boolean readExistingColor
+		PoseStack.Pose pose,
+		BakedQuad quad,
+		float[] brightness,
+		float red,
+		float green,
+		float blue,
+		float alpha,
+		int[] lightmap,
+		int packedOverlay,
+		boolean readExistingColor
 	) {
-		int[] is = quad.getVertices();
-		Vec3i vec3i = quad.getDirection().getUnitVec3i();
+		int[] is = quad.vertices();
+		Vector3fc vector3fc = quad.direction().getUnitVec3f();
 		Matrix4f matrix4f = pose.pose();
-		Vector3f vector3f = pose.transformNormal(vec3i.getX(), vec3i.getY(), vec3i.getZ(), new Vector3f());
+		Vector3f vector3f = pose.transformNormal(vector3fc, new Vector3f());
 		int i = 8;
 		int j = is.length / 8;
 		int k = (int)(alpha * 255.0F);
-		int l = quad.getLightEmission();
+		int l = quad.lightEmission();
 
 		try (MemoryStack memoryStack = MemoryStack.stackPush()) {
 			ByteBuffer byteBuffer = memoryStack.malloc(DefaultVertexFormat.BLOCK.getVertexSize());
@@ -123,11 +131,11 @@ public interface VertexConsumer {
 		return this.addVertex(pos.x(), pos.y(), pos.z());
 	}
 
-	default VertexConsumer addVertex(Pose pose, Vector3f pos) {
+	default VertexConsumer addVertex(PoseStack.Pose pose, Vector3f pos) {
 		return this.addVertex(pose, pos.x(), pos.y(), pos.z());
 	}
 
-	default VertexConsumer addVertex(Pose pose, float x, float y, float z) {
+	default VertexConsumer addVertex(PoseStack.Pose pose, float x, float y, float z) {
 		return this.addVertex(pose.pose(), x, y, z);
 	}
 
@@ -136,12 +144,12 @@ public interface VertexConsumer {
 		return this.addVertex(vector3f.x(), vector3f.y(), vector3f.z());
 	}
 
-	default VertexConsumer setNormal(Pose pose, float normalX, float normalY, float normalZ) {
+	default VertexConsumer setNormal(PoseStack.Pose pose, float normalX, float normalY, float normalZ) {
 		Vector3f vector3f = pose.transformNormal(normalX, normalY, normalZ, new Vector3f());
 		return this.setNormal(vector3f.x(), vector3f.y(), vector3f.z());
 	}
 
-	default VertexConsumer setNormal(Pose pose, Vector3f normalVector) {
+	default VertexConsumer setNormal(PoseStack.Pose pose, Vector3f normalVector) {
 		return this.setNormal(pose, normalVector.x(), normalVector.y(), normalVector.z());
 	}
 }

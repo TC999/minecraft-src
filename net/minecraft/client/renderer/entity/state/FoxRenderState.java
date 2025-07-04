@@ -13,5 +13,5 @@ public class FoxRenderState extends HoldingEntityRenderState {
 	public boolean isSitting;
 	public boolean isFaceplanted;
 	public boolean isPouncing;
-	public Fox.Variant variant = Fox.Variant.RED;
+	public Fox.Variant variant = Fox.Variant.DEFAULT;
 }

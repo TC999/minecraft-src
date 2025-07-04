@@ -3,16 +3,17 @@ package net.minecraft.world.entity.ai.attributes;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Maps;
+import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,6 +21,7 @@ public class AttributeInstance {
 	private static final String BASE_FIELD = "base";
 	private static final String MODIFIERS_FIELD = "modifiers";
 	public static final String ID_FIELD = "id";
+	public static final Codec<Holder<Attribute>> TYPE_CODEC = BuiltInRegistries.ATTRIBUTE.holderByNameCodec();
 	/**
 	 * The Attribute this is an instance of
 	 */
@@ -189,37 +191,22 @@ public class AttributeInstance {
 
 	public CompoundTag save() {
 		CompoundTag compoundTag = new CompoundTag();
-		ResourceKey<Attribute> resourceKey = (ResourceKey<Attribute>)this.attribute
-			.unwrapKey()
-			.orElseThrow(() -> new IllegalStateException("Tried to serialize unregistered attribute"));
-		compoundTag.putString("id", resourceKey.location().toString());
+		compoundTag.store("id", TYPE_CODEC, this.attribute);
 		compoundTag.putDouble("base", this.baseValue);
 		if (!this.permanentModifiers.isEmpty()) {
-			ListTag listTag = new ListTag();
-
-			for (AttributeModifier attributeModifier : this.permanentModifiers.values()) {
-				listTag.add(attributeModifier.save());
-			}
-
-			compoundTag.put("modifiers", listTag);
+			compoundTag.store("modifiers", AttributeModifier.CODEC.listOf(), List.copyOf(this.permanentModifiers.values()));
 		}
 
 		return compoundTag;
 	}
 
 	public void load(CompoundTag nbt) {
-		this.baseValue = nbt.getDouble("base");
-		if (nbt.contains("modifiers", 9)) {
-			ListTag listTag = nbt.getList("modifiers", 10);
+		this.baseValue = nbt.getDoubleOr("base", 0.0);
 
-			for (int i = 0; i < listTag.size(); i++) {
-				AttributeModifier attributeModifier = AttributeModifier.load(listTag.getCompound(i));
-				if (attributeModifier != null) {
-					this.modifierById.put(attributeModifier.id(), attributeModifier);
-					this.getModifiers(attributeModifier.operation()).put(attributeModifier.id(), attributeModifier);
-					this.permanentModifiers.put(attributeModifier.id(), attributeModifier);
-				}
-			}
+		for (AttributeModifier attributeModifier : (List)nbt.read("modifiers", AttributeModifier.CODEC.listOf()).orElse(List.of())) {
+			this.modifierById.put(attributeModifier.id(), attributeModifier);
+			this.getModifiers(attributeModifier.operation()).put(attributeModifier.id(), attributeModifier);
+			this.permanentModifiers.put(attributeModifier.id(), attributeModifier);
 		}
 
 		this.setDirty();

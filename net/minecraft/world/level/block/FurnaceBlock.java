@@ -3,7 +3,6 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -63,12 +62,12 @@ public class FurnaceBlock extends AbstractFurnaceBlock {
 			}
 
 			Direction direction = state.getValue(FACING);
-			Axis axis = direction.getAxis();
+			Direction.Axis axis = direction.getAxis();
 			double g = 0.52;
 			double h = random.nextDouble() * 0.6 - 0.3;
-			double i = axis == Axis.X ? direction.getStepX() * 0.52 : h;
+			double i = axis == Direction.Axis.X ? direction.getStepX() * 0.52 : h;
 			double j = random.nextDouble() * 6.0 / 16.0;
-			double k = axis == Axis.Z ? direction.getStepZ() * 0.52 : h;
+			double k = axis == Direction.Axis.Z ? direction.getStepZ() * 0.52 : h;
 			level.addParticle(ParticleTypes.SMOKE, d + i, e + j, f + k, 0.0, 0.0, 0.0);
 			level.addParticle(ParticleTypes.FLAME, d + i, e + j, f + k, 0.0, 0.0, 0.0);
 		}

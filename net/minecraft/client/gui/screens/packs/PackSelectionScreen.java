@@ -41,6 +41,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.NoticeWithLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.packs.PackSelectionModel.Entry;
+import net.minecraft.client.gui.screens.packs.TransferableSelectionList.PackEntry;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.network.chat.CommonComponents;
@@ -156,11 +157,11 @@ public class PackSelectionScreen extends Screen {
 
 	private void updateList(TransferableSelectionList selection, Stream<Entry> models) {
 		selection.children().clear();
-		TransferableSelectionList.PackEntry packEntry = selection.getSelected();
+		PackEntry packEntry = selection.getSelected();
 		String string = packEntry == null ? "" : packEntry.getPackId();
 		selection.setSelected(null);
 		models.forEach(entry -> {
-			TransferableSelectionList.PackEntry packEntryx = new TransferableSelectionList.PackEntry(this.minecraft, selection, entry);
+			PackEntry packEntryx = new PackEntry(this.minecraft, selection, entry);
 			selection.children().add(packEntryx);
 			if (entry.getId().equals(string)) {
 				selection.setSelected(packEntryx);
@@ -313,7 +314,7 @@ public class PackSelectionScreen extends Screen {
 
 				try {
 					NativeImage nativeImage = NativeImage.read(inputStream);
-					textureManager.register(resourceLocation, new DynamicTexture(nativeImage));
+					textureManager.register(resourceLocation, new DynamicTexture(resourceLocation::toString, nativeImage));
 					var9 = resourceLocation;
 				} catch (Throwable var12) {
 					if (inputStream != null) {

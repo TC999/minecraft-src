@@ -1,50 +1,43 @@
 package net.minecraft.commands.arguments.item;
 
 import com.mojang.brigadier.ImmutableStringReader;
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Decoder;
+import com.mojang.serialization.Dynamic;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.Util;
-import net.minecraft.advancements.critereon.ItemSubPredicate.Type;
-import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
+import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Holder.Reference;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.predicates.DataComponentPredicate;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.parsing.packrat.commands.Grammar;
+import net.minecraft.util.parsing.packrat.commands.ParserBasedArgument;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument.Result> {
+public class ItemPredicateArgument extends ParserBasedArgument<ItemPredicateArgument.Result> {
 	private static final Collection<String> EXAMPLES = Arrays.asList("stick", "minecraft:stick", "#stick", "#stick{foo:'bar'}");
 	static final DynamicCommandExceptionType ERROR_UNKNOWN_ITEM = new DynamicCommandExceptionType(
 		object -> Component.translatableEscape("argument.item.id.invalid", object)
@@ -66,35 +59,24 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 	);
 	private static final ResourceLocation COUNT_ID = ResourceLocation.withDefaultNamespace("count");
 	static final Map<ResourceLocation, ItemPredicateArgument.ComponentWrapper> PSEUDO_COMPONENTS = (Map<ResourceLocation, ItemPredicateArgument.ComponentWrapper>)Stream.of(
-			new ItemPredicateArgument.ComponentWrapper(COUNT_ID, itemStack -> true, Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
+			new ItemPredicateArgument.ComponentWrapper(COUNT_ID, itemStack -> true, MinMaxBounds.Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
 		)
 		.collect(Collectors.toUnmodifiableMap(ItemPredicateArgument.ComponentWrapper::id, componentWrapper -> componentWrapper));
 	static final Map<ResourceLocation, ItemPredicateArgument.PredicateWrapper> PSEUDO_PREDICATES = (Map<ResourceLocation, ItemPredicateArgument.PredicateWrapper>)Stream.of(
-			new ItemPredicateArgument.PredicateWrapper(COUNT_ID, Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
+			new ItemPredicateArgument.PredicateWrapper(COUNT_ID, MinMaxBounds.Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
 		)
 		.collect(Collectors.toUnmodifiableMap(ItemPredicateArgument.PredicateWrapper::id, predicateWrapper -> predicateWrapper));
-	private final Grammar<List<Predicate<ItemStack>>> grammarWithContext;
 
 	public ItemPredicateArgument(CommandBuildContext context) {
-		ItemPredicateArgument.Context context2 = new ItemPredicateArgument.Context(context);
-		this.grammarWithContext = ComponentPredicateParser.createGrammar(context2);
+		super(ComponentPredicateParser.createGrammar(new ItemPredicateArgument.Context(context)).mapResult(list -> Util.allOf(list)::test));
 	}
 
 	public static ItemPredicateArgument itemPredicate(CommandBuildContext context) {
 		return new ItemPredicateArgument(context);
 	}
 
-	public ItemPredicateArgument.Result parse(StringReader reader) throws CommandSyntaxException {
-		return Util.allOf(this.grammarWithContext.parseForCommands(reader))::test;
-	}
-
 	public static ItemPredicateArgument.Result getItemPredicate(CommandContext<CommandSourceStack> context, String name) {
 		return context.getArgument(name, ItemPredicateArgument.Result.class);
-	}
-
-	@Override
-	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-		return this.grammarWithContext.parseForSuggestions(suggestionsBuilder);
 	}
 
 	@Override
@@ -116,8 +98,8 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 			}
 		}
 
-		public Predicate<ItemStack> decode(ImmutableStringReader reader, RegistryOps<Tag> ops, Tag value) throws CommandSyntaxException {
-			DataResult<? extends Predicate<ItemStack>> dataResult = this.valueChecker.parse(ops, value);
+		public Predicate<ItemStack> decode(ImmutableStringReader reader, Dynamic<?> data) throws CommandSyntaxException {
+			DataResult<? extends Predicate<ItemStack>> dataResult = this.valueChecker.parse(data);
 			return (Predicate<ItemStack>)dataResult.getOrThrow(
 				string -> ItemPredicateArgument.ERROR_MALFORMED_COMPONENT.createWithContext(reader, this.id.toString(), string)
 			);
@@ -126,16 +108,16 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 
 	static class Context
 		implements ComponentPredicateParser.Context<Predicate<ItemStack>, ItemPredicateArgument.ComponentWrapper, ItemPredicateArgument.PredicateWrapper> {
-		private final RegistryLookup<Item> items;
-		private final RegistryLookup<DataComponentType<?>> components;
-		private final RegistryLookup<Type<?>> predicates;
-		private final RegistryOps<Tag> registryOps;
+		private final HolderLookup.Provider registries;
+		private final HolderLookup.RegistryLookup<Item> items;
+		private final HolderLookup.RegistryLookup<DataComponentType<?>> components;
+		private final HolderLookup.RegistryLookup<DataComponentPredicate.Type<?>> predicates;
 
-		Context(Provider registries) {
+		Context(HolderLookup.Provider registries) {
+			this.registries = registries;
 			this.items = registries.lookupOrThrow(Registries.ITEM);
 			this.components = registries.lookupOrThrow(Registries.DATA_COMPONENT_TYPE);
-			this.predicates = registries.lookupOrThrow(Registries.ITEM_SUB_PREDICATE_TYPE);
-			this.registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+			this.predicates = registries.lookupOrThrow(Registries.DATA_COMPONENT_PREDICATE_TYPE);
 		}
 
 		public Predicate<ItemStack> forElementType(ImmutableStringReader immutableStringReader, ResourceLocation resourceLocation) throws CommandSyntaxException {
@@ -166,8 +148,10 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 			}
 		}
 
-		public Predicate<ItemStack> createComponentTest(ImmutableStringReader immutableStringReader, ItemPredicateArgument.ComponentWrapper componentWrapper, Tag tag) throws CommandSyntaxException {
-			return componentWrapper.decode(immutableStringReader, this.registryOps, tag);
+		public Predicate<ItemStack> createComponentTest(
+			ImmutableStringReader immutableStringReader, ItemPredicateArgument.ComponentWrapper componentWrapper, Dynamic<?> dynamic
+		) throws CommandSyntaxException {
+			return componentWrapper.decode(immutableStringReader, RegistryOps.injectRegistryContext(dynamic, this.registries));
 		}
 
 		public Predicate<ItemStack> createComponentTest(ImmutableStringReader immutableStringReader, ItemPredicateArgument.ComponentWrapper componentWrapper) {
@@ -180,13 +164,15 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 			return predicateWrapper != null
 				? predicateWrapper
 				: (ItemPredicateArgument.PredicateWrapper)this.predicates
-					.get(ResourceKey.create(Registries.ITEM_SUB_PREDICATE_TYPE, resourceLocation))
+					.get(ResourceKey.create(Registries.DATA_COMPONENT_PREDICATE_TYPE, resourceLocation))
 					.map(ItemPredicateArgument.PredicateWrapper::new)
 					.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_PREDICATE.createWithContext(immutableStringReader, resourceLocation));
 		}
 
-		public Predicate<ItemStack> createPredicateTest(ImmutableStringReader immutableStringReader, ItemPredicateArgument.PredicateWrapper predicateWrapper, Tag tag) throws CommandSyntaxException {
-			return predicateWrapper.decode(immutableStringReader, this.registryOps, tag);
+		public Predicate<ItemStack> createPredicateTest(
+			ImmutableStringReader immutableStringReader, ItemPredicateArgument.PredicateWrapper predicateWrapper, Dynamic<?> dynamic
+		) throws CommandSyntaxException {
+			return predicateWrapper.decode(immutableStringReader, RegistryOps.injectRegistryContext(dynamic, this.registries));
 		}
 
 		@Override
@@ -222,12 +208,12 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 	}
 
 	record PredicateWrapper(ResourceLocation id, Decoder<? extends Predicate<ItemStack>> type) {
-		public PredicateWrapper(Reference<Type<?>> predicate) {
-			this(predicate.key().location(), predicate.value().codec().map(itemSubPredicate -> itemSubPredicate::matches));
+		public PredicateWrapper(Reference<DataComponentPredicate.Type<?>> predicate) {
+			this(predicate.key().location(), predicate.value().codec().map(dataComponentPredicate -> dataComponentPredicate::matches));
 		}
 
-		public Predicate<ItemStack> decode(ImmutableStringReader reader, RegistryOps<Tag> ops, Tag value) throws CommandSyntaxException {
-			DataResult<? extends Predicate<ItemStack>> dataResult = this.type.parse(ops, value);
+		public Predicate<ItemStack> decode(ImmutableStringReader reader, Dynamic<?> data) throws CommandSyntaxException {
+			DataResult<? extends Predicate<ItemStack>> dataResult = this.type.parse(data);
 			return (Predicate<ItemStack>)dataResult.getOrThrow(
 				string -> ItemPredicateArgument.ERROR_MALFORMED_PREDICATE.createWithContext(reader, this.id.toString(), string)
 			);

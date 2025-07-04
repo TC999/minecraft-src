@@ -31,7 +31,8 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	private static final int HARD_ATTACK_INTERVAL = 50;
 	private static final int NORMAL_ATTACK_INTERVAL = 70;
 	private static final EntityDataAccessor<Boolean> DATA_SHEARED = SynchedEntityData.defineId(Bogged.class, EntityDataSerializers.BOOLEAN);
-	public static final String SHEARED_TAG_NAME = "sheared";
+	private static final String SHEARED_TAG_NAME = "sheared";
+	private static final boolean DEFAULT_SHEARED = false;
 
 	public static Builder createAttributes() {
 		return AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 16.0);
@@ -56,7 +57,7 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setSheared(tag.getBoolean("sheared"));
+		this.setSheared(tag.getBooleanOr("sheared", false));
 	}
 
 	public boolean isSheared() {

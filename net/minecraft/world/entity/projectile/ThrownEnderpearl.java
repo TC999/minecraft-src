@@ -44,7 +44,7 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 	}
 
 	@Override
-	protected void setOwnerThroughUUID(UUID uuid) {
+	protected void setOwnerThroughUUID(@Nullable UUID uuid) {
 		this.deregisterFromCurrentOwner();
 		super.setOwnerThroughUUID(uuid);
 		this.registerToCurrentOwner();
@@ -113,17 +113,13 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 		if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
 			Entity entity = this.getOwner();
 			if (entity != null && isAllowedToTeleportOwner(entity, serverLevel)) {
-				if (entity.isPassenger()) {
-					entity.unRide();
-				}
-
 				Vec3 vec3 = this.oldPosition();
 				if (entity instanceof ServerPlayer serverPlayer) {
 					if (serverPlayer.connection.isAcceptingMessages()) {
 						if (this.random.nextFloat() < 0.05F && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
 							Endermite endermite = EntityType.ENDERMITE.create(serverLevel, EntitySpawnReason.TRIGGERED);
 							if (endermite != null) {
-								endermite.moveTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
+								endermite.snapTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
 								serverLevel.addFreshEntity(endermite);
 							}
 						}
@@ -228,5 +224,15 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
 		}
 
 		super.onRemoval(reason);
+	}
+
+	@Override
+	public void onAboveBubbleColumn(boolean downwards, BlockPos pos) {
+		Entity.handleOnAboveBubbleColumn(this, downwards, pos);
+	}
+
+	@Override
+	public void onInsideBubbleColumn(boolean downwards) {
+		Entity.handleOnInsideBubbleColumn(this, downwards);
 	}
 }

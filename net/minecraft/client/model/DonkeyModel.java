@@ -7,7 +7,6 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.DonkeyRenderState;
@@ -16,6 +15,10 @@ import net.minecraft.client.renderer.entity.state.DonkeyRenderState;
 public class DonkeyModel extends AbstractEquineModel<DonkeyRenderState> {
 	public static final float DONKEY_SCALE = 0.87F;
 	public static final float MULE_SCALE = 0.92F;
+	private static final MeshTransformer DONKEY_TRANSFORMER = meshDefinition -> {
+		modifyMesh(meshDefinition.getRoot());
+		return meshDefinition;
+	};
 	private final ModelPart leftChest = this.body.getChild("left_chest");
 	private final ModelPart rightChest = this.body.getChild("right_chest");
 
@@ -24,15 +27,23 @@ public class DonkeyModel extends AbstractEquineModel<DonkeyRenderState> {
 	}
 
 	public static LayerDefinition createBodyLayer(float scale) {
-		MeshDefinition meshDefinition = AbstractEquineModel.createBodyMesh(CubeDeformation.NONE);
-		modifyMesh(meshDefinition.getRoot());
-		return LayerDefinition.create(meshDefinition, 64, 64).apply(MeshTransformer.scaling(scale));
+		return LayerDefinition.create(AbstractEquineModel.createBodyMesh(CubeDeformation.NONE), 64, 64)
+			.apply(DONKEY_TRANSFORMER)
+			.apply(MeshTransformer.scaling(scale));
 	}
 
 	public static LayerDefinition createBabyLayer(float scale) {
-		MeshDefinition meshDefinition = AbstractEquineModel.createFullScaleBabyMesh(CubeDeformation.NONE);
-		modifyMesh(meshDefinition.getRoot());
-		return LayerDefinition.create(AbstractEquineModel.BABY_TRANSFORMER.apply(meshDefinition), 64, 64).apply(MeshTransformer.scaling(scale));
+		return LayerDefinition.create(AbstractEquineModel.createFullScaleBabyMesh(CubeDeformation.NONE), 64, 64)
+			.apply(DONKEY_TRANSFORMER)
+			.apply(BABY_TRANSFORMER)
+			.apply(MeshTransformer.scaling(scale));
+	}
+
+	public static LayerDefinition createSaddleLayer(float scale, boolean isBaby) {
+		return EquineSaddleModel.createFullScaleSaddleLayer(isBaby)
+			.apply(DONKEY_TRANSFORMER)
+			.apply(isBaby ? AbstractEquineModel.BABY_TRANSFORMER : MeshTransformer.IDENTITY)
+			.apply(MeshTransformer.scaling(scale));
 	}
 
 	private static void modifyMesh(PartDefinition partDefinition) {

@@ -337,7 +337,7 @@ public class EndCityPieces {
 				StructurePieceType.END_CITY_PIECE,
 				tag,
 				structureTemplateManager,
-				resourceLocation -> makeSettings(tag.getBoolean("OW"), Rotation.valueOf(tag.getString("Rot")))
+				resourceLocation -> makeSettings(tag.getBooleanOr("OW", false), (Rotation)tag.read("Rot", Rotation.LEGACY_CODEC).orElseThrow())
 			);
 		}
 
@@ -358,7 +358,7 @@ public class EndCityPieces {
 		@Override
 		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
 			super.addAdditionalSaveData(context, tag);
-			tag.putString("Rot", this.placeSettings.getRotation().name());
+			tag.store("Rot", Rotation.LEGACY_CODEC, this.placeSettings.getRotation());
 			tag.putBoolean("OW", this.placeSettings.getProcessors().get(0) == BlockIgnoreProcessor.STRUCTURE_BLOCK);
 		}
 

@@ -23,9 +23,8 @@ import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.worldupdate.WorldUpgrader;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -43,7 +42,7 @@ public class OptimizeWorldScreen extends Screen {
 
 	@Nullable
 	public static OptimizeWorldScreen create(
-		Minecraft minecraft, BooleanConsumer callback, DataFixer dataFixer, LevelStorageAccess levelStorage, boolean eraseCache
+		Minecraft minecraft, BooleanConsumer callback, DataFixer dataFixer, LevelStorageSource.LevelStorageAccess levelStorage, boolean eraseCache
 	) {
 		try {
 			WorldOpenFlows worldOpenFlows = minecraft.createWorldOpenFlows();
@@ -54,7 +53,7 @@ public class OptimizeWorldScreen extends Screen {
 				WorldData worldData = worldStem.worldData();
 				Frozen frozen = worldStem.registries().compositeAccess();
 				levelStorage.saveDataTag(frozen, worldData);
-				var10 = new OptimizeWorldScreen(callback, dataFixer, levelStorage, worldData.getLevelSettings(), eraseCache, frozen);
+				var10 = new OptimizeWorldScreen(callback, dataFixer, levelStorage, worldData, eraseCache, frozen);
 			}
 
 			return var10;
@@ -67,14 +66,14 @@ public class OptimizeWorldScreen extends Screen {
 	private OptimizeWorldScreen(
 		BooleanConsumer callback,
 		DataFixer dataFixer,
-		LevelStorageAccess levelStorage,
-		LevelSettings levelSettings,
+		LevelStorageSource.LevelStorageAccess levelStorage,
+		WorldData worldData,
 		boolean eraseCache,
 		RegistryAccess registryAccess
 	) {
-		super(Component.translatable("optimizeWorld.title", levelSettings.levelName()));
+		super(Component.translatable("optimizeWorld.title", worldData.getLevelSettings().levelName()));
 		this.callback = callback;
-		this.upgrader = new WorldUpgrader(levelStorage, dataFixer, registryAccess, eraseCache, false);
+		this.upgrader = new WorldUpgrader(levelStorage, dataFixer, worldData, registryAccess, eraseCache, false);
 	}
 
 	@Override

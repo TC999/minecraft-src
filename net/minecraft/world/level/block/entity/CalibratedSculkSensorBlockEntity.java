@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.User;
 import org.jetbrains.annotations.Nullable;
 
 public class CalibratedSculkSensorBlockEntity extends SculkSensorBlockEntity {
@@ -19,7 +18,7 @@ public class CalibratedSculkSensorBlockEntity extends SculkSensorBlockEntity {
 	}
 
 	@Override
-	public User createVibrationUser() {
+	public VibrationSystem.User createVibrationUser() {
 		return new CalibratedSculkSensorBlockEntity.VibrationUser(this.getBlockPos());
 	}
 

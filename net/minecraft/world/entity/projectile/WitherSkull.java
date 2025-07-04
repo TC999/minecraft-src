@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class WitherSkull extends AbstractHurtingProjectile {
 	private static final EntityDataAccessor<Boolean> DATA_DANGEROUS = SynchedEntityData.defineId(WitherSkull.class, EntityDataSerializers.BOOLEAN);
+	private static final boolean DEFAULT_DANGEROUS = false;
 
 	public WitherSkull(EntityType<? extends WitherSkull> entityType, Level level) {
 		super(entityType, level);
@@ -130,6 +131,6 @@ public class WitherSkull extends AbstractHurtingProjectile {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setDangerous(tag.getBoolean("dangerous"));
+		this.setDangerous(tag.getBooleanOr("dangerous", false));
 	}
 }

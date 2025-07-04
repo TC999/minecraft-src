@@ -4,7 +4,7 @@ import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.npc.Villager;
@@ -21,7 +21,7 @@ public class DefendVillageTargetGoal extends TargetGoal {
 	public DefendVillageTargetGoal(IronGolem golem) {
 		super(golem, false, true);
 		this.golem = golem;
-		this.setFlags(EnumSet.of(Goal.Flag.TARGET));
+		this.setFlags(EnumSet.of(Flag.TARGET));
 	}
 
 	@Override
@@ -42,9 +42,7 @@ public class DefendVillageTargetGoal extends TargetGoal {
 			}
 		}
 
-		return this.potentialTarget == null
-			? false
-			: !(this.potentialTarget instanceof Player) || !this.potentialTarget.isSpectator() && !((Player)this.potentialTarget).isCreative();
+		return this.potentialTarget == null ? false : !(this.potentialTarget instanceof Player player2 && (player2.isSpectator() || player2.isCreative()));
 	}
 
 	@Override

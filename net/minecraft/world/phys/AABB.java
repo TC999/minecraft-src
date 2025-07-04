@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 public class AABB {
 	private static final double EPSILON = 1.0E-7;
@@ -79,11 +79,11 @@ public class AABB {
 		return new AABB(this.minX, this.minY, this.minZ, this.maxX, this.maxY, maxZ);
 	}
 
-	public double min(Axis axis) {
+	public double min(Direction.Axis axis) {
 		return axis.choose(this.minX, this.minY, this.minZ);
 	}
 
-	public double max(Axis axis) {
+	public double max(Direction.Axis axis) {
 		return axis.choose(this.maxX, this.maxY, this.maxZ);
 	}
 
@@ -432,28 +432,28 @@ public class AABB {
 		double maxY,
 		double maxZ,
 		Vec3 start,
-		double[] minDistance,
+		double[] mineDistance,
 		@Nullable Direction facing,
 		double deltaX,
 		double deltaY,
 		double deltaZ
 	) {
 		if (deltaX > 1.0E-7) {
-			facing = clipPoint(minDistance, facing, deltaX, deltaY, deltaZ, minX, minY, maxY, minZ, maxZ, Direction.WEST, start.x, start.y, start.z);
+			facing = clipPoint(mineDistance, facing, deltaX, deltaY, deltaZ, minX, minY, maxY, minZ, maxZ, Direction.WEST, start.x, start.y, start.z);
 		} else if (deltaX < -1.0E-7) {
-			facing = clipPoint(minDistance, facing, deltaX, deltaY, deltaZ, maxX, minY, maxY, minZ, maxZ, Direction.EAST, start.x, start.y, start.z);
+			facing = clipPoint(mineDistance, facing, deltaX, deltaY, deltaZ, maxX, minY, maxY, minZ, maxZ, Direction.EAST, start.x, start.y, start.z);
 		}
 
 		if (deltaY > 1.0E-7) {
-			facing = clipPoint(minDistance, facing, deltaY, deltaZ, deltaX, minY, minZ, maxZ, minX, maxX, Direction.DOWN, start.y, start.z, start.x);
+			facing = clipPoint(mineDistance, facing, deltaY, deltaZ, deltaX, minY, minZ, maxZ, minX, maxX, Direction.DOWN, start.y, start.z, start.x);
 		} else if (deltaY < -1.0E-7) {
-			facing = clipPoint(minDistance, facing, deltaY, deltaZ, deltaX, maxY, minZ, maxZ, minX, maxX, Direction.UP, start.y, start.z, start.x);
+			facing = clipPoint(mineDistance, facing, deltaY, deltaZ, deltaX, maxY, minZ, maxZ, minX, maxX, Direction.UP, start.y, start.z, start.x);
 		}
 
 		if (deltaZ > 1.0E-7) {
-			facing = clipPoint(minDistance, facing, deltaZ, deltaX, deltaY, minZ, minX, maxX, minY, maxY, Direction.NORTH, start.z, start.x, start.y);
+			facing = clipPoint(mineDistance, facing, deltaZ, deltaX, deltaY, minZ, minX, maxX, minY, maxY, Direction.NORTH, start.z, start.x, start.y);
 		} else if (deltaZ < -1.0E-7) {
-			facing = clipPoint(minDistance, facing, deltaZ, deltaX, deltaY, maxZ, minX, maxX, minY, maxY, Direction.SOUTH, start.z, start.x, start.y);
+			facing = clipPoint(mineDistance, facing, deltaZ, deltaX, deltaY, maxZ, minX, maxX, minY, maxY, Direction.SOUTH, start.z, start.x, start.y);
 		}
 
 		return facing;
@@ -545,5 +545,27 @@ public class AABB {
 		return new AABB(
 			center.x - xSize / 2.0, center.y - ySize / 2.0, center.z - zSize / 2.0, center.x + xSize / 2.0, center.y + ySize / 2.0, center.z + zSize / 2.0
 		);
+	}
+
+	public static class Builder {
+		private float minX = Float.POSITIVE_INFINITY;
+		private float minY = Float.POSITIVE_INFINITY;
+		private float minZ = Float.POSITIVE_INFINITY;
+		private float maxX = Float.NEGATIVE_INFINITY;
+		private float maxY = Float.NEGATIVE_INFINITY;
+		private float maxZ = Float.NEGATIVE_INFINITY;
+
+		public void include(Vector3fc pos) {
+			this.minX = Math.min(this.minX, pos.x());
+			this.minY = Math.min(this.minY, pos.y());
+			this.minZ = Math.min(this.minZ, pos.z());
+			this.maxX = Math.max(this.maxX, pos.x());
+			this.maxY = Math.max(this.maxY, pos.y());
+			this.maxZ = Math.max(this.maxZ, pos.z());
+		}
+
+		public AABB build() {
+			return new AABB(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
+		}
 	}
 }

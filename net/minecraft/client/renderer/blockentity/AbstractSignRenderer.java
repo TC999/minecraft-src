@@ -8,9 +8,11 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
@@ -31,7 +33,7 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 	private static final int OUTLINE_RENDER_DISTANCE = Mth.square(16);
 	private final Font font;
 
-	public AbstractSignRenderer(BlockEntityRendererProvider.Context context) {
+	public AbstractSignRenderer(Context context) {
 		this.font = context.getFont();
 	}
 
@@ -47,7 +49,7 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 
 	protected abstract void translateSign(PoseStack poseStack, float yRot, BlockState state);
 
-	public void render(SignBlockEntity signBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(SignBlockEntity signBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
 		BlockState blockState = signBlockEntity.getBlockState();
 		SignBlock signBlock = (SignBlock)blockState.getBlock();
 		Model model = this.getSignModel(blockState, signBlock.type());
@@ -132,7 +134,7 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 				this.font.drawInBatch8xOutline(formattedCharSequence, f, m * lineHeight - j, k, i, poseStack.last().pose(), bufferSource, l);
 			} else {
 				this.font
-					.drawInBatch(formattedCharSequence, f, (float)(m * lineHeight - j), k, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.POLYGON_OFFSET, 0, l);
+					.drawInBatch(formattedCharSequence, f, (float)(m * lineHeight - j), k, false, poseStack.last().pose(), bufferSource, DisplayMode.POLYGON_OFFSET, 0, l);
 			}
 		}
 

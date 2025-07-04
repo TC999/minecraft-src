@@ -1,6 +1,7 @@
 package net.minecraft.world.entity.projectile;
 
 import com.google.common.collect.Lists;
+import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -9,15 +10,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -57,6 +58,11 @@ public abstract class AbstractArrow extends Projectile {
 	private static final int SHAKE_TIME = 7;
 	private static final float WATER_INERTIA = 0.6F;
 	private static final float INERTIA = 0.99F;
+	private static final short DEFAULT_LIFE = 0;
+	private static final byte DEFAULT_SHAKE = 0;
+	private static final boolean DEFAULT_IN_GROUND = false;
+	private static final boolean DEFAULT_CRIT = false;
+	private static final byte DEFAULT_PIERCE_LEVEL = 0;
 	private static final EntityDataAccessor<Byte> ID_FLAGS = SynchedEntityData.defineId(AbstractArrow.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Byte> PIERCE_LEVEL = SynchedEntityData.defineId(AbstractArrow.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Boolean> IN_GROUND = SynchedEntityData.defineId(AbstractArrow.class, EntityDataSerializers.BOOLEAN);
@@ -66,8 +72,8 @@ public abstract class AbstractArrow extends Projectile {
 	private BlockState lastState;
 	protected int inGroundTime;
 	public AbstractArrow.Pickup pickup = AbstractArrow.Pickup.DISALLOWED;
-	public int shakeTime;
-	private int life;
+	public int shakeTime = 0;
+	private int life = 0;
 	private double baseDamage = 2.0;
 	private SoundEvent soundEvent = this.getDefaultHitGroundSoundEvent();
 	@Nullable
@@ -87,7 +93,7 @@ public abstract class AbstractArrow extends Projectile {
 	) {
 		this(entityType, level);
 		this.pickupItemStack = pickupItemStack.copy();
-		this.setCustomName(pickupItemStack.get(DataComponents.CUSTOM_NAME));
+		this.applyComponentsFromItemStack(pickupItemStack);
 		Unit unit = pickupItemStack.remove(DataComponents.INTANGIBLE_PROJECTILE);
 		if (unit != null) {
 			this.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
@@ -143,12 +149,6 @@ public abstract class AbstractArrow extends Projectile {
 	}
 
 	@Override
-	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-		this.setPos(x, y, z);
-		this.setRot(yRot, xRot);
-	}
-
-	@Override
 	public void lerpMotion(double x, double y, double z) {
 		super.lerpMotion(x, y, z);
 		this.life = 0;
@@ -178,6 +178,7 @@ public abstract class AbstractArrow extends Projectile {
 
 				for (AABB aABB : voxelShape.toAabbs()) {
 					if (aABB.move(blockPos).contains(vec32)) {
+						this.setDeltaMovement(Vec3.ZERO);
 						this.setInGround(true);
 						break;
 					}
@@ -205,6 +206,10 @@ public abstract class AbstractArrow extends Projectile {
 			this.inGroundTime++;
 			if (this.isAlive()) {
 				this.applyEffectsFromBlocks();
+			}
+
+			if (!this.level().isClientSide) {
+				this.setSharedFlagOnFire(this.getRemainingFireTicks() > 0);
 			}
 		} else {
 			this.inGroundTime = 0;
@@ -279,9 +284,9 @@ public abstract class AbstractArrow extends Projectile {
 		}
 	}
 
-	private void applyInertia(float inertia) {
+	private void applyInertia(float intertia) {
 		Vec3 vec3 = this.getDeltaMovement();
-		this.setDeltaMovement(vec3.scale(inertia));
+		this.setDeltaMovement(vec3.scale(intertia));
 	}
 
 	private void addBubbleParticles(Vec3 pos) {
@@ -318,6 +323,11 @@ public abstract class AbstractArrow extends Projectile {
 	}
 
 	@Override
+	public boolean isPushedByFluid() {
+		return !this.isInGround();
+	}
+
+	@Override
 	public void move(MoverType type, Vec3 movement) {
 		super.move(type, movement);
 		if (type != MoverType.SELF && this.shouldFall()) {
@@ -345,6 +355,13 @@ public abstract class AbstractArrow extends Projectile {
 	@Override
 	protected void onItemBreak(Item item) {
 		this.firedFromWeapon = null;
+	}
+
+	@Override
+	public void onAboveBubbleColumn(boolean downwards, BlockPos pos) {
+		if (!this.isInGround()) {
+			super.onAboveBubbleColumn(downwards, pos);
+		}
 	}
 
 	@Override
@@ -422,8 +439,8 @@ public abstract class AbstractArrow extends Projectile {
 				}
 
 				this.doPostHurtEffects(livingEntity2);
-				if (livingEntity2 != entity2 && livingEntity2 instanceof Player && entity2 instanceof ServerPlayer && !this.isSilent()) {
-					((ServerPlayer)entity2).connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.ARROW_HIT_PLAYER, 0.0F));
+				if (livingEntity2 instanceof Player && entity2 instanceof ServerPlayer serverPlayer && !this.isSilent() && livingEntity2 != serverPlayer) {
+					serverPlayer.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND, 0.0F));
 				}
 
 				if (!entity.isAlive() && this.piercedAndKilledEntities != null) {
@@ -546,58 +563,35 @@ public abstract class AbstractArrow extends Projectile {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 		tag.putShort("life", (short)this.life);
-		if (this.lastState != null) {
-			tag.put("inBlockState", NbtUtils.writeBlockState(this.lastState));
-		}
-
+		tag.storeNullable("inBlockState", BlockState.CODEC, registryOps, this.lastState);
 		tag.putByte("shake", (byte)this.shakeTime);
 		tag.putBoolean("inGround", this.isInGround());
-		tag.putByte("pickup", (byte)this.pickup.ordinal());
+		tag.store("pickup", AbstractArrow.Pickup.LEGACY_CODEC, this.pickup);
 		tag.putDouble("damage", this.baseDamage);
 		tag.putBoolean("crit", this.isCritArrow());
 		tag.putByte("PierceLevel", this.getPierceLevel());
-		tag.putString("SoundEvent", BuiltInRegistries.SOUND_EVENT.getKey(this.soundEvent).toString());
-		tag.put("item", this.pickupItemStack.save(this.registryAccess()));
-		if (this.firedFromWeapon != null) {
-			tag.put("weapon", this.firedFromWeapon.save(this.registryAccess(), new CompoundTag()));
-		}
+		tag.store("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec(), this.soundEvent);
+		tag.store("item", ItemStack.CODEC, registryOps, this.pickupItemStack);
+		tag.storeNullable("weapon", ItemStack.CODEC, registryOps, this.firedFromWeapon);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.life = tag.getShort("life");
-		if (tag.contains("inBlockState", 10)) {
-			this.lastState = NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), tag.getCompound("inBlockState"));
-		}
-
-		this.shakeTime = tag.getByte("shake") & 255;
-		this.setInGround(tag.getBoolean("inGround"));
-		if (tag.contains("damage", 99)) {
-			this.baseDamage = tag.getDouble("damage");
-		}
-
-		this.pickup = AbstractArrow.Pickup.byOrdinal(tag.getByte("pickup"));
-		this.setCritArrow(tag.getBoolean("crit"));
-		this.setPierceLevel(tag.getByte("PierceLevel"));
-		if (tag.contains("SoundEvent", 8)) {
-			this.soundEvent = (SoundEvent)BuiltInRegistries.SOUND_EVENT
-				.getOptional(ResourceLocation.parse(tag.getString("SoundEvent")))
-				.orElse(this.getDefaultHitGroundSoundEvent());
-		}
-
-		if (tag.contains("item", 10)) {
-			this.setPickupItemStack((ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("item")).orElse(this.getDefaultPickupItem()));
-		} else {
-			this.setPickupItemStack(this.getDefaultPickupItem());
-		}
-
-		if (tag.contains("weapon", 10)) {
-			this.firedFromWeapon = (ItemStack)ItemStack.parse(this.registryAccess(), tag.getCompound("weapon")).orElse(null);
-		} else {
-			this.firedFromWeapon = null;
-		}
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		this.life = tag.getShortOr("life", (short)0);
+		this.lastState = (BlockState)tag.read("inBlockState", BlockState.CODEC, registryOps).orElse(null);
+		this.shakeTime = tag.getByteOr("shake", (byte)0) & 255;
+		this.setInGround(tag.getBooleanOr("inGround", false));
+		this.baseDamage = tag.getDoubleOr("damage", 2.0);
+		this.pickup = (AbstractArrow.Pickup)tag.read("pickup", AbstractArrow.Pickup.LEGACY_CODEC).orElse(AbstractArrow.Pickup.DISALLOWED);
+		this.setCritArrow(tag.getBooleanOr("crit", false));
+		this.setPierceLevel(tag.getByteOr("PierceLevel", (byte)0));
+		this.soundEvent = (SoundEvent)tag.read("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec()).orElse(this.getDefaultHitGroundSoundEvent());
+		this.setPickupItemStack((ItemStack)tag.read("item", ItemStack.CODEC, registryOps).orElse(this.getDefaultPickupItem()));
+		this.firedFromWeapon = (ItemStack)tag.read("weapon", ItemStack.CODEC, registryOps).orElse(null);
 	}
 
 	@Override
@@ -646,10 +640,6 @@ public abstract class AbstractArrow extends Projectile {
 
 	public void setBaseDamage(double baseDamage) {
 		this.baseDamage = baseDamage;
-	}
-
-	public double getBaseDamage() {
-		return this.baseDamage;
 	}
 
 	@Override
@@ -739,6 +729,8 @@ public abstract class AbstractArrow extends Projectile {
 		DISALLOWED,
 		ALLOWED,
 		CREATIVE_ONLY;
+
+		public static final Codec<AbstractArrow.Pickup> LEGACY_CODEC = Codec.BYTE.xmap(AbstractArrow.Pickup::byOrdinal, pickup -> (byte)pickup.ordinal());
 
 		public static AbstractArrow.Pickup byOrdinal(int ordinal) {
 			if (ordinal < 0 || ordinal > values().length) {

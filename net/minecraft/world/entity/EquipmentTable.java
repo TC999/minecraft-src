@@ -7,7 +7,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 
@@ -20,7 +19,7 @@ public record EquipmentTable(ResourceKey<LootTable> lootTable, Map<EquipmentSlot
 		});
 	public static final Codec<EquipmentTable> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
-				ResourceKey.codec(Registries.LOOT_TABLE).fieldOf("loot_table").forGetter(EquipmentTable::lootTable),
+				LootTable.KEY_CODEC.fieldOf("loot_table").forGetter(EquipmentTable::lootTable),
 				DROP_CHANCES_CODEC.optionalFieldOf("slot_drop_chances", Map.of()).forGetter(EquipmentTable::slotDropChances)
 			)
 			.apply(instance, EquipmentTable::new)

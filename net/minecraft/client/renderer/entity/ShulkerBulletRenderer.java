@@ -9,6 +9,7 @@ import net.minecraft.client.model.ShulkerBulletModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ShulkerBulletRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,7 @@ public class ShulkerBulletRenderer extends EntityRenderer<ShulkerBullet, Shulker
 	private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(TEXTURE_LOCATION);
 	private final ShulkerBulletModel model;
 
-	public ShulkerBulletRenderer(EntityRendererProvider.Context context) {
+	public ShulkerBulletRenderer(Context context) {
 		super(context);
 		this.model = new ShulkerBulletModel(context.bakeLayer(ModelLayers.SHULKER_BULLET));
 	}

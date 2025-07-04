@@ -3,6 +3,7 @@ package net.minecraft.client.renderer.entity.state;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory;
+import net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory.Sample;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,11 +20,11 @@ public class EnderDragonRenderState extends EntityRenderState {
 	public float partialTicks;
 	public final DragonFlightHistory flightHistory = new DragonFlightHistory();
 
-	public DragonFlightHistory.Sample getHistoricalPos(int index) {
+	public Sample getHistoricalPos(int index) {
 		return this.flightHistory.get(index, this.partialTicks);
 	}
 
-	public float getHeadPartYOffset(int part, DragonFlightHistory.Sample start, DragonFlightHistory.Sample current) {
+	public float getHeadPartYOffset(int part, Sample start, Sample current) {
 		double d;
 		if (this.isLandingOrTakingOff) {
 			d = part / Math.max(this.distanceToEgg / 4.0, 1.0);

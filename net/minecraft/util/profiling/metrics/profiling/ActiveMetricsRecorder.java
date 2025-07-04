@@ -55,13 +55,13 @@ public class ActiveMetricsRecorder implements MetricsRecorder {
 	) {
 		this.metricsSamplerProvider = metricsSamplerProvider;
 		this.wallTimeSource = wallTimeSource;
-		this.taskProfiler = new ContinuousProfiler(wallTimeSource, () -> this.currentTick);
+		this.taskProfiler = new ContinuousProfiler(wallTimeSource, () -> this.currentTick, () -> false);
 		this.ioExecutor = ioExecutor;
 		this.metricsPersister = metricPersister;
 		this.onProfilingEnd = onProfilerEnd;
 		this.onReportFinished = globalOnReportFinished == null ? onReportFinished : onReportFinished.andThen(globalOnReportFinished);
 		this.deadlineNano = wallTimeSource.getAsLong() + TimeUnit.NANOSECONDS.convert(10L, TimeUnit.SECONDS);
-		this.singleTickProfiler = new ActiveProfiler(this.wallTimeSource, () -> this.currentTick, false);
+		this.singleTickProfiler = new ActiveProfiler(this.wallTimeSource, () -> this.currentTick, () -> true);
 		this.taskProfiler.enable();
 	}
 
@@ -117,7 +117,7 @@ public class ActiveMetricsRecorder implements MetricsRecorder {
 			}
 
 			if (!this.killSwitch && this.wallTimeSource.getAsLong() <= this.deadlineNano) {
-				this.singleTickProfiler = new ActiveProfiler(this.wallTimeSource, () -> this.currentTick, false);
+				this.singleTickProfiler = new ActiveProfiler(this.wallTimeSource, () -> this.currentTick, () -> true);
 			} else {
 				this.killSwitch = false;
 				ProfileResults profileResults = this.taskProfiler.getResults();

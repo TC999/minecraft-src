@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
@@ -139,12 +140,21 @@ public interface ByteBufCodecs {
 		}
 	};
 	StreamCodec<ByteBuf, byte[]> BYTE_ARRAY = new StreamCodec<ByteBuf, byte[]>() {
-		public byte[] decode(ByteBuf byteBuf) {
-			return FriendlyByteBuf.readByteArray(byteBuf);
+		public byte[] decode(ByteBuf buffer) {
+			return FriendlyByteBuf.readByteArray(buffer);
 		}
 
-		public void encode(ByteBuf byteBuf, byte[] bs) {
-			FriendlyByteBuf.writeByteArray(byteBuf, bs);
+		public void encode(ByteBuf buffer, byte[] data) {
+			FriendlyByteBuf.writeByteArray(buffer, data);
+		}
+	};
+	StreamCodec<ByteBuf, long[]> LONG_ARRAY = new StreamCodec<ByteBuf, long[]>() {
+		public long[] decode(ByteBuf buffer) {
+			return FriendlyByteBuf.readLongArray(buffer);
+		}
+
+		public void encode(ByteBuf buffer, long[] data) {
+			FriendlyByteBuf.writeLongArray(buffer, data);
 		}
 	};
 	StreamCodec<ByteBuf, String> STRING_UTF8 = stringUtf8(32767);
@@ -459,6 +469,43 @@ public interface ByteBufCodecs {
 		};
 	}
 
+	static <B extends ByteBuf, V> StreamCodec.CodecOperation<B, V, V> lengthPrefixed(int maxLength, BiFunction<B, ByteBuf, B> function) {
+		return streamCodec -> new StreamCodec<B, V>() {
+			public V decode(B byteBuf) {
+				int i = VarInt.read(byteBuf);
+				if (i > maxLength) {
+					throw new DecoderException("Buffer size " + i + " is larger than allowed limit of " + maxLength);
+				} else {
+					int j = byteBuf.readerIndex();
+					B byteBuf2 = (B)((ByteBuf)function.apply(byteBuf, byteBuf.slice(j, i)));
+					byteBuf.readerIndex(j + i);
+					return (V)streamCodec.decode(byteBuf2);
+				}
+			}
+
+			public void encode(B byteBuf, V object) {
+				B byteBuf2 = (B)((ByteBuf)function.apply(byteBuf, byteBuf.alloc().buffer()));
+
+				try {
+					streamCodec.encode(byteBuf2, object);
+					int i = byteBuf2.readableBytes();
+					if (i > maxLength) {
+						throw new EncoderException("Buffer size " + i + " is  larger than allowed limit of " + maxLength);
+					}
+
+					VarInt.write(byteBuf, i);
+					byteBuf.writeBytes(byteBuf2);
+				} finally {
+					byteBuf2.release();
+				}
+			}
+		};
+	}
+
+	static <V> StreamCodec.CodecOperation<RegistryFriendlyByteBuf, V, V> lengthPrefixed(int length) {
+		return lengthPrefixed(length, (registryFriendlyByteBuf, byteBuf) -> new RegistryFriendlyByteBuf(byteBuf, registryFriendlyByteBuf.registryAccess()));
+	}
+
 	static <T> StreamCodec<ByteBuf, T> idMapper(IntFunction<T> idLookup, ToIntFunction<T> idGetter) {
 		return new StreamCodec<ByteBuf, T>() {
 			public T decode(ByteBuf byteBuf) {
@@ -481,8 +528,8 @@ public interface ByteBufCodecs {
 		ResourceKey<? extends Registry<T>> registryKey, Function<Registry<T>, IdMap<R>> idGetter
 	) {
 		return new StreamCodec<RegistryFriendlyByteBuf, R>() {
-			private IdMap<R> getRegistryOrThrow(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
-				return (IdMap<R>)idGetter.apply(registryFriendlyByteBuf.registryAccess().lookupOrThrow(registryKey));
+			private IdMap<R> getRegistryOrThrow(RegistryFriendlyByteBuf buffer) {
+				return (IdMap<R>)idGetter.apply(buffer.registryAccess().lookupOrThrow(registryKey));
 			}
 
 			public R decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
@@ -511,8 +558,8 @@ public interface ByteBufCodecs {
 		return new StreamCodec<RegistryFriendlyByteBuf, Holder<T>>() {
 			private static final int DIRECT_HOLDER_ID = 0;
 
-			private IdMap<Holder<T>> getRegistryOrThrow(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
-				return registryFriendlyByteBuf.registryAccess().lookupOrThrow(registryKey).asHolderIdMap();
+			private IdMap<Holder<T>> getRegistryOrThrow(RegistryFriendlyByteBuf buffer) {
+				return buffer.registryAccess().lookupOrThrow(registryKey).asHolderIdMap();
 			}
 
 			public Holder<T> decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {

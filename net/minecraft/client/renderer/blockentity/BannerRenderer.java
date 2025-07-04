@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
@@ -21,9 +22,9 @@ import net.minecraft.world.level.block.BannerBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
-import net.minecraft.world.level.block.entity.BannerPatternLayers.Layer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
+import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
@@ -34,7 +35,7 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 	private final BannerFlagModel standingFlagModel;
 	private final BannerFlagModel wallFlagModel;
 
-	public BannerRenderer(BlockEntityRendererProvider.Context context) {
+	public BannerRenderer(Context context) {
 		this(context.getModelSet());
 	}
 
@@ -45,7 +46,7 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 		this.wallFlagModel = new BannerFlagModel(modelSet.bakeLayer(ModelLayers.WALL_BANNER_FLAG));
 	}
 
-	public void render(BannerBlockEntity bannerBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+	public void render(BannerBlockEntity bannerBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
 		BlockState blockState = bannerBlockEntity.getBlockState();
 		BannerModel bannerModel;
 		BannerFlagModel bannerFlagModel;
@@ -128,7 +129,7 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 		renderPatternLayer(poseStack, bufferSource, packedLight, packedOverlay, flagPart, banner ? Sheets.BANNER_BASE : Sheets.SHIELD_BASE, baseColor);
 
 		for (int i = 0; i < 16 && i < patterns.layers().size(); i++) {
-			Layer layer = (Layer)patterns.layers().get(i);
+			BannerPatternLayers.Layer layer = (BannerPatternLayers.Layer)patterns.layers().get(i);
 			Material material = banner ? Sheets.getBannerMaterial(layer.pattern()) : Sheets.getShieldMaterial(layer.pattern());
 			renderPatternLayer(poseStack, bufferSource, packedLight, packedOverlay, flagPart, material, layer.color());
 		}

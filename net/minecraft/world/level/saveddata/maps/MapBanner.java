@@ -2,7 +2,6 @@ package net.minecraft.world.level.saveddata.maps;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -18,11 +17,10 @@ public record MapBanner(BlockPos pos, DyeColor color, Optional<Component> name) 
 		instance -> instance.group(
 				BlockPos.CODEC.fieldOf("pos").forGetter(MapBanner::pos),
 				DyeColor.CODEC.lenientOptionalFieldOf("color", DyeColor.WHITE).forGetter(MapBanner::color),
-				ComponentSerialization.FLAT_CODEC.lenientOptionalFieldOf("name").forGetter(MapBanner::name)
+				ComponentSerialization.CODEC.lenientOptionalFieldOf("name").forGetter(MapBanner::name)
 			)
 			.apply(instance, MapBanner::new)
 	);
-	public static final Codec<List<MapBanner>> LIST_CODEC = CODEC.listOf();
 
 	@Nullable
 	public static MapBanner fromWorld(BlockGetter level, BlockPos pos) {

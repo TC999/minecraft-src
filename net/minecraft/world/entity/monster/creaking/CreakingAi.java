@@ -3,11 +3,12 @@ package net.minecraft.world.entity.monster.creaking;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.datafixers.util.Pair;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.behavior.DoNothing;
 import net.minecraft.world.entity.ai.behavior.LookAtTargetSink;
 import net.minecraft.world.entity.ai.behavior.MeleeAttack;
@@ -21,8 +22,10 @@ import net.minecraft.world.entity.ai.behavior.StartAttacking;
 import net.minecraft.world.entity.ai.behavior.StopAttackingIfTargetInvalid;
 import net.minecraft.world.entity.ai.behavior.Swim;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
 
 public class CreakingAi {
@@ -34,6 +37,7 @@ public class CreakingAi {
 		MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
 		MemoryModuleType.NEAREST_VISIBLE_PLAYER,
 		MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER,
+		MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS,
 		MemoryModuleType.LOOK_TARGET,
 		MemoryModuleType.WALK_TARGET,
 		MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
@@ -67,25 +71,32 @@ public class CreakingAi {
 		);
 	}
 
-	static void initFightActivity(Brain<Creaking> brain) {
-		brain.addActivityAndRemoveMemoryWhenStopped(
+	static void initFightActivity(Creaking creaking, Brain<Creaking> brain) {
+		brain.addActivityWithConditions(
 			Activity.FIGHT,
 			10,
 			ImmutableList.of(
-				SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.0F), MeleeAttack.create(Creaking::canMove, 40), StopAttackingIfTargetInvalid.create()
+				SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.0F),
+				MeleeAttack.create(Creaking::canMove, 40),
+				StopAttackingIfTargetInvalid.create((serverLevel, livingEntity) -> !isAttackTargetStillReachable(creaking, livingEntity))
 			),
-			MemoryModuleType.ATTACK_TARGET
+			ImmutableSet.of(Pair.of(MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_PRESENT))
 		);
 	}
 
-	public static Provider<Creaking> brainProvider() {
+	private static boolean isAttackTargetStillReachable(Creaking creaking, LivingEntity target) {
+		Optional<List<Player>> optional = creaking.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS);
+		return (Boolean)optional.map(list -> target instanceof Player player && list.contains(player)).orElse(false);
+	}
+
+	public static Brain.Provider<Creaking> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
-	public static Brain<Creaking> makeBrain(Brain<Creaking> brain) {
+	public static Brain<Creaking> makeBrain(Creaking creaking, Brain<Creaking> brain) {
 		initCoreActivity(brain);
 		initIdleActivity(brain);
-		initFightActivity(brain);
+		initFightActivity(creaking, brain);
 		brain.setCoreActivities(ImmutableSet.of(Activity.CORE));
 		brain.setDefaultActivity(Activity.IDLE);
 		brain.useDefaultActivity();

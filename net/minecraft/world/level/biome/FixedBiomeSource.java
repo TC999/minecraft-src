@@ -11,6 +11,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource;
+import net.minecraft.world.level.biome.Climate.Sampler;
 import org.jetbrains.annotations.Nullable;
 
 public class FixedBiomeSource extends BiomeSource implements NoiseBiomeSource {
@@ -35,7 +36,7 @@ public class FixedBiomeSource extends BiomeSource implements NoiseBiomeSource {
 	}
 
 	@Override
-	public Holder<Biome> getNoiseBiome(int i, int j, int k, Climate.Sampler sampler) {
+	public Holder<Biome> getNoiseBiome(int i, int j, int k, Sampler sampler) {
 		return this.biome;
 	}
 
@@ -47,7 +48,7 @@ public class FixedBiomeSource extends BiomeSource implements NoiseBiomeSource {
 	@Nullable
 	@Override
 	public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(
-		int x, int y, int z, int radius, int increment, Predicate<Holder<Biome>> biomePredicate, RandomSource random, boolean findClosest, Climate.Sampler sampler
+		int x, int y, int z, int radius, int increment, Predicate<Holder<Biome>> biomePredicate, RandomSource random, boolean findClosest, Sampler sampler
 	) {
 		if (biomePredicate.test(this.biome)) {
 			return findClosest
@@ -61,13 +62,13 @@ public class FixedBiomeSource extends BiomeSource implements NoiseBiomeSource {
 	@Nullable
 	@Override
 	public Pair<BlockPos, Holder<Biome>> findClosestBiome3d(
-		BlockPos pos, int radius, int horizontalStep, int verticalStep, Predicate<Holder<Biome>> biomePredicate, Climate.Sampler sampler, LevelReader level
+		BlockPos pos, int radius, int horizontalStep, int verticalStep, Predicate<Holder<Biome>> biomePredicate, Sampler sampler, LevelReader level
 	) {
 		return biomePredicate.test(this.biome) ? Pair.of(pos, this.biome) : null;
 	}
 
 	@Override
-	public Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius, Climate.Sampler sampler) {
+	public Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius, Sampler sampler) {
 		return Sets.<Holder<Biome>>newHashSet(Set.of(this.biome));
 	}
 }

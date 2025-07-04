@@ -107,13 +107,8 @@ public class Vex extends Monster implements TraceableEntity {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("BoundX")) {
-			this.boundOrigin = new BlockPos(tag.getInt("BoundX"), tag.getInt("BoundY"), tag.getInt("BoundZ"));
-		}
-
-		if (tag.contains("LifeTicks")) {
-			this.setLimitedLife(tag.getInt("LifeTicks"));
-		}
+		this.boundOrigin = (BlockPos)tag.read("bound_pos", BlockPos.CODEC).orElse(null);
+		tag.getInt("life_ticks").ifPresentOrElse(this::setLimitedLife, () -> this.hasLimitedLife = false);
 	}
 
 	@Override
@@ -127,14 +122,9 @@ public class Vex extends Monster implements TraceableEntity {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (this.boundOrigin != null) {
-			tag.putInt("BoundX", this.boundOrigin.getX());
-			tag.putInt("BoundY", this.boundOrigin.getY());
-			tag.putInt("BoundZ", this.boundOrigin.getZ());
-		}
-
+		tag.storeNullable("bound_pos", BlockPos.CODEC, this.boundOrigin);
 		if (this.hasLimitedLife) {
-			tag.putInt("LifeTicks", this.limitedLifeTicks);
+			tag.putInt("life_ticks", this.limitedLifeTicks);
 		}
 	}
 

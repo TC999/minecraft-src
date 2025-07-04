@@ -12,8 +12,8 @@ import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +26,7 @@ public abstract class SimpleJsonResourceReloadListener<T> extends SimplePreparab
 	private final Codec<T> codec;
 	private final FileToIdConverter lister;
 
-	protected SimpleJsonResourceReloadListener(Provider provider, Codec<T> codec, ResourceKey<? extends Registry<T>> registryKey) {
+	protected SimpleJsonResourceReloadListener(HolderLookup.Provider provider, Codec<T> codec, ResourceKey<? extends Registry<T>> registryKey) {
 		this(provider.createSerializationContext(JsonOps.INSTANCE), codec, FileToIdConverter.registry(registryKey));
 	}
 

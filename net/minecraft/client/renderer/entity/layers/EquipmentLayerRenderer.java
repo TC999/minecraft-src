@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.function.UnaryOperator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
@@ -19,17 +18,14 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -45,7 +41,7 @@ public class EquipmentLayerRenderer {
 			(Function<EquipmentLayerRenderer.LayerTextureKey, ResourceLocation>)(layerTextureKey -> layerTextureKey.layer.getTextureLocation(layerTextureKey.layerType))
 		);
 		this.trimSpriteLookup = Util.memoize(
-			(Function<EquipmentLayerRenderer.TrimSpriteKey, TextureAtlasSprite>)(trimSpriteKey -> atlas.getSprite(trimSpriteKey.textureId()))
+			(Function<EquipmentLayerRenderer.TrimSpriteKey, TextureAtlasSprite>)(trimSpriteKey -> atlas.getSprite(trimSpriteKey.spriteId()))
 		);
 	}
 
@@ -73,7 +69,7 @@ public class EquipmentLayerRenderer {
 	) {
 		List<EquipmentClientInfo.Layer> list = this.equipmentAssets.get(equipmentAsset).getLayers(layerType);
 		if (!list.isEmpty()) {
-			int i = item.is(ItemTags.DYEABLE) ? DyedItemColor.getOrDefault(item, 0) : 0;
+			int i = DyedItemColor.getOrDefault(item, 0);
 			boolean bl = item.hasFoil();
 
 			for (EquipmentClientInfo.Layer layer : list) {
@@ -114,15 +110,8 @@ public class EquipmentLayerRenderer {
 
 	@Environment(EnvType.CLIENT)
 	record TrimSpriteKey(ArmorTrim trim, EquipmentClientInfo.LayerType layerType, ResourceKey<EquipmentAsset> equipmentAssetId) {
-		private static String getColorPaletteSuffix(Holder<TrimMaterial> trimMaterial, ResourceKey<EquipmentAsset> equipmentAsset) {
-			String string = (String)trimMaterial.value().overrideArmorAssets().get(equipmentAsset);
-			return string != null ? string : trimMaterial.value().assetName();
-		}
-
-		public ResourceLocation textureId() {
-			ResourceLocation resourceLocation = this.trim.pattern().value().assetId();
-			String string = getColorPaletteSuffix(this.trim.material(), this.equipmentAssetId);
-			return resourceLocation.withPath((UnaryOperator<String>)(string2 -> "trims/entity/" + this.layerType.getSerializedName() + "/" + string2 + "_" + string));
+		public ResourceLocation spriteId() {
+			return this.trim.layerAssetId(this.layerType.trimAssetPrefix(), this.equipmentAssetId);
 		}
 	}
 }

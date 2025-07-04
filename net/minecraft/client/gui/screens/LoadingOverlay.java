@@ -1,7 +1,7 @@
 package net.minecraft.client.gui.screens;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
@@ -93,28 +93,24 @@ public class LoadingOverlay extends Overlay {
 			h = Mth.clamp(g, 0.0F, 1.0F);
 		} else {
 			int k = BRAND_BACKGROUND.getAsInt();
-			float m = (k >> 16 & 0xFF) / 255.0F;
-			float n = (k >> 8 & 0xFF) / 255.0F;
-			float o = (k & 0xFF) / 255.0F;
-			GlStateManager._clearColor(m, n, o, 1.0F);
-			GlStateManager._clear(16384);
+			RenderSystem.getDevice().createCommandEncoder().clearColorTexture(this.minecraft.getMainRenderTarget().getColorTexture(), k);
 			h = 1.0F;
 		}
 
 		int k = (int)(guiGraphics.guiWidth() * 0.5);
-		int p = (int)(guiGraphics.guiHeight() * 0.5);
+		int m = (int)(guiGraphics.guiHeight() * 0.5);
 		double d = Math.min(guiGraphics.guiWidth() * 0.75, guiGraphics.guiHeight()) * 0.25;
-		int q = (int)(d * 0.5);
+		int n = (int)(d * 0.5);
 		double e = d * 4.0;
-		int r = (int)(e * 0.5);
-		int s = ARGB.white(h);
-		guiGraphics.blit(resourceLocation -> RenderType.mojangLogo(), MOJANG_STUDIOS_LOGO_LOCATION, k - r, p - q, -0.0625F, 0.0F, r, (int)d, 120, 60, 120, 120, s);
-		guiGraphics.blit(resourceLocation -> RenderType.mojangLogo(), MOJANG_STUDIOS_LOGO_LOCATION, k, p - q, 0.0625F, 60.0F, r, (int)d, 120, 60, 120, 120, s);
-		int t = (int)(guiGraphics.guiHeight() * 0.8325);
-		float u = this.reload.getActualProgress();
-		this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + u * 0.050000012F, 0.0F, 1.0F);
+		int o = (int)(e * 0.5);
+		int p = ARGB.white(h);
+		guiGraphics.blit(resourceLocation -> RenderType.mojangLogo(), MOJANG_STUDIOS_LOGO_LOCATION, k - o, m - n, -0.0625F, 0.0F, o, (int)d, 120, 60, 120, 120, p);
+		guiGraphics.blit(resourceLocation -> RenderType.mojangLogo(), MOJANG_STUDIOS_LOGO_LOCATION, k, m - n, 0.0625F, 60.0F, o, (int)d, 120, 60, 120, 120, p);
+		int q = (int)(guiGraphics.guiHeight() * 0.8325);
+		float r = this.reload.getActualProgress();
+		this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + r * 0.050000012F, 0.0F, 1.0F);
 		if (f < 1.0F) {
-			this.drawProgressBar(guiGraphics, i / 2 - r, t - 5, i / 2 + r, t + 5, 1.0F - Mth.clamp(f, 0.0F, 1.0F));
+			this.drawProgressBar(guiGraphics, i / 2 - o, q - 5, i / 2 + o, q + 5, 1.0F - Mth.clamp(f, 0.0F, 1.0F));
 		}
 
 		if (f >= 2.0F) {

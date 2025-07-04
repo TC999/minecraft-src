@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -22,9 +23,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class BasePressurePlateBlock extends Block {
-	protected static final VoxelShape PRESSED_AABB = Block.box(1.0, 0.0, 1.0, 15.0, 0.5, 15.0);
-	protected static final VoxelShape AABB = Block.box(1.0, 0.0, 1.0, 15.0, 1.0, 15.0);
-	protected static final AABB TOUCH_AABB = new AABB(0.0625, 0.0, 0.0625, 0.9375, 0.25, 0.9375);
+	private static final VoxelShape SHAPE_PRESSED = Block.column(14.0, 0.0, 0.5);
+	private static final VoxelShape SHAPE = Block.column(14.0, 0.0, 1.0);
+	protected static final AABB TOUCH_AABB = (AABB)Block.column(14.0, 0.0, 4.0).toAabbs().getFirst();
 	protected final BlockSetType type;
 
 	protected BasePressurePlateBlock(BlockBehaviour.Properties properties, BlockSetType type) {
@@ -37,7 +38,7 @@ public abstract class BasePressurePlateBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return this.getSignalForState(state) > 0 ? PRESSED_AABB : AABB;
+		return this.getSignalForState(state) > 0 ? SHAPE_PRESSED : SHAPE;
 	}
 
 	protected int getPressedTime() {
@@ -80,7 +81,7 @@ public abstract class BasePressurePlateBlock extends Block {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (!level.isClientSide) {
 			int i = this.getSignalForState(state);
 			if (i == 0) {
@@ -114,13 +115,9 @@ public abstract class BasePressurePlateBlock extends Block {
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!movedByPiston && !state.is(newState.getBlock())) {
-			if (this.getSignalForState(state) > 0) {
-				this.updateNeighbours(level, pos);
-			}
-
-			super.onRemove(state, level, pos, newState, movedByPiston);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (!movedByPiston && this.getSignalForState(state) > 0) {
+			this.updateNeighbours(level, pos);
 		}
 	}
 

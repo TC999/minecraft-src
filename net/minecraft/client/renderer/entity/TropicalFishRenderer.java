@@ -9,6 +9,7 @@ import net.minecraft.client.model.TropicalFishModelA;
 import net.minecraft.client.model.TropicalFishModelB;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.TropicalFishPatternLayer;
 import net.minecraft.client.renderer.entity.state.TropicalFishRenderState;
 import net.minecraft.resources.ResourceLocation;
@@ -28,14 +29,14 @@ public class TropicalFishRenderer extends MobRenderer<TropicalFish, TropicalFish
 	private static final ResourceLocation MODEL_A_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_a.png");
 	private static final ResourceLocation MODEL_B_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fish/tropical_b.png");
 
-	public TropicalFishRenderer(EntityRendererProvider.Context context) {
+	public TropicalFishRenderer(Context context) {
 		super(context, new TropicalFishModelA(context.bakeLayer(ModelLayers.TROPICAL_FISH_SMALL)), 0.15F);
 		this.modelB = new TropicalFishModelB(context.bakeLayer(ModelLayers.TROPICAL_FISH_LARGE));
 		this.addLayer(new TropicalFishPatternLayer(this, context.getModelSet()));
 	}
 
 	public ResourceLocation getTextureLocation(TropicalFishRenderState tropicalFishRenderState) {
-		return switch (tropicalFishRenderState.variant.base()) {
+		return switch (tropicalFishRenderState.pattern.base()) {
 			case SMALL -> MODEL_A_TEXTURE;
 			case LARGE -> MODEL_B_TEXTURE;
 		};
@@ -47,13 +48,13 @@ public class TropicalFishRenderer extends MobRenderer<TropicalFish, TropicalFish
 
 	public void extractRenderState(TropicalFish tropicalFish, TropicalFishRenderState tropicalFishRenderState, float f) {
 		super.extractRenderState(tropicalFish, tropicalFishRenderState, f);
-		tropicalFishRenderState.variant = tropicalFish.getVariant();
+		tropicalFishRenderState.pattern = tropicalFish.getPattern();
 		tropicalFishRenderState.baseColor = tropicalFish.getBaseColor().getTextureDiffuseColor();
 		tropicalFishRenderState.patternColor = tropicalFish.getPatternColor().getTextureDiffuseColor();
 	}
 
 	public void render(TropicalFishRenderState tropicalFishRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		this.model = switch (tropicalFishRenderState.variant.base()) {
+		this.model = switch (tropicalFishRenderState.pattern.base()) {
 			case SMALL -> this.modelA;
 			case LARGE -> this.modelB;
 		};

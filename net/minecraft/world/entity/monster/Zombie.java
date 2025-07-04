@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -17,6 +16,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -84,12 +84,16 @@ public class Zombie extends Monster {
 	public static final int REINFORCEMENT_ATTEMPTS = 50;
 	public static final int REINFORCEMENT_RANGE_MAX = 40;
 	public static final int REINFORCEMENT_RANGE_MIN = 7;
+	private static final int NOT_CONVERTING = -1;
 	private static final EntityDimensions BABY_DIMENSIONS = EntityType.ZOMBIE.getDimensions().scale(0.5F).withEyeHeight(0.93F);
 	private static final float BREAK_DOOR_CHANCE = 0.1F;
 	private static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.HARD;
+	private static final boolean DEFAULT_BABY = false;
+	private static final boolean DEFAULT_CAN_BREAK_DOORS = false;
+	private static final int DEFAULT_IN_WATER_TIME = 0;
 	private final BreakDoorGoal breakDoorGoal = new BreakDoorGoal(this, DOOR_BREAKING_PREDICATE);
-	private boolean canBreakDoors;
-	private int inWaterTime;
+	private boolean canBreakDoors = false;
+	private int inWaterTime = 0;
 	private int conversionTime;
 
 	public Zombie(EntityType<? extends Zombie> entityType, Level level) {
@@ -284,7 +288,7 @@ public class Zombie extends Monster {
 					level, level.getCurrentDifficultyAt(zombieVillagerx.blockPosition()), EntitySpawnReason.CONVERSION, new Zombie.ZombieGroupData(false, true)
 				);
 				zombieVillagerx.setVillagerData(villager.getVillagerData());
-				zombieVillagerx.setGossips(villager.getGossips().store(NbtOps.INSTANCE));
+				zombieVillagerx.setGossips(villager.getGossips().copy());
 				zombieVillagerx.setTradeOffers(villager.getOffers().copy());
 				zombieVillagerx.setVillagerXp(villager.getVillagerXp());
 				if (!this.isSilent()) {
@@ -424,11 +428,14 @@ public class Zombie extends Monster {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setBaby(tag.getBoolean("IsBaby"));
-		this.setCanBreakDoors(tag.getBoolean("CanBreakDoors"));
-		this.inWaterTime = tag.getInt("InWaterTime");
-		if (tag.contains("DrownedConversionTime", 99) && tag.getInt("DrownedConversionTime") > -1) {
-			this.startUnderWaterConversion(tag.getInt("DrownedConversionTime"));
+		this.setBaby(tag.getBooleanOr("IsBaby", false));
+		this.setCanBreakDoors(tag.getBooleanOr("CanBreakDoors", false));
+		this.inWaterTime = tag.getIntOr("InWaterTime", 0);
+		int i = tag.getIntOr("DrownedConversionTime", -1);
+		if (i != -1) {
+			this.startUnderWaterConversion(i);
+		} else {
+			this.getEntityData().set(DATA_DROWNED_CONVERSION_ID, false);
 		}
 	}
 
@@ -455,7 +462,7 @@ public class Zombie extends Monster {
 
 	@Override
 	public boolean canHoldItem(ItemStack stack) {
-		return stack.is(Items.EGG) && this.isBaby() && this.isPassenger() ? false : super.canHoldItem(stack);
+		return stack.is(ItemTags.EGGS) && this.isBaby() && this.isPassenger() ? false : super.canHoldItem(stack);
 	}
 
 	@Override
@@ -493,7 +500,7 @@ public class Zombie extends Monster {
 					} else if (randomSource.nextFloat() < 0.05) {
 						Chicken chicken2 = EntityType.CHICKEN.create(this.level(), EntitySpawnReason.JOCKEY);
 						if (chicken2 != null) {
-							chicken2.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+							chicken2.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
 							chicken2.finalizeSpawn(level, difficulty, EntitySpawnReason.JOCKEY, null);
 							chicken2.setChickenJockey(true);
 							this.startRiding(chicken2);
@@ -516,7 +523,7 @@ public class Zombie extends Monster {
 			int j = localDate.get(ChronoField.MONTH_OF_YEAR);
 			if (j == 10 && i == 31 && randomSource.nextFloat() < 0.25F) {
 				this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(randomSource.nextFloat() < 0.1F ? Blocks.JACK_O_LANTERN : Blocks.CARVED_PUMPKIN));
-				this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.0F;
+				this.setDropChance(EquipmentSlot.HEAD, 0.0F);
 			}
 		}
 

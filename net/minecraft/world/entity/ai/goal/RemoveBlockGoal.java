@@ -52,7 +52,7 @@ public class RemoveBlockGoal extends MoveToBlockGoal {
 	@Override
 	public void stop() {
 		super.stop();
-		this.removerMob.fallDistance = 1.0F;
+		this.removerMob.fallDistance = 1.0;
 	}
 
 	@Override

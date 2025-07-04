@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -73,8 +72,8 @@ public class ImposterProtoChunk extends ProtoChunk {
 
 	@Nullable
 	@Override
-	public BlockState setBlockState(BlockPos pos, BlockState state, boolean isMoving) {
-		return this.allowWrites ? this.wrapped.setBlockState(pos, state, isMoving) : null;
+	public BlockState setBlockState(BlockPos pos, BlockState state, int flags) {
+		return this.allowWrites ? this.wrapped.setBlockState(pos, state, flags) : null;
 	}
 
 	@Override
@@ -104,24 +103,24 @@ public class ImposterProtoChunk extends ProtoChunk {
 	}
 
 	@Override
-	public void setHeightmap(Types type, long[] data) {
+	public void setHeightmap(Heightmap.Types type, long[] data) {
 	}
 
-	private Types fixType(Types type) {
-		if (type == Types.WORLD_SURFACE_WG) {
-			return Types.WORLD_SURFACE;
+	private Heightmap.Types fixType(Heightmap.Types type) {
+		if (type == Heightmap.Types.WORLD_SURFACE_WG) {
+			return Heightmap.Types.WORLD_SURFACE;
 		} else {
-			return type == Types.OCEAN_FLOOR_WG ? Types.OCEAN_FLOOR : type;
+			return type == Heightmap.Types.OCEAN_FLOOR_WG ? Heightmap.Types.OCEAN_FLOOR : type;
 		}
 	}
 
 	@Override
-	public Heightmap getOrCreateHeightmapUnprimed(Types type) {
+	public Heightmap getOrCreateHeightmapUnprimed(Heightmap.Types type) {
 		return this.wrapped.getOrCreateHeightmapUnprimed(type);
 	}
 
 	@Override
-	public int getHeight(Types type, int x, int z) {
+	public int getHeight(Heightmap.Types type, int x, int z) {
 		return this.wrapped.getHeight(this.fixType(type), x, z);
 	}
 
@@ -217,7 +216,7 @@ public class ImposterProtoChunk extends ProtoChunk {
 
 	@Nullable
 	@Override
-	public CompoundTag getBlockEntityNbtForSaving(BlockPos pos, Provider registries) {
+	public CompoundTag getBlockEntityNbtForSaving(BlockPos pos, HolderLookup.Provider registries) {
 		return this.wrapped.getBlockEntityNbtForSaving(pos, registries);
 	}
 

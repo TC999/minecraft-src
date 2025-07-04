@@ -14,6 +14,9 @@ import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
+import net.minecraft.client.OptionInstance.ClampingLazyMaxIntRange;
+import net.minecraft.client.OptionInstance.IntRange;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GpuWarnlistManager;
@@ -106,7 +109,7 @@ public class VideoSettingsScreen extends OptionsSubScreen {
 					);
 				}
 			},
-			new OptionInstance.IntRange(-1, monitor != null ? monitor.getModeCount() - 1 : -1),
+			new IntRange(-1, monitor != null ? monitor.getModeCount() - 1 : -1),
 			j,
 			integer -> {
 				if (monitor != null) {
@@ -182,7 +185,7 @@ public class VideoSettingsScreen extends OptionsSubScreen {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (Screen.hasControlDown()) {
 			OptionInstance<Integer> optionInstance = this.options.guiScale();
-			if (optionInstance.values() instanceof OptionInstance.ClampingLazyMaxIntRange clampingLazyMaxIntRange) {
+			if (optionInstance.values() instanceof ClampingLazyMaxIntRange clampingLazyMaxIntRange) {
 				int i = optionInstance.get();
 				int j = i == 0 ? clampingLazyMaxIntRange.maxInclusive() + 1 : i;
 				int k = j + (int)Math.signum(scrollY);
@@ -200,6 +203,16 @@ public class VideoSettingsScreen extends OptionsSubScreen {
 			return false;
 		} else {
 			return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+		}
+	}
+
+	public void updateFullscreenButton(boolean isFullscreen) {
+		if (this.list != null) {
+			AbstractWidget abstractWidget = this.list.findOption(this.options.fullscreen());
+			if (abstractWidget != null) {
+				CycleButton<Boolean> cycleButton = (CycleButton<Boolean>)abstractWidget;
+				cycleButton.setValue(isFullscreen);
+			}
 		}
 	}
 }

@@ -1,24 +1,41 @@
 package net.minecraft.world.scores;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.NumberFormatTypes;
 import org.jetbrains.annotations.Nullable;
 
 public class Score implements ReadOnlyScoreInfo {
-	private static final String TAG_SCORE = "Score";
-	private static final String TAG_LOCKED = "Locked";
-	private static final String TAG_DISPLAY = "display";
-	private static final String TAG_FORMAT = "format";
+	public static final MapCodec<Score> MAP_CODEC = RecordCodecBuilder.mapCodec(
+		instance -> instance.group(
+				Codec.INT.optionalFieldOf("Score", 0).forGetter(Score::value),
+				Codec.BOOL.optionalFieldOf("Locked", false).forGetter(Score::isLocked),
+				ComponentSerialization.CODEC.optionalFieldOf("display").forGetter(score -> Optional.ofNullable(score.display)),
+				NumberFormatTypes.CODEC.optionalFieldOf("format").forGetter(score -> Optional.ofNullable(score.numberFormat))
+			)
+			.apply(instance, Score::new)
+	);
 	private int value;
 	private boolean locked = true;
 	@Nullable
 	private Component display;
 	@Nullable
 	private NumberFormat numberFormat;
+
+	public Score() {
+	}
+
+	private Score(int value, boolean locked, Optional<Component> display, Optional<NumberFormat> numberFormat) {
+		this.value = value;
+		this.locked = locked;
+		this.display = (Component)display.orElse(null);
+		this.numberFormat = (NumberFormat)numberFormat.orElse(null);
+	}
 
 	@Override
 	public int value() {
@@ -55,39 +72,5 @@ public class Score implements ReadOnlyScoreInfo {
 
 	public void numberFormat(@Nullable NumberFormat numberFormat) {
 		this.numberFormat = numberFormat;
-	}
-
-	public CompoundTag write(HolderLookup.Provider levelRegistry) {
-		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.putInt("Score", this.value);
-		compoundTag.putBoolean("Locked", this.locked);
-		if (this.display != null) {
-			compoundTag.putString("display", Component.Serializer.toJson(this.display, levelRegistry));
-		}
-
-		if (this.numberFormat != null) {
-			NumberFormatTypes.CODEC
-				.encodeStart(levelRegistry.createSerializationContext(NbtOps.INSTANCE), this.numberFormat)
-				.ifSuccess(tag -> compoundTag.put("format", tag));
-		}
-
-		return compoundTag;
-	}
-
-	public static Score read(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		Score score = new Score();
-		score.value = tag.getInt("Score");
-		score.locked = tag.getBoolean("Locked");
-		if (tag.contains("display", 8)) {
-			score.display = Component.Serializer.fromJson(tag.getString("display"), levelRegistry);
-		}
-
-		if (tag.contains("format", 10)) {
-			NumberFormatTypes.CODEC
-				.parse(levelRegistry.createSerializationContext(NbtOps.INSTANCE), tag.get("format"))
-				.ifSuccess(numberFormat -> score.numberFormat = numberFormat);
-		}
-
-		return score;
 	}
 }

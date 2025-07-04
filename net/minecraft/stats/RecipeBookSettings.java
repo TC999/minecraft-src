@@ -93,8 +93,8 @@ public final class RecipeBookSettings {
 	public static RecipeBookSettings read(CompoundTag tag) {
 		Map<RecipeBookType, RecipeBookSettings.TypeSettings> map = new EnumMap(RecipeBookType.class);
 		TAG_FIELDS.forEach((recipeBookType, pair) -> {
-			boolean bl = tag.getBoolean((String)pair.getFirst());
-			boolean bl2 = tag.getBoolean((String)pair.getSecond());
+			boolean bl = tag.getBooleanOr((String)pair.getFirst(), RecipeBookSettings.TypeSettings.DEFAULT.open());
+			boolean bl2 = tag.getBooleanOr((String)pair.getSecond(), RecipeBookSettings.TypeSettings.DEFAULT.filtering());
 			if (bl || bl2) {
 				map.put(recipeBookType, new RecipeBookSettings.TypeSettings(bl, bl2));
 			}

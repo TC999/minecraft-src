@@ -2,6 +2,8 @@ package net.minecraft.world.scores;
 
 import com.google.common.collect.Lists;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -16,9 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.world.entity.Entity;
@@ -376,29 +375,63 @@ public class Scoreboard {
 		}
 	}
 
-	protected ListTag savePlayerScores(HolderLookup.Provider levelRegistry) {
-		ListTag listTag = new ListTag();
-		this.playerScores.forEach((string, playerScores) -> playerScores.listRawScores().forEach((objective, score) -> {
-			CompoundTag compoundTag = score.write(levelRegistry);
-			compoundTag.putString("Name", string);
-			compoundTag.putString("Objective", objective.getName());
-			listTag.add(compoundTag);
-		}));
-		return listTag;
+	protected List<Scoreboard.PackedScore> packPlayerScores() {
+		return this.playerScores
+			.entrySet()
+			.stream()
+			.flatMap(
+				entry -> {
+					String string = (String)entry.getKey();
+					return ((PlayerScores)entry.getValue())
+						.listRawScores()
+						.entrySet()
+						.stream()
+						.map(entryx -> new Scoreboard.PackedScore(string, ((Objective)entryx.getKey()).getName(), (Score)entryx.getValue()));
+				}
+			)
+			.toList();
 	}
 
-	protected void loadPlayerScores(ListTag tag, HolderLookup.Provider levelRegistry) {
-		for (int i = 0; i < tag.size(); i++) {
-			CompoundTag compoundTag = tag.getCompound(i);
-			Score score = Score.read(compoundTag, levelRegistry);
-			String string = compoundTag.getString("Name");
-			String string2 = compoundTag.getString("Objective");
-			Objective objective = this.getObjective(string2);
-			if (objective == null) {
-				LOGGER.error("Unknown objective {} for name {}, ignoring", string2, string);
-			} else {
-				this.getOrCreatePlayerInfo(string).setScore(objective, score);
-			}
+	protected void loadPlayerScore(Scoreboard.PackedScore score) {
+		Objective objective = this.getObjective(score.objective);
+		if (objective == null) {
+			LOGGER.error("Unknown objective {} for name {}, ignoring", score.objective, score.owner);
+		} else {
+			this.getOrCreatePlayerInfo(score.owner).setScore(objective, score.score);
 		}
+	}
+
+	protected void loadPlayerTeam(PlayerTeam.Packed packed) {
+		PlayerTeam playerTeam = this.addPlayerTeam(packed.name());
+		packed.displayName().ifPresent(playerTeam::setDisplayName);
+		packed.color().ifPresent(playerTeam::setColor);
+		playerTeam.setAllowFriendlyFire(packed.allowFriendlyFire());
+		playerTeam.setSeeFriendlyInvisibles(packed.seeFriendlyInvisibles());
+		playerTeam.setPlayerPrefix(packed.memberNamePrefix());
+		playerTeam.setPlayerSuffix(packed.memberNameSuffix());
+		playerTeam.setNameTagVisibility(packed.nameTagVisibility());
+		playerTeam.setDeathMessageVisibility(packed.deathMessageVisibility());
+		playerTeam.setCollisionRule(packed.collisionRule());
+
+		for (String string : packed.players()) {
+			this.addPlayerToTeam(string, playerTeam);
+		}
+	}
+
+	protected void loadObjective(Objective.Packed packed) {
+		this.addObjective(
+			packed.name(), packed.criteria(), packed.displayName(), packed.renderType(), packed.displayAutoUpdate(), (NumberFormat)packed.numberFormat().orElse(null)
+		);
+	}
+
+	public record PackedScore(String owner, String objective, Score score) {
+		public static final Codec<Scoreboard.PackedScore> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					Codec.STRING.fieldOf("Name").forGetter(Scoreboard.PackedScore::owner),
+					Codec.STRING.fieldOf("Objective").forGetter(Scoreboard.PackedScore::objective),
+					Score.MAP_CODEC.forGetter(Scoreboard.PackedScore::score)
+				)
+				.apply(instance, Scoreboard.PackedScore::new)
+		);
 	}
 }

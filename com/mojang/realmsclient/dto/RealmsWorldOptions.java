@@ -1,6 +1,7 @@
 package com.mojang.realmsclient.dto;
 
 import com.google.gson.JsonObject;
+import com.mojang.realmsclient.dto.RealmsServer.Compatibility;
 import com.mojang.realmsclient.util.JsonUtils;
 import java.util.Objects;
 import net.fabricmc.api.EnvType;
@@ -24,7 +25,7 @@ public class RealmsWorldOptions extends ValueObject {
 	public final boolean hardcore;
 	private final String slotName;
 	public final String version;
-	public final RealmsServer.Compatibility compatibility;
+	public final Compatibility compatibility;
 	public long templateId;
 	@Nullable
 	public String templateImage;
@@ -39,7 +40,7 @@ public class RealmsWorldOptions extends ValueObject {
 	private static final boolean DEFAULT_HARDCORE_MODE = false;
 	private static final String DEFAULT_SLOT_NAME = "";
 	private static final String DEFAULT_VERSION = "";
-	private static final RealmsServer.Compatibility DEFAULT_COMPATIBILITY = RealmsServer.Compatibility.UNVERIFIABLE;
+	private static final Compatibility DEFAULT_COMPATIBILITY = Compatibility.UNVERIFIABLE;
 	private static final long DEFAULT_TEMPLATE_ID = -1L;
 	private static final String DEFAULT_TEMPLATE_IMAGE = null;
 
@@ -54,7 +55,7 @@ public class RealmsWorldOptions extends ValueObject {
 		boolean forceGameMode,
 		String slotName,
 		String version,
-		RealmsServer.Compatibility compatibility
+		Compatibility compatibility
 	) {
 		this.pvp = pvp;
 		this.spawnMonsters = spawnMonsters;
@@ -73,12 +74,14 @@ public class RealmsWorldOptions extends ValueObject {
 		return new RealmsWorldOptions(true, true, 0, false, 2, 0, false, false, "", "", DEFAULT_COMPATIBILITY);
 	}
 
-	public static RealmsWorldOptions createDefaultsWith(GameType gameMode, Difficulty difficulty, boolean hardcore, String version, String slotName) {
-		return new RealmsWorldOptions(true, true, 0, false, difficulty.getId(), gameMode.getId(), hardcore, false, slotName, version, DEFAULT_COMPATIBILITY);
+	public static RealmsWorldOptions createDefaultsWith(
+		GameType gameType, boolean commandBlocks, Difficulty difficulty, boolean hardcore, String version, String slotName
+	) {
+		return new RealmsWorldOptions(true, true, 0, commandBlocks, difficulty.getId(), gameType.getId(), hardcore, false, slotName, version, DEFAULT_COMPATIBILITY);
 	}
 
-	public static RealmsWorldOptions createFromSettings(LevelSettings settings, String version) {
-		return createDefaultsWith(settings.gameType(), settings.difficulty(), settings.hardcore(), version, settings.levelName());
+	public static RealmsWorldOptions createFromSettings(LevelSettings levelSettings, boolean commandBlocks, String version) {
+		return createDefaultsWith(levelSettings.gameType(), commandBlocks, levelSettings.difficulty(), levelSettings.hardcore(), version, levelSettings.levelName());
 	}
 
 	public static RealmsWorldOptions createEmptyDefaults() {
@@ -103,7 +106,7 @@ public class RealmsWorldOptions extends ValueObject {
 			JsonUtils.getBooleanOr("forceGameMode", json, false),
 			JsonUtils.getRequiredStringOr("slotName", json, ""),
 			JsonUtils.getRequiredStringOr("version", json, ""),
-			RealmsServer.getCompatibility(JsonUtils.getRequiredStringOr("compatibility", json, RealmsServer.Compatibility.UNVERIFIABLE.name()))
+			RealmsServer.getCompatibility(JsonUtils.getRequiredStringOr("compatibility", json, Compatibility.UNVERIFIABLE.name()))
 		);
 		realmsWorldOptions.templateId = JsonUtils.getLongOr("worldTemplateId", json, -1L);
 		realmsWorldOptions.templateImage = JsonUtils.getStringOr("worldTemplateImage", json, DEFAULT_TEMPLATE_IMAGE);

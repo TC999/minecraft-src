@@ -1,12 +1,14 @@
 package net.minecraft.world.level.block.entity;
 
+import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -120,23 +122,20 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.items.clear();
 		ContainerHelper.loadAllItems(tag, this.items, registries);
-		if (tag.contains("CookingTimes", 11)) {
-			int[] is = tag.getIntArray("CookingTimes");
-			System.arraycopy(is, 0, this.cookingProgress, 0, Math.min(this.cookingTime.length, is.length));
-		}
-
-		if (tag.contains("CookingTotalTimes", 11)) {
-			int[] is = tag.getIntArray("CookingTotalTimes");
-			System.arraycopy(is, 0, this.cookingTime, 0, Math.min(this.cookingTime.length, is.length));
-		}
+		tag.getIntArray("CookingTimes")
+			.ifPresentOrElse(
+				is -> System.arraycopy(is, 0, this.cookingProgress, 0, Math.min(this.cookingTime.length, is.length)), () -> Arrays.fill(this.cookingProgress, 0)
+			);
+		tag.getIntArray("CookingTotalTimes")
+			.ifPresentOrElse(is -> System.arraycopy(is, 0, this.cookingTime, 0, Math.min(this.cookingTime.length, is.length)), () -> Arrays.fill(this.cookingTime, 0));
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		ContainerHelper.saveAllItems(tag, this.items, true, registries);
 		tag.putIntArray("CookingTimes", this.cookingProgress);
@@ -148,7 +147,7 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		CompoundTag compoundTag = new CompoundTag();
 		ContainerHelper.saveAllItems(compoundTag, this.items, true, registries);
 		return compoundTag;
@@ -186,20 +185,21 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
 		this.items.clear();
 	}
 
-	public void dowse() {
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		if (this.level != null) {
-			this.markUpdated();
+			Containers.dropContents(this.level, pos, this.getItems());
 		}
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
-		super.applyImplicitComponents(componentInput);
-		componentInput.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(this.getItems());
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		super.applyImplicitComponents(componentGetter);
+		componentGetter.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(this.getItems());
 	}
 
 	@Override
-	protected void collectImplicitComponents(Builder components) {
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(this.getItems()));
 	}

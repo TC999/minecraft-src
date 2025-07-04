@@ -3,12 +3,12 @@ package net.minecraft.world.entity.animal.horse;
 import java.util.EnumSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -23,6 +23,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 
 public class TraderLlama extends Llama {
+	private static final int DEFAULT_DESPAWN_DELAY = 47999;
 	private int despawnDelay = 47999;
 
 	public TraderLlama(EntityType<? extends TraderLlama> entityType, Level level) {
@@ -49,9 +50,7 @@ public class TraderLlama extends Llama {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("DespawnDelay", 99)) {
-			this.despawnDelay = tag.getInt("DespawnDelay");
-		}
+		this.despawnDelay = tag.getIntOr("DespawnDelay", 47999);
 	}
 
 	@Override
@@ -116,7 +115,7 @@ public class TraderLlama extends Llama {
 		}
 
 		if (spawnGroupData == null) {
-			spawnGroupData = new AgeableMobGroupData(false);
+			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
 		}
 
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);

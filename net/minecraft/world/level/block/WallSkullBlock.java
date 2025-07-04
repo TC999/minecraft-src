@@ -1,7 +1,5 @@
 package net.minecraft.world.level.block;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
@@ -14,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class WallSkullBlock extends AbstractSkullBlock {
@@ -22,18 +21,7 @@ public class WallSkullBlock extends AbstractSkullBlock {
 			.apply(instance, WallSkullBlock::new)
 	);
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-	private static final Map<Direction, VoxelShape> AABBS = Maps.newEnumMap(
-		ImmutableMap.of(
-			Direction.NORTH,
-			Block.box(4.0, 4.0, 8.0, 12.0, 12.0, 16.0),
-			Direction.SOUTH,
-			Block.box(4.0, 4.0, 0.0, 12.0, 12.0, 8.0),
-			Direction.EAST,
-			Block.box(0.0, 4.0, 4.0, 8.0, 12.0, 12.0),
-			Direction.WEST,
-			Block.box(8.0, 4.0, 4.0, 16.0, 12.0, 12.0)
-		)
-	);
+	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(8.0, 8.0, 16.0));
 
 	@Override
 	public MapCodec<? extends WallSkullBlock> codec() {
@@ -47,7 +35,7 @@ public class WallSkullBlock extends AbstractSkullBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (VoxelShape)AABBS.get(state.getValue(FACING));
+		return (VoxelShape)SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override

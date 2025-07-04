@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.texture;
 
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.io.Writer;
@@ -17,7 +18,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite.Ticker;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -30,7 +30,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 	@Deprecated
 	public static final ResourceLocation LOCATION_PARTICLES = ResourceLocation.withDefaultNamespace("textures/atlas/particles.png");
 	private List<SpriteContents> sprites = List.of();
-	private List<Ticker> animatedTextures = List.of();
+	private List<TextureAtlasSprite.Ticker> animatedTextures = List.of();
 	private Map<ResourceLocation, TextureAtlasSprite> texturesByName = Map.of();
 	@Nullable
 	private TextureAtlasSprite missingSprite;
@@ -42,12 +42,13 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 
 	public TextureAtlas(ResourceLocation location) {
 		this.location = location;
-		this.maxSupportedTextureSize = RenderSystem.maxSupportedTextureSize();
+		this.maxSupportedTextureSize = RenderSystem.getDevice().getMaxTextureSize();
 	}
 
 	public void upload(SpriteLoader.Preparations preparations) {
 		LOGGER.info("Created: {}x{}x{} {}-atlas", preparations.width(), preparations.height(), preparations.mipLevel(), this.location);
-		TextureUtil.prepareImage(this.getId(), preparations.mipLevel(), preparations.width(), preparations.height());
+		this.texture = RenderSystem.getDevice()
+			.createTexture(this.location::toString, TextureFormat.RGBA8, preparations.width(), preparations.height(), preparations.mipLevel() + 1);
 		this.width = preparations.width();
 		this.height = preparations.height();
 		this.mipLevel = preparations.mipLevel();
@@ -59,13 +60,13 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 			throw new IllegalStateException("Atlas '" + this.location + "' (" + this.texturesByName.size() + " sprites) has no missing texture sprite");
 		} else {
 			List<SpriteContents> list = new ArrayList();
-			List<Ticker> list2 = new ArrayList();
+			List<TextureAtlasSprite.Ticker> list2 = new ArrayList();
 
 			for (TextureAtlasSprite textureAtlasSprite : preparations.regions().values()) {
 				list.add(textureAtlasSprite.contents());
 
 				try {
-					textureAtlasSprite.uploadFirstFrame();
+					textureAtlasSprite.uploadFirstFrame(this.texture);
 				} catch (Throwable var9) {
 					CrashReport crashReport = CrashReport.forThrowable(var9, "Stitching texture atlas");
 					CrashReportCategory crashReportCategory = crashReport.addCategory("Texture being stitched together");
@@ -74,7 +75,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 					throw new ReportedException(crashReport);
 				}
 
-				Ticker ticker = textureAtlasSprite.createTicker();
+				TextureAtlasSprite.Ticker ticker = textureAtlasSprite.createTicker();
 				if (ticker != null) {
 					list2.add(ticker);
 				}
@@ -88,7 +89,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 	@Override
 	public void dumpContents(ResourceLocation resourceLocation, Path path) throws IOException {
 		String string = resourceLocation.toDebugFileName();
-		TextureUtil.writeAsPNG(path, string, this.getId(), this.mipLevel, this.width, this.height);
+		TextureUtil.writeAsPNG(path, string, this.getTexture(), this.mipLevel, i -> i);
 		dumpSpriteNames(path, string, this.texturesByName);
 	}
 
@@ -134,10 +135,10 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 	}
 
 	public void cycleAnimationFrames() {
-		this.bind();
-
-		for (Ticker ticker : this.animatedTextures) {
-			ticker.tickAndUpload();
+		if (this.texture != null) {
+			for (TextureAtlasSprite.Ticker ticker : this.animatedTextures) {
+				ticker.tickAndUpload(this.texture);
+			}
 		}
 	}
 
@@ -157,7 +158,7 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 
 	public void clearTextureData() {
 		this.sprites.forEach(SpriteContents::close);
-		this.animatedTextures.forEach(Ticker::close);
+		this.animatedTextures.forEach(TextureAtlasSprite.Ticker::close);
 		this.sprites = List.of();
 		this.animatedTextures = List.of();
 		this.texturesByName = Map.of();

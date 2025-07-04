@@ -51,12 +51,12 @@ public class PoiCompetitorScan {
 		return villager;
 	}
 
-	private static boolean competesForSameJobsite(GlobalPos jobSitePos, Holder<PoiType> poi, Villager poiType) {
-		Optional<GlobalPos> optional = poiType.getBrain().getMemory(MemoryModuleType.JOB_SITE);
-		return optional.isPresent() && jobSitePos.equals(optional.get()) && hasMatchingProfession(poi, poiType.getVillagerData().getProfession());
+	private static boolean competesForSameJobsite(GlobalPos jobSitePos, Holder<PoiType> poiType, Villager villager) {
+		Optional<GlobalPos> optional = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE);
+		return optional.isPresent() && jobSitePos.equals(optional.get()) && hasMatchingProfession(poiType, villager.getVillagerData().profession());
 	}
 
-	private static boolean hasMatchingProfession(Holder<PoiType> poi, VillagerProfession poiType) {
-		return poiType.heldJobSite().test(poi);
+	private static boolean hasMatchingProfession(Holder<PoiType> poiType, Holder<VillagerProfession> profession) {
+		return profession.value().heldJobSite().test(poiType);
 	}
 }

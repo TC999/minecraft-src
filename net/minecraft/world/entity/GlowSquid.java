@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class GlowSquid extends Squid {
 	private static final EntityDataAccessor<Integer> DATA_DARK_TICKS_REMAINING = SynchedEntityData.defineId(GlowSquid.class, EntityDataSerializers.INT);
+	private static final int DEFAULT_DARK_TICKS_REMAINING = 0;
 
 	public GlowSquid(EntityType<? extends GlowSquid> entityType, Level level) {
 		super(entityType, level);
@@ -72,7 +73,7 @@ public class GlowSquid extends Squid {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setDarkTicks(tag.getInt("DarkTicksRemaining"));
+		this.setDarkTicks(tag.getIntOr("DarkTicksRemaining", 0));
 	}
 
 	@Override

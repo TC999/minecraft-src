@@ -12,6 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.animal.frog.Tadpole;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -30,7 +31,7 @@ public class FrogspawnBlock extends Block {
 	private static final int MAX_TADPOLES_SPAWN = 5;
 	private static final int DEFAULT_MIN_HATCH_TICK_DELAY = 3600;
 	private static final int DEFAULT_MAX_HATCH_TICK_DELAY = 12000;
-	protected static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 1.5, 16.0);
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 1.5);
 	private static int minHatchTickDelay = 3600;
 	private static int maxHatchTickDelay = 12000;
 
@@ -88,7 +89,7 @@ public class FrogspawnBlock extends Block {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		if (entity.getType().equals(EntityType.FALLING_BLOCK)) {
 			this.destroyBlock(level, pos);
 		}
@@ -119,7 +120,7 @@ public class FrogspawnBlock extends Block {
 				double d = pos.getX() + this.getRandomTadpolePositionOffset(random);
 				double e = pos.getZ() + this.getRandomTadpolePositionOffset(random);
 				int k = random.nextInt(1, 361);
-				tadpole.moveTo(d, pos.getY() - 0.5, e, k, 0.0F);
+				tadpole.snapTo(d, pos.getY() - 0.5, e, k, 0.0F);
 				tadpole.setPersistenceRequired();
 				level.addFreshEntity(tadpole);
 			}

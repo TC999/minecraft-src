@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -36,15 +37,15 @@ public class ActiveProfiler implements ProfileCollector {
 	private boolean started;
 	@Nullable
 	private ActiveProfiler.PathEntry currentEntry;
-	private final boolean warn;
+	private final BooleanSupplier suppressWarnings;
 	private final Set<Pair<String, MetricCategory>> chartedPaths = new ObjectArraySet<>();
 
-	public ActiveProfiler(LongSupplier startTimeNano, IntSupplier startTimeTicks, boolean warn) {
-		this.startTimeNano = startTimeNano.getAsLong();
-		this.getRealTime = startTimeNano;
-		this.startTimeTicks = startTimeTicks.getAsInt();
-		this.getTickTime = startTimeTicks;
-		this.warn = warn;
+	public ActiveProfiler(LongSupplier getRealTime, IntSupplier getTickTime, BooleanSupplier supressWarnings) {
+		this.startTimeNano = getRealTime.getAsLong();
+		this.getRealTime = getRealTime;
+		this.startTimeTicks = getTickTime.getAsInt();
+		this.getTickTime = getTickTime;
+		this.suppressWarnings = supressWarnings;
 	}
 
 	@Override
@@ -116,7 +117,7 @@ public class ActiveProfiler implements ProfileCollector {
 			pathEntry.count++;
 			pathEntry.maxDuration = Math.max(pathEntry.maxDuration, n);
 			pathEntry.minDuration = Math.min(pathEntry.minDuration, n);
-			if (this.warn && n > WARNING_TIME_NANOS) {
+			if (n > WARNING_TIME_NANOS && !this.suppressWarnings.getAsBoolean()) {
 				LOGGER.warn(
 					"Something's taking too long! '{}' took aprox {} ms", LogUtils.defer(() -> ProfileResults.demanglePath(this.path)), LogUtils.defer(() -> n / 1000000.0)
 				);

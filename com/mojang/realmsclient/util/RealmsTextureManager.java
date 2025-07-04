@@ -39,7 +39,7 @@ public class RealmsTextureManager {
 				return resourceLocation;
 			} else {
 				ResourceLocation resourceLocation = ResourceLocation.fromNamespaceAndPath("realms", "dynamic/" + key);
-				Minecraft.getInstance().getTextureManager().register(resourceLocation, new DynamicTexture(nativeImage));
+				Minecraft.getInstance().getTextureManager().register(resourceLocation, new DynamicTexture(resourceLocation::toString, nativeImage));
 				TEXTURES.put(key, new RealmsTextureManager.RealmsTexture(image, resourceLocation));
 				return resourceLocation;
 			}

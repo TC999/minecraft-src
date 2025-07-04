@@ -4,18 +4,15 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,11 +21,11 @@ public class TransmuteRecipe implements CraftingRecipe {
 	final CraftingBookCategory category;
 	final Ingredient input;
 	final Ingredient material;
-	final Holder<Item> result;
+	final TransmuteResult result;
 	@Nullable
 	private PlacementInfo placementInfo;
 
-	public TransmuteRecipe(String group, CraftingBookCategory category, Ingredient input, Ingredient material, Holder<Item> result) {
+	public TransmuteRecipe(String group, CraftingBookCategory category, Ingredient input, Ingredient material, TransmuteResult result) {
 		this.group = group;
 		this.category = category;
 		this.input = input;
@@ -46,7 +43,11 @@ public class TransmuteRecipe implements CraftingRecipe {
 			for (int i = 0; i < craftingInput.size(); i++) {
 				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
-					if (!bl && this.input.test(itemStack) && itemStack.getItem() != this.result.value()) {
+					if (!bl && this.input.test(itemStack)) {
+						if (this.result.isResultUnchanged(itemStack)) {
+							return false;
+						}
+
 						bl = true;
 					} else {
 						if (bl2 || !this.material.test(itemStack)) {
@@ -62,24 +63,22 @@ public class TransmuteRecipe implements CraftingRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
-		ItemStack itemStack = ItemStack.EMPTY;
-
+	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
 		for (int i = 0; i < craftingInput.size(); i++) {
-			ItemStack itemStack2 = craftingInput.getItem(i);
-			if (!itemStack2.isEmpty() && this.input.test(itemStack2) && itemStack2.getItem() != this.result.value()) {
-				itemStack = itemStack2;
+			ItemStack itemStack = craftingInput.getItem(i);
+			if (!itemStack.isEmpty() && this.input.test(itemStack)) {
+				return this.result.apply(itemStack);
 			}
 		}
 
-		return itemStack.transmuteCopy(this.result.value(), 1);
+		return ItemStack.EMPTY;
 	}
 
 	@Override
 	public List<RecipeDisplay> display() {
 		return List.of(
 			new ShapelessCraftingRecipeDisplay(
-				List.of(this.input.display(), this.material.display()), new ItemSlotDisplay(this.result), new ItemSlotDisplay(Items.CRAFTING_TABLE)
+				List.of(this.input.display(), this.material.display()), this.result.display(), new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)
 			)
 		);
 	}
@@ -115,7 +114,7 @@ public class TransmuteRecipe implements CraftingRecipe {
 					CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(transmuteRecipe -> transmuteRecipe.category),
 					Ingredient.CODEC.fieldOf("input").forGetter(transmuteRecipe -> transmuteRecipe.input),
 					Ingredient.CODEC.fieldOf("material").forGetter(transmuteRecipe -> transmuteRecipe.material),
-					Item.CODEC.fieldOf("result").forGetter(transmuteRecipe -> transmuteRecipe.result)
+					TransmuteResult.CODEC.fieldOf("result").forGetter(transmuteRecipe -> transmuteRecipe.result)
 				)
 				.apply(instance, TransmuteRecipe::new)
 		);
@@ -128,7 +127,7 @@ public class TransmuteRecipe implements CraftingRecipe {
 			transmuteRecipe -> transmuteRecipe.input,
 			Ingredient.CONTENTS_STREAM_CODEC,
 			transmuteRecipe -> transmuteRecipe.material,
-			ByteBufCodecs.holderRegistry(Registries.ITEM),
+			TransmuteResult.STREAM_CODEC,
 			transmuteRecipe -> transmuteRecipe.result,
 			TransmuteRecipe::new
 		);

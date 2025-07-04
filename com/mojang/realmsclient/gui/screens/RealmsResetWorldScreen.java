@@ -22,6 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LayoutSettings;
@@ -144,7 +145,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 		linearLayout.addChild(new StringWidget(this.subtitle, this.font).setColor(this.subtitleColor), LayoutSettings::alignHorizontallyCenter);
 		(new Thread("Realms-reset-world-fetcher") {
 			public void run() {
-				RealmsClient realmsClient = RealmsClient.create();
+				RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 				try {
 					WorldTemplatePaginatedList worldTemplatePaginatedList = realmsClient.fetchWorldTemplates(1, 10, WorldType.NORMAL);
@@ -271,7 +272,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 		private static final int IMAGE_SIZE = 56;
 		private final ResourceLocation image;
 
-		FrameButton(final Font font, final Component message, final ResourceLocation image, final Button.OnPress onPress) {
+		FrameButton(final Font font, final Component message, final ResourceLocation image, final OnPress onPress) {
 			super(0, 0, 60, 60 + 9, message, onPress, DEFAULT_NARRATION);
 			this.image = image;
 		}

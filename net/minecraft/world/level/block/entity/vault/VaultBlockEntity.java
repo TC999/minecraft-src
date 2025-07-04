@@ -1,8 +1,6 @@
 package net.minecraft.world.level.block.entity.vault;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.mojang.logging.LogUtils;
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import java.util.List;
 import java.util.Set;
@@ -10,7 +8,7 @@ import java.util.UUID;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +17,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -41,10 +40,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public class VaultBlockEntity extends BlockEntity {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	private final VaultServerData serverData = new VaultServerData();
 	private final VaultSharedData sharedData = new VaultSharedData();
 	private final VaultClientData clientData = new VaultClientData();
@@ -61,37 +58,29 @@ public class VaultBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
-		return Util.make(new CompoundTag(), compoundTag -> compoundTag.put("shared_data", encode(VaultSharedData.CODEC, this.sharedData, registries)));
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+		return Util.make(
+			new CompoundTag(),
+			compoundTag -> compoundTag.store("shared_data", VaultSharedData.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.sharedData)
+		);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		tag.put("config", encode(VaultConfig.CODEC, this.config, registries));
-		tag.put("shared_data", encode(VaultSharedData.CODEC, this.sharedData, registries));
-		tag.put("server_data", encode(VaultServerData.CODEC, this.serverData, registries));
-	}
-
-	private static <T> Tag encode(Codec<T> codec, T value, Provider levelRegistry) {
-		return codec.encodeStart(levelRegistry.createSerializationContext(NbtOps.INSTANCE), value).getOrThrow();
+		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+		tag.store("config", VaultConfig.CODEC, registryOps, this.config);
+		tag.store("shared_data", VaultSharedData.CODEC, registryOps, this.sharedData);
+		tag.store("server_data", VaultServerData.CODEC, registryOps, this.serverData);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		if (tag.contains("server_data")) {
-			VaultServerData.CODEC.parse(dynamicOps, tag.get("server_data")).resultOrPartial(LOGGER::error).ifPresent(this.serverData::set);
-		}
-
-		if (tag.contains("config")) {
-			VaultConfig.CODEC.parse(dynamicOps, tag.get("config")).resultOrPartial(LOGGER::error).ifPresent(vaultConfig -> this.config = vaultConfig);
-		}
-
-		if (tag.contains("shared_data")) {
-			VaultSharedData.CODEC.parse(dynamicOps, tag.get("shared_data")).resultOrPartial(LOGGER::error).ifPresent(this.sharedData::set);
-		}
+		tag.read("server_data", VaultServerData.CODEC, dynamicOps).ifPresent(this.serverData::set);
+		this.config = (VaultConfig)tag.read("config", VaultConfig.CODEC, dynamicOps).orElse(VaultConfig.DEFAULT);
+		tag.read("shared_data", VaultSharedData.CODEC, dynamicOps).ifPresent(this.sharedData::set);
 	}
 
 	@Nullable
@@ -234,7 +223,7 @@ public class VaultBlockEntity extends BlockEntity {
 			BlockState blockState = state;
 			if (level.getGameTime() >= serverData.stateUpdatingResumesAt()) {
 				blockState = state.setValue(VaultBlock.STATE, vaultState.tickAndGetNext(level, pos, config, serverData, sharedData));
-				if (!state.equals(blockState)) {
+				if (state != blockState) {
 					setVaultState(level, pos, state, blockState, config, sharedData);
 				}
 			}

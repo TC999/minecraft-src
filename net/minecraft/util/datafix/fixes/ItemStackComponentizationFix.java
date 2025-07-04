@@ -19,7 +19,8 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.util.Mth;
-import net.minecraft.util.datafix.ComponentDataFixUtils;
+import net.minecraft.util.datafix.ExtraDataFixUtils;
+import net.minecraft.util.datafix.LegacyComponentDataFixUtils;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 import org.jetbrains.annotations.Nullable;
 
@@ -247,7 +248,7 @@ public class ItemStackComponentizationFix extends DataFix {
 
 		Optional<String> optional2 = tag.get("LocName").asString().result();
 		if (optional2.isPresent()) {
-			itemStackData.setComponent("minecraft:item_name", ComponentDataFixUtils.createTranslatableComponent(tag.getOps(), (String)optional2.get()));
+			itemStackData.setComponent("minecraft:item_name", LegacyComponentDataFixUtils.createTranslatableComponent(tag.getOps(), (String)optional2.get()));
 		}
 
 		if (itemStackData.is("minecraft:filled_map")) {
@@ -292,7 +293,7 @@ public class ItemStackComponentizationFix extends DataFix {
 				itemStackData.setComponent("minecraft:banner_patterns", tag.get("patterns"));
 				Optional<Number> optional2 = tag.get("Base").asNumber().result();
 				if (optional2.isPresent()) {
-					itemStackData.setComponent("minecraft:base_color", tag.createString(BannerPatternFormatFix.fixColor(((Number)optional2.get()).intValue())));
+					itemStackData.setComponent("minecraft:base_color", tag.createString(ExtraDataFixUtils.dyeColorIdToName(((Number)optional2.get()).intValue())));
 				}
 
 				yield tag.remove("patterns").remove("Base");

@@ -18,8 +18,10 @@ public abstract class AgeableMob extends PathfinderMob {
 	private static final EntityDataAccessor<Boolean> DATA_BABY_ID = SynchedEntityData.defineId(AgeableMob.class, EntityDataSerializers.BOOLEAN);
 	public static final int BABY_START_AGE = -24000;
 	private static final int FORCED_AGE_PARTICLE_TICKS = 40;
-	protected int age;
-	protected int forcedAge;
+	protected static final int DEFAULT_AGE = 0;
+	protected static final int DEFAULT_FORCED_AGE = 0;
+	protected int age = 0;
+	protected int forcedAge = 0;
 	protected int forcedAgeTimer;
 
 	protected AgeableMob(EntityType<? extends AgeableMob> entityType, Level level) {
@@ -110,8 +112,8 @@ public abstract class AgeableMob extends PathfinderMob {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setAge(tag.getInt("Age"));
-		this.forcedAge = tag.getInt("ForcedAge");
+		this.setAge(tag.getIntOr("Age", 0));
+		this.forcedAge = tag.getIntOr("ForcedAge", 0);
 	}
 
 	@Override

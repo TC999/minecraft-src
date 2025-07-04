@@ -17,7 +17,8 @@ public enum EquipmentSlot implements StringRepresentable {
 	LEGS(EquipmentSlot.Type.HUMANOID_ARMOR, 1, 1, 2, "legs"),
 	CHEST(EquipmentSlot.Type.HUMANOID_ARMOR, 2, 1, 3, "chest"),
 	HEAD(EquipmentSlot.Type.HUMANOID_ARMOR, 3, 1, 4, "head"),
-	BODY(EquipmentSlot.Type.ANIMAL_ARMOR, 0, 1, 6, "body");
+	BODY(EquipmentSlot.Type.ANIMAL_ARMOR, 0, 1, 6, "body"),
+	SADDLE(EquipmentSlot.Type.SADDLE, 0, 1, 7, "saddle");
 
 	public static final int NO_COUNT_LIMIT = 0;
 	public static final List<EquipmentSlot> VALUES = List.of(values());
@@ -79,6 +80,10 @@ public enum EquipmentSlot implements StringRepresentable {
 		return this.name;
 	}
 
+	public boolean canIncreaseExperience() {
+		return this.type != EquipmentSlot.Type.SADDLE;
+	}
+
 	public static EquipmentSlot byName(String targetName) {
 		EquipmentSlot equipmentSlot = (EquipmentSlot)CODEC.byName(targetName);
 		if (equipmentSlot != null) {
@@ -91,6 +96,7 @@ public enum EquipmentSlot implements StringRepresentable {
 	public static enum Type {
 		HAND,
 		HUMANOID_ARMOR,
-		ANIMAL_ARMOR;
+		ANIMAL_ARMOR,
+		SADDLE;
 	}
 }

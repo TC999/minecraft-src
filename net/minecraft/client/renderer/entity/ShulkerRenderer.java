@@ -9,6 +9,7 @@ import net.minecraft.client.model.ShulkerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ShulkerRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -28,7 +29,7 @@ public class ShulkerRenderer extends MobRenderer<Shulker, ShulkerRenderState, Sh
 		.map(material -> material.texture().withPath((UnaryOperator<String>)(string -> "textures/" + string + ".png")))
 		.toArray(ResourceLocation[]::new);
 
-	public ShulkerRenderer(EntityRendererProvider.Context context) {
+	public ShulkerRenderer(Context context) {
 		super(context, new ShulkerModel(context.bakeLayer(ModelLayers.SHULKER)), 0.0F);
 	}
 

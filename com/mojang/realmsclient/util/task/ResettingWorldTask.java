@@ -25,7 +25,7 @@ public abstract class ResettingWorldTask extends LongRunningTask {
 	protected abstract void sendResetRequest(RealmsClient client, long serverId) throws RealmsServiceException;
 
 	public void run() {
-		RealmsClient realmsClient = RealmsClient.create();
+		RealmsClient realmsClient = RealmsClient.getOrCreate();
 		int i = 0;
 
 		while (i < 25) {

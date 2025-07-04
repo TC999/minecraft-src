@@ -17,7 +17,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class DirtPathBlock extends Block {
 	public static final MapCodec<DirtPathBlock> CODEC = simpleCodec(DirtPathBlock::new);
-	protected static final VoxelShape SHAPE = FarmBlock.SHAPE;
+	private static final VoxelShape SHAPE = Block.column(16.0, 0.0, 15.0);
 
 	@Override
 	public MapCodec<DirtPathBlock> codec() {

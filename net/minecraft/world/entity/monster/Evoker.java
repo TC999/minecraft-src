@@ -3,7 +3,6 @@ package net.minecraft.world.entity.monster;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -25,10 +24,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.monster.SpellcasterIllager.IllagerSpell;
-import net.minecraft.world.entity.monster.SpellcasterIllager.SpellcasterCastingSpellGoal;
-import net.minecraft.world.entity.monster.SpellcasterIllager.SpellcasterUseSpellGoal;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.creaking.Creaking;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
@@ -141,11 +137,7 @@ public class Evoker extends SpellcasterIllager {
 	public void applyRaidBuffs(ServerLevel level, int wave, boolean unused) {
 	}
 
-	class EvokerAttackSpellGoal extends SpellcasterUseSpellGoal {
-		EvokerAttackSpellGoal() {
-			super(Evoker.this);
-		}
-
+	class EvokerAttackSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
 		@Override
 		protected int getCastingTime() {
 			return 40;
@@ -194,7 +186,7 @@ public class Evoker extends SpellcasterIllager {
 						BlockState blockState2 = Evoker.this.level().getBlockState(blockPos);
 						VoxelShape voxelShape = blockState2.getCollisionShape(Evoker.this.level(), blockPos);
 						if (!voxelShape.isEmpty()) {
-							d = voxelShape.max(Axis.Y);
+							d = voxelShape.max(Direction.Axis.Y);
 						}
 					}
 
@@ -217,16 +209,12 @@ public class Evoker extends SpellcasterIllager {
 		}
 
 		@Override
-		protected IllagerSpell getSpell() {
-			return IllagerSpell.FANGS;
+		protected SpellcasterIllager.IllagerSpell getSpell() {
+			return SpellcasterIllager.IllagerSpell.FANGS;
 		}
 	}
 
-	class EvokerCastingSpellGoal extends SpellcasterCastingSpellGoal {
-		EvokerCastingSpellGoal() {
-			super(Evoker.this);
-		}
-
+	class EvokerCastingSpellGoal extends SpellcasterIllager.SpellcasterCastingSpellGoal {
 		@Override
 		public void tick() {
 			if (Evoker.this.getTarget() != null) {
@@ -237,12 +225,8 @@ public class Evoker extends SpellcasterIllager {
 		}
 	}
 
-	class EvokerSummonSpellGoal extends SpellcasterUseSpellGoal {
+	class EvokerSummonSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
 		private final TargetingConditions vexCountTargeting = TargetingConditions.forNonCombat().range(16.0).ignoreLineOfSight().ignoreInvisibilityTesting();
-
-		EvokerSummonSpellGoal() {
-			super(Evoker.this);
-		}
 
 		@Override
 		public boolean canUse() {
@@ -275,7 +259,7 @@ public class Evoker extends SpellcasterIllager {
 				BlockPos blockPos = Evoker.this.blockPosition().offset(-2 + Evoker.this.random.nextInt(5), 1, -2 + Evoker.this.random.nextInt(5));
 				Vex vex = EntityType.VEX.create(Evoker.this.level(), EntitySpawnReason.MOB_SUMMONED);
 				if (vex != null) {
-					vex.moveTo(blockPos, 0.0F, 0.0F);
+					vex.snapTo(blockPos, 0.0F, 0.0F);
 					vex.finalizeSpawn(serverLevel, Evoker.this.level().getCurrentDifficultyAt(blockPos), EntitySpawnReason.MOB_SUMMONED, null);
 					vex.setOwner(Evoker.this);
 					vex.setBoundOrigin(blockPos);
@@ -296,19 +280,15 @@ public class Evoker extends SpellcasterIllager {
 		}
 
 		@Override
-		protected IllagerSpell getSpell() {
-			return IllagerSpell.SUMMON_VEX;
+		protected SpellcasterIllager.IllagerSpell getSpell() {
+			return SpellcasterIllager.IllagerSpell.SUMMON_VEX;
 		}
 	}
 
-	public class EvokerWololoSpellGoal extends SpellcasterUseSpellGoal {
+	public class EvokerWololoSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
 		private final TargetingConditions wololoTargeting = TargetingConditions.forNonCombat()
 			.range(16.0)
 			.selector((livingEntity, serverLevel) -> ((Sheep)livingEntity).getColor() == DyeColor.BLUE);
-
-		public EvokerWololoSpellGoal() {
-			super(Evoker.this);
-		}
 
 		@Override
 		public boolean canUse() {
@@ -374,8 +354,8 @@ public class Evoker extends SpellcasterIllager {
 		}
 
 		@Override
-		protected IllagerSpell getSpell() {
-			return IllagerSpell.WOLOLO;
+		protected SpellcasterIllager.IllagerSpell getSpell() {
+			return SpellcasterIllager.IllagerSpell.WOLOLO;
 		}
 	}
 }

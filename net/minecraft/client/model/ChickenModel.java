@@ -16,7 +16,8 @@ import net.minecraft.util.Mth;
 @Environment(EnvType.CLIENT)
 public class ChickenModel extends EntityModel<ChickenRenderState> {
 	public static final String RED_THING = "red_thing";
-	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(Set.of("head", "beak", "red_thing"));
+	public static final float Y_OFFSET = 16.0F;
+	public static final MeshTransformer BABY_TRANSFORMER = new BabyModelTransform(false, 5.0F, 2.0F, 2.0F, 1.99F, 24.0F, Set.of("head", "beak", "red_thing"));
 	private final ModelPart head;
 	private final ModelPart rightLeg;
 	private final ModelPart leftLeg;
@@ -33,9 +34,13 @@ public class ChickenModel extends EntityModel<ChickenRenderState> {
 	}
 
 	public static LayerDefinition createBodyLayer() {
+		MeshDefinition meshDefinition = createBaseChickenModel();
+		return LayerDefinition.create(meshDefinition, 64, 32);
+	}
+
+	protected static MeshDefinition createBaseChickenModel() {
 		MeshDefinition meshDefinition = new MeshDefinition();
 		PartDefinition partDefinition = meshDefinition.getRoot();
-		int i = 16;
 		PartDefinition partDefinition2 = partDefinition.addOrReplaceChild(
 			"head", CubeListBuilder.create().texOffs(0, 0).addBox(-2.0F, -6.0F, -2.0F, 4.0F, 6.0F, 3.0F), PartPose.offset(0.0F, 15.0F, -4.0F)
 		);
@@ -55,7 +60,7 @@ public class ChickenModel extends EntityModel<ChickenRenderState> {
 		partDefinition.addOrReplaceChild(
 			"left_wing", CubeListBuilder.create().texOffs(24, 13).addBox(-1.0F, 0.0F, -3.0F, 1.0F, 4.0F, 6.0F), PartPose.offset(4.0F, 13.0F, 0.0F)
 		);
-		return LayerDefinition.create(meshDefinition, 64, 32);
+		return meshDefinition;
 	}
 
 	public void setupAnim(ChickenRenderState chickenRenderState) {

@@ -42,32 +42,7 @@ public class FittingMultiLineTextWidget extends AbstractTextAreaWidget {
 
 	@Override
 	protected void renderBackground(GuiGraphics guiGraphics) {
-		if (this.scrollbarVisible()) {
-			super.renderBackground(guiGraphics);
-		} else if (this.isFocused()) {
-			this.renderBorder(
-				guiGraphics,
-				this.getX() - this.innerPadding(),
-				this.getY() - this.innerPadding(),
-				this.getWidth() + this.totalInnerPadding(),
-				this.getHeight() + this.totalInnerPadding()
-			);
-		}
-	}
-
-	@Override
-	public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		if (this.visible) {
-			if (!this.scrollbarVisible()) {
-				this.renderBackground(guiGraphics);
-				guiGraphics.pose().pushPose();
-				guiGraphics.pose().translate((float)this.getX(), (float)this.getY(), 0.0F);
-				this.multilineWidget.render(guiGraphics, mouseX, mouseY, partialTick);
-				guiGraphics.pose().popPose();
-			} else {
-				super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
-			}
-		}
+		super.renderBackground(guiGraphics);
 	}
 
 	public boolean showingScrollBar() {
@@ -85,5 +60,11 @@ public class FittingMultiLineTextWidget extends AbstractTextAreaWidget {
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
 		narrationElementOutput.add(NarratedElementType.TITLE, this.getMessage());
+	}
+
+	@Override
+	public void setMessage(Component message) {
+		super.setMessage(message);
+		this.multilineWidget.setMessage(message);
 	}
 }

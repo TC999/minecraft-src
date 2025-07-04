@@ -1,12 +1,18 @@
 package net.minecraft.world.entity.animal;
 
 import com.mojang.serialization.Codec;
+import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -30,11 +36,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.VariantHolder;
-import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -49,6 +52,7 @@ import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -68,13 +72,14 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
+public class Rabbit extends Animal {
 	public static final double STROLL_SPEED_MOD = 0.6;
 	public static final double BREED_SPEED_MOD = 0.8;
 	public static final double FOLLOW_SPEED_MOD = 1.0;
 	public static final double FLEE_SPEED_MOD = 2.2;
 	public static final double ATTACK_SPEED_MOD = 1.4;
 	private static final EntityDataAccessor<Integer> DATA_TYPE_ID = SynchedEntityData.defineId(Rabbit.class, EntityDataSerializers.INT);
+	private static final int DEFAULT_MORE_CARROT_TICKS = 0;
 	private static final ResourceLocation KILLER_BUNNY = ResourceLocation.withDefaultNamespace("killer_bunny");
 	private static final int DEFAULT_ATTACK_POWER = 3;
 	private static final int EVIL_ATTACK_POWER_INCREMENT = 5;
@@ -85,7 +90,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	private int jumpDuration;
 	private boolean wasOnGround;
 	private int jumpDelayTicks;
-	int moreCarrotTicks;
+	int moreCarrotTicks = 0;
 
 	public Rabbit(EntityType<? extends Rabbit> entityType, Level level) {
 		super(entityType, level);
@@ -173,7 +178,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	@Override
 	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_TYPE_ID, Rabbit.Variant.BROWN.id);
+		builder.define(DATA_TYPE_ID, Rabbit.Variant.DEFAULT.id);
 	}
 
 	@Override
@@ -274,15 +279,15 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		tag.putInt("RabbitType", this.getVariant().id);
+		tag.store("RabbitType", Rabbit.Variant.LEGACY_CODEC, this.getVariant());
 		tag.putInt("MoreCarrotTicks", this.moreCarrotTicks);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		this.setVariant(Rabbit.Variant.byId(tag.getInt("RabbitType")));
-		this.moreCarrotTicks = tag.getInt("MoreCarrotTicks");
+		this.setVariant((Rabbit.Variant)tag.read("RabbitType", Rabbit.Variant.LEGACY_CODEC).orElse(Rabbit.Variant.DEFAULT));
+		this.moreCarrotTicks = tag.getIntOr("MoreCarrotTicks", 0);
 	}
 
 	protected SoundEvent getJumpSound() {
@@ -344,14 +349,15 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		return Rabbit.Variant.byId(this.entityData.get(DATA_TYPE_ID));
 	}
 
-	public void setVariant(Rabbit.Variant variant) {
+	private void setVariant(Rabbit.Variant variant) {
 		if (variant == Rabbit.Variant.EVIL) {
 			this.getAttribute(Attributes.ARMOR).setBaseValue(8.0);
 			this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.4, true));
 			this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
 			this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
 			this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Wolf.class, true));
-			this.getAttribute(Attributes.ATTACK_DAMAGE).addOrUpdateTransientModifier(new AttributeModifier(EVIL_ATTACK_POWER_MODIFIER, 5.0, Operation.ADD_VALUE));
+			this.getAttribute(Attributes.ATTACK_DAMAGE)
+				.addOrUpdateTransientModifier(new AttributeModifier(EVIL_ATTACK_POWER_MODIFIER, 5.0, AttributeModifier.Operation.ADD_VALUE));
 			if (!this.hasCustomName()) {
 				this.setCustomName(Component.translatable(Util.makeDescriptionId("entity", KILLER_BUNNY)));
 			}
@@ -360,6 +366,28 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 
 		this.entityData.set(DATA_TYPE_ID, variant.id);
+	}
+
+	@Nullable
+	@Override
+	public <T> T get(DataComponentType<? extends T> component) {
+		return component == DataComponents.RABBIT_VARIANT ? castComponentValue((DataComponentType<T>)component, this.getVariant()) : super.get(component);
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter componentGetter) {
+		this.applyImplicitComponentIfPresent(componentGetter, DataComponents.RABBIT_VARIANT);
+		super.applyImplicitComponents(componentGetter);
+	}
+
+	@Override
+	protected <T> boolean applyImplicitComponent(DataComponentType<T> component, T value) {
+		if (component == DataComponents.RABBIT_VARIANT) {
+			this.setVariant(castComponentValue(DataComponents.RABBIT_VARIANT, value));
+			return true;
+		} else {
+			return super.applyImplicitComponent(component, value);
+		}
 	}
 
 	@Nullable
@@ -433,7 +461,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 	}
 
-	public static class RabbitGroupData extends AgeableMobGroupData {
+	public static class RabbitGroupData extends AgeableMob.AgeableMobGroupData {
 		public final Rabbit.Variant variant;
 
 		public RabbitGroupData(Rabbit.Variant variant) {
@@ -485,7 +513,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		public void tick() {
 			if (this.rabbit.onGround() && !this.rabbit.jumping && !((Rabbit.RabbitJumpControl)this.rabbit.jumpControl).wantJump()) {
 				this.rabbit.setSpeedModifier(0.0);
-			} else if (this.hasWanted() || this.operation == net.minecraft.world.entity.ai.control.MoveControl.Operation.JUMPING) {
+			} else if (this.hasWanted() || this.operation == MoveControl.Operation.JUMPING) {
 				this.rabbit.setSpeedModifier(this.nextJumpSpeed);
 			}
 
@@ -603,8 +631,12 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		SALT(5, "salt"),
 		EVIL(99, "evil");
 
-		private static final IntFunction<Rabbit.Variant> BY_ID = ByIdMap.sparse(Rabbit.Variant::id, values(), BROWN);
+		public static final Rabbit.Variant DEFAULT = BROWN;
+		private static final IntFunction<Rabbit.Variant> BY_ID = ByIdMap.sparse(Rabbit.Variant::id, values(), DEFAULT);
 		public static final Codec<Rabbit.Variant> CODEC = StringRepresentable.fromEnum(Rabbit.Variant::values);
+		@Deprecated
+		public static final Codec<Rabbit.Variant> LEGACY_CODEC = Codec.INT.xmap(BY_ID::apply, Rabbit.Variant::id);
+		public static final StreamCodec<ByteBuf, Rabbit.Variant> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Rabbit.Variant::id);
 		final int id;
 		private final String name;
 

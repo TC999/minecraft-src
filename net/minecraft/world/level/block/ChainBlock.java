@@ -1,6 +1,7 @@
 package net.minecraft.world.level.block;
 
 import com.mojang.serialization.MapCodec;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -17,17 +18,14 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class ChainBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock {
 	public static final MapCodec<ChainBlock> CODEC = simpleCodec(ChainBlock::new);
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	protected static final float AABB_MIN = 6.5F;
-	protected static final float AABB_MAX = 9.5F;
-	protected static final VoxelShape Y_AXIS_AABB = Block.box(6.5, 0.0, 6.5, 9.5, 16.0, 9.5);
-	protected static final VoxelShape Z_AXIS_AABB = Block.box(6.5, 6.5, 0.0, 9.5, 9.5, 16.0);
-	protected static final VoxelShape X_AXIS_AABB = Block.box(0.0, 6.5, 6.5, 16.0, 9.5, 9.5);
+	private static final Map<Direction.Axis, VoxelShape> SHAPES = Shapes.rotateAllAxis(Block.cube(3.0, 3.0, 16.0));
 
 	@Override
 	public MapCodec<ChainBlock> codec() {
@@ -41,15 +39,7 @@ public class ChainBlock extends RotatedPillarBlock implements SimpleWaterloggedB
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch ((Direction.Axis)state.getValue(AXIS)) {
-			case X:
-			default:
-				return X_AXIS_AABB;
-			case Z:
-				return Z_AXIS_AABB;
-			case Y:
-				return Y_AXIS_AABB;
-		}
+		return (VoxelShape)SHAPES.get(state.getValue(AXIS));
 	}
 
 	@Nullable

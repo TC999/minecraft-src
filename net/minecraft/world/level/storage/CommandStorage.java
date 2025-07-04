@@ -1,74 +1,89 @@
 package net.minecraft.world.level.storage;
 
-import com.google.common.collect.Maps;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jetbrains.annotations.Nullable;
 
 public class CommandStorage {
 	private static final String ID_PREFIX = "command_storage_";
-	private final Map<String, CommandStorage.Container> namespaces = Maps.<String, CommandStorage.Container>newHashMap();
+	private final Map<String, CommandStorage.Container> namespaces = new HashMap();
 	private final DimensionDataStorage storage;
 
 	public CommandStorage(DimensionDataStorage storage) {
 		this.storage = storage;
 	}
 
-	private CommandStorage.Container newStorage(String namespace) {
-		CommandStorage.Container container = new CommandStorage.Container();
-		this.namespaces.put(namespace, container);
-		return container;
-	}
-
-	private SavedData.Factory<CommandStorage.Container> factory(String namespace) {
-		return new SavedData.Factory<>(
-			() -> this.newStorage(namespace), (compoundTag, provider) -> this.newStorage(namespace).load(compoundTag), DataFixTypes.SAVED_DATA_COMMAND_STORAGE
-		);
-	}
-
 	public CompoundTag get(ResourceLocation id) {
-		String string = id.getNamespace();
-		CommandStorage.Container container = this.storage.get(this.factory(string), createId(string));
+		CommandStorage.Container container = this.getContainer(id.getNamespace());
 		return container != null ? container.get(id.getPath()) : new CompoundTag();
 	}
 
+	@Nullable
+	private CommandStorage.Container getContainer(String namespace) {
+		CommandStorage.Container container = (CommandStorage.Container)this.namespaces.get(namespace);
+		if (container != null) {
+			return container;
+		} else {
+			CommandStorage.Container container2 = this.storage.get(CommandStorage.Container.type(namespace));
+			if (container2 != null) {
+				this.namespaces.put(namespace, container2);
+			}
+
+			return container2;
+		}
+	}
+
+	private CommandStorage.Container getOrCreateContainer(String namespace) {
+		CommandStorage.Container container = (CommandStorage.Container)this.namespaces.get(namespace);
+		if (container != null) {
+			return container;
+		} else {
+			CommandStorage.Container container2 = this.storage.computeIfAbsent(CommandStorage.Container.type(namespace));
+			this.namespaces.put(namespace, container2);
+			return container2;
+		}
+	}
+
 	public void set(ResourceLocation id, CompoundTag nbt) {
-		String string = id.getNamespace();
-		this.storage.computeIfAbsent(this.factory(string), createId(string)).put(id.getPath(), nbt);
+		this.getOrCreateContainer(id.getNamespace()).put(id.getPath(), nbt);
 	}
 
 	public Stream<ResourceLocation> keys() {
 		return this.namespaces.entrySet().stream().flatMap(entry -> ((CommandStorage.Container)entry.getValue()).getKeys((String)entry.getKey()));
 	}
 
-	private static String createId(String namespace) {
+	static String createId(String namespace) {
 		return "command_storage_" + namespace;
 	}
 
 	static class Container extends SavedData {
-		private static final String TAG_CONTENTS = "contents";
-		private final Map<String, CompoundTag> storage = Maps.<String, CompoundTag>newHashMap();
+		public static final Codec<CommandStorage.Container> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					Codec.unboundedMap(ExtraCodecs.RESOURCE_PATH_CODEC, CompoundTag.CODEC).fieldOf("contents").forGetter(container -> container.storage)
+				)
+				.apply(instance, CommandStorage.Container::new)
+		);
+		private final Map<String, CompoundTag> storage;
 
-		CommandStorage.Container load(CompoundTag compoundTag) {
-			CompoundTag compoundTag2 = compoundTag.getCompound("contents");
-
-			for (String string : compoundTag2.getAllKeys()) {
-				this.storage.put(string, compoundTag2.getCompound(string));
-			}
-
-			return this;
+		private Container(Map<String, CompoundTag> storage) {
+			this.storage = new HashMap(storage);
 		}
 
-		@Override
-		public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-			CompoundTag compoundTag = new CompoundTag();
-			this.storage.forEach((string, compoundTag2) -> compoundTag.put(string, compoundTag2.copy()));
-			tag.put("contents", compoundTag);
-			return tag;
+		private Container() {
+			this(new HashMap());
+		}
+
+		public static SavedDataType<CommandStorage.Container> type(String namespace) {
+			return new SavedDataType<>(CommandStorage.createId(namespace), CommandStorage.Container::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 		}
 
 		public CompoundTag get(String id) {

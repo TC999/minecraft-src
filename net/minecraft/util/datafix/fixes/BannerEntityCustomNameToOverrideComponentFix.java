@@ -8,10 +8,12 @@ import com.mojang.datafixers.Typed;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.Type;
 import com.mojang.datafixers.types.templates.TaggedChoice.TaggedChoiceType;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
-import com.mojang.serialization.OptionalDynamic;
 import java.util.Map;
-import net.minecraft.util.datafix.ComponentDataFixUtils;
+import java.util.Optional;
+import net.minecraft.Util;
+import net.minecraft.util.datafix.LegacyComponentDataFixUtils;
 
 public class BannerEntityCustomNameToOverrideComponentFix extends DataFix {
 	public BannerEntityCustomNameToOverrideComponentFix(Schema outputSchema) {
@@ -22,31 +24,35 @@ public class BannerEntityCustomNameToOverrideComponentFix extends DataFix {
 	public TypeRewriteRule makeRule() {
 		Type<?> type = this.getInputSchema().getType(References.BLOCK_ENTITY);
 		TaggedChoiceType<?> taggedChoiceType = this.getInputSchema().findChoiceType(References.BLOCK_ENTITY);
-		OpticFinder<?> opticFinder = type.findField("components");
+		OpticFinder<?> opticFinder = type.findField("CustomName");
+		OpticFinder<Pair<String, String>> opticFinder2 = DSL.typeFinder((Type<Pair<String, String>>)this.getInputSchema().getType(References.TEXT_COMPONENT));
 		return this.fixTypeEverywhereTyped("Banner entity custom_name to item_name component fix", type, typed -> {
 			Object object = typed.get(taggedChoiceType.finder()).getFirst();
-			return object.equals("minecraft:banner") ? this.fix(typed, opticFinder) : typed;
+			return object.equals("minecraft:banner") ? this.fix(typed, opticFinder2, opticFinder) : typed;
 		});
 	}
 
-	private Typed<?> fix(Typed<?> data, OpticFinder<?> finder) {
-		Dynamic<?> dynamic = (Dynamic<?>)data.getOptional(DSL.remainderFinder()).orElseThrow();
-		OptionalDynamic<?> optionalDynamic = dynamic.get("CustomName");
-		boolean bl = optionalDynamic.asString()
-			.result()
-			.flatMap(ComponentDataFixUtils::extractTranslationString)
+	private Typed<?> fix(Typed<?> data, OpticFinder<Pair<String, String>> textComponentTypeOptic, OpticFinder<?> customNameOptic) {
+		Optional<String> optional = data.getOptionalTyped(customNameOptic).flatMap(typed -> typed.getOptional(textComponentTypeOptic).map(Pair::getSecond));
+		boolean bl = optional.flatMap(LegacyComponentDataFixUtils::extractTranslationString)
 			.filter(string -> string.equals("block.minecraft.ominous_banner"))
 			.isPresent();
-		if (bl) {
-			Typed<?> typed = data.getOrCreateTyped(finder)
-				.update(
-					DSL.remainderFinder(),
-					dynamicx -> dynamicx.set("minecraft:item_name", (Dynamic<?>)optionalDynamic.result().get())
-						.set("minecraft:hide_additional_tooltip", dynamicx.createMap(Map.of()))
-				);
-			return data.set(finder, typed).set(DSL.remainderFinder(), dynamic.remove("CustomName"));
-		} else {
-			return data;
-		}
+		return bl
+			? Util.writeAndReadTypedOrThrow(
+				data,
+				data.getType(),
+				dynamic -> {
+					Dynamic<?> dynamic2 = dynamic.createMap(
+						Map.of(
+							dynamic.createString("minecraft:item_name"),
+							dynamic.createString((String)optional.get()),
+							dynamic.createString("minecraft:hide_additional_tooltip"),
+							dynamic.emptyMap()
+						)
+					);
+					return dynamic.set("components", dynamic2).remove("CustomName");
+				}
+			)
+			: data;
 	}
 }

@@ -12,6 +12,8 @@ import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.PackOutput.PathProvider;
+import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
@@ -20,10 +22,10 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 
 @Environment(EnvType.CLIENT)
 public class EquipmentAssetProvider implements DataProvider {
-	private final PackOutput.PathProvider pathProvider;
+	private final PathProvider pathProvider;
 
 	public EquipmentAssetProvider(PackOutput output) {
-		this.pathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "equipment");
+		this.pathProvider = output.createPathProvider(Target.RESOURCE_PACK, "equipment");
 	}
 
 	private static void bootstrap(BiConsumer<ResourceKey<EquipmentAsset>, EquipmentClientInfo> output) {
@@ -56,6 +58,20 @@ public class EquipmentAssetProvider implements DataProvider {
 			EquipmentAssets.ELYTRA,
 			EquipmentClientInfo.builder()
 				.addLayers(EquipmentClientInfo.LayerType.WINGS, new EquipmentClientInfo.Layer(ResourceLocation.withDefaultNamespace("elytra"), Optional.empty(), true))
+				.build()
+		);
+		EquipmentClientInfo.Layer layer = new EquipmentClientInfo.Layer(ResourceLocation.withDefaultNamespace("saddle"));
+		output.accept(
+			EquipmentAssets.SADDLE,
+			EquipmentClientInfo.builder()
+				.addLayers(EquipmentClientInfo.LayerType.PIG_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.STRIDER_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.CAMEL_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.HORSE_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.DONKEY_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.MULE_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.SKELETON_HORSE_SADDLE, layer)
+				.addLayers(EquipmentClientInfo.LayerType.ZOMBIE_HORSE_SADDLE, layer)
 				.build()
 		);
 

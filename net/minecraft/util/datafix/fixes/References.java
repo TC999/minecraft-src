@@ -11,7 +11,7 @@ public class References {
 	public static final TypeReference STRUCTURE = reference("structure");
 	public static final TypeReference STATS = reference("stats");
 	public static final TypeReference SAVED_DATA_COMMAND_STORAGE = reference("saved_data/command_storage");
-	public static final TypeReference SAVED_DATA_FORCED_CHUNKS = reference("saved_data/chunks");
+	public static final TypeReference SAVED_DATA_TICKETS = reference("saved_data/tickets");
 	public static final TypeReference SAVED_DATA_MAP_DATA = reference("saved_data/map_data");
 	public static final TypeReference SAVED_DATA_MAP_INDEX = reference("saved_data/idcounts");
 	public static final TypeReference SAVED_DATA_RAIDS = reference("saved_data/raids");
@@ -28,6 +28,8 @@ public class References {
 	public static final TypeReference DATA_COMPONENTS = reference("data_components");
 	public static final TypeReference VILLAGER_TRADE = reference("villager_trade");
 	public static final TypeReference PARTICLE = reference("particle");
+	public static final TypeReference TEXT_COMPONENT = reference("text_component");
+	public static final TypeReference ENTITY_EQUIPMENT = reference("entity_equipment");
 	public static final TypeReference ENTITY_NAME = reference("entity_name");
 	public static final TypeReference ENTITY_TREE = reference("entity_tree");
 	public static final TypeReference ENTITY = reference("entity");

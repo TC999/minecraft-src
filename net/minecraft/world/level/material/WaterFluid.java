@@ -11,6 +11,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -51,7 +54,7 @@ public abstract class WaterFluid extends FlowingFluid {
 					pos.getY() + 0.5,
 					pos.getZ() + 0.5,
 					SoundEvents.WATER_AMBIENT,
-					SoundSource.BLOCKS,
+					SoundSource.AMBIENT,
 					random.nextFloat() * 0.25F + 0.75F,
 					random.nextFloat() + 0.5F,
 					false
@@ -79,6 +82,11 @@ public abstract class WaterFluid extends FlowingFluid {
 	protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state) {
 		BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
 		Block.dropResources(state, level, pos, blockEntity);
+	}
+
+	@Override
+	protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
+		effectApplier.apply(InsideBlockEffectType.EXTINGUISH);
 	}
 
 	@Override

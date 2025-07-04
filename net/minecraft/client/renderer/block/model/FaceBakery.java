@@ -1,6 +1,10 @@
 package net.minecraft.client.renderer.block.model;
 
+import com.google.common.annotations.VisibleForTesting;
+import com.mojang.math.MatrixUtil;
+import com.mojang.math.Quadrant;
 import com.mojang.math.Transformation;
+import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.FaceInfo;
@@ -8,15 +12,14 @@ import net.minecraft.client.renderer.FaceInfo.Constants;
 import net.minecraft.client.renderer.FaceInfo.VertexInfo;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.core.BlockMath;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.joml.Vector4f;
 
 @Environment(EnvType.CLIENT)
@@ -28,34 +31,38 @@ public class FaceBakery {
 	private static final int COLOR_INDEX = 3;
 	public static final int UV_INDEX = 4;
 
+	@VisibleForTesting
+	static BlockElementFace.UVs defaultFaceUV(Vector3fc posFrom, Vector3fc posTo, Direction facing) {
+		return switch (facing) {
+			case DOWN -> new BlockElementFace.UVs(posFrom.x(), 16.0F - posTo.z(), posTo.x(), 16.0F - posFrom.z());
+			case UP -> new BlockElementFace.UVs(posFrom.x(), posFrom.z(), posTo.x(), posTo.z());
+			case NORTH -> new BlockElementFace.UVs(16.0F - posTo.x(), 16.0F - posTo.y(), 16.0F - posFrom.x(), 16.0F - posFrom.y());
+			case SOUTH -> new BlockElementFace.UVs(posFrom.x(), 16.0F - posTo.y(), posTo.x(), 16.0F - posFrom.y());
+			case WEST -> new BlockElementFace.UVs(posFrom.z(), 16.0F - posTo.y(), posTo.z(), 16.0F - posFrom.y());
+			case EAST -> new BlockElementFace.UVs(16.0F - posTo.z(), 16.0F - posTo.y(), 16.0F - posFrom.z(), 16.0F - posFrom.y());
+		};
+	}
+
 	public static BakedQuad bakeQuad(
-		Vector3f posFrom,
-		Vector3f posTo,
+		Vector3fc posFrom,
+		Vector3fc posTo,
 		BlockElementFace face,
 		TextureAtlasSprite sprite,
 		Direction facing,
-		ModelState transform,
+		ModelState modelState,
 		@Nullable BlockElementRotation rotation,
 		boolean shade,
 		int lightEmission
 	) {
-		BlockFaceUV blockFaceUV = face.uv();
-		if (transform.isUvLocked()) {
-			blockFaceUV = recomputeUVs(face.uv(), facing, transform.getRotation());
+		BlockElementFace.UVs uVs = face.uvs();
+		if (uVs == null) {
+			uVs = defaultFaceUV(posFrom, posTo, facing);
 		}
 
-		float[] fs = new float[blockFaceUV.uvs.length];
-		System.arraycopy(blockFaceUV.uvs, 0, fs, 0, fs.length);
-		float f = sprite.uvShrinkRatio();
-		float g = (blockFaceUV.uvs[0] + blockFaceUV.uvs[0] + blockFaceUV.uvs[2] + blockFaceUV.uvs[2]) / 4.0F;
-		float h = (blockFaceUV.uvs[1] + blockFaceUV.uvs[1] + blockFaceUV.uvs[3] + blockFaceUV.uvs[3]) / 4.0F;
-		blockFaceUV.uvs[0] = Mth.lerp(f, blockFaceUV.uvs[0], g);
-		blockFaceUV.uvs[2] = Mth.lerp(f, blockFaceUV.uvs[2], g);
-		blockFaceUV.uvs[1] = Mth.lerp(f, blockFaceUV.uvs[1], h);
-		blockFaceUV.uvs[3] = Mth.lerp(f, blockFaceUV.uvs[3], h);
-		int[] is = makeVertices(blockFaceUV, sprite, facing, setupShape(posFrom, posTo), transform.getRotation(), rotation);
+		uVs = shrinkUVs(sprite, uVs);
+		Matrix4fc matrix4fc = modelState.inverseFaceTransformation(facing);
+		int[] is = makeVertices(uVs, face.rotation(), matrix4fc, sprite, facing, setupShape(posFrom, posTo), modelState.transformation(), rotation);
 		Direction direction = calculateFacing(is);
-		System.arraycopy(fs, 0, blockFaceUV.uvs, 0, fs.length);
 		if (rotation == null) {
 			recalculateWinding(is, direction);
 		}
@@ -63,98 +70,96 @@ public class FaceBakery {
 		return new BakedQuad(is, face.tintIndex(), direction, sprite, shade, lightEmission);
 	}
 
-	public static BlockFaceUV recomputeUVs(BlockFaceUV uv, Direction facing, Transformation rotation) {
-		Matrix4f matrix4f = BlockMath.getUVLockTransform(rotation, facing).getMatrix();
-		float f = uv.getU(uv.getReverseIndex(0));
-		float g = uv.getV(uv.getReverseIndex(0));
-		Vector4f vector4f = matrix4f.transform(new Vector4f(f / 16.0F, g / 16.0F, 0.0F, 1.0F));
-		float h = 16.0F * vector4f.x();
-		float i = 16.0F * vector4f.y();
-		float j = uv.getU(uv.getReverseIndex(2));
-		float k = uv.getV(uv.getReverseIndex(2));
-		Vector4f vector4f2 = matrix4f.transform(new Vector4f(j / 16.0F, k / 16.0F, 0.0F, 1.0F));
-		float l = 16.0F * vector4f2.x();
-		float m = 16.0F * vector4f2.y();
-		float n;
-		float o;
-		if (Math.signum(j - f) == Math.signum(l - h)) {
-			n = h;
-			o = l;
-		} else {
-			n = l;
-			o = h;
-		}
-
-		float p;
-		float q;
-		if (Math.signum(k - g) == Math.signum(m - i)) {
-			p = i;
-			q = m;
-		} else {
-			p = m;
-			q = i;
-		}
-
-		float r = (float)Math.toRadians(uv.rotation);
-		Matrix3f matrix3f = new Matrix3f(matrix4f);
-		Vector3f vector3f = matrix3f.transform(new Vector3f(Mth.cos(r), Mth.sin(r), 0.0F));
-		int s = Math.floorMod(-((int)Math.round(Math.toDegrees(Math.atan2(vector3f.y(), vector3f.x())) / 90.0)) * 90, 360);
-		return new BlockFaceUV(new float[]{n, p, o, q}, s);
+	private static BlockElementFace.UVs shrinkUVs(TextureAtlasSprite sprite, BlockElementFace.UVs uvs) {
+		float f = uvs.minU();
+		float g = uvs.minV();
+		float h = uvs.maxU();
+		float i = uvs.maxV();
+		float j = sprite.uvShrinkRatio();
+		float k = (f + f + h + h) / 4.0F;
+		float l = (g + g + i + i) / 4.0F;
+		return new BlockElementFace.UVs(Mth.lerp(j, f, k), Mth.lerp(j, g, l), Mth.lerp(j, h, k), Mth.lerp(j, i, l));
 	}
 
 	private static int[] makeVertices(
-		BlockFaceUV uvs,
+		BlockElementFace.UVs uvs,
+		Quadrant rotation,
+		Matrix4fc inverseFaceTransform,
 		TextureAtlasSprite sprite,
-		Direction orientation,
-		float[] posDiv16,
+		Direction facing,
+		float[] shape,
 		Transformation transformation,
 		@Nullable BlockElementRotation partRotation
 	) {
+		FaceInfo faceInfo = FaceInfo.fromFacing(facing);
 		int[] is = new int[32];
 
 		for (int i = 0; i < 4; i++) {
-			bakeVertex(is, i, orientation, uvs, posDiv16, sprite, transformation, partRotation);
+			bakeVertex(is, i, faceInfo, uvs, rotation, inverseFaceTransform, shape, sprite, transformation, partRotation);
 		}
 
 		return is;
 	}
 
-	private static float[] setupShape(Vector3f min, Vector3f max) {
+	private static float[] setupShape(Vector3fc posFrom, Vector3fc posTo) {
 		float[] fs = new float[Direction.values().length];
-		fs[Constants.MIN_X] = min.x() / 16.0F;
-		fs[Constants.MIN_Y] = min.y() / 16.0F;
-		fs[Constants.MIN_Z] = min.z() / 16.0F;
-		fs[Constants.MAX_X] = max.x() / 16.0F;
-		fs[Constants.MAX_Y] = max.y() / 16.0F;
-		fs[Constants.MAX_Z] = max.z() / 16.0F;
+		fs[Constants.MIN_X] = posFrom.x() / 16.0F;
+		fs[Constants.MIN_Y] = posFrom.y() / 16.0F;
+		fs[Constants.MIN_Z] = posFrom.z() / 16.0F;
+		fs[Constants.MAX_X] = posTo.x() / 16.0F;
+		fs[Constants.MAX_Y] = posTo.y() / 16.0F;
+		fs[Constants.MAX_Z] = posTo.z() / 16.0F;
 		return fs;
 	}
 
 	private static void bakeVertex(
 		int[] vertexData,
 		int vertexIndex,
-		Direction facing,
-		BlockFaceUV blockFaceUV,
-		float[] posDiv16,
+		FaceInfo faceInfo,
+		BlockElementFace.UVs uvs,
+		Quadrant rotation,
+		Matrix4fc inverseFaceTransform,
+		float[] shape,
 		TextureAtlasSprite sprite,
 		Transformation transformation,
 		@Nullable BlockElementRotation partRotation
 	) {
-		VertexInfo vertexInfo = FaceInfo.fromFacing(facing).getVertexInfo(vertexIndex);
-		Vector3f vector3f = new Vector3f(posDiv16[vertexInfo.xFace], posDiv16[vertexInfo.yFace], posDiv16[vertexInfo.zFace]);
+		VertexInfo vertexInfo = faceInfo.getVertexInfo(vertexIndex);
+		Vector3f vector3f = new Vector3f(shape[vertexInfo.xFace], shape[vertexInfo.yFace], shape[vertexInfo.zFace]);
 		applyElementRotation(vector3f, partRotation);
 		applyModelRotation(vector3f, transformation);
-		fillVertex(vertexData, vertexIndex, vector3f, sprite, blockFaceUV);
+		float f = BlockElementFace.getU(uvs, rotation, vertexIndex);
+		float g = BlockElementFace.getV(uvs, rotation, vertexIndex);
+		float i;
+		float h;
+		if (MatrixUtil.isIdentity(inverseFaceTransform)) {
+			h = f;
+			i = g;
+		} else {
+			Vector3f vector3f2 = inverseFaceTransform.transformPosition(new Vector3f(cornerToCenter(f), cornerToCenter(g), 0.0F));
+			h = centerToCorner(vector3f2.x);
+			i = centerToCorner(vector3f2.y);
+		}
+
+		fillVertex(vertexData, vertexIndex, vector3f, sprite, h, i);
 	}
 
-	private static void fillVertex(int[] vertexData, int vertexIndex, Vector3f vector, TextureAtlasSprite sprite, BlockFaceUV blockFaceUV) {
+	private static float cornerToCenter(float coord) {
+		return coord - 0.5F;
+	}
+
+	private static float centerToCorner(float coord) {
+		return coord + 0.5F;
+	}
+
+	private static void fillVertex(int[] vertexData, int vertexIndex, Vector3f pos, TextureAtlasSprite sprite, float u, float v) {
 		int i = vertexIndex * 8;
-		vertexData[i] = Float.floatToRawIntBits(vector.x());
-		vertexData[i + 1] = Float.floatToRawIntBits(vector.y());
-		vertexData[i + 2] = Float.floatToRawIntBits(vector.z());
+		vertexData[i] = Float.floatToRawIntBits(pos.x());
+		vertexData[i + 1] = Float.floatToRawIntBits(pos.y());
+		vertexData[i + 2] = Float.floatToRawIntBits(pos.z());
 		vertexData[i + 3] = -1;
-		vertexData[i + 4] = Float.floatToRawIntBits(sprite.getU(blockFaceUV.getU(vertexIndex) / 16.0F));
-		vertexData[i + 4 + 1] = Float.floatToRawIntBits(sprite.getV(blockFaceUV.getV(vertexIndex) / 16.0F));
+		vertexData[i + 4] = Float.floatToRawIntBits(sprite.getU(u));
+		vertexData[i + 4 + 1] = Float.floatToRawIntBits(sprite.getV(v));
 	}
 
 	private static void applyElementRotation(Vector3f vec, @Nullable BlockElementRotation partRotation) {
@@ -201,16 +206,16 @@ public class FaceBakery {
 		}
 	}
 
-	private static void rotateVertexBy(Vector3f pos, Vector3f origin, Matrix4f transform, Vector3f scale) {
+	private static void rotateVertexBy(Vector3f pos, Vector3fc origin, Matrix4fc transform, Vector3fc scale) {
 		Vector4f vector4f = transform.transform(new Vector4f(pos.x() - origin.x(), pos.y() - origin.y(), pos.z() - origin.z(), 1.0F));
 		vector4f.mul(new Vector4f(scale, 1.0F));
 		pos.set(vector4f.x() + origin.x(), vector4f.y() + origin.y(), vector4f.z() + origin.z());
 	}
 
 	private static Direction calculateFacing(int[] faceData) {
-		Vector3f vector3f = new Vector3f(Float.intBitsToFloat(faceData[0]), Float.intBitsToFloat(faceData[1]), Float.intBitsToFloat(faceData[2]));
-		Vector3f vector3f2 = new Vector3f(Float.intBitsToFloat(faceData[8]), Float.intBitsToFloat(faceData[9]), Float.intBitsToFloat(faceData[10]));
-		Vector3f vector3f3 = new Vector3f(Float.intBitsToFloat(faceData[16]), Float.intBitsToFloat(faceData[17]), Float.intBitsToFloat(faceData[18]));
+		Vector3f vector3f = vectorFromData(faceData, 0);
+		Vector3f vector3f2 = vectorFromData(faceData, 8);
+		Vector3f vector3f3 = vectorFromData(faceData, 16);
 		Vector3f vector3f4 = new Vector3f(vector3f).sub(vector3f2);
 		Vector3f vector3f5 = new Vector3f(vector3f3).sub(vector3f2);
 		Vector3f vector3f6 = new Vector3f(vector3f5).cross(vector3f4).normalize();
@@ -221,9 +226,7 @@ public class FaceBakery {
 			float f = 0.0F;
 
 			for (Direction direction2 : Direction.values()) {
-				Vec3i vec3i = direction2.getUnitVec3i();
-				Vector3f vector3f7 = new Vector3f(vec3i.getX(), vec3i.getY(), vec3i.getZ());
-				float g = vector3f6.dot(vector3f7);
+				float g = vector3f6.dot(direction2.getUnitVec3f());
 				if (g >= 0.0F && g > f) {
 					f = g;
 					direction = direction2;
@@ -232,6 +235,22 @@ public class FaceBakery {
 
 			return direction == null ? Direction.UP : direction;
 		}
+	}
+
+	private static float xFromData(int[] faceData, int index) {
+		return Float.intBitsToFloat(faceData[index]);
+	}
+
+	private static float yFromData(int[] faceData, int index) {
+		return Float.intBitsToFloat(faceData[index + 1]);
+	}
+
+	private static float zFromData(int[] faceData, int index) {
+		return Float.intBitsToFloat(faceData[index + 2]);
+	}
+
+	private static Vector3f vectorFromData(int[] faceData, int index) {
+		return new Vector3f(xFromData(faceData, index), yFromData(faceData, index), zFromData(faceData, index));
 	}
 
 	private static void recalculateWinding(int[] vertices, Direction direction) {
@@ -247,9 +266,9 @@ public class FaceBakery {
 
 		for (int i = 0; i < 4; i++) {
 			int j = 8 * i;
-			float f = Float.intBitsToFloat(is[j]);
-			float g = Float.intBitsToFloat(is[j + 1]);
-			float h = Float.intBitsToFloat(is[j + 2]);
+			float f = xFromData(is, j);
+			float g = yFromData(is, j);
+			float h = zFromData(is, j);
 			if (f < fs[Constants.MIN_X]) {
 				fs[Constants.MIN_X] = f;
 			}
@@ -289,14 +308,20 @@ public class FaceBakery {
 
 			for (int n = 0; n < 4; n++) {
 				int o = 8 * n;
-				float p = Float.intBitsToFloat(is[o]);
-				float q = Float.intBitsToFloat(is[o + 1]);
-				float r = Float.intBitsToFloat(is[o + 2]);
+				float p = xFromData(is, o);
+				float q = yFromData(is, o);
+				float r = zFromData(is, o);
 				if (Mth.equal(hx, p) && Mth.equal(l, q) && Mth.equal(m, r)) {
 					vertices[k + 4] = is[o + 4];
 					vertices[k + 4 + 1] = is[o + 4 + 1];
 				}
 			}
+		}
+	}
+
+	public static void extractPositions(int[] faceData, Consumer<Vector3f> output) {
+		for (int i = 0; i < 4; i++) {
+			output.accept(vectorFromData(faceData, 8 * i));
 		}
 	}
 }

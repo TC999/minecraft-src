@@ -16,10 +16,10 @@ public record IsViewEntity() implements ConditionalItemModelProperty {
 	public static final MapCodec<IsViewEntity> MAP_CODEC = MapCodec.unit(new IsViewEntity());
 
 	@Override
-	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
+	public boolean get(ItemStack itemStack, @Nullable ClientLevel clientLevel, @Nullable LivingEntity livingEntity, int i, ItemDisplayContext itemDisplayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
-		Entity entity2 = minecraft.getCameraEntity();
-		return entity2 != null ? entity == entity2 : entity == minecraft.player;
+		Entity entity = minecraft.getCameraEntity();
+		return entity != null ? livingEntity == entity : livingEntity == minecraft.player;
 	}
 
 	@Override

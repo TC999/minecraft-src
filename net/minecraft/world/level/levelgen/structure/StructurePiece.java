@@ -1,7 +1,6 @@
 package net.minecraft.world.level.levelgen.structure;
 
 import com.google.common.collect.ImmutableSet;
-import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -9,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -35,10 +33,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 public abstract class StructurePiece {
-	private static final Logger LOGGER = LogUtils.getLogger();
 	protected static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
 	protected BoundingBox boundingBox;
 	@Nullable
@@ -69,12 +65,8 @@ public abstract class StructurePiece {
 	}
 
 	public StructurePiece(StructurePieceType type, CompoundTag tag) {
-		this(
-			type,
-			tag.getInt("GD"),
-			BoundingBox.CODEC.parse(NbtOps.INSTANCE, tag.get("BB")).getOrThrow(string -> new IllegalArgumentException("Invalid boundingbox: " + string))
-		);
-		int i = tag.getInt("O");
+		this(type, tag.getIntOr("GD", 0), (BoundingBox)tag.read("BB", BoundingBox.CODEC).orElseThrow());
+		int i = tag.getIntOr("O", 0);
 		this.setOrientation(i == -1 ? null : Direction.from2DDataValue(i));
 	}
 
@@ -91,7 +83,7 @@ public abstract class StructurePiece {
 	public final CompoundTag createTag(StructurePieceSerializationContext context) {
 		CompoundTag compoundTag = new CompoundTag();
 		compoundTag.putString("id", BuiltInRegistries.STRUCTURE_PIECE.getKey(this.getType()).toString());
-		BoundingBox.CODEC.encodeStart(NbtOps.INSTANCE, this.boundingBox).resultOrPartial(LOGGER::error).ifPresent(tag -> compoundTag.put("BB", tag));
+		compoundTag.store("BB", BoundingBox.CODEC, this.boundingBox);
 		Direction direction = this.getOrientation();
 		compoundTag.putInt("O", direction == null ? -1 : direction.get2DDataValue());
 		compoundTag.putInt("GD", this.genDepth);

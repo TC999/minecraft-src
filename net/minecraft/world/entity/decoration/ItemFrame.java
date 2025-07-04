@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -11,6 +13,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -48,11 +51,16 @@ public class ItemFrame extends HangingEntity {
 	private static final float DEPTH = 0.0625F;
 	private static final float WIDTH = 0.75F;
 	private static final float HEIGHT = 0.75F;
+	private static final byte DEFAULT_ROTATION = 0;
+	private static final float DEFAULT_DROP_CHANCE = 1.0F;
+	private static final boolean DEFAULT_INVISIBLE = false;
+	private static final boolean DEFAULT_FIXED = false;
 	private float dropChance = 1.0F;
-	private boolean fixed;
+	private boolean fixed = false;
 
 	public ItemFrame(EntityType<? extends ItemFrame> entityType, Level level) {
 		super(entityType, level);
+		this.setInvisible(false);
 	}
 
 	public ItemFrame(Level level, BlockPos pos, Direction facingDirection) {
@@ -62,6 +70,7 @@ public class ItemFrame extends HangingEntity {
 	public ItemFrame(EntityType<? extends ItemFrame> entityType, Level level, BlockPos pos, Direction direction) {
 		super(entityType, level, pos);
 		this.setDirection(direction);
+		this.setInvisible(false);
 	}
 
 	@Override
@@ -313,13 +322,15 @@ public class ItemFrame extends HangingEntity {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		if (!this.getItem().isEmpty()) {
-			tag.put("Item", this.getItem().save(this.registryAccess()));
-			tag.putByte("ItemRotation", (byte)this.getRotation());
-			tag.putFloat("ItemDropChance", this.dropChance);
+		ItemStack itemStack = this.getItem();
+		if (!itemStack.isEmpty()) {
+			RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			tag.store("Item", ItemStack.CODEC, registryOps, itemStack);
 		}
 
-		tag.putByte("Facing", (byte)this.direction.get3DDataValue());
+		tag.putByte("ItemRotation", (byte)this.getRotation());
+		tag.putFloat("ItemDropChance", this.dropChance);
+		tag.store("Facing", Direction.LEGACY_ID_CODEC, this.direction);
 		tag.putBoolean("Invisible", this.isInvisible());
 		tag.putBoolean("Fixed", this.fixed);
 	}
@@ -327,30 +338,19 @@ public class ItemFrame extends HangingEntity {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		ItemStack itemStack;
-		if (tag.contains("Item", 10)) {
-			CompoundTag compoundTag = tag.getCompound("Item");
-			itemStack = (ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY);
-		} else {
-			itemStack = ItemStack.EMPTY;
-		}
-
+		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ItemStack itemStack = (ItemStack)tag.read("Item", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY);
 		ItemStack itemStack2 = this.getItem();
 		if (!itemStack2.isEmpty() && !ItemStack.matches(itemStack, itemStack2)) {
 			this.removeFramedMap(itemStack2);
 		}
 
 		this.setItem(itemStack, false);
-		if (!itemStack.isEmpty()) {
-			this.setRotation(tag.getByte("ItemRotation"), false);
-			if (tag.contains("ItemDropChance", 99)) {
-				this.dropChance = tag.getFloat("ItemDropChance");
-			}
-		}
-
-		this.setDirection(Direction.from3DDataValue(tag.getByte("Facing")));
-		this.setInvisible(tag.getBoolean("Invisible"));
-		this.fixed = tag.getBoolean("Fixed");
+		this.setRotation(tag.getByteOr("ItemRotation", (byte)0), false);
+		this.dropChance = tag.getFloatOr("ItemDropChance", 1.0F);
+		this.setDirection((Direction)tag.read("Facing", Direction.LEGACY_ID_CODEC).orElse(Direction.DOWN));
+		this.setInvisible(tag.getBooleanOr("Invisible", false));
+		this.fixed = tag.getBooleanOr("Fixed", false);
 	}
 
 	@Override

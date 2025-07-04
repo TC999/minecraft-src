@@ -3,11 +3,10 @@ package net.minecraft.world.level.block.entity;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.EndFeatures;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -33,35 +32,34 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 	private static final int ATTENTION_INTERVAL = 2400;
 	private static final int EVENT_COOLDOWN = 1;
 	private static final int GATEWAY_HEIGHT_ABOVE_SURFACE = 10;
-	private long age;
+	private static final long DEFAULT_AGE = 0L;
+	private static final boolean DEFAULT_EXACT_TELEPORT = false;
+	private long age = 0L;
 	private int teleportCooldown;
 	@Nullable
 	private BlockPos exitPortal;
-	private boolean exactTeleport;
+	private boolean exactTeleport = false;
 
 	public TheEndGatewayBlockEntity(BlockPos blockPos, BlockState blockState) {
 		super(BlockEntityType.END_GATEWAY, blockPos, blockState);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider registries) {
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putLong("Age", this.age);
-		if (this.exitPortal != null) {
-			tag.put("exit_portal", NbtUtils.writeBlockPos(this.exitPortal));
-		}
-
+		tag.storeNullable("exit_portal", BlockPos.CODEC, this.exitPortal);
 		if (this.exactTeleport) {
 			tag.putBoolean("ExactTeleport", true);
 		}
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider registries) {
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		this.age = tag.getLong("Age");
-		NbtUtils.readBlockPos(tag, "exit_portal").filter(Level::isInSpawnableBounds).ifPresent(blockPos -> this.exitPortal = blockPos);
-		this.exactTeleport = tag.getBoolean("ExactTeleport");
+		this.age = tag.getLongOr("Age", 0L);
+		this.exitPortal = (BlockPos)tag.read("exit_portal", BlockPos.CODEC).filter(Level::isInSpawnableBounds).orElse(null);
+		this.exactTeleport = tag.getBooleanOr("ExactTeleport", false);
 	}
 
 	public static void beamAnimationTick(Level level, BlockPos pos, BlockState state, TheEndGatewayBlockEntity blockEntity) {
@@ -107,7 +105,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 

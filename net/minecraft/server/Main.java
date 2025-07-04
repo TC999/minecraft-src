@@ -24,7 +24,7 @@ import net.minecraft.DefaultUncaughtExceptionHandler;
 import net.minecraft.SharedConstants;
 import net.minecraft.SuppressForbidden;
 import net.minecraft.Util;
-import net.minecraft.commands.Commands.CommandSelection;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistryAccess.Frozen;
@@ -62,8 +62,6 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.WorldData;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelDirectory;
-import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -134,7 +132,7 @@ public class Main {
 			Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), file);
 			String string = (String)Optional.ofNullable(optionSet.valueOf(optionSpec11)).orElse(dedicatedServerSettings.getProperties().levelName);
 			LevelStorageSource levelStorageSource = LevelStorageSource.createDefault(file.toPath());
-			LevelStorageAccess levelStorageAccess = levelStorageSource.validateAndCreateAccess(string);
+			LevelStorageSource.LevelStorageAccess levelStorageAccess = levelStorageSource.validateAndCreateAccess(string);
 			Dynamic<?> dynamic;
 			if (levelStorageAccess.hasWorldData()) {
 				LevelSummary levelSummary;
@@ -142,7 +140,7 @@ public class Main {
 					dynamic = levelStorageAccess.getDataTag();
 					levelSummary = levelStorageAccess.getSummary(dynamic);
 				} catch (NbtException | ReportedNbtException | IOException var41) {
-					LevelDirectory levelDirectory = levelStorageAccess.getLevelDirectory();
+					LevelStorageSource.LevelDirectory levelDirectory = levelStorageAccess.getLevelDirectory();
 					LOGGER.warn("Failed to load world data from {}", levelDirectory.dataFile(), var41);
 					LOGGER.info("Attempting to use fallback");
 
@@ -239,12 +237,12 @@ public class Main {
 			}
 
 			Frozen frozen = worldStem.registries().compositeAccess();
+			WorldData worldData = worldStem.worldData();
 			boolean bl2 = optionSet.has(optionSpec7);
 			if (optionSet.has(optionSpec5) || bl2) {
-				forceUpgrade(levelStorageAccess, DataFixers.getDataFixer(), optionSet.has(optionSpec6), () -> true, frozen, bl2);
+				forceUpgrade(levelStorageAccess, worldData, DataFixers.getDataFixer(), optionSet.has(optionSpec6), () -> true, frozen, bl2);
 			}
 
-			WorldData worldData = worldStem.worldData();
 			levelStorageAccess.saveDataTag(frozen, worldData);
 			final DedicatedServer dedicatedServer = MinecraftServer.spin(
 				threadx -> {
@@ -305,20 +303,21 @@ public class Main {
 		}
 
 		PackConfig packConfig = new PackConfig(packRepository, worldDataConfiguration2, safeMode, bl);
-		return new InitConfig(packConfig, CommandSelection.DEDICATED, dedicatedServerProperties.functionPermissionLevel);
+		return new InitConfig(packConfig, Commands.CommandSelection.DEDICATED, dedicatedServerProperties.functionPermissionLevel);
 	}
 
 	private static void forceUpgrade(
-		LevelStorageAccess levelStorage,
+		LevelStorageSource.LevelStorageAccess levelStorage,
+		WorldData worldData,
 		DataFixer dataFixer,
 		boolean eraseCache,
-		BooleanSupplier shouldContinue,
+		BooleanSupplier running,
 		RegistryAccess registryAccess,
 		boolean recreateRegionFiles
 	) {
 		LOGGER.info("Forcing world upgrade!");
 
-		try (WorldUpgrader worldUpgrader = new WorldUpgrader(levelStorage, dataFixer, registryAccess, eraseCache, recreateRegionFiles)) {
+		try (WorldUpgrader worldUpgrader = new WorldUpgrader(levelStorage, dataFixer, worldData, registryAccess, eraseCache, recreateRegionFiles)) {
 			Component component = null;
 
 			while (!worldUpgrader.isFinished()) {
@@ -334,12 +333,12 @@ public class Main {
 					LOGGER.info("{}% completed ({} / {} chunks)...", Mth.floor((float)j / i * 100.0F), j, i);
 				}
 
-				if (!shouldContinue.getAsBoolean()) {
+				if (!running.getAsBoolean()) {
 					worldUpgrader.cancel();
 				} else {
 					try {
 						Thread.sleep(1000L);
-					} catch (InterruptedException var12) {
+					} catch (InterruptedException var13) {
 					}
 				}
 			}

@@ -15,123 +15,39 @@ import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.client.resources.model.ResolvableModel;
-import net.minecraft.client.resources.model.SimpleBakedModel;
+import net.minecraft.client.resources.model.UnbakedGeometry;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public class BlockModel implements UnbakedModel {
+public record BlockModel(
+	@Nullable UnbakedGeometry geometry,
+	@Nullable UnbakedModel.GuiLight guiLight,
+	@Nullable Boolean ambientOcclusion,
+	@Nullable ItemTransforms transforms,
+	TextureSlots.Data textureSlots,
+	@Nullable ResourceLocation parent
+) implements UnbakedModel {
 	@VisibleForTesting
 	static final Gson GSON = new GsonBuilder()
 		.registerTypeAdapter(BlockModel.class, new BlockModel.Deserializer())
 		.registerTypeAdapter(BlockElement.class, new BlockElement.Deserializer())
 		.registerTypeAdapter(BlockElementFace.class, new BlockElementFace.Deserializer())
-		.registerTypeAdapter(BlockFaceUV.class, new BlockFaceUV.Deserializer())
 		.registerTypeAdapter(ItemTransform.class, new ItemTransform.Deserializer())
 		.registerTypeAdapter(ItemTransforms.class, new ItemTransforms.Deserializer())
 		.create();
-	private final List<BlockElement> elements;
-	@Nullable
-	private final UnbakedModel.GuiLight guiLight;
-	@Nullable
-	private final Boolean hasAmbientOcclusion;
-	@Nullable
-	private final ItemTransforms transforms;
-	@VisibleForTesting
-	private final TextureSlots.Data textureSlots;
-	@Nullable
-	private UnbakedModel parent;
-	@Nullable
-	private final ResourceLocation parentLocation;
 
 	public static BlockModel fromStream(Reader reader) {
 		return GsonHelper.fromJson(GSON, reader, BlockModel.class);
-	}
-
-	public BlockModel(
-		@Nullable ResourceLocation parentLocation,
-		List<BlockElement> elements,
-		TextureSlots.Data textureSlots,
-		@Nullable Boolean hasAmbientOcclusion,
-		@Nullable UnbakedModel.GuiLight guiLight,
-		@Nullable ItemTransforms transforms
-	) {
-		this.elements = elements;
-		this.hasAmbientOcclusion = hasAmbientOcclusion;
-		this.guiLight = guiLight;
-		this.textureSlots = textureSlots;
-		this.parentLocation = parentLocation;
-		this.transforms = transforms;
-	}
-
-	@Nullable
-	@Override
-	public Boolean getAmbientOcclusion() {
-		return this.hasAmbientOcclusion;
-	}
-
-	@Nullable
-	@Override
-	public UnbakedModel.GuiLight getGuiLight() {
-		return this.guiLight;
-	}
-
-	@Override
-	public void resolveDependencies(ResolvableModel.Resolver resolver) {
-		if (this.parentLocation != null) {
-			this.parent = resolver.resolve(this.parentLocation);
-		}
-	}
-
-	@Nullable
-	@Override
-	public UnbakedModel getParent() {
-		return this.parent;
-	}
-
-	@Override
-	public TextureSlots.Data getTextureSlots() {
-		return this.textureSlots;
-	}
-
-	@Nullable
-	@Override
-	public ItemTransforms getTransforms() {
-		return this.transforms;
-	}
-
-	@Override
-	public BakedModel bake(
-		TextureSlots textureSlots, ModelBaker baker, ModelState modelState, boolean hasAmbientOcclusion, boolean useBlockLight, ItemTransforms transforms
-	) {
-		return this.elements.isEmpty() && this.parent != null
-			? this.parent.bake(textureSlots, baker, modelState, hasAmbientOcclusion, useBlockLight, transforms)
-			: SimpleBakedModel.bakeElements(this.elements, textureSlots, baker.sprites(), modelState, hasAmbientOcclusion, useBlockLight, true, transforms);
-	}
-
-	@Nullable
-	@VisibleForTesting
-	List<BlockElement> getElements() {
-		return this.elements;
-	}
-
-	@Nullable
-	@VisibleForTesting
-	ResourceLocation getParentLocation() {
-		return this.parentLocation;
 	}
 
 	@Environment(EnvType.CLIENT)
 	public static class Deserializer implements JsonDeserializer<BlockModel> {
 		public BlockModel deserialize(JsonElement json, Type type, JsonDeserializationContext context) throws JsonParseException {
 			JsonObject jsonObject = json.getAsJsonObject();
-			List<BlockElement> list = this.getElements(context, jsonObject);
+			UnbakedGeometry unbakedGeometry = this.getElements(context, jsonObject);
 			String string = this.getParentName(jsonObject);
 			TextureSlots.Data data = this.getTextureMap(jsonObject);
 			Boolean boolean_ = this.getAmbientOcclusion(jsonObject);
@@ -147,7 +63,7 @@ public class BlockModel implements UnbakedModel {
 			}
 
 			ResourceLocation resourceLocation = string.isEmpty() ? null : ResourceLocation.parse(string);
-			return new BlockModel(resourceLocation, list, data, boolean_, guiLight, itemTransforms);
+			return new BlockModel(unbakedGeometry, guiLight, boolean_, itemTransforms, data, resourceLocation);
 		}
 
 		private TextureSlots.Data getTextureMap(JsonObject json) {
@@ -168,9 +84,10 @@ public class BlockModel implements UnbakedModel {
 			return json.has("ambientocclusion") ? GsonHelper.getAsBoolean(json, "ambientocclusion") : null;
 		}
 
-		protected List<BlockElement> getElements(JsonDeserializationContext context, JsonObject json) {
+		@Nullable
+		protected UnbakedGeometry getElements(JsonDeserializationContext context, JsonObject json) {
 			if (!json.has("elements")) {
-				return List.of();
+				return null;
 			} else {
 				List<BlockElement> list = new ArrayList();
 
@@ -178,7 +95,7 @@ public class BlockModel implements UnbakedModel {
 					list.add((BlockElement)context.deserialize(jsonElement, BlockElement.class));
 				}
 
-				return list;
+				return new SimpleUnbakedGeometry(list);
 			}
 		}
 	}

@@ -13,7 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.PreparableReloadListener.PreparationBarrier;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.Zone;
 
@@ -44,17 +43,19 @@ public abstract class TextureAtlasHolder implements PreparableReloadListener, Au
 	}
 
 	@Override
-	public final CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
+	public final CompletableFuture<Void> reload(
+		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
+	) {
 		return SpriteLoader.create(this.textureAtlas)
-			.loadAndStitch(manager, this.atlasInfoLocation, 0, backgroundExecutor, this.metadataSections)
+			.loadAndStitch(resourceManager, this.atlasInfoLocation, 0, executor, this.metadataSections)
 			.thenCompose(SpriteLoader.Preparations::waitForUpload)
-			.thenCompose(barrier::wait)
-			.thenAcceptAsync(this::apply, gameExecutor);
+			.thenCompose(preparationBarrier::wait)
+			.thenAcceptAsync(this::apply, executor2);
 	}
 
-	private void apply(SpriteLoader.Preparations preparations) {
+	private void apply(SpriteLoader.Preparations preperations) {
 		try (Zone zone = Profiler.get().zone("upload")) {
-			this.textureAtlas.upload(preparations);
+			this.textureAtlas.upload(preperations);
 		}
 	}
 

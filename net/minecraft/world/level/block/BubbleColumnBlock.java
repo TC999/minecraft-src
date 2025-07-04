@@ -11,7 +11,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -47,22 +48,11 @@ public class BubbleColumnBlock extends Block implements BucketPickup {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 		BlockState blockState = level.getBlockState(pos.above());
-		if (blockState.isAir()) {
-			entity.onAboveBubbleCol((Boolean)state.getValue(DRAG_DOWN));
-			if (!level.isClientSide) {
-				ServerLevel serverLevel = (ServerLevel)level;
-
-				for (int i = 0; i < 2; i++) {
-					serverLevel.sendParticles(
-						ParticleTypes.SPLASH, pos.getX() + level.random.nextDouble(), pos.getY() + 1, pos.getZ() + level.random.nextDouble(), 1, 0.0, 0.0, 0.0, 1.0
-					);
-					serverLevel.sendParticles(
-						ParticleTypes.BUBBLE, pos.getX() + level.random.nextDouble(), pos.getY() + 1, pos.getZ() + level.random.nextDouble(), 1, 0.0, 0.01, 0.0, 0.2
-					);
-				}
-			}
+		boolean bl = blockState.getCollisionShape(level, pos).isEmpty() && blockState.getFluidState().isEmpty();
+		if (bl) {
+			entity.onAboveBubbleColumn((Boolean)state.getValue(DRAG_DOWN), pos);
 		} else {
 			entity.onInsideBubbleColumn((Boolean)state.getValue(DRAG_DOWN));
 		}
@@ -179,7 +169,7 @@ public class BubbleColumnBlock extends Block implements BucketPickup {
 	}
 
 	@Override
-	public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+	public ItemStack pickupBlock(@Nullable LivingEntity owner, LevelAccessor level, BlockPos pos, BlockState state) {
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
 		return new ItemStack(Items.WATER_BUCKET);
 	}

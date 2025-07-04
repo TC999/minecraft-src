@@ -3,7 +3,7 @@ package net.minecraft.util.datafix.fixes;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 
-public class GoatHornIdFix extends ItemStackTagFix {
+public class GoatHornIdFix extends ItemStackTagRemainderFix {
 	private static final String[] INSTRUMENTS = new String[]{
 		"minecraft:ponder_goat_horn",
 		"minecraft:sing_goat_horn",
@@ -20,9 +20,9 @@ public class GoatHornIdFix extends ItemStackTagFix {
 	}
 
 	@Override
-	protected <T> Dynamic<T> fixItemStackTag(Dynamic<T> itemStackTag) {
-		int i = itemStackTag.get("SoundVariant").asInt(0);
+	protected <T> Dynamic<T> fixItemStackTag(Dynamic<T> data) {
+		int i = data.get("SoundVariant").asInt(0);
 		String string = INSTRUMENTS[i >= 0 && i < INSTRUMENTS.length ? i : 0];
-		return itemStackTag.remove("SoundVariant").set("instrument", itemStackTag.createString(string));
+		return data.remove("SoundVariant").set("instrument", data.createString(string));
 	}
 }

@@ -2,68 +2,69 @@ package net.minecraft.world.entity.npc;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceKey;
 
-public class VillagerData {
+public record VillagerData(Holder<VillagerType> type, Holder<VillagerProfession> profession, int level) {
 	public static final int MIN_VILLAGER_LEVEL = 1;
 	public static final int MAX_VILLAGER_LEVEL = 5;
 	private static final int[] NEXT_LEVEL_XP_THRESHOLDS = new int[]{0, 10, 70, 150, 250};
 	public static final Codec<VillagerData> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
-				BuiltInRegistries.VILLAGER_TYPE.byNameCodec().fieldOf("type").orElseGet(() -> VillagerType.PLAINS).forGetter(villagerData -> villagerData.type),
+				BuiltInRegistries.VILLAGER_TYPE
+					.holderByNameCodec()
+					.fieldOf("type")
+					.orElseGet(() -> BuiltInRegistries.VILLAGER_TYPE.getOrThrow(VillagerType.PLAINS))
+					.forGetter(villagerData -> villagerData.type),
 				BuiltInRegistries.VILLAGER_PROFESSION
-					.byNameCodec()
+					.holderByNameCodec()
 					.fieldOf("profession")
-					.orElseGet(() -> VillagerProfession.NONE)
+					.orElseGet(() -> BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE))
 					.forGetter(villagerData -> villagerData.profession),
 				Codec.INT.fieldOf("level").orElse(1).forGetter(villagerData -> villagerData.level)
 			)
 			.apply(instance, VillagerData::new)
 	);
 	public static final StreamCodec<RegistryFriendlyByteBuf, VillagerData> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.registry(Registries.VILLAGER_TYPE),
-		villagerData -> villagerData.type,
-		ByteBufCodecs.registry(Registries.VILLAGER_PROFESSION),
-		villagerData -> villagerData.profession,
+		ByteBufCodecs.holderRegistry(Registries.VILLAGER_TYPE),
+		VillagerData::type,
+		ByteBufCodecs.holderRegistry(Registries.VILLAGER_PROFESSION),
+		VillagerData::profession,
 		ByteBufCodecs.VAR_INT,
-		villagerData -> villagerData.level,
+		VillagerData::level,
 		VillagerData::new
 	);
-	private final VillagerType type;
-	private final VillagerProfession profession;
-	private final int level;
 
-	public VillagerData(VillagerType type, VillagerProfession profession, int level) {
+	public VillagerData(Holder<VillagerType> type, Holder<VillagerProfession> profession, int level) {
+		level = Math.max(1, level);
 		this.type = type;
 		this.profession = profession;
-		this.level = Math.max(1, level);
+		this.level = level;
 	}
 
-	public VillagerType getType() {
-		return this.type;
-	}
-
-	public VillagerProfession getProfession() {
-		return this.profession;
-	}
-
-	public int getLevel() {
-		return this.level;
-	}
-
-	public VillagerData setType(VillagerType type) {
+	public VillagerData withType(Holder<VillagerType> type) {
 		return new VillagerData(type, this.profession, this.level);
 	}
 
-	public VillagerData setProfession(VillagerProfession profession) {
+	public VillagerData withType(HolderGetter.Provider registries, ResourceKey<VillagerType> type) {
+		return this.withType(registries.getOrThrow(type));
+	}
+
+	public VillagerData withProfession(Holder<VillagerProfession> profession) {
 		return new VillagerData(this.type, profession, this.level);
 	}
 
-	public VillagerData setLevel(int level) {
+	public VillagerData withProfession(HolderGetter.Provider registries, ResourceKey<VillagerProfession> profession) {
+		return this.withProfession(registries.getOrThrow(profession));
+	}
+
+	public VillagerData withLevel(int level) {
 		return new VillagerData(this.type, this.profession, level);
 	}
 

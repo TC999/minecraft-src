@@ -12,6 +12,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -93,11 +94,11 @@ public class BucketItem extends Item implements DispensibleContainerItem {
 	}
 
 	@Override
-	public void checkExtraContent(@Nullable Player player, Level level, ItemStack containerStack, BlockPos pos) {
+	public void checkExtraContent(@Nullable LivingEntity entity, Level level, ItemStack stack, BlockPos pos) {
 	}
 
 	@Override
-	public boolean emptyContents(@Nullable Player player, Level level, BlockPos pos, @Nullable BlockHitResult result) {
+	public boolean emptyContents(@Nullable LivingEntity entity, Level level, BlockPos pos, @Nullable BlockHitResult hitResult) {
 		if (!(this.content instanceof FlowingFluid flowingFluid)) {
 			return false;
 		} else {
@@ -106,14 +107,14 @@ public class BucketItem extends Item implements DispensibleContainerItem {
 			boolean bl = blockState.canBeReplaced(this.content);
 			boolean bl2 = blockState.isAir()
 				|| bl
-				|| block instanceof LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(player, level, pos, blockState, this.content);
+				|| block instanceof LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(entity, level, pos, blockState, this.content);
 			if (!bl2) {
-				return result != null && this.emptyContents(player, level, result.getBlockPos().relative(result.getDirection()), null);
+				return hitResult != null && this.emptyContents(entity, level, hitResult.getBlockPos().relative(hitResult.getDirection()), null);
 			} else if (level.dimensionType().ultraWarm() && this.content.is(FluidTags.WATER)) {
 				int i = pos.getX();
 				int j = pos.getY();
 				int k = pos.getZ();
-				level.playSound(player, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
+				level.playSound(entity, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
 
 				for (int l = 0; l < 8; l++) {
 					level.addParticle(ParticleTypes.LARGE_SMOKE, i + Math.random(), j + Math.random(), k + Math.random(), 0.0, 0.0, 0.0);
@@ -122,7 +123,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
 				return true;
 			} else if (block instanceof LiquidBlockContainer liquidBlockContainerx && this.content == Fluids.WATER) {
 				liquidBlockContainerx.placeLiquid(level, pos, blockState, flowingFluid.getSource(false));
-				this.playEmptySound(player, level, pos);
+				this.playEmptySound(entity, level, pos);
 				return true;
 			} else {
 				if (!level.isClientSide && bl && !blockState.liquid()) {
@@ -132,16 +133,16 @@ public class BucketItem extends Item implements DispensibleContainerItem {
 				if (!level.setBlock(pos, this.content.defaultFluidState().createLegacyBlock(), 11) && !blockState.getFluidState().isSource()) {
 					return false;
 				} else {
-					this.playEmptySound(player, level, pos);
+					this.playEmptySound(entity, level, pos);
 					return true;
 				}
 			}
 		}
 	}
 
-	protected void playEmptySound(@Nullable Player player, LevelAccessor level, BlockPos pos) {
+	protected void playEmptySound(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos) {
 		SoundEvent soundEvent = this.content.is(FluidTags.LAVA) ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
-		level.playSound(player, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
-		level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
+		level.playSound(entity, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
+		level.gameEvent(entity, GameEvent.FLUID_PLACE, pos);
 	}
 }

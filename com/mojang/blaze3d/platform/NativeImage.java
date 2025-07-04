@@ -1,6 +1,5 @@
 package com.mojang.blaze3d.platform;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.jtracy.MemoryPool;
 import com.mojang.jtracy.TracyClient;
 import com.mojang.logging.LogUtils;
@@ -77,7 +76,7 @@ public final class NativeImage implements AutoCloseable {
 		}
 	}
 
-	private NativeImage(NativeImage.Format format, int width, int height, boolean useStbFree, long pixels) {
+	public NativeImage(NativeImage.Format format, int width, int height, boolean useStbFree, long pixels) {
 		if (width > 0 && height > 0) {
 			this.format = format;
 			this.width = width;
@@ -228,7 +227,7 @@ public final class NativeImage implements AutoCloseable {
 		return ARGB.fromABGR(this.getPixelABGR(x, y));
 	}
 
-	private void setPixelABGR(int x, int y, int color) {
+	public void setPixelABGR(int x, int y, int color) {
 		if (this.format != NativeImage.Format.RGBA) {
 			throw new IllegalArgumentException(String.format(Locale.ROOT, "setPixelRGBA only works on RGBA images; have %s", this.format));
 		} else if (this.isOutsideBounds(x, y)) {
@@ -261,22 +260,6 @@ public final class NativeImage implements AutoCloseable {
 			}
 
 			return nativeImage;
-		}
-	}
-
-	public void applyToAllPixels(IntUnaryOperator function) {
-		if (this.format != NativeImage.Format.RGBA) {
-			throw new IllegalArgumentException(String.format(Locale.ROOT, "function application only works on RGBA images; have %s", this.format));
-		} else {
-			this.checkAllocated();
-			int i = this.width * this.height;
-			IntBuffer intBuffer = MemoryUtil.memIntBuffer(this.pixels, i);
-
-			for (int j = 0; j < i; j++) {
-				int k = ARGB.fromABGR(intBuffer.get(j));
-				int l = function.applyAsInt(k);
-				intBuffer.put(j, ARGB.toABGR(l));
-			}
 		}
 	}
 
@@ -328,70 +311,6 @@ public final class NativeImage implements AutoCloseable {
 
 			return is;
 		}
-	}
-
-	public void upload(int level, int xOffset, int yOffset, boolean mipmap) {
-		this.upload(level, xOffset, yOffset, 0, 0, this.width, this.height, mipmap);
-	}
-
-	public void upload(int level, int xOffset, int yOffset, int unpackSkipPixels, int unpackSkipRows, int width, int height, boolean autoClose) {
-		if (!RenderSystem.isOnRenderThreadOrInit()) {
-			RenderSystem.recordRenderCall(() -> this._upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, autoClose));
-		} else {
-			this._upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, autoClose);
-		}
-	}
-
-	private void _upload(int level, int xOffset, int yOffset, int unpackSkipPixels, int unpackSkipRows, int width, int height, boolean autoClose) {
-		try {
-			RenderSystem.assertOnRenderThreadOrInit();
-			this.checkAllocated();
-			if (width == this.getWidth()) {
-				GlStateManager._pixelStore(3314, 0);
-			} else {
-				GlStateManager._pixelStore(3314, this.getWidth());
-			}
-
-			GlStateManager._pixelStore(3316, unpackSkipPixels);
-			GlStateManager._pixelStore(3315, unpackSkipRows);
-			this.format.setUnpackPixelStoreState();
-			GlStateManager._texSubImage2D(3553, level, xOffset, yOffset, width, height, this.format.glFormat(), 5121, this.pixels);
-		} finally {
-			if (autoClose) {
-				this.close();
-			}
-		}
-	}
-
-	public void downloadTexture(int level, boolean opaque) {
-		RenderSystem.assertOnRenderThread();
-		this.checkAllocated();
-		this.format.setPackPixelStoreState();
-		GlStateManager._getTexImage(3553, level, this.format.glFormat(), 5121, this.pixels);
-		if (opaque && this.format.hasAlpha()) {
-			for (int i = 0; i < this.getHeight(); i++) {
-				for (int j = 0; j < this.getWidth(); j++) {
-					this.setPixelABGR(j, i, this.getPixelABGR(j, i) | 255 << this.format.alphaOffset());
-				}
-			}
-		}
-	}
-
-	public void downloadDepthBuffer(float unused) {
-		RenderSystem.assertOnRenderThread();
-		if (this.format.components() != 1) {
-			throw new IllegalStateException("Depth buffer must be stored in NativeImage with 1 component.");
-		} else {
-			this.checkAllocated();
-			this.format.setPackPixelStoreState();
-			GlStateManager._readPixels(0, 0, this.width, this.height, 6402, 5121, this.pixels);
-		}
-	}
-
-	public void drawPixels() {
-		RenderSystem.assertOnRenderThread();
-		this.format.setUnpackPixelStoreState();
-		GlStateManager._glDrawPixels(this.width, this.height, this.format.glFormat(), 5121, this.pixels);
 	}
 
 	public void writeToFile(File file) throws IOException {
@@ -520,25 +439,6 @@ public final class NativeImage implements AutoCloseable {
 		}
 	}
 
-	public void flipY() {
-		this.checkAllocated();
-		int i = this.format.components();
-		int j = this.getWidth() * i;
-		long l = MemoryUtil.nmemAlloc(j);
-
-		try {
-			for (int k = 0; k < this.getHeight() / 2; k++) {
-				int m = k * this.getWidth() * i;
-				int n = (this.getHeight() - 1 - k) * this.getWidth() * i;
-				MemoryUtil.memCopy(this.pixels + m, l, j);
-				MemoryUtil.memCopy(this.pixels + n, this.pixels + m, j);
-				MemoryUtil.memCopy(l, this.pixels + n, j);
-			}
-		} finally {
-			MemoryUtil.nmemFree(l);
-		}
-	}
-
 	public void resizeSubRectTo(int x, int y, int width, int height, NativeImage image) {
 		this.checkAllocated();
 		if (image.format() != this.format) {
@@ -555,15 +455,18 @@ public final class NativeImage implements AutoCloseable {
 		DebugMemoryUntracker.untrack(this.pixels);
 	}
 
+	public long getPointer() {
+		return this.pixels;
+	}
+
 	@Environment(EnvType.CLIENT)
 	public static enum Format {
-		RGBA(4, 6408, true, true, true, false, true, 0, 8, 16, 255, 24, true),
-		RGB(3, 6407, true, true, true, false, false, 0, 8, 16, 255, 255, true),
-		LUMINANCE_ALPHA(2, 33319, false, false, false, true, true, 255, 255, 255, 0, 8, true),
-		LUMINANCE(1, 6403, false, false, false, true, false, 0, 0, 0, 0, 255, true);
+		RGBA(4, true, true, true, false, true, 0, 8, 16, 255, 24, true),
+		RGB(3, true, true, true, false, false, 0, 8, 16, 255, 255, true),
+		LUMINANCE_ALPHA(2, false, false, false, true, true, 255, 255, 255, 0, 8, true),
+		LUMINANCE(1, false, false, false, true, false, 0, 0, 0, 0, 255, true);
 
 		final int components;
-		private final int glFormat;
 		private final boolean hasRed;
 		private final boolean hasGreen;
 		private final boolean hasBlue;
@@ -578,7 +481,6 @@ public final class NativeImage implements AutoCloseable {
 
 		private Format(
 			final int components,
-			final int glFormat,
 			final boolean hasRed,
 			final boolean hasGreen,
 			final boolean hasBlue,
@@ -592,7 +494,6 @@ public final class NativeImage implements AutoCloseable {
 			final boolean supportedByStb
 		) {
 			this.components = components;
-			this.glFormat = glFormat;
 			this.hasRed = hasRed;
 			this.hasGreen = hasGreen;
 			this.hasBlue = hasBlue;
@@ -608,20 +509,6 @@ public final class NativeImage implements AutoCloseable {
 
 		public int components() {
 			return this.components;
-		}
-
-		public void setPackPixelStoreState() {
-			RenderSystem.assertOnRenderThread();
-			GlStateManager._pixelStore(3333, this.components());
-		}
-
-		public void setUnpackPixelStoreState() {
-			RenderSystem.assertOnRenderThreadOrInit();
-			GlStateManager._pixelStore(3317, this.components());
-		}
-
-		public int glFormat() {
-			return this.glFormat;
 		}
 
 		public boolean hasRed() {
@@ -712,24 +599,6 @@ public final class NativeImage implements AutoCloseable {
 				default:
 					return RGBA;
 			}
-		}
-	}
-
-	@Environment(EnvType.CLIENT)
-	public static enum InternalGlFormat {
-		RGBA(6408),
-		RGB(6407),
-		RG(33319),
-		RED(6403);
-
-		private final int glFormat;
-
-		private InternalGlFormat(final int glFormat) {
-			this.glFormat = glFormat;
-		}
-
-		public int glFormat() {
-			return this.glFormat;
 		}
 	}
 

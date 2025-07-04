@@ -1,19 +1,19 @@
 package net.minecraft.world.item.enchantment;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderSet.Named;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -28,33 +28,19 @@ import net.minecraft.world.item.component.TooltipProvider;
 import org.jetbrains.annotations.Nullable;
 
 public class ItemEnchantments implements TooltipProvider {
-	public static final ItemEnchantments EMPTY = new ItemEnchantments(new Object2IntOpenHashMap<>(), true);
+	public static final ItemEnchantments EMPTY = new ItemEnchantments(new Object2IntOpenHashMap<>());
 	private static final Codec<Integer> LEVEL_CODEC = Codec.intRange(1, 255);
-	private static final Codec<Object2IntOpenHashMap<Holder<Enchantment>>> LEVELS_CODEC = Codec.unboundedMap(Enchantment.CODEC, LEVEL_CODEC)
-		.xmap(Object2IntOpenHashMap::new, Function.identity());
-	private static final Codec<ItemEnchantments> FULL_CODEC = RecordCodecBuilder.create(
-		instance -> instance.group(
-				LEVELS_CODEC.fieldOf("levels").forGetter(itemEnchantments -> itemEnchantments.enchantments),
-				Codec.BOOL.optionalFieldOf("show_in_tooltip", true).forGetter(itemEnchantments -> itemEnchantments.showInTooltip)
-			)
-			.apply(instance, ItemEnchantments::new)
-	);
-	public static final Codec<ItemEnchantments> CODEC = Codec.withAlternative(
-		FULL_CODEC, LEVELS_CODEC, object2IntOpenHashMap -> new ItemEnchantments(object2IntOpenHashMap, true)
-	);
+	public static final Codec<ItemEnchantments> CODEC = Codec.unboundedMap(Enchantment.CODEC, LEVEL_CODEC)
+		.xmap(map -> new ItemEnchantments(new Object2IntOpenHashMap<>(map)), itemEnchantments -> itemEnchantments.enchantments);
 	public static final StreamCodec<RegistryFriendlyByteBuf, ItemEnchantments> STREAM_CODEC = StreamCodec.composite(
 		ByteBufCodecs.map(Object2IntOpenHashMap::new, Enchantment.STREAM_CODEC, ByteBufCodecs.VAR_INT),
 		itemEnchantments -> itemEnchantments.enchantments,
-		ByteBufCodecs.BOOL,
-		itemEnchantments -> itemEnchantments.showInTooltip,
 		ItemEnchantments::new
 	);
 	final Object2IntOpenHashMap<Holder<Enchantment>> enchantments;
-	final boolean showInTooltip;
 
-	ItemEnchantments(Object2IntOpenHashMap<Holder<Enchantment>> enchantments, boolean showInTooltip) {
+	ItemEnchantments(Object2IntOpenHashMap<Holder<Enchantment>> enchantments) {
 		this.enchantments = enchantments;
-		this.showInTooltip = showInTooltip;
 
 		for (Entry<Holder<Enchantment>> entry : enchantments.object2IntEntrySet()) {
 			int i = entry.getIntValue();
@@ -69,40 +55,34 @@ public class ItemEnchantments implements TooltipProvider {
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
-		if (this.showInTooltip) {
-			HolderLookup.Provider provider = context.registries();
-			HolderSet<Enchantment> holderSet = getTagOrEmpty(provider, Registries.ENCHANTMENT, EnchantmentTags.TOOLTIP_ORDER);
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag flag, DataComponentGetter componentGetter) {
+		HolderLookup.Provider provider = context.registries();
+		HolderSet<Enchantment> holderSet = getTagOrEmpty(provider, Registries.ENCHANTMENT, EnchantmentTags.TOOLTIP_ORDER);
 
-			for (Holder<Enchantment> holder : holderSet) {
-				int i = this.enchantments.getInt(holder);
-				if (i > 0) {
-					tooltipAdder.accept(Enchantment.getFullname(holder, i));
-				}
+		for (Holder<Enchantment> holder : holderSet) {
+			int i = this.enchantments.getInt(holder);
+			if (i > 0) {
+				tooltipAdder.accept(Enchantment.getFullname(holder, i));
 			}
+		}
 
-			for (Entry<Holder<Enchantment>> entry : this.enchantments.object2IntEntrySet()) {
-				Holder<Enchantment> holder2 = (Holder<Enchantment>)entry.getKey();
-				if (!holderSet.contains(holder2)) {
-					tooltipAdder.accept(Enchantment.getFullname((Holder<Enchantment>)entry.getKey(), entry.getIntValue()));
-				}
+		for (Entry<Holder<Enchantment>> entry : this.enchantments.object2IntEntrySet()) {
+			Holder<Enchantment> holder2 = (Holder<Enchantment>)entry.getKey();
+			if (!holderSet.contains(holder2)) {
+				tooltipAdder.accept(Enchantment.getFullname((Holder<Enchantment>)entry.getKey(), entry.getIntValue()));
 			}
 		}
 	}
 
 	private static <T> HolderSet<T> getTagOrEmpty(@Nullable HolderLookup.Provider registries, ResourceKey<Registry<T>> registryKey, TagKey<T> key) {
 		if (registries != null) {
-			Optional<HolderSet.Named<T>> optional = registries.lookupOrThrow(registryKey).get(key);
+			Optional<Named<T>> optional = registries.lookupOrThrow(registryKey).get(key);
 			if (optional.isPresent()) {
 				return (HolderSet<T>)optional.get();
 			}
 		}
 
 		return HolderSet.direct();
-	}
-
-	public ItemEnchantments withTooltip(boolean showInTooltip) {
-		return new ItemEnchantments(this.enchantments, showInTooltip);
 	}
 
 	public Set<Holder<Enchantment>> keySet() {
@@ -125,28 +105,23 @@ public class ItemEnchantments implements TooltipProvider {
 		if (this == object) {
 			return true;
 		} else {
-			return !(object instanceof ItemEnchantments itemEnchantments)
-				? false
-				: this.showInTooltip == itemEnchantments.showInTooltip && this.enchantments.equals(itemEnchantments.enchantments);
+			return object instanceof ItemEnchantments itemEnchantments ? this.enchantments.equals(itemEnchantments.enchantments) : false;
 		}
 	}
 
 	public int hashCode() {
-		int i = this.enchantments.hashCode();
-		return 31 * i + (this.showInTooltip ? 1 : 0);
+		return this.enchantments.hashCode();
 	}
 
 	public String toString() {
-		return "ItemEnchantments{enchantments=" + this.enchantments + ", showInTooltip=" + this.showInTooltip + "}";
+		return "ItemEnchantments{enchantments=" + this.enchantments + "}";
 	}
 
 	public static class Mutable {
 		private final Object2IntOpenHashMap<Holder<Enchantment>> enchantments = new Object2IntOpenHashMap<>();
-		private final boolean showInTooltip;
 
 		public Mutable(ItemEnchantments enchantments) {
 			this.enchantments.putAll(enchantments.enchantments);
-			this.showInTooltip = enchantments.showInTooltip;
 		}
 
 		public void set(Holder<Enchantment> enchantment, int level) {
@@ -176,7 +151,7 @@ public class ItemEnchantments implements TooltipProvider {
 		}
 
 		public ItemEnchantments toImmutable() {
-			return new ItemEnchantments(this.enchantments, this.showInTooltip);
+			return new ItemEnchantments(this.enchantments);
 		}
 	}
 }

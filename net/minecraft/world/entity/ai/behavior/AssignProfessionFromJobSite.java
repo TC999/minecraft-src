@@ -23,17 +23,20 @@ public class AssignProfessionFromJobSite {
 							memoryAccessor.erase();
 							memoryAccessor2.set(globalPos);
 							serverLevel.broadcastEntityEvent(villager, (byte)14);
-							if (villager.getVillagerData().getProfession() != VillagerProfession.NONE) {
+							if (!villager.getVillagerData().profession().is(VillagerProfession.NONE)) {
 								return true;
 							} else {
 								MinecraftServer minecraftServer = serverLevel.getServer();
 								Optional.ofNullable(minecraftServer.getLevel(globalPos.dimension()))
 									.flatMap(serverLevelx -> serverLevelx.getPoiManager().getType(globalPos.pos()))
 									.flatMap(
-										holder -> BuiltInRegistries.VILLAGER_PROFESSION.stream().filter(villagerProfession -> villagerProfession.heldJobSite().test(holder)).findFirst()
+										holder -> BuiltInRegistries.VILLAGER_PROFESSION
+											.listElements()
+											.filter(reference -> ((VillagerProfession)reference.value()).heldJobSite().test(holder))
+											.findFirst()
 									)
-									.ifPresent(villagerProfession -> {
-										villager.setVillagerData(villager.getVillagerData().setProfession(villagerProfession));
+									.ifPresent(reference -> {
+										villager.setVillagerData(villager.getVillagerData().withProfession(reference));
 										villager.refreshBrain(serverLevel);
 									});
 								return true;

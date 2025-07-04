@@ -2,7 +2,6 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -10,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.PaintingRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.Level;
 
 @Environment(EnvType.CLIENT)
 public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderState> {
-	public PaintingRenderer(EntityRendererProvider.Context context) {
+	public PaintingRenderer(Context context) {
 		super(context);
 	}
 
@@ -98,7 +98,7 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
 	private void renderPainting(
 		PoseStack poseStack, VertexConsumer buffer, int[] lightCoords, int width, int height, TextureAtlasSprite frontSprite, TextureAtlasSprite backSprite
 	) {
-		Pose pose = poseStack.last();
+		PoseStack.Pose pose = poseStack.last();
 		float f = -width / 2.0F;
 		float g = -height / 2.0F;
 		float h = 0.03125F;
@@ -156,7 +156,9 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
 		}
 	}
 
-	private void vertex(Pose pose, VertexConsumer consumer, float x, float y, float u, float v, float z, int normalX, int normalY, int normalZ, int packedLight) {
+	private void vertex(
+		PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float u, float v, float z, int normalX, int normalY, int normalZ, int packedLight
+	) {
 		consumer.addVertex(pose, x, y, z)
 			.setColor(-1)
 			.setUv(u, v)

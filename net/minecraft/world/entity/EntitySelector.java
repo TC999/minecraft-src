@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.Team;
-import net.minecraft.world.scores.Team.CollisionRule;
 
 public final class EntitySelector {
 	/**
@@ -27,8 +26,7 @@ public final class EntitySelector {
 	/**
 	 * Selects entities which are neither creative-mode players nor spectator-players
 	 */
-	public static final Predicate<Entity> NO_CREATIVE_OR_SPECTATOR = entity -> !(entity instanceof Player)
-		|| !entity.isSpectator() && !((Player)entity).isCreative();
+	public static final Predicate<Entity> NO_CREATIVE_OR_SPECTATOR = entity -> !(entity instanceof Player player && (entity.isSpectator() || player.isCreative()));
 	/**
 	 * Selects entities which are either not players or players that are not spectating
 	 */
@@ -49,23 +47,23 @@ public final class EntitySelector {
 
 	public static Predicate<Entity> pushableBy(Entity entity) {
 		Team team = entity.getTeam();
-		CollisionRule collisionRule = team == null ? CollisionRule.ALWAYS : team.getCollisionRule();
-		return (Predicate<Entity>)(collisionRule == CollisionRule.NEVER
+		Team.CollisionRule collisionRule = team == null ? Team.CollisionRule.ALWAYS : team.getCollisionRule();
+		return (Predicate<Entity>)(collisionRule == Team.CollisionRule.NEVER
 			? Predicates.alwaysFalse()
 			: NO_SPECTATORS.and(
 				entity2 -> {
 					if (!entity2.isPushable()) {
 						return false;
-					} else if (!entity.level().isClientSide || entity2 instanceof Player && ((Player)entity2).isLocalPlayer()) {
+					} else if (!entity.level().isClientSide || entity2 instanceof Player player && player.isLocalPlayer()) {
 						Team team2 = entity2.getTeam();
-						CollisionRule collisionRule2 = team2 == null ? CollisionRule.ALWAYS : team2.getCollisionRule();
-						if (collisionRule2 == CollisionRule.NEVER) {
+						Team.CollisionRule collisionRule2 = team2 == null ? Team.CollisionRule.ALWAYS : team2.getCollisionRule();
+						if (collisionRule2 == Team.CollisionRule.NEVER) {
 							return false;
 						} else {
 							boolean bl = team != null && team.isAlliedTo(team2);
-							return (collisionRule == CollisionRule.PUSH_OWN_TEAM || collisionRule2 == CollisionRule.PUSH_OWN_TEAM) && bl
+							return (collisionRule == Team.CollisionRule.PUSH_OWN_TEAM || collisionRule2 == Team.CollisionRule.PUSH_OWN_TEAM) && bl
 								? false
-								: collisionRule != CollisionRule.PUSH_OTHER_TEAMS && collisionRule2 != CollisionRule.PUSH_OTHER_TEAMS || bl;
+								: collisionRule != Team.CollisionRule.PUSH_OTHER_TEAMS && collisionRule2 != Team.CollisionRule.PUSH_OTHER_TEAMS || bl;
 						}
 					} else {
 						return false;

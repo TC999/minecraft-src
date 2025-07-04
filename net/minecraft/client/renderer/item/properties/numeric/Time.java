@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.item.properties.numeric.NeedleDirectionHelper.Wobbler;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
@@ -21,7 +22,7 @@ public class Time extends NeedleDirectionHelper implements RangeSelectItemModelP
 	);
 	private final Time.TimeSource source;
 	private final RandomSource randomSource = RandomSource.create();
-	private final NeedleDirectionHelper.Wobbler wobbler;
+	private final Wobbler wobbler;
 
 	public Time(boolean wobble, Time.TimeSource source) {
 		super(wobble);

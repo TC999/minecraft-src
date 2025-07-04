@@ -2,6 +2,7 @@ package net.minecraft.world.level.block.entity.trialspawner;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Optional;
@@ -14,7 +15,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -35,9 +35,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
-import net.minecraft.world.level.SpawnData.CustomSpawnRules;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
-import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector.EntitySelector;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -64,12 +62,12 @@ public final class TrialSpawner {
 	private final int targetCooldownLength;
 	private final TrialSpawner.StateAccessor stateAccessor;
 	private PlayerDetector playerDetector;
-	private final EntitySelector entitySelector;
+	private final PlayerDetector.EntitySelector entitySelector;
 	private boolean overridePeacefulAndMobSpawnRule;
 	private boolean isOminous;
 
-	public Codec<TrialSpawner> codec() {
-		return RecordCodecBuilder.create(
+	public MapCodec<TrialSpawner> codec() {
+		return RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					TrialSpawnerConfig.CODEC.optionalFieldOf("normal_config", Holder.direct(TrialSpawnerConfig.DEFAULT)).forGetter(trialSpawner -> trialSpawner.normalConfig),
 					TrialSpawnerConfig.CODEC
@@ -88,7 +86,7 @@ public final class TrialSpawner {
 		);
 	}
 
-	public TrialSpawner(TrialSpawner.StateAccessor stateAccessor, PlayerDetector playerDetector, EntitySelector entitySelector) {
+	public TrialSpawner(TrialSpawner.StateAccessor stateAccessor, PlayerDetector playerDetector, PlayerDetector.EntitySelector entitySelector) {
 		this(
 			Holder.direct(TrialSpawnerConfig.DEFAULT),
 			Holder.direct(TrialSpawnerConfig.DEFAULT),
@@ -109,7 +107,7 @@ public final class TrialSpawner {
 		int requiredPlayerRange,
 		TrialSpawner.StateAccessor stateAccessor,
 		PlayerDetector playerDetector,
-		EntitySelector entitySelector
+		PlayerDetector.EntitySelector entitySelector
 	) {
 		this.normalConfig = normalConfig;
 		this.ominousConfig = ominousConfig;
@@ -179,7 +177,7 @@ public final class TrialSpawner {
 		return this.playerDetector;
 	}
 
-	public EntitySelector getEntitySelector() {
+	public PlayerDetector.EntitySelector getEntitySelector() {
 		return this.entitySelector;
 	}
 
@@ -195,63 +193,63 @@ public final class TrialSpawner {
 		RandomSource randomSource = level.getRandom();
 		SpawnData spawnData = this.data.getOrCreateNextSpawnData(this, level.getRandom());
 		CompoundTag compoundTag = spawnData.entityToSpawn();
-		ListTag listTag = compoundTag.getList("Pos", 6);
 		Optional<EntityType<?>> optional = EntityType.by(compoundTag);
 		if (optional.isEmpty()) {
 			return Optional.empty();
 		} else {
-			int i = listTag.size();
-			double d = i >= 1 ? listTag.getDouble(0) : pos.getX() + (randomSource.nextDouble() - randomSource.nextDouble()) * this.getConfig().spawnRange() + 0.5;
-			double e = i >= 2 ? listTag.getDouble(1) : pos.getY() + randomSource.nextInt(3) - 1;
-			double f = i >= 3 ? listTag.getDouble(2) : pos.getZ() + (randomSource.nextDouble() - randomSource.nextDouble()) * this.getConfig().spawnRange() + 0.5;
-			if (!level.noCollision(((EntityType)optional.get()).getSpawnAABB(d, e, f))) {
+			Vec3 vec3 = (Vec3)compoundTag.read("Pos", Vec3.CODEC)
+				.orElseGet(
+					() -> new Vec3(
+						pos.getX() + (randomSource.nextDouble() - randomSource.nextDouble()) * this.getConfig().spawnRange() + 0.5,
+						pos.getY() + randomSource.nextInt(3) - 1,
+						pos.getZ() + (randomSource.nextDouble() - randomSource.nextDouble()) * this.getConfig().spawnRange() + 0.5
+					)
+				);
+			if (!level.noCollision(((EntityType)optional.get()).getSpawnAABB(vec3.x, vec3.y, vec3.z))) {
+				return Optional.empty();
+			} else if (!inLineOfSight(level, pos.getCenter(), vec3)) {
 				return Optional.empty();
 			} else {
-				Vec3 vec3 = new Vec3(d, e, f);
-				if (!inLineOfSight(level, pos.getCenter(), vec3)) {
+				BlockPos blockPos = BlockPos.containing(vec3);
+				if (!SpawnPlacements.checkSpawnRules((EntityType)optional.get(), level, EntitySpawnReason.TRIAL_SPAWNER, blockPos, level.getRandom())) {
 					return Optional.empty();
 				} else {
-					BlockPos blockPos = BlockPos.containing(vec3);
-					if (!SpawnPlacements.checkSpawnRules((EntityType)optional.get(), level, EntitySpawnReason.TRIAL_SPAWNER, blockPos, level.getRandom())) {
+					if (spawnData.getCustomSpawnRules().isPresent()) {
+						SpawnData.CustomSpawnRules customSpawnRules = (SpawnData.CustomSpawnRules)spawnData.getCustomSpawnRules().get();
+						if (!customSpawnRules.isValidPosition(blockPos, level)) {
+							return Optional.empty();
+						}
+					}
+
+					Entity entity = EntityType.loadEntityRecursive(compoundTag, level, EntitySpawnReason.TRIAL_SPAWNER, entityx -> {
+						entityx.snapTo(vec3.x, vec3.y, vec3.z, randomSource.nextFloat() * 360.0F, 0.0F);
+						return entityx;
+					});
+					if (entity == null) {
 						return Optional.empty();
 					} else {
-						if (spawnData.getCustomSpawnRules().isPresent()) {
-							CustomSpawnRules customSpawnRules = (CustomSpawnRules)spawnData.getCustomSpawnRules().get();
-							if (!customSpawnRules.isValidPosition(blockPos, level)) {
+						if (entity instanceof Mob mob) {
+							if (!mob.checkSpawnObstruction(level)) {
 								return Optional.empty();
 							}
+
+							boolean bl = spawnData.getEntityToSpawn().size() == 1 && spawnData.getEntityToSpawn().getString("id").isPresent();
+							if (bl) {
+								mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.TRIAL_SPAWNER, null);
+							}
+
+							mob.setPersistenceRequired();
+							spawnData.getEquipment().ifPresent(mob::equip);
 						}
 
-						Entity entity = EntityType.loadEntityRecursive(compoundTag, level, EntitySpawnReason.TRIAL_SPAWNER, entityx -> {
-							entityx.moveTo(d, e, f, randomSource.nextFloat() * 360.0F, 0.0F);
-							return entityx;
-						});
-						if (entity == null) {
+						if (!level.tryAddFreshEntityWithPassengers(entity)) {
 							return Optional.empty();
 						} else {
-							if (entity instanceof Mob mob) {
-								if (!mob.checkSpawnObstruction(level)) {
-									return Optional.empty();
-								}
-
-								boolean bl = spawnData.getEntityToSpawn().size() == 1 && spawnData.getEntityToSpawn().contains("id", 8);
-								if (bl) {
-									mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.TRIAL_SPAWNER, null);
-								}
-
-								mob.setPersistenceRequired();
-								spawnData.getEquipment().ifPresent(mob::equip);
-							}
-
-							if (!level.tryAddFreshEntityWithPassengers(entity)) {
-								return Optional.empty();
-							} else {
-								TrialSpawner.FlameParticle flameParticle = this.isOminous ? TrialSpawner.FlameParticle.OMINOUS : TrialSpawner.FlameParticle.NORMAL;
-								level.levelEvent(3011, pos, flameParticle.encode());
-								level.levelEvent(3012, blockPos, flameParticle.encode());
-								level.gameEvent(entity, GameEvent.ENTITY_PLACE, blockPos);
-								return Optional.of(entity.getUUID());
-							}
+							TrialSpawner.FlameParticle flameParticle = this.isOminous ? TrialSpawner.FlameParticle.OMINOUS : TrialSpawner.FlameParticle.NORMAL;
+							level.levelEvent(3011, pos, flameParticle.encode());
+							level.levelEvent(3012, blockPos, flameParticle.encode());
+							level.gameEvent(entity, GameEvent.ENTITY_PLACE, blockPos);
+							return Optional.of(entity.getUUID());
 						}
 					}
 				}

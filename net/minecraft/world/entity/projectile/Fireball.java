@@ -21,12 +21,12 @@ public abstract class Fireball extends AbstractHurtingProjectile implements Item
 		super(entityType, level);
 	}
 
-	public Fireball(EntityType<? extends Fireball> entityType, double x, double y, double z, Vec3 movement, Level level) {
-		super(entityType, x, y, z, movement, level);
+	public Fireball(EntityType<? extends Fireball> entityType, double d, double e, double f, Vec3 vec3, Level level) {
+		super(entityType, d, e, f, vec3, level);
 	}
 
-	public Fireball(EntityType<? extends Fireball> entityType, LivingEntity owner, Vec3 movement, Level level) {
-		super(entityType, owner, movement, level);
+	public Fireball(EntityType<? extends Fireball> entityType, LivingEntity livingEntity, Vec3 vec3, Level level) {
+		super(entityType, livingEntity, vec3, level);
 	}
 
 	public void setItem(ItemStack stack) {

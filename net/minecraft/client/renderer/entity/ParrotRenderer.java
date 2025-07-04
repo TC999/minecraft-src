@@ -21,21 +21,21 @@ public class ParrotRenderer extends MobRenderer<Parrot, ParrotRenderState, Parro
 		super(context, new ParrotModel(context.bakeLayer(ModelLayers.PARROT)), 0.3F);
 	}
 
-	public ResourceLocation getTextureLocation(ParrotRenderState renderState) {
-		return getVariantTexture(renderState.variant);
+	public ResourceLocation getTextureLocation(ParrotRenderState parrotRenderState) {
+		return getVariantTexture(parrotRenderState.variant);
 	}
 
 	public ParrotRenderState createRenderState() {
 		return new ParrotRenderState();
 	}
 
-	public void extractRenderState(Parrot entity, ParrotRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.variant = entity.getVariant();
-		float f = Mth.lerp(partialTick, entity.oFlap, entity.flap);
-		float g = Mth.lerp(partialTick, entity.oFlapSpeed, entity.flapSpeed);
-		reusedState.flapAngle = (Mth.sin(f) + 1.0F) * g;
-		reusedState.pose = ParrotModel.getPose(entity);
+	public void extractRenderState(Parrot parrot, ParrotRenderState parrotRenderState, float f) {
+		super.extractRenderState(parrot, parrotRenderState, f);
+		parrotRenderState.variant = parrot.getVariant();
+		float g = Mth.lerp(f, parrot.oFlap, parrot.flap);
+		float h = Mth.lerp(f, parrot.oFlapSpeed, parrot.flapSpeed);
+		parrotRenderState.flapAngle = (Mth.sin(g) + 1.0F) * h;
+		parrotRenderState.pose = ParrotModel.getPose(parrot);
 	}
 
 	public static ResourceLocation getVariantTexture(Parrot.Variant variant) {

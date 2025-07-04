@@ -10,7 +10,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -159,23 +159,24 @@ public class BeehiveBlockEntity extends BlockEntity {
 		return CampfireBlock.isSmokeyPos(this.level, this.getBlockPos());
 	}
 
-	public void addOccupant(Entity occupant) {
+	public void addOccupant(Bee bee) {
 		if (this.stored.size() < 3) {
-			occupant.stopRiding();
-			occupant.ejectPassengers();
-			this.storeBee(BeehiveBlockEntity.Occupant.of(occupant));
+			bee.stopRiding();
+			bee.ejectPassengers();
+			bee.dropLeash();
+			this.storeBee(BeehiveBlockEntity.Occupant.of(bee));
 			if (this.level != null) {
-				if (occupant instanceof Bee bee && bee.hasSavedFlowerPos() && (!this.hasSavedFlowerPos() || this.level.random.nextBoolean())) {
+				if (bee.hasSavedFlowerPos() && (!this.hasSavedFlowerPos() || this.level.random.nextBoolean())) {
 					this.savedFlowerPos = bee.getSavedFlowerPos();
 				}
 
 				BlockPos blockPos = this.getBlockPos();
 				this.level
 					.playSound(null, (double)blockPos.getX(), (double)blockPos.getY(), (double)blockPos.getZ(), SoundEvents.BEEHIVE_ENTER, SoundSource.BLOCKS, 1.0F, 1.0F);
-				this.level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(occupant, this.getBlockState()));
+				this.level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(bee, this.getBlockState()));
 			}
 
-			occupant.discard();
+			bee.discard();
 			super.setChanged();
 		}
 	}
@@ -285,7 +286,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.stored.clear();
 		if (tag.contains("bees")) {
@@ -299,7 +300,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.put("bees", BeehiveBlockEntity.Occupant.LIST_CODEC.encodeStart(NbtOps.INSTANCE, this.getBees()).getOrThrow());
 		if (this.hasSavedFlowerPos()) {

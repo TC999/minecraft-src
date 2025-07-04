@@ -5,6 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.components.TabOrderedElement;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
+import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import org.jetbrains.annotations.Nullable;
 
@@ -158,5 +159,9 @@ public interface GuiEventListener extends TabOrderedElement {
 	 */
 	default ScreenRectangle getRectangle() {
 		return ScreenRectangle.empty();
+	}
+
+	default ScreenRectangle getBorderForArrowNavigation(ScreenDirection direction) {
+		return this.getRectangle().getBorder(direction);
 	}
 }

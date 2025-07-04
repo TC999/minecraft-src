@@ -38,7 +38,7 @@ import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -282,9 +282,7 @@ public class Phantom extends FlyingMob implements Enemy {
 
 		@Override
 		public void stop() {
-			Phantom.this.anchorPoint = Phantom.this.level()
-				.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, Phantom.this.anchorPoint)
-				.above(10 + Phantom.this.random.nextInt(20));
+			Phantom.this.anchorPoint = Phantom.this.level().getHeightmapPos(Types.MOTION_BLOCKING, Phantom.this.anchorPoint).above(10 + Phantom.this.random.nextInt(20));
 		}
 
 		@Override
@@ -384,8 +382,8 @@ public class Phantom extends FlyingMob implements Enemy {
 		}
 	}
 
-	class PhantomLookControl extends LookControl {
-		public PhantomLookControl(final Mob mob) {
+	static class PhantomLookControl extends LookControl {
+		public PhantomLookControl(Mob mob) {
 			super(mob);
 		}
 

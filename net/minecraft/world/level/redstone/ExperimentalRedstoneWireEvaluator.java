@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.minecraft.world.level.redstone.Orientation.SideBias;
 import org.jetbrains.annotations.Nullable;
 
 public class ExperimentalRedstoneWireEvaluator extends RedstoneWireEvaluator {
@@ -20,8 +21,8 @@ public class ExperimentalRedstoneWireEvaluator extends RedstoneWireEvaluator {
 	private final Deque<BlockPos> wiresToTurnOn = new ArrayDeque();
 	private final Object2IntMap<BlockPos> updatedWires = new Object2IntLinkedOpenHashMap<>();
 
-	public ExperimentalRedstoneWireEvaluator(RedStoneWireBlock wireBlock) {
-		super(wireBlock);
+	public ExperimentalRedstoneWireEvaluator(RedStoneWireBlock redStoneWireBlock) {
+		super(redStoneWireBlock);
 	}
 
 	@Override
@@ -87,7 +88,7 @@ public class ExperimentalRedstoneWireEvaluator extends RedstoneWireEvaluator {
 			orientation2 = Orientation.random(level.random);
 		}
 
-		return orientation2.withUp(Direction.UP).withSideBias(Orientation.SideBias.LEFT);
+		return orientation2.withUp(Direction.UP).withSideBias(SideBias.LEFT);
 	}
 
 	private void calculateCurrentChanges(Level level, BlockPos pos, Orientation orientation) {

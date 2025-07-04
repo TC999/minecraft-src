@@ -76,7 +76,7 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return ItemStack.EMPTY;
 	}
 
@@ -111,5 +111,10 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
 		} else {
 			return null;
 		}
+	}
+
+	@Override
+	protected RenderShape getRenderShape(BlockState state) {
+		return RenderShape.INVISIBLE;
 	}
 }

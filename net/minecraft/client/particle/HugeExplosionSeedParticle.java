@@ -8,8 +8,8 @@ import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
 public class HugeExplosionSeedParticle extends NoRenderParticle {
-	HugeExplosionSeedParticle(ClientLevel level, double x, double y, double z) {
-		super(level, x, y, z, 0.0, 0.0, 0.0);
+	HugeExplosionSeedParticle(ClientLevel clientLevel, double d, double e, double f) {
+		super(clientLevel, d, e, f, 0.0, 0.0, 0.0);
 		this.lifetime = 8;
 	}
 

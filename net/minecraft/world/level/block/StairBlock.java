@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -199,7 +200,7 @@ public class StairBlock extends Block implements SimpleWaterloggedBlock {
 		StairsShape stairsShape = state.getValue(SHAPE);
 		switch (mirror) {
 			case LEFT_RIGHT:
-				if (direction.getAxis() == Direction.Axis.Z) {
+				if (direction.getAxis() == Axis.Z) {
 					switch (stairsShape) {
 						case INNER_LEFT:
 							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_RIGHT);
@@ -215,7 +216,7 @@ public class StairBlock extends Block implements SimpleWaterloggedBlock {
 				}
 				break;
 			case FRONT_BACK:
-				if (direction.getAxis() == Direction.Axis.X) {
+				if (direction.getAxis() == Axis.X) {
 					switch (stairsShape) {
 						case INNER_LEFT:
 							return state.rotate(Rotation.CLOCKWISE_180).setValue(SHAPE, StairsShape.INNER_LEFT);

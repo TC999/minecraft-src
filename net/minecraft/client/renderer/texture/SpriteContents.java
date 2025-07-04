@@ -1,6 +1,5 @@
 package net.minecraft.client.renderer.texture;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -17,6 +16,7 @@ import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
 import net.minecraft.client.renderer.texture.Stitcher.Entry;
+import net.minecraft.client.resources.metadata.animation.AnimationFrame;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
@@ -42,9 +42,9 @@ public class SpriteContents implements Entry, AutoCloseable {
 		this.width = frameSize.width();
 		this.height = frameSize.height();
 		this.metadata = metadata;
-		AnimationMetadataSection animationMetadataSection = (AnimationMetadataSection)metadata.getSection(AnimationMetadataSection.SERIALIZER)
-			.orElse(AnimationMetadataSection.EMPTY);
-		this.animatedTexture = this.createAnimatedTexture(frameSize, originalImage.getWidth(), originalImage.getHeight(), animationMetadataSection);
+		this.animatedTexture = (SpriteContents.AnimatedTexture)metadata.getSection(AnimationMetadataSection.TYPE)
+			.map(animationMetadataSection -> this.createAnimatedTexture(frameSize, originalImage.getWidth(), originalImage.getHeight(), animationMetadataSection))
+			.orElse(null);
 		this.originalImage = originalImage;
 		this.byMipLevel = new NativeImage[]{this.originalImage};
 	}
@@ -82,26 +82,35 @@ public class SpriteContents implements Entry, AutoCloseable {
 		int i = width / frameSize.width();
 		int j = height / frameSize.height();
 		int k = i * j;
-		List<SpriteContents.FrameInfo> list = new ArrayList();
-		metadata.forEachFrame((ix, jx) -> list.add(new SpriteContents.FrameInfo(ix, jx)));
-		if (list.isEmpty()) {
-			for (int l = 0; l < k; l++) {
-				list.add(new SpriteContents.FrameInfo(l, metadata.getDefaultFrameTime()));
+		int l = metadata.defaultFrameTime();
+		List<SpriteContents.FrameInfo> list;
+		if (metadata.frames().isEmpty()) {
+			list = new ArrayList(k);
+
+			for (int m = 0; m < k; m++) {
+				list.add(new SpriteContents.FrameInfo(m, l));
 			}
 		} else {
-			int l = 0;
+			List<AnimationFrame> list2 = (List<AnimationFrame>)metadata.frames().get();
+			list = new ArrayList(list2.size());
+
+			for (AnimationFrame animationFrame : list2) {
+				list.add(new SpriteContents.FrameInfo(animationFrame.index(), animationFrame.timeOr(l)));
+			}
+
+			int n = 0;
 			IntSet intSet = new IntOpenHashSet();
 
-			for (Iterator<SpriteContents.FrameInfo> iterator = list.iterator(); iterator.hasNext(); l++) {
+			for (Iterator<SpriteContents.FrameInfo> iterator = list.iterator(); iterator.hasNext(); n++) {
 				SpriteContents.FrameInfo frameInfo = (SpriteContents.FrameInfo)iterator.next();
 				boolean bl = true;
 				if (frameInfo.time <= 0) {
-					LOGGER.warn("Invalid frame duration on sprite {} frame {}: {}", this.name, l, frameInfo.time);
+					LOGGER.warn("Invalid frame duration on sprite {} frame {}: {}", this.name, n, frameInfo.time);
 					bl = false;
 				}
 
 				if (frameInfo.index < 0 || frameInfo.index >= k) {
-					LOGGER.warn("Invalid frame index on sprite {} frame {}: {}", this.name, l, frameInfo.index);
+					LOGGER.warn("Invalid frame index on sprite {} frame {}: {}", this.name, n, frameInfo.index);
 					bl = false;
 				}
 
@@ -118,12 +127,12 @@ public class SpriteContents implements Entry, AutoCloseable {
 			}
 		}
 
-		return list.size() <= 1 ? null : new SpriteContents.AnimatedTexture(ImmutableList.copyOf(list), i, metadata.isInterpolatedFrames());
+		return list.size() <= 1 ? null : new SpriteContents.AnimatedTexture(List.copyOf(list), i, metadata.interpolatedFrames());
 	}
 
 	void upload(int x, int y, int frameX, int frameY, NativeImage[] atlasData) {
 		for (int i = 0; i < this.byMipLevel.length; i++) {
-			atlasData[i].upload(i, x >> i, y >> i, frameX >> i, frameY >> i, this.width >> i, this.height >> i, this.byMipLevel.length > 1, false);
+			atlasData[i].upload(i, x >> i, y >> i, frameX >> i, frameY >> i, this.width >> i, this.height >> i, false);
 		}
 	}
 
@@ -224,14 +233,7 @@ public class SpriteContents implements Entry, AutoCloseable {
 	}
 
 	@Environment(EnvType.CLIENT)
-	static class FrameInfo {
-		final int index;
-		final int time;
-
-		FrameInfo(int index, int time) {
-			this.index = index;
-			this.time = time;
-		}
+	record FrameInfo(int index, int time) {
 	}
 
 	@Environment(EnvType.CLIENT)

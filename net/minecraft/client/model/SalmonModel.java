@@ -61,15 +61,15 @@ public class SalmonModel extends EntityModel<SalmonRenderState> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(SalmonRenderState renderState) {
-		super.setupAnim(renderState);
+	public void setupAnim(SalmonRenderState salmonRenderState) {
+		super.setupAnim(salmonRenderState);
 		float f = 1.0F;
 		float g = 1.0F;
-		if (!renderState.isInWater) {
+		if (!salmonRenderState.isInWater) {
 			f = 1.3F;
 			g = 1.7F;
 		}
 
-		this.bodyBack.yRot = -f * 0.25F * Mth.sin(g * 0.6F * renderState.ageInTicks);
+		this.bodyBack.yRot = -f * 0.25F * Mth.sin(g * 0.6F * salmonRenderState.ageInTicks);
 	}
 }

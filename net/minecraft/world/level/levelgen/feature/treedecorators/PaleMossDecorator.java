@@ -12,8 +12,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HangingMossBlock;
-import net.minecraft.world.level.block.MossyCarpetBlock;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 import org.apache.commons.lang3.mutable.Mutable;
 import org.apache.commons.lang3.mutable.MutableObject;
 
@@ -42,7 +42,7 @@ public class PaleMossDecorator extends TreeDecorator {
 	}
 
 	@Override
-	public void place(TreeDecorator.Context context) {
+	public void place(Context context) {
 		RandomSource randomSource = context.random();
 		WorldGenLevel worldGenLevel = (WorldGenLevel)context.level();
 		List<BlockPos> list = Util.shuffledCopy(context.logs(), randomSource);
@@ -57,7 +57,7 @@ public class PaleMossDecorator extends TreeDecorator {
 			if (randomSource.nextFloat() < this.groundProbability) {
 				worldGenLevel.registryAccess()
 					.lookup(Registries.CONFIGURED_FEATURE)
-					.flatMap(registry -> registry.get(VegetationFeatures.PALE_MOSS_PATCH_BONEMEAL))
+					.flatMap(registry -> registry.get(VegetationFeatures.PALE_MOSS_PATCH))
 					.ifPresent(
 						reference -> ((ConfiguredFeature)reference.value())
 							.place(worldGenLevel, worldGenLevel.getLevel().getChunkSource().getGenerator(), randomSource, blockPos.above())
@@ -69,13 +69,6 @@ public class PaleMossDecorator extends TreeDecorator {
 					BlockPos blockPos2 = blockPosx.below();
 					if (context.isAir(blockPos2)) {
 						addMossHanger(blockPos2, context);
-					}
-				}
-
-				if (randomSource.nextFloat() < this.trunkProbability) {
-					BlockPos blockPos2 = blockPosx.above();
-					if (context.isAir(blockPos2)) {
-						MossyCarpetBlock.placeAt((WorldGenLevel)context.level(), blockPos2, context.random(), 3);
 					}
 				}
 			});
@@ -90,7 +83,7 @@ public class PaleMossDecorator extends TreeDecorator {
 		}
 	}
 
-	private static void addMossHanger(BlockPos pos, TreeDecorator.Context context) {
+	private static void addMossHanger(BlockPos pos, Context context) {
 		while (context.isAir(pos.below()) && !(context.random().nextFloat() < 0.5)) {
 			context.setBlock(pos, Blocks.PALE_HANGING_MOSS.defaultBlockState().setValue(HangingMossBlock.TIP, false));
 			pos = pos.below();

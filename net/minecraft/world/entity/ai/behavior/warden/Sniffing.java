@@ -36,27 +36,27 @@ public class Sniffing<E extends Warden> extends Behavior<E> {
 		);
 	}
 
-	protected boolean canStillUse(ServerLevel level, E entity, long gameTime) {
+	protected boolean canStillUse(ServerLevel serverLevel, E warden, long l) {
 		return true;
 	}
 
-	protected void start(ServerLevel level, E entity, long gameTime) {
-		entity.playSound(SoundEvents.WARDEN_SNIFF, 5.0F, 1.0F);
+	protected void start(ServerLevel serverLevel, E warden, long l) {
+		warden.playSound(SoundEvents.WARDEN_SNIFF, 5.0F, 1.0F);
 	}
 
-	protected void stop(ServerLevel level, E entity, long gameTime) {
-		if (entity.hasPose(Pose.SNIFFING)) {
-			entity.setPose(Pose.STANDING);
+	protected void stop(ServerLevel serverLevel, E warden, long l) {
+		if (warden.hasPose(Pose.SNIFFING)) {
+			warden.setPose(Pose.STANDING);
 		}
 
-		entity.getBrain().eraseMemory(MemoryModuleType.IS_SNIFFING);
-		entity.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE).filter(entity::canTargetEntity).ifPresent(livingEntity -> {
-			if (entity.closerThan(livingEntity, 6.0, 20.0)) {
-				entity.increaseAngerAt(livingEntity);
+		warden.getBrain().eraseMemory(MemoryModuleType.IS_SNIFFING);
+		warden.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE).filter(warden::canTargetEntity).ifPresent(livingEntity -> {
+			if (warden.closerThan(livingEntity, 6.0, 20.0)) {
+				warden.increaseAngerAt(livingEntity);
 			}
 
-			if (!entity.getBrain().hasMemoryValue(MemoryModuleType.DISTURBANCE_LOCATION)) {
-				WardenAi.setDisturbanceLocation(entity, livingEntity.blockPosition());
+			if (!warden.getBrain().hasMemoryValue(MemoryModuleType.DISTURBANCE_LOCATION)) {
+				WardenAi.setDisturbanceLocation(warden, livingEntity.blockPosition());
 			}
 		});
 	}

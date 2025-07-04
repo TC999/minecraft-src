@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -36,7 +37,7 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final BooleanProperty CAN_SUMMON = BlockStateProperties.CAN_SUMMON;
 	protected static final VoxelShape COLLIDER = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
-	public static final double TOP_Y = COLLIDER.max(Direction.Axis.Y);
+	public static final double TOP_Y = COLLIDER.max(Axis.Y);
 
 	@Override
 	public MapCodec<SculkShriekerBlock> codec() {
@@ -83,11 +84,6 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 			level.setBlock(pos, state.setValue(SHRIEKING, false), 3);
 			level.getBlockEntity(pos, BlockEntityType.SCULK_SHRIEKER).ifPresent(sculkShriekerBlockEntity -> sculkShriekerBlockEntity.tryRespond(level));
 		}
-	}
-
-	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
 	}
 
 	@Override

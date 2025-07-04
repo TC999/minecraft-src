@@ -35,12 +35,13 @@ import net.minecraft.client.resources.sounds.UnderwaterAmbientSoundInstances.Und
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
@@ -48,6 +49,10 @@ import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.network.protocol.game.ServerboundRecipeBookSeenRecipePacket;
 import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.StatusOnly;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.sounds.SoundEvent;
@@ -62,6 +67,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PlayerRideableJumping;
@@ -77,7 +83,7 @@ import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.level.BaseCommandBlock;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Portal;
+import net.minecraft.world.level.block.Portal.Transition;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
@@ -101,6 +107,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 	private static final float WATER_VISION_QUICK_PERCENT = 0.6F;
 	private static final double SUFFOCATING_COLLISION_CHECK_SCALE = 0.35;
 	private static final double MINOR_COLLISION_ANGLE_THRESHOLD_RADIAN = 0.13962634F;
+	public static final float USING_ITEM_SPEED_FACTOR = 0.2F;
 	public final ClientPacketListener connection;
 	private final StatsCounter stats;
 	private final ClientRecipeBook recipeBook;
@@ -217,27 +224,30 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 	@Override
 	public void tick() {
-		this.dropSpamThrottler.tick();
-		super.tick();
-		this.sendShiftKeyState();
-		if (!this.lastSentInput.equals(this.input.keyPresses)) {
-			this.connection.send(new ServerboundPlayerInputPacket(this.input.keyPresses));
-			this.lastSentInput = this.input.keyPresses;
-		}
-
-		if (this.isPassenger()) {
-			this.connection.send(new ServerboundMovePlayerPacket.Rot(this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision));
-			Entity entity = this.getRootVehicle();
-			if (entity != this && entity.isControlledByLocalInstance()) {
-				this.connection.send(new ServerboundMoveVehiclePacket(entity));
-				this.sendIsSprintingIfNeeded();
+		this.tickClientLoadTimeout();
+		if (this.hasClientLoaded()) {
+			this.dropSpamThrottler.tick();
+			super.tick();
+			this.sendShiftKeyState();
+			if (!this.lastSentInput.equals(this.input.keyPresses)) {
+				this.connection.send(new ServerboundPlayerInputPacket(this.input.keyPresses));
+				this.lastSentInput = this.input.keyPresses;
 			}
-		} else {
-			this.sendPosition();
-		}
 
-		for (AmbientSoundHandler ambientSoundHandler : this.ambientSoundHandlers) {
-			ambientSoundHandler.tick();
+			if (this.isPassenger()) {
+				this.connection.send(new Rot(this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision));
+				Entity entity = this.getRootVehicle();
+				if (entity != this && entity.isControlledByLocalInstance()) {
+					this.connection.send(ServerboundMoveVehiclePacket.fromEntity(entity));
+					this.sendIsSprintingIfNeeded();
+				}
+			} else {
+				this.sendPosition();
+			}
+
+			for (AmbientSoundHandler ambientSoundHandler : this.ambientSoundHandlers) {
+				ambientSoundHandler.tick();
+			}
 		}
 	}
 
@@ -266,16 +276,13 @@ public class LocalPlayer extends AbstractClientPlayer {
 			boolean bl = Mth.lengthSquared(d, e, f) > Mth.square(2.0E-4) || this.positionReminder >= 20;
 			boolean bl2 = g != 0.0 || h != 0.0;
 			if (bl && bl2) {
-				this.connection
-					.send(
-						new ServerboundMovePlayerPacket.PosRot(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision)
-					);
+				this.connection.send(new PosRot(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision));
 			} else if (bl) {
-				this.connection.send(new ServerboundMovePlayerPacket.Pos(this.getX(), this.getY(), this.getZ(), this.onGround(), this.horizontalCollision));
+				this.connection.send(new Pos(this.getX(), this.getY(), this.getZ(), this.onGround(), this.horizontalCollision));
 			} else if (bl2) {
-				this.connection.send(new ServerboundMovePlayerPacket.Rot(this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision));
+				this.connection.send(new Rot(this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision));
 			} else if (this.lastOnGround != this.onGround() || this.lastHorizontalCollision != this.horizontalCollision) {
-				this.connection.send(new ServerboundMovePlayerPacket.StatusOnly(this.onGround(), this.horizontalCollision));
+				this.connection.send(new StatusOnly(this.onGround(), this.horizontalCollision));
 			}
 
 			if (bl) {
@@ -414,7 +421,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 	}
 
 	@Override
-	protected int getPermissionLevel() {
+	public int getPermissionLevel() {
 		return this.permissionLevel;
 	}
 
@@ -438,7 +445,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 			for (Direction direction2 : directions) {
 				double g = direction2.getAxis().choose(d, 0.0, e);
-				double h = direction2.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0 - g : g;
+				double h = direction2.getAxisDirection() == AxisDirection.POSITIVE ? 1.0 - g : g;
 				if (h < f && !this.suffocatesAt(blockPos.relative(direction2))) {
 					f = h;
 					direction = direction2;
@@ -447,7 +454,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 			if (direction != null) {
 				Vec3 vec3 = this.getDeltaMovement();
-				if (direction.getAxis() == Direction.Axis.X) {
+				if (direction.getAxis() == Axis.X) {
 					this.setDeltaMovement(0.1 * direction.getStepX(), vec3.y, vec3.z);
 				} else {
 					this.setDeltaMovement(vec3.x, vec3.y, 0.1 * direction.getStepZ());
@@ -673,7 +680,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 		}
 
 		if (!(this.minecraft.screen instanceof ReceivingLevelScreen)) {
-			this.handleConfusionTransitionEffect(this.getActivePortalLocalTransition() == Portal.Transition.CONFUSION);
+			this.handleConfusionTransitionEffect(this.getActivePortalLocalTransition() == Transition.CONFUSION);
 			this.processPortalCooldown();
 		}
 
@@ -686,13 +693,22 @@ public class LocalPlayer extends AbstractClientPlayer {
 			&& !this.isPassenger()
 			&& this.canPlayerFitWithinBlocksAndEntitiesWhen(Pose.CROUCHING)
 			&& (this.isShiftKeyDown() || !this.isSleeping() && !this.canPlayerFitWithinBlocksAndEntitiesWhen(Pose.STANDING));
-		float f = (float)this.getAttributeValue(Attributes.SNEAKING_SPEED);
-		this.input.tick(this.isMovingSlowly(), f);
+		this.input.tick();
 		this.minecraft.getTutorial().onInput(this.input);
+		if (this.shouldStopSprinting()) {
+			this.setSprinting(false);
+		}
+
 		if (this.isUsingItem() && !this.isPassenger()) {
 			this.input.leftImpulse *= 0.2F;
 			this.input.forwardImpulse *= 0.2F;
 			this.sprintTriggerTime = 0;
+		}
+
+		if (this.isMovingSlowly()) {
+			float f = (float)this.getAttributeValue(Attributes.SNEAKING_SPEED);
+			this.input.leftImpulse *= f;
+			this.input.forwardImpulse *= f;
 		}
 
 		boolean bl4 = false;
@@ -831,8 +847,24 @@ public class LocalPlayer extends AbstractClientPlayer {
 		}
 	}
 
-	public Portal.Transition getActivePortalLocalTransition() {
-		return this.portalProcess == null ? Portal.Transition.NONE : this.portalProcess.getPortalLocalTransition();
+	private boolean shouldStopSprinting() {
+		return this.isFallFlying()
+			|| this.hasBlindness()
+			|| this.isMovingSlowly()
+			|| this.isPassenger() && !this.isRidingCamel()
+			|| this.isUsingItem() && !this.isPassenger() && !this.isUnderWater();
+	}
+
+	private boolean isRidingCamel() {
+		return this.getVehicle() != null && this.getVehicle().getType() == EntityType.CAMEL;
+	}
+
+	private boolean hasBlindness() {
+		return this.hasEffect(MobEffects.BLINDNESS);
+	}
+
+	public Transition getActivePortalLocalTransition() {
+		return this.portalProcess == null ? Transition.NONE : this.portalProcess.getPortalLocalTransition();
 	}
 
 	@Override
@@ -986,7 +1018,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 									BlockState blockState3 = this.level().getBlockState(blockPos3);
 									VoxelShape voxelShape;
 									if (!(voxelShape = blockState3.getCollisionShape(this.level(), blockPos3, collisionContext)).isEmpty()) {
-										r = (float)voxelShape.max(Direction.Axis.Y) + blockPos3.getY();
+										r = (float)voxelShape.max(Axis.Y) + blockPos3.getY();
 										if (r - this.getY() > n) {
 											return;
 										}
@@ -1054,9 +1086,10 @@ public class LocalPlayer extends AbstractClientPlayer {
 			&& this.hasEnoughImpulseToStartSprinting()
 			&& this.hasEnoughFoodToStartSprinting()
 			&& !this.isUsingItem()
-			&& !this.hasEffect(MobEffects.BLINDNESS)
+			&& !this.hasBlindness()
 			&& (!this.isPassenger() || this.vehicleCanSprint(this.getVehicle()))
-			&& !this.isFallFlying();
+			&& !this.isFallFlying()
+			&& (!this.isMovingSlowly() || this.isUnderWater());
 	}
 
 	private boolean vehicleCanSprint(Entity vehicle) {
@@ -1090,7 +1123,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 	public void onGameModeChanged(GameType gameMode) {
 		if (gameMode == GameType.SPECTATOR) {
-			this.setDeltaMovement(this.getDeltaMovement().with(Direction.Axis.Y, 0.0));
+			this.setDeltaMovement(this.getDeltaMovement().with(Axis.Y, 0.0));
 		}
 	}
 

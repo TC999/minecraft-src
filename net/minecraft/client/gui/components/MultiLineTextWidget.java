@@ -30,8 +30,8 @@ public class MultiLineTextWidget extends AbstractStringWidget {
 		this.active = false;
 	}
 
-	public MultiLineTextWidget setColor(int color) {
-		super.setColor(color);
+	public MultiLineTextWidget setColor(int i) {
+		super.setColor(i);
 		return this;
 	}
 

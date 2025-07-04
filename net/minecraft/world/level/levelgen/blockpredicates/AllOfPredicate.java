@@ -8,8 +8,8 @@ import net.minecraft.world.level.WorldGenLevel;
 class AllOfPredicate extends CombiningPredicate {
 	public static final MapCodec<AllOfPredicate> CODEC = codec(AllOfPredicate::new);
 
-	public AllOfPredicate(List<BlockPredicate> predicates) {
-		super(predicates);
+	public AllOfPredicate(List<BlockPredicate> list) {
+		super(list);
 	}
 
 	public boolean test(WorldGenLevel level, BlockPos pos) {

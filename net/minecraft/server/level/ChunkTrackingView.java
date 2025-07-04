@@ -79,13 +79,12 @@ public interface ChunkTrackingView {
 	 * Check if a chunk {@code (x,z)} is within a {@code viewDistance} which is centered on {@code (centerX, centerZ)}
 	 */
 	static boolean isWithinDistance(int centerX, int centerZ, int viewDistance, int x, int z, boolean includeOuterChunksAdjacentToViewBorder) {
-		int i = Math.max(0, Math.abs(x - centerX) - 1);
-		int j = Math.max(0, Math.abs(z - centerZ) - 1);
-		long l = Math.max(0, Math.max(i, j) - (includeOuterChunksAdjacentToViewBorder ? 1 : 0));
-		long m = Math.min(i, j);
-		long n = m * m + l * l;
-		int k = viewDistance * viewDistance;
-		return n < k;
+		int i = includeOuterChunksAdjacentToViewBorder ? 2 : 1;
+		long l = Math.max(0, Math.abs(x - centerX) - i);
+		long m = Math.max(0, Math.abs(z - centerZ) - i);
+		long n = l * l + m * m;
+		int j = viewDistance * viewDistance;
+		return n < j;
 	}
 
 	public record Positioned(ChunkPos center, int viewDistance) implements ChunkTrackingView {

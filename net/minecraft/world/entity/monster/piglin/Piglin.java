@@ -13,6 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.VisibleForDebug;
 import net.minecraft.util.profiling.Profiler;
@@ -35,6 +37,7 @@ import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -45,6 +48,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -63,9 +67,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 	private static final EntityDataAccessor<Boolean> DATA_IS_CHARGING_CROSSBOW = SynchedEntityData.defineId(Piglin.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_IS_DANCING = SynchedEntityData.defineId(Piglin.class, EntityDataSerializers.BOOLEAN);
 	private static final ResourceLocation SPEED_MODIFIER_BABY_ID = ResourceLocation.withDefaultNamespace("baby");
-	private static final AttributeModifier SPEED_MODIFIER_BABY = new AttributeModifier(
-		SPEED_MODIFIER_BABY_ID, 0.2F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE
-	);
+	private static final AttributeModifier SPEED_MODIFIER_BABY = new AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.2F, Operation.ADD_MULTIPLIED_BASE);
 	private static final int MAX_HEALTH = 16;
 	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.35F;
 	private static final int ATTACK_DAMAGE = 5;
@@ -331,6 +333,11 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 		return this.random.nextFloat() < 0.5 ? new ItemStack(Items.CROSSBOW) : new ItemStack(Items.GOLDEN_SWORD);
 	}
 
+	@Override
+	public TagKey<Item> getPreferredWeaponType() {
+		return this.isBaby() ? null : ItemTags.PIGLIN_PREFERRED_WEAPONS;
+	}
+
 	private boolean isChargingCrossbow() {
 		return this.entityData.get(DATA_IS_CHARGING_CROSSBOW);
 	}
@@ -417,14 +424,13 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 		if (EnchantmentHelper.has(currentItem, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) {
 			return false;
 		} else {
-			boolean bl = PiglinAi.isLovedItem(newItem) || newItem.is(Items.CROSSBOW);
-			boolean bl2 = PiglinAi.isLovedItem(currentItem) || currentItem.is(Items.CROSSBOW);
+			TagKey<Item> tagKey = this.getPreferredWeaponType();
+			boolean bl = PiglinAi.isLovedItem(newItem) || tagKey != null && newItem.is(tagKey);
+			boolean bl2 = PiglinAi.isLovedItem(currentItem) || tagKey != null && currentItem.is(tagKey);
 			if (bl && !bl2) {
 				return true;
-			} else if (!bl && bl2) {
-				return false;
 			} else {
-				return this.isAdult() && !newItem.is(Items.CROSSBOW) && currentItem.is(Items.CROSSBOW) ? false : super.canReplaceCurrentItem(newItem, currentItem, slot);
+				return !bl && bl2 ? false : super.canReplaceCurrentItem(newItem, currentItem, slot);
 			}
 		}
 	}

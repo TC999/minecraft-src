@@ -64,11 +64,8 @@ public record ClientboundDamageEventPacket(int entityId, Holder<DamageType> sour
 		return GamePacketTypes.CLIENTBOUND_DAMAGE_EVENT;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleDamageEvent(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleDamageEvent(this);
 	}
 
 	public DamageSource getSource(Level level) {

@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector.Entity
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -56,8 +57,8 @@ public final class TrialSpawner {
 	private static final int MAX_MOB_TRACKING_DISTANCE = 47;
 	private static final int MAX_MOB_TRACKING_DISTANCE_SQR = Mth.square(47);
 	private static final float SPAWNING_AMBIENT_SOUND_CHANCE = 0.02F;
-	private final Holder<TrialSpawnerConfig> normalConfig;
-	private final Holder<TrialSpawnerConfig> ominousConfig;
+	private Holder<TrialSpawnerConfig> normalConfig;
+	private Holder<TrialSpawnerConfig> ominousConfig;
 	private final TrialSpawnerData data;
 	private final int requiredPlayerRange;
 	private final int targetCooldownLength;
@@ -260,7 +261,7 @@ public final class TrialSpawner {
 
 	public void ejectReward(ServerLevel level, BlockPos pos, ResourceKey<LootTable> lootTable) {
 		LootTable lootTable2 = level.getServer().reloadableRegistries().getLootTable(lootTable);
-		LootParams lootParams = new LootParams.Builder(level).create(LootContextParamSets.EMPTY);
+		LootParams lootParams = new Builder(level).create(LootContextParamSets.EMPTY);
 		ObjectArrayList<ItemStack> objectArrayList = lootTable2.getRandomItems(lootParams);
 		if (!objectArrayList.isEmpty()) {
 			for (ItemStack itemStack : objectArrayList) {
@@ -360,6 +361,13 @@ public final class TrialSpawner {
 			level.addParticle(ParticleTypes.SMALL_FLAME, d, e, f, g, h, j * 0.25);
 			level.addParticle(ParticleTypes.SMOKE, d, e, f, g, h, j);
 		}
+	}
+
+	public void overrideEntityToSpawn(EntityType<?> entityType, Level level) {
+		this.data.reset();
+		this.normalConfig = Holder.direct(this.normalConfig.value().withSpawning(entityType));
+		this.ominousConfig = Holder.direct(this.ominousConfig.value().withSpawning(entityType));
+		this.setState(level, TrialSpawnerState.INACTIVE);
 	}
 
 	@Deprecated(

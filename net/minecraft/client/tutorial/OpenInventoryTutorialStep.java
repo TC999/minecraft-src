@@ -2,6 +2,7 @@ package net.minecraft.client.tutorial;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -27,8 +28,9 @@ public class OpenInventoryTutorialStep implements TutorialStepInstance {
 			this.tutorial.setStep(TutorialSteps.NONE);
 		} else {
 			if (this.timeWaiting >= 600 && this.toast == null) {
-				this.toast = new TutorialToast(TutorialToast.Icons.RECIPE_BOOK, TITLE, DESCRIPTION, false);
-				this.tutorial.getMinecraft().getToastManager().addToast(this.toast);
+				Minecraft minecraft = this.tutorial.getMinecraft();
+				this.toast = new TutorialToast(minecraft.font, TutorialToast.Icons.RECIPE_BOOK, TITLE, DESCRIPTION, false);
+				minecraft.getToastManager().addToast(this.toast);
 			}
 		}
 	}

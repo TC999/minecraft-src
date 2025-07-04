@@ -14,12 +14,14 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Crackiness;
 import net.minecraft.world.entity.Crackiness.Level;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.EquipmentModel;
+import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.Equippable;
 
 @Environment(EnvType.CLIENT)
@@ -43,15 +45,17 @@ public class WolfArmorLayer extends RenderLayer<WolfRenderState, WolfModel> {
 		this.equipmentRenderer = equipmentRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, WolfRenderState renderState, float yRot, float xRot) {
-		ItemStack itemStack = renderState.bodyArmorItem;
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, WolfRenderState wolfRenderState, float f, float g) {
+		ItemStack itemStack = wolfRenderState.bodyArmorItem;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-		if (equippable != null && !equippable.model().isEmpty()) {
-			WolfModel wolfModel = renderState.isBaby ? this.babyModel : this.adultModel;
-			ResourceLocation resourceLocation = (ResourceLocation)equippable.model().get();
-			wolfModel.setupAnim(renderState);
-			this.equipmentRenderer.renderLayers(EquipmentModel.LayerType.WOLF_BODY, resourceLocation, wolfModel, itemStack, poseStack, bufferSource, packedLight);
-			this.maybeRenderCracks(poseStack, bufferSource, packedLight, itemStack, wolfModel);
+		if (equippable != null && !equippable.assetId().isEmpty()) {
+			WolfModel wolfModel = wolfRenderState.isBaby ? this.babyModel : this.adultModel;
+			wolfModel.setupAnim(wolfRenderState);
+			this.equipmentRenderer
+				.renderLayers(
+					EquipmentClientInfo.LayerType.WOLF_BODY, (ResourceKey<EquipmentAsset>)equippable.assetId().get(), wolfModel, itemStack, poseStack, multiBufferSource, i
+				);
+			this.maybeRenderCracks(poseStack, multiBufferSource, i, itemStack, wolfModel);
 		}
 	}
 

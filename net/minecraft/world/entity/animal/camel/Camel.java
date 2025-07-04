@@ -38,6 +38,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl.Operation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -433,8 +434,8 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Nullable
-	public Camel getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.CAMEL.create(level, EntitySpawnReason.BREEDING);
+	public Camel getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.CAMEL.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Nullable
@@ -647,7 +648,7 @@ public class Camel extends AbstractHorse {
 
 		@Override
 		public void tick() {
-			if (this.operation == MoveControl.Operation.MOVE_TO
+			if (this.operation == Operation.MOVE_TO
 				&& !Camel.this.isLeashed()
 				&& Camel.this.isCamelSitting()
 				&& !Camel.this.isInPoseTransition()

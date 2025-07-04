@@ -50,7 +50,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -408,7 +408,7 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public int getHeight(Heightmap.Types heightmapType, int x, int z) {
+	public int getHeight(Types heightmapType, int x, int z) {
 		return this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)).getHeight(heightmapType, x & 15, z & 15) + 1;
 	}
 
@@ -417,7 +417,7 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public void addParticle(ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+	public void addParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
 	}
 
 	@Override

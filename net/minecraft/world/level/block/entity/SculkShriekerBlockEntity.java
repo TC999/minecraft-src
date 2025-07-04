@@ -7,7 +7,6 @@ import java.util.OptionalInt;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -80,7 +79,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Li
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		if (tag.contains("warning_level", 99)) {
 			this.warningLevel = tag.getInt("warning_level");
@@ -96,7 +95,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Li
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putInt("warning_level", this.warningLevel);
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
@@ -176,7 +175,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Li
 	private boolean trySummonWarden(ServerLevel level) {
 		return this.warningLevel < 4
 			? false
-			: SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER)
+			: SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, false)
 				.isPresent();
 	}
 

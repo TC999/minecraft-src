@@ -15,9 +15,9 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -31,22 +31,25 @@ import org.jetbrains.annotations.Nullable;
 public class BlockEntityRenderDispatcher implements ResourceManagerReloadListener {
 	private Map<BlockEntityType<?>, BlockEntityRenderer<?>> renderers = ImmutableMap.of();
 	private final Font font;
-	private final EntityModelSet entityModelSet;
+	private final Supplier<EntityModelSet> entityModelSet;
 	public Level level;
 	public Camera camera;
 	public HitResult cameraHitResult;
-	private final Supplier<BlockRenderDispatcher> blockRenderDispatcher;
-	private final Supplier<ItemRenderer> itemRenderer;
-	private final Supplier<EntityRenderDispatcher> entityRenderer;
+	private final BlockRenderDispatcher blockRenderDispatcher;
+	private final ItemModelResolver itemModelResolver;
+	private final ItemRenderer itemRenderer;
+	private final EntityRenderDispatcher entityRenderer;
 
 	public BlockEntityRenderDispatcher(
 		Font font,
-		EntityModelSet entityModelSet,
-		Supplier<BlockRenderDispatcher> blockRenderDispatcher,
-		Supplier<ItemRenderer> itemRenderer,
-		Supplier<EntityRenderDispatcher> entityRenderer
+		Supplier<EntityModelSet> entityModelSet,
+		BlockRenderDispatcher blockRenderDispatcher,
+		ItemModelResolver itemModelResolver,
+		ItemRenderer itemRenderer,
+		EntityRenderDispatcher entityRenderer
 	) {
 		this.itemRenderer = itemRenderer;
+		this.itemModelResolver = itemModelResolver;
 		this.entityRenderer = entityRenderer;
 		this.font = font;
 		this.entityModelSet = entityModelSet;
@@ -72,7 +75,14 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 		if (blockEntityRenderer != null) {
 			if (blockEntity.hasLevel() && blockEntity.getType().isValid(blockEntity.getBlockState())) {
 				if (blockEntityRenderer.shouldRender(blockEntity, this.camera.getPosition())) {
-					tryRender(blockEntity, () -> setupAndRender(blockEntityRenderer, blockEntity, partialTick, poseStack, bufferSource));
+					try {
+						setupAndRender(blockEntityRenderer, blockEntity, partialTick, poseStack, bufferSource);
+					} catch (Throwable var9) {
+						CrashReport crashReport = CrashReport.forThrowable(var9, "Rendering Block Entity");
+						CrashReportCategory crashReportCategory = crashReport.addCategory("Block Entity Details");
+						blockEntity.fillCrashReportCategory(crashReportCategory);
+						throw new ReportedException(crashReport);
+					}
 				}
 			}
 		}
@@ -92,30 +102,6 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 		renderer.render(blockEntity, partialTick, poseStack, bufferSource, i, OverlayTexture.NO_OVERLAY);
 	}
 
-	/**
-	 * @return {@code true} if no renderer was found; otherwise {@code false} if render completed
-	 */
-	public <E extends BlockEntity> boolean renderItem(E blockEntity, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		BlockEntityRenderer<E> blockEntityRenderer = this.getRenderer(blockEntity);
-		if (blockEntityRenderer == null) {
-			return true;
-		} else {
-			tryRender(blockEntity, () -> blockEntityRenderer.render(blockEntity, 0.0F, poseStack, bufferSource, packedLight, packedOverlay));
-			return false;
-		}
-	}
-
-	private static void tryRender(BlockEntity blockEntity, Runnable renderer) {
-		try {
-			renderer.run();
-		} catch (Throwable var5) {
-			CrashReport crashReport = CrashReport.forThrowable(var5, "Rendering Block Entity");
-			CrashReportCategory crashReportCategory = crashReport.addCategory("Block Entity Details");
-			blockEntity.fillCrashReportCategory(crashReportCategory);
-			throw new ReportedException(crashReport);
-		}
-	}
-
 	public void setLevel(@Nullable Level level) {
 		this.level = level;
 		if (level == null) {
@@ -125,13 +111,8 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 
 	@Override
 	public void onResourceManagerReload(ResourceManager resourceManager) {
-		Context context = new Context(
-			this,
-			(BlockRenderDispatcher)this.blockRenderDispatcher.get(),
-			(ItemRenderer)this.itemRenderer.get(),
-			(EntityRenderDispatcher)this.entityRenderer.get(),
-			this.entityModelSet,
-			this.font
+		BlockEntityRendererProvider.Context context = new BlockEntityRendererProvider.Context(
+			this, this.blockRenderDispatcher, this.itemModelResolver, this.itemRenderer, this.entityRenderer, (EntityModelSet)this.entityModelSet.get(), this.font
 		);
 		this.renderers = BlockEntityRenderers.createEntityRenderers(context);
 	}

@@ -34,7 +34,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getWorldVersion()} instead.
 	 */
 	@Deprecated
-	public static final int WORLD_VERSION = 4082;
+	public static final int WORLD_VERSION = 4189;
 	@Deprecated
 	public static final String SERIES = "main";
 	/**
@@ -44,7 +44,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getName()} instead.
 	 */
 	@Deprecated
-	public static final String VERSION_STRING = "1.21.3";
+	public static final String VERSION_STRING = "1.21.4";
 	/**
 	 * The numeric format number for the networking protocol used by the release target of this game version.
 	 * 
@@ -54,7 +54,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getProtocolVersion()} instead.
 	 */
 	@Deprecated
-	public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 768;
+	public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 769;
 	/**
 	 * The numeric format number for the networking protocol used by the snapshot of this game version.
 	 * 
@@ -66,8 +66,8 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getProtocolVersion()} instead.
 	 */
 	@Deprecated
-	public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 219;
-	public static final int SNBT_NAG_VERSION = 4053;
+	public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 228;
+	public static final int SNBT_NAG_VERSION = 4173;
 	/**
 	 * The bit in the networking protocol version for denoting {@linkplain #SNAPSHOT snapshot versions}.
 	 * 
@@ -82,7 +82,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()}, {@link com.mojang.bridge.game.GameVersion#com.mojang.bridge.game.GameVersion#getPackVersion(com.mojang.bridge.game.PackType)}, and com.mojang.bridge.game.PackType#RESOURCE instead.
 	 */
 	@Deprecated
-	public static final int RESOURCE_PACK_FORMAT = 42;
+	public static final int RESOURCE_PACK_FORMAT = 46;
 	/**
 	 * The format of the data packs used by this game version. Data packs contain server-side data such as recipes, loot tables, and tags.
 	 * 
@@ -90,7 +90,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()}, {@link com.mojang.bridge.game.GameVersion#com.mojang.bridge.game.GameVersion#getPackVersion(com.mojang.bridge.game.PackType)}, and com.mojang.bridge.game.PackType#DATA instead.
 	 */
 	@Deprecated
-	public static final int DATA_PACK_FORMAT = 57;
+	public static final int DATA_PACK_FORMAT = 61;
 	@Deprecated
 	public static final int LANGUAGE_FORMAT = 1;
 	public static final int REPORT_FORMAT_VERSION = 1;
@@ -277,7 +277,7 @@ public class SharedConstants {
 	 * <p>For releases, this will be equivalent to {@link #RELEASE_NETWORK_PROTOCOL_VERSION}. For snapshot versions, this will be the combination (bitwise OR) of {@link #SNAPSHOT_NETWORK_PROTOCOL_VERSION} and the bit marked by {@link #SNAPSHOT_PROTOCOL_BIT}.</p>
 	 */
 	public static int getProtocolVersion() {
-		return 768;
+		return 769;
 	}
 
 	public static boolean debugVoidTerrain(ChunkPos chunkPos) {

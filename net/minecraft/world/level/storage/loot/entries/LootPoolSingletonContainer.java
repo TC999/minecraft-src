@@ -102,8 +102,8 @@ public abstract class LootPoolSingletonContainer extends LootPoolEntryContainer 
 		protected int quality = 0;
 		private final ImmutableList.Builder<LootItemFunction> functions = ImmutableList.builder();
 
-		public T apply(LootItemFunction.Builder functionBuilder) {
-			this.functions.add(functionBuilder.build());
+		public T apply(LootItemFunction.Builder builder) {
+			this.functions.add(builder.build());
 			return this.getThis();
 		}
 

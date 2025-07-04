@@ -1,6 +1,7 @@
 package com.mojang.realmsclient.gui.screens;
 
 import com.mojang.realmsclient.dto.RealmsServer;
+import com.mojang.realmsclient.dto.RealmsServer.State;
 import java.util.Objects;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -31,11 +32,11 @@ public class RealmsSettingsScreen extends RealmsScreen {
 	@Override
 	public void init() {
 		int i = this.width / 2 - 106;
-		String string = this.serverData.state == RealmsServer.State.OPEN ? "mco.configure.world.buttons.close" : "mco.configure.world.buttons.open";
+		String string = this.serverData.state == State.OPEN ? "mco.configure.world.buttons.close" : "mco.configure.world.buttons.open";
 		Button button = Button.builder(
 				Component.translatable(string),
 				buttonx -> {
-					if (this.serverData.state == RealmsServer.State.OPEN) {
+					if (this.serverData.state == State.OPEN) {
 						this.minecraft
 							.setScreen(
 								RealmsPopups.infoPopupScreen(
@@ -79,8 +80,8 @@ public class RealmsSettingsScreen extends RealmsScreen {
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 17, -1);
-		guiGraphics.drawString(this.font, NAME_LABEL, this.width / 2 - 106, row(3), -1, false);
-		guiGraphics.drawString(this.font, DESCRIPTION_LABEL, this.width / 2 - 106, row(7), -1, false);
+		guiGraphics.drawString(this.font, NAME_LABEL, this.width / 2 - 106, row(3), -1);
+		guiGraphics.drawString(this.font, DESCRIPTION_LABEL, this.width / 2 - 106, row(7), -1);
 	}
 
 	public void save() {

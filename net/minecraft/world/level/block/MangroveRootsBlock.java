@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
@@ -32,7 +33,7 @@ public class MangroveRootsBlock extends Block implements SimpleWaterloggedBlock 
 
 	@Override
 	protected boolean skipRendering(BlockState state, BlockState adjacentState, Direction direction) {
-		return adjacentState.is(Blocks.MANGROVE_ROOTS) && direction.getAxis() == Direction.Axis.Y;
+		return adjacentState.is(Blocks.MANGROVE_ROOTS) && direction.getAxis() == Axis.Y;
 	}
 
 	@Nullable

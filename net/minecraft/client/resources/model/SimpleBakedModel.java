@@ -8,8 +8,11 @@ import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockModel;
+import net.minecraft.client.renderer.block.model.BlockElement;
+import net.minecraft.client.renderer.block.model.BlockElementFace;
+import net.minecraft.client.renderer.block.model.FaceBakery;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.block.model.TextureSlots;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -18,13 +21,14 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class SimpleBakedModel implements BakedModel {
-	protected final List<BakedQuad> unculledFaces;
-	protected final Map<Direction, List<BakedQuad>> culledFaces;
-	protected final boolean hasAmbientOcclusion;
-	protected final boolean isGui3d;
-	protected final boolean usesBlockLight;
-	protected final TextureAtlasSprite particleIcon;
-	protected final ItemTransforms transforms;
+	public static final String PARTICLE_TEXTURE_REFERENCE = "particle";
+	private final List<BakedQuad> unculledFaces;
+	private final Map<Direction, List<BakedQuad>> culledFaces;
+	private final boolean hasAmbientOcclusion;
+	private final boolean isGui3d;
+	private final boolean usesBlockLight;
+	private final TextureAtlasSprite particleIcon;
+	private final ItemTransforms transforms;
 
 	public SimpleBakedModel(
 		List<BakedQuad> unculledFaces,
@@ -42,6 +46,46 @@ public class SimpleBakedModel implements BakedModel {
 		this.usesBlockLight = useBlockLight;
 		this.particleIcon = particleIcon;
 		this.transforms = transforms;
+	}
+
+	public static BakedModel bakeElements(
+		List<BlockElement> elements,
+		TextureSlots textureSlots,
+		SpriteGetter spriteGetter,
+		ModelState modelState,
+		boolean hasAmbientOcclusion,
+		boolean useBlockLight,
+		boolean isGui3d,
+		ItemTransforms transforms
+	) {
+		TextureAtlasSprite textureAtlasSprite = findSprite(spriteGetter, textureSlots, "particle");
+		SimpleBakedModel.Builder builder = new SimpleBakedModel.Builder(hasAmbientOcclusion, useBlockLight, isGui3d, transforms).particle(textureAtlasSprite);
+
+		for (BlockElement blockElement : elements) {
+			for (Direction direction : blockElement.faces.keySet()) {
+				BlockElementFace blockElementFace = (BlockElementFace)blockElement.faces.get(direction);
+				TextureAtlasSprite textureAtlasSprite2 = findSprite(spriteGetter, textureSlots, blockElementFace.texture());
+				if (blockElementFace.cullForDirection() == null) {
+					builder.addUnculledFace(bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, modelState));
+				} else {
+					builder.addCulledFace(
+						Direction.rotate(modelState.getRotation().getMatrix(), blockElementFace.cullForDirection()),
+						bakeFace(blockElement, blockElementFace, textureAtlasSprite2, direction, modelState)
+					);
+				}
+			}
+		}
+
+		return builder.build();
+	}
+
+	private static BakedQuad bakeFace(BlockElement element, BlockElementFace face, TextureAtlasSprite sprite, Direction facing, ModelState transform) {
+		return FaceBakery.bakeQuad(element.from, element.to, face, sprite, facing, transform, element.rotation, element.shade, element.lightEmission);
+	}
+
+	private static TextureAtlasSprite findSprite(SpriteGetter spriteGetter, TextureSlots textureSlots, String material) {
+		Material material2 = textureSlots.getMaterial(material);
+		return material2 != null ? spriteGetter.get(material2) : spriteGetter.reportMissingReference(material);
 	}
 
 	@Override
@@ -65,11 +109,6 @@ public class SimpleBakedModel implements BakedModel {
 	}
 
 	@Override
-	public boolean isCustomRenderer() {
-		return false;
-	}
-
-	@Override
 	public TextureAtlasSprite getParticleIcon() {
 		return this.particleIcon;
 	}
@@ -90,15 +129,11 @@ public class SimpleBakedModel implements BakedModel {
 		private final boolean isGui3d;
 		private final ItemTransforms transforms;
 
-		public Builder(BlockModel model, boolean isGui3d) {
-			this(model.hasAmbientOcclusion(), model.getGuiLight().lightLikeBlock(), isGui3d, model.getTransforms());
-		}
-
-		private Builder(boolean hasAmbientOcclusion, boolean useBlockLight, boolean isGui3d, ItemTransforms trnsforms) {
+		public Builder(boolean hasAmbientOcclusion, boolean useBlockLight, boolean isGui3d, ItemTransforms transforms) {
 			this.hasAmbientOcclusion = hasAmbientOcclusion;
 			this.usesBlockLight = useBlockLight;
 			this.isGui3d = isGui3d;
-			this.transforms = trnsforms;
+			this.transforms = transforms;
 
 			for (Direction direction : Direction.values()) {
 				this.culledFaces.put(direction, ImmutableList.builder());

@@ -50,7 +50,7 @@ public class SnowyDirtBlock extends Block {
 		return this.defaultBlockState().setValue(SNOWY, isSnowySetting(blockState));
 	}
 
-	private static boolean isSnowySetting(BlockState state) {
+	protected static boolean isSnowySetting(BlockState state) {
 		return state.is(BlockTags.SNOW);
 	}
 

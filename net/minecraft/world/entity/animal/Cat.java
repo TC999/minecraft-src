@@ -117,8 +117,8 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 		return this.entityData.get(DATA_VARIANT_ID);
 	}
 
-	public void setVariant(Holder<CatVariant> variant) {
-		this.entityData.set(DATA_VARIANT_ID, variant);
+	public void setVariant(Holder<CatVariant> holder) {
+		this.entityData.set(DATA_VARIANT_ID, holder);
 	}
 
 	public void setLying(boolean lying) {
@@ -303,9 +303,9 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 	}
 
 	@Nullable
-	public Cat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Cat cat = EntityType.CAT.create(level, EntitySpawnReason.BREEDING);
-		if (cat != null && otherParent instanceof Cat cat2) {
+	public Cat getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		Cat cat = EntityType.CAT.create(serverLevel, EntitySpawnReason.BREEDING);
+		if (cat != null && ageableMob instanceof Cat cat2) {
 			if (this.random.nextBoolean()) {
 				cat.setVariant(this.getVariant());
 			} else {
@@ -315,11 +315,9 @@ public class Cat extends TamableAnimal implements VariantHolder<Holder<CatVarian
 			if (this.isTame()) {
 				cat.setOwnerUUID(this.getOwnerUUID());
 				cat.setTame(true, true);
-				if (this.random.nextBoolean()) {
-					cat.setCollarColor(this.getCollarColor());
-				} else {
-					cat.setCollarColor(cat2.getCollarColor());
-				}
+				DyeColor dyeColor = this.getCollarColor();
+				DyeColor dyeColor2 = cat2.getCollarColor();
+				cat.setCollarColor(DyeColor.getMixedColor(serverLevel, dyeColor, dyeColor2));
 			}
 		}
 

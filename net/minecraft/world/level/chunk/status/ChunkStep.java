@@ -34,7 +34,7 @@ public record ChunkStep(
 		}
 
 		if (duration != null) {
-			duration.finish();
+			duration.finish(true);
 		}
 
 		return chunk;

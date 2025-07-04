@@ -30,6 +30,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory.Sample;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager;
@@ -41,7 +42,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.level.pathfinder.BinaryHeap;
 import net.minecraft.world.level.pathfinder.Node;
@@ -282,7 +283,7 @@ public class EnderDragon extends Mob implements Enemy {
 				float z = this.getHeadYOffset();
 				this.tickPart(this.head, x * 6.5F * s, z + t * 6.5F, -y * 6.5F * s);
 				this.tickPart(this.neck, x * 5.5F * s, z + t * 5.5F, -y * 5.5F * s);
-				DragonFlightHistory.Sample sample = this.flightHistory.get(5);
+				Sample sample = this.flightHistory.get(5);
 
 				for (int aa = 0; aa < 3; aa++) {
 					EnderDragonPart enderDragonPart = null;
@@ -298,7 +299,7 @@ public class EnderDragon extends Mob implements Enemy {
 						enderDragonPart = this.tail3;
 					}
 
-					DragonFlightHistory.Sample sample2 = this.flightHistory.get(12 + aa * 2);
+					Sample sample2 = this.flightHistory.get(12 + aa * 2);
 					float ab = this.getYRot() * (float) (Math.PI / 180.0) + this.rotWrap(sample2.yRot() - sample.yRot()) * (float) (Math.PI / 180.0);
 					float ac = Mth.sin(ab);
 					float mx = Mth.cos(ab);
@@ -336,8 +337,8 @@ public class EnderDragon extends Mob implements Enemy {
 		if (this.phaseManager.getCurrentPhase().isSitting()) {
 			return -1.0F;
 		} else {
-			DragonFlightHistory.Sample sample = this.flightHistory.get(5);
-			DragonFlightHistory.Sample sample2 = this.flightHistory.get(0);
+			Sample sample = this.flightHistory.get(5);
+			Sample sample2 = this.flightHistory.get(0);
 			return (float)(sample.y() - sample2.y());
 		}
 	}
@@ -523,10 +524,17 @@ public class EnderDragon extends Mob implements Enemy {
 			}
 		}
 
-		this.move(MoverType.SELF, new Vec3(0.0, 0.1F, 0.0));
-		if (this.dragonDeathTime == 200 && this.level() instanceof ServerLevel serverLevel) {
-			if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-				ExperienceOrb.award(serverLevel, this.position(), Mth.floor(i * 0.2F));
+		Vec3 vec3 = new Vec3(0.0, 0.1F, 0.0);
+		this.move(MoverType.SELF, vec3);
+
+		for (EnderDragonPart enderDragonPart : this.subEntities) {
+			enderDragonPart.setOldPosAndRot();
+			enderDragonPart.setPos(enderDragonPart.position().add(vec3));
+		}
+
+		if (this.dragonDeathTime == 200 && this.level() instanceof ServerLevel serverLevel2) {
+			if (serverLevel2.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+				ExperienceOrb.award(serverLevel2, this.position(), Mth.floor(i * 0.2F));
 			}
 
 			if (this.dragonFight != null) {
@@ -561,7 +569,7 @@ public class EnderDragon extends Mob implements Enemy {
 					m = Mth.floor(20.0F * Mth.sin(2.0F * ((float) -Math.PI + (float) (Math.PI / 4) * var7)));
 				}
 
-				int n = Math.max(73, this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(l, 0, m)).getY() + j);
+				int n = Math.max(73, this.level().getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(l, 0, m)).getY() + j);
 				this.nodes[i] = new Node(l, n, m);
 			}
 
@@ -781,7 +789,7 @@ public class EnderDragon extends Mob implements Enemy {
 		EnderDragonPhase<? extends DragonPhaseInstance> enderDragonPhase = dragonPhaseInstance.getPhase();
 		Vec3 vec3;
 		if (enderDragonPhase == EnderDragonPhase.LANDING || enderDragonPhase == EnderDragonPhase.TAKEOFF) {
-			BlockPos blockPos = this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.fightOrigin));
+			BlockPos blockPos = this.level().getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.fightOrigin));
 			float f = Math.max((float)Math.sqrt(blockPos.distToCenterSqr(this.position())) / 4.0F, 1.0F);
 			float g = 6.0F / f;
 			float h = this.getXRot();
@@ -856,7 +864,7 @@ public class EnderDragon extends Mob implements Enemy {
 		EnderDragonPart[] enderDragonParts = this.getSubEntities();
 
 		for (int i = 0; i < enderDragonParts.length; i++) {
-			enderDragonParts[i].setId(i + packet.getId());
+			enderDragonParts[i].setId(i + packet.getId() + 1);
 		}
 	}
 

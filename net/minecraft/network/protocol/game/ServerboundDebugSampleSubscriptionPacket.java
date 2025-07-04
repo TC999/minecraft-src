@@ -24,10 +24,7 @@ public record ServerboundDebugSampleSubscriptionPacket(RemoteDebugSampleType sam
 		return GamePacketTypes.SERVERBOUND_DEBUG_SAMPLE_SUBSCRIPTION;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerGamePacketListener handler) {
-		handler.handleDebugSampleSubscription(this);
+	public void handle(ServerGamePacketListener serverGamePacketListener) {
+		serverGamePacketListener.handleDebugSampleSubscription(this);
 	}
 }

@@ -5,14 +5,17 @@ import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.RenderSystem.AutoStorageIndexBuffer;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder.Result;
 import com.mojang.blaze3d.vertex.MeshData.DrawState;
+import com.mojang.blaze3d.vertex.VertexFormat.IndexType;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.nio.ByteBuffer;
+import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -26,16 +29,26 @@ public class VertexBuffer implements AutoCloseable {
 	@Nullable
 	private VertexFormat format;
 	@Nullable
-	private AutoStorageIndexBuffer sequentialIndices;
-	private VertexFormat.IndexType indexType;
+	private RenderSystem.AutoStorageIndexBuffer sequentialIndices;
+	private IndexType indexType;
 	private int indexCount;
-	private VertexFormat.Mode mode;
+	private Mode mode;
 
 	public VertexBuffer(BufferUsage usage) {
 		this.usage = usage;
 		RenderSystem.assertOnRenderThread();
 		this.vertexBuffer = new GpuBuffer(BufferType.VERTICES, usage, 0);
 		this.arrayObjectId = GlStateManager._glGenVertexArrays();
+	}
+
+	public static VertexBuffer uploadStatic(Mode mode, VertexFormat format, Consumer<VertexConsumer> builder) {
+		BufferBuilder bufferBuilder = Tesselator.getInstance().begin(mode, format);
+		builder.accept(bufferBuilder);
+		VertexBuffer vertexBuffer = new VertexBuffer(BufferUsage.STATIC_WRITE);
+		vertexBuffer.bind();
+		vertexBuffer.upload(bufferBuilder.buildOrThrow());
+		unbind();
+		return vertexBuffer;
 	}
 
 	public void upload(MeshData meshData) {
@@ -143,7 +156,7 @@ public class VertexBuffer implements AutoCloseable {
 	}
 
 	@Nullable
-	private AutoStorageIndexBuffer uploadIndexBuffer(DrawState drawState, @Nullable ByteBuffer buffer) {
+	private RenderSystem.AutoStorageIndexBuffer uploadIndexBuffer(DrawState drawState, @Nullable ByteBuffer buffer) {
 		if (buffer != null) {
 			if (this.indexBuffer != null) {
 				this.indexBuffer.close();
@@ -152,7 +165,7 @@ public class VertexBuffer implements AutoCloseable {
 			this.indexBuffer = new GpuBuffer(BufferType.INDICES, this.usage, buffer);
 			return null;
 		} else {
-			AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(drawState.mode());
+			RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(drawState.mode());
 			if (autoStorageIndexBuffer != this.sequentialIndices || !autoStorageIndexBuffer.hasStorage(drawState.indexCount())) {
 				autoStorageIndexBuffer.bind(drawState.indexCount());
 			}
@@ -175,8 +188,8 @@ public class VertexBuffer implements AutoCloseable {
 		RenderSystem.drawElements(this.mode.asGLMode, this.indexCount, this.getIndexType().asGLType);
 	}
 
-	private VertexFormat.IndexType getIndexType() {
-		AutoStorageIndexBuffer autoStorageIndexBuffer = this.sequentialIndices;
+	private IndexType getIndexType() {
+		RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = this.sequentialIndices;
 		return autoStorageIndexBuffer != null ? autoStorageIndexBuffer.type() : this.indexType;
 	}
 
@@ -188,6 +201,14 @@ public class VertexBuffer implements AutoCloseable {
 			this.draw();
 			shader.clear();
 		}
+	}
+
+	public void drawWithRenderType(RenderType renderType) {
+		renderType.setupRenderState();
+		this.bind();
+		this.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+		unbind();
+		renderType.clearRenderState();
 	}
 
 	public void close() {

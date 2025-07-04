@@ -11,9 +11,6 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
-/**
- * @param showDeathScreen Set to false when the doImmediateRespawn gamerule is true
- */
 public record ClientboundLoginPacket(
 	int playerId,
 	boolean hardcore,

@@ -1,46 +1,26 @@
 package net.minecraft.network.protocol.game;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
-public class ClientboundMoveVehiclePacket implements Packet<ClientGamePacketListener> {
-	public static final StreamCodec<FriendlyByteBuf, ClientboundMoveVehiclePacket> STREAM_CODEC = Packet.codec(
-		ClientboundMoveVehiclePacket::write, ClientboundMoveVehiclePacket::new
+public record ClientboundMoveVehiclePacket(Vec3 position, float yRot, float xRot) implements Packet<ClientGamePacketListener> {
+	public static final StreamCodec<FriendlyByteBuf, ClientboundMoveVehiclePacket> STREAM_CODEC = StreamCodec.composite(
+		Vec3.STREAM_CODEC,
+		ClientboundMoveVehiclePacket::position,
+		ByteBufCodecs.FLOAT,
+		ClientboundMoveVehiclePacket::yRot,
+		ByteBufCodecs.FLOAT,
+		ClientboundMoveVehiclePacket::xRot,
+		ClientboundMoveVehiclePacket::new
 	);
-	private final double x;
-	private final double y;
-	private final double z;
-	private final float yRot;
-	private final float xRot;
 
-	public ClientboundMoveVehiclePacket(Entity vehicle) {
-		this.x = vehicle.getX();
-		this.y = vehicle.getY();
-		this.z = vehicle.getZ();
-		this.yRot = vehicle.getYRot();
-		this.xRot = vehicle.getXRot();
-	}
-
-	private ClientboundMoveVehiclePacket(FriendlyByteBuf buffer) {
-		this.x = buffer.readDouble();
-		this.y = buffer.readDouble();
-		this.z = buffer.readDouble();
-		this.yRot = buffer.readFloat();
-		this.xRot = buffer.readFloat();
-	}
-
-	/**
-	 * Writes the raw packet data to the data stream.
-	 */
-	private void write(FriendlyByteBuf buffer) {
-		buffer.writeDouble(this.x);
-		buffer.writeDouble(this.y);
-		buffer.writeDouble(this.z);
-		buffer.writeFloat(this.yRot);
-		buffer.writeFloat(this.xRot);
+	public static ClientboundMoveVehiclePacket fromEntity(Entity entity) {
+		return new ClientboundMoveVehiclePacket(entity.position(), entity.getYRot(), entity.getXRot());
 	}
 
 	@Override
@@ -53,25 +33,5 @@ public class ClientboundMoveVehiclePacket implements Packet<ClientGamePacketList
 	 */
 	public void handle(ClientGamePacketListener handler) {
 		handler.handleMoveVehicle(this);
-	}
-
-	public double getX() {
-		return this.x;
-	}
-
-	public double getY() {
-		return this.y;
-	}
-
-	public double getZ() {
-		return this.z;
-	}
-
-	public float getYRot() {
-		return this.yRot;
-	}
-
-	public float getXRot() {
-		return this.xRot;
 	}
 }

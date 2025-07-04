@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -61,14 +62,21 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 		return new Vec3(d, e, f);
 	}
 
-	public void render(GuardianRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-		super.render(renderState, poseStack, bufferSource, packedLight);
-		Vec3 vec3 = renderState.attackTargetPosition;
+	public void render(GuardianRenderState guardianRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+		super.render(guardianRenderState, poseStack, multiBufferSource, i);
+		Vec3 vec3 = guardianRenderState.attackTargetPosition;
 		if (vec3 != null) {
-			float f = renderState.attackTime * 0.5F % 1.0F;
+			float f = guardianRenderState.attackTime * 0.5F % 1.0F;
 			poseStack.pushPose();
-			poseStack.translate(0.0F, renderState.eyeHeight, 0.0F);
-			renderBeam(poseStack, bufferSource.getBuffer(BEAM_RENDER_TYPE), vec3.subtract(renderState.eyePosition), renderState.attackTime, renderState.attackScale, f);
+			poseStack.translate(0.0F, guardianRenderState.eyeHeight, 0.0F);
+			renderBeam(
+				poseStack,
+				multiBufferSource.getBuffer(BEAM_RENDER_TYPE),
+				vec3.subtract(guardianRenderState.eyePosition),
+				guardianRenderState.attackTime,
+				guardianRenderState.attackScale,
+				f
+			);
 			poseStack.popPose();
 		}
 	}
@@ -107,7 +115,7 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 		float ah = 0.4999F;
 		float ai = -1.0F + animationTime;
 		float aj = ai + f * 2.5F;
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 		vertex(buffer, pose, x, f, y, k, l, m, 0.4999F, aj);
 		vertex(buffer, pose, x, 0.0F, y, k, l, m, 0.4999F, ai);
 		vertex(buffer, pose, z, 0.0F, aa, k, l, m, 0.0F, ai);
@@ -123,7 +131,7 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 		vertex(buffer, pose, t, f, u, k, l, m, 0.5F, ak);
 	}
 
-	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z, int red, int green, int blue, float u, float v) {
+	private static void vertex(VertexConsumer consumer, Pose pose, float x, float y, float z, int red, int green, int blue, float u, float v) {
 		consumer.addVertex(pose, x, y, z)
 			.setColor(red, green, blue, 255)
 			.setUv(u, v)
@@ -132,7 +140,7 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 			.setNormal(pose, 0.0F, 1.0F, 0.0F);
 	}
 
-	public ResourceLocation getTextureLocation(GuardianRenderState renderState) {
+	public ResourceLocation getTextureLocation(GuardianRenderState guardianRenderState) {
 		return GUARDIAN_LOCATION;
 	}
 
@@ -140,27 +148,27 @@ public class GuardianRenderer extends MobRenderer<Guardian, GuardianRenderState,
 		return new GuardianRenderState();
 	}
 
-	public void extractRenderState(Guardian entity, GuardianRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.spikesAnimation = entity.getSpikesAnimation(partialTick);
-		reusedState.tailAnimation = entity.getTailAnimation(partialTick);
-		reusedState.eyePosition = entity.getEyePosition(partialTick);
-		Entity entity2 = getEntityToLookAt(entity);
-		if (entity2 != null) {
-			reusedState.lookDirection = entity.getViewVector(partialTick);
-			reusedState.lookAtPosition = entity2.getEyePosition(partialTick);
+	public void extractRenderState(Guardian guardian, GuardianRenderState guardianRenderState, float f) {
+		super.extractRenderState(guardian, guardianRenderState, f);
+		guardianRenderState.spikesAnimation = guardian.getSpikesAnimation(f);
+		guardianRenderState.tailAnimation = guardian.getTailAnimation(f);
+		guardianRenderState.eyePosition = guardian.getEyePosition(f);
+		Entity entity = getEntityToLookAt(guardian);
+		if (entity != null) {
+			guardianRenderState.lookDirection = guardian.getViewVector(f);
+			guardianRenderState.lookAtPosition = entity.getEyePosition(f);
 		} else {
-			reusedState.lookDirection = null;
-			reusedState.lookAtPosition = null;
+			guardianRenderState.lookDirection = null;
+			guardianRenderState.lookAtPosition = null;
 		}
 
-		LivingEntity livingEntity = entity.getActiveAttackTarget();
+		LivingEntity livingEntity = guardian.getActiveAttackTarget();
 		if (livingEntity != null) {
-			reusedState.attackScale = entity.getAttackAnimationScale(partialTick);
-			reusedState.attackTime = entity.getClientSideAttackTime() + partialTick;
-			reusedState.attackTargetPosition = this.getPosition(livingEntity, livingEntity.getBbHeight() * 0.5, partialTick);
+			guardianRenderState.attackScale = guardian.getAttackAnimationScale(f);
+			guardianRenderState.attackTime = guardian.getClientSideAttackTime() + f;
+			guardianRenderState.attackTargetPosition = this.getPosition(livingEntity, livingEntity.getBbHeight() * 0.5, f);
 		} else {
-			reusedState.attackTargetPosition = null;
+			guardianRenderState.attackTargetPosition = null;
 		}
 	}
 

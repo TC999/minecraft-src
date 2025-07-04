@@ -11,7 +11,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.EnderDragonRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory;
+import net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory.Sample;
 
 @Environment(EnvType.CLIENT)
 public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
@@ -201,9 +201,9 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		return LayerDefinition.create(meshDefinition, 256, 256);
 	}
 
-	public void setupAnim(EnderDragonRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.flapTime * (float) (Math.PI * 2);
+	public void setupAnim(EnderDragonRenderState enderDragonRenderState) {
+		super.setupAnim(enderDragonRenderState);
+		float f = enderDragonRenderState.flapTime * (float) (Math.PI * 2);
 		this.jaw.xRot = (Mth.sin(f) + 1.0F) * 0.2F;
 		float g = Mth.sin(f - 1.0F) + 1.0F;
 		g = (g * g + g * 2.0F) * 0.05F;
@@ -214,16 +214,16 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		float i = this.neckParts[0].y;
 		float j = this.neckParts[0].z;
 		float k = 1.5F;
-		DragonFlightHistory.Sample sample = renderState.getHistoricalPos(6);
-		float l = Mth.wrapDegrees(renderState.getHistoricalPos(5).yRot() - renderState.getHistoricalPos(10).yRot());
-		float m = Mth.wrapDegrees(renderState.getHistoricalPos(5).yRot() + l / 2.0F);
+		Sample sample = enderDragonRenderState.getHistoricalPos(6);
+		float l = Mth.wrapDegrees(enderDragonRenderState.getHistoricalPos(5).yRot() - enderDragonRenderState.getHistoricalPos(10).yRot());
+		float m = Mth.wrapDegrees(enderDragonRenderState.getHistoricalPos(5).yRot() + l / 2.0F);
 
 		for (int n = 0; n < 5; n++) {
 			ModelPart modelPart = this.neckParts[n];
-			DragonFlightHistory.Sample sample2 = renderState.getHistoricalPos(5 - n);
+			Sample sample2 = enderDragonRenderState.getHistoricalPos(5 - n);
 			float o = Mth.cos(n * 0.45F + f) * 0.15F;
 			modelPart.yRot = Mth.wrapDegrees(sample2.yRot() - sample.yRot()) * (float) (Math.PI / 180.0) * 1.5F;
-			modelPart.xRot = o + renderState.getHeadPartYOffset(n, sample, sample2) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
+			modelPart.xRot = o + enderDragonRenderState.getHeadPartYOffset(n, sample, sample2) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
 			modelPart.zRot = -Mth.wrapDegrees(sample2.yRot() - m) * (float) (Math.PI / 180.0) * 1.5F;
 			modelPart.y = i;
 			modelPart.z = j;
@@ -236,9 +236,9 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		this.head.y = i;
 		this.head.z = j;
 		this.head.x = h;
-		DragonFlightHistory.Sample sample3 = renderState.getHistoricalPos(0);
+		Sample sample3 = enderDragonRenderState.getHistoricalPos(0);
 		this.head.yRot = Mth.wrapDegrees(sample3.yRot() - sample.yRot()) * (float) (Math.PI / 180.0);
-		this.head.xRot = Mth.wrapDegrees(renderState.getHeadPartYOffset(6, sample, sample3)) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
+		this.head.xRot = Mth.wrapDegrees(enderDragonRenderState.getHeadPartYOffset(6, sample, sample3)) * (float) (Math.PI / 180.0) * 1.5F * 5.0F;
 		this.head.zRot = -Mth.wrapDegrees(sample3.yRot() - m) * (float) (Math.PI / 180.0);
 		this.body.zRot = -l * 1.5F * (float) (Math.PI / 180.0);
 		this.leftWing.xRot = 0.125F - Mth.cos(f) * 0.2F;
@@ -255,10 +255,10 @@ public class EnderDragonModel extends EntityModel<EnderDragonRenderState> {
 		i = this.tailParts[0].y;
 		j = this.tailParts[0].z;
 		h = this.tailParts[0].x;
-		sample = renderState.getHistoricalPos(11);
+		sample = enderDragonRenderState.getHistoricalPos(11);
 
 		for (int q = 0; q < 12; q++) {
-			DragonFlightHistory.Sample sample4 = renderState.getHistoricalPos(12 + q);
+			Sample sample4 = enderDragonRenderState.getHistoricalPos(12 + q);
 			p += Mth.sin(q * 0.45F + f) * 0.05F;
 			ModelPart modelPart2 = this.tailParts[q];
 			modelPart2.yRot = (Mth.wrapDegrees(sample4.yRot() - sample.yRot()) * 1.5F + 180.0F) * (float) (Math.PI / 180.0);

@@ -46,8 +46,8 @@ public class GustSeedParticle extends NoRenderParticle {
 			this.tickDelayInBetween = tickDelayInBetween;
 		}
 
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			return new GustSeedParticle(level, x, y, z, this.scale, this.lifetime, this.tickDelayInBetween);
+		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			return new GustSeedParticle(clientLevel, d, e, f, this.scale, this.lifetime, this.tickDelayInBetween);
 		}
 	}
 }

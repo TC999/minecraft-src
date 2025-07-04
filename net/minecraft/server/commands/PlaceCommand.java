@@ -20,6 +20,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -231,7 +232,7 @@ public class PlaceCommand {
 		);
 	}
 
-	public static int placeFeature(CommandSourceStack source, Holder.Reference<ConfiguredFeature<?, ?>> feature, BlockPos pos) throws CommandSyntaxException {
+	public static int placeFeature(CommandSourceStack source, Reference<ConfiguredFeature<?, ?>> feature, BlockPos pos) throws CommandSyntaxException {
 		ServerLevel serverLevel = source.getLevel();
 		ConfiguredFeature<?, ?> configuredFeature = feature.value();
 		ChunkPos chunkPos = new ChunkPos(pos);
@@ -257,11 +258,13 @@ public class PlaceCommand {
 		}
 	}
 
-	public static int placeStructure(CommandSourceStack source, Holder.Reference<Structure> structure, BlockPos pos) throws CommandSyntaxException {
+	public static int placeStructure(CommandSourceStack source, Reference<Structure> structure, BlockPos pos) throws CommandSyntaxException {
 		ServerLevel serverLevel = source.getLevel();
 		Structure structure2 = structure.value();
 		ChunkGenerator chunkGenerator = serverLevel.getChunkSource().getGenerator();
 		StructureStart structureStart = structure2.generate(
+			structure,
+			serverLevel.dimension(),
 			source.registryAccess(),
 			chunkGenerator,
 			chunkGenerator.getBiomeSource(),

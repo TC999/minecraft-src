@@ -4,8 +4,8 @@ import com.google.common.annotations.VisibleForTesting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -110,7 +110,7 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.craftingTicksRemaining = tag.getInt("crafting_ticks_remaining");
 		this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
@@ -134,7 +134,7 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putInt("crafting_ticks_remaining", this.craftingTicksRemaining);
 		if (!this.trySaveLootTable(tag)) {

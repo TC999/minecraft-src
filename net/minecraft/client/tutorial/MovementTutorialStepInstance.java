@@ -2,6 +2,7 @@ package net.minecraft.client.tutorial;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.network.chat.Component;
@@ -85,12 +86,13 @@ public class MovementTutorialStepInstance implements TutorialStepInstance {
 		}
 
 		if (this.timeWaiting >= 100) {
+			Minecraft minecraft = this.tutorial.getMinecraft();
 			if (this.moveCompleted == -1 && this.moveToast == null) {
-				this.moveToast = new TutorialToast(TutorialToast.Icons.MOVEMENT_KEYS, MOVE_TITLE, MOVE_DESCRIPTION, true);
-				this.tutorial.getMinecraft().getToastManager().addToast(this.moveToast);
+				this.moveToast = new TutorialToast(minecraft.font, TutorialToast.Icons.MOVEMENT_KEYS, MOVE_TITLE, MOVE_DESCRIPTION, true);
+				minecraft.getToastManager().addToast(this.moveToast);
 			} else if (this.moveCompleted != -1 && this.timeWaiting - this.moveCompleted >= 20 && this.lookCompleted == -1 && this.lookToast == null) {
-				this.lookToast = new TutorialToast(TutorialToast.Icons.MOUSE, LOOK_TITLE, LOOK_DESCRIPTION, true);
-				this.tutorial.getMinecraft().getToastManager().addToast(this.lookToast);
+				this.lookToast = new TutorialToast(minecraft.font, TutorialToast.Icons.MOUSE, LOOK_TITLE, LOOK_DESCRIPTION, true);
+				minecraft.getToastManager().addToast(this.lookToast);
 			}
 		}
 	}

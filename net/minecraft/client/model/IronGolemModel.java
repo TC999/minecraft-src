@@ -61,16 +61,16 @@ public class IronGolemModel extends EntityModel<IronGolemRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	public void setupAnim(IronGolemRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.attackTicksRemaining;
-		float g = renderState.walkAnimationSpeed;
-		float h = renderState.walkAnimationPos;
+	public void setupAnim(IronGolemRenderState ironGolemRenderState) {
+		super.setupAnim(ironGolemRenderState);
+		float f = ironGolemRenderState.attackTicksRemaining;
+		float g = ironGolemRenderState.walkAnimationSpeed;
+		float h = ironGolemRenderState.walkAnimationPos;
 		if (f > 0.0F) {
 			this.rightArm.xRot = -2.0F + 1.5F * Mth.triangleWave(f, 10.0F);
 			this.leftArm.xRot = -2.0F + 1.5F * Mth.triangleWave(f, 10.0F);
 		} else {
-			int i = renderState.offerFlowerTick;
+			int i = ironGolemRenderState.offerFlowerTick;
 			if (i > 0) {
 				this.rightArm.xRot = -0.8F + 0.025F * Mth.triangleWave(i, 70.0F);
 				this.leftArm.xRot = 0.0F;
@@ -80,8 +80,8 @@ public class IronGolemModel extends EntityModel<IronGolemRenderState> {
 			}
 		}
 
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = ironGolemRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = ironGolemRenderState.xRot * (float) (Math.PI / 180.0);
 		this.rightLeg.xRot = -1.5F * Mth.triangleWave(h, 13.0F) * g;
 		this.leftLeg.xRot = 1.5F * Mth.triangleWave(h, 13.0F) * g;
 		this.rightLeg.yRot = 0.0F;

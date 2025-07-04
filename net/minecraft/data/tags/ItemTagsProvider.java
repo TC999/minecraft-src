@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.TagBuilder;
@@ -19,14 +19,14 @@ public abstract class ItemTagsProvider extends IntrinsicHolderTagsProvider<Item>
 	private final CompletableFuture<TagsProvider.TagLookup<Block>> blockTags;
 	private final Map<TagKey<Block>, TagKey<Item>> tagsToCopy = new HashMap();
 
-	public ItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, CompletableFuture<TagsProvider.TagLookup<Block>> blockTags) {
+	public ItemTagsProvider(PackOutput output, CompletableFuture<Provider> lookupProvider, CompletableFuture<TagsProvider.TagLookup<Block>> blockTags) {
 		super(output, Registries.ITEM, lookupProvider, item -> item.builtInRegistryHolder().key());
 		this.blockTags = blockTags;
 	}
 
 	public ItemTagsProvider(
 		PackOutput output,
-		CompletableFuture<HolderLookup.Provider> lookupProvider,
+		CompletableFuture<Provider> lookupProvider,
 		CompletableFuture<TagsProvider.TagLookup<Item>> parentProvider,
 		CompletableFuture<TagsProvider.TagLookup<Block>> blockTags
 	) {
@@ -42,7 +42,7 @@ public abstract class ItemTagsProvider extends IntrinsicHolderTagsProvider<Item>
 	}
 
 	@Override
-	protected CompletableFuture<HolderLookup.Provider> createContentsProvider() {
+	protected CompletableFuture<Provider> createContentsProvider() {
 		return super.createContentsProvider().thenCombine(this.blockTags, (provider, tagLookup) -> {
 			this.tagsToCopy.forEach((tagKey, tagKey2) -> {
 				TagBuilder tagBuilder = this.getOrCreateRawBuilder(tagKey2);

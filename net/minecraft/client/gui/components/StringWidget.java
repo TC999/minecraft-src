@@ -22,13 +22,13 @@ public class StringWidget extends AbstractStringWidget {
 		this(0, 0, width, height, message, font);
 	}
 
-	public StringWidget(int x, int y, int width, int height, Component message, Font font) {
-		super(x, y, width, height, message, font);
+	public StringWidget(int i, int j, int k, int l, Component component, Font font) {
+		super(i, j, k, l, component, font);
 		this.active = false;
 	}
 
-	public StringWidget setColor(int color) {
-		super.setColor(color);
+	public StringWidget setColor(int i) {
+		super.setColor(i);
 		return this;
 	}
 

@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SkullBlock.Type;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -19,9 +20,9 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractSkullBlock extends BaseEntityBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-	private final SkullBlock.Type type;
+	private final Type type;
 
-	public AbstractSkullBlock(SkullBlock.Type type, BlockBehaviour.Properties properties) {
+	public AbstractSkullBlock(Type type, BlockBehaviour.Properties properties) {
 		super(properties);
 		this.type = type;
 		this.registerDefaultState(this.stateDefinition.any().setValue(POWERED, false));
@@ -48,7 +49,7 @@ public abstract class AbstractSkullBlock extends BaseEntityBlock {
 		return null;
 	}
 
-	public SkullBlock.Type getType() {
+	public Type getType() {
 		return this.type;
 	}
 

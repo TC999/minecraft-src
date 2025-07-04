@@ -30,10 +30,7 @@ public record ClientboundEntityPositionSyncPacket(int id, PositionMoveRotation v
 		return GamePacketTypes.CLIENTBOUND_ENTITY_POSITION_SYNC;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleEntityPositionSync(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleEntityPositionSync(this);
 	}
 }

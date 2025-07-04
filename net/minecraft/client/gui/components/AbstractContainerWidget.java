@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public abstract class AbstractContainerWidget extends AbstractWidget implements ContainerEventHandler {
+public abstract class AbstractContainerWidget extends AbstractScrollArea implements ContainerEventHandler {
 	@Nullable
 	private GuiEventListener focused;
 	private boolean isDragging;
@@ -56,16 +56,19 @@ public abstract class AbstractContainerWidget extends AbstractWidget implements 
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return ContainerEventHandler.super.mouseClicked(mouseX, mouseY, button);
+		boolean bl = this.updateScrolling(mouseX, mouseY, button);
+		return ContainerEventHandler.super.mouseClicked(mouseX, mouseY, button) || bl;
 	}
 
 	@Override
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		super.mouseReleased(mouseX, mouseY, button);
 		return ContainerEventHandler.super.mouseReleased(mouseX, mouseY, button);
 	}
 
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+		super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
 		return ContainerEventHandler.super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
 	}
 

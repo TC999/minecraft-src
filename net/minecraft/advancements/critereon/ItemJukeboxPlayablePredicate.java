@@ -25,7 +25,7 @@ public record ItemJukeboxPlayablePredicate(Optional<HolderSet<JukeboxSong>> song
 		return DataComponents.JUKEBOX_PLAYABLE;
 	}
 
-	public boolean matches(ItemStack stack, JukeboxPlayable value) {
+	public boolean matches(ItemStack itemStack, JukeboxPlayable jukeboxPlayable) {
 		if (!this.song.isPresent()) {
 			return true;
 		} else {
@@ -33,7 +33,7 @@ public record ItemJukeboxPlayablePredicate(Optional<HolderSet<JukeboxSong>> song
 
 			for (Holder<JukeboxSong> holder : (HolderSet)this.song.get()) {
 				Optional<ResourceKey<JukeboxSong>> optional = holder.unwrapKey();
-				if (!optional.isEmpty() && optional.get() == value.song().key()) {
+				if (!optional.isEmpty() && optional.get() == jukeboxPlayable.song().key()) {
 					bl = true;
 					break;
 				}

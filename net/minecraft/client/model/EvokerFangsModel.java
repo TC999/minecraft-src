@@ -39,9 +39,9 @@ public class EvokerFangsModel extends EntityModel<EvokerFangsRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(EvokerFangsRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.biteProgress;
+	public void setupAnim(EvokerFangsRenderState evokerFangsRenderState) {
+		super.setupAnim(evokerFangsRenderState);
+		float f = evokerFangsRenderState.biteProgress;
 		float g = Math.min(f * 2.0F, 1.0F);
 		g = 1.0F - g * g * g;
 		this.upperJaw.zRot = (float) Math.PI - g * 0.35F * (float) Math.PI;

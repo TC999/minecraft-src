@@ -15,7 +15,7 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.LayoutElement;
+import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.layouts.SpacerElement;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -25,9 +25,15 @@ import org.jetbrains.annotations.Nullable;
 class SwitchGrid {
 	private static final int DEFAULT_SWITCH_BUTTON_WIDTH = 44;
 	private final List<SwitchGrid.LabeledSwitch> switches;
+	private final Layout layout;
 
-	SwitchGrid(List<SwitchGrid.LabeledSwitch> switches) {
+	SwitchGrid(List<SwitchGrid.LabeledSwitch> switches, Layout layout) {
 		this.switches = switches;
+		this.layout = layout;
+	}
+
+	public Layout layout() {
+		return this.layout;
 	}
 
 	public void refreshStates() {
@@ -71,7 +77,7 @@ class SwitchGrid {
 			return this;
 		}
 
-		public SwitchGrid build(Consumer<LayoutElement> consumer) {
+		public SwitchGrid build() {
 			GridLayout gridLayout = new GridLayout().rowSpacing(this.rowSpacing);
 			gridLayout.addChild(SpacerElement.width(this.width - 44), 0, 0);
 			gridLayout.addChild(SpacerElement.width(44), 0, 1);
@@ -83,8 +89,7 @@ class SwitchGrid {
 			}
 
 			gridLayout.arrangeElements();
-			consumer.accept(gridLayout);
-			SwitchGrid switchGrid = new SwitchGrid(list);
+			SwitchGrid switchGrid = new SwitchGrid(list, gridLayout);
 			switchGrid.refreshStates();
 			return switchGrid;
 		}

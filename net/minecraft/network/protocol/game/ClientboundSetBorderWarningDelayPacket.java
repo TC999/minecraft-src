@@ -29,11 +29,8 @@ public class ClientboundSetBorderWarningDelayPacket implements Packet<ClientGame
 		return GamePacketTypes.CLIENTBOUND_SET_BORDER_WARNING_DELAY;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleSetBorderWarningDelay(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleSetBorderWarningDelay(this);
 	}
 
 	public int getWarningDelay() {

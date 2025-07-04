@@ -27,10 +27,7 @@ public record ServerboundCookieResponsePacket(ResourceLocation key, @Nullable by
 		return CookiePacketTypes.SERVERBOUND_COOKIE_RESPONSE;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerCookiePacketListener handler) {
-		handler.handleCookieResponse(this);
+	public void handle(ServerCookiePacketListener serverCookiePacketListener) {
+		serverCookiePacketListener.handleCookieResponse(this);
 	}
 }

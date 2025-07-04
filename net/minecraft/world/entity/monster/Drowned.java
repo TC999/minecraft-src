@@ -8,6 +8,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl.Operation;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -174,13 +178,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
 	@Override
 	protected boolean canReplaceCurrentItem(ItemStack newItem, ItemStack currentItem, EquipmentSlot slot) {
-		if (currentItem.is(Items.NAUTILUS_SHELL)) {
-			return false;
-		} else if (currentItem.is(Items.TRIDENT)) {
-			return newItem.is(Items.TRIDENT) ? newItem.getDamageValue() < currentItem.getDamageValue() : false;
-		} else {
-			return newItem.is(Items.TRIDENT) ? true : super.canReplaceCurrentItem(newItem, currentItem, slot);
-		}
+		return currentItem.is(Items.NAUTILUS_SHELL) ? false : super.canReplaceCurrentItem(newItem, currentItem, slot);
 	}
 
 	@Override
@@ -269,6 +267,11 @@ public class Drowned extends Zombie implements RangedAttackMob {
 		}
 
 		this.playSound(SoundEvents.DROWNED_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+	}
+
+	@Override
+	public TagKey<Item> getPreferredWeaponType() {
+		return ItemTags.DROWNED_PREFERRED_WEAPONS;
 	}
 
 	public void setSearchingForLand(boolean searchingForLand) {
@@ -407,7 +410,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 					this.drowned.setDeltaMovement(this.drowned.getDeltaMovement().add(0.0, 0.002, 0.0));
 				}
 
-				if (this.operation != MoveControl.Operation.MOVE_TO || this.drowned.getNavigation().isDone()) {
+				if (this.operation != Operation.MOVE_TO || this.drowned.getNavigation().isDone()) {
 					this.drowned.setSpeed(0.0F);
 					return;
 				}
@@ -484,8 +487,8 @@ public class Drowned extends Zombie implements RangedAttackMob {
 	static class DrownedTridentAttackGoal extends RangedAttackGoal {
 		private final Drowned drowned;
 
-		public DrownedTridentAttackGoal(RangedAttackMob rangedAttackMob, double speedModifier, int attackInterval, float attackRadius) {
-			super(rangedAttackMob, speedModifier, attackInterval, attackRadius);
+		public DrownedTridentAttackGoal(RangedAttackMob rangedAttackMob, double d, int i, float f) {
+			super(rangedAttackMob, d, i, f);
 			this.drowned = (Drowned)rangedAttackMob;
 		}
 

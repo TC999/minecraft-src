@@ -4,8 +4,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.lighting.DynamicGraphMinFixedPoint;
 
 public abstract class ChunkTracker extends DynamicGraphMinFixedPoint {
-	protected ChunkTracker(int firstQueuedLevel, int width, int height) {
-		super(firstQueuedLevel, width, height);
+	protected ChunkTracker(int i, int j, int k) {
+		super(i, j, k);
 	}
 
 	@Override

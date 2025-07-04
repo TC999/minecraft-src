@@ -14,8 +14,8 @@ public class Target extends Node {
 		super(node.x, node.y, node.z);
 	}
 
-	public Target(int x, int y, int z) {
-		super(x, y, z);
+	public Target(int i, int j, int k) {
+		super(i, j, k);
 	}
 
 	public void updateBest(float heuristic, Node node) {

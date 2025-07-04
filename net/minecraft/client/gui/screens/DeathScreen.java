@@ -9,10 +9,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -151,7 +151,7 @@ public class DeathScreen extends Screen {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (this.causeOfDeath != null && mouseY > 85.0 && mouseY < 85 + 9) {
 			Style style = this.getClickedComponentStyleAt((int)mouseX);
-			if (style != null && style.getClickEvent() != null && style.getClickEvent().getAction() == ClickEvent.Action.OPEN_URL) {
+			if (style != null && style.getClickEvent() != null && style.getClickEvent().getAction() == Action.OPEN_URL) {
 				this.handleComponentClicked(style);
 				return false;
 			}

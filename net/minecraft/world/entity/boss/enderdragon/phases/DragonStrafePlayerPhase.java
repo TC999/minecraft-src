@@ -25,8 +25,8 @@ public class DragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
 	private LivingEntity attackTarget;
 	private boolean holdingPatternClockwise;
 
-	public DragonStrafePlayerPhase(EnderDragon dragon) {
-		super(dragon);
+	public DragonStrafePlayerPhase(EnderDragon enderDragon) {
+		super(enderDragon);
 	}
 
 	@Override

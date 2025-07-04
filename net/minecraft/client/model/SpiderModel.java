@@ -86,12 +86,12 @@ public class SpiderModel extends EntityModel<LivingEntityRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(LivingEntityRenderState renderState) {
-		super.setupAnim(renderState);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		float f = renderState.walkAnimationPos * 0.6662F;
-		float g = renderState.walkAnimationSpeed;
+	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
+		super.setupAnim(livingEntityRenderState);
+		this.head.yRot = livingEntityRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = livingEntityRenderState.xRot * (float) (Math.PI / 180.0);
+		float f = livingEntityRenderState.walkAnimationPos * 0.6662F;
+		float g = livingEntityRenderState.walkAnimationSpeed;
 		float h = -(Mth.cos(f * 2.0F + 0.0F) * 0.4F) * g;
 		float i = -(Mth.cos(f * 2.0F + (float) Math.PI) * 0.4F) * g;
 		float j = -(Mth.cos(f * 2.0F + (float) (Math.PI / 2)) * 0.4F) * g;

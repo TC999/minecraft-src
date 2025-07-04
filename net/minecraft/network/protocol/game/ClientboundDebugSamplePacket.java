@@ -25,10 +25,7 @@ public record ClientboundDebugSamplePacket(long[] sample, RemoteDebugSampleType 
 		return GamePacketTypes.CLIENTBOUND_DEBUG_SAMPLE;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleDebugSample(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleDebugSample(this);
 	}
 }

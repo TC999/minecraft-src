@@ -77,18 +77,18 @@ public class FishingHook extends Projectile {
 		this(entityType, level, 0, 0);
 	}
 
-	public FishingHook(Player player, Level level, int luck, int lureSpeed, ItemStack spawnedFrom) {
+	public FishingHook(Player owner, Level level, int luck, int lureSpeed) {
 		this(EntityType.FISHING_BOBBER, level, luck, lureSpeed);
-		this.setOwner(player);
-		float f = player.getXRot();
-		float g = player.getYRot();
+		this.setOwner(owner);
+		float f = owner.getXRot();
+		float g = owner.getYRot();
 		float h = Mth.cos(-g * (float) (Math.PI / 180.0) - (float) Math.PI);
 		float i = Mth.sin(-g * (float) (Math.PI / 180.0) - (float) Math.PI);
 		float j = -Mth.cos(-f * (float) (Math.PI / 180.0));
 		float k = Mth.sin(-f * (float) (Math.PI / 180.0));
-		double d = player.getX() - i * 0.3;
-		double e = player.getEyeY();
-		double l = player.getZ() - h * 0.3;
+		double d = owner.getX() - i * 0.3;
+		double e = owner.getEyeY();
+		double l = owner.getZ() - h * 0.3;
 		this.moveTo(d, e, l, g, f);
 		Vec3 vec3 = new Vec3(-i, Mth.clamp(-(k / j), -5.0F, 5.0F), -h);
 		double m = vec3.length();
@@ -434,7 +434,7 @@ public class FishingHook extends Projectile {
 				this.level().broadcastEntityEvent(this, (byte)31);
 				i = this.hookedIn instanceof ItemEntity ? 3 : 5;
 			} else if (this.nibble > 0) {
-				LootParams lootParams = new LootParams.Builder((ServerLevel)this.level())
+				LootParams lootParams = new net.minecraft.world.level.storage.loot.LootParams.Builder((ServerLevel)this.level())
 					.withParameter(LootContextParams.ORIGIN, this.position())
 					.withParameter(LootContextParams.TOOL, stack)
 					.withParameter(LootContextParams.THIS_ENTITY, this)

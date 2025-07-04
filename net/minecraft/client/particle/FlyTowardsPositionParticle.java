@@ -5,7 +5,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.Particle.LifetimeAlpha;
 import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
@@ -14,14 +13,14 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 	private final double yStart;
 	private final double zStart;
 	private final boolean isGlowing;
-	private final LifetimeAlpha lifetimeAlpha;
+	private final Particle.LifetimeAlpha lifetimeAlpha;
 
-	FlyTowardsPositionParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		this(level, x, y, z, xSpeed, ySpeed, zSpeed, false, LifetimeAlpha.ALWAYS_OPAQUE);
+	FlyTowardsPositionParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+		this(clientLevel, d, e, f, g, h, i, false, Particle.LifetimeAlpha.ALWAYS_OPAQUE);
 	}
 
 	FlyTowardsPositionParticle(
-		ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, boolean isGlowing, LifetimeAlpha lifetimeAlpha
+		ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, boolean isGlowing, Particle.LifetimeAlpha lifetimeAlpha
 	) {
 		super(level, x, y, z);
 		this.isGlowing = isGlowing;
@@ -99,9 +98,9 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-		this.setAlpha(this.lifetimeAlpha.currentAlphaForAge(this.age, this.lifetime, partialTicks));
-		super.render(buffer, camera, partialTicks);
+	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+		this.setAlpha(this.lifetimeAlpha.currentAlphaForAge(this.age, this.lifetime, partialTick));
+		super.render(buffer, camera, partialTick);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -112,8 +111,8 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			FlyTowardsPositionParticle flyTowardsPositionParticle = new FlyTowardsPositionParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
+		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			FlyTowardsPositionParticle flyTowardsPositionParticle = new FlyTowardsPositionParticle(clientLevel, d, e, f, g, h, i);
 			flyTowardsPositionParticle.pickSprite(this.sprite);
 			return flyTowardsPositionParticle;
 		}
@@ -127,8 +126,8 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			FlyTowardsPositionParticle flyTowardsPositionParticle = new FlyTowardsPositionParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
+		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			FlyTowardsPositionParticle flyTowardsPositionParticle = new FlyTowardsPositionParticle(clientLevel, d, e, f, g, h, i);
 			flyTowardsPositionParticle.pickSprite(this.sprite);
 			return flyTowardsPositionParticle;
 		}
@@ -142,9 +141,9 @@ public class FlyTowardsPositionParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
 			FlyTowardsPositionParticle flyTowardsPositionParticle = new FlyTowardsPositionParticle(
-				level, x, y, z, xSpeed, ySpeed, zSpeed, true, new LifetimeAlpha(0.0F, 0.6F, 0.25F, 1.0F)
+				clientLevel, d, e, f, g, h, i, true, new Particle.LifetimeAlpha(0.0F, 0.6F, 0.25F, 1.0F)
 			);
 			flyTowardsPositionParticle.scale(1.5F);
 			flyTowardsPositionParticle.pickSprite(this.sprite);

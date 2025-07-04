@@ -19,7 +19,6 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent.TabNavigation;
@@ -65,6 +64,14 @@ public class TabNavigationBar extends AbstractContainerEventHandler implements R
 	}
 
 	@Override
+	public boolean isMouseOver(double mouseX, double mouseY) {
+		return mouseX >= this.layout.getX()
+			&& mouseY >= this.layout.getY()
+			&& mouseX < this.layout.getX() + this.layout.getWidth()
+			&& mouseY < this.layout.getY() + this.layout.getHeight();
+	}
+
+	@Override
 	public void setFocused(boolean focused) {
 		super.setFocused(focused);
 		if (this.getFocused() != null) {
@@ -99,8 +106,12 @@ public class TabNavigationBar extends AbstractContainerEventHandler implements R
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
-		return (NarrationPriority)this.tabButtons.stream().map(AbstractWidget::narrationPriority).max(Comparator.naturalOrder()).orElse(NarrationPriority.NONE);
+	public NarratableEntry.NarrationPriority narrationPriority() {
+		return (NarratableEntry.NarrationPriority)this.tabButtons
+			.stream()
+			.map(AbstractWidget::narrationPriority)
+			.max(Comparator.naturalOrder())
+			.orElse(NarratableEntry.NarrationPriority.NONE);
 	}
 
 	@Override

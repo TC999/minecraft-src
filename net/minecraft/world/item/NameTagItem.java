@@ -16,7 +16,7 @@ public class NameTagItem extends Item {
 	@Override
 	public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity interactionTarget, InteractionHand usedHand) {
 		Component component = stack.get(DataComponents.CUSTOM_NAME);
-		if (component != null && interactionTarget.getType().canSerialize()) {
+		if (component != null && interactionTarget.getType().canSerialize() && interactionTarget.canBeNameTagged()) {
 			if (!player.level().isClientSide && interactionTarget.isAlive()) {
 				interactionTarget.setCustomName(component);
 				if (interactionTarget instanceof Mob mob) {

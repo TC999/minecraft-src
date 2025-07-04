@@ -32,8 +32,8 @@ public class WitherRoseBlock extends FlowerBlock {
 		return CODEC;
 	}
 
-	public WitherRoseBlock(Holder<MobEffect> effect, float seconds, BlockBehaviour.Properties properties) {
-		this(makeEffectList(effect, seconds), properties);
+	public WitherRoseBlock(Holder<MobEffect> holder, float f, BlockBehaviour.Properties properties) {
+		this(makeEffectList(holder, f), properties);
 	}
 
 	public WitherRoseBlock(SuspiciousStewEffects suspiciousStewEffects, BlockBehaviour.Properties properties) {
@@ -67,7 +67,12 @@ public class WitherRoseBlock extends FlowerBlock {
 			&& level.getDifficulty() != Difficulty.PEACEFUL
 			&& entity instanceof LivingEntity livingEntity
 			&& !livingEntity.isInvulnerableTo(serverLevel, level.damageSources().wither())) {
-			livingEntity.addEffect(new MobEffectInstance(MobEffects.WITHER, 40));
+			livingEntity.addEffect(this.getBeeInteractionEffect());
 		}
+	}
+
+	@Override
+	public MobEffectInstance getBeeInteractionEffect() {
+		return new MobEffectInstance(MobEffects.WITHER, 40);
 	}
 }

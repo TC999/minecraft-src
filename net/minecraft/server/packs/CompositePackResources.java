@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.IoSupplier;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,8 +69,8 @@ public class CompositePackResources implements PackResources {
 
 	@Nullable
 	@Override
-	public <T> T getMetadataSection(MetadataSectionSerializer<T> deserializer) throws IOException {
-		return this.primaryPackResources.getMetadataSection(deserializer);
+	public <T> T getMetadataSection(MetadataSectionType<T> type) throws IOException {
+		return this.primaryPackResources.getMetadataSection(type);
 	}
 
 	@Override

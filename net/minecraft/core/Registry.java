@@ -14,16 +14,17 @@ import java.util.Map.Entry;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet.Named;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.tags.TagLoader;
+import net.minecraft.tags.TagLoader.LoadResult;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
-public interface Registry<T> extends Keyable, HolderLookup.RegistryLookup<T>, IdMap<T> {
+public interface Registry<T> extends Keyable, RegistryLookup<T>, IdMap<T> {
 	@Override
 	ResourceKey<? extends Registry<T>> key();
 
@@ -159,16 +160,13 @@ public interface Registry<T> extends Keyable, HolderLookup.RegistryLookup<T>, Id
 
 	default IdMap<Holder<T>> asHolderIdMap() {
 		return new IdMap<Holder<T>>() {
-			/**
-			 * @return the integer ID used to identify the given object
-			 */
-			public int getId(Holder<T> value) {
-				return Registry.this.getId(value.value());
+			public int getId(Holder<T> holder) {
+				return Registry.this.getId(holder.value());
 			}
 
 			@Nullable
-			public Holder<T> byId(int id) {
-				return (Holder<T>)Registry.this.get(id).orElse(null);
+			public Holder<T> byId(int i) {
+				return (Holder<T>)Registry.this.get(i).orElse(null);
 			}
 
 			@Override
@@ -182,12 +180,12 @@ public interface Registry<T> extends Keyable, HolderLookup.RegistryLookup<T>, Id
 		};
 	}
 
-	Registry.PendingTags<T> prepareTagReload(TagLoader.LoadResult<T> loadResult);
+	Registry.PendingTags<T> prepareTagReload(LoadResult<T> loadResult);
 
 	public interface PendingTags<T> {
 		ResourceKey<? extends Registry<? extends T>> key();
 
-		HolderLookup.RegistryLookup<T> lookup();
+		RegistryLookup<T> lookup();
 
 		void apply();
 

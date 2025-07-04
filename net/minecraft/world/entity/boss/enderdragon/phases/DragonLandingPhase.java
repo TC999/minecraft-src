@@ -4,7 +4,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -13,8 +13,8 @@ public class DragonLandingPhase extends AbstractDragonPhaseInstance {
 	@Nullable
 	private Vec3 targetLocation;
 
-	public DragonLandingPhase(EnderDragon dragon) {
-		super(dragon);
+	public DragonLandingPhase(EnderDragon enderDragon) {
+		super(enderDragon);
 	}
 
 	@Override
@@ -40,7 +40,7 @@ public class DragonLandingPhase extends AbstractDragonPhaseInstance {
 	public void doServerTick(ServerLevel level) {
 		if (this.targetLocation == null) {
 			this.targetLocation = Vec3.atBottomCenterOf(
-				level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()))
+				level.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()))
 			);
 		}
 

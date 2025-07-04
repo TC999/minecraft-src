@@ -30,6 +30,11 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameRules.BooleanValue;
+import net.minecraft.world.level.GameRules.Category;
+import net.minecraft.world.level.GameRules.IntegerValue;
+import net.minecraft.world.level.GameRules.Key;
+import net.minecraft.world.level.GameRules.Value;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -97,7 +102,7 @@ public class EditGameRulesScreen extends Screen {
 	public class BooleanRuleEntry extends EditGameRulesScreen.GameRuleEntry {
 		private final CycleButton<Boolean> checkbox;
 
-		public BooleanRuleEntry(final Component label, final List<FormattedCharSequence> tooltip, final String description, final GameRules.BooleanValue value) {
+		public BooleanRuleEntry(final Component label, final List<FormattedCharSequence> tooltip, final String description, final BooleanValue value) {
 			super(tooltip, label);
 			this.checkbox = CycleButton.onOffBuilder(value.get())
 				.displayOnlyValue()
@@ -142,7 +147,7 @@ public class EditGameRulesScreen extends Screen {
 
 	@FunctionalInterface
 	@Environment(EnvType.CLIENT)
-	interface EntryFactory<T extends GameRules.Value<T>> {
+	interface EntryFactory<T extends Value<T>> {
 		EditGameRulesScreen.RuleEntry create(Component component, List<FormattedCharSequence> list, String string, T value);
 	}
 
@@ -168,10 +173,10 @@ public class EditGameRulesScreen extends Screen {
 
 		protected void renderLabel(GuiGraphics guiGraphics, int x, int y) {
 			if (this.label.size() == 1) {
-				guiGraphics.drawString(EditGameRulesScreen.this.minecraft.font, (FormattedCharSequence)this.label.get(0), y, x + 5, -1, false);
+				guiGraphics.drawString(EditGameRulesScreen.this.minecraft.font, (FormattedCharSequence)this.label.get(0), y, x + 5, -1);
 			} else if (this.label.size() >= 2) {
-				guiGraphics.drawString(EditGameRulesScreen.this.minecraft.font, (FormattedCharSequence)this.label.get(0), y, x, -1, false);
-				guiGraphics.drawString(EditGameRulesScreen.this.minecraft.font, (FormattedCharSequence)this.label.get(1), y, x + 10, -1, false);
+				guiGraphics.drawString(EditGameRulesScreen.this.minecraft.font, (FormattedCharSequence)this.label.get(0), y, x, -1);
+				guiGraphics.drawString(EditGameRulesScreen.this.minecraft.font, (FormattedCharSequence)this.label.get(1), y, x + 10, -1);
 			}
 		}
 	}
@@ -180,7 +185,7 @@ public class EditGameRulesScreen extends Screen {
 	public class IntegerRuleEntry extends EditGameRulesScreen.GameRuleEntry {
 		private final EditBox input;
 
-		public IntegerRuleEntry(final Component label, final List<FormattedCharSequence> tooltip, final String description, final GameRules.IntegerValue value) {
+		public IntegerRuleEntry(final Component label, final List<FormattedCharSequence> tooltip, final String description, final IntegerValue value) {
 			super(tooltip, label);
 			this.input = new EditBox(EditGameRulesScreen.this.minecraft.font, 10, 5, 44, 20, label.copy().append("\n").append(description).append("\n"));
 			this.input.setValue(Integer.toString(value.get()));
@@ -227,7 +232,7 @@ public class EditGameRulesScreen extends Screen {
 				EditGameRulesScreen.this.layout.getHeaderHeight(),
 				24
 			);
-			Map<GameRules.Category, Map<GameRules.Key<?>, EditGameRulesScreen.RuleEntry>> map = Maps.<GameRules.Category, Map<GameRules.Key<?>, EditGameRulesScreen.RuleEntry>>newHashMap();
+			Map<Category, Map<Key<?>, EditGameRulesScreen.RuleEntry>> map = Maps.<Category, Map<Key<?>, EditGameRulesScreen.RuleEntry>>newHashMap();
 			gameRules.visitGameRuleTypes(
 				new net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen.RuleList.1(this, EditGameRulesScreen.this, gameRules, map)
 			);
@@ -238,13 +243,13 @@ public class EditGameRulesScreen extends Screen {
 					entry -> {
 						this.addEntry(
 							EditGameRulesScreen.this.new CategoryRuleEntry(
-								Component.translatable(((GameRules.Category)entry.getKey()).getDescriptionId()).withStyle(ChatFormatting.BOLD, ChatFormatting.YELLOW)
+								Component.translatable(((Category)entry.getKey()).getDescriptionId()).withStyle(ChatFormatting.BOLD, ChatFormatting.YELLOW)
 							)
 						);
 						((Map)entry.getValue())
 							.entrySet()
 							.stream()
-							.sorted(java.util.Map.Entry.comparingByKey(Comparator.comparing(GameRules.Key::getId)))
+							.sorted(java.util.Map.Entry.comparingByKey(Comparator.comparing(Key::getId)))
 							.forEach(entryx -> this.addEntry((EditGameRulesScreen.RuleEntry)entryx.getValue()));
 					}
 				);

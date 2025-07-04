@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,36 +29,36 @@ public class ExperienceOrbRenderer extends EntityRenderer<ExperienceOrb, Experie
 		return Mth.clamp(super.getBlockLightLevel(entity, pos) + 7, 0, 15);
 	}
 
-	public void render(ExperienceOrbRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	public void render(ExperienceOrbRenderState experienceOrbRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
-		int i = renderState.icon;
-		float f = (i % 4 * 16 + 0) / 64.0F;
-		float g = (i % 4 * 16 + 16) / 64.0F;
-		float h = (i / 4 * 16 + 0) / 64.0F;
-		float j = (i / 4 * 16 + 16) / 64.0F;
-		float k = 1.0F;
-		float l = 0.5F;
-		float m = 0.25F;
-		float n = 255.0F;
-		float o = renderState.ageInTicks / 2.0F;
-		int p = (int)((Mth.sin(o + 0.0F) + 1.0F) * 0.5F * 255.0F);
-		int q = 255;
-		int r = (int)((Mth.sin(o + (float) (Math.PI * 4.0 / 3.0)) + 1.0F) * 0.1F * 255.0F);
+		int j = experienceOrbRenderState.icon;
+		float f = (j % 4 * 16 + 0) / 64.0F;
+		float g = (j % 4 * 16 + 16) / 64.0F;
+		float h = (j / 4 * 16 + 0) / 64.0F;
+		float k = (j / 4 * 16 + 16) / 64.0F;
+		float l = 1.0F;
+		float m = 0.5F;
+		float n = 0.25F;
+		float o = 255.0F;
+		float p = experienceOrbRenderState.ageInTicks / 2.0F;
+		int q = (int)((Mth.sin(p + 0.0F) + 1.0F) * 0.5F * 255.0F);
+		int r = 255;
+		int s = (int)((Mth.sin(p + (float) (Math.PI * 4.0 / 3.0)) + 1.0F) * 0.1F * 255.0F);
 		poseStack.translate(0.0F, 0.1F, 0.0F);
 		poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-		float s = 0.3F;
+		float t = 0.3F;
 		poseStack.scale(0.3F, 0.3F, 0.3F);
-		VertexConsumer vertexConsumer = bufferSource.getBuffer(RENDER_TYPE);
-		PoseStack.Pose pose = poseStack.last();
-		vertex(vertexConsumer, pose, -0.5F, -0.25F, p, 255, r, f, j, packedLight);
-		vertex(vertexConsumer, pose, 0.5F, -0.25F, p, 255, r, g, j, packedLight);
-		vertex(vertexConsumer, pose, 0.5F, 0.75F, p, 255, r, g, h, packedLight);
-		vertex(vertexConsumer, pose, -0.5F, 0.75F, p, 255, r, f, h, packedLight);
+		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RENDER_TYPE);
+		Pose pose = poseStack.last();
+		vertex(vertexConsumer, pose, -0.5F, -0.25F, q, 255, s, f, k, i);
+		vertex(vertexConsumer, pose, 0.5F, -0.25F, q, 255, s, g, k, i);
+		vertex(vertexConsumer, pose, 0.5F, 0.75F, q, 255, s, g, h, i);
+		vertex(vertexConsumer, pose, -0.5F, 0.75F, q, 255, s, f, h, i);
 		poseStack.popPose();
-		super.render(renderState, poseStack, bufferSource, packedLight);
+		super.render(experienceOrbRenderState, poseStack, multiBufferSource, i);
 	}
 
-	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, int red, int green, int blue, float u, float v, int packedLight) {
+	private static void vertex(VertexConsumer consumer, Pose pose, float x, float y, int red, int green, int blue, float u, float v, int packedLight) {
 		consumer.addVertex(pose, x, y, 0.0F)
 			.setColor(red, green, blue, 128)
 			.setUv(u, v)
@@ -70,8 +71,8 @@ public class ExperienceOrbRenderer extends EntityRenderer<ExperienceOrb, Experie
 		return new ExperienceOrbRenderState();
 	}
 
-	public void extractRenderState(ExperienceOrb entity, ExperienceOrbRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.icon = entity.getIcon();
+	public void extractRenderState(ExperienceOrb experienceOrb, ExperienceOrbRenderState experienceOrbRenderState, float f) {
+		super.extractRenderState(experienceOrb, experienceOrbRenderState, f);
+		experienceOrbRenderState.icon = experienceOrb.getIcon();
 	}
 }

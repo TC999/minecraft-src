@@ -80,12 +80,7 @@ public class RealmsBackupScreen extends RealmsScreen {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		if (this.noBackups && this.backupList != null) {
 			guiGraphics.drawString(
-				this.font,
-				NO_BACKUPS_LABEL,
-				this.width / 2 - this.font.width(NO_BACKUPS_LABEL) / 2,
-				this.backupList.getY() + this.backupList.getHeight() / 2 - 9 / 2,
-				-1,
-				false
+				this.font, NO_BACKUPS_LABEL, this.width / 2 - this.font.width(NO_BACKUPS_LABEL) / 2, this.backupList.getY() + this.backupList.getHeight() / 2 - 9 / 2, -1
 			);
 		}
 	}
@@ -286,10 +281,9 @@ public class RealmsBackupScreen extends RealmsScreen {
 				Component.translatable("mco.backup.entry", RealmsUtil.convertToAgePresentationFromInstant(this.backup.lastModifiedDate)),
 				left,
 				j,
-				l,
-				false
+				l
 			);
-			guiGraphics.drawString(RealmsBackupScreen.this.font, this.getMediumDatePresentation(this.backup.lastModifiedDate), left, k, 5000268, false);
+			guiGraphics.drawString(RealmsBackupScreen.this.font, this.getMediumDatePresentation(this.backup.lastModifiedDate), left, k, 5000268);
 			int m = 0;
 			int n = top + height / 2 - 10;
 			if (this.restoreButton != null) {

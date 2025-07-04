@@ -10,12 +10,13 @@ import java.util.stream.Collectors;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Component.Serializer;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +41,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BeaconBeamBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -152,7 +153,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 		BeaconBlockEntity.BeaconBeamSection beaconBeamSection = blockEntity.checkingBeamSections.isEmpty()
 			? null
 			: (BeaconBlockEntity.BeaconBeamSection)blockEntity.checkingBeamSections.get(blockEntity.checkingBeamSections.size() - 1);
-		int l = level.getHeight(Heightmap.Types.WORLD_SURFACE, i, k);
+		int l = level.getHeight(Types.WORLD_SURFACE, i, k);
 
 		for (int m = 0; m < 10 && blockPos.getY() <= l; m++) {
 			BlockState blockState = level.getBlockState(blockPos);
@@ -287,7 +288,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -308,7 +309,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.primaryPower = loadEffect(tag, "primary_effect");
 		this.secondaryPower = loadEffect(tag, "secondary_effect");
@@ -320,13 +321,13 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		storeEffect(tag, "primary_effect", this.primaryPower);
 		storeEffect(tag, "secondary_effect", this.secondaryPower);
 		tag.putInt("Levels", this.levels);
 		if (this.name != null) {
-			tag.putString("CustomName", Component.Serializer.toJson(this.name, registries));
+			tag.putString("CustomName", Serializer.toJson(this.name, registries));
 		}
 
 		this.lockKey.addToTag(tag, registries);

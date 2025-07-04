@@ -3,16 +3,18 @@ package net.minecraft.nbt;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
+import net.minecraft.nbt.StreamTagVisitor.ValueResult;
+import net.minecraft.nbt.TagType.StaticSize;
 
 public class ShortTag extends NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 10;
-	public static final TagType<ShortTag> TYPE = new TagType.StaticSize<ShortTag>() {
-		public ShortTag load(DataInput input, NbtAccounter accounter) throws IOException {
-			return ShortTag.valueOf(readAccounted(input, accounter));
+	public static final TagType<ShortTag> TYPE = new StaticSize<ShortTag>() {
+		public ShortTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
+			return ShortTag.valueOf(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -71,9 +73,6 @@ public class ShortTag extends NumericTag {
 		return TYPE;
 	}
 
-	/**
-	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
-	 */
 	public ShortTag copy() {
 		return this;
 	}
@@ -127,7 +126,7 @@ public class ShortTag extends NumericTag {
 	}
 
 	@Override
-	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+	public ValueResult accept(StreamTagVisitor visitor) {
 		return visitor.visit(this.data);
 	}
 

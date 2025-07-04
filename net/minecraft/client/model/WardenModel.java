@@ -93,18 +93,18 @@ public class WardenModel extends EntityModel<WardenRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	public void setupAnim(WardenRenderState renderState) {
-		super.setupAnim(renderState);
-		this.animateHeadLookTarget(renderState.yRot, renderState.xRot);
-		this.animateWalk(renderState.walkAnimationPos, renderState.walkAnimationSpeed);
-		this.animateIdlePose(renderState.ageInTicks);
-		this.animateTendrils(renderState, renderState.ageInTicks);
-		this.animate(renderState.attackAnimationState, WardenAnimation.WARDEN_ATTACK, renderState.ageInTicks);
-		this.animate(renderState.sonicBoomAnimationState, WardenAnimation.WARDEN_SONIC_BOOM, renderState.ageInTicks);
-		this.animate(renderState.diggingAnimationState, WardenAnimation.WARDEN_DIG, renderState.ageInTicks);
-		this.animate(renderState.emergeAnimationState, WardenAnimation.WARDEN_EMERGE, renderState.ageInTicks);
-		this.animate(renderState.roarAnimationState, WardenAnimation.WARDEN_ROAR, renderState.ageInTicks);
-		this.animate(renderState.sniffAnimationState, WardenAnimation.WARDEN_SNIFF, renderState.ageInTicks);
+	public void setupAnim(WardenRenderState wardenRenderState) {
+		super.setupAnim(wardenRenderState);
+		this.animateHeadLookTarget(wardenRenderState.yRot, wardenRenderState.xRot);
+		this.animateWalk(wardenRenderState.walkAnimationPos, wardenRenderState.walkAnimationSpeed);
+		this.animateIdlePose(wardenRenderState.ageInTicks);
+		this.animateTendrils(wardenRenderState, wardenRenderState.ageInTicks);
+		this.animate(wardenRenderState.attackAnimationState, WardenAnimation.WARDEN_ATTACK, wardenRenderState.ageInTicks);
+		this.animate(wardenRenderState.sonicBoomAnimationState, WardenAnimation.WARDEN_SONIC_BOOM, wardenRenderState.ageInTicks);
+		this.animate(wardenRenderState.diggingAnimationState, WardenAnimation.WARDEN_DIG, wardenRenderState.ageInTicks);
+		this.animate(wardenRenderState.emergeAnimationState, WardenAnimation.WARDEN_EMERGE, wardenRenderState.ageInTicks);
+		this.animate(wardenRenderState.roarAnimationState, WardenAnimation.WARDEN_ROAR, wardenRenderState.ageInTicks);
+		this.animate(wardenRenderState.sniffAnimationState, WardenAnimation.WARDEN_SNIFF, wardenRenderState.ageInTicks);
 	}
 
 	private void animateHeadLookTarget(float yaw, float pitch) {

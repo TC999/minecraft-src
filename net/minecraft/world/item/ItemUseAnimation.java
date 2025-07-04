@@ -19,7 +19,8 @@ public enum ItemUseAnimation implements StringRepresentable {
 	CROSSBOW(6, "crossbow"),
 	SPYGLASS(7, "spyglass"),
 	TOOT_HORN(8, "toot_horn"),
-	BRUSH(9, "brush");
+	BRUSH(9, "brush"),
+	BUNDLE(10, "bundle");
 
 	private static final IntFunction<ItemUseAnimation> BY_ID = ByIdMap.continuous(ItemUseAnimation::getId, values(), OutOfBoundsStrategy.ZERO);
 	public static final Codec<ItemUseAnimation> CODEC = StringRepresentable.fromEnum(ItemUseAnimation::values);

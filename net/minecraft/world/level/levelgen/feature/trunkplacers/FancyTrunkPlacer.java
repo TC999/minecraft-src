@@ -7,14 +7,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageAttachment;
 
 public class FancyTrunkPlacer extends TrunkPlacer {
 	public static final MapCodec<FancyTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(
@@ -25,8 +25,8 @@ public class FancyTrunkPlacer extends TrunkPlacer {
 	private static final double BRANCH_SLOPE = 0.381;
 	private static final double BRANCH_LENGTH_MAGIC = 0.328;
 
-	public FancyTrunkPlacer(int baseHeight, int heightRandA, int heightRandB) {
-		super(baseHeight, heightRandA, heightRandB);
+	public FancyTrunkPlacer(int i, int j, int k) {
+		super(i, j, k);
 	}
 
 	@Override
@@ -35,7 +35,7 @@ public class FancyTrunkPlacer extends TrunkPlacer {
 	}
 
 	@Override
-	public List<FoliagePlacer.FoliageAttachment> placeTrunk(
+	public List<FoliageAttachment> placeTrunk(
 		LevelSimulatedReader level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random, int freeTreeHeight, BlockPos pos, TreeConfiguration config
 	) {
 		int i = 5;
@@ -76,7 +76,7 @@ public class FancyTrunkPlacer extends TrunkPlacer {
 
 		this.makeLimb(level, blockSetter, random, pos, pos.above(k), true, config);
 		this.makeBranches(level, blockSetter, random, j, pos, list, config);
-		List<FoliagePlacer.FoliageAttachment> list2 = Lists.<FoliagePlacer.FoliageAttachment>newArrayList();
+		List<FoliageAttachment> list2 = Lists.<FoliageAttachment>newArrayList();
 
 		for (FancyTrunkPlacer.FoliageCoords foliageCoords : list) {
 			if (this.trimBranches(j, foliageCoords.getBranchBase() - pos.getY())) {
@@ -127,16 +127,16 @@ public class FancyTrunkPlacer extends TrunkPlacer {
 		return Math.max(i, Math.max(j, k));
 	}
 
-	private Direction.Axis getLogAxis(BlockPos pos, BlockPos otherPos) {
-		Direction.Axis axis = Direction.Axis.Y;
+	private Axis getLogAxis(BlockPos pos, BlockPos otherPos) {
+		Axis axis = Axis.Y;
 		int i = Math.abs(otherPos.getX() - pos.getX());
 		int j = Math.abs(otherPos.getZ() - pos.getZ());
 		int k = Math.max(i, j);
 		if (k > 0) {
 			if (i == k) {
-				axis = Direction.Axis.X;
+				axis = Axis.X;
 			} else {
-				axis = Direction.Axis.Z;
+				axis = Axis.Z;
 			}
 		}
 
@@ -183,11 +183,11 @@ public class FancyTrunkPlacer extends TrunkPlacer {
 	}
 
 	static class FoliageCoords {
-		final FoliagePlacer.FoliageAttachment attachment;
+		final FoliageAttachment attachment;
 		private final int branchBase;
 
 		public FoliageCoords(BlockPos attachmentPos, int branchBase) {
-			this.attachment = new FoliagePlacer.FoliageAttachment(attachmentPos, 0, false);
+			this.attachment = new FoliageAttachment(attachmentPos, 0, false);
 			this.branchBase = branchBase;
 		}
 

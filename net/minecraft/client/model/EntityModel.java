@@ -16,8 +16,8 @@ public abstract class EntityModel<T extends EntityRenderState> extends Model {
 		this(root, RenderType::entityCutoutNoCull);
 	}
 
-	protected EntityModel(ModelPart root, Function<ResourceLocation, RenderType> renderType) {
-		super(root, renderType);
+	protected EntityModel(ModelPart modelPart, Function<ResourceLocation, RenderType> function) {
+		super(modelPart, function);
 	}
 
 	public void setupAnim(T renderState) {

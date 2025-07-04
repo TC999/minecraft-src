@@ -1,6 +1,7 @@
 package net.minecraft.client.gui.screens.recipebook;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -28,8 +29,9 @@ public class RecipeButton extends AbstractWidget {
 	private static final float ANIMATION_TIME = 15.0F;
 	private static final int BACKGROUND_SIZE = 25;
 	private static final Component MORE_RECIPES_TOOLTIP = Component.translatable("gui.recipebook.moreRecipes");
-	private RecipeCollection collection;
+	private RecipeCollection collection = RecipeCollection.EMPTY;
 	private List<RecipeButton.ResolvedEntry> selectedEntries = List.of();
+	private boolean allRecipesHaveSameResultDisplay;
 	private final SlotSelectTime slotSelectTime;
 	private float animationTime;
 
@@ -44,10 +46,29 @@ public class RecipeButton extends AbstractWidget {
 		this.selectedEntries = list.stream()
 			.map(recipeDisplayEntry -> new RecipeButton.ResolvedEntry(recipeDisplayEntry.id(), recipeDisplayEntry.resultItems(contextMap)))
 			.toList();
+		this.allRecipesHaveSameResultDisplay = allRecipesHaveSameResultDisplay(this.selectedEntries);
 		List<RecipeDisplayId> list2 = list.stream().map(RecipeDisplayEntry::id).filter(page.getRecipeBook()::willHighlight).toList();
 		if (!list2.isEmpty()) {
 			list2.forEach(page::recipeShown);
 			this.animationTime = 15.0F;
+		}
+	}
+
+	private static boolean allRecipesHaveSameResultDisplay(List<RecipeButton.ResolvedEntry> entries) {
+		Iterator<ItemStack> iterator = entries.stream().flatMap(resolvedEntry -> resolvedEntry.displayItems().stream()).iterator();
+		if (!iterator.hasNext()) {
+			return true;
+		} else {
+			ItemStack itemStack = (ItemStack)iterator.next();
+
+			while (iterator.hasNext()) {
+				ItemStack itemStack2 = (ItemStack)iterator.next();
+				if (!ItemStack.isSameItemSameComponents(itemStack, itemStack2)) {
+					return false;
+				}
+			}
+
+			return true;
 		}
 	}
 
@@ -83,7 +104,7 @@ public class RecipeButton extends AbstractWidget {
 		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, this.getX(), this.getY(), this.width, this.height);
 		ItemStack itemStack = this.getDisplayStack();
 		int i = 4;
-		if (this.collection.hasSingleResultItem() && this.hasMultipleRecipes()) {
+		if (this.hasMultipleRecipes() && this.allRecipesHaveSameResultDisplay) {
 			guiGraphics.renderItem(itemStack, this.getX() + i + 1, this.getY() + i + 1, 0, 10);
 			i--;
 		}

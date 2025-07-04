@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
+import net.minecraft.server.level.ChunkTaskPriorityQueue.TasksForChunk;
 import net.minecraft.util.thread.TaskScheduler;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
@@ -27,12 +28,12 @@ public class ThrottlingChunkTaskDispatcher extends ChunkTaskDispatcher {
 
 	@Nullable
 	@Override
-	protected ChunkTaskPriorityQueue.TasksForChunk popTasks() {
+	protected TasksForChunk popTasks() {
 		return this.chunkPositionsInExecution.size() < this.maxChunksInExecution ? super.popTasks() : null;
 	}
 
 	@Override
-	protected void scheduleForExecution(ChunkTaskPriorityQueue.TasksForChunk tasks) {
+	protected void scheduleForExecution(TasksForChunk tasks) {
 		this.chunkPositionsInExecution.add(tasks.chunkPos());
 		super.scheduleForExecution(tasks);
 	}
@@ -41,7 +42,7 @@ public class ThrottlingChunkTaskDispatcher extends ChunkTaskDispatcher {
 	public String getDebugStatus() {
 		return this.executorSchedulerName
 			+ "=["
-			+ (String)this.chunkPositionsInExecution.stream().map(long_ -> long_ + ":" + new ChunkPos(long_)).collect(Collectors.joining(","))
+			+ (String)this.chunkPositionsInExecution.longStream().mapToObj(l -> l + ":" + new ChunkPos(l)).collect(Collectors.joining(","))
 			+ "], s="
 			+ this.sleeping;
 	}

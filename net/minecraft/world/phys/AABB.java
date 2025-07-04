@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
@@ -78,11 +79,11 @@ public class AABB {
 		return new AABB(this.minX, this.minY, this.minZ, this.maxX, this.maxY, maxZ);
 	}
 
-	public double min(Direction.Axis axis) {
+	public double min(Axis axis) {
 		return axis.choose(this.minX, this.minY, this.minZ);
 	}
 
-	public double max(Direction.Axis axis) {
+	public double max(Axis axis) {
 		return axis.choose(this.maxX, this.maxY, this.maxZ);
 	}
 
@@ -431,28 +432,28 @@ public class AABB {
 		double maxY,
 		double maxZ,
 		Vec3 start,
-		double[] mineDistance,
+		double[] minDistance,
 		@Nullable Direction facing,
 		double deltaX,
 		double deltaY,
 		double deltaZ
 	) {
 		if (deltaX > 1.0E-7) {
-			facing = clipPoint(mineDistance, facing, deltaX, deltaY, deltaZ, minX, minY, maxY, minZ, maxZ, Direction.WEST, start.x, start.y, start.z);
+			facing = clipPoint(minDistance, facing, deltaX, deltaY, deltaZ, minX, minY, maxY, minZ, maxZ, Direction.WEST, start.x, start.y, start.z);
 		} else if (deltaX < -1.0E-7) {
-			facing = clipPoint(mineDistance, facing, deltaX, deltaY, deltaZ, maxX, minY, maxY, minZ, maxZ, Direction.EAST, start.x, start.y, start.z);
+			facing = clipPoint(minDistance, facing, deltaX, deltaY, deltaZ, maxX, minY, maxY, minZ, maxZ, Direction.EAST, start.x, start.y, start.z);
 		}
 
 		if (deltaY > 1.0E-7) {
-			facing = clipPoint(mineDistance, facing, deltaY, deltaZ, deltaX, minY, minZ, maxZ, minX, maxX, Direction.DOWN, start.y, start.z, start.x);
+			facing = clipPoint(minDistance, facing, deltaY, deltaZ, deltaX, minY, minZ, maxZ, minX, maxX, Direction.DOWN, start.y, start.z, start.x);
 		} else if (deltaY < -1.0E-7) {
-			facing = clipPoint(mineDistance, facing, deltaY, deltaZ, deltaX, maxY, minZ, maxZ, minX, maxX, Direction.UP, start.y, start.z, start.x);
+			facing = clipPoint(minDistance, facing, deltaY, deltaZ, deltaX, maxY, minZ, maxZ, minX, maxX, Direction.UP, start.y, start.z, start.x);
 		}
 
 		if (deltaZ > 1.0E-7) {
-			facing = clipPoint(mineDistance, facing, deltaZ, deltaX, deltaY, minZ, minX, maxX, minY, maxY, Direction.NORTH, start.z, start.x, start.y);
+			facing = clipPoint(minDistance, facing, deltaZ, deltaX, deltaY, minZ, minX, maxX, minY, maxY, Direction.NORTH, start.z, start.x, start.y);
 		} else if (deltaZ < -1.0E-7) {
-			facing = clipPoint(mineDistance, facing, deltaZ, deltaX, deltaY, maxZ, minX, maxX, minY, maxY, Direction.SOUTH, start.z, start.x, start.y);
+			facing = clipPoint(minDistance, facing, deltaZ, deltaX, deltaY, maxZ, minX, maxX, minY, maxY, Direction.SOUTH, start.z, start.x, start.y);
 		}
 
 		return facing;

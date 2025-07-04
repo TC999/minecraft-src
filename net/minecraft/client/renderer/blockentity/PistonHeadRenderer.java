@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -25,39 +24,37 @@ import net.minecraft.world.level.block.state.properties.PistonType;
 public class PistonHeadRenderer implements BlockEntityRenderer<PistonMovingBlockEntity> {
 	private final BlockRenderDispatcher blockRenderer;
 
-	public PistonHeadRenderer(Context context) {
+	public PistonHeadRenderer(BlockEntityRendererProvider.Context context) {
 		this.blockRenderer = context.getBlockRenderDispatcher();
 	}
 
-	public void render(
-		PistonMovingBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay
-	) {
-		Level level = blockEntity.getLevel();
+	public void render(PistonMovingBlockEntity pistonMovingBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+		Level level = pistonMovingBlockEntity.getLevel();
 		if (level != null) {
-			BlockPos blockPos = blockEntity.getBlockPos().relative(blockEntity.getMovementDirection().getOpposite());
-			BlockState blockState = blockEntity.getMovedState();
+			BlockPos blockPos = pistonMovingBlockEntity.getBlockPos().relative(pistonMovingBlockEntity.getMovementDirection().getOpposite());
+			BlockState blockState = pistonMovingBlockEntity.getMovedState();
 			if (!blockState.isAir()) {
 				ModelBlockRenderer.enableCaching();
 				poseStack.pushPose();
-				poseStack.translate(blockEntity.getXOff(partialTick), blockEntity.getYOff(partialTick), blockEntity.getZOff(partialTick));
-				if (blockState.is(Blocks.PISTON_HEAD) && blockEntity.getProgress(partialTick) <= 4.0F) {
-					blockState = blockState.setValue(PistonHeadBlock.SHORT, blockEntity.getProgress(partialTick) <= 0.5F);
-					this.renderBlock(blockPos, blockState, poseStack, bufferSource, level, false, packedOverlay);
-				} else if (blockEntity.isSourcePiston() && !blockEntity.isExtending()) {
+				poseStack.translate(pistonMovingBlockEntity.getXOff(f), pistonMovingBlockEntity.getYOff(f), pistonMovingBlockEntity.getZOff(f));
+				if (blockState.is(Blocks.PISTON_HEAD) && pistonMovingBlockEntity.getProgress(f) <= 4.0F) {
+					blockState = blockState.setValue(PistonHeadBlock.SHORT, pistonMovingBlockEntity.getProgress(f) <= 0.5F);
+					this.renderBlock(blockPos, blockState, poseStack, multiBufferSource, level, false, j);
+				} else if (pistonMovingBlockEntity.isSourcePiston() && !pistonMovingBlockEntity.isExtending()) {
 					PistonType pistonType = blockState.is(Blocks.STICKY_PISTON) ? PistonType.STICKY : PistonType.DEFAULT;
 					BlockState blockState2 = Blocks.PISTON_HEAD
 						.defaultBlockState()
 						.setValue(PistonHeadBlock.TYPE, pistonType)
 						.setValue(PistonHeadBlock.FACING, (Direction)blockState.getValue(PistonBaseBlock.FACING));
-					blockState2 = blockState2.setValue(PistonHeadBlock.SHORT, blockEntity.getProgress(partialTick) >= 0.5F);
-					this.renderBlock(blockPos, blockState2, poseStack, bufferSource, level, false, packedOverlay);
-					BlockPos blockPos2 = blockPos.relative(blockEntity.getMovementDirection());
+					blockState2 = blockState2.setValue(PistonHeadBlock.SHORT, pistonMovingBlockEntity.getProgress(f) >= 0.5F);
+					this.renderBlock(blockPos, blockState2, poseStack, multiBufferSource, level, false, j);
+					BlockPos blockPos2 = blockPos.relative(pistonMovingBlockEntity.getMovementDirection());
 					poseStack.popPose();
 					poseStack.pushPose();
 					blockState = blockState.setValue(PistonBaseBlock.EXTENDED, true);
-					this.renderBlock(blockPos2, blockState, poseStack, bufferSource, level, true, packedOverlay);
+					this.renderBlock(blockPos2, blockState, poseStack, multiBufferSource, level, true, j);
 				} else {
-					this.renderBlock(blockPos, blockState, poseStack, bufferSource, level, false, packedOverlay);
+					this.renderBlock(blockPos, blockState, poseStack, multiBufferSource, level, false, j);
 				}
 
 				poseStack.popPose();

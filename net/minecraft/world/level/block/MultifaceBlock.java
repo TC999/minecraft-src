@@ -13,6 +13,8 @@ import java.util.function.Function;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -25,13 +27,16 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class MultifaceBlock extends Block {
+public class MultifaceBlock extends Block implements SimpleWaterloggedBlock {
+	public static final MapCodec<MultifaceBlock> CODEC = simpleCodec(MultifaceBlock::new);
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	private static final float AABB_OFFSET = 1.0F;
 	private static final VoxelShape UP_AABB = Block.box(0.0, 15.0, 0.0, 16.0, 16.0, 16.0);
 	private static final VoxelShape DOWN_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 1.0, 16.0);
@@ -54,17 +59,19 @@ public abstract class MultifaceBlock extends Block {
 	private final boolean canMirrorX;
 	private final boolean canMirrorZ;
 
+	@Override
+	protected MapCodec<? extends MultifaceBlock> codec() {
+		return CODEC;
+	}
+
 	public MultifaceBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 		this.registerDefaultState(getDefaultMultifaceState(this.stateDefinition));
 		this.shapesCache = this.getShapeForEachState(MultifaceBlock::calculateMultifaceShape);
-		this.canRotate = Direction.Plane.HORIZONTAL.stream().allMatch(this::isFaceSupported);
-		this.canMirrorX = Direction.Plane.HORIZONTAL.stream().filter(Direction.Axis.X).filter(this::isFaceSupported).count() % 2L == 0L;
-		this.canMirrorZ = Direction.Plane.HORIZONTAL.stream().filter(Direction.Axis.Z).filter(this::isFaceSupported).count() % 2L == 0L;
+		this.canRotate = Plane.HORIZONTAL.stream().allMatch(this::isFaceSupported);
+		this.canMirrorX = Plane.HORIZONTAL.stream().filter(Axis.X).filter(this::isFaceSupported).count() % 2L == 0L;
+		this.canMirrorZ = Plane.HORIZONTAL.stream().filter(Axis.Z).filter(this::isFaceSupported).count() % 2L == 0L;
 	}
-
-	@Override
-	protected abstract MapCodec<? extends MultifaceBlock> codec();
 
 	public static Set<Direction> availableFaces(BlockState state) {
 		if (!(state.getBlock() instanceof MultifaceBlock)) {
@@ -115,6 +122,8 @@ public abstract class MultifaceBlock extends Block {
 				builder.add(getFaceProperty(direction));
 			}
 		}
+
+		builder.add(WATERLOGGED);
 	}
 
 	@Override
@@ -128,11 +137,20 @@ public abstract class MultifaceBlock extends Block {
 		BlockState neighborState,
 		RandomSource random
 	) {
+		if ((Boolean)state.getValue(WATERLOGGED)) {
+			scheduledTickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		}
+
 		if (!hasAnyFace(state)) {
-			return Blocks.AIR.defaultBlockState();
+			return this.getFluidState(state).createLegacyBlock();
 		} else {
 			return hasFace(state, direction) && !canAttachTo(level, direction, neighborPos, neighborState) ? removeFace(state, getFaceProperty(direction)) : state;
 		}
+	}
+
+	@Override
+	protected FluidState getFluidState(BlockState state) {
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
 	@Override
@@ -146,8 +164,7 @@ public abstract class MultifaceBlock extends Block {
 
 		for (Direction direction : DIRECTIONS) {
 			if (hasFace(state, direction)) {
-				BlockPos blockPos = pos.relative(direction);
-				if (!canAttachTo(level, direction, blockPos, level.getBlockState(blockPos))) {
+				if (!canAttachTo(level, pos, direction)) {
 					return false;
 				}
 
@@ -160,7 +177,7 @@ public abstract class MultifaceBlock extends Block {
 
 	@Override
 	protected boolean canBeReplaced(BlockState state, BlockPlaceContext useContext) {
-		return hasAnyVacantFace(state);
+		return !useContext.getItemInHand().is(this.asItem()) || hasAnyVacantFace(state);
 	}
 
 	@Nullable
@@ -193,7 +210,7 @@ public abstract class MultifaceBlock extends Block {
 			BlockState blockState;
 			if (currentState.is(this)) {
 				blockState = currentState;
-			} else if (this.isWaterloggable() && currentState.getFluidState().isSourceOfType(Fluids.WATER)) {
+			} else if (currentState.getFluidState().isSourceOfType(Fluids.WATER)) {
 				blockState = this.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
 			} else {
 				blockState = this.defaultBlockState();
@@ -234,13 +251,15 @@ public abstract class MultifaceBlock extends Block {
 		return (Boolean)state.getValueOrElse(booleanProperty, false);
 	}
 
+	public static boolean canAttachTo(BlockGetter level, BlockPos pos, Direction direction) {
+		BlockPos blockPos = pos.relative(direction);
+		BlockState blockState = level.getBlockState(blockPos);
+		return canAttachTo(level, direction, blockPos, blockState);
+	}
+
 	public static boolean canAttachTo(BlockGetter level, Direction direction, BlockPos pos, BlockState state) {
 		return Block.isFaceFull(state.getBlockSupportShape(level, pos), direction.getOpposite())
 			|| Block.isFaceFull(state.getCollisionShape(level, pos), direction.getOpposite());
-	}
-
-	private boolean isWaterloggable() {
-		return this.stateDefinition.getProperties().contains(BlockStateProperties.WATERLOGGED);
 	}
 
 	private static BlockState removeFace(BlockState state, BooleanProperty faceProp) {
@@ -253,7 +272,7 @@ public abstract class MultifaceBlock extends Block {
 	}
 
 	private static BlockState getDefaultMultifaceState(StateDefinition<Block, BlockState> stateDefinition) {
-		BlockState blockState = stateDefinition.any();
+		BlockState blockState = stateDefinition.any().setValue(WATERLOGGED, false);
 
 		for (BooleanProperty booleanProperty : PROPERTY_BY_DIRECTION.values()) {
 			blockState = blockState.trySetValue(booleanProperty, false);
@@ -293,6 +312,4 @@ public abstract class MultifaceBlock extends Block {
 
 		return false;
 	}
-
-	public abstract MultifaceSpreader getSpreader();
 }

@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.FireworkExplosion.Shape;
 
 public record ItemFireworkExplosionPredicate(ItemFireworkExplosionPredicate.FireworkPredicate predicate)
 	implements SingleComponentItemPredicate<FireworkExplosion> {
@@ -19,15 +20,14 @@ public record ItemFireworkExplosionPredicate(ItemFireworkExplosionPredicate.Fire
 		return DataComponents.FIREWORK_EXPLOSION;
 	}
 
-	public boolean matches(ItemStack stack, FireworkExplosion value) {
-		return this.predicate.test(value);
+	public boolean matches(ItemStack itemStack, FireworkExplosion fireworkExplosion) {
+		return this.predicate.test(fireworkExplosion);
 	}
 
-	public record FireworkPredicate(Optional<FireworkExplosion.Shape> shape, Optional<Boolean> twinkle, Optional<Boolean> trail)
-		implements Predicate<FireworkExplosion> {
+	public record FireworkPredicate(Optional<Shape> shape, Optional<Boolean> twinkle, Optional<Boolean> trail) implements Predicate<FireworkExplosion> {
 		public static final Codec<ItemFireworkExplosionPredicate.FireworkPredicate> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
-					FireworkExplosion.Shape.CODEC.optionalFieldOf("shape").forGetter(ItemFireworkExplosionPredicate.FireworkPredicate::shape),
+					Shape.CODEC.optionalFieldOf("shape").forGetter(ItemFireworkExplosionPredicate.FireworkPredicate::shape),
 					Codec.BOOL.optionalFieldOf("has_twinkle").forGetter(ItemFireworkExplosionPredicate.FireworkPredicate::twinkle),
 					Codec.BOOL.optionalFieldOf("has_trail").forGetter(ItemFireworkExplosionPredicate.FireworkPredicate::trail)
 				)

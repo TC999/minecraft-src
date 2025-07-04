@@ -28,6 +28,7 @@ import jdk.jfr.RecordingState;
 import net.minecraft.FileUtil;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
+import net.minecraft.core.Holder;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
@@ -39,11 +40,14 @@ import net.minecraft.util.profiling.jfr.event.NetworkSummaryEvent;
 import net.minecraft.util.profiling.jfr.event.PacketReceivedEvent;
 import net.minecraft.util.profiling.jfr.event.PacketSentEvent;
 import net.minecraft.util.profiling.jfr.event.ServerTickTimeEvent;
+import net.minecraft.util.profiling.jfr.event.StructureGenerationEvent;
 import net.minecraft.util.profiling.jfr.event.WorldLoadFinishedEvent;
+import net.minecraft.util.profiling.jfr.event.NetworkSummaryEvent.SumAggregation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -62,6 +66,7 @@ public class JfrProfiler implements JvmProfiler {
 		PacketSentEvent.class,
 		NetworkSummaryEvent.class,
 		ServerTickTimeEvent.class,
+		StructureGenerationEvent.class,
 		WorldLoadFinishedEvent.class
 	);
 	private static final String FLIGHT_RECORDER_CONFIG = "/flightrecorder-config.jfc";
@@ -73,16 +78,16 @@ public class JfrProfiler implements JvmProfiler {
 	@Nullable
 	Recording recording;
 	private float currentAverageTickTime;
-	private final Map<String, NetworkSummaryEvent.SumAggregation> networkTrafficByAddress = new ConcurrentHashMap();
+	private final Map<String, SumAggregation> networkTrafficByAddress = new ConcurrentHashMap();
 
 	private JfrProfiler() {
 		CUSTOM_EVENTS.forEach(FlightRecorder::register);
 		FlightRecorder.addPeriodicEvent(ServerTickTimeEvent.class, () -> new ServerTickTimeEvent(this.currentAverageTickTime).commit());
 		FlightRecorder.addPeriodicEvent(NetworkSummaryEvent.class, () -> {
-			Iterator<NetworkSummaryEvent.SumAggregation> iterator = this.networkTrafficByAddress.values().iterator();
+			Iterator<SumAggregation> iterator = this.networkTrafficByAddress.values().iterator();
 
 			while (iterator.hasNext()) {
-				((NetworkSummaryEvent.SumAggregation)iterator.next()).commitEvent();
+				((SumAggregation)iterator.next()).commitEvent();
 				iterator.remove();
 			}
 		});
@@ -222,8 +227,8 @@ public class JfrProfiler implements JvmProfiler {
 		}
 	}
 
-	private NetworkSummaryEvent.SumAggregation networkStatFor(SocketAddress remoteAddress) {
-		return (NetworkSummaryEvent.SumAggregation)this.networkTrafficByAddress.computeIfAbsent(remoteAddress.toString(), NetworkSummaryEvent.SumAggregation::new);
+	private SumAggregation networkStatFor(SocketAddress remoteAddress) {
+		return (SumAggregation)this.networkTrafficByAddress.computeIfAbsent(remoteAddress.toString(), SumAggregation::new);
 	}
 
 	@Override
@@ -248,7 +253,7 @@ public class JfrProfiler implements JvmProfiler {
 		} else {
 			WorldLoadFinishedEvent worldLoadFinishedEvent = new WorldLoadFinishedEvent();
 			worldLoadFinishedEvent.begin();
-			return worldLoadFinishedEvent::commit;
+			return bl -> worldLoadFinishedEvent.commit();
 		}
 	}
 
@@ -260,7 +265,22 @@ public class JfrProfiler implements JvmProfiler {
 		} else {
 			ChunkGenerationEvent chunkGenerationEvent = new ChunkGenerationEvent(chunkPos, level, name);
 			chunkGenerationEvent.begin();
-			return chunkGenerationEvent::commit;
+			return bl -> chunkGenerationEvent.commit();
+		}
+	}
+
+	@Nullable
+	@Override
+	public ProfiledDuration onStructureGenerate(ChunkPos chunkPos, ResourceKey<Level> level, Holder<Structure> structure) {
+		if (!StructureGenerationEvent.TYPE.isEnabled()) {
+			return null;
+		} else {
+			StructureGenerationEvent structureGenerationEvent = new StructureGenerationEvent(chunkPos, structure, level);
+			structureGenerationEvent.begin();
+			return bl -> {
+				structureGenerationEvent.success = bl;
+				structureGenerationEvent.commit();
+			};
 		}
 	}
 }

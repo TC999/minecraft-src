@@ -31,8 +31,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -110,8 +112,8 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	@Override
 	protected float getJumpPower() {
 		float f = 0.3F;
-		if (this.horizontalCollision || this.moveControl.hasWanted() && this.moveControl.getWantedY() > this.getY() + 0.5) {
-			f = 0.5F;
+		if (this.moveControl.getSpeedModifier() <= 0.6) {
+			f = 0.2F;
 		}
 
 		Path path = this.navigation.getPath();
@@ -122,8 +124,8 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 			}
 		}
 
-		if (this.moveControl.getSpeedModifier() <= 0.6) {
-			f = 0.2F;
+		if (this.horizontalCollision || this.jumping && this.moveControl.getWantedY() > this.getY() + 0.5) {
+			f = 0.5F;
 		}
 
 		return super.getJumpPower(f / 0.42F);
@@ -315,12 +317,12 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 	}
 
 	@Nullable
-	public Rabbit getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Rabbit rabbit = EntityType.RABBIT.create(level, EntitySpawnReason.BREEDING);
+	public Rabbit getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		Rabbit rabbit = EntityType.RABBIT.create(serverLevel, EntitySpawnReason.BREEDING);
 		if (rabbit != null) {
-			Rabbit.Variant variant = getRandomRabbitVariant(level, this.blockPosition());
+			Rabbit.Variant variant = getRandomRabbitVariant(serverLevel, this.blockPosition());
 			if (this.random.nextInt(20) != 0) {
-				if (otherParent instanceof Rabbit rabbit2 && this.random.nextBoolean()) {
+				if (ageableMob instanceof Rabbit rabbit2 && this.random.nextBoolean()) {
 					variant = rabbit2.getVariant();
 				} else {
 					variant = this.getVariant();
@@ -349,8 +351,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 			this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
 			this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
 			this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Wolf.class, true));
-			this.getAttribute(Attributes.ATTACK_DAMAGE)
-				.addOrUpdateTransientModifier(new AttributeModifier(EVIL_ATTACK_POWER_MODIFIER, 5.0, AttributeModifier.Operation.ADD_VALUE));
+			this.getAttribute(Attributes.ATTACK_DAMAGE).addOrUpdateTransientModifier(new AttributeModifier(EVIL_ATTACK_POWER_MODIFIER, 5.0, Operation.ADD_VALUE));
 			if (!this.hasCustomName()) {
 				this.setCustomName(Component.translatable(Util.makeDescriptionId("entity", KILLER_BUNNY)));
 			}
@@ -432,7 +433,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		}
 	}
 
-	public static class RabbitGroupData extends AgeableMob.AgeableMobGroupData {
+	public static class RabbitGroupData extends AgeableMobGroupData {
 		public final Rabbit.Variant variant;
 
 		public RabbitGroupData(Rabbit.Variant variant) {
@@ -484,7 +485,7 @@ public class Rabbit extends Animal implements VariantHolder<Rabbit.Variant> {
 		public void tick() {
 			if (this.rabbit.onGround() && !this.rabbit.jumping && !((Rabbit.RabbitJumpControl)this.rabbit.jumpControl).wantJump()) {
 				this.rabbit.setSpeedModifier(0.0);
-			} else if (this.hasWanted()) {
+			} else if (this.hasWanted() || this.operation == net.minecraft.world.entity.ai.control.MoveControl.Operation.JUMPING) {
 				this.rabbit.setSpeedModifier(this.nextJumpSpeed);
 			}
 

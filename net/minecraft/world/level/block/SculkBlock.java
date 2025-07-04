@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.SculkSpreader.ChargeCursor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -25,9 +26,7 @@ public class SculkBlock extends DropExperienceBlock implements SculkBehaviour {
 	}
 
 	@Override
-	public int attemptUseCharge(
-		SculkSpreader.ChargeCursor cursor, LevelAccessor level, BlockPos pos, RandomSource random, SculkSpreader spreader, boolean shouldConvertBlocks
-	) {
+	public int attemptUseCharge(ChargeCursor cursor, LevelAccessor level, BlockPos pos, RandomSource random, SculkSpreader spreader, boolean shouldConvertBlocks) {
 		int i = cursor.getCharge();
 		if (i != 0 && random.nextInt(spreader.chargeDecayRate()) == 0) {
 			BlockPos blockPos = cursor.getPos();

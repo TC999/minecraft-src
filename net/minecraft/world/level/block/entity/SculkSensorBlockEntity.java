@@ -3,7 +3,6 @@ package net.minecraft.world.level.block.entity;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -31,8 +30,8 @@ public class SculkSensorBlockEntity extends BlockEntity implements Provider<List
 	private final User vibrationUser = this.createVibrationUser();
 	private int lastVibrationFrequency;
 
-	protected SculkSensorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
-		super(type, pos, blockState);
+	protected SculkSensorBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
+		super(blockEntityType, blockPos, blockState);
 		this.vibrationData = new Data();
 		this.vibrationListener = new Listener(this);
 	}
@@ -46,7 +45,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements Provider<List
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.lastVibrationFrequency = tag.getInt("last_vibration_frequency");
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
@@ -59,7 +58,7 @@ public class SculkSensorBlockEntity extends BlockEntity implements Provider<List
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putInt("last_vibration_frequency", this.lastVibrationFrequency);
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);

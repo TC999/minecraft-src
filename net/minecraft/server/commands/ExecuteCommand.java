@@ -73,6 +73,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -111,6 +112,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -845,11 +847,11 @@ public class ExecuteCommand {
 
 	private static boolean checkCustomPredicate(CommandSourceStack source, Holder<LootItemCondition> condition) {
 		ServerLevel serverLevel = source.getLevel();
-		LootParams lootParams = new LootParams.Builder(serverLevel)
+		LootParams lootParams = new Builder(serverLevel)
 			.withParameter(LootContextParams.ORIGIN, source.getPosition())
 			.withOptionalParameter(LootContextParams.THIS_ENTITY, source.getEntity())
 			.create(LootContextParamSets.COMMAND);
-		LootContext lootContext = new LootContext.Builder(lootParams).create(Optional.empty());
+		LootContext lootContext = new net.minecraft.world.level.storage.loot.LootContext.Builder(lootParams).create(Optional.empty());
 		lootContext.pushVisitedElement(LootContext.createVisitedEntry(condition.value()));
 		return condition.value().test(lootContext);
 	}
@@ -1027,7 +1029,7 @@ public class ExecuteCommand {
 			.then(Commands.literal("passengers").fork(node, expandOneToManyEntityRelation(entity -> entity.getPassengers().stream())));
 	}
 
-	private static CommandSourceStack spawnEntityAndRedirect(CommandSourceStack source, Holder.Reference<EntityType<?>> entityType) throws CommandSyntaxException {
+	private static CommandSourceStack spawnEntityAndRedirect(CommandSourceStack source, Reference<EntityType<?>> entityType) throws CommandSyntaxException {
 		Entity entity = SummonCommand.createEntity(source, entityType, source.getPosition(), new CompoundTag(), true);
 		return source.withEntity(entity);
 	}
@@ -1121,15 +1123,15 @@ public class ExecuteCommand {
 		}
 
 		public void apply(
-			CommandSourceStack originalSource,
-			List<CommandSourceStack> soruces,
+			CommandSourceStack commandSourceStack,
+			List<CommandSourceStack> list,
 			ContextChain<CommandSourceStack> contextChain,
 			ChainModifiers chainModifiers,
 			ExecutionControl<CommandSourceStack> executionControl
 		) {
 			ExecuteCommand.scheduleFunctionConditionsAndTest(
-				originalSource,
-				soruces,
+				commandSourceStack,
+				list,
 				FunctionCommand::modifySenderForExecution,
 				this.check,
 				contextChain,

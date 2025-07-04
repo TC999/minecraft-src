@@ -166,9 +166,9 @@ public class ReportReasonSelectionScreen extends Screen {
 			return 320;
 		}
 
-		public void setSelected(@Nullable net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry selected) {
-			super.setSelected(selected);
-			ReportReasonSelectionScreen.this.currentlySelectedReason = selected != null ? selected.getReason() : null;
+		public void setSelected(@Nullable net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen.ReasonSelectionList.Entry entry) {
+			super.setSelected(entry);
+			ReportReasonSelectionScreen.this.currentlySelectedReason = entry != null ? entry.getReason() : null;
 		}
 	}
 }

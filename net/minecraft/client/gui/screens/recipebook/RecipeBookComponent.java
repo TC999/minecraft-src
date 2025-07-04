@@ -22,12 +22,10 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.Screen.NarratableSearchResult;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.language.LanguageInfo;
@@ -553,8 +551,8 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
-		return this.visible ? NarrationPriority.HOVERED : NarrationPriority.NONE;
+	public NarratableEntry.NarrationPriority narrationPriority() {
+		return this.visible ? NarratableEntry.NarrationPriority.HOVERED : NarratableEntry.NarrationPriority.NONE;
 	}
 
 	@Override
@@ -568,7 +566,7 @@ public abstract class RecipeBookComponent<T extends RecipeBookMenu> implements R
 		list.add(this.searchBox);
 		list.add(this.filterButton);
 		list.addAll(this.tabButtons);
-		NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, null);
+		Screen.NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, null);
 		if (narratableSearchResult != null) {
 			narratableSearchResult.entry.updateNarration(narrationElementOutput.nest());
 		}

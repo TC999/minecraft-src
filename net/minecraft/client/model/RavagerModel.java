@@ -77,10 +77,10 @@ public class RavagerModel extends EntityModel<RavagerRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	public void setupAnim(RavagerRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.stunnedTicksRemaining;
-		float g = renderState.attackTicksRemaining;
+	public void setupAnim(RavagerRenderState ravagerRenderState) {
+		super.setupAnim(ravagerRenderState);
+		float f = ravagerRenderState.stunnedTicksRemaining;
+		float g = ravagerRenderState.attackTicksRemaining;
 		int i = 10;
 		if (g > 0.0F) {
 			float h = Mth.triangleWave(g, 10.0F);
@@ -106,16 +106,16 @@ public class RavagerModel extends EntityModel<RavagerRenderState> {
 			if (bl) {
 				double d = f / 40.0;
 				this.neck.x = (float)Math.sin(d * 10.0) * 3.0F;
-			} else if (renderState.roarAnimation > 0.0) {
-				float l = Mth.sin(renderState.roarAnimation * (float) Math.PI * 0.25F);
+			} else if (ravagerRenderState.roarAnimation > 0.0) {
+				float l = Mth.sin(ravagerRenderState.roarAnimation * (float) Math.PI * 0.25F);
 				this.mouth.xRot = (float) (Math.PI / 2) * l;
 			}
 		}
 
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		float hx = renderState.walkAnimationPos;
-		float jx = 0.4F * renderState.walkAnimationSpeed;
+		this.head.xRot = ravagerRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = ravagerRenderState.yRot * (float) (Math.PI / 180.0);
+		float hx = ravagerRenderState.walkAnimationPos;
+		float jx = 0.4F * ravagerRenderState.walkAnimationSpeed;
 		this.rightHindLeg.xRot = Mth.cos(hx * 0.6662F) * jx;
 		this.leftHindLeg.xRot = Mth.cos(hx * 0.6662F + (float) Math.PI) * jx;
 		this.rightFrontLeg.xRot = Mth.cos(hx * 0.6662F + (float) Math.PI) * jx;

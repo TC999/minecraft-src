@@ -37,15 +37,15 @@ public class VibrationSignalParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-		float f = Mth.sin((this.age + partialTicks - (float) (Math.PI * 2)) * 0.05F) * 2.0F;
-		float g = Mth.lerp(partialTicks, this.rotO, this.rot);
-		float h = Mth.lerp(partialTicks, this.pitchO, this.pitch) + (float) (Math.PI / 2);
+	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+		float f = Mth.sin((this.age + partialTick - (float) (Math.PI * 2)) * 0.05F) * 2.0F;
+		float g = Mth.lerp(partialTick, this.rotO, this.rot);
+		float h = Mth.lerp(partialTick, this.pitchO, this.pitch) + (float) (Math.PI / 2);
 		Quaternionf quaternionf = new Quaternionf();
 		quaternionf.rotationY(g).rotateX(-h).rotateY(f);
-		this.renderRotatedQuad(buffer, camera, quaternionf, partialTicks);
+		this.renderRotatedQuad(buffer, camera, quaternionf, partialTick);
 		quaternionf.rotationY((float) -Math.PI + g).rotateX(h).rotateY(f);
-		this.renderRotatedQuad(buffer, camera, quaternionf, partialTicks);
+		this.renderRotatedQuad(buffer, camera, quaternionf, partialTick);
 	}
 
 	@Override
@@ -95,8 +95,12 @@ public class VibrationSignalParticle extends TextureSheetParticle {
 			this.sprite = sprites;
 		}
 
-		public Particle createParticle(VibrationParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			VibrationSignalParticle vibrationSignalParticle = new VibrationSignalParticle(level, x, y, z, type.getDestination(), type.getArrivalInTicks());
+		public Particle createParticle(
+			VibrationParticleOption vibrationParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i
+		) {
+			VibrationSignalParticle vibrationSignalParticle = new VibrationSignalParticle(
+				clientLevel, d, e, f, vibrationParticleOption.getDestination(), vibrationParticleOption.getArrivalInTicks()
+			);
 			vibrationSignalParticle.pickSprite(this.sprite);
 			vibrationSignalParticle.setAlpha(1.0F);
 			return vibrationSignalParticle;

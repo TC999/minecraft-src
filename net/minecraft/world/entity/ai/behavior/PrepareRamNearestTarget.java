@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -68,55 +69,59 @@ public class PrepareRamNearestTarget<E extends PathfinderMob> extends Behavior<E
 		this.getPrepareRamSound = getPrepareRamSound;
 	}
 
-	protected void start(ServerLevel level, PathfinderMob entity, long gameTime) {
-		Brain<?> brain = entity.getBrain();
+	protected void start(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
+		Brain<?> brain = pathfinderMob.getBrain();
 		brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
-			.flatMap(nearestVisibleLivingEntities -> nearestVisibleLivingEntities.findClosest(livingEntity -> this.ramTargeting.test(level, entity, livingEntity)))
-			.ifPresent(livingEntity -> this.chooseRamPosition(entity, livingEntity));
+			.flatMap(
+				nearestVisibleLivingEntities -> nearestVisibleLivingEntities.findClosest(livingEntity -> this.ramTargeting.test(serverLevel, pathfinderMob, livingEntity))
+			)
+			.ifPresent(livingEntity -> this.chooseRamPosition(pathfinderMob, livingEntity));
 	}
 
-	protected void stop(ServerLevel level, E entity, long gameTime) {
-		Brain<?> brain = entity.getBrain();
+	protected void stop(ServerLevel serverLevel, E pathfinderMob, long l) {
+		Brain<?> brain = pathfinderMob.getBrain();
 		if (!brain.hasMemoryValue(MemoryModuleType.RAM_TARGET)) {
-			level.broadcastEntityEvent(entity, (byte)59);
-			brain.setMemory(MemoryModuleType.RAM_COOLDOWN_TICKS, this.getCooldownOnFail.applyAsInt(entity));
+			serverLevel.broadcastEntityEvent(pathfinderMob, (byte)59);
+			brain.setMemory(MemoryModuleType.RAM_COOLDOWN_TICKS, this.getCooldownOnFail.applyAsInt(pathfinderMob));
 		}
 	}
 
-	protected boolean canStillUse(ServerLevel level, PathfinderMob entity, long gameTime) {
+	protected boolean canStillUse(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
 		return this.ramCandidate.isPresent() && ((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).getTarget().isAlive();
 	}
 
-	protected void tick(ServerLevel level, E owner, long gameTime) {
+	protected void tick(ServerLevel serverLevel, E pathfinderMob, long l) {
 		if (!this.ramCandidate.isEmpty()) {
-			owner.getBrain()
+			pathfinderMob.getBrain()
 				.setMemory(
 					MemoryModuleType.WALK_TARGET, new WalkTarget(((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).getStartPosition(), this.walkSpeed, 0)
 				);
-			owner.getBrain()
+			pathfinderMob.getBrain()
 				.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).getTarget(), true));
 			boolean bl = !((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get())
 				.getTarget()
 				.blockPosition()
 				.equals(((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).getTargetPosition());
 			if (bl) {
-				level.broadcastEntityEvent(owner, (byte)59);
-				owner.getNavigation().stop();
-				this.chooseRamPosition(owner, ((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).target);
+				serverLevel.broadcastEntityEvent(pathfinderMob, (byte)59);
+				pathfinderMob.getNavigation().stop();
+				this.chooseRamPosition(pathfinderMob, ((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).target);
 			} else {
-				BlockPos blockPos = owner.blockPosition();
+				BlockPos blockPos = pathfinderMob.blockPosition();
 				if (blockPos.equals(((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).getStartPosition())) {
-					level.broadcastEntityEvent(owner, (byte)58);
+					serverLevel.broadcastEntityEvent(pathfinderMob, (byte)58);
 					if (this.reachedRamPositionTimestamp.isEmpty()) {
-						this.reachedRamPositionTimestamp = Optional.of(gameTime);
+						this.reachedRamPositionTimestamp = Optional.of(l);
 					}
 
-					if (gameTime - (Long)this.reachedRamPositionTimestamp.get() >= this.ramPrepareTime) {
-						owner.getBrain()
+					if (l - (Long)this.reachedRamPositionTimestamp.get() >= this.ramPrepareTime) {
+						pathfinderMob.getBrain()
 							.setMemory(
 								MemoryModuleType.RAM_TARGET, this.getEdgeOfBlock(blockPos, ((PrepareRamNearestTarget.RamCandidate)this.ramCandidate.get()).getTargetPosition())
 							);
-						level.playSound(null, owner, (SoundEvent)this.getPrepareRamSound.apply(owner), SoundSource.NEUTRAL, 1.0F, owner.getVoicePitch());
+						serverLevel.playSound(
+							null, pathfinderMob, (SoundEvent)this.getPrepareRamSound.apply(pathfinderMob), SoundSource.NEUTRAL, 1.0F, pathfinderMob.getVoicePitch()
+						);
 						this.ramCandidate = Optional.empty();
 					}
 				}
@@ -139,7 +144,7 @@ public class PrepareRamNearestTarget<E extends PathfinderMob> extends Behavior<E
 			List<BlockPos> list = Lists.<BlockPos>newArrayList();
 			BlockPos.MutableBlockPos mutableBlockPos = blockPos.mutable();
 
-			for (Direction direction : Direction.Plane.HORIZONTAL) {
+			for (Direction direction : Plane.HORIZONTAL) {
 				mutableBlockPos.set(blockPos);
 
 				for (int i = 0; i < this.maxRamDistance; i++) {

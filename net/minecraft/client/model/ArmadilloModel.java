@@ -104,9 +104,9 @@ public class ArmadilloModel extends EntityModel<ArmadilloRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(ArmadilloRenderState renderState) {
-		super.setupAnim(renderState);
-		if (renderState.isHidingInShell) {
+	public void setupAnim(ArmadilloRenderState armadilloRenderState) {
+		super.setupAnim(armadilloRenderState);
+		if (armadilloRenderState.isHidingInShell) {
 			this.body.skipDraw = true;
 			this.leftHindLeg.visible = false;
 			this.rightHindLeg.visible = false;
@@ -118,13 +118,13 @@ public class ArmadilloModel extends EntityModel<ArmadilloRenderState> {
 			this.rightHindLeg.visible = true;
 			this.tail.visible = true;
 			this.cube.visible = false;
-			this.head.xRot = Mth.clamp(renderState.xRot, -22.5F, 25.0F) * (float) (Math.PI / 180.0);
-			this.head.yRot = Mth.clamp(renderState.yRot, -32.5F, 32.5F) * (float) (Math.PI / 180.0);
+			this.head.xRot = Mth.clamp(armadilloRenderState.xRot, -22.5F, 25.0F) * (float) (Math.PI / 180.0);
+			this.head.yRot = Mth.clamp(armadilloRenderState.yRot, -32.5F, 32.5F) * (float) (Math.PI / 180.0);
 		}
 
-		this.animateWalk(ArmadilloAnimation.ARMADILLO_WALK, renderState.walkAnimationPos, renderState.walkAnimationSpeed, 16.5F, 2.5F);
-		this.animate(renderState.rollOutAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_OUT, renderState.ageInTicks, 1.0F);
-		this.animate(renderState.rollUpAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_UP, renderState.ageInTicks, 1.0F);
-		this.animate(renderState.peekAnimationState, ArmadilloAnimation.ARMADILLO_PEEK, renderState.ageInTicks, 1.0F);
+		this.animateWalk(ArmadilloAnimation.ARMADILLO_WALK, armadilloRenderState.walkAnimationPos, armadilloRenderState.walkAnimationSpeed, 16.5F, 2.5F);
+		this.animate(armadilloRenderState.rollOutAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_OUT, armadilloRenderState.ageInTicks, 1.0F);
+		this.animate(armadilloRenderState.rollUpAnimationState, ArmadilloAnimation.ARMADILLO_ROLL_UP, armadilloRenderState.ageInTicks, 1.0F);
+		this.animate(armadilloRenderState.peekAnimationState, ArmadilloAnimation.ARMADILLO_PEEK, armadilloRenderState.ageInTicks, 1.0F);
 	}
 }

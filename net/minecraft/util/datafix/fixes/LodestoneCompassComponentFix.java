@@ -4,20 +4,20 @@ import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 import java.util.Optional;
 
-public class LodestoneCompassComponentFix extends ItemStackComponentRemainderFix {
+public class LodestoneCompassComponentFix extends DataComponentRemainderFix {
 	public LodestoneCompassComponentFix(Schema outputSchema) {
 		super(outputSchema, "LodestoneCompassComponentFix", "minecraft:lodestone_target", "minecraft:lodestone_tracker");
 	}
 
 	@Override
-	protected <T> Dynamic<T> fixComponent(Dynamic<T> tag) {
-		Optional<Dynamic<T>> optional = tag.get("pos").result();
-		Optional<Dynamic<T>> optional2 = tag.get("dimension").result();
-		tag = tag.remove("pos").remove("dimension");
+	protected <T> Dynamic<T> fixComponent(Dynamic<T> component) {
+		Optional<Dynamic<T>> optional = component.get("pos").result();
+		Optional<Dynamic<T>> optional2 = component.get("dimension").result();
+		component = component.remove("pos").remove("dimension");
 		if (optional.isPresent() && optional2.isPresent()) {
-			tag = tag.set("target", tag.emptyMap().set("pos", (Dynamic<?>)optional.get()).set("dimension", (Dynamic<?>)optional2.get()));
+			component = component.set("target", component.emptyMap().set("pos", (Dynamic<?>)optional.get()).set("dimension", (Dynamic<?>)optional2.get()));
 		}
 
-		return tag;
+		return component;
 	}
 }

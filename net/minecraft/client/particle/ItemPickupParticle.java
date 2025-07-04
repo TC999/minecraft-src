@@ -7,7 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 @Environment(EnvType.CLIENT)
 public class ItemPickupParticle extends Particle {
 	private static final int LIFE_TIME = 3;
-	private final RenderBuffers renderBuffers;
 	private final Entity itemEntity;
 	private final Entity target;
 	private int life;
@@ -29,15 +27,12 @@ public class ItemPickupParticle extends Particle {
 	private double targetYOld;
 	private double targetZOld;
 
-	public ItemPickupParticle(EntityRenderDispatcher entityRenderDispatcher, RenderBuffers buffers, ClientLevel level, Entity itemEntity, Entity target) {
-		this(entityRenderDispatcher, buffers, level, itemEntity, target, itemEntity.getDeltaMovement());
+	public ItemPickupParticle(EntityRenderDispatcher entityRenderDispatcher, ClientLevel level, Entity itemEntity, Entity target) {
+		this(entityRenderDispatcher, level, itemEntity, target, itemEntity.getDeltaMovement());
 	}
 
-	private ItemPickupParticle(
-		EntityRenderDispatcher entityRenderDispatcher, RenderBuffers buffers, ClientLevel level, Entity itemEntity, Entity target, Vec3 speedVector
-	) {
-		super(level, itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), speedVector.x, speedVector.y, speedVector.z);
-		this.renderBuffers = buffers;
+	private ItemPickupParticle(EntityRenderDispatcher entityRenderDispatcher, ClientLevel level, Entity itemEntity, Entity target, Vec3 speed) {
+		super(level, itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), speed.x, speed.y, speed.z);
 		this.itemEntity = this.getSafeCopy(itemEntity);
 		this.target = target;
 		this.entityRenderDispatcher = entityRenderDispatcher;
@@ -55,16 +50,15 @@ public class ItemPickupParticle extends Particle {
 	}
 
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-		float f = (this.life + partialTicks) / 3.0F;
+	public void renderCustom(PoseStack poseStack, MultiBufferSource bufferSource, Camera camera, float partialTick) {
+		float f = (this.life + partialTick) / 3.0F;
 		f *= f;
-		double d = Mth.lerp((double)partialTicks, this.targetXOld, this.targetX);
-		double e = Mth.lerp((double)partialTicks, this.targetYOld, this.targetY);
-		double g = Mth.lerp((double)partialTicks, this.targetZOld, this.targetZ);
+		double d = Mth.lerp((double)partialTick, this.targetXOld, this.targetX);
+		double e = Mth.lerp((double)partialTick, this.targetYOld, this.targetY);
+		double g = Mth.lerp((double)partialTick, this.targetZOld, this.targetZ);
 		double h = Mth.lerp((double)f, this.itemEntity.getX(), d);
 		double i = Mth.lerp((double)f, this.itemEntity.getY(), e);
 		double j = Mth.lerp((double)f, this.itemEntity.getZ(), g);
-		MultiBufferSource.BufferSource bufferSource = this.renderBuffers.bufferSource();
 		Vec3 vec3 = camera.getPosition();
 		this.entityRenderDispatcher
 			.render(
@@ -72,12 +66,15 @@ public class ItemPickupParticle extends Particle {
 				h - vec3.x(),
 				i - vec3.y(),
 				j - vec3.z(),
-				partialTicks,
+				partialTick,
 				new PoseStack(),
 				bufferSource,
-				this.entityRenderDispatcher.getPackedLightCoords(this.itemEntity, partialTicks)
+				this.entityRenderDispatcher.getPackedLightCoords(this.itemEntity, partialTick)
 			);
-		bufferSource.endBatch();
+	}
+
+	@Override
+	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
 	}
 
 	@Override

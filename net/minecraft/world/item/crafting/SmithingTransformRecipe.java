@@ -4,14 +4,15 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay;
 import org.jetbrains.annotations.Nullable;
 
 public class SmithingTransformRecipe implements SmithingRecipe {
@@ -29,8 +30,8 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 		this.result = result;
 	}
 
-	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
-		ItemStack itemStack = input.base().transmuteCopy(this.result.getItem(), this.result.getCount());
+	public ItemStack assemble(SmithingRecipeInput smithingRecipeInput, Provider provider) {
+		ItemStack itemStack = smithingRecipeInput.base().transmuteCopy(this.result.getItem(), this.result.getCount());
 		itemStack.applyComponents(this.result.getComponentsPatch());
 		return itemStack;
 	}
@@ -71,8 +72,8 @@ public class SmithingTransformRecipe implements SmithingRecipe {
 				Ingredient.optionalIngredientToDisplay(this.template),
 				Ingredient.optionalIngredientToDisplay(this.base),
 				Ingredient.optionalIngredientToDisplay(this.addition),
-				new SlotDisplay.ItemStackSlotDisplay(this.result),
-				new SlotDisplay.ItemSlotDisplay(Items.SMITHING_TABLE)
+				new ItemStackSlotDisplay(this.result),
+				new ItemSlotDisplay(Items.SMITHING_TABLE)
 			)
 		);
 	}

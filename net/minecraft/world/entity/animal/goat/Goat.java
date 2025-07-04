@@ -166,12 +166,12 @@ public class Goat extends Animal {
 	}
 
 	@Nullable
-	public Goat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Goat goat = EntityType.GOAT.create(level, EntitySpawnReason.BREEDING);
+	public Goat getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		Goat goat = EntityType.GOAT.create(serverLevel, EntitySpawnReason.BREEDING);
 		if (goat != null) {
-			GoatAi.initMemories(goat, level.getRandom());
-			AgeableMob ageableMob = (AgeableMob)(level.getRandom().nextBoolean() ? this : otherParent);
-			boolean bl = ageableMob instanceof Goat goat2 && goat2.isScreamingGoat() || level.getRandom().nextDouble() < 0.02;
+			GoatAi.initMemories(goat, serverLevel.getRandom());
+			AgeableMob ageableMob2 = (AgeableMob)(serverLevel.getRandom().nextBoolean() ? this : ageableMob);
+			boolean bl = ageableMob2 instanceof Goat goat2 && goat2.isScreamingGoat() || serverLevel.getRandom().nextDouble() < 0.02;
 			goat.setScreamingGoat(bl);
 		}
 

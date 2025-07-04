@@ -177,27 +177,27 @@ public class ScoreHolderArgument implements ArgumentType<ScoreHolderArgument.Res
 	public static class Info implements ArgumentTypeInfo<ScoreHolderArgument, net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template> {
 		private static final byte FLAG_MULTIPLE = 1;
 
-		public void serializeToNetwork(net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template template, FriendlyByteBuf buffer) {
+		public void serializeToNetwork(net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template template, FriendlyByteBuf friendlyByteBuf) {
 			int i = 0;
 			if (template.multiple) {
 				i |= 1;
 			}
 
-			buffer.writeByte(i);
+			friendlyByteBuf.writeByte(i);
 		}
 
-		public net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
-			byte b = buffer.readByte();
+		public net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
+			byte b = friendlyByteBuf.readByte();
 			boolean bl = (b & 1) != 0;
 			return new net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template(this, bl);
 		}
 
-		public void serializeToJson(net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template template, JsonObject json) {
-			json.addProperty("amount", template.multiple ? "multiple" : "single");
+		public void serializeToJson(net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template template, JsonObject jsonObject) {
+			jsonObject.addProperty("amount", template.multiple ? "multiple" : "single");
 		}
 
-		public net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template unpack(ScoreHolderArgument argument) {
-			return new net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template(this, argument.multiple);
+		public net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template unpack(ScoreHolderArgument scoreHolderArgument) {
+			return new net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template(this, scoreHolderArgument.multiple);
 		}
 	}
 

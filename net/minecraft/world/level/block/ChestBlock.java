@@ -29,6 +29,9 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.ChestBlock.2.1;
+import net.minecraft.world.level.block.DoubleBlockCombiner.BlockType;
+import net.minecraft.world.level.block.DoubleBlockCombiner.Combiner;
+import net.minecraft.world.level.block.DoubleBlockCombiner.NeighborCombineResult;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -63,7 +66,7 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 	protected static final VoxelShape WEST_AABB = Block.box(0.0, 0.0, 1.0, 15.0, 14.0, 15.0);
 	protected static final VoxelShape EAST_AABB = Block.box(1.0, 0.0, 1.0, 16.0, 14.0, 15.0);
 	protected static final VoxelShape AABB = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
-	private static final DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<Container>> CHEST_COMBINER = new DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<Container>>() {
+	private static final Combiner<ChestBlockEntity, Optional<Container>> CHEST_COMBINER = new Combiner<ChestBlockEntity, Optional<Container>>() {
 		public Optional<Container> acceptDouble(ChestBlockEntity chestBlockEntity, ChestBlockEntity chestBlockEntity2) {
 			return Optional.of(new CompoundContainer(chestBlockEntity, chestBlockEntity2));
 		}
@@ -76,7 +79,7 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 			return Optional.empty();
 		}
 	};
-	private static final DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>> MENU_PROVIDER_COMBINER = new DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>>() {
+	private static final Combiner<ChestBlockEntity, Optional<MenuProvider>> MENU_PROVIDER_COMBINER = new Combiner<ChestBlockEntity, Optional<MenuProvider>>() {
 		public Optional<MenuProvider> acceptDouble(ChestBlockEntity chestBlockEntity, ChestBlockEntity chestBlockEntity2) {
 			Container container = new CompoundContainer(chestBlockEntity, chestBlockEntity2);
 			return Optional.of(new 1(this, chestBlockEntity, chestBlockEntity2, container));
@@ -101,18 +104,13 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TYPE, ChestType.SINGLE).setValue(WATERLOGGED, false));
 	}
 
-	public static DoubleBlockCombiner.BlockType getBlockType(BlockState state) {
+	public static BlockType getBlockType(BlockState state) {
 		ChestType chestType = state.getValue(TYPE);
 		if (chestType == ChestType.SINGLE) {
-			return DoubleBlockCombiner.BlockType.SINGLE;
+			return BlockType.SINGLE;
 		} else {
-			return chestType == ChestType.RIGHT ? DoubleBlockCombiner.BlockType.FIRST : DoubleBlockCombiner.BlockType.SECOND;
+			return chestType == ChestType.RIGHT ? BlockType.FIRST : BlockType.SECOND;
 		}
-	}
-
-	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
 	}
 
 	@Override
@@ -243,7 +241,7 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 	}
 
 	@Override
-	public DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> combine(BlockState state, Level level, BlockPos pos, boolean override) {
+	public NeighborCombineResult<? extends ChestBlockEntity> combine(BlockState state, Level level, BlockPos pos, boolean override) {
 		BiPredicate<LevelAccessor, BlockPos> biPredicate;
 		if (override) {
 			biPredicate = (levelAccessor, blockPos) -> false;
@@ -269,14 +267,14 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements 
 		return (MenuProvider)this.combine(state, level, pos, false).apply(MENU_PROVIDER_COMBINER).orElse(null);
 	}
 
-	public static DoubleBlockCombiner.Combiner<ChestBlockEntity, Float2FloatFunction> opennessCombiner(LidBlockEntity lid) {
-		return new DoubleBlockCombiner.Combiner<ChestBlockEntity, Float2FloatFunction>() {
-			public Float2FloatFunction acceptDouble(ChestBlockEntity first, ChestBlockEntity second) {
-				return f -> Math.max(first.getOpenNess(f), second.getOpenNess(f));
+	public static Combiner<ChestBlockEntity, Float2FloatFunction> opennessCombiner(LidBlockEntity lid) {
+		return new Combiner<ChestBlockEntity, Float2FloatFunction>() {
+			public Float2FloatFunction acceptDouble(ChestBlockEntity chestBlockEntity, ChestBlockEntity chestBlockEntity2) {
+				return f -> Math.max(chestBlockEntity.getOpenNess(f), chestBlockEntity2.getOpenNess(f));
 			}
 
-			public Float2FloatFunction acceptSingle(ChestBlockEntity single) {
-				return single::getOpenNess;
+			public Float2FloatFunction acceptSingle(ChestBlockEntity chestBlockEntity) {
+				return chestBlockEntity::getOpenNess;
 			}
 
 			public Float2FloatFunction acceptNone() {

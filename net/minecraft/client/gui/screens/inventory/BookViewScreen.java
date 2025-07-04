@@ -16,6 +16,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -212,7 +213,7 @@ public class BookViewScreen extends Screen {
 		ClickEvent clickEvent = style.getClickEvent();
 		if (clickEvent == null) {
 			return false;
-		} else if (clickEvent.getAction() == ClickEvent.Action.CHANGE_PAGE) {
+		} else if (clickEvent.getAction() == Action.CHANGE_PAGE) {
 			String string = clickEvent.getValue();
 
 			try {
@@ -223,7 +224,7 @@ public class BookViewScreen extends Screen {
 			}
 		} else {
 			boolean bl = super.handleComponentClicked(style);
-			if (bl && clickEvent.getAction() == ClickEvent.Action.RUN_COMMAND) {
+			if (bl && clickEvent.getAction() == Action.RUN_COMMAND) {
 				this.closeScreen();
 			}
 

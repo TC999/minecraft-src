@@ -6,40 +6,33 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.FoxModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.FoxRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
 public class FoxHeldItemLayer extends RenderLayer<FoxRenderState, FoxModel> {
-	private final ItemRenderer itemRenderer;
-
-	public FoxHeldItemLayer(RenderLayerParent<FoxRenderState, FoxModel> renderer, ItemRenderer itemRenderer) {
-		super(renderer);
-		this.itemRenderer = itemRenderer;
+	public FoxHeldItemLayer(RenderLayerParent<FoxRenderState, FoxModel> renderLayerParent) {
+		super(renderLayerParent);
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, FoxRenderState renderState, float yRot, float xRot) {
-		BakedModel bakedModel = renderState.getMainHandItemModel();
-		ItemStack itemStack = renderState.getMainHandItem();
-		if (bakedModel != null && !itemStack.isEmpty()) {
-			boolean bl = renderState.isSleeping;
-			boolean bl2 = renderState.isBaby;
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, FoxRenderState foxRenderState, float f, float g) {
+		ItemStackRenderState itemStackRenderState = foxRenderState.heldItem;
+		if (!itemStackRenderState.isEmpty()) {
+			boolean bl = foxRenderState.isSleeping;
+			boolean bl2 = foxRenderState.isBaby;
 			poseStack.pushPose();
 			poseStack.translate(this.getParentModel().head.x / 16.0F, this.getParentModel().head.y / 16.0F, this.getParentModel().head.z / 16.0F);
 			if (bl2) {
-				float f = 0.75F;
+				float h = 0.75F;
 				poseStack.scale(0.75F, 0.75F, 0.75F);
 			}
 
-			poseStack.mulPose(Axis.ZP.rotation(renderState.headRollAngle));
-			poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
-			poseStack.mulPose(Axis.XP.rotationDegrees(xRot));
-			if (renderState.isBaby) {
+			poseStack.mulPose(Axis.ZP.rotation(foxRenderState.headRollAngle));
+			poseStack.mulPose(Axis.YP.rotationDegrees(f));
+			poseStack.mulPose(Axis.XP.rotationDegrees(g));
+			if (foxRenderState.isBaby) {
 				if (bl) {
 					poseStack.translate(0.4F, 0.26F, 0.15F);
 				} else {
@@ -56,7 +49,7 @@ public class FoxHeldItemLayer extends RenderLayer<FoxRenderState, FoxModel> {
 				poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
 			}
 
-			this.itemRenderer.render(itemStack, ItemDisplayContext.GROUND, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, bakedModel);
+			itemStackRenderState.render(poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY);
 			poseStack.popPose();
 		}
 	}

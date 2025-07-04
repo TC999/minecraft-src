@@ -52,9 +52,9 @@ public class CodModel extends EntityModel<LivingEntityRenderState> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(LivingEntityRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.isInWater ? 1.0F : 1.5F;
-		this.tailFin.yRot = -f * 0.45F * Mth.sin(0.6F * renderState.ageInTicks);
+	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
+		super.setupAnim(livingEntityRenderState);
+		float f = livingEntityRenderState.isInWater ? 1.0F : 1.5F;
+		this.tailFin.yRot = -f * 0.45F * Mth.sin(0.6F * livingEntityRenderState.ageInTicks);
 	}
 }

@@ -1,22 +1,25 @@
 package net.minecraft.data.tags;
 
+import java.util.Comparator;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.level.block.Block;
 
 public class VanillaItemTagsProvider extends ItemTagsProvider {
 	public VanillaItemTagsProvider(
-		PackOutput packOutput, CompletableFuture<HolderLookup.Provider> completableFuture, CompletableFuture<TagsProvider.TagLookup<Block>> completableFuture2
+		PackOutput packOutput, CompletableFuture<Provider> completableFuture, CompletableFuture<TagsProvider.TagLookup<Block>> completableFuture2
 	) {
 		super(packOutput, completableFuture, completableFuture2);
 	}
 
 	@Override
-	protected void addTags(HolderLookup.Provider provider) {
+	protected void addTags(Provider provider) {
 		this.copy(BlockTags.WOOL, ItemTags.WOOL);
 		this.copy(BlockTags.PLANKS, ItemTags.PLANKS);
 		this.copy(BlockTags.STONE_BRICKS, ItemTags.STONE_BRICKS);
@@ -35,6 +38,7 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 		this.copy(BlockTags.BAMBOO_BLOCKS, ItemTags.BAMBOO_BLOCKS);
 		this.copy(BlockTags.OAK_LOGS, ItemTags.OAK_LOGS);
 		this.copy(BlockTags.DARK_OAK_LOGS, ItemTags.DARK_OAK_LOGS);
+		this.copy(BlockTags.PALE_OAK_LOGS, ItemTags.PALE_OAK_LOGS);
 		this.copy(BlockTags.BIRCH_LOGS, ItemTags.BIRCH_LOGS);
 		this.copy(BlockTags.ACACIA_LOGS, ItemTags.ACACIA_LOGS);
 		this.copy(BlockTags.SPRUCE_LOGS, ItemTags.SPRUCE_LOGS);
@@ -59,8 +63,7 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 		this.copy(BlockTags.SMALL_FLOWERS, ItemTags.SMALL_FLOWERS);
 		this.copy(BlockTags.BEDS, ItemTags.BEDS);
 		this.copy(BlockTags.FENCES, ItemTags.FENCES);
-		this.copy(BlockTags.TALL_FLOWERS, ItemTags.TALL_FLOWERS);
-		this.copy(BlockTags.FLOWERS, ItemTags.FLOWERS);
+		this.copy(BlockTags.BEE_ATTRACTIVE, ItemTags.BEE_FOOD);
 		this.copy(BlockTags.SOUL_FIRE_BASE_BLOCKS, ItemTags.SOUL_FIRE_BASE_BLOCKS);
 		this.copy(BlockTags.CANDLES, ItemTags.CANDLES);
 		this.copy(BlockTags.DAMPENS_VIBRATIONS, ItemTags.DAMPENS_VIBRATIONS);
@@ -103,6 +106,7 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 				Items.JUNGLE_BOAT,
 				Items.ACACIA_BOAT,
 				Items.DARK_OAK_BOAT,
+				Items.PALE_OAK_BOAT,
 				Items.MANGROVE_BOAT,
 				Items.BAMBOO_RAFT,
 				Items.CHERRY_BOAT
@@ -136,6 +140,7 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 				Items.JUNGLE_CHEST_BOAT,
 				Items.ACACIA_CHEST_BOAT,
 				Items.DARK_OAK_CHEST_BOAT,
+				Items.PALE_OAK_CHEST_BOAT,
 				Items.MANGROVE_CHEST_BOAT,
 				Items.BAMBOO_CHEST_RAFT,
 				Items.CHERRY_CHEST_BOAT
@@ -281,6 +286,11 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 			.addTag(ItemTags.HOES)
 			.add(Items.TRIDENT)
 			.add(Items.MACE);
+		this.tag(ItemTags.SKELETON_PREFERRED_WEAPONS).add(Items.BOW);
+		this.tag(ItemTags.DROWNED_PREFERRED_WEAPONS).add(Items.TRIDENT);
+		this.tag(ItemTags.PIGLIN_PREFERRED_WEAPONS).add(Items.CROSSBOW);
+		this.tag(ItemTags.PILLAGER_PREFERRED_WEAPONS).add(Items.CROSSBOW);
+		this.tag(ItemTags.WITHER_SKELETON_DISLIKED_WEAPONS).add(Items.BOW).add(Items.CROSSBOW);
 		this.tag(ItemTags.DECORATED_POT_SHERDS)
 			.add(
 				Items.ANGLER_POTTERY_SHERD,
@@ -321,36 +331,10 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 		this.tag(ItemTags.SKULLS)
 			.add(Items.PLAYER_HEAD, Items.CREEPER_HEAD, Items.ZOMBIE_HEAD, Items.SKELETON_SKULL, Items.WITHER_SKELETON_SKULL, Items.DRAGON_HEAD, Items.PIGLIN_HEAD);
 		this.tag(ItemTags.TRIMMABLE_ARMOR).addTag(ItemTags.FOOT_ARMOR).addTag(ItemTags.LEG_ARMOR).addTag(ItemTags.CHEST_ARMOR).addTag(ItemTags.HEAD_ARMOR);
-		this.tag(ItemTags.TRIM_MATERIALS)
-			.add(Items.IRON_INGOT)
-			.add(Items.COPPER_INGOT)
-			.add(Items.GOLD_INGOT)
-			.add(Items.LAPIS_LAZULI)
-			.add(Items.EMERALD)
-			.add(Items.DIAMOND)
-			.add(Items.NETHERITE_INGOT)
-			.add(Items.REDSTONE)
-			.add(Items.QUARTZ)
-			.add(Items.AMETHYST_SHARD);
-		this.tag(ItemTags.TRIM_TEMPLATES)
-			.add(Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.EYE_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE)
-			.add(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE);
+		provider.lookupOrThrow(Registries.TRIM_MATERIAL)
+			.listElements()
+			.sorted(Comparator.comparing(reference -> reference.key().location()))
+			.forEach(reference -> this.tag(ItemTags.TRIM_MATERIALS).add(((TrimMaterial)reference.value()).ingredient().value()));
 		this.tag(ItemTags.BOOKSHELF_BOOKS).add(Items.BOOK, Items.WRITTEN_BOOK, Items.ENCHANTED_BOOK, Items.WRITABLE_BOOK, Items.KNOWLEDGE_BOOK);
 		this.tag(ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS)
 			.add(Items.ZOMBIE_HEAD, Items.SKELETON_SKULL, Items.CREEPER_HEAD, Items.DRAGON_HEAD, Items.WITHER_SKELETON_SKULL, Items.PIGLIN_HEAD, Items.PLAYER_HEAD);
@@ -435,7 +419,6 @@ public class VanillaItemTagsProvider extends ItemTagsProvider {
 		this.tag(ItemTags.HORSE_TEMPT_ITEMS).add(Items.GOLDEN_CARROT, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE);
 		this.tag(ItemTags.CAMEL_FOOD).add(Items.CACTUS);
 		this.tag(ItemTags.ARMADILLO_FOOD).add(Items.SPIDER_EYE);
-		this.tag(ItemTags.BEE_FOOD).addTag(ItemTags.FLOWERS);
 		this.tag(ItemTags.CHICKEN_FOOD)
 			.add(Items.WHEAT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS, Items.BEETROOT_SEEDS, Items.TORCHFLOWER_SEEDS, Items.PITCHER_POD);
 		this.tag(ItemTags.FROG_FOOD).add(Items.SLIME_BALL);

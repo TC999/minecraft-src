@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V1481 extends NamespacedSchema {
-	public V1481(int versionKey, Schema parent) {
-		super(versionKey, parent);
+	public V1481(int i, Schema schema) {
+		super(i, schema);
 	}
 
 	@Override

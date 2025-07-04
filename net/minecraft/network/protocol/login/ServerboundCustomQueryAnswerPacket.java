@@ -43,10 +43,7 @@ public record ServerboundCustomQueryAnswerPacket(int transactionId, @Nullable Cu
 		return LoginPacketTypes.SERVERBOUND_CUSTOM_QUERY_ANSWER;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerLoginPacketListener handler) {
-		handler.handleCustomQueryPacket(this);
+	public void handle(ServerLoginPacketListener serverLoginPacketListener) {
+		serverLoginPacketListener.handleCustomQueryPacket(this);
 	}
 }

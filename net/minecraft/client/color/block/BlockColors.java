@@ -12,7 +12,6 @@ import net.minecraft.core.IdMapper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +28,8 @@ import org.jetbrains.annotations.Nullable;
 @Environment(EnvType.CLIENT)
 public class BlockColors {
 	private static final int DEFAULT = -1;
+	public static final int LILY_PAD_IN_WORLD = -14647248;
+	public static final int LILY_PAD_DEFAULT = -9321636;
 	private final IdMapper<BlockColor> blockColors = new IdMapper<>(32);
 	private final Map<Block, Set<Property<?>>> coloringStates = Maps.<Block, Set<Property<?>>>newHashMap();
 
@@ -58,12 +59,12 @@ public class BlockColors {
 				return -1;
 			}
 		}, Blocks.PINK_PETALS);
-		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> FoliageColor.getEvergreenColor(), Blocks.SPRUCE_LEAVES);
-		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> FoliageColor.getBirchColor(), Blocks.BIRCH_LEAVES);
+		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> -10380959, Blocks.SPRUCE_LEAVES);
+		blockColors.register((blockState, blockAndTintGetter, blockPos, i) -> -8345771, Blocks.BIRCH_LEAVES);
 		blockColors.register(
 			(blockState, blockAndTintGetter, blockPos, i) -> blockAndTintGetter != null && blockPos != null
 				? BiomeColors.getAverageFoliageColor(blockAndTintGetter, blockPos)
-				: FoliageColor.getDefaultColor(),
+				: -12012264,
 			Blocks.OAK_LEAVES,
 			Blocks.JUNGLE_LEAVES,
 			Blocks.ACACIA_LEAVES,

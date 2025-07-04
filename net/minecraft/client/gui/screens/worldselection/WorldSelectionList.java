@@ -57,6 +57,8 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelCandidates;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.level.storage.LevelSummary.CorruptedLevelSummary;
 import net.minecraft.world.level.storage.LevelSummary.SymlinkLevelSummary;
 import net.minecraft.world.level.validation.ContentValidationException;
@@ -173,7 +175,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 	}
 
 	private CompletableFuture<List<LevelSummary>> loadLevels() {
-		LevelStorageSource.LevelCandidates levelCandidates;
+		LevelCandidates levelCandidates;
 		try {
 			levelCandidates = this.minecraft.getLevelSource().findLevelCandidates();
 		} catch (LevelStorageException var3) {
@@ -217,7 +219,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 	}
 
 	private void notifyListUpdated() {
-		this.clampScrollAmount();
+		this.refreshScrollAmount();
 		this.screen.triggerImmediateNarration(true);
 	}
 
@@ -230,9 +232,9 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 		return 270;
 	}
 
-	public void setSelected(@Nullable WorldSelectionList.Entry selected) {
-		super.setSelected(selected);
-		this.screen.updateButtonStatus(selected instanceof WorldSelectionList.WorldListEntry worldListEntry ? worldListEntry.summary : null);
+	public void setSelected(@Nullable WorldSelectionList.Entry entry) {
+		super.setSelected(entry);
+		this.screen.updateButtonStatus(entry instanceof WorldSelectionList.WorldListEntry worldListEntry ? worldListEntry.summary : null);
 	}
 
 	public Optional<WorldSelectionList.WorldListEntry> getSelectedOpt() {
@@ -272,11 +274,11 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
 			int i = (this.minecraft.screen.width - this.minecraft.font.width(LOADING_LABEL)) / 2;
 			int j = top + (height - 9) / 2;
-			guiGraphics.drawString(this.minecraft.font, LOADING_LABEL, i, j, 16777215, false);
+			guiGraphics.drawString(this.minecraft.font, LOADING_LABEL, i, j, -1);
 			String string = LoadingDotsText.get(Util.getMillis());
 			int k = (this.minecraft.screen.width - this.minecraft.font.width(string)) / 2;
 			int l = j + 9;
-			guiGraphics.drawString(this.minecraft.font, string, k, l, -8355712, false);
+			guiGraphics.drawString(this.minecraft.font, string, k, l, -8355712);
 		}
 
 		@Override
@@ -363,9 +365,9 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 			}
 
 			Component component = this.summary.getInfo();
-			guiGraphics.drawString(this.minecraft.font, string, left + 32 + 3, top + 1, 16777215, false);
-			guiGraphics.drawString(this.minecraft.font, string2, left + 32 + 3, top + 9 + 3, -8355712, false);
-			guiGraphics.drawString(this.minecraft.font, component, left + 32 + 3, top + 9 + 9 + 3, -8355712, false);
+			guiGraphics.drawString(this.minecraft.font, string, left + 32 + 3, top + 1, -1);
+			guiGraphics.drawString(this.minecraft.font, string2, left + 32 + 3, top + 9 + 3, -8355712);
+			guiGraphics.drawString(this.minecraft.font, component, left + 32 + 3, top + 9 + 9 + 3, -8355712);
 			guiGraphics.blit(RenderType::guiTextured, this.icon.textureLocation(), left, top, 0.0F, 0.0F, 32, 32, 32, 32);
 			if (this.minecraft.options.touchscreen().get() || hovering) {
 				guiGraphics.fill(left, top, left + 32, top + 32, -1601138544);
@@ -482,7 +484,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 			LevelStorageSource levelStorageSource = this.minecraft.getLevelSource();
 			String string = this.summary.getLevelId();
 
-			try (LevelStorageSource.LevelStorageAccess levelStorageAccess = levelStorageSource.createAccess(string)) {
+			try (LevelStorageAccess levelStorageAccess = levelStorageSource.createAccess(string)) {
 				levelStorageAccess.deleteLevel();
 			} catch (IOException var8) {
 				SystemToast.onWorldDeleteFailure(this.minecraft, string);
@@ -496,7 +498,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 			this.queueLoadScreen();
 			String string = this.summary.getLevelId();
 
-			LevelStorageSource.LevelStorageAccess levelStorageAccess;
+			LevelStorageAccess levelStorageAccess;
 			try {
 				levelStorageAccess = this.minecraft.getLevelSource().validateAndCreateAccess(string);
 			} catch (IOException var6) {
@@ -534,7 +536,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
 		public void recreateWorld() {
 			this.queueLoadScreen();
 
-			try (LevelStorageSource.LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().validateAndCreateAccess(this.summary.getLevelId())) {
+			try (LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().validateAndCreateAccess(this.summary.getLevelId())) {
 				Pair<LevelSettings, WorldCreationContext> pair = this.minecraft.createWorldOpenFlows().recreateWorldData(levelStorageAccess);
 				LevelSettings levelSettings = pair.getFirst();
 				WorldCreationContext worldCreationContext = pair.getSecond();

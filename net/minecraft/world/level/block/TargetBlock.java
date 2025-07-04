@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -63,11 +64,11 @@ public class TargetBlock extends Block {
 		double d = Math.abs(Mth.frac(hitLocation.x) - 0.5);
 		double e = Math.abs(Mth.frac(hitLocation.y) - 0.5);
 		double f = Math.abs(Mth.frac(hitLocation.z) - 0.5);
-		Direction.Axis axis = direction.getAxis();
+		Axis axis = direction.getAxis();
 		double g;
-		if (axis == Direction.Axis.Y) {
+		if (axis == Axis.Y) {
 			g = Math.max(d, f);
-		} else if (axis == Direction.Axis.Z) {
+		} else if (axis == Axis.Z) {
 			g = Math.max(d, e);
 		} else {
 			g = Math.max(e, f);

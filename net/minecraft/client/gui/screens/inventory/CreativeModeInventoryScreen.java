@@ -3,7 +3,6 @@ package net.minecraft.client.gui.screens.inventory;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.datafixers.util.Pair;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -24,9 +23,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.inventory.Hotbar;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.searchtree.SearchTree;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -142,7 +141,7 @@ public class CreativeModeInventoryScreen extends AbstractContainerScreen<Creativ
 		return player.canUseGameMasterBlocks() && this.displayOperatorCreativeTab;
 	}
 
-	private void tryRefreshInvalidatedTabs(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider provider) {
+	private void tryRefreshInvalidatedTabs(FeatureFlagSet enabledFeatures, boolean hasPermissions, Provider provider) {
 		ClientPacketListener clientPacketListener = this.minecraft.getConnection();
 		if (this.tryRebuildTabContents(clientPacketListener != null ? clientPacketListener.searchTrees() : null, enabledFeatures, hasPermissions, provider)) {
 			for (CreativeModeTab creativeModeTab : CreativeModeTabs.allTabs()) {
@@ -158,9 +157,7 @@ public class CreativeModeInventoryScreen extends AbstractContainerScreen<Creativ
 		}
 	}
 
-	private boolean tryRebuildTabContents(
-		@Nullable SessionSearchTrees searchTrees, FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider registries
-	) {
+	private boolean tryRebuildTabContents(@Nullable SessionSearchTrees searchTrees, FeatureFlagSet enabledFeatures, boolean hasPermissions, Provider registries) {
 		if (!CreativeModeTabs.tryRebuildTabContents(enabledFeatures, hasPermissions, registries)) {
 			return false;
 		} else {
@@ -862,8 +859,8 @@ public class CreativeModeInventoryScreen extends AbstractContainerScreen<Creativ
 
 	@Environment(EnvType.CLIENT)
 	static class CustomCreativeSlot extends Slot {
-		public CustomCreativeSlot(Container container, int slot, int x, int y) {
-			super(container, slot, x, y);
+		public CustomCreativeSlot(Container container, int i, int j, int k) {
+			super(container, i, j, k);
 		}
 
 		@Override
@@ -1030,7 +1027,7 @@ public class CreativeModeInventoryScreen extends AbstractContainerScreen<Creativ
 
 		@Nullable
 		@Override
-		public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+		public ResourceLocation getNoItemIcon() {
 			return this.target.getNoItemIcon();
 		}
 

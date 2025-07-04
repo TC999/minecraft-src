@@ -10,6 +10,8 @@ import java.util.EnumSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -35,7 +37,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 	private static final double DEFAULT_MOB_JUMP_HEIGHT = 1.125;
 	private final Long2ObjectMap<PathType> pathTypesByPosCacheByMob = new Long2ObjectOpenHashMap<>();
 	private final Object2BooleanMap<AABB> collisionCache = new Object2BooleanOpenHashMap<>();
-	private final Node[] reusableNeighbors = new Node[Direction.Plane.HORIZONTAL.length()];
+	private final Node[] reusableNeighbors = new Node[Plane.HORIZONTAL.length()];
 
 	@Override
 	public void prepare(PathNavigationRegion level, Mob mob) {
@@ -131,7 +133,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 
 		double d = this.getFloorLevel(new BlockPos(node.x, node.y, node.z));
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			Node node2 = this.findAcceptedNode(node.x + direction.getStepX(), node.y, node.z + direction.getStepZ(), j, d, direction, pathType2);
 			this.reusableNeighbors[direction.get2DDataValue()] = node2;
 			if (this.isNeighborValid(node2, node)) {
@@ -139,7 +141,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 			}
 		}
 
-		for (Direction directionx : Direction.Plane.HORIZONTAL) {
+		for (Direction directionx : Plane.HORIZONTAL) {
 			Direction direction2 = directionx.getClockWise();
 			if (this.isDiagonalValid(node, this.reusableNeighbors[directionx.get2DDataValue()], this.reusableNeighbors[direction2.get2DDataValue()])) {
 				Node node3 = this.findAcceptedNode(
@@ -207,7 +209,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
 	public static double getFloorLevel(BlockGetter level, BlockPos pos) {
 		BlockPos blockPos = pos.below();
 		VoxelShape voxelShape = level.getBlockState(blockPos).getCollisionShape(level, blockPos);
-		return blockPos.getY() + (voxelShape.isEmpty() ? 0.0 : voxelShape.max(Direction.Axis.Y));
+		return blockPos.getY() + (voxelShape.isEmpty() ? 0.0 : voxelShape.max(Axis.Y));
 	}
 
 	protected boolean isAmphibious() {

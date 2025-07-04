@@ -30,12 +30,12 @@ public class SaddleLayer<S extends LivingEntityRenderState & SaddleableRenderSta
 		this(renderer, model, model, textureLocation);
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
-		if (renderState.isSaddled()) {
-			M entityModel = renderState.isBaby ? this.babyModel : this.adultModel;
-			entityModel.setupAnim(renderState);
-			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(this.textureLocation));
-			entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
+		if (livingEntityRenderState.isSaddled()) {
+			M entityModel = livingEntityRenderState.isBaby ? this.babyModel : this.adultModel;
+			entityModel.setupAnim(livingEntityRenderState);
+			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entityCutoutNoCull(this.textureLocation));
+			entityModel.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
 		}
 	}
 }

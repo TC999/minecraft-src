@@ -24,18 +24,18 @@ public class Emerging<E extends Warden> extends Behavior<E> {
 		);
 	}
 
-	protected boolean canStillUse(ServerLevel level, E entity, long gameTime) {
+	protected boolean canStillUse(ServerLevel serverLevel, E warden, long l) {
 		return true;
 	}
 
-	protected void start(ServerLevel level, E entity, long gameTime) {
-		entity.setPose(Pose.EMERGING);
-		entity.playSound(SoundEvents.WARDEN_EMERGE, 5.0F, 1.0F);
+	protected void start(ServerLevel serverLevel, E warden, long l) {
+		warden.setPose(Pose.EMERGING);
+		warden.playSound(SoundEvents.WARDEN_EMERGE, 5.0F, 1.0F);
 	}
 
-	protected void stop(ServerLevel level, E entity, long gameTime) {
-		if (entity.hasPose(Pose.EMERGING)) {
-			entity.setPose(Pose.STANDING);
+	protected void stop(ServerLevel serverLevel, E warden, long l) {
+		if (warden.hasPose(Pose.EMERGING)) {
+			warden.setPose(Pose.STANDING);
 		}
 	}
 }

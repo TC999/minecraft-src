@@ -1,13 +1,12 @@
 package net.minecraft.data.loot.packs;
 
-import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.RaiderPredicate;
 import net.minecraft.advancements.critereon.SlimePredicate;
 import net.minecraft.advancements.critereon.TagPredicate;
-import net.minecraft.advancements.critereon.DamageSourcePredicate.Builder;
+import net.minecraft.advancements.critereon.EntityPredicate.Builder;
 import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.EntityLootSubProvider;
 import net.minecraft.resources.ResourceKey;
@@ -21,9 +20,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootContext.EntityTarget;
 import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
@@ -42,7 +41,7 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 public class VanillaEntityLoot extends EntityLootSubProvider {
-	public VanillaEntityLoot(HolderLookup.Provider registries) {
+	public VanillaEntityLoot(Provider registries) {
 		super(FeatureFlags.REGISTRY.allFlags(), registries);
 	}
 
@@ -210,11 +209,7 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 				.withPool(
 					LootPool.lootPool()
 						.add(TagEntry.expandTag(ItemTags.CREEPER_DROP_MUSIC_DISCS))
-						.when(
-							LootItemEntityPropertyCondition.hasProperties(
-								LootContext.EntityTarget.ATTACKER, EntityPredicate.Builder.entity().of(holderGetter, EntityTypeTags.SKELETONS)
-							)
-						)
+						.when(LootItemEntityPropertyCondition.hasProperties(EntityTarget.ATTACKER, Builder.entity().of(holderGetter, EntityTypeTags.SKELETONS)))
 				)
 		);
 		this.add(
@@ -467,11 +462,7 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 								.apply(SetItemCountFunction.setCount(UniformGenerator.between(-2.0F, 1.0F)))
 								.apply(EnchantedCountIncreaseFunction.lootingMultiplier(this.registries, UniformGenerator.between(0.0F, 1.0F)))
 								.when(this.killedByFrog(holderGetter).invert())
-								.when(
-									LootItemEntityPropertyCondition.hasProperties(
-										LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().subPredicate(SlimePredicate.sized(Ints.atLeast(2)))
-									)
-								)
+								.when(LootItemEntityPropertyCondition.hasProperties(EntityTarget.THIS, Builder.entity().subPredicate(SlimePredicate.sized(Ints.atLeast(2)))))
 						)
 						.add(
 							LootItem.lootTableItem(Items.PEARLESCENT_FROGLIGHT)
@@ -588,11 +579,7 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 								.apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
 								.apply(SetOminousBottleAmplifierFunction.setAmplifier(UniformGenerator.between(0.0F, 4.0F)))
 						)
-						.when(
-							LootItemEntityPropertyCondition.hasProperties(
-								LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().subPredicate(RaiderPredicate.CAPTAIN_WITHOUT_RAID)
-							)
-						)
+						.when(LootItemEntityPropertyCondition.hasProperties(EntityTarget.THIS, Builder.entity().subPredicate(RaiderPredicate.CAPTAIN_WITHOUT_RAID)))
 				)
 		);
 		this.add(EntityType.PLAYER, LootTable.lootTable());
@@ -759,11 +746,7 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 								.when(this.killedByFrog(holderGetter).invert())
 						)
 						.add(LootItem.lootTableItem(Items.SLIME_BALL).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))).when(this.killedByFrog(holderGetter)))
-						.when(
-							LootItemEntityPropertyCondition.hasProperties(
-								LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().subPredicate(SlimePredicate.sized(Ints.exactly(1)))
-							)
-						)
+						.when(LootItemEntityPropertyCondition.hasProperties(EntityTarget.THIS, Builder.entity().subPredicate(SlimePredicate.sized(Ints.exactly(1)))))
 				)
 		);
 		this.add(EntityType.SNIFFER, LootTable.lootTable());
@@ -904,7 +887,11 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(LootItem.lootTableItem(Items.BOWL))
-						.when(DamageSourceCondition.hasDamageSource(Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_LIGHTNING))))
+						.when(
+							DamageSourceCondition.hasDamageSource(
+								net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_LIGHTNING))
+							)
+						)
 				)
 		);
 		this.add(EntityType.VEX, LootTable.lootTable());
@@ -1021,7 +1008,6 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 				)
 		);
 		this.add(EntityType.CREAKING, LootTable.lootTable());
-		this.add(EntityType.CREAKING_TRANSIENT, LootTable.lootTable());
 		this.add(
 			EntityType.ZOMBIE,
 			LootTable.lootTable()

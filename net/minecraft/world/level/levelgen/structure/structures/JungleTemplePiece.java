@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.ScatteredFeaturePiece;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece.BlockSelector;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -349,7 +349,7 @@ public class JungleTemplePiece extends ScatteredFeaturePiece {
 		}
 	}
 
-	static class MossStoneSelector extends StructurePiece.BlockSelector {
+	static class MossStoneSelector extends BlockSelector {
 		@Override
 		public void next(RandomSource random, int x, int y, int z, boolean wall) {
 			if (random.nextFloat() < 0.4F) {

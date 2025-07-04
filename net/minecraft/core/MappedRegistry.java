@@ -24,6 +24,7 @@ import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup.Delegate;
 import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.MappedRegistry.TagSet.1;
@@ -31,7 +32,7 @@ import net.minecraft.core.MappedRegistry.TagSet.2;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.tags.TagLoader;
+import net.minecraft.tags.TagLoader.LoadResult;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
@@ -396,7 +397,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	@Override
-	public Registry.PendingTags<T> prepareTagReload(TagLoader.LoadResult<T> loadResult) {
+	public Registry.PendingTags<T> prepareTagReload(LoadResult<T> loadResult) {
 		if (!this.frozen) {
 			throw new IllegalStateException("Invalid method used for tag loading");
 		} else {
@@ -412,8 +413,8 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 				map.put(tagKey, List.copyOf(list));
 			});
 			final ImmutableMap<TagKey<T>, Named<T>> immutableMap = builder.build();
-			final HolderLookup.RegistryLookup<T> registryLookup = new Delegate<T>() {
-				public HolderLookup.RegistryLookup<T> parent() {
+			final RegistryLookup<T> registryLookup = new Delegate<T>() {
+				public RegistryLookup<T> parent() {
 					return MappedRegistry.this;
 				}
 
@@ -437,7 +438,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 				}
 
 				@Override
-				public HolderLookup.RegistryLookup<T> lookup() {
+				public RegistryLookup<T> lookup() {
 					return registryLookup;
 				}
 

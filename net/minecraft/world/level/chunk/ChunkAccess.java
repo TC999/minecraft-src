@@ -26,10 +26,10 @@ import net.minecraft.ReportedException;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -48,6 +48,7 @@ import net.minecraft.world.level.gameevent.GameEventListenerRegistry;
 import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -75,7 +76,7 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 	protected final UpgradeData upgradeData;
 	@Nullable
 	protected BlendingData blendingData;
-	protected final Map<Heightmap.Types, Heightmap> heightmaps = Maps.newEnumMap(Heightmap.Types.class);
+	protected final Map<Types, Heightmap> heightmaps = Maps.newEnumMap(Types.class);
 	protected ChunkSkyLightSources skyLightSources;
 	private final Map<Structure, StructureStart> structureStarts = Maps.<Structure, StructureStart>newHashMap();
 	private final Map<Structure, LongSet> structuresRefences = Maps.<Structure, LongSet>newHashMap();
@@ -166,23 +167,23 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 		return this.getSections()[index];
 	}
 
-	public Collection<Entry<Heightmap.Types, Heightmap>> getHeightmaps() {
+	public Collection<Entry<Types, Heightmap>> getHeightmaps() {
 		return Collections.unmodifiableSet(this.heightmaps.entrySet());
 	}
 
-	public void setHeightmap(Heightmap.Types type, long[] data) {
+	public void setHeightmap(Types type, long[] data) {
 		this.getOrCreateHeightmapUnprimed(type).setRawData(this, type, data);
 	}
 
-	public Heightmap getOrCreateHeightmapUnprimed(Heightmap.Types type) {
+	public Heightmap getOrCreateHeightmapUnprimed(Types type) {
 		return (Heightmap)this.heightmaps.computeIfAbsent(type, types -> new Heightmap(this, types));
 	}
 
-	public boolean hasPrimedHeightmap(Heightmap.Types type) {
+	public boolean hasPrimedHeightmap(Types type) {
 		return this.heightmaps.get(type) != null;
 	}
 
-	public int getHeight(Heightmap.Types type, int x, int z) {
+	public int getHeight(Types type, int x, int z) {
 		Heightmap heightmap = (Heightmap)this.heightmaps.get(type);
 		if (heightmap == null) {
 			if (SharedConstants.IS_RUNNING_IN_IDE && this instanceof LevelChunk) {
@@ -312,7 +313,10 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 	}
 
 	public void setBlockEntityNbt(CompoundTag tag) {
-		this.pendingBlockEntities.put(BlockEntity.getPosFromTag(tag), tag);
+		BlockPos blockPos = BlockEntity.getPosFromTag(tag);
+		if (!this.blockEntities.containsKey(blockPos)) {
+			this.pendingBlockEntities.put(blockPos, tag);
+		}
 	}
 
 	@Nullable
@@ -321,7 +325,7 @@ public abstract class ChunkAccess implements NoiseBiomeSource, LightChunk, Struc
 	}
 
 	@Nullable
-	public abstract CompoundTag getBlockEntityNbtForSaving(BlockPos pos, HolderLookup.Provider registries);
+	public abstract CompoundTag getBlockEntityNbtForSaving(BlockPos pos, Provider registries);
 
 	@Override
 	public final void findBlockLightSources(BiConsumer<BlockPos, BlockState> output) {

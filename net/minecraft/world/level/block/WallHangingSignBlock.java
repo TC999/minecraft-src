@@ -56,8 +56,8 @@ public class WallHangingSignBlock extends SignBlock {
 		return CODEC;
 	}
 
-	public WallHangingSignBlock(WoodType type, BlockBehaviour.Properties properties) {
-		super(type, properties.sound(type.hangingSignSoundType()));
+	public WallHangingSignBlock(WoodType woodType, BlockBehaviour.Properties properties) {
+		super(woodType, properties.sound(woodType.hangingSignSoundType()));
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
 	}
 

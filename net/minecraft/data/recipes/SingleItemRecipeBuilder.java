@@ -3,7 +3,6 @@ package net.minecraft.data.recipes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.Advancement.Builder;
 import net.minecraft.advancements.AdvancementRequirements.Strategy;
@@ -44,13 +43,13 @@ public class SingleItemRecipeBuilder implements RecipeBuilder {
 		return new SingleItemRecipeBuilder(category, StonecutterRecipe::new, ingredient, result, count);
 	}
 
-	public SingleItemRecipeBuilder unlockedBy(String name, Criterion<?> criterion) {
-		this.criteria.put(name, criterion);
+	public SingleItemRecipeBuilder unlockedBy(String string, Criterion<?> criterion) {
+		this.criteria.put(string, criterion);
 		return this;
 	}
 
-	public SingleItemRecipeBuilder group(@Nullable String groupName) {
-		this.group = groupName;
+	public SingleItemRecipeBuilder group(@Nullable String string) {
+		this.group = string;
 		return this;
 	}
 
@@ -64,7 +63,7 @@ public class SingleItemRecipeBuilder implements RecipeBuilder {
 		this.ensureValid(resourceKey);
 		Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
-			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
+			.rewards(net.minecraft.advancements.AdvancementRewards.Builder.recipe(resourceKey))
 			.requirements(Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		SingleItemRecipe singleItemRecipe = this.factory

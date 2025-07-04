@@ -80,45 +80,46 @@ public class ParrotModel extends EntityModel<ParrotRenderState> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(ParrotRenderState renderState) {
-		super.setupAnim(renderState);
-		this.prepare(renderState.pose);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		switch (renderState.pose) {
+	public void setupAnim(ParrotRenderState parrotRenderState) {
+		super.setupAnim(parrotRenderState);
+		this.prepare(parrotRenderState.pose);
+		this.head.xRot = parrotRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = parrotRenderState.yRot * (float) (Math.PI / 180.0);
+		switch (parrotRenderState.pose) {
 			case STANDING:
-				this.leftLeg.xRot = this.leftLeg.xRot + Mth.cos(renderState.walkAnimationPos * 0.6662F) * 1.4F * renderState.walkAnimationSpeed;
-				this.rightLeg.xRot = this.rightLeg.xRot + Mth.cos(renderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * renderState.walkAnimationSpeed;
+				this.leftLeg.xRot = this.leftLeg.xRot + Mth.cos(parrotRenderState.walkAnimationPos * 0.6662F) * 1.4F * parrotRenderState.walkAnimationSpeed;
+				this.rightLeg.xRot = this.rightLeg.xRot
+					+ Mth.cos(parrotRenderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * parrotRenderState.walkAnimationSpeed;
 			case FLYING:
 			case ON_SHOULDER:
 			default:
-				float h = renderState.flapAngle * 0.3F;
+				float h = parrotRenderState.flapAngle * 0.3F;
 				this.head.y += h;
-				this.tail.xRot = this.tail.xRot + Mth.cos(renderState.walkAnimationPos * 0.6662F) * 0.3F * renderState.walkAnimationSpeed;
+				this.tail.xRot = this.tail.xRot + Mth.cos(parrotRenderState.walkAnimationPos * 0.6662F) * 0.3F * parrotRenderState.walkAnimationSpeed;
 				this.tail.y += h;
 				this.body.y += h;
-				this.leftWing.zRot = -0.0873F - renderState.flapAngle;
+				this.leftWing.zRot = -0.0873F - parrotRenderState.flapAngle;
 				this.leftWing.y += h;
-				this.rightWing.zRot = 0.0873F + renderState.flapAngle;
+				this.rightWing.zRot = 0.0873F + parrotRenderState.flapAngle;
 				this.rightWing.y += h;
 				this.leftLeg.y += h;
 				this.rightLeg.y += h;
 			case SITTING:
 				break;
 			case PARTY:
-				float f = Mth.cos(renderState.ageInTicks);
-				float g = Mth.sin(renderState.ageInTicks);
+				float f = Mth.cos(parrotRenderState.ageInTicks);
+				float g = Mth.sin(parrotRenderState.ageInTicks);
 				this.head.x += f;
 				this.head.y += g;
 				this.head.xRot = 0.0F;
 				this.head.yRot = 0.0F;
-				this.head.zRot = Mth.sin(renderState.ageInTicks) * 0.4F;
+				this.head.zRot = Mth.sin(parrotRenderState.ageInTicks) * 0.4F;
 				this.body.x += f;
 				this.body.y += g;
-				this.leftWing.zRot = -0.0873F - renderState.flapAngle;
+				this.leftWing.zRot = -0.0873F - parrotRenderState.flapAngle;
 				this.leftWing.x += f;
 				this.leftWing.y += g;
-				this.rightWing.zRot = 0.0873F + renderState.flapAngle;
+				this.rightWing.zRot = 0.0873F + parrotRenderState.flapAngle;
 				this.rightWing.x += f;
 				this.rightWing.y += g;
 				this.tail.x += f;

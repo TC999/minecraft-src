@@ -1,6 +1,5 @@
 package net.minecraft.world.inventory;
 
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -48,8 +47,9 @@ class ArmorSlot extends Slot {
 			: super.mayPickup(player);
 	}
 
+	@Nullable
 	@Override
-	public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-		return this.emptyIcon != null ? Pair.of(InventoryMenu.BLOCK_ATLAS, this.emptyIcon) : super.getNoItemIcon();
+	public ResourceLocation getNoItemIcon() {
+		return this.emptyIcon;
 	}
 }

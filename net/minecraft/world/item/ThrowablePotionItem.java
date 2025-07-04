@@ -13,6 +13,8 @@ import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.level.Level;
 
 public class ThrowablePotionItem extends PotionItem implements ProjectileItem {
+	public static float PROJECTILE_SHOOT_POWER = 0.5F;
+
 	public ThrowablePotionItem(Item.Properties properties) {
 		super(properties);
 	}
@@ -21,7 +23,7 @@ public class ThrowablePotionItem extends PotionItem implements ProjectileItem {
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
 		if (level instanceof ServerLevel serverLevel) {
-			Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemStack, player, -20.0F, 0.5F, 1.0F);
+			Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemStack, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
 		}
 
 		player.awardStat(Stats.ITEM_USED.get(this));

@@ -1,10 +1,7 @@
 package net.minecraft.world.entity.player;
 
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Stream;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.PlacementInfo;
@@ -31,25 +28,22 @@ public class StackedItemContents {
 		}
 	}
 
-	public static StackedContents.IngredientInfo<Holder<Item>> convertIngredientContents(Stream<Holder<Item>> items) {
-		List<Holder<Item>> list = items.sorted(Comparator.comparingInt(holder -> BuiltInRegistries.ITEM.getId((Item)holder.value()))).toList();
-		return new StackedContents.IngredientInfo<>(list);
-	}
-
 	public boolean canCraft(Recipe<?> recipe, @Nullable StackedContents.Output<Holder<Item>> output) {
 		return this.canCraft(recipe, 1, output);
 	}
 
 	public boolean canCraft(Recipe<?> recipe, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
 		PlacementInfo placementInfo = recipe.placementInfo();
-		return placementInfo.isImpossibleToPlace() ? false : this.canCraft(placementInfo.unpackedIngredients(), maxCount, output);
+		return placementInfo.isImpossibleToPlace() ? false : this.canCraft(placementInfo.ingredients(), maxCount, output);
 	}
 
-	public boolean canCraft(List<StackedContents.IngredientInfo<Holder<Item>>> ingredients, @Nullable StackedContents.Output<Holder<Item>> output) {
+	public boolean canCraft(List<? extends StackedContents.IngredientInfo<Holder<Item>>> ingredients, @Nullable StackedContents.Output<Holder<Item>> output) {
 		return this.canCraft(ingredients, 1, output);
 	}
 
-	private boolean canCraft(List<StackedContents.IngredientInfo<Holder<Item>>> ingredients, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
+	private boolean canCraft(
+		List<? extends StackedContents.IngredientInfo<Holder<Item>>> ingredients, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output
+	) {
 		return this.raw.tryPick(ingredients, maxCount, output);
 	}
 
@@ -58,7 +52,7 @@ public class StackedItemContents {
 	}
 
 	public int getBiggestCraftableStack(Recipe<?> recipe, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
-		return this.raw.tryPickAll(recipe.placementInfo().unpackedIngredients(), maxCount, output);
+		return this.raw.tryPickAll(recipe.placementInfo().ingredients(), maxCount, output);
 	}
 
 	public void clear() {

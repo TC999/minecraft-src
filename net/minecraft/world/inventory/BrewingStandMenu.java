@@ -4,6 +4,7 @@ import java.util.Optional;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
@@ -17,6 +18,8 @@ import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.PotionContents;
 
 public class BrewingStandMenu extends AbstractContainerMenu {
+	static final ResourceLocation EMPTY_SLOT_FUEL = ResourceLocation.withDefaultNamespace("container/slot/brewing_fuel");
+	static final ResourceLocation EMPTY_SLOT_POTION = ResourceLocation.withDefaultNamespace("container/slot/potion");
 	private static final int BOTTLE_SLOT_START = 0;
 	private static final int BOTTLE_SLOT_END = 2;
 	private static final int INGREDIENT_SLOT = 3;
@@ -120,8 +123,8 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 	}
 
 	static class FuelSlot extends Slot {
-		public FuelSlot(Container container, int slot, int x, int y) {
-			super(container, slot, x, y);
+		public FuelSlot(Container container, int i, int j, int k) {
+			super(container, i, j, k);
 		}
 
 		@Override
@@ -134,6 +137,11 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 		 */
 		public static boolean mayPlaceItem(ItemStack itemStack) {
 			return itemStack.is(ItemTags.BREWING_FUEL);
+		}
+
+		@Override
+		public ResourceLocation getNoItemIcon() {
+			return BrewingStandMenu.EMPTY_SLOT_FUEL;
 		}
 	}
 
@@ -152,8 +160,8 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 	}
 
 	static class PotionSlot extends Slot {
-		public PotionSlot(Container container, int slot, int x, int y) {
-			super(container, slot, x, y);
+		public PotionSlot(Container container, int i, int j, int k) {
+			super(container, i, j, k);
 		}
 
 		@Override
@@ -181,6 +189,11 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 		 */
 		public static boolean mayPlaceItem(ItemStack stack) {
 			return stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION) || stack.is(Items.GLASS_BOTTLE);
+		}
+
+		@Override
+		public ResourceLocation getNoItemIcon() {
+			return BrewingStandMenu.EMPTY_SLOT_POTION;
 		}
 	}
 }

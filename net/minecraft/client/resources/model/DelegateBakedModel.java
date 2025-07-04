@@ -40,11 +40,6 @@ public abstract class DelegateBakedModel implements BakedModel {
 	}
 
 	@Override
-	public boolean isCustomRenderer() {
-		return this.parent.isCustomRenderer();
-	}
-
-	@Override
 	public TextureAtlasSprite getParticleIcon() {
 		return this.parent.getParticleIcon();
 	}

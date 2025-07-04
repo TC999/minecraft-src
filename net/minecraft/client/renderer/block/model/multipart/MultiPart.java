@@ -12,20 +12,16 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.block.model.MultiVariant;
 import net.minecraft.client.renderer.block.model.UnbakedBlockStateModel;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.client.resources.model.MultiPartBakedModel;
-import net.minecraft.client.resources.model.UnbakedModel;
+import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -56,16 +52,16 @@ public class MultiPart implements UnbakedBlockStateModel {
 	}
 
 	@Override
-	public void resolveDependencies(UnbakedModel.Resolver resolver) {
+	public void resolveDependencies(ResolvableModel.Resolver resolver) {
 		this.selectors.forEach(instantiatedSelector -> instantiatedSelector.variant.resolveDependencies(resolver));
 	}
 
 	@Override
-	public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state) {
+	public BakedModel bake(ModelBaker baker) {
 		List<MultiPartBakedModel.Selector> list = new ArrayList(this.selectors.size());
 
 		for (MultiPart.InstantiatedSelector instantiatedSelector : this.selectors) {
-			BakedModel bakedModel = instantiatedSelector.variant.bake(baker, spriteGetter, state);
+			BakedModel bakedModel = instantiatedSelector.variant.bake(baker);
 			list.add(new MultiPartBakedModel.Selector(instantiatedSelector.predicate, bakedModel));
 		}
 

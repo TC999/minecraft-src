@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -44,7 +45,7 @@ public class LanternBlock extends Block implements SimpleWaterloggedBlock {
 		FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
 
 		for (Direction direction : context.getNearestLookingDirections()) {
-			if (direction.getAxis() == Direction.Axis.Y) {
+			if (direction.getAxis() == Axis.Y) {
 				BlockState blockState = this.defaultBlockState().setValue(HANGING, direction == Direction.UP);
 				if (blockState.canSurvive(context.getLevel(), context.getClickedPos())) {
 					return blockState.setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);

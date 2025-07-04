@@ -20,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -227,7 +228,7 @@ public class Squid extends AgeableWaterCreature {
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMob.AgeableMobGroupData(0.05F));
+		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMobGroupData(0.05F));
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData2);
 	}
 
@@ -291,10 +292,10 @@ public class Squid extends AgeableWaterCreature {
 		}
 	}
 
-	class SquidRandomMovementGoal extends Goal {
+	static class SquidRandomMovementGoal extends Goal {
 		private final Squid squid;
 
-		public SquidRandomMovementGoal(final Squid squid) {
+		public SquidRandomMovementGoal(Squid squid) {
 			this.squid = squid;
 		}
 

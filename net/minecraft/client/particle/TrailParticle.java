@@ -3,7 +3,7 @@ package net.minecraft.client.particle;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.TargetColorParticleOption;
+import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -49,17 +49,17 @@ public class TrailParticle extends TextureSheetParticle {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public static class Provider implements ParticleProvider<TargetColorParticleOption> {
+	public static class Provider implements ParticleProvider<TrailParticleOption> {
 		private final SpriteSet sprite;
 
 		public Provider(SpriteSet sprite) {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(TargetColorParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			TrailParticle trailParticle = new TrailParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, type.target(), type.color());
+		public Particle createParticle(TrailParticleOption trailParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			TrailParticle trailParticle = new TrailParticle(clientLevel, d, e, f, g, h, i, trailParticleOption.target(), trailParticleOption.color());
 			trailParticle.pickSprite(this.sprite);
-			trailParticle.setLifetime(level.random.nextInt(40) + 10);
+			trailParticle.setLifetime(trailParticleOption.duration());
 			return trailParticle;
 		}
 	}

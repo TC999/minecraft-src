@@ -1,5 +1,6 @@
 package net.minecraft.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -7,17 +8,20 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
-public class VillagerModel extends EntityModel<VillagerRenderState> implements HeadedModel, VillagerHeadModel {
+public class VillagerModel extends EntityModel<VillagerRenderState> implements HeadedModel, VillagerLikeModel {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
 	private final ModelPart head;
 	private final ModelPart hat;
 	private final ModelPart hatRim;
 	private final ModelPart rightLeg;
 	private final ModelPart leftLeg;
+	private final ModelPart arms;
 
 	public VillagerModel(ModelPart root) {
 		super(root);
@@ -26,6 +30,7 @@ public class VillagerModel extends EntityModel<VillagerRenderState> implements H
 		this.hatRim = this.hat.getChild("hat_rim");
 		this.rightLeg = root.getChild("right_leg");
 		this.leftLeg = root.getChild("left_leg");
+		this.arms = root.getChild("arms");
 	}
 
 	public static MeshDefinition createBodyModel() {
@@ -70,19 +75,19 @@ public class VillagerModel extends EntityModel<VillagerRenderState> implements H
 		return meshDefinition;
 	}
 
-	public void setupAnim(VillagerRenderState renderState) {
-		super.setupAnim(renderState);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		if (renderState.isUnhappy) {
-			this.head.zRot = 0.3F * Mth.sin(0.45F * renderState.ageInTicks);
+	public void setupAnim(VillagerRenderState villagerRenderState) {
+		super.setupAnim(villagerRenderState);
+		this.head.yRot = villagerRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = villagerRenderState.xRot * (float) (Math.PI / 180.0);
+		if (villagerRenderState.isUnhappy) {
+			this.head.zRot = 0.3F * Mth.sin(0.45F * villagerRenderState.ageInTicks);
 			this.head.xRot = 0.4F;
 		} else {
 			this.head.zRot = 0.0F;
 		}
 
-		this.rightLeg.xRot = Mth.cos(renderState.walkAnimationPos * 0.6662F) * 1.4F * renderState.walkAnimationSpeed * 0.5F;
-		this.leftLeg.xRot = Mth.cos(renderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * renderState.walkAnimationSpeed * 0.5F;
+		this.rightLeg.xRot = Mth.cos(villagerRenderState.walkAnimationPos * 0.6662F) * 1.4F * villagerRenderState.walkAnimationSpeed * 0.5F;
+		this.leftLeg.xRot = Mth.cos(villagerRenderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * villagerRenderState.walkAnimationSpeed * 0.5F;
 		this.rightLeg.yRot = 0.0F;
 		this.leftLeg.yRot = 0.0F;
 	}
@@ -93,9 +98,15 @@ public class VillagerModel extends EntityModel<VillagerRenderState> implements H
 	}
 
 	@Override
-	public void hatVisible(boolean visible) {
-		this.head.visible = visible;
-		this.hat.visible = visible;
-		this.hatRim.visible = visible;
+	public void hatVisible(boolean hatVisible) {
+		this.head.visible = hatVisible;
+		this.hat.visible = hatVisible;
+		this.hatRim.visible = hatVisible;
+	}
+
+	@Override
+	public void translateToArms(PoseStack poseStack) {
+		this.root.translateAndRotate(poseStack);
+		this.arms.translateAndRotate(poseStack);
 	}
 }

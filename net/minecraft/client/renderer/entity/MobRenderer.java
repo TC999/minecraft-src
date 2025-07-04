@@ -17,7 +17,7 @@ public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderSta
 	}
 
 	@Override
-	protected float getShadowRadius(S renderState) {
-		return super.getShadowRadius(renderState) * renderState.ageScale;
+	protected float getShadowRadius(S livingEntityRenderState) {
+		return super.getShadowRadius(livingEntityRenderState) * livingEntityRenderState.ageScale;
 	}
 }

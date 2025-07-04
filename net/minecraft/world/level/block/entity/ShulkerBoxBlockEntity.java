@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -56,7 +56,7 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
 
 	public ShulkerBoxBlockEntity(BlockPos pos, BlockState blockState) {
 		super(BlockEntityType.SHULKER_BOX, pos, blockState);
-		this.color = ShulkerBoxBlock.getColorFromBlock(blockState.getBlock());
+		this.color = blockState.getBlock() instanceof ShulkerBoxBlock shulkerBoxBlock ? shulkerBoxBlock.getColor() : null;
 	}
 
 	public static void tick(Level level, BlockPos pos, BlockState state, ShulkerBoxBlockEntity blockEntity) {
@@ -105,13 +105,14 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
 	}
 
 	public AABB getBoundingBox(BlockState state) {
-		return Shulker.getProgressAabb(1.0F, state.getValue(ShulkerBoxBlock.FACING), 0.5F * this.getProgress(1.0F));
+		Vec3 vec3 = new Vec3(0.5, 0.0, 0.5);
+		return Shulker.getProgressAabb(1.0F, state.getValue(ShulkerBoxBlock.FACING), 0.5F * this.getProgress(1.0F), vec3);
 	}
 
 	private void moveCollidedEntities(Level level, BlockPos pos, BlockState state) {
 		if (state.getBlock() instanceof ShulkerBoxBlock) {
 			Direction direction = state.getValue(ShulkerBoxBlock.FACING);
-			AABB aABB = Shulker.getProgressDeltaAabb(1.0F, direction, this.progressOld, this.progress).move(pos);
+			AABB aABB = Shulker.getProgressDeltaAabb(1.0F, direction, this.progressOld, this.progress, pos.getBottomCenter());
 			List<Entity> list = level.getEntities(null, aABB);
 			if (!list.isEmpty()) {
 				for (Entity entity : list) {
@@ -190,20 +191,20 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.loadFromTag(tag, registries);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		if (!this.trySaveLootTable(tag)) {
 			ContainerHelper.saveAllItems(tag, this.itemStacks, false, registries);
 		}
 	}
 
-	public void loadFromTag(CompoundTag tag, HolderLookup.Provider levelRegistry) {
+	public void loadFromTag(CompoundTag tag, Provider levelRegistry) {
 		this.itemStacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
 		if (!this.tryLoadLootTable(tag) && tag.contains("Items", 9)) {
 			ContainerHelper.loadAllItems(tag, this.itemStacks, levelRegistry);

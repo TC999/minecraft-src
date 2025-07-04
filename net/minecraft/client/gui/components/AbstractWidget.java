@@ -14,7 +14,6 @@ import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -133,7 +132,7 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (this.active && this.visible) {
 			if (this.isValidClickButton(button)) {
-				boolean bl = this.clicked(mouseX, mouseY);
+				boolean bl = this.isMouseOver(mouseX, mouseY);
 				if (bl) {
 					this.playDownSound(Minecraft.getInstance().getSoundManager());
 					this.onClick(mouseX, mouseY);
@@ -171,15 +170,6 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 		}
 	}
 
-	protected boolean clicked(double mouseX, double mouseY) {
-		return this.active
-			&& this.visible
-			&& mouseX >= this.getX()
-			&& mouseY >= this.getY()
-			&& mouseX < this.getX() + this.getWidth()
-			&& mouseY < this.getY() + this.getHeight();
-	}
-
 	@Nullable
 	@Override
 	public ComponentPath nextFocusPath(FocusNavigationEvent event) {
@@ -192,12 +182,7 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 
 	@Override
 	public boolean isMouseOver(double mouseX, double mouseY) {
-		return this.active
-			&& this.visible
-			&& mouseX >= this.getX()
-			&& mouseY >= this.getY()
-			&& mouseX < this.getX() + this.width
-			&& mouseY < this.getY() + this.height;
+		return this.active && this.visible && mouseX >= this.getX() && mouseY >= this.getY() && mouseX < this.getRight() && mouseY < this.getBottom();
 	}
 
 	public void playDownSound(SoundManager handler) {
@@ -257,11 +242,11 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
+	public NarratableEntry.NarrationPriority narrationPriority() {
 		if (this.isFocused()) {
-			return NarrationPriority.FOCUSED;
+			return NarratableEntry.NarrationPriority.FOCUSED;
 		} else {
-			return this.isHovered ? NarrationPriority.HOVERED : NarrationPriority.NONE;
+			return this.isHovered ? NarratableEntry.NarrationPriority.HOVERED : NarratableEntry.NarrationPriority.NONE;
 		}
 	}
 

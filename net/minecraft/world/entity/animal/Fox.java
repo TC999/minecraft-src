@@ -34,6 +34,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
+import net.minecraft.util.StringRepresentable.EnumCodec;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -50,6 +51,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.VariantHolder;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -71,6 +73,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -292,10 +295,10 @@ public class Fox extends Animal implements VariantHolder<Fox.Variant> {
 	}
 
 	@Nullable
-	public Fox getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Fox fox = EntityType.FOX.create(level, EntitySpawnReason.BREEDING);
+	public Fox getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		Fox fox = EntityType.FOX.create(serverLevel, EntitySpawnReason.BREEDING);
 		if (fox != null) {
-			fox.setVariant(this.random.nextBoolean() ? this.getVariant() : ((Fox)otherParent).getVariant());
+			fox.setVariant(this.random.nextBoolean() ? this.getVariant() : ((Fox)ageableMob).getVariant());
 		}
 
 		return fox;
@@ -710,9 +713,7 @@ public class Fox extends Animal implements VariantHolder<Fox.Variant> {
 		private LivingEntity trustedLastHurt;
 		private int timestamp;
 
-		public DefendTrustedTargetGoal(
-			final Class<LivingEntity> targetType, final boolean mustSee, final boolean mustReach, @Nullable final TargetingConditions.Selector selector
-		) {
+		public DefendTrustedTargetGoal(final Class<LivingEntity> targetType, final boolean mustSee, final boolean mustReach, @Nullable final Selector selector) {
 			super(Fox.this, targetType, 10, mustSee, mustReach, selector);
 		}
 
@@ -784,7 +785,7 @@ public class Fox extends Animal implements VariantHolder<Fox.Variant> {
 		}
 	}
 
-	public class FoxAlertableEntitiesSelector implements TargetingConditions.Selector {
+	public class FoxAlertableEntitiesSelector implements Selector {
 		@Override
 		public boolean test(LivingEntity livingEntity, ServerLevel serverLevel) {
 			if (livingEntity instanceof Fox) {
@@ -973,10 +974,10 @@ public class Fox extends Animal implements VariantHolder<Fox.Variant> {
 		}
 	}
 
-	class FoxFollowParentGoal extends FollowParentGoal {
+	static class FoxFollowParentGoal extends FollowParentGoal {
 		private final Fox fox;
 
-		public FoxFollowParentGoal(final Fox fox, final double speedModifier) {
+		public FoxFollowParentGoal(Fox fox, double speedModifier) {
 			super(fox, speedModifier);
 			this.fox = fox;
 		}
@@ -998,7 +999,7 @@ public class Fox extends Animal implements VariantHolder<Fox.Variant> {
 		}
 	}
 
-	public static class FoxGroupData extends AgeableMob.AgeableMobGroupData {
+	public static class FoxGroupData extends AgeableMobGroupData {
 		public final Fox.Variant variant;
 
 		public FoxGroupData(Fox.Variant variant) {
@@ -1451,7 +1452,7 @@ public class Fox extends Animal implements VariantHolder<Fox.Variant> {
 		RED(0, "red"),
 		SNOW(1, "snow");
 
-		public static final StringRepresentable.EnumCodec<Fox.Variant> CODEC = StringRepresentable.fromEnum(Fox.Variant::values);
+		public static final EnumCodec<Fox.Variant> CODEC = StringRepresentable.fromEnum(Fox.Variant::values);
 		private static final IntFunction<Fox.Variant> BY_ID = ByIdMap.continuous(Fox.Variant::getId, values(), OutOfBoundsStrategy.ZERO);
 		private final int id;
 		private final String name;

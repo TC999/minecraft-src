@@ -43,7 +43,7 @@ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -61,7 +61,7 @@ public class WorldUpgrader implements AutoCloseable {
 	final Set<ResourceKey<Level>> levels;
 	final boolean eraseCache;
 	final boolean recreateRegionFiles;
-	final LevelStorageSource.LevelStorageAccess levelStorage;
+	final LevelStorageAccess levelStorage;
 	private final Thread thread;
 	final DataFixer dataFixer;
 	volatile boolean running = true;
@@ -76,9 +76,7 @@ public class WorldUpgrader implements AutoCloseable {
 	static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
 	final DimensionDataStorage overworldDataStorage;
 
-	public WorldUpgrader(
-		LevelStorageSource.LevelStorageAccess levelStorage, DataFixer dataFixer, RegistryAccess registryAccess, boolean eraseCache, boolean recreateRegionFiles
-	) {
+	public WorldUpgrader(LevelStorageAccess levelStorage, DataFixer dataFixer, RegistryAccess registryAccess, boolean eraseCache, boolean recreateRegionFiles) {
 		this.dimensions = registryAccess.lookupOrThrow(Registries.LEVEL_STEM);
 		this.levels = (Set<ResourceKey<Level>>)this.dimensions.registryKeySet().stream().map(Registries::levelStemToLevel).collect(Collectors.toUnmodifiableSet());
 		this.eraseCache = eraseCache;
@@ -452,18 +450,18 @@ public class WorldUpgrader implements AutoCloseable {
 				: new SimpleRegionStorage(regionStorageInfo, path, WorldUpgrader.this.dataFixer, true, this.dataFixType));
 		}
 
-		protected boolean tryProcessOnePosition(SimpleRegionStorage chunkStorage, ChunkPos chunkPos, ResourceKey<Level> dimension) {
-			CompoundTag compoundTag = (CompoundTag)((Optional)chunkStorage.read(chunkPos).join()).orElse(null);
+		protected boolean tryProcessOnePosition(SimpleRegionStorage simpleRegionStorage, ChunkPos chunkPos, ResourceKey<Level> resourceKey) {
+			CompoundTag compoundTag = (CompoundTag)((Optional)simpleRegionStorage.read(chunkPos).join()).orElse(null);
 			if (compoundTag != null) {
 				int i = ChunkStorage.getVersion(compoundTag);
-				CompoundTag compoundTag2 = this.upgradeTag(chunkStorage, compoundTag);
+				CompoundTag compoundTag2 = this.upgradeTag(simpleRegionStorage, compoundTag);
 				boolean bl = i < SharedConstants.getCurrentVersion().getDataVersion().getVersion();
 				if (bl || WorldUpgrader.this.recreateRegionFiles) {
 					if (this.previousWriteFuture != null) {
 						this.previousWriteFuture.join();
 					}
 
-					this.previousWriteFuture = chunkStorage.write(chunkPos, compoundTag2);
+					this.previousWriteFuture = simpleRegionStorage.write(chunkPos, compoundTag2);
 					return true;
 				}
 			}

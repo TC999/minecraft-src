@@ -2,8 +2,8 @@ package net.minecraft.world.level.levelgen.structure;
 
 import java.util.Optional;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
 public abstract class SinglePieceStructure extends Structure {
@@ -22,7 +22,7 @@ public abstract class SinglePieceStructure extends Structure {
 	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
 		return getLowestY(context, this.width, this.depth) < context.chunkGenerator().getSeaLevel()
 			? Optional.empty()
-			: onTopOfChunkCenter(context, Heightmap.Types.WORLD_SURFACE_WG, structurePiecesBuilder -> this.generatePieces(structurePiecesBuilder, context));
+			: onTopOfChunkCenter(context, Types.WORLD_SURFACE_WG, structurePiecesBuilder -> this.generatePieces(structurePiecesBuilder, context));
 	}
 
 	private void generatePieces(StructurePiecesBuilder builder, Structure.GenerationContext context) {

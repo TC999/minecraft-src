@@ -40,6 +40,7 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.VariantHolder;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -59,7 +60,7 @@ import net.minecraft.world.entity.ai.goal.target.NonTameRandomTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -90,7 +91,7 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	private static final EntityDataAccessor<Integer> DATA_COLLAR_COLOR = SynchedEntityData.defineId(Wolf.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME = SynchedEntityData.defineId(Wolf.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Holder<WolfVariant>> DATA_VARIANT_ID = SynchedEntityData.defineId(Wolf.class, EntityDataSerializers.WOLF_VARIANT);
-	public static final TargetingConditions.Selector PREY_SELECTOR = (livingEntity, serverLevel) -> {
+	public static final Selector PREY_SELECTOR = (livingEntity, serverLevel) -> {
 		EntityType<?> entityType = livingEntity.getType();
 		return entityType == EntityType.SHEEP || entityType == EntityType.RABBIT || entityType == EntityType.FOX;
 	};
@@ -152,8 +153,8 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		return this.entityData.get(DATA_VARIANT_ID);
 	}
 
-	public void setVariant(Holder<WolfVariant> variant) {
-		this.entityData.set(DATA_VARIANT_ID, variant);
+	public void setVariant(Holder<WolfVariant> holder) {
+		this.entityData.set(DATA_VARIANT_ID, holder);
 	}
 
 	public static Builder createAttributes() {
@@ -556,9 +557,9 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 	}
 
 	@Nullable
-	public Wolf getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Wolf wolf = EntityType.WOLF.create(level, EntitySpawnReason.BREEDING);
-		if (wolf != null && otherParent instanceof Wolf wolf2) {
+	public Wolf getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		Wolf wolf = EntityType.WOLF.create(serverLevel, EntitySpawnReason.BREEDING);
+		if (wolf != null && ageableMob instanceof Wolf wolf2) {
 			if (this.random.nextBoolean()) {
 				wolf.setVariant(this.getVariant());
 			} else {
@@ -568,11 +569,9 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 			if (this.isTame()) {
 				wolf.setOwnerUUID(this.getOwnerUUID());
 				wolf.setTame(true, true);
-				if (this.random.nextBoolean()) {
-					wolf.setCollarColor(this.getCollarColor());
-				} else {
-					wolf.setCollarColor(wolf2.getCollarColor());
-				}
+				DyeColor dyeColor = this.getCollarColor();
+				DyeColor dyeColor2 = wolf2.getCollarColor();
+				wolf.setCollarColor(DyeColor.getMixedColor(serverLevel, dyeColor, dyeColor2));
 			}
 		}
 
@@ -663,7 +662,7 @@ public class Wolf extends TamableAnimal implements NeutralMob, VariantHolder<Hol
 		}
 	}
 
-	public static class WolfPackData extends AgeableMob.AgeableMobGroupData {
+	public static class WolfPackData extends AgeableMobGroupData {
 		public final Holder<WolfVariant> type;
 
 		public WolfPackData(Holder<WolfVariant> type) {

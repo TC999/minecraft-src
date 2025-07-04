@@ -131,8 +131,8 @@ public class V705 extends NamespacedSchema {
 		}
 	};
 
-	public V705(int versionKey, Schema parent) {
-		super(versionKey, parent);
+	public V705(int i, Schema schema) {
+		super(i, schema);
 	}
 
 	protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {

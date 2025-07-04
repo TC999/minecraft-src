@@ -17,10 +17,7 @@ public record ClientboundSetTitleTextPacket(Component text) implements Packet<Cl
 		return GamePacketTypes.CLIENTBOUND_SET_TITLE_TEXT;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.setTitleText(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.setTitleText(this);
 	}
 }

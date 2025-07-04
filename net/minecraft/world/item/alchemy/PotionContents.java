@@ -27,6 +27,7 @@ import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +40,7 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 	implements ConsumableListener {
 	public static final PotionContents EMPTY = new PotionContents(Optional.empty(), Optional.empty(), List.of(), Optional.empty());
 	private static final Component NO_EFFECT = Component.translatable("effect.none").withStyle(ChatFormatting.GRAY);
-	private static final int BASE_POTION_COLOR = -13083194;
+	public static final int BASE_POTION_COLOR = -13083194;
 	private static final Codec<PotionContents> FULL_CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				Potion.CODEC.optionalFieldOf("potion").forGetter(PotionContents::potion),
@@ -107,15 +108,11 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 	}
 
 	public int getColor() {
-		return this.customColor.isPresent() ? (Integer)this.customColor.get() : getColor(this.getAllEffects());
+		return this.getColorOr(-13083194);
 	}
 
-	public static int getColor(Holder<Potion> potion) {
-		return getColor(potion.value().getEffects());
-	}
-
-	public static int getColor(Iterable<MobEffectInstance> effects) {
-		return getColorOptional(effects).orElse(-13083194);
+	public int getColorOr(int defaultValue) {
+		return this.customColor.isPresent() ? (Integer)this.customColor.get() : getColorOptional(this.getAllEffects()).orElse(defaultValue);
 	}
 
 	public Component getName(String name) {
@@ -204,8 +201,7 @@ public record PotionContents(Optional<Holder<Potion>> potion, Optional<Integer> 
 				AttributeModifier attributeModifier = pair.getSecond();
 				double d = attributeModifier.amount();
 				double e;
-				if (attributeModifier.operation() != AttributeModifier.Operation.ADD_MULTIPLIED_BASE
-					&& attributeModifier.operation() != AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
+				if (attributeModifier.operation() != Operation.ADD_MULTIPLIED_BASE && attributeModifier.operation() != Operation.ADD_MULTIPLIED_TOTAL) {
 					e = attributeModifier.amount();
 				} else {
 					e = attributeModifier.amount() * 100.0;

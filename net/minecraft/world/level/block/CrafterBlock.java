@@ -221,11 +221,6 @@ public class CrafterBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
-	}
-
-	@Override
 	protected BlockState rotate(BlockState state, Rotation rotation) {
 		return state.setValue(ORIENTATION, rotation.rotation().rotate(state.getValue(ORIENTATION)));
 	}

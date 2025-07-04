@@ -18,8 +18,8 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.realms.RealmsLabel;
 import net.minecraft.realms.RealmsScreen;
-import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelCandidates;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -51,7 +51,7 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 	}
 
 	private void loadLevelList() {
-		LevelStorageSource.LevelCandidates levelCandidates = this.minecraft.getLevelSource().findLevelCandidates();
+		LevelCandidates levelCandidates = this.minecraft.getLevelSource().findLevelCandidates();
 		this.levelList = (List<LevelSummary>)((List)this.minecraft.getLevelSource().loadLevelSummaries(levelCandidates).join())
 			.stream()
 			.filter(LevelSummary::canUpload)
@@ -156,9 +156,9 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 				string = this.name;
 			}
 
-			guiGraphics.drawString(RealmsSelectFileToUploadScreen.this.font, string, x + 2, y + 1, 16777215, false);
-			guiGraphics.drawString(RealmsSelectFileToUploadScreen.this.font, this.id, x + 2, y + 12, -8355712, false);
-			guiGraphics.drawString(RealmsSelectFileToUploadScreen.this.font, this.info, x + 2, y + 12 + 10, -8355712, false);
+			guiGraphics.drawString(RealmsSelectFileToUploadScreen.this.font, string, x + 2, y + 1, -1);
+			guiGraphics.drawString(RealmsSelectFileToUploadScreen.this.font, this.id, x + 2, y + 12, -8355712);
+			guiGraphics.drawString(RealmsSelectFileToUploadScreen.this.font, this.info, x + 2, y + 12 + 10, -8355712);
 		}
 
 		@Override
@@ -188,9 +188,9 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 			this.addEntry(RealmsSelectFileToUploadScreen.this.new Entry(levelSummary));
 		}
 
-		public void setSelected(@Nullable RealmsSelectFileToUploadScreen.Entry selected) {
-			super.setSelected(selected);
-			RealmsSelectFileToUploadScreen.this.selectedWorld = this.children().indexOf(selected);
+		public void setSelected(@Nullable RealmsSelectFileToUploadScreen.Entry entry) {
+			super.setSelected(entry);
+			RealmsSelectFileToUploadScreen.this.selectedWorld = this.children().indexOf(entry);
 			RealmsSelectFileToUploadScreen.this.uploadButton.active = RealmsSelectFileToUploadScreen.this.selectedWorld >= 0
 				&& RealmsSelectFileToUploadScreen.this.selectedWorld < this.getItemCount()
 				&& !((LevelSummary)RealmsSelectFileToUploadScreen.this.levelList.get(RealmsSelectFileToUploadScreen.this.selectedWorld)).isHardcore();

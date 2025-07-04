@@ -10,8 +10,8 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V3818_3 extends NamespacedSchema {
-	public V3818_3(int versionKey, Schema parent) {
-		super(versionKey, parent);
+	public V3818_3(int i, Schema schema) {
+		super(i, schema);
 	}
 
 	public static SequencedMap<String, Supplier<TypeTemplate>> components(Schema schema) {

@@ -5,11 +5,15 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.datafixers.util.Pair;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.behavior.GateBehavior.OrderPolicy;
+import net.minecraft.world.entity.ai.behavior.GateBehavior.RunningPolicy;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -17,6 +21,8 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class VillagerGoalPackages {
 	private static final float STROLL_SPEED_MODIFIER = 0.4F;
@@ -26,7 +32,7 @@ public class VillagerGoalPackages {
 
 	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getCorePackage(VillagerProfession profession, float speedModifier) {
 		return ImmutableList.of(
-			Pair.of(0, new Swim(0.8F)),
+			Pair.of(0, new Swim<>(0.8F)),
 			Pair.of(0, InteractWithDoor.create()),
 			Pair.of(0, new LookAtTargetSink(45, 90)),
 			Pair.of(0, new VillagerPanicTrigger()),
@@ -39,14 +45,24 @@ public class VillagerGoalPackages {
 			Pair.of(2, PoiCompetitorScan.create()),
 			Pair.of(3, new LookAndFollowTradingPlayerSink(speedModifier)),
 			Pair.of(5, GoToWantedItem.create(speedModifier, false, 4)),
-			Pair.of(6, AcquirePoi.create(profession.acquirableJobSite(), MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE, true, Optional.empty())),
+			Pair.of(
+				6,
+				AcquirePoi.create(
+					profession.acquirableJobSite(), MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE, true, Optional.empty(), (serverLevel, blockPos) -> true
+				)
+			),
 			Pair.of(7, new GoToPotentialJobSite(speedModifier)),
 			Pair.of(8, YieldJobSite.create(speedModifier)),
-			Pair.of(10, AcquirePoi.create(holder -> holder.is(PoiTypes.HOME), MemoryModuleType.HOME, false, Optional.of((byte)14))),
+			Pair.of(10, AcquirePoi.create(holder -> holder.is(PoiTypes.HOME), MemoryModuleType.HOME, false, Optional.of((byte)14), VillagerGoalPackages::validateBedPoi)),
 			Pair.of(10, AcquirePoi.create(holder -> holder.is(PoiTypes.MEETING), MemoryModuleType.MEETING_POINT, true, Optional.of((byte)14))),
 			Pair.of(10, AssignProfessionFromJobSite.create()),
 			Pair.of(10, ResetProfession.create())
 		);
+	}
+
+	private static boolean validateBedPoi(ServerLevel level, BlockPos pos) {
+		BlockState blockState = level.getBlockState(pos);
+		return blockState.is(BlockTags.BEDS) && !(Boolean)blockState.getValue(BedBlock.OCCUPIED);
 	}
 
 	public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getWorkPackage(VillagerProfession profession, float speedModifier) {
@@ -143,8 +159,8 @@ public class VillagerGoalPackages {
 				new GateBehavior<>(
 					ImmutableMap.of(),
 					ImmutableSet.of(MemoryModuleType.INTERACTION_TARGET),
-					GateBehavior.OrderPolicy.ORDERED,
-					GateBehavior.RunningPolicy.RUN_ONE,
+					OrderPolicy.ORDERED,
+					RunningPolicy.RUN_ONE,
 					ImmutableList.of(Pair.of(new TradeWithVillager(), 1))
 				)
 			),
@@ -177,8 +193,8 @@ public class VillagerGoalPackages {
 				new GateBehavior<>(
 					ImmutableMap.of(),
 					ImmutableSet.of(MemoryModuleType.INTERACTION_TARGET),
-					GateBehavior.OrderPolicy.ORDERED,
-					GateBehavior.RunningPolicy.RUN_ONE,
+					OrderPolicy.ORDERED,
+					RunningPolicy.RUN_ONE,
 					ImmutableList.of(Pair.of(new TradeWithVillager(), 1))
 				)
 			),
@@ -187,8 +203,8 @@ public class VillagerGoalPackages {
 				new GateBehavior<>(
 					ImmutableMap.of(),
 					ImmutableSet.of(MemoryModuleType.BREED_TARGET),
-					GateBehavior.OrderPolicy.ORDERED,
-					GateBehavior.RunningPolicy.RUN_ONE,
+					OrderPolicy.ORDERED,
+					RunningPolicy.RUN_ONE,
 					ImmutableList.of(Pair.of(new VillagerMakeLove(), 1))
 				)
 			),

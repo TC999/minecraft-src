@@ -81,11 +81,11 @@ public class IllagerModel<S extends IllagerRenderState> extends EntityModel<S> i
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(S renderState) {
-		super.setupAnim(renderState);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		if (renderState.isRiding) {
+	public void setupAnim(S illagerRenderState) {
+		super.setupAnim(illagerRenderState);
+		this.head.yRot = illagerRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = illagerRenderState.xRot * (float) (Math.PI / 180.0);
+		if (illagerRenderState.isRiding) {
 			this.rightArm.xRot = (float) (-Math.PI / 5);
 			this.rightArm.yRot = 0.0F;
 			this.rightArm.zRot = 0.0F;
@@ -99,8 +99,8 @@ public class IllagerModel<S extends IllagerRenderState> extends EntityModel<S> i
 			this.leftLeg.yRot = (float) (-Math.PI / 10);
 			this.leftLeg.zRot = -0.07853982F;
 		} else {
-			float f = renderState.walkAnimationSpeed;
-			float g = renderState.walkAnimationPos;
+			float f = illagerRenderState.walkAnimationSpeed;
+			float g = illagerRenderState.walkAnimationPos;
 			this.rightArm.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 2.0F * f * 0.5F;
 			this.rightArm.yRot = 0.0F;
 			this.rightArm.zRot = 0.0F;
@@ -115,20 +115,20 @@ public class IllagerModel<S extends IllagerRenderState> extends EntityModel<S> i
 			this.leftLeg.zRot = 0.0F;
 		}
 
-		AbstractIllager.IllagerArmPose illagerArmPose = renderState.armPose;
+		AbstractIllager.IllagerArmPose illagerArmPose = illagerRenderState.armPose;
 		if (illagerArmPose == AbstractIllager.IllagerArmPose.ATTACKING) {
-			if (renderState.getMainHandItem().isEmpty()) {
-				AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, true, renderState.attackAnim, renderState.ageInTicks);
+			if (illagerRenderState.getMainHandItem().isEmpty()) {
+				AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, true, illagerRenderState.attackAnim, illagerRenderState.ageInTicks);
 			} else {
-				AnimationUtils.swingWeaponDown(this.rightArm, this.leftArm, renderState.mainArm, renderState.attackAnim, renderState.ageInTicks);
+				AnimationUtils.swingWeaponDown(this.rightArm, this.leftArm, illagerRenderState.mainArm, illagerRenderState.attackAnim, illagerRenderState.ageInTicks);
 			}
 		} else if (illagerArmPose == AbstractIllager.IllagerArmPose.SPELLCASTING) {
 			this.rightArm.z = 0.0F;
 			this.rightArm.x = -5.0F;
 			this.leftArm.z = 0.0F;
 			this.leftArm.x = 5.0F;
-			this.rightArm.xRot = Mth.cos(renderState.ageInTicks * 0.6662F) * 0.25F;
-			this.leftArm.xRot = Mth.cos(renderState.ageInTicks * 0.6662F) * 0.25F;
+			this.rightArm.xRot = Mth.cos(illagerRenderState.ageInTicks * 0.6662F) * 0.25F;
+			this.leftArm.xRot = Mth.cos(illagerRenderState.ageInTicks * 0.6662F) * 0.25F;
 			this.rightArm.zRot = (float) (Math.PI * 3.0 / 4.0);
 			this.leftArm.zRot = (float) (-Math.PI * 3.0 / 4.0);
 			this.rightArm.yRot = 0.0F;
@@ -142,16 +142,16 @@ public class IllagerModel<S extends IllagerRenderState> extends EntityModel<S> i
 		} else if (illagerArmPose == AbstractIllager.IllagerArmPose.CROSSBOW_HOLD) {
 			AnimationUtils.animateCrossbowHold(this.rightArm, this.leftArm, this.head, true);
 		} else if (illagerArmPose == AbstractIllager.IllagerArmPose.CROSSBOW_CHARGE) {
-			AnimationUtils.animateCrossbowCharge(this.rightArm, this.leftArm, renderState.maxCrossbowChargeDuration, renderState.ticksUsingItem, true);
+			AnimationUtils.animateCrossbowCharge(this.rightArm, this.leftArm, illagerRenderState.maxCrossbowChargeDuration, illagerRenderState.ticksUsingItem, true);
 		} else if (illagerArmPose == AbstractIllager.IllagerArmPose.CELEBRATING) {
 			this.rightArm.z = 0.0F;
 			this.rightArm.x = -5.0F;
-			this.rightArm.xRot = Mth.cos(renderState.ageInTicks * 0.6662F) * 0.05F;
+			this.rightArm.xRot = Mth.cos(illagerRenderState.ageInTicks * 0.6662F) * 0.05F;
 			this.rightArm.zRot = 2.670354F;
 			this.rightArm.yRot = 0.0F;
 			this.leftArm.z = 0.0F;
 			this.leftArm.x = 5.0F;
-			this.leftArm.xRot = Mth.cos(renderState.ageInTicks * 0.6662F) * 0.05F;
+			this.leftArm.xRot = Mth.cos(illagerRenderState.ageInTicks * 0.6662F) * 0.05F;
 			this.leftArm.zRot = (float) (-Math.PI * 3.0 / 4.0);
 			this.leftArm.yRot = 0.0F;
 		}

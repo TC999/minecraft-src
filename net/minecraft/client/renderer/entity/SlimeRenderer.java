@@ -5,7 +5,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.SlimeModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.SlimeOuterLayer;
 import net.minecraft.client.renderer.entity.state.SlimeRenderState;
 import net.minecraft.resources.ResourceLocation;
@@ -21,9 +20,8 @@ public class SlimeRenderer extends MobRenderer<Slime, SlimeRenderState, SlimeMod
 		this.addLayer(new SlimeOuterLayer(this, context.getModelSet()));
 	}
 
-	public void render(SlimeRenderState slimeRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		this.shadowRadius = 0.25F * slimeRenderState.size;
-		super.render(slimeRenderState, poseStack, multiBufferSource, i);
+	protected float getShadowRadius(SlimeRenderState slimeRenderState) {
+		return slimeRenderState.size * 0.25F;
 	}
 
 	protected void scale(SlimeRenderState slimeRenderState, PoseStack poseStack) {

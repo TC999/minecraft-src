@@ -1,6 +1,5 @@
 package net.minecraft.world.inventory;
 
-import com.mojang.datafixers.util.Pair;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
@@ -109,7 +108,7 @@ public class Slot {
 	}
 
 	@Nullable
-	public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+	public ResourceLocation getNoItemIcon() {
 		return null;
 	}
 

@@ -713,6 +713,18 @@ public class SoundType {
 	public static final SoundType SPAWNER = new SoundType(
 		1.0F, 1.0F, SoundEvents.SPAWNER_BREAK, SoundEvents.SPAWNER_STEP, SoundEvents.SPAWNER_PLACE, SoundEvents.SPAWNER_HIT, SoundEvents.SPAWNER_FALL
 	);
+	public static final SoundType RESIN = new SoundType(
+		1.0F, 1.0F, SoundEvents.RESIN_BREAK, SoundEvents.RESIN_STEP, SoundEvents.RESIN_PLACE, SoundEvents.EMPTY, SoundEvents.RESIN_FALL
+	);
+	public static final SoundType RESIN_BRICKS = new SoundType(
+		1.0F,
+		1.0F,
+		SoundEvents.RESIN_BRICKS_BREAK,
+		SoundEvents.RESIN_BRICKS_STEP,
+		SoundEvents.RESIN_BRICKS_PLACE,
+		SoundEvents.RESIN_BRICKS_HIT,
+		SoundEvents.RESIN_BRICKS_FALL
+	);
 	public final float volume;
 	public final float pitch;
 	private final SoundEvent breakSound;

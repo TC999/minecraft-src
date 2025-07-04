@@ -26,8 +26,8 @@ public class AbstractPiglinModel<S extends HumanoidRenderState> extends Humanoid
 	public final ModelPart rightEar = this.head.getChild("right_ear");
 	public final ModelPart leftEar = this.head.getChild("left_ear");
 
-	public AbstractPiglinModel(ModelPart root) {
-		super(root, RenderType::entityTranslucent);
+	public AbstractPiglinModel(ModelPart modelPart) {
+		super(modelPart, RenderType::entityTranslucent);
 	}
 
 	public static MeshDefinition createMesh(CubeDeformation cubeDeformation) {
@@ -70,12 +70,12 @@ public class AbstractPiglinModel<S extends HumanoidRenderState> extends Humanoid
 	}
 
 	@Override
-	public void setupAnim(S renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.walkAnimationPos;
-		float g = renderState.walkAnimationSpeed;
+	public void setupAnim(S humanoidRenderState) {
+		super.setupAnim(humanoidRenderState);
+		float f = humanoidRenderState.walkAnimationPos;
+		float g = humanoidRenderState.walkAnimationSpeed;
 		float h = (float) (Math.PI / 6);
-		float i = renderState.ageInTicks * 0.1F + f * 0.5F;
+		float i = humanoidRenderState.ageInTicks * 0.1F + f * 0.5F;
 		float j = 0.08F + g * 0.4F;
 		this.leftEar.zRot = (float) (-Math.PI / 6) - Mth.cos(i * 1.2F) * j;
 		this.rightEar.zRot = (float) (Math.PI / 6) + Mth.cos(i) * j;

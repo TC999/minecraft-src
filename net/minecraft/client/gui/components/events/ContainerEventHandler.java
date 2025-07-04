@@ -17,6 +17,8 @@ import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent.TabNavigation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
 
@@ -42,18 +44,20 @@ public interface ContainerEventHandler extends GuiEventListener {
 
 	@Override
 	default boolean mouseClicked(double mouseX, double mouseY, int button) {
-		for (GuiEventListener guiEventListener : this.children()) {
+		Optional<GuiEventListener> optional = this.getChildAt(mouseX, mouseY);
+		if (optional.isEmpty()) {
+			return false;
+		} else {
+			GuiEventListener guiEventListener = (GuiEventListener)optional.get();
 			if (guiEventListener.mouseClicked(mouseX, mouseY, button)) {
 				this.setFocused(guiEventListener);
 				if (button == 0) {
 					this.setDragging(true);
 				}
-
-				return true;
 			}
-		}
 
-		return false;
+			return true;
+		}
 	}
 
 	@Override
@@ -145,10 +149,10 @@ public interface ContainerEventHandler extends GuiEventListener {
 			}
 		}
 
-		if (event instanceof FocusNavigationEvent.TabNavigation tabNavigation) {
+		if (event instanceof TabNavigation tabNavigation) {
 			return this.handleTabNavigation(tabNavigation);
 		} else {
-			return event instanceof FocusNavigationEvent.ArrowNavigation arrowNavigation ? this.handleArrowNavigation(arrowNavigation) : null;
+			return event instanceof ArrowNavigation arrowNavigation ? this.handleArrowNavigation(arrowNavigation) : null;
 		}
 	}
 
@@ -160,7 +164,7 @@ public interface ContainerEventHandler extends GuiEventListener {
 	 * @param tabNavigation The tab navigation event.
 	 */
 	@Nullable
-	private ComponentPath handleTabNavigation(FocusNavigationEvent.TabNavigation tabNavigation) {
+	private ComponentPath handleTabNavigation(TabNavigation tabNavigation) {
 		boolean bl = tabNavigation.forward();
 		GuiEventListener guiEventListener = this.getFocused();
 		List<? extends GuiEventListener> list = new ArrayList(this.children());
@@ -198,11 +202,11 @@ public interface ContainerEventHandler extends GuiEventListener {
 	 * @param arrowNavigation The arrow navigation event.
 	 */
 	@Nullable
-	private ComponentPath handleArrowNavigation(FocusNavigationEvent.ArrowNavigation arrowNavigation) {
+	private ComponentPath handleArrowNavigation(ArrowNavigation arrowNavigation) {
 		GuiEventListener guiEventListener = this.getFocused();
 		if (guiEventListener == null) {
 			ScreenDirection screenDirection = arrowNavigation.direction();
-			ScreenRectangle screenRectangle = this.getRectangle().getBorder(screenDirection.getOpposite());
+			ScreenRectangle screenRectangle = this.getBorderForArrowNavigation(screenDirection.getOpposite());
 			return ComponentPath.path(this, this.nextFocusPathInDirection(screenRectangle, screenDirection, null, arrowNavigation));
 		} else {
 			ScreenRectangle screenRectangle2 = guiEventListener.getRectangle();

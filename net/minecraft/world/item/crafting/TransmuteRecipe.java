@@ -5,7 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,15 +36,15 @@ public class TransmuteRecipe implements CraftingRecipe {
 		this.result = result;
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		if (input.ingredientCount() != 2) {
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		if (craftingInput.ingredientCount() != 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < input.size(); i++) {
-				ItemStack itemStack = input.getItem(i);
+			for (int i = 0; i < craftingInput.size(); i++) {
+				ItemStack itemStack = craftingInput.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (!bl && this.input.test(itemStack) && itemStack.getItem() != this.result.value()) {
 						bl = true;
@@ -62,11 +62,11 @@ public class TransmuteRecipe implements CraftingRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
 		ItemStack itemStack = ItemStack.EMPTY;
 
-		for (int i = 0; i < input.size(); i++) {
-			ItemStack itemStack2 = input.getItem(i);
+		for (int i = 0; i < craftingInput.size(); i++) {
+			ItemStack itemStack2 = craftingInput.getItem(i);
 			if (!itemStack2.isEmpty() && this.input.test(itemStack2) && itemStack2.getItem() != this.result.value()) {
 				itemStack = itemStack2;
 			}
@@ -79,7 +79,7 @@ public class TransmuteRecipe implements CraftingRecipe {
 	public List<RecipeDisplay> display() {
 		return List.of(
 			new ShapelessCraftingRecipeDisplay(
-				List.of(this.input.display(), this.material.display()), new SlotDisplay.ItemSlotDisplay(this.result), new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)
+				List.of(this.input.display(), this.material.display()), new ItemSlotDisplay(this.result), new ItemSlotDisplay(Items.CRAFTING_TABLE)
 			)
 		);
 	}

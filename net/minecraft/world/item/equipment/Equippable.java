@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -26,7 +27,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 public record Equippable(
 	EquipmentSlot slot,
 	Holder<SoundEvent> equipSound,
-	Optional<ResourceLocation> model,
+	Optional<ResourceKey<EquipmentAsset>> assetId,
 	Optional<ResourceLocation> cameraOverlay,
 	Optional<HolderSet<EntityType<?>>> allowedEntities,
 	boolean dispensable,
@@ -37,7 +38,7 @@ public record Equippable(
 		instance -> instance.group(
 				EquipmentSlot.CODEC.fieldOf("slot").forGetter(Equippable::slot),
 				SoundEvent.CODEC.optionalFieldOf("equip_sound", SoundEvents.ARMOR_EQUIP_GENERIC).forGetter(Equippable::equipSound),
-				ResourceLocation.CODEC.optionalFieldOf("model").forGetter(Equippable::model),
+				ResourceKey.codec(EquipmentAssets.ROOT_ID).optionalFieldOf("asset_id").forGetter(Equippable::assetId),
 				ResourceLocation.CODEC.optionalFieldOf("camera_overlay").forGetter(Equippable::cameraOverlay),
 				RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE).optionalFieldOf("allowed_entities").forGetter(Equippable::allowedEntities),
 				Codec.BOOL.optionalFieldOf("dispensable", true).forGetter(Equippable::dispensable),
@@ -51,8 +52,8 @@ public record Equippable(
 		Equippable::slot,
 		SoundEvent.STREAM_CODEC,
 		Equippable::equipSound,
-		ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional),
-		Equippable::model,
+		ResourceKey.streamCodec(EquipmentAssets.ROOT_ID).apply(ByteBufCodecs::optional),
+		Equippable::assetId,
 		ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional),
 		Equippable::cameraOverlay,
 		ByteBufCodecs.holderSet(Registries.ENTITY_TYPE).apply(ByteBufCodecs::optional),
@@ -69,7 +70,7 @@ public record Equippable(
 	public static Equippable llamaSwag(DyeColor color) {
 		return builder(EquipmentSlot.BODY)
 			.setEquipSound(SoundEvents.LLAMA_SWAG)
-			.setModel((ResourceLocation)EquipmentModels.CARPETS.get(color))
+			.setAsset((ResourceKey<EquipmentAsset>)EquipmentAssets.CARPETS.get(color))
 			.setAllowedEntities(EntityType.LLAMA, EntityType.TRADER_LLAMA)
 			.build();
 	}
@@ -117,7 +118,7 @@ public record Equippable(
 	public static class Builder {
 		private final EquipmentSlot slot;
 		private Holder<SoundEvent> equipSound = SoundEvents.ARMOR_EQUIP_GENERIC;
-		private Optional<ResourceLocation> model = Optional.empty();
+		private Optional<ResourceKey<EquipmentAsset>> assetId = Optional.empty();
 		private Optional<ResourceLocation> cameraOverlay = Optional.empty();
 		private Optional<HolderSet<EntityType<?>>> allowedEntities = Optional.empty();
 		private boolean dispensable = true;
@@ -133,8 +134,8 @@ public record Equippable(
 			return this;
 		}
 
-		public Equippable.Builder setModel(ResourceLocation model) {
-			this.model = Optional.of(model);
+		public Equippable.Builder setAsset(ResourceKey<EquipmentAsset> asset) {
+			this.assetId = Optional.of(asset);
 			return this;
 		}
 
@@ -168,7 +169,9 @@ public record Equippable(
 		}
 
 		public Equippable build() {
-			return new Equippable(this.slot, this.equipSound, this.model, this.cameraOverlay, this.allowedEntities, this.dispensable, this.swappable, this.damageOnHurt);
+			return new Equippable(
+				this.slot, this.equipSound, this.assetId, this.cameraOverlay, this.allowedEntities, this.dispensable, this.swappable, this.damageOnHurt
+			);
 		}
 	}
 }

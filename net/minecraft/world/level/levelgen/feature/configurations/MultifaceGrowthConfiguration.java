@@ -9,12 +9,13 @@ import net.minecraft.Util;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.MultifaceSpreadeableBlock;
 
 public class MultifaceGrowthConfiguration implements FeatureConfiguration {
 	public static final Codec<MultifaceGrowthConfiguration> CODEC = RecordCodecBuilder.create(
@@ -23,7 +24,7 @@ public class MultifaceGrowthConfiguration implements FeatureConfiguration {
 					.byNameCodec()
 					.fieldOf("block")
 					.<Block>flatXmap(MultifaceGrowthConfiguration::apply, DataResult::success)
-					.orElse((MultifaceBlock)Blocks.GLOW_LICHEN)
+					.orElse((MultifaceSpreadeableBlock)Blocks.GLOW_LICHEN)
 					.forGetter(multifaceGrowthConfiguration -> multifaceGrowthConfiguration.placeBlock),
 				Codec.intRange(1, 64).fieldOf("search_range").orElse(10).forGetter(multifaceGrowthConfiguration -> multifaceGrowthConfiguration.searchRange),
 				Codec.BOOL.fieldOf("can_place_on_floor").orElse(false).forGetter(multifaceGrowthConfiguration -> multifaceGrowthConfiguration.canPlaceOnFloor),
@@ -39,7 +40,7 @@ public class MultifaceGrowthConfiguration implements FeatureConfiguration {
 			)
 			.apply(instance, MultifaceGrowthConfiguration::new)
 	);
-	public final MultifaceBlock placeBlock;
+	public final MultifaceSpreadeableBlock placeBlock;
 	public final int searchRange;
 	public final boolean canPlaceOnFloor;
 	public final boolean canPlaceOnCeiling;
@@ -48,14 +49,14 @@ public class MultifaceGrowthConfiguration implements FeatureConfiguration {
 	public final HolderSet<Block> canBePlacedOn;
 	private final ObjectArrayList<Direction> validDirections;
 
-	private static DataResult<MultifaceBlock> apply(Block block) {
-		return block instanceof MultifaceBlock multifaceBlock
-			? DataResult.success(multifaceBlock)
-			: DataResult.error(() -> "Growth block should be a multiface block");
+	private static DataResult<MultifaceSpreadeableBlock> apply(Block block) {
+		return block instanceof MultifaceSpreadeableBlock multifaceSpreadeableBlock
+			? DataResult.success(multifaceSpreadeableBlock)
+			: DataResult.error(() -> "Growth block should be a multiface spreadeable block");
 	}
 
 	public MultifaceGrowthConfiguration(
-		MultifaceBlock placeBlock,
+		MultifaceSpreadeableBlock placeBlock,
 		int searchRange,
 		boolean canPlaceOnFloor,
 		boolean canPlaceOnCeiling,
@@ -80,7 +81,7 @@ public class MultifaceGrowthConfiguration implements FeatureConfiguration {
 		}
 
 		if (canPlaceOnWall) {
-			Direction.Plane.HORIZONTAL.forEach(this.validDirections::add);
+			Plane.HORIZONTAL.forEach(this.validDirections::add);
 		}
 	}
 

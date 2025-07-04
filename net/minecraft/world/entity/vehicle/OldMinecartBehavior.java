@@ -36,8 +36,8 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	private double lerpXRot;
 	private Vec3 targetDeltaMovement = Vec3.ZERO;
 
-	public OldMinecartBehavior(AbstractMinecart minecart) {
-		super(minecart);
+	public OldMinecartBehavior(AbstractMinecart abstractMinecart) {
+		super(abstractMinecart);
 	}
 
 	@Override

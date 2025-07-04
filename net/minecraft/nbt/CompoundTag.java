@@ -18,6 +18,9 @@ import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
+import net.minecraft.nbt.StreamTagVisitor.EntryResult;
+import net.minecraft.nbt.StreamTagVisitor.ValueResult;
+import net.minecraft.nbt.TagType.VariableSize;
 import org.jetbrains.annotations.Nullable;
 
 public class CompoundTag implements Tag {
@@ -33,15 +36,15 @@ public class CompoundTag implements Tag {
 		);
 	private static final int SELF_SIZE_IN_BYTES = 48;
 	private static final int MAP_ENTRY_SIZE_IN_BYTES = 32;
-	public static final TagType<CompoundTag> TYPE = new TagType.VariableSize<CompoundTag>() {
-		public CompoundTag load(DataInput input, NbtAccounter accounter) throws IOException {
-			accounter.pushDepth();
+	public static final TagType<CompoundTag> TYPE = new VariableSize<CompoundTag>() {
+		public CompoundTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
+			nbtAccounter.pushDepth();
 
 			CompoundTag var3;
 			try {
-				var3 = loadCompound(input, accounter);
+				var3 = loadCompound(dataInput, nbtAccounter);
 			} finally {
-				accounter.popDepth();
+				nbtAccounter.popDepth();
 			}
 
 			return var3;
@@ -64,10 +67,10 @@ public class CompoundTag implements Tag {
 		}
 
 		@Override
-		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			accounter.pushDepth();
 
-			StreamTagVisitor.ValueResult var4;
+			ValueResult var4;
 			try {
 				var4 = parseCompound(input, visitor, accounter);
 			} finally {
@@ -77,7 +80,7 @@ public class CompoundTag implements Tag {
 			return var4;
 		}
 
-		private static StreamTagVisitor.ValueResult parseCompound(DataInput input, StreamTagVisitor visitor, NbtAccounter nbtAccounter) throws IOException {
+		private static ValueResult parseCompound(DataInput input, StreamTagVisitor visitor, NbtAccounter nbtAccounter) throws IOException {
 			nbtAccounter.accountBytes(48L);
 
 			byte b;
@@ -86,7 +89,7 @@ public class CompoundTag implements Tag {
 				TagType<?> tagType = TagTypes.getType(b);
 				switch (visitor.visitEntry(tagType)) {
 					case HALT:
-						return StreamTagVisitor.ValueResult.HALT;
+						return ValueResult.HALT;
 					case BREAK:
 						StringTag.skipString(input);
 						tagType.skip(input, nbtAccounter);
@@ -99,7 +102,7 @@ public class CompoundTag implements Tag {
 						String string = readString(input, nbtAccounter);
 						switch (visitor.visitEntry(tagType, string)) {
 							case HALT:
-								return StreamTagVisitor.ValueResult.HALT;
+								return ValueResult.HALT;
 							case BREAK:
 								tagType.skip(input, nbtAccounter);
 								break label35;
@@ -110,7 +113,7 @@ public class CompoundTag implements Tag {
 								nbtAccounter.accountBytes(36L);
 								switch (tagType.parse(input, visitor, nbtAccounter)) {
 									case HALT:
-										return StreamTagVisitor.ValueResult.HALT;
+										return ValueResult.HALT;
 									case BREAK:
 								}
 						}
@@ -485,9 +488,6 @@ public class CompoundTag implements Tag {
 		return new CompoundTag(new HashMap(this.tags));
 	}
 
-	/**
-	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
-	 */
 	public CompoundTag copy() {
 		Map<String, Tag> map = Maps.<String, Tag>newHashMap(Maps.transformValues(this.tags, Tag::copy));
 		return new CompoundTag(map);
@@ -553,14 +553,14 @@ public class CompoundTag implements Tag {
 	}
 
 	@Override
-	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+	public ValueResult accept(StreamTagVisitor visitor) {
 		for (Entry<String, Tag> entry : this.tags.entrySet()) {
 			Tag tag = (Tag)entry.getValue();
 			TagType<?> tagType = tag.getType();
-			StreamTagVisitor.EntryResult entryResult = visitor.visitEntry(tagType);
+			EntryResult entryResult = visitor.visitEntry(tagType);
 			switch (entryResult) {
 				case HALT:
-					return StreamTagVisitor.ValueResult.HALT;
+					return ValueResult.HALT;
 				case BREAK:
 					return visitor.visitContainerEnd();
 				case SKIP:
@@ -569,16 +569,16 @@ public class CompoundTag implements Tag {
 					entryResult = visitor.visitEntry(tagType, (String)entry.getKey());
 					switch (entryResult) {
 						case HALT:
-							return StreamTagVisitor.ValueResult.HALT;
+							return ValueResult.HALT;
 						case BREAK:
 							return visitor.visitContainerEnd();
 						case SKIP:
 							break;
 						default:
-							StreamTagVisitor.ValueResult valueResult = tag.accept(visitor);
+							ValueResult valueResult = tag.accept(visitor);
 							switch (valueResult) {
 								case HALT:
-									return StreamTagVisitor.ValueResult.HALT;
+									return ValueResult.HALT;
 								case BREAK:
 									return visitor.visitContainerEnd();
 							}

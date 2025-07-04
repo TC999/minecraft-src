@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -105,7 +106,7 @@ public class ChorusFlowerBlock extends Block {
 					boolean bl3 = false;
 
 					for (int l = 0; l < j; l++) {
-						Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+						Direction direction = Plane.HORIZONTAL.getRandomDirection(random);
 						BlockPos blockPos2 = pos.relative(direction);
 						if (level.isEmptyBlock(blockPos2) && level.isEmptyBlock(blockPos2.below()) && allNeighborsEmpty(level, blockPos2, direction.getOpposite())) {
 							this.placeGrownFlower(level, blockPos2, i + 1);
@@ -136,7 +137,7 @@ public class ChorusFlowerBlock extends Block {
 	}
 
 	private static boolean allNeighborsEmpty(LevelReader level, BlockPos pos, @Nullable Direction excludingSide) {
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			if (direction != excludingSide && !level.isEmptyBlock(pos.relative(direction))) {
 				return false;
 			}
@@ -172,7 +173,7 @@ public class ChorusFlowerBlock extends Block {
 			} else {
 				boolean bl = false;
 
-				for (Direction direction : Direction.Plane.HORIZONTAL) {
+				for (Direction direction : Plane.HORIZONTAL) {
 					BlockState blockState2 = level.getBlockState(pos.relative(direction));
 					if (blockState2.is(this.plant)) {
 						if (bl) {
@@ -229,7 +230,7 @@ public class ChorusFlowerBlock extends Block {
 			}
 
 			for (int l = 0; l < k; l++) {
-				Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+				Direction direction = Plane.HORIZONTAL.getRandomDirection(random);
 				BlockPos blockPos2 = branchPos.above(i).relative(direction);
 				if (Math.abs(blockPos2.getX() - originalBranchPos.getX()) < maxHorizontalDistance
 					&& Math.abs(blockPos2.getZ() - originalBranchPos.getZ()) < maxHorizontalDistance

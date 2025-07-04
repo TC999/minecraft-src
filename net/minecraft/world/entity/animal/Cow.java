@@ -98,8 +98,8 @@ public class Cow extends Animal {
 	}
 
 	@Nullable
-	public Cow getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.COW.create(level, EntitySpawnReason.BREEDING);
+	public Cow getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.COW.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Override

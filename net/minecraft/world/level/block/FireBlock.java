@@ -437,6 +437,8 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.LARGE_FERN, 60, 100);
 		fireBlock.setFlammable(Blocks.DANDELION, 60, 100);
 		fireBlock.setFlammable(Blocks.POPPY, 60, 100);
+		fireBlock.setFlammable(Blocks.OPEN_EYEBLOSSOM, 60, 100);
+		fireBlock.setFlammable(Blocks.CLOSED_EYEBLOSSOM, 60, 100);
 		fireBlock.setFlammable(Blocks.BLUE_ORCHID, 60, 100);
 		fireBlock.setFlammable(Blocks.ALLIUM, 60, 100);
 		fireBlock.setFlammable(Blocks.AZURE_BLUET, 60, 100);
@@ -487,9 +489,9 @@ public class FireBlock extends BaseFireBlock {
 		fireBlock.setFlammable(Blocks.GREEN_CARPET, 60, 20);
 		fireBlock.setFlammable(Blocks.RED_CARPET, 60, 20);
 		fireBlock.setFlammable(Blocks.BLACK_CARPET, 60, 20);
-		fireBlock.setFlammable(Blocks.PALE_MOSS_BLOCK, 60, 20);
-		fireBlock.setFlammable(Blocks.PALE_MOSS_CARPET, 60, 20);
-		fireBlock.setFlammable(Blocks.PALE_HANGING_MOSS, 60, 100);
+		fireBlock.setFlammable(Blocks.PALE_MOSS_BLOCK, 5, 100);
+		fireBlock.setFlammable(Blocks.PALE_MOSS_CARPET, 5, 100);
+		fireBlock.setFlammable(Blocks.PALE_HANGING_MOSS, 5, 100);
 		fireBlock.setFlammable(Blocks.DRIED_KELP_BLOCK, 30, 60);
 		fireBlock.setFlammable(Blocks.BAMBOO, 60, 60);
 		fireBlock.setFlammable(Blocks.SCAFFOLDING, 60, 60);

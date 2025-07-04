@@ -3,7 +3,6 @@ package net.minecraft.recipebook;
 import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.OptionalInt;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.StackedItemContents;
@@ -11,7 +10,6 @@ import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -103,32 +101,40 @@ public class ServerPlaceRecipe<R extends Recipe<?>> {
 		int j = this.calculateAmountToCraft(i, bl);
 		List<Holder<Item>> list = new ArrayList();
 		if (stackedItemContents.canCraft(recipe.value(), j, list::add)) {
-			OptionalInt optionalInt = list.stream().mapToInt(holder -> ((Item)holder.value()).getDefaultMaxStackSize()).min();
-			if (optionalInt.isPresent()) {
-				j = Math.min(j, optionalInt.getAsInt());
+			int k = clampToMaxStackSize(j, list);
+			if (k != j) {
+				list.clear();
+				if (!stackedItemContents.canCraft(recipe.value(), k, list::add)) {
+					return;
+				}
 			}
 
-			list.clear();
-			if (stackedItemContents.canCraft(recipe.value(), j, list::add)) {
-				this.clearGrid();
-				int k = j;
-				PlaceRecipeHelper.placeRecipe(this.gridWidth, this.gridHeight, recipe.value(), recipe.value().placementInfo().slotInfo(), (optional, jx, kx, l) -> {
-					if (!optional.isEmpty()) {
+			this.clearGrid();
+			PlaceRecipeHelper.placeRecipe(
+				this.gridWidth, this.gridHeight, recipe.value(), recipe.value().placementInfo().slotsToIngredientIndex(), (integer, jx, kx, l) -> {
+					if (integer != -1) {
 						Slot slotx = (Slot)this.inputGridSlots.get(jx);
-						int m = ((PlacementInfo.SlotInfo)optional.get()).placerOutputPosition();
-						int n = k;
+						Holder<Item> holder = (Holder<Item>)list.get(integer);
+						int m = k;
 
-						while (n > 0) {
-							Holder<Item> holder = (Holder<Item>)list.get(m);
-							n = this.moveItemToGrid(slotx, holder, n);
-							if (n == -1) {
+						while (m > 0) {
+							m = this.moveItemToGrid(slotx, holder, m);
+							if (m == -1) {
 								return;
 							}
 						}
 					}
-				});
-			}
+				}
+			);
 		}
+	}
+
+	private static int clampToMaxStackSize(int amount, List<Holder<Item>> items) {
+		for (Holder<Item> holder : items) {
+			amount = Math.min(amount, holder.value().getDefaultMaxStackSize());
+		}
+
+		return amount;
 	}
 
 	private int calculateAmountToCraft(int max, boolean recipeMatches) {
@@ -155,24 +161,24 @@ public class ServerPlaceRecipe<R extends Recipe<?>> {
 	}
 
 	private int moveItemToGrid(Slot slot, Holder<Item> item, int count) {
-		int i = this.inventory.findSlotMatchingCraftingIngredient(item);
+		ItemStack itemStack = slot.getItem();
+		int i = this.inventory.findSlotMatchingCraftingIngredient(item, itemStack);
 		if (i == -1) {
 			return -1;
 		} else {
-			ItemStack itemStack = this.inventory.getItem(i);
-			int j;
-			if (count < itemStack.getCount()) {
-				this.inventory.removeItem(i, count);
-				j = count;
+			ItemStack itemStack2 = this.inventory.getItem(i);
+			ItemStack itemStack3;
+			if (count < itemStack2.getCount()) {
+				itemStack3 = this.inventory.removeItem(i, count);
 			} else {
-				this.inventory.removeItemNoUpdate(i);
-				j = itemStack.getCount();
+				itemStack3 = this.inventory.removeItemNoUpdate(i);
 			}
 
-			if (slot.getItem().isEmpty()) {
-				slot.set(itemStack.copyWithCount(j));
+			int j = itemStack3.getCount();
+			if (itemStack.isEmpty()) {
+				slot.set(itemStack3);
 			} else {
-				slot.getItem().grow(j);
+				itemStack.grow(j);
 			}
 
 			return count - j;

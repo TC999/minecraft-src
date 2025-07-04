@@ -22,11 +22,8 @@ public record ClientboundPlayerCombatKillPacket(int playerId, Component message)
 		return GamePacketTypes.CLIENTBOUND_PLAYER_COMBAT_KILL;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handlePlayerCombatKill(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handlePlayerCombatKill(this);
 	}
 
 	@Override

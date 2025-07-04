@@ -110,7 +110,7 @@ public class IOWorker implements ChunkScanAccess, AutoCloseable {
 	}
 
 	private boolean isOldChunk(CompoundTag chunkData) {
-		return chunkData.contains("DataVersion", 99) && chunkData.getInt("DataVersion") >= 3441 ? chunkData.contains("blending_data", 10) : true;
+		return chunkData.contains("DataVersion", 99) && chunkData.getInt("DataVersion") >= 4185 ? chunkData.contains("blending_data", 10) : true;
 	}
 
 	public CompletableFuture<Void> store(ChunkPos chunkPos, @Nullable CompoundTag chunkData) {

@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.GoalUtils;
@@ -38,7 +39,7 @@ public class MoveThroughVillageGoal extends Goal {
 		this.onlyAtNight = onlyAtNight;
 		this.distanceToPoi = distanceToPoi;
 		this.canDealWithDoors = canDealWithDoors;
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+		this.setFlags(EnumSet.of(Flag.MOVE));
 		if (!GoalUtils.hasGroundPathNavigation(mob)) {
 			throw new IllegalArgumentException("Unsupported mob for MoveThroughVillageGoal");
 		}
@@ -82,10 +83,9 @@ public class MoveThroughVillageGoal extends Goal {
 						} else {
 							this.poiPos = ((BlockPos)optional.get()).immutable();
 							GroundPathNavigation groundPathNavigation = (GroundPathNavigation)this.mob.getNavigation();
-							boolean bl = groundPathNavigation.canOpenDoors();
 							groundPathNavigation.setCanOpenDoors(this.canDealWithDoors.getAsBoolean());
 							this.path = groundPathNavigation.createPath(this.poiPos, 0);
-							groundPathNavigation.setCanOpenDoors(bl);
+							groundPathNavigation.setCanOpenDoors(true);
 							if (this.path == null) {
 								Vec3 vec32 = DefaultRandomPos.getPosTowards(this.mob, 10, 7, Vec3.atBottomCenterOf(this.poiPos), (float) (Math.PI / 2));
 								if (vec32 == null) {
@@ -94,7 +94,7 @@ public class MoveThroughVillageGoal extends Goal {
 
 								groundPathNavigation.setCanOpenDoors(this.canDealWithDoors.getAsBoolean());
 								this.path = this.mob.getNavigation().createPath(vec32.x, vec32.y, vec32.z, 0);
-								groundPathNavigation.setCanOpenDoors(bl);
+								groundPathNavigation.setCanOpenDoors(true);
 								if (this.path == null) {
 									return false;
 								}

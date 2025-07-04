@@ -16,12 +16,13 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.TransferState;
+import net.minecraft.client.multiplayer.ServerData.ServerPackStatus;
 import net.minecraft.client.multiplayer.chat.report.ReportEnvironment;
 import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerNameResolver;
 import net.minecraft.client.quickplay.QuickPlay;
-import net.minecraft.client.quickplay.QuickPlayLog;
+import net.minecraft.client.quickplay.QuickPlayLog.Type;
 import net.minecraft.client.resources.server.ServerPackManager.PackPromptStatus;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.CommonComponents;
@@ -78,7 +79,7 @@ public class ConnectScreen extends Screen {
 			minecraft.disconnect();
 			minecraft.prepareForMultiplayer();
 			minecraft.updateReportEnvironment(ReportEnvironment.thirdParty(serverData.ip));
-			minecraft.quickPlayLog().setWorldData(QuickPlayLog.Type.MULTIPLAYER, serverData.ip, serverData.name);
+			minecraft.quickPlayLog().setWorldData(Type.MULTIPLAYER, serverData.ip, serverData.name);
 			minecraft.setScreen(connectScreen);
 			connectScreen.connect(minecraft, serverAddress, serverData, transferState);
 		}
@@ -168,7 +169,7 @@ public class ConnectScreen extends Screen {
 				}
 			}
 
-			private static PackPromptStatus convertPackStatus(ServerData.ServerPackStatus packStatus) {
+			private static PackPromptStatus convertPackStatus(ServerPackStatus packStatus) {
 				return switch (packStatus) {
 					case ENABLED -> PackPromptStatus.ALLOWED;
 					case DISABLED -> PackPromptStatus.DECLINED;

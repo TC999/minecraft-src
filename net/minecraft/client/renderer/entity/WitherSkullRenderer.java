@@ -40,14 +40,14 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkull
 		return 15;
 	}
 
-	public void render(WitherSkullRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	public void render(WitherSkullRenderState witherSkullRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
-		VertexConsumer vertexConsumer = bufferSource.getBuffer(this.model.renderType(this.getTextureLocation(renderState)));
-		this.model.setupAnim(0.0F, renderState.yRot, renderState.xRot);
-		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(this.model.renderType(this.getTextureLocation(witherSkullRenderState)));
+		this.model.setupAnim(0.0F, witherSkullRenderState.yRot, witherSkullRenderState.xRot);
+		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
-		super.render(renderState, poseStack, bufferSource, packedLight);
+		super.render(witherSkullRenderState, poseStack, multiBufferSource, i);
 	}
 
 	private ResourceLocation getTextureLocation(WitherSkullRenderState renderState) {
@@ -58,10 +58,10 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkull
 		return new WitherSkullRenderState();
 	}
 
-	public void extractRenderState(WitherSkull entity, WitherSkullRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.isDangerous = entity.isDangerous();
-		reusedState.yRot = entity.getYRot(partialTick);
-		reusedState.xRot = entity.getXRot(partialTick);
+	public void extractRenderState(WitherSkull witherSkull, WitherSkullRenderState witherSkullRenderState, float f) {
+		super.extractRenderState(witherSkull, witherSkullRenderState, f);
+		witherSkullRenderState.isDangerous = witherSkull.isDangerous();
+		witherSkullRenderState.yRot = witherSkull.getYRot(f);
+		witherSkullRenderState.xRot = witherSkull.getXRot(f);
 	}
 }

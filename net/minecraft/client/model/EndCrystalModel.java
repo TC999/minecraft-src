@@ -46,11 +46,11 @@ public class EndCrystalModel extends EntityModel<EndCrystalRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(EndCrystalRenderState renderState) {
-		super.setupAnim(renderState);
-		this.base.visible = renderState.showsBottom;
-		float f = renderState.ageInTicks * 3.0F;
-		float g = EndCrystalRenderer.getY(renderState.ageInTicks) * 16.0F;
+	public void setupAnim(EndCrystalRenderState endCrystalRenderState) {
+		super.setupAnim(endCrystalRenderState);
+		this.base.visible = endCrystalRenderState.showsBottom;
+		float f = endCrystalRenderState.ageInTicks * 3.0F;
+		float g = EndCrystalRenderer.getY(endCrystalRenderState.ageInTicks) * 16.0F;
 		this.outerGlass.y += g / 2.0F;
 		this.outerGlass.rotateBy(Axis.YP.rotationDegrees(f).rotateAxis((float) (Math.PI / 3), SIN_45, 0.0F, SIN_45));
 		this.innerGlass.rotateBy(new Quaternionf().setAngleAxis((float) (Math.PI / 3), SIN_45, 0.0F, SIN_45).rotateY(f * (float) (Math.PI / 180.0)));

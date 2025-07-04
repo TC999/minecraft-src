@@ -2,9 +2,13 @@ package net.minecraft.world.entity.monster.creaking;
 
 import com.mojang.serialization.Dynamic;
 import java.util.List;
-import java.util.function.DoubleSupplier;
-import java.util.function.Predicate;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,6 +17,7 @@ import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.damagesource.DamageSource;
@@ -29,30 +34,51 @@ import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CreakingHeartBlock;
+import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class Creaking extends Monster {
 	private static final EntityDataAccessor<Boolean> CAN_MOVE = SynchedEntityData.defineId(Creaking.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> IS_ACTIVE = SynchedEntityData.defineId(Creaking.class, EntityDataSerializers.BOOLEAN);
-	private static final int ATTACK_ANIMATION_DURATION = 20;
+	private static final EntityDataAccessor<Boolean> IS_TEARING_DOWN = SynchedEntityData.defineId(Creaking.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Optional<BlockPos>> HOME_POS = SynchedEntityData.defineId(Creaking.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+	private static final int ATTACK_ANIMATION_DURATION = 15;
 	private static final int MAX_HEALTH = 1;
-	private static final float ATTACK_DAMAGE = 2.0F;
+	private static final float ATTACK_DAMAGE = 3.0F;
 	private static final float FOLLOW_RANGE = 32.0F;
 	private static final float ACTIVATION_RANGE_SQ = 144.0F;
 	public static final int ATTACK_INTERVAL = 40;
-	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.3F;
-	public static final float SPEED_MULTIPLIER_WHEN_IDLING = 0.2F;
+	private static final float MOVEMENT_SPEED_WHEN_FIGHTING = 0.4F;
+	public static final float SPEED_MULTIPLIER_WHEN_IDLING = 0.3F;
 	public static final int CREAKING_ORANGE = 16545810;
 	public static final int CREAKING_GRAY = 6250335;
+	public static final int INVULNERABILITY_ANIMATION_DURATION = 8;
+	public static final int TWITCH_DEATH_DURATION = 45;
+	private static final int MAX_PLAYER_STUCK_COUNTER = 4;
 	private int attackAnimationRemainingTicks;
 	public final AnimationState attackAnimationState = new AnimationState();
 	public final AnimationState invulnerabilityAnimationState = new AnimationState();
+	public final AnimationState deathAnimationState = new AnimationState();
+	private int invulnerabilityAnimationRemainingTicks;
+	private boolean eyesGlowing;
+	private int nextFlickerTime;
+	private int playerStuckCounter;
 
 	public Creaking(EntityType<? extends Creaking> entityType, Level level) {
 		super(entityType, level);
@@ -62,6 +88,19 @@ public class Creaking extends Monster {
 		GroundPathNavigation groundPathNavigation = (GroundPathNavigation)this.getNavigation();
 		groundPathNavigation.setCanFloat(true);
 		this.xpReward = 0;
+	}
+
+	public void setTransient(BlockPos homePos) {
+		this.setHomePos(homePos);
+		this.setPathfindingMalus(PathType.DAMAGE_OTHER, 8.0F);
+		this.setPathfindingMalus(PathType.POWDER_SNOW, 8.0F);
+		this.setPathfindingMalus(PathType.LAVA, 8.0F);
+		this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
+		this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
+	}
+
+	public boolean isHeartBound() {
+		return this.getHomePos() != null;
 	}
 
 	@Override
@@ -84,15 +123,17 @@ public class Creaking extends Monster {
 		super.defineSynchedData(builder);
 		builder.define(CAN_MOVE, true);
 		builder.define(IS_ACTIVE, false);
+		builder.define(IS_TEARING_DOWN, false);
+		builder.define(HOME_POS, Optional.empty());
 	}
 
 	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.MAX_HEALTH, 1.0)
-			.add(Attributes.MOVEMENT_SPEED, 0.3F)
-			.add(Attributes.ATTACK_DAMAGE, 2.0)
+			.add(Attributes.MOVEMENT_SPEED, 0.4F)
+			.add(Attributes.ATTACK_DAMAGE, 3.0)
 			.add(Attributes.FOLLOW_RANGE, 32.0)
-			.add(Attributes.STEP_HEIGHT, 1.0);
+			.add(Attributes.STEP_HEIGHT, 1.0625);
 	}
 
 	public boolean canMove() {
@@ -104,15 +145,55 @@ public class Creaking extends Monster {
 		if (!(source instanceof LivingEntity)) {
 			return false;
 		} else {
-			this.attackAnimationRemainingTicks = 20;
+			this.attackAnimationRemainingTicks = 15;
 			this.level().broadcastEntityEvent(this, (byte)4);
 			return super.doHurtTarget(level, source);
 		}
 	}
 
 	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		BlockPos blockPos = this.getHomePos();
+		if (blockPos == null || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			return super.hurtServer(level, damageSource, amount);
+		} else if (!this.isInvulnerableTo(level, damageSource) && this.invulnerabilityAnimationRemainingTicks <= 0 && !this.isDeadOrDying()) {
+			Player player = this.blameSourceForDamage(damageSource);
+			Entity entity = damageSource.getDirectEntity();
+			if (!(entity instanceof LivingEntity) && !(entity instanceof Projectile) && player == null) {
+				return false;
+			} else {
+				this.invulnerabilityAnimationRemainingTicks = 8;
+				this.level().broadcastEntityEvent(this, (byte)66);
+				if (this.level().getBlockEntity(blockPos) instanceof CreakingHeartBlockEntity creakingHeartBlockEntity && creakingHeartBlockEntity.isProtector(this)) {
+					if (player != null) {
+						creakingHeartBlockEntity.creakingHurt();
+					}
+
+					this.playHurtSound(damageSource);
+				}
+
+				return true;
+			}
+		} else {
+			return false;
+		}
+	}
+
+	public Player blameSourceForDamage(DamageSource damageSource) {
+		this.resolveMobResponsibleForDamage(damageSource);
+		return this.resolvePlayerResponsibleForDamage(damageSource);
+	}
+
+	@Override
 	public boolean isPushable() {
 		return super.isPushable() && this.canMove();
+	}
+
+	@Override
+	public void push(double x, double y, double z) {
+		if (this.canMove()) {
+			super.push(x, y, z);
+		}
 	}
 
 	@Override
@@ -131,6 +212,10 @@ public class Creaking extends Monster {
 
 	@Override
 	public void aiStep() {
+		if (this.invulnerabilityAnimationRemainingTicks > 0) {
+			this.invulnerabilityAnimationRemainingTicks--;
+		}
+
 		if (this.attackAnimationRemainingTicks > 0) {
 			this.attackAnimationRemainingTicks--;
 		}
@@ -156,23 +241,194 @@ public class Creaking extends Monster {
 
 	@Override
 	public void tick() {
+		if (!this.level().isClientSide) {
+			BlockPos blockPos = this.getHomePos();
+			if (blockPos != null) {
+				boolean bl = this.level().getBlockEntity(blockPos) instanceof CreakingHeartBlockEntity creakingHeartBlockEntity
+					&& creakingHeartBlockEntity.isProtector(this);
+				if (!bl) {
+					this.setHealth(0.0F);
+				}
+			}
+		}
+
 		super.tick();
 		if (this.level().isClientSide) {
 			this.setupAnimationStates();
+			this.checkEyeBlink();
 		}
+	}
+
+	@Override
+	protected void tickDeath() {
+		if (this.isHeartBound() && this.isTearingDown()) {
+			this.deathTime++;
+			if (!this.level().isClientSide() && this.deathTime > 45 && !this.isRemoved()) {
+				this.tearDown();
+			}
+		} else {
+			super.tickDeath();
+		}
+	}
+
+	@Override
+	protected void updateWalkAnimation(float partialTick) {
+		float f = Math.min(partialTick * 25.0F, 3.0F);
+		this.walkAnimation.update(f, 0.4F, 1.0F);
 	}
 
 	private void setupAnimationStates() {
 		this.attackAnimationState.animateWhen(this.attackAnimationRemainingTicks > 0, this.tickCount);
+		this.invulnerabilityAnimationState.animateWhen(this.invulnerabilityAnimationRemainingTicks > 0, this.tickCount);
+		this.deathAnimationState.animateWhen(this.isTearingDown(), this.tickCount);
+	}
+
+	public void tearDown() {
+		if (this.level() instanceof ServerLevel serverLevel) {
+			AABB aABB = this.getBoundingBox();
+			Vec3 vec3 = aABB.getCenter();
+			double d = aABB.getXsize() * 0.3;
+			double e = aABB.getYsize() * 0.3;
+			double f = aABB.getZsize() * 0.3;
+			serverLevel.sendParticles(
+				new BlockParticleOption(ParticleTypes.BLOCK_CRUMBLE, Blocks.PALE_OAK_WOOD.defaultBlockState()), vec3.x, vec3.y, vec3.z, 100, d, e, f, 0.0
+			);
+			serverLevel.sendParticles(
+				new BlockParticleOption(ParticleTypes.BLOCK_CRUMBLE, Blocks.CREAKING_HEART.defaultBlockState().setValue(CreakingHeartBlock.ACTIVE, true)),
+				vec3.x,
+				vec3.y,
+				vec3.z,
+				10,
+				d,
+				e,
+				f,
+				0.0
+			);
+		}
+
+		this.makeSound(this.getDeathSound());
+		this.remove(Entity.RemovalReason.DISCARDED);
+	}
+
+	public void creakingDeathEffects(DamageSource damageSource) {
+		this.blameSourceForDamage(damageSource);
+		this.die(damageSource);
+		this.makeSound(SoundEvents.CREAKING_TWITCH);
 	}
 
 	@Override
 	public void handleEntityEvent(byte id) {
-		if (id == 4) {
-			this.attackAnimationRemainingTicks = 20;
+		if (id == 66) {
+			this.invulnerabilityAnimationRemainingTicks = 8;
+			this.playHurtSound(this.damageSources().generic());
+		} else if (id == 4) {
+			this.attackAnimationRemainingTicks = 15;
 			this.playAttackSound();
 		} else {
 			super.handleEntityEvent(id);
+		}
+	}
+
+	@Override
+	public boolean fireImmune() {
+		return this.isHeartBound() || super.fireImmune();
+	}
+
+	@Override
+	public boolean canBeNameTagged() {
+		return !this.isHeartBound() && super.canBeNameTagged();
+	}
+
+	@Override
+	protected boolean canAddPassenger(Entity passenger) {
+		return !this.isHeartBound() && super.canAddPassenger(passenger);
+	}
+
+	@Override
+	protected boolean couldAcceptPassenger() {
+		return !this.isHeartBound() && super.couldAcceptPassenger();
+	}
+
+	@Override
+	protected void addPassenger(Entity passenger) {
+		if (this.isHeartBound()) {
+			throw new IllegalStateException("Should never addPassenger without checking couldAcceptPassenger()");
+		}
+	}
+
+	@Override
+	public boolean canUsePortal(boolean allowPassengers) {
+		return !this.isHeartBound() && super.canUsePortal(allowPassengers);
+	}
+
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		return new Creaking.CreakingPathNavigation(this, level);
+	}
+
+	public boolean playerIsStuckInYou() {
+		List<Player> list = (List<Player>)this.brain.getMemory(MemoryModuleType.NEAREST_PLAYERS).orElse(List.of());
+		if (list.isEmpty()) {
+			this.playerStuckCounter = 0;
+			return false;
+		} else {
+			AABB aABB = this.getBoundingBox();
+
+			for (Player player : list) {
+				if (aABB.contains(player.getEyePosition())) {
+					this.playerStuckCounter++;
+					return this.playerStuckCounter > 4;
+				}
+			}
+
+			this.playerStuckCounter = 0;
+			return false;
+		}
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		if (tag.contains("home_pos")) {
+			this.setTransient((BlockPos)NbtUtils.readBlockPos(tag, "home_pos").orElseThrow());
+		}
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		BlockPos blockPos = this.getHomePos();
+		if (blockPos != null) {
+			tag.put("home_pos", NbtUtils.writeBlockPos(blockPos));
+		}
+	}
+
+	public void setHomePos(BlockPos homePos) {
+		this.entityData.set(HOME_POS, Optional.of(homePos));
+	}
+
+	@Nullable
+	public BlockPos getHomePos() {
+		return (BlockPos)this.entityData.get(HOME_POS).orElse(null);
+	}
+
+	public void setTearingDown() {
+		this.entityData.set(IS_TEARING_DOWN, true);
+	}
+
+	public boolean isTearingDown() {
+		return this.entityData.get(IS_TEARING_DOWN);
+	}
+
+	public boolean hasGlowingEyes() {
+		return this.eyesGlowing;
+	}
+
+	public void checkEyeBlink() {
+		if (this.deathTime > this.nextFlickerTime) {
+			this.nextFlickerTime = this.deathTime
+				+ this.getRandom().nextIntBetweenInclusive(this.eyesGlowing ? 2 : this.deathTime / 4, this.eyesGlowing ? 8 : this.deathTime / 2);
+			this.eyesGlowing = !this.eyesGlowing;
 		}
 	}
 
@@ -188,7 +444,7 @@ public class Creaking extends Monster {
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource) {
-		return SoundEvents.CREAKING_SWAY;
+		return this.isHeartBound() ? SoundEvents.CREAKING_SWAY : super.getHurtSound(damageSource);
 	}
 
 	@Override
@@ -222,36 +478,53 @@ public class Creaking extends Monster {
 
 	public boolean checkCanMove() {
 		List<Player> list = (List<Player>)this.brain.getMemory(MemoryModuleType.NEAREST_PLAYERS).orElse(List.of());
+		boolean bl = this.isActive();
 		if (list.isEmpty()) {
-			if (this.isActive()) {
-				this.gameEvent(GameEvent.ENTITY_ACTION);
-				this.makeSound(SoundEvents.CREAKING_DEACTIVATE);
-				this.setIsActive(false);
+			if (bl) {
+				this.deactivate();
 			}
 
 			return true;
 		} else {
-			Predicate<LivingEntity> predicate = this.isActive() ? LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM : livingEntity -> true;
+			boolean bl2 = false;
 
 			for (Player player : list) {
-				if (!player.isCreative()
-					&& this.isLookingAtMe(player, 0.5, false, true, predicate, new DoubleSupplier[]{this::getEyeY, this::getY, () -> (this.getEyeY() + this.getY()) / 2.0})) {
-					if (this.isActive()) {
-						return false;
-					}
+				if (this.canAttack(player) && !this.isAlliedTo(player)) {
+					bl2 = true;
+					if ((!bl || LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player))
+						&& this.isLookingAtMe(player, 0.5, false, true, new double[]{this.getEyeY(), this.getY() + 0.5 * this.getScale(), (this.getEyeY() + this.getY()) / 2.0})) {
+						if (bl) {
+							return false;
+						}
 
-					if (player.distanceToSqr(this) < 144.0) {
-						this.gameEvent(GameEvent.ENTITY_ACTION);
-						this.makeSound(SoundEvents.CREAKING_ACTIVATE);
-						this.setIsActive(true);
-						this.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, player);
-						return false;
+						if (player.distanceToSqr(this) < 144.0) {
+							this.activate(player);
+							return false;
+						}
 					}
 				}
 			}
 
+			if (!bl2 && bl) {
+				this.deactivate();
+			}
+
 			return true;
 		}
+	}
+
+	public void activate(Player player) {
+		this.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, player);
+		this.gameEvent(GameEvent.ENTITY_ACTION);
+		this.makeSound(SoundEvents.CREAKING_ACTIVATE);
+		this.setIsActive(true);
+	}
+
+	public void deactivate() {
+		this.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+		this.gameEvent(GameEvent.ENTITY_ACTION);
+		this.makeSound(SoundEvents.CREAKING_DEACTIVATE);
+		this.setIsActive(false);
 	}
 
 	public void setIsActive(boolean isActive) {
@@ -317,6 +590,41 @@ public class Creaking extends Monster {
 		public void tick() {
 			if (Creaking.this.canMove()) {
 				super.tick();
+			}
+		}
+	}
+
+	class CreakingPathNavigation extends GroundPathNavigation {
+		CreakingPathNavigation(final Creaking creaking, final Level level) {
+			super(creaking, level);
+		}
+
+		@Override
+		public void tick() {
+			if (Creaking.this.canMove()) {
+				super.tick();
+			}
+		}
+
+		@Override
+		protected PathFinder createPathFinder(int maxVisitedNodes) {
+			this.nodeEvaluator = Creaking.this.new HomeNodeEvaluator();
+			this.nodeEvaluator.setCanPassDoors(true);
+			return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
+		}
+	}
+
+	class HomeNodeEvaluator extends WalkNodeEvaluator {
+		private static final int MAX_DISTANCE_TO_HOME_SQ = 1024;
+
+		@Override
+		public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+			BlockPos blockPos = Creaking.this.getHomePos();
+			if (blockPos == null) {
+				return super.getPathType(context, x, y, z);
+			} else {
+				double d = blockPos.distSqr(new Vec3i(x, y, z));
+				return d > 1024.0 && d >= blockPos.distSqr(context.mobPosition()) ? PathType.BLOCKED : super.getPathType(context, x, y, z);
 			}
 		}
 	}

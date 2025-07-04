@@ -52,6 +52,11 @@ public class ClientSideMerchant implements Merchant {
 	}
 
 	@Override
+	public boolean stillValid(Player player) {
+		return this.source == player;
+	}
+
+	@Override
 	public int getVillagerXp() {
 		return this.xp;
 	}

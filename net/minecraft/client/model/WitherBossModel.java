@@ -69,16 +69,16 @@ public class WitherBossModel extends EntityModel<WitherRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(WitherRenderState renderState) {
-		super.setupAnim(renderState);
-		setupHeadRotation(renderState, this.rightHead, 0);
-		setupHeadRotation(renderState, this.leftHead, 1);
-		float f = Mth.cos(renderState.ageInTicks * 0.1F);
+	public void setupAnim(WitherRenderState witherRenderState) {
+		super.setupAnim(witherRenderState);
+		setupHeadRotation(witherRenderState, this.rightHead, 0);
+		setupHeadRotation(witherRenderState, this.leftHead, 1);
+		float f = Mth.cos(witherRenderState.ageInTicks * 0.1F);
 		this.ribcage.xRot = (0.065F + 0.05F * f) * (float) Math.PI;
 		this.tail.setPos(-2.0F, 6.9F + Mth.cos(this.ribcage.xRot) * 10.0F, -0.5F + Mth.sin(this.ribcage.xRot) * 10.0F);
 		this.tail.xRot = (0.265F + 0.1F * f) * (float) Math.PI;
-		this.centerHead.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.centerHead.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.centerHead.yRot = witherRenderState.yRot * (float) (Math.PI / 180.0);
+		this.centerHead.xRot = witherRenderState.xRot * (float) (Math.PI / 180.0);
 	}
 
 	private static void setupHeadRotation(WitherRenderState renderState, ModelPart head, int headIndex) {

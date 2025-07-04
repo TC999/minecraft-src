@@ -5,12 +5,15 @@ import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 @Environment(EnvType.CLIENT)
-public class EntityModelSet implements ResourceManagerReloadListener {
-	private Map<ModelLayerLocation, LayerDefinition> roots = ImmutableMap.of();
+public class EntityModelSet {
+	public static final EntityModelSet EMPTY = new EntityModelSet(Map.of());
+	private final Map<ModelLayerLocation, LayerDefinition> roots;
+
+	public EntityModelSet(Map<ModelLayerLocation, LayerDefinition> roots) {
+		this.roots = roots;
+	}
 
 	public ModelPart bakeLayer(ModelLayerLocation modelLayerLocation) {
 		LayerDefinition layerDefinition = (LayerDefinition)this.roots.get(modelLayerLocation);
@@ -21,8 +24,7 @@ public class EntityModelSet implements ResourceManagerReloadListener {
 		}
 	}
 
-	@Override
-	public void onResourceManagerReload(ResourceManager resourceManager) {
-		this.roots = ImmutableMap.copyOf(LayerDefinitions.createRoots());
+	public static EntityModelSet vanilla() {
+		return new EntityModelSet(ImmutableMap.copyOf(LayerDefinitions.createRoots()));
 	}
 }

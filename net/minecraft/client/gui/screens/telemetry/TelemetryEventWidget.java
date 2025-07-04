@@ -10,7 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractScrollWidget;
+import net.minecraft.client.gui.components.AbstractTextAreaWidget;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.layouts.LinearLayout;
@@ -24,7 +24,7 @@ import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public class TelemetryEventWidget extends AbstractScrollWidget {
+public class TelemetryEventWidget extends AbstractTextAreaWidget {
 	private static final int HEADER_HORIZONTAL_PADDING = 32;
 	private static final String TELEMETRY_REQUIRED_TRANSLATION_KEY = "telemetry.event.required";
 	private static final String TELEMETRY_OPTIONAL_TRANSLATION_KEY = "telemetry.event.optional";
@@ -43,12 +43,12 @@ public class TelemetryEventWidget extends AbstractScrollWidget {
 
 	public void onOptInChanged(boolean optIn) {
 		this.content = this.buildContent(optIn);
-		this.setScrollAmount(this.scrollAmount());
+		this.refreshScrollAmount();
 	}
 
 	public void updateLayout() {
 		this.content = this.buildContent(Minecraft.getInstance().telemetryOptInExtra());
-		this.setScrollAmount(this.scrollAmount());
+		this.refreshScrollAmount();
 	}
 
 	private TelemetryEventWidget.Content buildContent(boolean optIn) {
@@ -73,7 +73,7 @@ public class TelemetryEventWidget extends AbstractScrollWidget {
 	}
 
 	@Override
-	protected void setScrollAmount(double scrollAmount) {
+	public void setScrollAmount(double scrollAmount) {
 		super.setScrollAmount(scrollAmount);
 		if (this.onScrolledListener != null) {
 			this.onScrolledListener.accept(this.scrollAmount());
@@ -92,8 +92,8 @@ public class TelemetryEventWidget extends AbstractScrollWidget {
 
 	@Override
 	protected void renderContents(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		int i = this.getY() + this.innerPadding();
-		int j = this.getX() + this.innerPadding();
+		int i = this.getInnerTop();
+		int j = this.getInnerLeft();
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate((double)j, (double)i, 0.0);
 		this.content.container().visitWidgets(abstractWidget -> abstractWidget.render(guiGraphics, mouseX, mouseY, partialTick));

@@ -75,7 +75,6 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Witch;
-import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.schedule.Activity;
@@ -759,19 +758,19 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Nullable
-	public Villager getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+	public Villager getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
 		double d = this.random.nextDouble();
 		VillagerType villagerType;
 		if (d < 0.5) {
-			villagerType = VillagerType.byBiome(level.getBiome(this.blockPosition()));
+			villagerType = VillagerType.byBiome(serverLevel.getBiome(this.blockPosition()));
 		} else if (d < 0.75) {
 			villagerType = this.getVillagerData().getType();
 		} else {
-			villagerType = ((Villager)otherParent).getVillagerData().getType();
+			villagerType = ((Villager)ageableMob).getVillagerData().getType();
 		}
 
-		Villager villager = new Villager(EntityType.VILLAGER, level, villagerType);
-		villager.finalizeSpawn(level, level.getCurrentDifficultyAt(villager.blockPosition()), EntitySpawnReason.BREEDING, null);
+		Villager villager = new Villager(EntityType.VILLAGER, serverLevel, villagerType);
+		villager.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(villager.blockPosition()), EntitySpawnReason.BREEDING, null);
 		return villager;
 	}
 
@@ -833,16 +832,17 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	@Override
 	protected void updateTrades() {
 		VillagerData villagerData = this.getVillagerData();
-		Int2ObjectMap<ItemListing[]> int2ObjectMap2;
+		Int2ObjectMap<VillagerTrades.ItemListing[]> int2ObjectMap2;
 		if (this.level().enabledFeatures().contains(FeatureFlags.TRADE_REBALANCE)) {
-			Int2ObjectMap<ItemListing[]> int2ObjectMap = (Int2ObjectMap<ItemListing[]>)VillagerTrades.EXPERIMENTAL_TRADES.get(villagerData.getProfession());
+			Int2ObjectMap<VillagerTrades.ItemListing[]> int2ObjectMap = (Int2ObjectMap<VillagerTrades.ItemListing[]>)VillagerTrades.EXPERIMENTAL_TRADES
+				.get(villagerData.getProfession());
 			int2ObjectMap2 = int2ObjectMap != null ? int2ObjectMap : (Int2ObjectMap)VillagerTrades.TRADES.get(villagerData.getProfession());
 		} else {
-			int2ObjectMap2 = (Int2ObjectMap<ItemListing[]>)VillagerTrades.TRADES.get(villagerData.getProfession());
+			int2ObjectMap2 = (Int2ObjectMap<VillagerTrades.ItemListing[]>)VillagerTrades.TRADES.get(villagerData.getProfession());
 		}
 
 		if (int2ObjectMap2 != null && !int2ObjectMap2.isEmpty()) {
-			ItemListing[] itemListings = int2ObjectMap2.get(villagerData.getLevel());
+			VillagerTrades.ItemListing[] itemListings = int2ObjectMap2.get(villagerData.getLevel());
 			if (itemListings != null) {
 				MerchantOffers merchantOffers = this.getOffers();
 				this.addOffersFromItemListings(merchantOffers, itemListings, 2);
@@ -877,7 +877,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			List<Villager> list2 = list.stream().filter(villager -> villager.wantsToSpawnGolem(gameTime)).limit(5L).toList();
 			if (list2.size() >= minVillagerAmount) {
 				if (!SpawnUtil.trySpawnMob(
-						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, SpawnUtil.Strategy.LEGACY_IRON_GOLEM
+						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, SpawnUtil.Strategy.LEGACY_IRON_GOLEM, false
 					)
 					.isEmpty()) {
 					list.forEach(GolemSensor::golemDetected);

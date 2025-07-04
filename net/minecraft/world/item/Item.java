@@ -14,9 +14,9 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -354,6 +354,10 @@ public class Item implements FeatureElement, ItemLike {
 		return this.requiredFeatures;
 	}
 
+	public boolean shouldPrintOpWarning(ItemStack stack, @Nullable Player player) {
+		return false;
+	}
+
 	public static class Properties {
 		private static final DependantName<Item, String> BLOCK_DESCRIPTION_ID = resourceKey -> Util.makeDescriptionId("block", resourceKey.location());
 		private static final DependantName<Item, String> ITEM_DESCRIPTION_ID = resourceKey -> Util.makeDescriptionId("item", resourceKey.location());
@@ -460,11 +464,6 @@ public class Item implements FeatureElement, ItemLike {
 			return this.descriptionId.get((ResourceKey<Item>)Objects.requireNonNull(this.id, "Item id not set"));
 		}
 
-		public Item.Properties overrideModel(ResourceLocation model) {
-			this.model = DependantName.fixed(model);
-			return this;
-		}
-
 		public ResourceLocation effectiveModel() {
 			return this.model.get((ResourceKey<Item>)Objects.requireNonNull(this.id, "Item id not set"));
 		}
@@ -492,7 +491,7 @@ public class Item implements FeatureElement, ItemLike {
 		Item.TooltipContext EMPTY = new 1();
 
 		@Nullable
-		HolderLookup.Provider registries();
+		Provider registries();
 
 		float tickRate();
 
@@ -503,7 +502,7 @@ public class Item implements FeatureElement, ItemLike {
 			return (Item.TooltipContext)(level == null ? EMPTY : new 2(level));
 		}
 
-		static Item.TooltipContext of(HolderLookup.Provider registries) {
+		static Item.TooltipContext of(Provider registries) {
 			return new 3(registries);
 		}
 	}

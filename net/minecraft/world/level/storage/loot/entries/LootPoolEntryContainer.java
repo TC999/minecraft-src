@@ -50,8 +50,8 @@ public abstract class LootPoolEntryContainer implements ComposableEntryContainer
 
 		protected abstract T getThis();
 
-		public T when(LootItemCondition.Builder conditionBuilder) {
-			this.conditions.add(conditionBuilder.build());
+		public T when(LootItemCondition.Builder builder) {
+			this.conditions.add(builder.build());
 			return this.getThis();
 		}
 

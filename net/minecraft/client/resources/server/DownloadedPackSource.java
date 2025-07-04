@@ -30,7 +30,7 @@ import net.minecraft.WorldVersion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.client.main.GameConfig;
+import net.minecraft.client.main.GameConfig.UserData;
 import net.minecraft.client.resources.server.PackLoadFeedback.FinalResult;
 import net.minecraft.client.resources.server.PackLoadFeedback.Update;
 import net.minecraft.client.resources.server.PackReloadConfig.Callbacks;
@@ -39,18 +39,17 @@ import net.minecraft.client.resources.server.ServerPackManager.PackPromptStatus;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
-import net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action;
 import net.minecraft.server.packs.DownloadQueue;
+import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.FilePackResources.FileResourcesSupplier;
+import net.minecraft.server.packs.DownloadQueue.BatchConfig;
+import net.minecraft.server.packs.DownloadQueue.BatchResult;
+import net.minecraft.server.packs.DownloadQueue.DownloadRequest;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
-import net.minecraft.server.packs.repository.Pack.Metadata;
-import net.minecraft.server.packs.repository.Pack.Position;
-import net.minecraft.server.packs.repository.Pack.ResourcesSupplier;
 import net.minecraft.util.HttpUtil.DownloadProgressListener;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -61,7 +60,7 @@ public class DownloadedPackSource implements AutoCloseable {
 	private static final Pattern SHA1 = Pattern.compile("^[a-fA-F0-9]{40}$");
 	static final Logger LOGGER = LogUtils.getLogger();
 	private static final RepositorySource EMPTY_SOURCE = consumer -> {};
-	private static final PackSelectionConfig DOWNLOADED_PACK_SELECTION = new PackSelectionConfig(true, Position.TOP, true);
+	private static final PackSelectionConfig DOWNLOADED_PACK_SELECTION = new PackSelectionConfig(true, Pack.Position.TOP, true);
 	private static final PackLoadFeedback LOG_ONLY_FEEDBACK = new PackLoadFeedback() {
 		@Override
 		public void reportUpdate(UUID id, Update update) {
@@ -83,7 +82,7 @@ public class DownloadedPackSource implements AutoCloseable {
 	PackLoadFeedback packFeedback = LOG_ONLY_FEEDBACK;
 	private int packIdSerialNumber;
 
-	public DownloadedPackSource(Minecraft minecraft, Path directory, GameConfig.UserData userData) {
+	public DownloadedPackSource(Minecraft minecraft, Path directory, UserData userData) {
 		this.minecraft = minecraft;
 
 		try {
@@ -117,7 +116,8 @@ public class DownloadedPackSource implements AutoCloseable {
 			private OptionalLong totalBytes = OptionalLong.empty();
 
 			private void updateToast() {
-				SystemToast.addOrUpdate(DownloadedPackSource.this.minecraft.getToastManager(), this.toastId, this.title, this.message);
+				DownloadedPackSource.this.minecraft
+					.execute(() -> SystemToast.addOrUpdate(DownloadedPackSource.this.minecraft.getToastManager(), this.toastId, this.title, this.message));
 			}
 
 			private void updateProgress(long progress) {
@@ -197,11 +197,9 @@ public class DownloadedPackSource implements AutoCloseable {
 			}
 
 			@Override
-			public void download(Map<UUID, DownloadQueue.DownloadRequest> packs, Consumer<DownloadQueue.BatchResult> resultConsumer) {
+			public void download(Map<UUID, DownloadRequest> packs, Consumer<BatchResult> resultConsumer) {
 				downloadQueue.downloadBatch(
-						new DownloadQueue.BatchConfig(
-							CACHE_HASHING_FUNCTION, 262144000, this.createDownloadHeaders(), proxy, DownloadedPackSource.this.createDownloadNotifier(packs.size())
-						),
+						new BatchConfig(CACHE_HASHING_FUNCTION, 262144000, this.createDownloadHeaders(), proxy, DownloadedPackSource.this.createDownloadNotifier(packs.size())),
 						packs
 					)
 					.thenAcceptAsync(resultConsumer, executor);
@@ -245,9 +243,9 @@ public class DownloadedPackSource implements AutoCloseable {
 			String string = String.format(Locale.ROOT, "server/%08X/%s", this.packIdSerialNumber++, idAndPath.id());
 			Path path = idAndPath.path();
 			PackLocationInfo packLocationInfo = new PackLocationInfo(string, SERVER_NAME, this.packType, Optional.empty());
-			ResourcesSupplier resourcesSupplier = new FileResourcesSupplier(path);
+			Pack.ResourcesSupplier resourcesSupplier = new FilePackResources.FileResourcesSupplier(path);
 			int i = SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES);
-			Metadata metadata = Pack.readPackMetadata(packLocationInfo, resourcesSupplier, i);
+			Pack.Metadata metadata = Pack.readPackMetadata(packLocationInfo, resourcesSupplier, i);
 			if (metadata == null) {
 				LOGGER.warn("Invalid pack metadata in {}, ignoring all", path);
 				return null;
@@ -341,9 +339,9 @@ public class DownloadedPackSource implements AutoCloseable {
 			public void reportUpdate(UUID id, Update update) {
 				DownloadedPackSource.LOGGER.debug("Pack {} changed status to {}", id, update);
 
-				Action action = switch (update) {
-					case ACCEPTED -> Action.ACCEPTED;
-					case DOWNLOADED -> Action.DOWNLOADED;
+				ServerboundResourcePackPacket.Action action = switch (update) {
+					case ACCEPTED -> ServerboundResourcePackPacket.Action.ACCEPTED;
+					case DOWNLOADED -> ServerboundResourcePackPacket.Action.DOWNLOADED;
 				};
 				connection.send(new ServerboundResourcePackPacket(id, action));
 			}
@@ -352,12 +350,12 @@ public class DownloadedPackSource implements AutoCloseable {
 			public void reportFinalResult(UUID id, FinalResult result) {
 				DownloadedPackSource.LOGGER.debug("Pack {} changed status to {}", id, result);
 
-				Action action = switch (result) {
-					case APPLIED -> Action.SUCCESSFULLY_LOADED;
-					case DOWNLOAD_FAILED -> Action.FAILED_DOWNLOAD;
-					case DECLINED -> Action.DECLINED;
-					case DISCARDED -> Action.DISCARDED;
-					case ACTIVATION_FAILED -> Action.FAILED_RELOAD;
+				ServerboundResourcePackPacket.Action action = switch (result) {
+					case APPLIED -> ServerboundResourcePackPacket.Action.SUCCESSFULLY_LOADED;
+					case DOWNLOAD_FAILED -> ServerboundResourcePackPacket.Action.FAILED_DOWNLOAD;
+					case DECLINED -> ServerboundResourcePackPacket.Action.DECLINED;
+					case DISCARDED -> ServerboundResourcePackPacket.Action.DISCARDED;
+					case ACTIVATION_FAILED -> ServerboundResourcePackPacket.Action.FAILED_RELOAD;
 				};
 				connection.send(new ServerboundResourcePackPacket(id, action));
 			}

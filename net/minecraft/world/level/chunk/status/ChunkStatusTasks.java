@@ -18,6 +18,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
 public class ChunkStatusTasks {
@@ -38,7 +39,12 @@ public class ChunkStatusTasks {
 		if (serverLevel.getServer().getWorldData().worldGenOptions().generateStructures()) {
 			worldGenContext.generator()
 				.createStructures(
-					serverLevel.registryAccess(), serverLevel.getChunkSource().getGeneratorState(), serverLevel.structureManager(), chunk, worldGenContext.structureManager()
+					serverLevel.registryAccess(),
+					serverLevel.getChunkSource().getGeneratorState(),
+					serverLevel.structureManager(),
+					chunk,
+					worldGenContext.structureManager(),
+					serverLevel.dimension()
 				);
 		}
 
@@ -132,9 +138,7 @@ public class ChunkStatusTasks {
 		WorldGenContext worldGenContext, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk
 	) {
 		ServerLevel serverLevel = worldGenContext.level();
-		Heightmap.primeHeightmaps(
-			chunk, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.WORLD_SURFACE)
-		);
+		Heightmap.primeHeightmaps(chunk, EnumSet.of(Types.MOTION_BLOCKING, Types.MOTION_BLOCKING_NO_LEAVES, Types.OCEAN_FLOOR, Types.WORLD_SURFACE));
 		WorldGenRegion worldGenRegion = new WorldGenRegion(serverLevel, cache, step, chunk);
 		worldGenContext.generator().applyBiomeDecoration(worldGenRegion, chunk, serverLevel.structureManager().forWorldGenRegion(worldGenRegion));
 		Blender.generateBorderTicks(worldGenRegion, chunk);

@@ -37,9 +37,9 @@ public class ShulkerBulletModel extends EntityModel<ShulkerBulletRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(ShulkerBulletRenderState renderState) {
-		super.setupAnim(renderState);
-		this.main.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.main.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+	public void setupAnim(ShulkerBulletRenderState shulkerBulletRenderState) {
+		super.setupAnim(shulkerBulletRenderState);
+		this.main.yRot = shulkerBulletRenderState.yRot * (float) (Math.PI / 180.0);
+		this.main.xRot = shulkerBulletRenderState.xRot * (float) (Math.PI / 180.0);
 	}
 }

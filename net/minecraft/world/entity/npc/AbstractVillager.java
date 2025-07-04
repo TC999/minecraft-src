@@ -25,7 +25,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.Merchant;
@@ -61,7 +61,7 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
-			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
+			spawnGroupData = new AgeableMobGroupData(false);
 		}
 
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
@@ -234,12 +234,12 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
 	/**
 	 * Adds limited numbers of trades to the given {@link net.minecraft.world.item.trading.MerchantOffers}.
 	 */
-	protected void addOffersFromItemListings(MerchantOffers givenMerchantOffers, ItemListing[] newTrades, int maxNumbers) {
-		ArrayList<ItemListing> arrayList = Lists.newArrayList(newTrades);
+	protected void addOffersFromItemListings(MerchantOffers givenMerchantOffers, VillagerTrades.ItemListing[] newTrades, int maxNumbers) {
+		ArrayList<VillagerTrades.ItemListing> arrayList = Lists.newArrayList(newTrades);
 		int i = 0;
 
 		while (i < maxNumbers && !arrayList.isEmpty()) {
-			MerchantOffer merchantOffer = ((ItemListing)arrayList.remove(this.random.nextInt(arrayList.size()))).getOffer(this, this.random);
+			MerchantOffer merchantOffer = ((VillagerTrades.ItemListing)arrayList.remove(this.random.nextInt(arrayList.size()))).getOffer(this, this.random);
 			if (merchantOffer != null) {
 				givenMerchantOffers.add(merchantOffer);
 				i++;
@@ -257,5 +257,10 @@ public abstract class AbstractVillager extends AgeableMob implements InventoryCa
 	@Override
 	public boolean isClientSide() {
 		return this.level().isClientSide;
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return this.getTradingPlayer() == player && this.isAlive() && player.canInteractWithEntity(this, 4.0);
 	}
 }

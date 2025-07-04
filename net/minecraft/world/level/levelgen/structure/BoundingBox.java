@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
-import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,12 +49,7 @@ public class BoundingBox {
 		this.maxY = maxY;
 		this.maxZ = maxZ;
 		if (maxX < minX || maxY < minY || maxZ < minZ) {
-			String string = "Invalid bounding box data, inverted bounds for: " + this;
-			if (SharedConstants.IS_RUNNING_IN_IDE) {
-				throw new IllegalStateException(string);
-			}
-
-			LOGGER.error(string);
+			Util.logAndPauseIfInIde("Invalid bounding box data, inverted bounds for: " + this);
 			this.minX = Math.min(minX, maxX);
 			this.minY = Math.min(minY, maxY);
 			this.minZ = Math.min(minZ, maxZ);

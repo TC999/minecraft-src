@@ -21,6 +21,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -90,7 +91,7 @@ public class PresetFlatWorldScreen extends Screen {
 		int j = Math.min(currentHeight + i, DimensionType.Y_SIZE);
 		int k = j - currentHeight;
 
-		Optional<Holder.Reference<Block>> optional;
+		Optional<Reference<Block>> optional;
 		try {
 			optional = blockGetter.get(ResourceKey.create(Registries.BLOCK, ResourceLocation.parse(string)));
 		} catch (Exception var10) {
@@ -102,7 +103,7 @@ public class PresetFlatWorldScreen extends Screen {
 			LOGGER.error("Error while parsing flat world string => Unknown block, {}", string);
 			return null;
 		} else {
-			return new FlatLayerInfo(k, (Block)((Holder.Reference)optional.get()).value());
+			return new FlatLayerInfo(k, (Block)((Reference)optional.get()).value());
 		}
 	}
 
@@ -140,7 +141,7 @@ public class PresetFlatWorldScreen extends Screen {
 			if (list.isEmpty()) {
 				return FlatLevelGeneratorSettings.getDefault(biomeGetter, structureSetGetter, placedFeatureGetter);
 			} else {
-				Holder.Reference<Biome> reference = biomeGetter.getOrThrow(DEFAULT_BIOME);
+				Reference<Biome> reference = biomeGetter.getOrThrow(DEFAULT_BIOME);
 				Holder<Biome> holder = reference;
 				if (iterator.hasNext()) {
 					String string = (String)iterator.next();

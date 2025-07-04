@@ -20,8 +20,8 @@ public abstract class RandomizableContainerBlockEntity extends BaseContainerBloc
 	protected ResourceKey<LootTable> lootTable;
 	protected long lootTableSeed = 0L;
 
-	protected RandomizableContainerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
-		super(type, pos, blockState);
+	protected RandomizableContainerBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
+		super(blockEntityType, blockPos, blockState);
 	}
 
 	@Nullable

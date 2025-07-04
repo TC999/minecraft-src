@@ -26,7 +26,6 @@ import net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.SpinAttackEffectLayer;
 import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState.HandState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
@@ -38,8 +37,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.animal.Parrot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
@@ -62,42 +63,44 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 				context.getEquipmentRenderer()
 			)
 		);
-		this.addLayer(new PlayerItemInHandLayer<>(this, context.getItemRenderer()));
+		this.addLayer(new PlayerItemInHandLayer<>(this));
 		this.addLayer(new ArrowLayer<>(this, context));
 		this.addLayer(new Deadmau5EarsLayer(this, context.getModelSet()));
-		this.addLayer(new CapeLayer(this, context.getModelSet(), context.getEquipmentModels()));
-		this.addLayer(new CustomHeadLayer<>(this, context.getModelSet(), context.getItemRenderer()));
+		this.addLayer(new CapeLayer(this, context.getModelSet(), context.getEquipmentAssets()));
+		this.addLayer(new CustomHeadLayer<>(this, context.getModelSet()));
 		this.addLayer(new WingsLayer<>(this, context.getModelSet(), context.getEquipmentRenderer()));
 		this.addLayer(new ParrotOnShoulderLayer(this, context.getModelSet()));
 		this.addLayer(new SpinAttackEffectLayer(this, context.getModelSet()));
 		this.addLayer(new BeeStingerLayer<>(this, context));
 	}
 
-	protected boolean shouldRenderLayers(PlayerRenderState renderState) {
-		return !renderState.isSpectator;
+	protected boolean shouldRenderLayers(PlayerRenderState playerRenderState) {
+		return !playerRenderState.isSpectator;
 	}
 
-	public Vec3 getRenderOffset(PlayerRenderState renderState) {
-		Vec3 vec3 = super.getRenderOffset(renderState);
-		return renderState.isCrouching ? vec3.add(0.0, renderState.scale * -2.0F / 16.0, 0.0) : vec3;
+	public Vec3 getRenderOffset(PlayerRenderState playerRenderState) {
+		Vec3 vec3 = super.getRenderOffset(playerRenderState);
+		return playerRenderState.isCrouching ? vec3.add(0.0, playerRenderState.scale * -2.0F / 16.0, 0.0) : vec3;
 	}
 
-	public static HumanoidModel.ArmPose getArmPose(PlayerRenderState renderState, HumanoidArm arm) {
-		HumanoidModel.ArmPose armPose = getArmPose(renderState, renderState.mainHandState, InteractionHand.MAIN_HAND);
-		HumanoidModel.ArmPose armPose2 = getArmPose(renderState, renderState.offhandState, InteractionHand.OFF_HAND);
+	private static HumanoidModel.ArmPose getArmPose(AbstractClientPlayer player, HumanoidArm arm) {
+		ItemStack itemStack = player.getItemInHand(InteractionHand.MAIN_HAND);
+		ItemStack itemStack2 = player.getItemInHand(InteractionHand.OFF_HAND);
+		HumanoidModel.ArmPose armPose = getArmPose(player, itemStack, InteractionHand.MAIN_HAND);
+		HumanoidModel.ArmPose armPose2 = getArmPose(player, itemStack2, InteractionHand.OFF_HAND);
 		if (armPose.isTwoHanded()) {
-			armPose2 = renderState.offhandState.isEmpty ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
+			armPose2 = itemStack2.isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
 		}
 
-		return renderState.mainArm == arm ? armPose : armPose2;
+		return player.getMainArm() == arm ? armPose : armPose2;
 	}
 
-	private static HumanoidModel.ArmPose getArmPose(PlayerRenderState renderState, HandState handState, InteractionHand hand) {
-		if (handState.isEmpty) {
+	private static HumanoidModel.ArmPose getArmPose(Player player, ItemStack stack, InteractionHand hand) {
+		if (stack.isEmpty()) {
 			return HumanoidModel.ArmPose.EMPTY;
 		} else {
-			if (renderState.useItemHand == hand && renderState.useItemRemainingTicks > 0) {
-				ItemUseAnimation itemUseAnimation = handState.useAnimation;
+			if (player.getUsedItemHand() == hand && player.getUseItemRemainingTicks() > 0) {
+				ItemUseAnimation itemUseAnimation = stack.getUseAnimation();
 				if (itemUseAnimation == ItemUseAnimation.BLOCK) {
 					return HumanoidModel.ArmPose.BLOCK;
 				}
@@ -125,7 +128,7 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 				if (itemUseAnimation == ItemUseAnimation.BRUSH) {
 					return HumanoidModel.ArmPose.BRUSH;
 				}
-			} else if (!renderState.swinging && handState.holdsChargedCrossbow) {
+			} else if (!player.swinging && stack.is(Items.CROSSBOW) && CrossbowItem.isCharged(stack)) {
 				return HumanoidModel.ArmPose.CROSSBOW_HOLD;
 			}
 
@@ -133,23 +136,23 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		}
 	}
 
-	public ResourceLocation getTextureLocation(PlayerRenderState renderState) {
-		return renderState.skin.texture();
+	public ResourceLocation getTextureLocation(PlayerRenderState playerRenderState) {
+		return playerRenderState.skin.texture();
 	}
 
-	protected void scale(PlayerRenderState renderState, PoseStack poseStack) {
+	protected void scale(PlayerRenderState playerRenderState, PoseStack poseStack) {
 		float f = 0.9375F;
 		poseStack.scale(0.9375F, 0.9375F, 0.9375F);
 	}
 
-	protected void renderNameTag(PlayerRenderState renderState, Component displayName, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	protected void renderNameTag(PlayerRenderState playerRenderState, Component component, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
-		if (renderState.scoreText != null) {
-			super.renderNameTag(renderState, renderState.scoreText, poseStack, bufferSource, packedLight);
+		if (playerRenderState.scoreText != null) {
+			super.renderNameTag(playerRenderState, playerRenderState.scoreText, poseStack, multiBufferSource, i);
 			poseStack.translate(0.0F, 9.0F * 1.15F * 0.025F, 0.0F);
 		}
 
-		super.renderNameTag(renderState, displayName, poseStack, bufferSource, packedLight);
+		super.renderNameTag(playerRenderState, component, poseStack, multiBufferSource, i);
 		poseStack.popPose();
 	}
 
@@ -157,44 +160,51 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		return new PlayerRenderState();
 	}
 
-	public void extractRenderState(AbstractClientPlayer entity, PlayerRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		HumanoidMobRenderer.extractHumanoidRenderState(entity, reusedState, partialTick);
-		reusedState.skin = entity.getSkin();
-		reusedState.arrowCount = entity.getArrowCount();
-		reusedState.stingerCount = entity.getStingerCount();
-		reusedState.useItemRemainingTicks = entity.getUseItemRemainingTicks();
-		reusedState.swinging = entity.swinging;
-		reusedState.isSpectator = entity.isSpectator();
-		reusedState.showHat = entity.isModelPartShown(PlayerModelPart.HAT);
-		reusedState.showJacket = entity.isModelPartShown(PlayerModelPart.JACKET);
-		reusedState.showLeftPants = entity.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
-		reusedState.showRightPants = entity.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
-		reusedState.showLeftSleeve = entity.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
-		reusedState.showRightSleeve = entity.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
-		reusedState.showCape = entity.isModelPartShown(PlayerModelPart.CAPE);
-		extractFlightData(entity, reusedState, partialTick);
-		this.extractHandState(entity, reusedState.mainHandState, InteractionHand.MAIN_HAND);
-		this.extractHandState(entity, reusedState.offhandState, InteractionHand.OFF_HAND);
-		extractCapeState(entity, reusedState, partialTick);
-		if (reusedState.distanceToCameraSq < 100.0) {
-			Scoreboard scoreboard = entity.getScoreboard();
+	public void extractRenderState(AbstractClientPlayer abstractClientPlayer, PlayerRenderState playerRenderState, float f) {
+		super.extractRenderState(abstractClientPlayer, playerRenderState, f);
+		HumanoidMobRenderer.extractHumanoidRenderState(abstractClientPlayer, playerRenderState, f, this.itemModelResolver);
+		playerRenderState.leftArmPose = getArmPose(abstractClientPlayer, HumanoidArm.LEFT);
+		playerRenderState.rightArmPose = getArmPose(abstractClientPlayer, HumanoidArm.RIGHT);
+		playerRenderState.skin = abstractClientPlayer.getSkin();
+		playerRenderState.arrowCount = abstractClientPlayer.getArrowCount();
+		playerRenderState.stingerCount = abstractClientPlayer.getStingerCount();
+		playerRenderState.useItemRemainingTicks = abstractClientPlayer.getUseItemRemainingTicks();
+		playerRenderState.swinging = abstractClientPlayer.swinging;
+		playerRenderState.isSpectator = abstractClientPlayer.isSpectator();
+		playerRenderState.showHat = abstractClientPlayer.isModelPartShown(PlayerModelPart.HAT);
+		playerRenderState.showJacket = abstractClientPlayer.isModelPartShown(PlayerModelPart.JACKET);
+		playerRenderState.showLeftPants = abstractClientPlayer.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
+		playerRenderState.showRightPants = abstractClientPlayer.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
+		playerRenderState.showLeftSleeve = abstractClientPlayer.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
+		playerRenderState.showRightSleeve = abstractClientPlayer.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
+		playerRenderState.showCape = abstractClientPlayer.isModelPartShown(PlayerModelPart.CAPE);
+		extractFlightData(abstractClientPlayer, playerRenderState, f);
+		extractCapeState(abstractClientPlayer, playerRenderState, f);
+		if (playerRenderState.distanceToCameraSq < 100.0) {
+			Scoreboard scoreboard = abstractClientPlayer.getScoreboard();
 			Objective objective = scoreboard.getDisplayObjective(DisplaySlot.BELOW_NAME);
 			if (objective != null) {
-				ReadOnlyScoreInfo readOnlyScoreInfo = scoreboard.getPlayerScoreInfo(entity, objective);
+				ReadOnlyScoreInfo readOnlyScoreInfo = scoreboard.getPlayerScoreInfo(abstractClientPlayer, objective);
 				Component component = ReadOnlyScoreInfo.safeFormatValue(readOnlyScoreInfo, objective.numberFormatOrDefault(StyledFormat.NO_STYLE));
-				reusedState.scoreText = Component.empty().append(component).append(CommonComponents.SPACE).append(objective.getDisplayName());
+				playerRenderState.scoreText = Component.empty().append(component).append(CommonComponents.SPACE).append(objective.getDisplayName());
 			} else {
-				reusedState.scoreText = null;
+				playerRenderState.scoreText = null;
 			}
 		} else {
-			reusedState.scoreText = null;
+			playerRenderState.scoreText = null;
 		}
 
-		reusedState.parrotOnLeftShoulder = getParrotOnShoulder(entity, true);
-		reusedState.parrotOnRightShoulder = getParrotOnShoulder(entity, false);
-		reusedState.id = entity.getId();
-		reusedState.name = entity.getGameProfile().getName();
+		playerRenderState.parrotOnLeftShoulder = getParrotOnShoulder(abstractClientPlayer, true);
+		playerRenderState.parrotOnRightShoulder = getParrotOnShoulder(abstractClientPlayer, false);
+		playerRenderState.id = abstractClientPlayer.getId();
+		playerRenderState.name = abstractClientPlayer.getGameProfile().getName();
+		playerRenderState.heldOnHead.clear();
+		if (playerRenderState.isUsingItem) {
+			ItemStack itemStack = abstractClientPlayer.getItemInHand(playerRenderState.useItemHand);
+			if (itemStack.is(Items.SPYGLASS)) {
+				this.itemModelResolver.updateForLiving(playerRenderState.heldOnHead, itemStack, ItemDisplayContext.HEAD, false, abstractClientPlayer);
+			}
+		}
 	}
 
 	private static void extractFlightData(AbstractClientPlayer player, PlayerRenderState renderState, float partialTick) {
@@ -205,20 +215,13 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		double e = vec3.horizontalDistanceSqr();
 		if (d > 0.0 && e > 0.0) {
 			renderState.shouldApplyFlyingYRot = true;
-			double f = (vec32.x * vec3.x + vec32.z * vec3.z) / Math.sqrt(d * e);
+			double f = Math.min(1.0, (vec32.x * vec3.x + vec32.z * vec3.z) / Math.sqrt(d * e));
 			double g = vec32.x * vec3.z - vec32.z * vec3.x;
 			renderState.flyingYRot = (float)(Math.signum(g) * Math.acos(f));
 		} else {
 			renderState.shouldApplyFlyingYRot = false;
 			renderState.flyingYRot = 0.0F;
 		}
-	}
-
-	private void extractHandState(AbstractClientPlayer player, HandState reusedState, InteractionHand hand) {
-		ItemStack itemStack = player.getItemInHand(hand);
-		reusedState.isEmpty = itemStack.isEmpty();
-		reusedState.useAnimation = !itemStack.isEmpty() ? itemStack.getUseAnimation() : null;
-		reusedState.holdsChargedCrossbow = itemStack.is(Items.CROSSBOW) && CrossbowItem.isCharged(itemStack);
 	}
 
 	private static void extractCapeState(AbstractClientPlayer player, PlayerRenderState renderState, float partialTick) {
@@ -269,29 +272,29 @@ public class PlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, P
 		arm.render(poseStack, bufferSource.getBuffer(RenderType.entityTranslucent(skinTexture)), packedLight, OverlayTexture.NO_OVERLAY);
 	}
 
-	protected void setupRotations(PlayerRenderState renderState, PoseStack poseStack, float bodyRot, float scale) {
-		float f = renderState.swimAmount;
-		float g = renderState.xRot;
-		if (renderState.isFallFlying) {
-			super.setupRotations(renderState, poseStack, bodyRot, scale);
-			float h = renderState.fallFlyingScale();
-			if (!renderState.isAutoSpinAttack) {
-				poseStack.mulPose(Axis.XP.rotationDegrees(h * (-90.0F - g)));
+	protected void setupRotations(PlayerRenderState playerRenderState, PoseStack poseStack, float f, float g) {
+		float h = playerRenderState.swimAmount;
+		float i = playerRenderState.xRot;
+		if (playerRenderState.isFallFlying) {
+			super.setupRotations(playerRenderState, poseStack, f, g);
+			float j = playerRenderState.fallFlyingScale();
+			if (!playerRenderState.isAutoSpinAttack) {
+				poseStack.mulPose(Axis.XP.rotationDegrees(j * (-90.0F - i)));
 			}
 
-			if (renderState.shouldApplyFlyingYRot) {
-				poseStack.mulPose(Axis.YP.rotation(renderState.flyingYRot));
+			if (playerRenderState.shouldApplyFlyingYRot) {
+				poseStack.mulPose(Axis.YP.rotation(playerRenderState.flyingYRot));
 			}
-		} else if (f > 0.0F) {
-			super.setupRotations(renderState, poseStack, bodyRot, scale);
-			float hx = renderState.isInWater ? -90.0F - g : -90.0F;
-			float i = Mth.lerp(f, 0.0F, hx);
-			poseStack.mulPose(Axis.XP.rotationDegrees(i));
-			if (renderState.isVisuallySwimming) {
+		} else if (h > 0.0F) {
+			super.setupRotations(playerRenderState, poseStack, f, g);
+			float jx = playerRenderState.isInWater ? -90.0F - i : -90.0F;
+			float k = Mth.lerp(h, 0.0F, jx);
+			poseStack.mulPose(Axis.XP.rotationDegrees(k));
+			if (playerRenderState.isVisuallySwimming) {
 				poseStack.translate(0.0F, -1.0F, 0.3F);
 			}
 		} else {
-			super.setupRotations(renderState, poseStack, bodyRot, scale);
+			super.setupRotations(playerRenderState, poseStack, f, g);
 		}
 	}
 }

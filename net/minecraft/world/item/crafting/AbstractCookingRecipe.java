@@ -11,7 +11,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.AnyFuel;
+import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay;
 
 public abstract class AbstractCookingRecipe extends SingleItemRecipe {
 	private final CookingBookCategory category;
@@ -50,9 +52,9 @@ public abstract class AbstractCookingRecipe extends SingleItemRecipe {
 		return List.of(
 			new FurnaceRecipeDisplay(
 				this.input().display(),
-				SlotDisplay.AnyFuel.INSTANCE,
-				new SlotDisplay.ItemStackSlotDisplay(this.result()),
-				new SlotDisplay.ItemSlotDisplay(this.furnaceIcon()),
+				AnyFuel.INSTANCE,
+				new ItemStackSlotDisplay(this.result()),
+				new ItemSlotDisplay(this.furnaceIcon()),
 				this.cookingTime,
 				this.experience
 			)

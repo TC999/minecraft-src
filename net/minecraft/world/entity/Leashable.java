@@ -44,8 +44,17 @@ public interface Leashable {
 		dropLeash((Entity & Leashable)this, false, false);
 	}
 
+	default void readLeashData(CompoundTag tag) {
+		Leashable.LeashData leashData = readLeashDataInternal(tag);
+		if (this.getLeashData() != null && leashData == null) {
+			this.removeLeash();
+		}
+
+		this.setLeashData(leashData);
+	}
+
 	@Nullable
-	default Leashable.LeashData readLeashData(CompoundTag tag) {
+	private static Leashable.LeashData readLeashDataInternal(CompoundTag tag) {
 		if (tag.contains("leash", 10)) {
 			return new Leashable.LeashData(Either.left(tag.getCompound("leash").getUUID("UUID")));
 		} else {
@@ -101,14 +110,22 @@ public interface Leashable {
 		}
 	}
 
-	default void dropLeash(boolean broadcastPacket, boolean dropItem) {
-		dropLeash((Entity & Leashable)this, broadcastPacket, dropItem);
+	default void dropLeash() {
+		dropLeash((Entity & Leashable)this, true, true);
+	}
+
+	default void removeLeash() {
+		dropLeash((Entity & Leashable)this, true, false);
+	}
+
+	default void onLeashRemoved() {
 	}
 
 	private static <E extends Entity & Leashable> void dropLeash(E entity, boolean broadcastPacket, boolean dropItem) {
 		Leashable.LeashData leashData = entity.getLeashData();
 		if (leashData != null && leashData.leashHolder != null) {
 			entity.setLeashData(null);
+			entity.onLeashRemoved();
 			if (entity.level() instanceof ServerLevel serverLevel) {
 				if (dropItem) {
 					entity.spawnAtLocation(serverLevel, Items.LEAD);
@@ -129,7 +146,11 @@ public interface Leashable {
 
 		if (leashData != null && leashData.leashHolder != null) {
 			if (!entity.isAlive() || !leashData.leashHolder.isAlive()) {
-				dropLeash(entity, true, level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS));
+				if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+					entity.dropLeash();
+				} else {
+					entity.removeLeash();
+				}
 			}
 
 			Entity entity2 = entity.getLeashHolder();
@@ -156,7 +177,7 @@ public interface Leashable {
 	}
 
 	default void leashTooFarBehaviour() {
-		this.dropLeash(true, true);
+		this.dropLeash();
 	}
 
 	default void closeRangeLeashBehaviour(Entity entity) {

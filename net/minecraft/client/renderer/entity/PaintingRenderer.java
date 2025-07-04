@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -26,25 +27,25 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
 		super(context);
 	}
 
-	public void render(PaintingRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-		PaintingVariant paintingVariant = renderState.variant;
+	public void render(PaintingRenderState paintingRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+		PaintingVariant paintingVariant = paintingRenderState.variant;
 		if (paintingVariant != null) {
 			poseStack.pushPose();
-			poseStack.mulPose(Axis.YP.rotationDegrees(180 - renderState.direction.get2DDataValue() * 90));
+			poseStack.mulPose(Axis.YP.rotationDegrees(180 - paintingRenderState.direction.get2DDataValue() * 90));
 			PaintingTextureManager paintingTextureManager = Minecraft.getInstance().getPaintingTextures();
 			TextureAtlasSprite textureAtlasSprite = paintingTextureManager.getBackSprite();
-			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entitySolidZOffsetForward(textureAtlasSprite.atlasLocation()));
+			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entitySolidZOffsetForward(textureAtlasSprite.atlasLocation()));
 			this.renderPainting(
 				poseStack,
 				vertexConsumer,
-				renderState.lightCoords,
+				paintingRenderState.lightCoords,
 				paintingVariant.width(),
 				paintingVariant.height(),
 				paintingTextureManager.get(paintingVariant),
 				textureAtlasSprite
 			);
 			poseStack.popPose();
-			super.render(renderState, poseStack, bufferSource, packedLight);
+			super.render(paintingRenderState, poseStack, multiBufferSource, i);
 		}
 	}
 
@@ -52,44 +53,44 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
 		return new PaintingRenderState();
 	}
 
-	public void extractRenderState(Painting entity, PaintingRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		Direction direction = entity.getDirection();
-		PaintingVariant paintingVariant = entity.getVariant().value();
-		reusedState.direction = direction;
-		reusedState.variant = paintingVariant;
+	public void extractRenderState(Painting painting, PaintingRenderState paintingRenderState, float f) {
+		super.extractRenderState(painting, paintingRenderState, f);
+		Direction direction = painting.getDirection();
+		PaintingVariant paintingVariant = painting.getVariant().value();
+		paintingRenderState.direction = direction;
+		paintingRenderState.variant = paintingVariant;
 		int i = paintingVariant.width();
 		int j = paintingVariant.height();
-		if (reusedState.lightCoords.length != i * j) {
-			reusedState.lightCoords = new int[i * j];
+		if (paintingRenderState.lightCoords.length != i * j) {
+			paintingRenderState.lightCoords = new int[i * j];
 		}
 
-		float f = -i / 2.0F;
-		float g = -j / 2.0F;
-		Level level = entity.level();
+		float g = -i / 2.0F;
+		float h = -j / 2.0F;
+		Level level = painting.level();
 
 		for (int k = 0; k < j; k++) {
 			for (int l = 0; l < i; l++) {
-				float h = l + f + 0.5F;
-				float m = k + g + 0.5F;
-				int n = entity.getBlockX();
-				int o = Mth.floor(entity.getY() + m);
-				int p = entity.getBlockZ();
+				float m = l + g + 0.5F;
+				float n = k + h + 0.5F;
+				int o = painting.getBlockX();
+				int p = Mth.floor(painting.getY() + n);
+				int q = painting.getBlockZ();
 				switch (direction) {
 					case NORTH:
-						n = Mth.floor(entity.getX() + h);
+						o = Mth.floor(painting.getX() + m);
 						break;
 					case WEST:
-						p = Mth.floor(entity.getZ() - h);
+						q = Mth.floor(painting.getZ() - m);
 						break;
 					case SOUTH:
-						n = Mth.floor(entity.getX() - h);
+						o = Mth.floor(painting.getX() - m);
 						break;
 					case EAST:
-						p = Mth.floor(entity.getZ() + h);
+						q = Mth.floor(painting.getZ() + m);
 				}
 
-				reusedState.lightCoords[l + k * i] = LevelRenderer.getLightColor(level, new BlockPos(n, o, p));
+				paintingRenderState.lightCoords[l + k * i] = LevelRenderer.getLightColor(level, new BlockPos(o, p, q));
 			}
 		}
 	}
@@ -97,7 +98,7 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
 	private void renderPainting(
 		PoseStack poseStack, VertexConsumer buffer, int[] lightCoords, int width, int height, TextureAtlasSprite frontSprite, TextureAtlasSprite backSprite
 	) {
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 		float f = -width / 2.0F;
 		float g = -height / 2.0F;
 		float h = 0.03125F;
@@ -155,9 +156,7 @@ public class PaintingRenderer extends EntityRenderer<Painting, PaintingRenderSta
 		}
 	}
 
-	private void vertex(
-		PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float u, float v, float z, int normalX, int normalY, int normalZ, int packedLight
-	) {
+	private void vertex(Pose pose, VertexConsumer consumer, float x, float y, float u, float v, float z, int normalX, int normalY, int normalZ, int packedLight) {
 		consumer.addVertex(pose, x, y, z)
 			.setColor(-1)
 			.setUv(u, v)

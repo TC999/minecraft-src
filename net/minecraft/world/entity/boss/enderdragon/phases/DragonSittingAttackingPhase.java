@@ -8,8 +8,8 @@ public class DragonSittingAttackingPhase extends AbstractDragonSittingPhase {
 	private static final int ROAR_DURATION = 40;
 	private int attackingTicks;
 
-	public DragonSittingAttackingPhase(EnderDragon dragon) {
-		super(dragon);
+	public DragonSittingAttackingPhase(EnderDragon enderDragon) {
+		super(enderDragon);
 	}
 
 	@Override

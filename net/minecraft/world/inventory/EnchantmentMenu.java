@@ -1,6 +1,5 @@
 package net.minecraft.world.inventory;
 
-import com.mojang.datafixers.util.Pair;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.Util;
@@ -31,7 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EnchantingTableBlock;
 
 public class EnchantmentMenu extends AbstractContainerMenu {
-	static final ResourceLocation EMPTY_SLOT_LAPIS_LAZULI = ResourceLocation.withDefaultNamespace("item/empty_slot_lapis_lazuli");
+	static final ResourceLocation EMPTY_SLOT_LAPIS_LAZULI = ResourceLocation.withDefaultNamespace("container/slot/lapis_lazuli");
 	private final Container enchantSlots = new SimpleContainer(2) {
 		@Override
 		public void setChanged() {
@@ -66,8 +65,8 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 			}
 
 			@Override
-			public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-				return Pair.of(InventoryMenu.BLOCK_ATLAS, EnchantmentMenu.EMPTY_SLOT_LAPIS_LAZULI);
+			public ResourceLocation getNoItemIcon() {
+				return EnchantmentMenu.EMPTY_SLOT_LAPIS_LAZULI;
 			}
 		});
 		this.addStandardInventorySlots(playerInventory, 8, 84);

@@ -16,7 +16,7 @@ import net.minecraft.CrashReport;
 import net.minecraft.ReportType;
 import net.minecraft.SystemReport;
 import net.minecraft.Util;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.MappedRegistry;
@@ -28,6 +28,9 @@ import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.Services;
 import net.minecraft.server.WorldLoader;
 import net.minecraft.server.WorldStem;
+import net.minecraft.server.WorldLoader.DataLoadOutput;
+import net.minecraft.server.WorldLoader.InitConfig;
+import net.minecraft.server.WorldLoader.PackConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -44,11 +47,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.WorldDimensions.Complete;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -76,11 +79,7 @@ public class GameTestServer extends MinecraftServer {
 	private MultipleTestTracker testTracker;
 
 	public static GameTestServer create(
-		Thread serverThread,
-		LevelStorageSource.LevelStorageAccess storageSource,
-		PackRepository packRepository,
-		Collection<TestFunction> testBatches,
-		BlockPos spawnPos
+		Thread serverThread, LevelStorageAccess storageSource, PackRepository packRepository, Collection<TestFunction> testBatches, BlockPos spawnPos
 	) {
 		if (testBatches.isEmpty()) {
 			throw new IllegalArgumentException("No test functions were given!");
@@ -90,8 +89,8 @@ public class GameTestServer extends MinecraftServer {
 				new DataPackConfig(new ArrayList(packRepository.getAvailableIds()), List.of()), ENABLED_FEATURES
 			);
 			LevelSettings levelSettings = new LevelSettings("Test Level", GameType.CREATIVE, false, Difficulty.NORMAL, true, TEST_GAME_RULES, worldDataConfiguration);
-			WorldLoader.PackConfig packConfig = new WorldLoader.PackConfig(packRepository, worldDataConfiguration, false, true);
-			WorldLoader.InitConfig initConfig = new WorldLoader.InitConfig(packConfig, Commands.CommandSelection.DEDICATED, 4);
+			PackConfig packConfig = new PackConfig(packRepository, worldDataConfiguration, false, true);
+			InitConfig initConfig = new InitConfig(packConfig, CommandSelection.DEDICATED, 4);
 
 			try {
 				LOGGER.debug("Starting resource loading");
@@ -101,13 +100,13 @@ public class GameTestServer extends MinecraftServer {
 							initConfig,
 							dataLoadContext -> {
 								Registry<LevelStem> registry = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable()).freeze();
-								WorldDimensions.Complete complete = dataLoadContext.datapackWorldgen()
+								Complete complete = dataLoadContext.datapackWorldgen()
 									.lookupOrThrow(Registries.WORLD_PRESET)
 									.getOrThrow(WorldPresets.FLAT)
 									.value()
 									.createWorldDimensions()
 									.bake(registry);
-								return new WorldLoader.DataLoadOutput<>(
+								return new DataLoadOutput<>(
 									new PrimaryLevelData(levelSettings, WORLD_OPTIONS, complete.specialWorldProperty(), complete.lifecycle()), complete.dimensionsRegistryAccess()
 								);
 							},
@@ -130,7 +129,7 @@ public class GameTestServer extends MinecraftServer {
 
 	private GameTestServer(
 		Thread serverThread,
-		LevelStorageSource.LevelStorageAccess storageSource,
+		LevelStorageAccess storageSource,
 		PackRepository packRepository,
 		WorldStem worldStem,
 		Collection<TestFunction> testBatches,

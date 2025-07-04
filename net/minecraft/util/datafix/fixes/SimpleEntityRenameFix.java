@@ -7,8 +7,8 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
 
 public abstract class SimpleEntityRenameFix extends EntityRenameFix {
-	public SimpleEntityRenameFix(String name, Schema outputSchema, boolean changesType) {
-		super(name, outputSchema, changesType);
+	public SimpleEntityRenameFix(String string, Schema schema, boolean bl) {
+		super(string, schema, bl);
 	}
 
 	@Override

@@ -16,11 +16,6 @@ public class MultiNoiseBiomeSourceParameterLists {
 		context.register(OVERWORLD, new MultiNoiseBiomeSourceParameterList(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD, holderGetter));
 	}
 
-	public static void winterDrop(BootstrapContext<MultiNoiseBiomeSourceParameterList> context) {
-		HolderGetter<Biome> holderGetter = context.lookup(Registries.BIOME);
-		context.register(OVERWORLD, new MultiNoiseBiomeSourceParameterList(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD_WINTER_DROP, holderGetter));
-	}
-
 	private static ResourceKey<MultiNoiseBiomeSourceParameterList> register(String name) {
 		return ResourceKey.create(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST, ResourceLocation.withDefaultNamespace(name));
 	}

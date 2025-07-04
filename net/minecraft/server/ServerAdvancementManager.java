@@ -10,7 +10,7 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementTree;
 import net.minecraft.advancements.TreeNodePosition;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -24,10 +24,10 @@ public class ServerAdvancementManager extends SimpleJsonResourceReloadListener<A
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private Map<ResourceLocation, AdvancementHolder> advancements = Map.of();
 	private AdvancementTree tree = new AdvancementTree();
-	private final HolderLookup.Provider registries;
+	private final Provider registries;
 
-	public ServerAdvancementManager(HolderLookup.Provider registries) {
-		super(registries, Advancement.CODEC, Registries.elementsDirPath(Registries.ADVANCEMENT));
+	public ServerAdvancementManager(Provider registries) {
+		super(registries, Advancement.CODEC, Registries.ADVANCEMENT);
 		this.registries = registries;
 	}
 

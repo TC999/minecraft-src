@@ -9,20 +9,19 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.ResourceLocation;
 
 public class AdvancementProvider implements DataProvider {
-	private final PathProvider pathProvider;
+	private final PackOutput.PathProvider pathProvider;
 	private final List<AdvancementSubProvider> subProviders;
-	private final CompletableFuture<HolderLookup.Provider> registries;
+	private final CompletableFuture<Provider> registries;
 
-	public AdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, List<AdvancementSubProvider> subProviders) {
+	public AdvancementProvider(PackOutput output, CompletableFuture<Provider> registries, List<AdvancementSubProvider> subProviders) {
 		this.pathProvider = output.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
 		this.subProviders = subProviders;
 		this.registries = registries;

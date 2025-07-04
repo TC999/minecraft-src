@@ -2,7 +2,6 @@ package net.minecraft.world.entity.animal;
 
 import com.google.common.collect.Maps;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
@@ -41,12 +40,8 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -285,10 +280,12 @@ public class Sheep extends Animal implements Shearable {
 	}
 
 	@Nullable
-	public Sheep getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.BREEDING);
+	public Sheep getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		Sheep sheep = EntityType.SHEEP.create(serverLevel, EntitySpawnReason.BREEDING);
 		if (sheep != null) {
-			sheep.setColor(this.getOffspringColor(level, this, (Sheep)otherParent));
+			DyeColor dyeColor = this.getColor();
+			DyeColor dyeColor2 = ((Sheep)ageableMob).getColor();
+			sheep.setColor(DyeColor.getMixedColor(serverLevel, dyeColor, dyeColor2));
 		}
 
 		return sheep;
@@ -310,23 +307,5 @@ public class Sheep extends Animal implements Shearable {
 	) {
 		this.setColor(getRandomSheepColor(level.getRandom()));
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
-	}
-
-	private DyeColor getOffspringColor(ServerLevel level, Sheep father, Sheep mother) {
-		DyeColor dyeColor = father.getColor();
-		DyeColor dyeColor2 = mother.getColor();
-		CraftingInput craftingInput = makeCraftInput(dyeColor, dyeColor2);
-		return (DyeColor)level.recipeAccess()
-			.getRecipeFor(RecipeType.CRAFTING, craftingInput, level)
-			.map(recipeHolder -> ((CraftingRecipe)recipeHolder.value()).assemble(craftingInput, level.registryAccess()))
-			.map(ItemStack::getItem)
-			.filter(DyeItem.class::isInstance)
-			.map(DyeItem.class::cast)
-			.map(DyeItem::getDyeColor)
-			.orElseGet(() -> level.random.nextBoolean() ? dyeColor : dyeColor2);
-	}
-
-	private static CraftingInput makeCraftInput(DyeColor color1, DyeColor color2) {
-		return CraftingInput.of(2, 1, List.of(new ItemStack(DyeItem.byColor(color1)), new ItemStack(DyeItem.byColor(color2))));
 	}
 }

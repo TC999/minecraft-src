@@ -7,6 +7,7 @@ import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -126,7 +127,7 @@ public class RedStoneWireBlock extends Block {
 	private VoxelShape calculateShape(BlockState state) {
 		VoxelShape voxelShape = SHAPE_DOT;
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			RedstoneSide redstoneSide = state.getValue((Property<RedstoneSide>)PROPERTY_BY_DIRECTION.get(direction));
 			if (redstoneSide == RedstoneSide.SIDE) {
 				voxelShape = Shapes.or(voxelShape, (VoxelShape)SHAPES_FLOOR.get(direction));
@@ -183,7 +184,7 @@ public class RedStoneWireBlock extends Block {
 	private BlockState getMissingConnections(BlockGetter level, BlockState state, BlockPos pos) {
 		boolean bl = !level.getBlockState(pos.above()).isRedstoneConductor(level, pos);
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			if (!((RedstoneSide)state.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected()) {
 				RedstoneSide redstoneSide = this.getConnectingSide(level, pos, direction, bl);
 				state = state.setValue((Property)PROPERTY_BY_DIRECTION.get(direction), redstoneSide);
@@ -236,7 +237,7 @@ public class RedStoneWireBlock extends Block {
 	protected void updateIndirectNeighbourShapes(BlockState state, LevelAccessor level, BlockPos pos, int flags, int recursionLeft) {
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			RedstoneSide redstoneSide = state.getValue((Property<RedstoneSide>)PROPERTY_BY_DIRECTION.get(direction));
 			if (redstoneSide != RedstoneSide.NONE && !level.getBlockState(mutableBlockPos.setWithOffset(pos, direction)).is(this)) {
 				mutableBlockPos.move(Direction.DOWN);
@@ -324,7 +325,7 @@ public class RedStoneWireBlock extends Block {
 		if (!oldState.is(state.getBlock()) && !level.isClientSide) {
 			this.updatePowerStrength(level, pos, state, null, true);
 
-			for (Direction direction : Direction.Plane.VERTICAL) {
+			for (Direction direction : Plane.VERTICAL) {
 				level.updateNeighborsAt(pos.relative(direction), this);
 			}
 
@@ -348,11 +349,11 @@ public class RedStoneWireBlock extends Block {
 	}
 
 	private void updateNeighborsOfNeighboringWires(Level level, BlockPos pos) {
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			this.checkCornerChangeAt(level, pos.relative(direction));
 		}
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			BlockPos blockPos = pos.relative(direction);
 			if (level.getBlockState(blockPos).isRedstoneConductor(level, blockPos)) {
 				this.checkCornerChangeAt(level, blockPos.above());
@@ -444,7 +445,7 @@ public class RedStoneWireBlock extends Block {
 	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 		int i = (Integer)state.getValue(POWER);
 		if (i != 0) {
-			for (Direction direction : Direction.Plane.HORIZONTAL) {
+			for (Direction direction : Plane.HORIZONTAL) {
 				RedstoneSide redstoneSide = state.getValue((Property<RedstoneSide>)PROPERTY_BY_DIRECTION.get(direction));
 				switch (redstoneSide) {
 					case UP:
@@ -523,7 +524,7 @@ public class RedStoneWireBlock extends Block {
 	private void updatesOnShapeChange(Level level, BlockPos pos, BlockState oldState, BlockState newState) {
 		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, null, Direction.UP);
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			BlockPos blockPos = pos.relative(direction);
 			if (((RedstoneSide)oldState.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected()
 					!= ((RedstoneSide)newState.getValue((Property)PROPERTY_BY_DIRECTION.get(direction))).isConnected()

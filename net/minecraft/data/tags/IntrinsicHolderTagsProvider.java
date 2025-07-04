@@ -3,8 +3,8 @@ package net.minecraft.data.tags;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagBuilder;
@@ -14,10 +14,7 @@ public abstract class IntrinsicHolderTagsProvider<T> extends TagsProvider<T> {
 	private final Function<T, ResourceKey<T>> keyExtractor;
 
 	public IntrinsicHolderTagsProvider(
-		PackOutput output,
-		ResourceKey<? extends Registry<T>> registryKey,
-		CompletableFuture<HolderLookup.Provider> lookupProvider,
-		Function<T, ResourceKey<T>> keyExtractor
+		PackOutput output, ResourceKey<? extends Registry<T>> registryKey, CompletableFuture<Provider> lookupProvider, Function<T, ResourceKey<T>> keyExtractor
 	) {
 		super(output, registryKey, lookupProvider);
 		this.keyExtractor = keyExtractor;
@@ -26,7 +23,7 @@ public abstract class IntrinsicHolderTagsProvider<T> extends TagsProvider<T> {
 	public IntrinsicHolderTagsProvider(
 		PackOutput output,
 		ResourceKey<? extends Registry<T>> registryKey,
-		CompletableFuture<HolderLookup.Provider> lookupProvider,
+		CompletableFuture<Provider> lookupProvider,
 		CompletableFuture<TagsProvider.TagLookup<T>> parentProvider,
 		Function<T, ResourceKey<T>> keyExtractor
 	) {
@@ -34,8 +31,8 @@ public abstract class IntrinsicHolderTagsProvider<T> extends TagsProvider<T> {
 		this.keyExtractor = keyExtractor;
 	}
 
-	protected IntrinsicHolderTagsProvider.IntrinsicTagAppender<T> tag(TagKey<T> tag) {
-		TagBuilder tagBuilder = this.getOrCreateRawBuilder(tag);
+	protected IntrinsicHolderTagsProvider.IntrinsicTagAppender<T> tag(TagKey<T> tagKey) {
+		TagBuilder tagBuilder = this.getOrCreateRawBuilder(tagKey);
 		return new IntrinsicHolderTagsProvider.IntrinsicTagAppender<>(tagBuilder, this.keyExtractor);
 	}
 
@@ -47,8 +44,8 @@ public abstract class IntrinsicHolderTagsProvider<T> extends TagsProvider<T> {
 			this.keyExtractor = keyExtractor;
 		}
 
-		public IntrinsicHolderTagsProvider.IntrinsicTagAppender<T> addTag(TagKey<T> tag) {
-			super.addTag(tag);
+		public IntrinsicHolderTagsProvider.IntrinsicTagAppender<T> addTag(TagKey<T> tagKey) {
+			super.addTag(tagKey);
 			return this;
 		}
 

@@ -69,7 +69,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.gametest.framework.GameTestTicker;
@@ -127,6 +127,7 @@ import net.minecraft.util.profiling.ProfileResults;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.util.profiling.SingleTickProfiler;
+import net.minecraft.util.profiling.Profiler.Scope;
 import net.minecraft.util.profiling.jfr.JvmProfiler;
 import net.minecraft.util.profiling.jfr.callback.ProfiledDuration;
 import net.minecraft.util.profiling.metrics.profiling.ActiveMetricsRecorder;
@@ -154,6 +155,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.GameRules.GameRuleTypeVisitor;
+import net.minecraft.world.level.GameRules.Key;
+import net.minecraft.world.level.GameRules.Type;
+import net.minecraft.world.level.GameRules.Value;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.FuelValues;
@@ -162,10 +167,10 @@ import net.minecraft.world.level.border.BorderChangeListener.DelegateBorderChang
 import net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.PatrolSpawner;
 import net.minecraft.world.level.levelgen.PhantomSpawner;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.storage.CommandStorage;
@@ -173,10 +178,10 @@ import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PlayerDataStorage;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -203,7 +208,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		"Demo World", GameType.SURVIVAL, false, Difficulty.NORMAL, false, new GameRules(FeatureFlags.DEFAULT_FLAGS), WorldDataConfiguration.DEFAULT
 	);
 	public static final GameProfile ANONYMOUS_PLAYER_PROFILE = new GameProfile(Util.NIL_UUID, "Anonymous Player");
-	protected final LevelStorageSource.LevelStorageAccess storageSource;
+	protected final LevelStorageAccess storageSource;
 	protected final PlayerDataStorage playerDataStorage;
 	private final List<Runnable> tickables = Lists.<Runnable>newArrayList();
 	private MetricsRecorder metricsRecorder = InactiveMetricsRecorder.INSTANCE;
@@ -296,7 +301,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 
 	public MinecraftServer(
 		Thread serverThread,
-		LevelStorageSource.LevelStorageAccess storageSource,
+		LevelStorageAccess storageSource,
 		PackRepository packRepository,
 		WorldStem worldStem,
 		Proxy proxy,
@@ -357,7 +362,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		this.forceDifficulty();
 		this.prepareLevels(chunkProgressListener);
 		if (profiledDuration != null) {
-			profiledDuration.finish();
+			profiledDuration.finish(true);
 		}
 
 		if (bl) {
@@ -455,7 +460,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 			int i = serverChunkCache.getGenerator().getSpawnHeight(level);
 			if (i < level.getMinY()) {
 				BlockPos blockPos = chunkPos.getWorldPosition();
-				i = level.getHeight(Heightmap.Types.WORLD_SURFACE, blockPos.getX() + 8, blockPos.getZ() + 8);
+				i = level.getHeight(Types.WORLD_SURFACE, blockPos.getX() + 8, blockPos.getZ() + 8);
 			}
 
 			levelData.setSpawn(chunkPos.getWorldPosition().offset(8, i, 8), 0.0F);
@@ -729,7 +734,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 
 				this.nextTickTimeNanos += l;
 
-				try (Profiler.Scope scope = Profiler.use(this.createProfiler())) {
+				try (Scope scope = Profiler.use(this.createProfiler())) {
 					ProfilerFiller profilerFiller = Profiler.get();
 					profilerFiller.push("tick");
 					this.tickFrame.start();
@@ -1886,9 +1891,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		try {
 			final List<String> list = Lists.<String>newArrayList();
 			final GameRules gameRules = this.getGameRules();
-			gameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
+			gameRules.visitGameRuleTypes(new GameRuleTypeVisitor() {
 				@Override
-				public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> key, GameRules.Type<T> type) {
+				public <T extends Value<T>> void visit(Key<T> key, Type<T> type) {
 					list.add(String.format(Locale.ROOT, "%s=%s\n", key.getId(), gameRules.getRule(key)));
 				}
 			});
@@ -2085,7 +2090,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		return this.worldData;
 	}
 
-	public RegistryAccess.Frozen registryAccess() {
+	public Frozen registryAccess() {
 		return this.registries.compositeAccess();
 	}
 

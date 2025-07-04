@@ -23,6 +23,7 @@ public class MusicManager {
 	private final Minecraft minecraft;
 	@Nullable
 	private SoundInstance currentMusic;
+	private float currentGain = 1.0F;
 	/**
 	 * The delay until the next song starts.
 	 */
@@ -36,37 +37,47 @@ public class MusicManager {
 	 * Called every tick to manage the playing of music.
 	 */
 	public void tick() {
-		Music music = this.minecraft.getSituationalMusic();
-		if (this.currentMusic != null) {
-			if (!music.getEvent().value().location().equals(this.currentMusic.getLocation()) && music.replaceCurrentMusic()) {
-				this.minecraft.getSoundManager().stop(this.currentMusic);
-				this.nextSongDelay = Mth.nextInt(this.random, 0, music.getMinDelay() / 2);
-			}
-
-			if (!this.minecraft.getSoundManager().isActive(this.currentMusic)) {
-				this.currentMusic = null;
-				this.nextSongDelay = Math.min(this.nextSongDelay, Mth.nextInt(this.random, music.getMinDelay(), music.getMaxDelay()));
+		MusicInfo musicInfo = this.minecraft.getSituationalMusic();
+		float f = musicInfo.volume();
+		if (this.currentMusic != null && this.currentGain != f) {
+			boolean bl = this.fadePlaying(f);
+			if (!bl) {
+				return;
 			}
 		}
 
-		this.nextSongDelay = Math.min(this.nextSongDelay, music.getMaxDelay());
-		if (this.currentMusic == null && this.nextSongDelay-- <= 0) {
-			this.startPlaying(music);
+		Music music = musicInfo.music();
+		if (music == null) {
+			this.nextSongDelay = Math.max(this.nextSongDelay, 100);
+		} else {
+			if (this.currentMusic != null) {
+				if (musicInfo.canReplace(this.currentMusic)) {
+					this.minecraft.getSoundManager().stop(this.currentMusic);
+					this.nextSongDelay = Mth.nextInt(this.random, 0, music.getMinDelay() / 2);
+				}
+
+				if (!this.minecraft.getSoundManager().isActive(this.currentMusic)) {
+					this.currentMusic = null;
+					this.nextSongDelay = Math.min(this.nextSongDelay, Mth.nextInt(this.random, music.getMinDelay(), music.getMaxDelay()));
+				}
+			}
+
+			this.nextSongDelay = Math.min(this.nextSongDelay, music.getMaxDelay());
+			if (this.currentMusic == null && this.nextSongDelay-- <= 0) {
+				this.startPlaying(musicInfo);
+			}
 		}
 	}
 
-	/**
-	 * Starts playing the specified {@linkplain Music} selector.
-	 * 
-	 * @param selector the {@linkplain Music} selector to play
-	 */
-	public void startPlaying(Music selector) {
-		this.currentMusic = SimpleSoundInstance.forMusic(selector.getEvent().value());
+	public void startPlaying(MusicInfo music) {
+		this.currentMusic = SimpleSoundInstance.forMusic(music.music().getEvent().value());
 		if (this.currentMusic.getSound() != SoundManager.EMPTY_SOUND) {
 			this.minecraft.getSoundManager().play(this.currentMusic);
+			this.minecraft.getSoundManager().setVolume(this.currentMusic, music.volume());
 		}
 
 		this.nextSongDelay = Integer.MAX_VALUE;
+		this.currentGain = music.volume();
 	}
 
 	/**
@@ -90,6 +101,35 @@ public class MusicManager {
 		}
 
 		this.nextSongDelay += 100;
+	}
+
+	private boolean fadePlaying(float volume) {
+		if (this.currentMusic == null) {
+			return false;
+		} else if (this.currentGain == volume) {
+			return true;
+		} else {
+			if (this.currentGain < volume) {
+				this.currentGain = this.currentGain + Mth.clamp(this.currentGain, 5.0E-4F, 0.005F);
+				if (this.currentGain > volume) {
+					this.currentGain = volume;
+				}
+			} else {
+				this.currentGain = 0.03F * volume + 0.97F * this.currentGain;
+				if (Math.abs(this.currentGain - volume) < 1.0E-4F || this.currentGain < volume) {
+					this.currentGain = volume;
+				}
+			}
+
+			this.currentGain = Mth.clamp(this.currentGain, 0.0F, 1.0F);
+			if (this.currentGain <= 1.0E-4F) {
+				this.stopPlaying();
+				return false;
+			} else {
+				this.minecraft.getSoundManager().setVolume(this.currentMusic, this.currentGain);
+				return true;
+			}
+		}
 	}
 
 	/**

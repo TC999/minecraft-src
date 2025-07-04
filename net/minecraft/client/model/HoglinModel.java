@@ -107,16 +107,16 @@ public class HoglinModel extends EntityModel<HoglinRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 64).apply(BABY_TRANSFORMER);
 	}
 
-	public void setupAnim(HoglinRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.walkAnimationSpeed;
-		float g = renderState.walkAnimationPos;
+	public void setupAnim(HoglinRenderState hoglinRenderState) {
+		super.setupAnim(hoglinRenderState);
+		float f = hoglinRenderState.walkAnimationSpeed;
+		float g = hoglinRenderState.walkAnimationPos;
 		this.rightEar.zRot = (float) (-Math.PI * 2.0 / 9.0) - f * Mth.sin(g);
 		this.leftEar.zRot = (float) (Math.PI * 2.0 / 9.0) + f * Mth.sin(g);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		float h = 1.0F - Mth.abs(10 - 2 * renderState.attackAnimationRemainingTicks) / 10.0F;
+		this.head.yRot = hoglinRenderState.yRot * (float) (Math.PI / 180.0);
+		float h = 1.0F - Mth.abs(10 - 2 * hoglinRenderState.attackAnimationRemainingTicks) / 10.0F;
 		this.head.xRot = Mth.lerp(h, 0.87266463F, (float) (-Math.PI / 9));
-		if (renderState.isBaby) {
+		if (hoglinRenderState.isBaby) {
 			this.head.y += h * 2.5F;
 		}
 

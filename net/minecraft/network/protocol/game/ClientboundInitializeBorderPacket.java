@@ -57,11 +57,8 @@ public class ClientboundInitializeBorderPacket implements Packet<ClientGamePacke
 		return GamePacketTypes.CLIENTBOUND_INITIALIZE_BORDER;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleInitializeBorder(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleInitializeBorder(this);
 	}
 
 	public double getNewCenterX() {

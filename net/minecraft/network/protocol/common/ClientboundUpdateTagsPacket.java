@@ -7,20 +7,20 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagNetworkSerialization;
+import net.minecraft.tags.TagNetworkSerialization.NetworkPayload;
 
 public class ClientboundUpdateTagsPacket implements Packet<ClientCommonPacketListener> {
 	public static final StreamCodec<FriendlyByteBuf, ClientboundUpdateTagsPacket> STREAM_CODEC = Packet.codec(
 		ClientboundUpdateTagsPacket::write, ClientboundUpdateTagsPacket::new
 	);
-	private final Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> tags;
+	private final Map<ResourceKey<? extends Registry<?>>, NetworkPayload> tags;
 
-	public ClientboundUpdateTagsPacket(Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> tags) {
+	public ClientboundUpdateTagsPacket(Map<ResourceKey<? extends Registry<?>>, NetworkPayload> tags) {
 		this.tags = tags;
 	}
 
 	private ClientboundUpdateTagsPacket(FriendlyByteBuf buffer) {
-		this.tags = buffer.readMap(FriendlyByteBuf::readRegistryKey, TagNetworkSerialization.NetworkPayload::read);
+		this.tags = buffer.readMap(FriendlyByteBuf::readRegistryKey, NetworkPayload::read);
 	}
 
 	private void write(FriendlyByteBuf buffer) {
@@ -32,14 +32,11 @@ public class ClientboundUpdateTagsPacket implements Packet<ClientCommonPacketLis
 		return CommonPacketTypes.CLIENTBOUND_UPDATE_TAGS;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientCommonPacketListener handler) {
-		handler.handleUpdateTags(this);
+	public void handle(ClientCommonPacketListener clientCommonPacketListener) {
+		clientCommonPacketListener.handleUpdateTags(this);
 	}
 
-	public Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> getTags() {
+	public Map<ResourceKey<? extends Registry<?>>, NetworkPayload> getTags() {
 		return this.tags;
 	}
 }

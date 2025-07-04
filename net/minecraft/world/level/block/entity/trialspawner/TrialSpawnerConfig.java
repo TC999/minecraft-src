@@ -2,11 +2,15 @@ package net.minecraft.world.level.block.entity.trialspawner;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -61,6 +65,23 @@ public record TrialSpawnerConfig(
 
 	public static TrialSpawnerConfig.Builder builder() {
 		return new TrialSpawnerConfig.Builder();
+	}
+
+	public TrialSpawnerConfig withSpawning(EntityType<?> entityType) {
+		CompoundTag compoundTag = new CompoundTag();
+		compoundTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(entityType).toString());
+		SpawnData spawnData = new SpawnData(compoundTag, Optional.empty(), Optional.empty());
+		return new TrialSpawnerConfig(
+			this.spawnRange,
+			this.totalMobs,
+			this.simultaneousMobs,
+			this.totalMobsAddedPerPlayer,
+			this.simultaneousMobsAddedPerPlayer,
+			this.ticksBetweenSpawn,
+			SimpleWeightedRandomList.single(spawnData),
+			this.lootTablesToEject,
+			this.itemsToDropWhenOminous
+		);
 	}
 
 	public static class Builder {

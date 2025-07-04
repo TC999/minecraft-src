@@ -159,7 +159,7 @@ public class RealmsDownloadLatestWorldScreen extends RealmsScreen {
 			this.dotIndex++;
 		}
 
-		guiGraphics.drawString(this.font, DOTS[this.dotIndex % DOTS.length], this.width / 2 + i / 2 + 5, 50, -1, false);
+		guiGraphics.drawString(this.font, DOTS[this.dotIndex % DOTS.length], this.width / 2 + i / 2 + 5, 50, -1);
 	}
 
 	private void drawProgressBar(GuiGraphics guiGraphics) {
@@ -194,9 +194,7 @@ public class RealmsDownloadLatestWorldScreen extends RealmsScreen {
 	private void drawDownloadSpeed0(GuiGraphics guiGraphics, long bytesPerSecond) {
 		if (bytesPerSecond > 0L) {
 			int i = this.font.width(this.progress);
-			guiGraphics.drawString(
-				this.font, Component.translatable("mco.download.speed", Unit.humanReadable(bytesPerSecond)), this.width / 2 + i / 2 + 15, 84, -1, false
-			);
+			guiGraphics.drawString(this.font, Component.translatable("mco.download.speed", Unit.humanReadable(bytesPerSecond)), this.width / 2 + i / 2 + 15, 84, -1);
 		}
 	}
 

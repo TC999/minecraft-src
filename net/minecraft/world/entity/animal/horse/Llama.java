@@ -31,6 +31,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -303,11 +304,11 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 	}
 
 	@Nullable
-	public Llama getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+	public Llama getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
 		Llama llama = this.makeNewLlama();
 		if (llama != null) {
-			this.setOffspringAttributes(otherParent, llama);
-			Llama llama2 = (Llama)otherParent;
+			this.setOffspringAttributes(ageableMob, llama);
+			Llama llama2 = (Llama)ageableMob;
 			int i = this.random.nextInt(Math.max(this.getStrength(), llama2.getStrength())) + 1;
 			if (this.random.nextFloat() < 0.03F) {
 				i++;
@@ -450,7 +451,7 @@ public class Llama extends AbstractChestedHorse implements VariantHolder<Llama.V
 		}
 	}
 
-	static class LlamaGroupData extends AgeableMob.AgeableMobGroupData {
+	static class LlamaGroupData extends AgeableMobGroupData {
 		public final Llama.Variant variant;
 
 		LlamaGroupData(Llama.Variant variant) {

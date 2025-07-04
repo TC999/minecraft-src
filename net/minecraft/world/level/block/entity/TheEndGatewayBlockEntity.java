@@ -3,7 +3,7 @@ package net.minecraft.world.level.block.entity;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.EndFeatures;
 import net.minecraft.nbt.CompoundTag;
@@ -39,12 +39,12 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 	private BlockPos exitPortal;
 	private boolean exactTeleport;
 
-	public TheEndGatewayBlockEntity(BlockPos pos, BlockState blockState) {
-		super(BlockEntityType.END_GATEWAY, pos, blockState);
+	public TheEndGatewayBlockEntity(BlockPos blockPos, BlockState blockState) {
+		super(BlockEntityType.END_GATEWAY, blockPos, blockState);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putLong("Age", this.age);
 		if (this.exitPortal != null) {
@@ -57,7 +57,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.age = tag.getLong("Age");
 		NbtUtils.readBlockPos(tag, "exit_portal").filter(Level::isInSpawnableBounds).ifPresent(blockPos -> this.exitPortal = blockPos);
@@ -107,7 +107,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 

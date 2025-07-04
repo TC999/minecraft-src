@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -149,7 +151,7 @@ public abstract class BaseFireBlock extends Block {
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		if (!oldState.is(state.getBlock())) {
 			if (inPortalDimension(level)) {
-				Optional<PortalShape> optional = PortalShape.findEmptyPortalShape(level, pos, Direction.Axis.X);
+				Optional<PortalShape> optional = PortalShape.findEmptyPortalShape(level, pos, Axis.X);
 				if (optional.isPresent()) {
 					((PortalShape)optional.get()).createPortalBlocks(level);
 					return;
@@ -201,9 +203,7 @@ public abstract class BaseFireBlock extends Block {
 			if (!bl) {
 				return false;
 			} else {
-				Direction.Axis axis = direction.getAxis().isHorizontal()
-					? direction.getCounterClockWise().getAxis()
-					: Direction.Plane.HORIZONTAL.getRandomAxis(level.random);
+				Axis axis = direction.getAxis().isHorizontal() ? direction.getCounterClockWise().getAxis() : Plane.HORIZONTAL.getRandomAxis(level.random);
 				return PortalShape.findEmptyPortalShape(level, pos, axis).isPresent();
 			}
 		}

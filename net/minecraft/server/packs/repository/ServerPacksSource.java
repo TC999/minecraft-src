@@ -17,7 +17,7 @@ import net.minecraft.server.packs.VanillaPackResourcesBuilder;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.jetbrains.annotations.Nullable;
 
@@ -79,7 +79,7 @@ public class ServerPacksSource extends BuiltInPackSource {
 		return new PackRepository(new ServerPacksSource(new DirectoryValidator(path -> true)));
 	}
 
-	public static PackRepository createPackRepository(LevelStorageSource.LevelStorageAccess level) {
+	public static PackRepository createPackRepository(LevelStorageAccess level) {
 		return createPackRepository(level.getLevelPath(LevelResource.DATAPACK_DIR), level.parent().getWorldDirValidator());
 	}
 }

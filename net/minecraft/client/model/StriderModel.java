@@ -7,12 +7,14 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.StriderRenderState;
 import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class StriderModel extends EntityModel<StriderRenderState> {
+	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
 	private static final String RIGHT_BOTTOM_BRISTLE = "right_bottom_bristle";
 	private static final String RIGHT_MIDDLE_BRISTLE = "right_middle_bristle";
 	private static final String RIGHT_TOP_BRISTLE = "right_top_bristle";
@@ -87,13 +89,13 @@ public class StriderModel extends EntityModel<StriderRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 128);
 	}
 
-	public void setupAnim(StriderRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.walkAnimationPos;
-		float g = Math.min(renderState.walkAnimationSpeed, 0.25F);
-		if (!renderState.isRidden) {
-			this.body.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-			this.body.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+	public void setupAnim(StriderRenderState striderRenderState) {
+		super.setupAnim(striderRenderState);
+		float f = striderRenderState.walkAnimationPos;
+		float g = Math.min(striderRenderState.walkAnimationSpeed, 0.25F);
+		if (!striderRenderState.isRidden) {
+			this.body.xRot = striderRenderState.xRot * (float) (Math.PI / 180.0);
+			this.body.yRot = striderRenderState.yRot * (float) (Math.PI / 180.0);
 		} else {
 			this.body.xRot = 0.0F;
 			this.body.yRot = 0.0F;
@@ -124,11 +126,11 @@ public class StriderModel extends EntityModel<StriderRenderState> {
 		this.leftBottomBristle.zRot += i * 1.3F;
 		float j = 1.0F;
 		float k = 1.0F;
-		this.rightBottomBristle.zRot = this.rightBottomBristle.zRot + 0.05F * Mth.sin(renderState.ageInTicks * 1.0F * -0.4F);
-		this.rightMiddleBristle.zRot = this.rightMiddleBristle.zRot + 0.1F * Mth.sin(renderState.ageInTicks * 1.0F * 0.2F);
-		this.rightTopBristle.zRot = this.rightTopBristle.zRot + 0.1F * Mth.sin(renderState.ageInTicks * 1.0F * 0.4F);
-		this.leftTopBristle.zRot = this.leftTopBristle.zRot + 0.1F * Mth.sin(renderState.ageInTicks * 1.0F * 0.4F);
-		this.leftMiddleBristle.zRot = this.leftMiddleBristle.zRot + 0.1F * Mth.sin(renderState.ageInTicks * 1.0F * 0.2F);
-		this.leftBottomBristle.zRot = this.leftBottomBristle.zRot + 0.05F * Mth.sin(renderState.ageInTicks * 1.0F * -0.4F);
+		this.rightBottomBristle.zRot = this.rightBottomBristle.zRot + 0.05F * Mth.sin(striderRenderState.ageInTicks * 1.0F * -0.4F);
+		this.rightMiddleBristle.zRot = this.rightMiddleBristle.zRot + 0.1F * Mth.sin(striderRenderState.ageInTicks * 1.0F * 0.2F);
+		this.rightTopBristle.zRot = this.rightTopBristle.zRot + 0.1F * Mth.sin(striderRenderState.ageInTicks * 1.0F * 0.4F);
+		this.leftTopBristle.zRot = this.leftTopBristle.zRot + 0.1F * Mth.sin(striderRenderState.ageInTicks * 1.0F * 0.4F);
+		this.leftMiddleBristle.zRot = this.leftMiddleBristle.zRot + 0.1F * Mth.sin(striderRenderState.ageInTicks * 1.0F * 0.2F);
+		this.leftBottomBristle.zRot = this.leftBottomBristle.zRot + 0.05F * Mth.sin(striderRenderState.ageInTicks * 1.0F * -0.4F);
 	}
 }

@@ -2,7 +2,6 @@ package net.minecraft.client.gui.screens;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
@@ -14,14 +13,14 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.ReloadableTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.VanillaPackResources;
-import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.ReloadInstance;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
@@ -56,8 +55,8 @@ public class LoadingOverlay extends Overlay {
 		this.fadeIn = fadeIn;
 	}
 
-	public static void registerTextures(Minecraft minecraft) {
-		minecraft.getTextureManager().register(MOJANG_STUDIOS_LOGO_LOCATION, new LoadingOverlay.LogoTexture());
+	public static void registerTextures(TextureManager textureManager) {
+		textureManager.registerAndLoad(MOJANG_STUDIOS_LOGO_LOCATION, new LoadingOverlay.LogoTexture());
 	}
 
 	private static int replaceAlpha(int color, int alpha) {
@@ -154,45 +153,36 @@ public class LoadingOverlay extends Overlay {
 	}
 
 	@Environment(EnvType.CLIENT)
-	static class LogoTexture extends SimpleTexture {
+	static class LogoTexture extends ReloadableTexture {
 		public LogoTexture() {
 			super(LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION);
 		}
 
 		@Override
-		protected SimpleTexture.TextureImage getTextureImage(ResourceManager resourceManager) {
-			VanillaPackResources vanillaPackResources = Minecraft.getInstance().getVanillaPackResources();
-			IoSupplier<InputStream> ioSupplier = vanillaPackResources.getResource(PackType.CLIENT_RESOURCES, LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION);
-			if (ioSupplier == null) {
-				return new SimpleTexture.TextureImage(new FileNotFoundException(LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION.toString()));
-			} else {
-				try {
-					InputStream inputStream = ioSupplier.get();
+		public TextureContents loadContents(ResourceManager resourceManager) throws IOException {
+			ResourceProvider resourceProvider = Minecraft.getInstance().getVanillaPackResources().asProvider();
+			InputStream inputStream = resourceProvider.open(LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION);
 
-					SimpleTexture.TextureImage var5;
+			TextureContents var4;
+			try {
+				var4 = new TextureContents(NativeImage.read(inputStream), new TextureMetadataSection(true, true));
+			} catch (Throwable var7) {
+				if (inputStream != null) {
 					try {
-						var5 = new SimpleTexture.TextureImage(new TextureMetadataSection(true, true), NativeImage.read(inputStream));
-					} catch (Throwable var8) {
-						if (inputStream != null) {
-							try {
-								inputStream.close();
-							} catch (Throwable var7) {
-								var8.addSuppressed(var7);
-							}
-						}
-
-						throw var8;
-					}
-
-					if (inputStream != null) {
 						inputStream.close();
+					} catch (Throwable var6) {
+						var7.addSuppressed(var6);
 					}
-
-					return var5;
-				} catch (IOException var9) {
-					return new SimpleTexture.TextureImage(var9);
 				}
+
+				throw var7;
 			}
+
+			if (inputStream != null) {
+				inputStream.close();
+			}
+
+			return var4;
 		}
 	}
 }

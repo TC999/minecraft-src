@@ -55,33 +55,33 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
 		return false;
 	}
 
-	protected boolean canStillUse(ServerLevel level, PathfinderMob entity, long gameTime) {
-		return this.getTemptingPlayer(entity).isPresent()
-			&& !entity.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)
-			&& !entity.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+	protected boolean canStillUse(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
+		return this.getTemptingPlayer(pathfinderMob).isPresent()
+			&& !pathfinderMob.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)
+			&& !pathfinderMob.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
 	}
 
-	protected void start(ServerLevel level, PathfinderMob entity, long gameTime) {
-		entity.getBrain().setMemory(MemoryModuleType.IS_TEMPTED, true);
+	protected void start(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
+		pathfinderMob.getBrain().setMemory(MemoryModuleType.IS_TEMPTED, true);
 	}
 
-	protected void stop(ServerLevel level, PathfinderMob entity, long gameTime) {
-		Brain<?> brain = entity.getBrain();
+	protected void stop(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
+		Brain<?> brain = pathfinderMob.getBrain();
 		brain.setMemory(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS, 100);
 		brain.setMemory(MemoryModuleType.IS_TEMPTED, false);
 		brain.eraseMemory(MemoryModuleType.WALK_TARGET);
 		brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
 	}
 
-	protected void tick(ServerLevel level, PathfinderMob owner, long gameTime) {
-		Player player = (Player)this.getTemptingPlayer(owner).get();
-		Brain<?> brain = owner.getBrain();
+	protected void tick(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
+		Player player = (Player)this.getTemptingPlayer(pathfinderMob).get();
+		Brain<?> brain = pathfinderMob.getBrain();
 		brain.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(player, true));
-		double d = (Double)this.closeEnoughDistance.apply(owner);
-		if (owner.distanceToSqr(player) < Mth.square(d)) {
+		double d = (Double)this.closeEnoughDistance.apply(pathfinderMob);
+		if (pathfinderMob.distanceToSqr(player) < Mth.square(d)) {
 			brain.eraseMemory(MemoryModuleType.WALK_TARGET);
 		} else {
-			brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(player, false), this.getSpeedModifier(owner), 2));
+			brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(player, false), this.getSpeedModifier(pathfinderMob), 2));
 		}
 	}
 }

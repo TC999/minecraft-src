@@ -23,10 +23,7 @@ public record ClientboundPongResponsePacket(long time) implements Packet<ClientP
 		return PingPacketTypes.CLIENTBOUND_PONG_RESPONSE;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientPongPacketListener handler) {
-		handler.handlePongResponse(this);
+	public void handle(ClientPongPacketListener clientPongPacketListener) {
+		clientPongPacketListener.handlePongResponse(this);
 	}
 }

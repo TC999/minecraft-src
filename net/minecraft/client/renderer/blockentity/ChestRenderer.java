@@ -11,14 +11,14 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractChestBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.DoubleBlockCombiner;
+import net.minecraft.world.level.block.DoubleBlockCombiner.Combiner;
+import net.minecraft.world.level.block.DoubleBlockCombiner.NeighborCombineResult;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
@@ -31,17 +31,17 @@ public class ChestRenderer<T extends BlockEntity & LidBlockEntity> implements Bl
 	private final ChestModel singleModel;
 	private final ChestModel doubleLeftModel;
 	private final ChestModel doubleRightModel;
-	private boolean xmasTextures;
+	private final boolean xmasTextures = xmasTextures();
 
-	public ChestRenderer(Context context) {
-		Calendar calendar = Calendar.getInstance();
-		if (calendar.get(2) + 1 == 12 && calendar.get(5) >= 24 && calendar.get(5) <= 26) {
-			this.xmasTextures = true;
-		}
-
+	public ChestRenderer(BlockEntityRendererProvider.Context context) {
 		this.singleModel = new ChestModel(context.bakeLayer(ModelLayers.CHEST));
 		this.doubleLeftModel = new ChestModel(context.bakeLayer(ModelLayers.DOUBLE_CHEST_LEFT));
 		this.doubleRightModel = new ChestModel(context.bakeLayer(ModelLayers.DOUBLE_CHEST_RIGHT));
+	}
+
+	public static boolean xmasTextures() {
+		Calendar calendar = Calendar.getInstance();
+		return calendar.get(2) + 1 == 12 && calendar.get(5) >= 24 && calendar.get(5) <= 26;
 	}
 
 	@Override
@@ -57,11 +57,11 @@ public class ChestRenderer<T extends BlockEntity & LidBlockEntity> implements Bl
 			poseStack.translate(0.5F, 0.5F, 0.5F);
 			poseStack.mulPose(Axis.YP.rotationDegrees(-f));
 			poseStack.translate(-0.5F, -0.5F, -0.5F);
-			DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> neighborCombineResult;
+			NeighborCombineResult<? extends ChestBlockEntity> neighborCombineResult;
 			if (bl) {
 				neighborCombineResult = abstractChestBlock.combine(blockState, level, blockEntity.getBlockPos(), true);
 			} else {
-				neighborCombineResult = DoubleBlockCombiner.Combiner::acceptNone;
+				neighborCombineResult = Combiner::acceptNone;
 			}
 
 			float g = neighborCombineResult.apply(ChestBlock.opennessCombiner(blockEntity)).get(partialTick);

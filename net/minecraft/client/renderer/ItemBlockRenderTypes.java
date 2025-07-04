@@ -74,6 +74,8 @@ public class ItemBlockRenderTypes {
 		hashMap.put(Blocks.SEAGRASS, renderType3);
 		hashMap.put(Blocks.TALL_SEAGRASS, renderType3);
 		hashMap.put(Blocks.DANDELION, renderType3);
+		hashMap.put(Blocks.OPEN_EYEBLOSSOM, renderType3);
+		hashMap.put(Blocks.CLOSED_EYEBLOSSOM, renderType3);
 		hashMap.put(Blocks.POPPY, renderType3);
 		hashMap.put(Blocks.BLUE_ORCHID, renderType3);
 		hashMap.put(Blocks.ALLIUM, renderType3);
@@ -136,6 +138,7 @@ public class ItemBlockRenderTypes {
 		hashMap.put(Blocks.PALE_MOSS_CARPET, renderType3);
 		hashMap.put(Blocks.PALE_HANGING_MOSS, renderType3);
 		hashMap.put(Blocks.GLOW_LICHEN, renderType3);
+		hashMap.put(Blocks.RESIN_CLUMP, renderType3);
 		hashMap.put(Blocks.LILY_PAD, renderType3);
 		hashMap.put(Blocks.NETHER_WART, renderType3);
 		hashMap.put(Blocks.BREWING_STAND, renderType3);
@@ -154,6 +157,8 @@ public class ItemBlockRenderTypes {
 		hashMap.put(Blocks.POTTED_FERN, renderType3);
 		hashMap.put(Blocks.POTTED_DANDELION, renderType3);
 		hashMap.put(Blocks.POTTED_POPPY, renderType3);
+		hashMap.put(Blocks.POTTED_OPEN_EYEBLOSSOM, renderType3);
+		hashMap.put(Blocks.POTTED_CLOSED_EYEBLOSSOM, renderType3);
 		hashMap.put(Blocks.POTTED_BLUE_ORCHID, renderType3);
 		hashMap.put(Blocks.POTTED_ALLIUM, renderType3);
 		hashMap.put(Blocks.POTTED_AZURE_BLUET, renderType3);

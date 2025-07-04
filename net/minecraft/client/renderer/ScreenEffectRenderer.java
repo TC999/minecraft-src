@@ -1,12 +1,7 @@
 package net.minecraft.client.renderer;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -16,6 +11,7 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.RenderShape;
@@ -27,22 +23,22 @@ import org.joml.Matrix4f;
 public class ScreenEffectRenderer {
 	private static final ResourceLocation UNDERWATER_LOCATION = ResourceLocation.withDefaultNamespace("textures/misc/underwater.png");
 
-	public static void renderScreenEffect(Minecraft minecraft, PoseStack poseStack) {
+	public static void renderScreenEffect(Minecraft minecraft, PoseStack poseStack, MultiBufferSource bufferSource) {
 		Player player = minecraft.player;
 		if (!player.noPhysics) {
 			BlockState blockState = getViewBlockingState(player);
 			if (blockState != null) {
-				renderTex(minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(blockState), poseStack);
+				renderTex(minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(blockState), poseStack, bufferSource);
 			}
 		}
 
 		if (!minecraft.player.isSpectator()) {
 			if (minecraft.player.isEyeInFluid(FluidTags.WATER)) {
-				renderWater(minecraft, poseStack);
+				renderWater(minecraft, poseStack, bufferSource);
 			}
 
 			if (minecraft.player.isOnFire()) {
-				renderFire(minecraft, poseStack);
+				renderFire(poseStack, bufferSource);
 			}
 		}
 	}
@@ -65,61 +61,49 @@ public class ScreenEffectRenderer {
 		return null;
 	}
 
-	private static void renderTex(TextureAtlasSprite texture, PoseStack poseStack) {
-		RenderSystem.setShaderTexture(0, texture.atlasLocation());
-		RenderSystem.setShader(CoreShaders.POSITION_TEX_COLOR);
+	private static void renderTex(TextureAtlasSprite texture, PoseStack poseStack, MultiBufferSource bufferSource) {
 		float f = 0.1F;
+		int i = ARGB.colorFromFloat(1.0F, 0.1F, 0.1F, 0.1F);
 		float g = -1.0F;
 		float h = 1.0F;
-		float i = -1.0F;
-		float j = 1.0F;
-		float k = -0.5F;
-		float l = texture.getU0();
-		float m = texture.getU1();
-		float n = texture.getV0();
-		float o = texture.getV1();
-		Matrix4f matrix4f = poseStack.last().pose();
-		BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-		bufferBuilder.addVertex(matrix4f, -1.0F, -1.0F, -0.5F).setUv(m, o).setColor(0.1F, 0.1F, 0.1F, 1.0F);
-		bufferBuilder.addVertex(matrix4f, 1.0F, -1.0F, -0.5F).setUv(l, o).setColor(0.1F, 0.1F, 0.1F, 1.0F);
-		bufferBuilder.addVertex(matrix4f, 1.0F, 1.0F, -0.5F).setUv(l, n).setColor(0.1F, 0.1F, 0.1F, 1.0F);
-		bufferBuilder.addVertex(matrix4f, -1.0F, 1.0F, -0.5F).setUv(m, n).setColor(0.1F, 0.1F, 0.1F, 1.0F);
-		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-	}
-
-	private static void renderWater(Minecraft minecraft, PoseStack poseStack) {
-		RenderSystem.setShader(CoreShaders.POSITION_TEX);
-		RenderSystem.setShaderTexture(0, UNDERWATER_LOCATION);
-		BlockPos blockPos = BlockPos.containing(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
-		float f = LightTexture.getBrightness(minecraft.player.level().dimensionType(), minecraft.player.level().getMaxLocalRawBrightness(blockPos));
-		RenderSystem.enableBlend();
-		RenderSystem.setShaderColor(f, f, f, 0.1F);
-		float g = 4.0F;
-		float h = -1.0F;
-		float i = 1.0F;
 		float j = -1.0F;
 		float k = 1.0F;
 		float l = -0.5F;
-		float m = -minecraft.player.getYRot() / 64.0F;
-		float n = minecraft.player.getXRot() / 64.0F;
+		float m = texture.getU0();
+		float n = texture.getU1();
+		float o = texture.getV0();
+		float p = texture.getV1();
 		Matrix4f matrix4f = poseStack.last().pose();
-		BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		bufferBuilder.addVertex(matrix4f, -1.0F, -1.0F, -0.5F).setUv(4.0F + m, 4.0F + n);
-		bufferBuilder.addVertex(matrix4f, 1.0F, -1.0F, -0.5F).setUv(0.0F + m, 4.0F + n);
-		bufferBuilder.addVertex(matrix4f, 1.0F, 1.0F, -0.5F).setUv(0.0F + m, 0.0F + n);
-		bufferBuilder.addVertex(matrix4f, -1.0F, 1.0F, -0.5F).setUv(4.0F + m, 0.0F + n);
-		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-		RenderSystem.disableBlend();
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.blockScreenEffect(texture.atlasLocation()));
+		vertexConsumer.addVertex(matrix4f, -1.0F, -1.0F, -0.5F).setUv(n, p).setColor(i);
+		vertexConsumer.addVertex(matrix4f, 1.0F, -1.0F, -0.5F).setUv(m, p).setColor(i);
+		vertexConsumer.addVertex(matrix4f, 1.0F, 1.0F, -0.5F).setUv(m, o).setColor(i);
+		vertexConsumer.addVertex(matrix4f, -1.0F, 1.0F, -0.5F).setUv(n, o).setColor(i);
 	}
 
-	private static void renderFire(Minecraft minecraft, PoseStack poseStack) {
-		RenderSystem.setShader(CoreShaders.POSITION_TEX_COLOR);
-		RenderSystem.depthFunc(519);
-		RenderSystem.depthMask(false);
-		RenderSystem.enableBlend();
+	private static void renderWater(Minecraft minecraft, PoseStack poseStack, MultiBufferSource bufferSource) {
+		BlockPos blockPos = BlockPos.containing(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
+		float f = LightTexture.getBrightness(minecraft.player.level().dimensionType(), minecraft.player.level().getMaxLocalRawBrightness(blockPos));
+		int i = ARGB.colorFromFloat(0.1F, f, f, f);
+		float g = 4.0F;
+		float h = -1.0F;
+		float j = 1.0F;
+		float k = -1.0F;
+		float l = 1.0F;
+		float m = -0.5F;
+		float n = -minecraft.player.getYRot() / 64.0F;
+		float o = minecraft.player.getXRot() / 64.0F;
+		Matrix4f matrix4f = poseStack.last().pose();
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.blockScreenEffect(UNDERWATER_LOCATION));
+		vertexConsumer.addVertex(matrix4f, -1.0F, -1.0F, -0.5F).setUv(4.0F + n, 4.0F + o).setColor(i);
+		vertexConsumer.addVertex(matrix4f, 1.0F, -1.0F, -0.5F).setUv(0.0F + n, 4.0F + o).setColor(i);
+		vertexConsumer.addVertex(matrix4f, 1.0F, 1.0F, -0.5F).setUv(0.0F + n, 0.0F + o).setColor(i);
+		vertexConsumer.addVertex(matrix4f, -1.0F, 1.0F, -0.5F).setUv(4.0F + n, 0.0F + o).setColor(i);
+	}
+
+	private static void renderFire(PoseStack poseStack, MultiBufferSource bufferSource) {
 		TextureAtlasSprite textureAtlasSprite = ModelBakery.FIRE_1.sprite();
-		RenderSystem.setShaderTexture(0, textureAtlasSprite.atlasLocation());
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.fireScreenEffect(textureAtlasSprite.atlasLocation()));
 		float f = textureAtlasSprite.getU0();
 		float g = textureAtlasSprite.getU1();
 		float h = (f + g) / 2.0F;
@@ -143,17 +127,11 @@ public class ScreenEffectRenderer {
 			poseStack.translate(-(r * 2 - 1) * 0.24F, -0.3F, 0.0F);
 			poseStack.mulPose(Axis.YP.rotationDegrees((r * 2 - 1) * 10.0F));
 			Matrix4f matrix4f = poseStack.last().pose();
-			BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-			bufferBuilder.addVertex(matrix4f, -0.5F, -0.5F, -0.5F).setUv(n, p).setColor(1.0F, 1.0F, 1.0F, 0.9F);
-			bufferBuilder.addVertex(matrix4f, 0.5F, -0.5F, -0.5F).setUv(m, p).setColor(1.0F, 1.0F, 1.0F, 0.9F);
-			bufferBuilder.addVertex(matrix4f, 0.5F, 0.5F, -0.5F).setUv(m, o).setColor(1.0F, 1.0F, 1.0F, 0.9F);
-			bufferBuilder.addVertex(matrix4f, -0.5F, 0.5F, -0.5F).setUv(n, o).setColor(1.0F, 1.0F, 1.0F, 0.9F);
-			BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+			vertexConsumer.addVertex(matrix4f, -0.5F, -0.5F, -0.5F).setUv(n, p).setColor(1.0F, 1.0F, 1.0F, 0.9F);
+			vertexConsumer.addVertex(matrix4f, 0.5F, -0.5F, -0.5F).setUv(m, p).setColor(1.0F, 1.0F, 1.0F, 0.9F);
+			vertexConsumer.addVertex(matrix4f, 0.5F, 0.5F, -0.5F).setUv(m, o).setColor(1.0F, 1.0F, 1.0F, 0.9F);
+			vertexConsumer.addVertex(matrix4f, -0.5F, 0.5F, -0.5F).setUv(n, o).setColor(1.0F, 1.0F, 1.0F, 0.9F);
 			poseStack.popPose();
 		}
-
-		RenderSystem.disableBlend();
-		RenderSystem.depthMask(true);
-		RenderSystem.depthFunc(515);
 	}
 }

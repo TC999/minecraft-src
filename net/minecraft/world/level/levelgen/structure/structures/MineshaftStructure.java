@@ -16,15 +16,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
-import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
-import net.minecraft.world.level.levelgen.structure.structures.MineshaftPieces.MineShaftRoom;
 
 public class MineshaftStructure extends Structure {
 	public static final MapCodec<MineshaftStructure> CODEC = RecordCodecBuilder.mapCodec(
@@ -35,32 +31,32 @@ public class MineshaftStructure extends Structure {
 	);
 	private final MineshaftStructure.Type type;
 
-	public MineshaftStructure(StructureSettings settings, MineshaftStructure.Type type) {
+	public MineshaftStructure(Structure.StructureSettings settings, MineshaftStructure.Type type) {
 		super(settings);
 		this.type = type;
 	}
 
 	@Override
-	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
 		context.random().nextDouble();
 		ChunkPos chunkPos = context.chunkPos();
 		BlockPos blockPos = new BlockPos(chunkPos.getMiddleBlockX(), 50, chunkPos.getMinBlockZ());
 		StructurePiecesBuilder structurePiecesBuilder = new StructurePiecesBuilder();
 		int i = this.generatePiecesAndAdjust(structurePiecesBuilder, context);
-		return Optional.of(new GenerationStub(blockPos.offset(0, i, 0), Either.right(structurePiecesBuilder)));
+		return Optional.of(new Structure.GenerationStub(blockPos.offset(0, i, 0), Either.right(structurePiecesBuilder)));
 	}
 
-	private int generatePiecesAndAdjust(StructurePiecesBuilder builder, GenerationContext context) {
+	private int generatePiecesAndAdjust(StructurePiecesBuilder builder, Structure.GenerationContext context) {
 		ChunkPos chunkPos = context.chunkPos();
 		WorldgenRandom worldgenRandom = context.random();
 		ChunkGenerator chunkGenerator = context.chunkGenerator();
-		MineShaftRoom mineShaftRoom = new MineShaftRoom(0, worldgenRandom, chunkPos.getBlockX(2), chunkPos.getBlockZ(2), this.type);
+		MineshaftPieces.MineShaftRoom mineShaftRoom = new MineshaftPieces.MineShaftRoom(0, worldgenRandom, chunkPos.getBlockX(2), chunkPos.getBlockZ(2), this.type);
 		builder.addPiece(mineShaftRoom);
 		mineShaftRoom.addChildren(mineShaftRoom, builder, worldgenRandom);
 		int i = chunkGenerator.getSeaLevel();
 		if (this.type == MineshaftStructure.Type.MESA) {
 			BlockPos blockPos = builder.getBoundingBox().getCenter();
-			int j = chunkGenerator.getBaseHeight(blockPos.getX(), blockPos.getZ(), Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+			int j = chunkGenerator.getBaseHeight(blockPos.getX(), blockPos.getZ(), Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
 			int k = j <= i ? i : Mth.randomBetweenInclusive(worldgenRandom, i, j);
 			int l = k - blockPos.getY();
 			builder.offsetPiecesVertically(l);

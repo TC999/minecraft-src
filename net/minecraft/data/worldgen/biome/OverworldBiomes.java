@@ -14,11 +14,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.AmbientMoodSettings;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.biome.MobSpawnSettings.Builder;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
-import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import org.jetbrains.annotations.Nullable;
@@ -42,7 +41,7 @@ public class OverworldBiomes {
 		float temperature,
 		float downfall,
 		Builder mobSpawnSettings,
-		BiomeGenerationSettings.Builder generationSettings,
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder generationSettings,
 		@Nullable Music backgroundMusic
 	) {
 		return biome(hasPercipitation, temperature, downfall, 4159204, 329011, null, null, mobSpawnSettings, generationSettings, backgroundMusic);
@@ -57,7 +56,7 @@ public class OverworldBiomes {
 		@Nullable Integer grassColorOverride,
 		@Nullable Integer foliageColorOverride,
 		Builder mobSpawnSettings,
-		BiomeGenerationSettings.Builder generationSettings,
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder generationSettings,
 		@Nullable Music backgroundMusic
 	) {
 		BiomeSpecialEffects.Builder builder = new BiomeSpecialEffects.Builder()
@@ -85,7 +84,7 @@ public class OverworldBiomes {
 			.build();
 	}
 
-	private static void globalOverworldGeneration(BiomeGenerationSettings.Builder generationSettings) {
+	private static void globalOverworldGeneration(net.minecraft.world.level.biome.BiomeGenerationSettings.Builder generationSettings) {
 		BiomeDefaultFeatures.addDefaultCarversAndLakes(generationSettings);
 		BiomeDefaultFeatures.addDefaultCrystalFormations(generationSettings);
 		BiomeDefaultFeatures.addDefaultMonsterRoom(generationSettings);
@@ -107,15 +106,16 @@ public class OverworldBiomes {
 			BiomeDefaultFeatures.monsters(builder, 100, 25, 100, false);
 		}
 
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addMossyStoneBlock(builder2);
 		BiomeDefaultFeatures.addFerns(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
 		builder2.addFeature(
-			GenerationStep.Decoration.VEGETAL_DECORATION,
-			isSpruce ? VegetationPlacements.TREES_OLD_GROWTH_SPRUCE_TAIGA : VegetationPlacements.TREES_OLD_GROWTH_PINE_TAIGA
+			Decoration.VEGETAL_DECORATION, isSpruce ? VegetationPlacements.TREES_OLD_GROWTH_SPRUCE_TAIGA : VegetationPlacements.TREES_OLD_GROWTH_PINE_TAIGA
 		);
 		BiomeDefaultFeatures.addDefaultFlowers(builder2);
 		BiomeDefaultFeatures.addGiantTaigaVegetation(builder2);
@@ -161,7 +161,9 @@ public class OverworldBiomes {
 		Builder mobSpawnSettings,
 		Music backgroudMusic
 	) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder);
 		BiomeDefaultFeatures.addDefaultOres(builder);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder);
@@ -198,7 +200,9 @@ public class OverworldBiomes {
 		BiomeDefaultFeatures.farmAnimals(builder);
 		builder.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.LLAMA, 5, 4, 6));
 		BiomeDefaultFeatures.commonSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
@@ -220,7 +224,9 @@ public class OverworldBiomes {
 	public static Biome desert(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
 		Builder builder = new Builder();
 		BiomeDefaultFeatures.desertSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		BiomeDefaultFeatures.addFossilDecoration(builder2);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
@@ -242,20 +248,22 @@ public class OverworldBiomes {
 		boolean isIceSpikes
 	) {
 		Builder builder = new Builder();
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		if (isCold) {
 			builder.creatureGenerationProbability(0.07F);
 			BiomeDefaultFeatures.snowySpawns(builder);
 			if (isIceSpikes) {
-				builder2.addFeature(GenerationStep.Decoration.SURFACE_STRUCTURES, MiscOverworldPlacements.ICE_SPIKE);
-				builder2.addFeature(GenerationStep.Decoration.SURFACE_STRUCTURES, MiscOverworldPlacements.ICE_PATCH);
+				builder2.addFeature(Decoration.SURFACE_STRUCTURES, MiscOverworldPlacements.ICE_SPIKE);
+				builder2.addFeature(Decoration.SURFACE_STRUCTURES, MiscOverworldPlacements.ICE_PATCH);
 			}
 		} else {
 			BiomeDefaultFeatures.plainsSpawns(builder);
 			BiomeDefaultFeatures.addPlainGrass(builder2);
 			if (isSunflowerPlains) {
-				builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, VegetationPlacements.PATCH_SUNFLOWER);
+				builder2.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.PATCH_SUNFLOWER);
 			}
 		}
 
@@ -271,8 +279,8 @@ public class OverworldBiomes {
 
 		BiomeDefaultFeatures.addDefaultMushrooms(builder2);
 		if (isSunflowerPlains) {
-			builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, VegetationPlacements.PATCH_SUGAR_CANE);
-			builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, VegetationPlacements.PATCH_PUMPKIN);
+			builder2.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.PATCH_SUGAR_CANE);
+			builder2.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.PATCH_PUMPKIN);
 		} else {
 			BiomeDefaultFeatures.addDefaultExtraVegetation(builder2);
 		}
@@ -284,7 +292,9 @@ public class OverworldBiomes {
 	public static Biome mushroomFields(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
 		Builder builder = new Builder();
 		BiomeDefaultFeatures.mooshroomSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
@@ -296,7 +306,9 @@ public class OverworldBiomes {
 	public static Biome savanna(
 		HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers, boolean isShatteredSavanna, boolean isPlateau
 	) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder);
 		if (!isShatteredSavanna) {
 			BiomeDefaultFeatures.addSavannaGrass(builder);
@@ -340,7 +352,9 @@ public class OverworldBiomes {
 			builder.creatureGenerationProbability(0.04F);
 		}
 
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addExtraGold(builder2);
@@ -373,14 +387,18 @@ public class OverworldBiomes {
 			.build();
 	}
 
-	private static Biome baseOcean(Builder mobSpawnSettings, int waterColor, int waterFogColor, BiomeGenerationSettings.Builder generationSettings) {
+	private static Biome baseOcean(
+		Builder mobSpawnSettings, int waterColor, int waterFogColor, net.minecraft.world.level.biome.BiomeGenerationSettings.Builder generationSettings
+	) {
 		return biome(true, 0.5F, 0.5F, waterColor, waterFogColor, null, null, mobSpawnSettings, generationSettings, NORMAL_MUSIC);
 	}
 
-	private static BiomeGenerationSettings.Builder baseOceanGeneration(
+	private static net.minecraft.world.level.biome.BiomeGenerationSettings.Builder baseOceanGeneration(
 		HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers
 	) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder);
 		BiomeDefaultFeatures.addDefaultOres(builder);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder);
@@ -396,8 +414,8 @@ public class OverworldBiomes {
 		Builder builder = new Builder();
 		BiomeDefaultFeatures.oceanSpawns(builder, 3, 4, 15);
 		builder.addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.SALMON, 15, 1, 5));
-		BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers);
-		builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, isDeep ? AquaticPlacements.SEAGRASS_DEEP_COLD : AquaticPlacements.SEAGRASS_COLD);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers);
+		builder2.addFeature(Decoration.VEGETAL_DECORATION, isDeep ? AquaticPlacements.SEAGRASS_DEEP_COLD : AquaticPlacements.SEAGRASS_COLD);
 		BiomeDefaultFeatures.addColdOceanExtraVegetation(builder2);
 		return baseOcean(builder, 4020182, 329011, builder2);
 	}
@@ -406,8 +424,8 @@ public class OverworldBiomes {
 		Builder builder = new Builder();
 		BiomeDefaultFeatures.oceanSpawns(builder, 1, 4, 10);
 		builder.addSpawn(MobCategory.WATER_CREATURE, new SpawnerData(EntityType.DOLPHIN, 1, 1, 2));
-		BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers);
-		builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, isDeep ? AquaticPlacements.SEAGRASS_DEEP : AquaticPlacements.SEAGRASS_NORMAL);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers);
+		builder2.addFeature(Decoration.VEGETAL_DECORATION, isDeep ? AquaticPlacements.SEAGRASS_DEEP : AquaticPlacements.SEAGRASS_NORMAL);
 		BiomeDefaultFeatures.addColdOceanExtraVegetation(builder2);
 		return baseOcean(builder, 4159204, 329011, builder2);
 	}
@@ -423,8 +441,8 @@ public class OverworldBiomes {
 		builder.addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.PUFFERFISH, 5, 1, 3))
 			.addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.TROPICAL_FISH, 25, 8, 8))
 			.addSpawn(MobCategory.WATER_CREATURE, new SpawnerData(EntityType.DOLPHIN, 2, 1, 2));
-		BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers);
-		builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, isDeep ? AquaticPlacements.SEAGRASS_DEEP_WARM : AquaticPlacements.SEAGRASS_WARM);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers);
+		builder2.addFeature(Decoration.VEGETAL_DECORATION, isDeep ? AquaticPlacements.SEAGRASS_DEEP_WARM : AquaticPlacements.SEAGRASS_WARM);
 		BiomeDefaultFeatures.addLukeWarmKelp(builder2);
 		return baseOcean(builder, 4566514, 267827, builder2);
 	}
@@ -432,10 +450,10 @@ public class OverworldBiomes {
 	public static Biome warmOcean(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
 		Builder builder = new Builder().addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.PUFFERFISH, 15, 1, 3));
 		BiomeDefaultFeatures.warmOceanSpawns(builder, 10, 4);
-		BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers)
-			.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, AquaticPlacements.WARM_OCEAN_VEGETATION)
-			.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_WARM)
-			.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, AquaticPlacements.SEA_PICKLE);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = baseOceanGeneration(placedFeatures, worldCarvers)
+			.addFeature(Decoration.VEGETAL_DECORATION, AquaticPlacements.WARM_OCEAN_VEGETATION)
+			.addFeature(Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_WARM)
+			.addFeature(Decoration.VEGETAL_DECORATION, AquaticPlacements.SEA_PICKLE);
 		return baseOcean(builder, 4445678, 270131, builder2);
 	}
 
@@ -447,7 +465,9 @@ public class OverworldBiomes {
 		BiomeDefaultFeatures.commonSpawns(builder);
 		builder.addSpawn(MobCategory.MONSTER, new SpawnerData(EntityType.DROWNED, 5, 1, 1));
 		float f = isDeep ? 0.5F : 0.0F;
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		BiomeDefaultFeatures.addIcebergs(builder2);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addBlueIce(builder2);
@@ -484,12 +504,14 @@ public class OverworldBiomes {
 		boolean tallBirchTrees,
 		boolean isFlowerForest
 	) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder);
 		Music music;
 		if (isFlowerForest) {
 			music = Musics.createGameMusic(SoundEvents.MUSIC_BIOME_FLOWER_FOREST);
-			builder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, VegetationPlacements.FLOWER_FOREST_FLOWERS);
+			builder.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.FLOWER_FOREST_FLOWERS);
 		} else {
 			music = Musics.createGameMusic(SoundEvents.MUSIC_BIOME_FOREST);
 			BiomeDefaultFeatures.addForestFlowers(builder);
@@ -498,8 +520,8 @@ public class OverworldBiomes {
 		BiomeDefaultFeatures.addDefaultOres(builder);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder);
 		if (isFlowerForest) {
-			builder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, VegetationPlacements.TREES_FLOWER_FOREST);
-			builder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, VegetationPlacements.FLOWER_FLOWER_FOREST);
+			builder.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.TREES_FLOWER_FOREST);
+			builder.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.FLOWER_FLOWER_FOREST);
 			BiomeDefaultFeatures.addDefaultGrass(builder);
 		} else {
 			if (isBirchForest) {
@@ -539,7 +561,9 @@ public class OverworldBiomes {
 			.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.FOX, 8, 2, 4));
 		BiomeDefaultFeatures.commonSpawns(builder);
 		float f = isCold ? -0.5F : 0.25F;
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addFerns(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
@@ -564,19 +588,24 @@ public class OverworldBiomes {
 		}
 
 		BiomeDefaultFeatures.commonSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
-		globalOverworldGeneration(builder2);
-		builder2.addFeature(
-			GenerationStep.Decoration.VEGETAL_DECORATION, isPaleGarden ? VegetationPlacements.PALE_GARDEN_VEGETATION : VegetationPlacements.DARK_FOREST_VEGETATION
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
 		);
+		globalOverworldGeneration(builder2);
+		builder2.addFeature(Decoration.VEGETAL_DECORATION, isPaleGarden ? VegetationPlacements.PALE_GARDEN_VEGETATION : VegetationPlacements.DARK_FOREST_VEGETATION);
 		if (!isPaleGarden) {
 			BiomeDefaultFeatures.addForestFlowers(builder2);
+		} else {
+			builder2.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.PALE_MOSS_PATCH);
+			builder2.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.PALE_GARDEN_FLOWERS);
 		}
 
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
 		if (!isPaleGarden) {
 			BiomeDefaultFeatures.addDefaultFlowers(builder2);
+		} else {
+			builder2.addFeature(Decoration.VEGETAL_DECORATION, VegetationPlacements.FLOWER_PALE_GARDEN);
 		}
 
 		BiomeDefaultFeatures.addForestGrass(builder2);
@@ -585,7 +614,6 @@ public class OverworldBiomes {
 		}
 
 		BiomeDefaultFeatures.addDefaultExtraVegetation(builder2);
-		Music music = Musics.createGameMusic(SoundEvents.MUSIC_BIOME_FOREST);
 		return new Biome.BiomeBuilder()
 			.hasPrecipitation(true)
 			.temperature(0.7F)
@@ -600,7 +628,7 @@ public class OverworldBiomes {
 						.grassColorOverride(7832178)
 						.foliageColorOverride(8883574)
 						.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-						.backgroundMusic(music)
+						.silenceAllBackgroundMusic()
 						.build()
 					: new BiomeSpecialEffects.Builder()
 						.waterColor(4159204)
@@ -609,7 +637,7 @@ public class OverworldBiomes {
 						.skyColor(calculateSkyColor(0.7F))
 						.grassColorModifier(BiomeSpecialEffects.GrassColorModifier.DARK_FOREST)
 						.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-						.backgroundMusic(music)
+						.backgroundMusic(Musics.createGameMusic(SoundEvents.MUSIC_BIOME_FOREST))
 						.build()
 			)
 			.mobSpawnSettings(builder.build())
@@ -624,7 +652,9 @@ public class OverworldBiomes {
 		builder.addSpawn(MobCategory.MONSTER, new SpawnerData(EntityType.SLIME, 1, 1, 1));
 		builder.addSpawn(MobCategory.MONSTER, new SpawnerData(EntityType.BOGGED, 30, 4, 4));
 		builder.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.FROG, 10, 2, 5));
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		BiomeDefaultFeatures.addFossilDecoration(builder2);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
@@ -632,7 +662,7 @@ public class OverworldBiomes {
 		BiomeDefaultFeatures.addSwampVegetation(builder2);
 		BiomeDefaultFeatures.addDefaultMushrooms(builder2);
 		BiomeDefaultFeatures.addSwampExtraVegetation(builder2);
-		builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_SWAMP);
+		builder2.addFeature(Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_SWAMP);
 		Music music = Musics.createGameMusic(SoundEvents.MUSIC_BIOME_SWAMP);
 		return new Biome.BiomeBuilder()
 			.hasPrecipitation(true)
@@ -662,13 +692,15 @@ public class OverworldBiomes {
 		builder.addSpawn(MobCategory.MONSTER, new SpawnerData(EntityType.BOGGED, 30, 4, 4));
 		builder.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.FROG, 10, 2, 5));
 		builder.addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.TROPICAL_FISH, 25, 8, 8));
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		BiomeDefaultFeatures.addFossilDecoration(builder2);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addMangroveSwampDisks(builder2);
 		BiomeDefaultFeatures.addMangroveSwampVegetation(builder2);
-		builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_SWAMP);
+		builder2.addFeature(Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_SWAMP);
 		Music music = Musics.createGameMusic(SoundEvents.MUSIC_BIOME_SWAMP);
 		return new Biome.BiomeBuilder()
 			.hasPrecipitation(true)
@@ -697,7 +729,9 @@ public class OverworldBiomes {
 			.addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.SALMON, 5, 1, 5));
 		BiomeDefaultFeatures.commonSpawns(builder);
 		builder.addSpawn(MobCategory.MONSTER, new SpawnerData(EntityType.DROWNED, isCold ? 1 : 100, 1, 1));
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
@@ -707,7 +741,7 @@ public class OverworldBiomes {
 		BiomeDefaultFeatures.addDefaultMushrooms(builder2);
 		BiomeDefaultFeatures.addDefaultExtraVegetation(builder2);
 		if (!isCold) {
-			builder2.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_RIVER);
+			builder2.addFeature(Decoration.VEGETAL_DECORATION, AquaticPlacements.SEAGRASS_RIVER);
 		}
 
 		float f = isCold ? 0.0F : 0.5F;
@@ -722,7 +756,9 @@ public class OverworldBiomes {
 		}
 
 		BiomeDefaultFeatures.commonSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
 		BiomeDefaultFeatures.addDefaultSoftDisks(builder2);
@@ -743,13 +779,17 @@ public class OverworldBiomes {
 	}
 
 	public static Biome theVoid(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
-		builder.addFeature(GenerationStep.Decoration.TOP_LAYER_MODIFICATION, MiscOverworldPlacements.VOID_START_PLATFORM);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
+		builder.addFeature(Decoration.TOP_LAYER_MODIFICATION, MiscOverworldPlacements.VOID_START_PLATFORM);
 		return biome(false, 0.5F, 0.5F, new Builder(), builder, NORMAL_MUSIC);
 	}
 
 	public static Biome meadowOrCherryGrove(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers, boolean isCherryGrove) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		Builder builder2 = new Builder();
 		builder2.addSpawn(MobCategory.CREATURE, new SpawnerData(isCherryGrove ? EntityType.PIG : EntityType.DONKEY, 1, 1, 2))
 			.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.RABBIT, 2, 2, 6))
@@ -774,7 +814,9 @@ public class OverworldBiomes {
 	}
 
 	public static Biome frozenPeaks(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		Builder builder2 = new Builder();
 		builder2.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.GOAT, 5, 1, 3));
 		BiomeDefaultFeatures.commonSpawns(builder2);
@@ -789,7 +831,9 @@ public class OverworldBiomes {
 	}
 
 	public static Biome jaggedPeaks(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		Builder builder2 = new Builder();
 		builder2.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.GOAT, 5, 1, 3));
 		BiomeDefaultFeatures.commonSpawns(builder2);
@@ -804,7 +848,9 @@ public class OverworldBiomes {
 	}
 
 	public static Biome stonyPeaks(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		Builder builder2 = new Builder();
 		BiomeDefaultFeatures.commonSpawns(builder2);
 		globalOverworldGeneration(builder);
@@ -817,7 +863,9 @@ public class OverworldBiomes {
 	}
 
 	public static Biome snowySlopes(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		Builder builder2 = new Builder();
 		builder2.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.RABBIT, 4, 2, 3))
 			.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.GOAT, 5, 1, 3));
@@ -834,7 +882,9 @@ public class OverworldBiomes {
 	}
 
 	public static Biome grove(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
-		BiomeGenerationSettings.Builder builder = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		Builder builder2 = new Builder();
 		builder2.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.WOLF, 1, 1, 1))
 			.addSpawn(MobCategory.CREATURE, new SpawnerData(EntityType.RABBIT, 8, 2, 3))
@@ -857,7 +907,9 @@ public class OverworldBiomes {
 		builder.addSpawn(MobCategory.AXOLOTLS, new SpawnerData(EntityType.AXOLOTL, 10, 4, 6));
 		builder.addSpawn(MobCategory.WATER_AMBIENT, new SpawnerData(EntityType.TROPICAL_FISH, 25, 8, 8));
 		BiomeDefaultFeatures.commonSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addPlainGrass(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2);
@@ -871,7 +923,9 @@ public class OverworldBiomes {
 	public static Biome dripstoneCaves(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
 		Builder builder = new Builder();
 		BiomeDefaultFeatures.dripstoneCavesSpawns(builder);
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		globalOverworldGeneration(builder2);
 		BiomeDefaultFeatures.addPlainGrass(builder2);
 		BiomeDefaultFeatures.addDefaultOres(builder2, true);
@@ -886,7 +940,9 @@ public class OverworldBiomes {
 
 	public static Biome deepDark(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<ConfiguredWorldCarver<?>> worldCarvers) {
 		Builder builder = new Builder();
-		BiomeGenerationSettings.Builder builder2 = new BiomeGenerationSettings.Builder(placedFeatures, worldCarvers);
+		net.minecraft.world.level.biome.BiomeGenerationSettings.Builder builder2 = new net.minecraft.world.level.biome.BiomeGenerationSettings.Builder(
+			placedFeatures, worldCarvers
+		);
 		builder2.addCarver(Carvers.CAVE);
 		builder2.addCarver(Carvers.CAVE_EXTRA_UNDERGROUND);
 		builder2.addCarver(Carvers.CANYON);

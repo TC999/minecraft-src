@@ -15,8 +15,8 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 public class AlternativesEntry extends CompositeEntryBase {
 	public static final MapCodec<AlternativesEntry> CODEC = createCodec(AlternativesEntry::new);
 
-	AlternativesEntry(List<LootPoolEntryContainer> children, List<LootItemCondition> conditions) {
-		super(children, conditions);
+	AlternativesEntry(List<LootPoolEntryContainer> list, List<LootItemCondition> list2) {
+		super(list, list2);
 	}
 
 	@Override

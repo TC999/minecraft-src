@@ -169,11 +169,11 @@ public class PlayerEntry extends ContainerObjectSelectionList.Entry<PlayerEntry>
 		} else {
 			guiGraphics.fill(left, top, left + width, top + height, BG_FILL_REMOVED);
 			l = top + (height - (9 + 9)) / 2;
-			guiGraphics.drawString(this.minecraft.font, component, k, l + 12, PLAYER_STATUS_COLOR, false);
+			guiGraphics.drawString(this.minecraft.font, component, k, l + 12, PLAYER_STATUS_COLOR);
 		}
 
 		PlayerFaceRenderer.draw(guiGraphics, (PlayerSkin)this.skinGetter.get(), i, j, 24);
-		guiGraphics.drawString(this.minecraft.font, this.playerName, k, l, PLAYERNAME_COLOR, false);
+		guiGraphics.drawString(this.minecraft.font, this.playerName, k, l, PLAYERNAME_COLOR);
 		if (this.isRemoved) {
 			guiGraphics.fill(i, j, i + 24, j + 24, SKIN_SHADE);
 		}

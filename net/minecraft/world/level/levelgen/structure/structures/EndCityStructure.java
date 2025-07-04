@@ -14,8 +14,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 public class EndCityStructure extends Structure {
 	public static final MapCodec<EndCityStructure> CODEC = simpleCodec(EndCityStructure::new);
 
-	public EndCityStructure(Structure.StructureSettings settings) {
-		super(settings);
+	public EndCityStructure(Structure.StructureSettings structureSettings) {
+		super(structureSettings);
 	}
 
 	@Override

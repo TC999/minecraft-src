@@ -43,8 +43,8 @@ public class WallBannerBlock extends AbstractBannerBlock {
 		return CODEC;
 	}
 
-	public WallBannerBlock(DyeColor color, BlockBehaviour.Properties properties) {
-		super(color, properties);
+	public WallBannerBlock(DyeColor dyeColor, BlockBehaviour.Properties properties) {
+		super(dyeColor, properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 

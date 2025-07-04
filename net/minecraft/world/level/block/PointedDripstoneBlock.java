@@ -7,6 +7,8 @@ import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -588,12 +590,12 @@ public class PointedDripstoneBlock extends Block implements Fallable, SimpleWate
 	private static Optional<BlockPos> findBlockVertical(
 		LevelAccessor level,
 		BlockPos pos,
-		Direction.AxisDirection axis,
+		AxisDirection axis,
 		BiPredicate<BlockPos, BlockState> positionalStatePredicate,
 		Predicate<BlockState> statePredicate,
 		int maxIterations
 	) {
-		Direction direction = Direction.get(axis, Direction.Axis.Y);
+		Direction direction = Direction.get(axis, Axis.Y);
 		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
 
 		for (int i = 1; i < maxIterations; i++) {

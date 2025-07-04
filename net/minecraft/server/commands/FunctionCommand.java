@@ -19,6 +19,7 @@ import net.minecraft.commands.FunctionInstantiationException;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.NbtPathArgument;
+import net.minecraft.commands.arguments.NbtPathArgument.NbtPath;
 import net.minecraft.commands.arguments.item.FunctionArgument;
 import net.minecraft.commands.execution.ChainModifiers;
 import net.minecraft.commands.execution.CustomCommandExecutor;
@@ -35,6 +36,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerFunctionManager;
 import net.minecraft.server.commands.data.DataAccessor;
 import net.minecraft.server.commands.data.DataCommands;
+import net.minecraft.server.commands.data.DataCommands.DataProvider;
 import org.jetbrains.annotations.Nullable;
 
 public class FunctionCommand {
@@ -62,7 +64,7 @@ public class FunctionCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("with");
 
-		for (DataCommands.DataProvider dataProvider : DataCommands.SOURCE_PROVIDERS) {
+		for (DataProvider dataProvider : DataCommands.SOURCE_PROVIDERS) {
 			dataProvider.wrap(literalArgumentBuilder, argumentBuilder -> argumentBuilder.executes(new FunctionCommand.FunctionCustomExecutor() {
 				@Override
 				protected CompoundTag arguments(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -94,7 +96,7 @@ public class FunctionCommand {
 		);
 	}
 
-	static CompoundTag getArgumentTag(NbtPathArgument.NbtPath nbtPath, DataAccessor dataAccessor) throws CommandSyntaxException {
+	static CompoundTag getArgumentTag(NbtPath nbtPath, DataAccessor dataAccessor) throws CommandSyntaxException {
 		Tag tag = DataCommands.getSingleTag(nbtPath, dataAccessor);
 		if (tag instanceof CompoundTag compoundTag) {
 			return compoundTag;
@@ -242,25 +244,25 @@ public class FunctionCommand {
 		protected abstract CompoundTag arguments(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
 
 		public void runGuarded(
-			CommandSourceStack source,
+			CommandSourceStack commandSourceStack,
 			ContextChain<CommandSourceStack> contextChain,
 			ChainModifiers chainModifiers,
 			ExecutionControl<CommandSourceStack> executionControl
 		) throws CommandSyntaxException {
-			CommandContext<CommandSourceStack> commandContext = contextChain.getTopContext().copyFor(source);
+			CommandContext<CommandSourceStack> commandContext = contextChain.getTopContext().copyFor(commandSourceStack);
 			Pair<ResourceLocation, Collection<CommandFunction<CommandSourceStack>>> pair = FunctionArgument.getFunctionCollection(commandContext, "name");
 			Collection<CommandFunction<CommandSourceStack>> collection = pair.getSecond();
 			if (collection.isEmpty()) {
 				throw FunctionCommand.ERROR_NO_FUNCTIONS.create(Component.translationArg(pair.getFirst()));
 			} else {
 				CompoundTag compoundTag = this.arguments(commandContext);
-				CommandSourceStack commandSourceStack = FunctionCommand.modifySenderForExecution(source);
+				CommandSourceStack commandSourceStack2 = FunctionCommand.modifySenderForExecution(commandSourceStack);
 				if (collection.size() == 1) {
-					source.sendSuccess(
+					commandSourceStack.sendSuccess(
 						() -> Component.translatable("commands.function.scheduled.single", Component.translationArg(((CommandFunction)collection.iterator().next()).id())), true
 					);
 				} else {
-					source.sendSuccess(
+					commandSourceStack.sendSuccess(
 						() -> Component.translatable(
 							"commands.function.scheduled.multiple", ComponentUtils.formatList(collection.stream().map(CommandFunction::id).toList(), Component::translationArg)
 						),
@@ -269,7 +271,7 @@ public class FunctionCommand {
 				}
 
 				FunctionCommand.queueFunctions(
-					collection, compoundTag, source, commandSourceStack, executionControl, FunctionCommand.FULL_CONTEXT_CALLBACKS, chainModifiers
+					collection, compoundTag, commandSourceStack, commandSourceStack2, executionControl, FunctionCommand.FULL_CONTEXT_CALLBACKS, chainModifiers
 				);
 			}
 		}

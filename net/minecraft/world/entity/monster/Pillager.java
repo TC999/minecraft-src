@@ -9,6 +9,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.BannerItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -107,6 +110,11 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob, Inve
 	@Override
 	public void onCrossbowAttackPerformed() {
 		this.noActionTime = 0;
+	}
+
+	@Override
+	public TagKey<Item> getPreferredWeaponType() {
+		return ItemTags.PILLAGER_PREFERRED_WEAPONS;
 	}
 
 	@Override

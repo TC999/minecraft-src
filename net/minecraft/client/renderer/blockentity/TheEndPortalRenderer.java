@@ -19,9 +19,9 @@ public class TheEndPortalRenderer<T extends TheEndPortalBlockEntity> implements 
 	public TheEndPortalRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+	public void render(T theEndPortalBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
 		Matrix4f matrix4f = poseStack.last().pose();
-		this.renderCube(blockEntity, matrix4f, bufferSource.getBuffer(this.renderType()));
+		this.renderCube(theEndPortalBlockEntity, matrix4f, multiBufferSource.getBuffer(this.renderType()));
 	}
 
 	private void renderCube(T blockEntity, Matrix4f pose, VertexConsumer consumer) {

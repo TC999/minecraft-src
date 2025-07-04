@@ -1,5 +1,6 @@
 package net.minecraft.world.level.storage;
 
+import com.google.common.collect.Iterables;
 import com.mojang.datafixers.DataFixer;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
@@ -10,21 +11,26 @@ import java.io.PushbackInputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Map.Entry;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.FastBufferedInputStream;
+import net.minecraft.util.Mth;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedData.Factory;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -32,11 +38,11 @@ public class DimensionDataStorage implements AutoCloseable {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Map<String, Optional<SavedData>> cache = new HashMap();
 	private final DataFixer fixerUpper;
-	private final HolderLookup.Provider registries;
+	private final Provider registries;
 	private final Path dataFolder;
 	private CompletableFuture<?> pendingWriteFuture = CompletableFuture.completedFuture(null);
 
-	public DimensionDataStorage(Path dataFolder, DataFixer fixerUpper, HolderLookup.Provider registries) {
+	public DimensionDataStorage(Path dataFolder, DataFixer fixerUpper, Provider registries) {
 		this.fixerUpper = fixerUpper;
 		this.dataFolder = dataFolder;
 		this.registries = registries;
@@ -46,7 +52,7 @@ public class DimensionDataStorage implements AutoCloseable {
 		return this.dataFolder.resolve(filename + ".dat");
 	}
 
-	public <T extends SavedData> T computeIfAbsent(SavedData.Factory<T> factory, String name) {
+	public <T extends SavedData> T computeIfAbsent(Factory<T> factory, String name) {
 		T savedData = this.get(factory, name);
 		if (savedData != null) {
 			return savedData;
@@ -58,7 +64,7 @@ public class DimensionDataStorage implements AutoCloseable {
 	}
 
 	@Nullable
-	public <T extends SavedData> T get(SavedData.Factory<T> factory, String name) {
+	public <T extends SavedData> T get(Factory<T> factory, String name) {
 		Optional<SavedData> optional = (Optional<SavedData>)this.cache.get(name);
 		if (optional == null) {
 			optional = Optional.ofNullable(this.readSavedData(factory.deserializer(), factory.type(), name));
@@ -69,7 +75,7 @@ public class DimensionDataStorage implements AutoCloseable {
 	}
 
 	@Nullable
-	private <T extends SavedData> T readSavedData(BiFunction<CompoundTag, HolderLookup.Provider, T> reader, DataFixTypes dataFixType, String filename) {
+	private <T extends SavedData> T readSavedData(BiFunction<CompoundTag, Provider, T> reader, DataFixTypes dataFixType, String filename) {
 		try {
 			Path path = this.getDataFile(filename);
 			if (Files.exists(path, new LinkOption[0])) {
@@ -172,15 +178,35 @@ public class DimensionDataStorage implements AutoCloseable {
 		if (map.isEmpty()) {
 			return CompletableFuture.completedFuture(null);
 		} else {
-			this.pendingWriteFuture = this.pendingWriteFuture
-				.thenCompose(
-					object -> CompletableFuture.allOf(
-						(CompletableFuture[])map.entrySet()
-							.stream()
-							.map(entry -> tryWriteAsync((Path)entry.getKey(), (CompoundTag)entry.getValue()))
-							.toArray(CompletableFuture[]::new)
-					)
-				);
+			int i = Util.maxAllowedExecutorThreads();
+			int j = map.size();
+			if (j > i) {
+				this.pendingWriteFuture = this.pendingWriteFuture.thenCompose(object -> {
+					List<CompletableFuture<?>> list = new ArrayList(i);
+					int k = Mth.positiveCeilDiv(j, i);
+
+					for (List<Entry<Path, CompoundTag>> list2 : Iterables.partition(map.entrySet(), k)) {
+						list.add(CompletableFuture.runAsync(() -> {
+							for (Entry<Path, CompoundTag> entry : list2) {
+								tryWrite((Path)entry.getKey(), (CompoundTag)entry.getValue());
+							}
+						}, Util.ioPool()));
+					}
+
+					return CompletableFuture.allOf((CompletableFuture[])list.toArray(CompletableFuture[]::new));
+				});
+			} else {
+				this.pendingWriteFuture = this.pendingWriteFuture
+					.thenCompose(
+						object -> CompletableFuture.allOf(
+							(CompletableFuture[])map.entrySet()
+								.stream()
+								.map(entry -> CompletableFuture.runAsync(() -> tryWrite((Path)entry.getKey(), (CompoundTag)entry.getValue()), Util.ioPool()))
+								.toArray(CompletableFuture[]::new)
+						)
+					);
+			}
+
 			return this.pendingWriteFuture;
 		}
 	}
@@ -194,14 +220,12 @@ public class DimensionDataStorage implements AutoCloseable {
 		return map;
 	}
 
-	private static CompletableFuture<Void> tryWriteAsync(Path path, CompoundTag tag) {
-		return CompletableFuture.runAsync(() -> {
-			try {
-				NbtIo.writeCompressed(tag, path);
-			} catch (IOException var3) {
-				LOGGER.error("Could not save data to {}", path.getFileName(), var3);
-			}
-		}, Util.ioPool());
+	private static void tryWrite(Path path, CompoundTag tag) {
+		try {
+			NbtIo.writeCompressed(tag, path);
+		} catch (IOException var3) {
+			LOGGER.error("Could not save data to {}", path.getFileName(), var3);
+		}
 	}
 
 	public void saveAndJoin() {

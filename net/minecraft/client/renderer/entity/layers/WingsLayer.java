@@ -12,10 +12,12 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.EquipmentModel;
+import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.Equippable;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,18 +34,26 @@ public class WingsLayer<S extends HumanoidRenderState, M extends EntityModel<S>>
 		this.equipmentRenderer = equipmentRenderer;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
-		ItemStack itemStack = renderState.chestItem;
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S humanoidRenderState, float f, float g) {
+		ItemStack itemStack = humanoidRenderState.chestEquipment;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-		if (equippable != null && !equippable.model().isEmpty()) {
-			ResourceLocation resourceLocation = getPlayerElytraTexture(renderState);
-			ElytraModel elytraModel = renderState.isBaby ? this.elytraBabyModel : this.elytraModel;
-			ResourceLocation resourceLocation2 = (ResourceLocation)equippable.model().get();
+		if (equippable != null && !equippable.assetId().isEmpty()) {
+			ResourceLocation resourceLocation = getPlayerElytraTexture(humanoidRenderState);
+			ElytraModel elytraModel = humanoidRenderState.isBaby ? this.elytraBabyModel : this.elytraModel;
 			poseStack.pushPose();
 			poseStack.translate(0.0F, 0.0F, 0.125F);
-			elytraModel.setupAnim(renderState);
+			elytraModel.setupAnim(humanoidRenderState);
 			this.equipmentRenderer
-				.renderLayers(EquipmentModel.LayerType.WINGS, resourceLocation2, elytraModel, itemStack, poseStack, bufferSource, packedLight, resourceLocation);
+				.renderLayers(
+					EquipmentClientInfo.LayerType.WINGS,
+					(ResourceKey<EquipmentAsset>)equippable.assetId().get(),
+					elytraModel,
+					itemStack,
+					poseStack,
+					multiBufferSource,
+					i,
+					resourceLocation
+				);
 			poseStack.popPose();
 		}
 	}

@@ -1,5 +1,6 @@
 package net.minecraft.commands;
 
+import com.google.common.base.CharMatcher;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.mojang.brigadier.Message;
@@ -24,6 +25,8 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.Level;
 
 public interface SharedSuggestionProvider {
+	CharMatcher MATCH_SPLITTER = CharMatcher.anyOf("._/");
+
 	Collection<String> getOnlinePlayerNames();
 
 	default Collection<String> getCustomTabSugggestions() {
@@ -252,18 +255,15 @@ public interface SharedSuggestionProvider {
 	}
 
 	static boolean matchesSubStr(String input, String substring) {
-		for (int i = 0; !substring.startsWith(input, i); i++) {
-			int j = substring.indexOf(46, i);
-			int k = substring.indexOf(95, i);
-			if (Math.max(j, k) < 0) {
+		int i = 0;
+
+		while (!substring.startsWith(input, i)) {
+			int j = MATCH_SPLITTER.indexIn(substring, i);
+			if (j < 0) {
 				return false;
 			}
 
-			if (j >= 0 && k >= 0) {
-				i = Math.min(k, j);
-			} else {
-				i = j >= 0 ? j : k;
-			}
+			i = j + 1;
 		}
 
 		return true;

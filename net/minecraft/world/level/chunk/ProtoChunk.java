@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -138,14 +139,14 @@ public class ProtoChunk extends ChunkAccess {
 					}
 				}
 
-				EnumSet<Heightmap.Types> enumSet = this.getPersistedStatus().heightmapsAfter();
-				EnumSet<Heightmap.Types> enumSet2 = null;
+				EnumSet<Types> enumSet = this.getPersistedStatus().heightmapsAfter();
+				EnumSet<Types> enumSet2 = null;
 
-				for (Heightmap.Types types : enumSet) {
+				for (Types types : enumSet) {
 					Heightmap heightmap = (Heightmap)this.heightmaps.get(types);
 					if (heightmap == null) {
 						if (enumSet2 == null) {
-							enumSet2 = EnumSet.noneOf(Heightmap.Types.class);
+							enumSet2 = EnumSet.noneOf(Types.class);
 						}
 
 						enumSet2.add(types);
@@ -156,7 +157,7 @@ public class ProtoChunk extends ChunkAccess {
 					Heightmap.primeHeightmaps(this, enumSet2);
 				}
 
-				for (Heightmap.Types typesx : enumSet) {
+				for (Types typesx : enumSet) {
 					((Heightmap)this.heightmaps.get(typesx)).update(m, j, o, state);
 				}
 
@@ -167,6 +168,7 @@ public class ProtoChunk extends ChunkAccess {
 
 	@Override
 	public void setBlockEntity(BlockEntity blockEntity) {
+		this.pendingBlockEntities.remove(blockEntity.getBlockPos());
 		this.blockEntities.put(blockEntity.getBlockPos(), blockEntity);
 	}
 
@@ -269,7 +271,7 @@ public class ProtoChunk extends ChunkAccess {
 
 	@Nullable
 	@Override
-	public CompoundTag getBlockEntityNbtForSaving(BlockPos pos, HolderLookup.Provider registries) {
+	public CompoundTag getBlockEntityNbtForSaving(BlockPos pos, Provider registries) {
 		BlockEntity blockEntity = this.getBlockEntity(pos);
 		return blockEntity != null ? blockEntity.saveWithFullMetadata(registries) : (CompoundTag)this.pendingBlockEntities.get(pos);
 	}

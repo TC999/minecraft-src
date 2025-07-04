@@ -48,8 +48,8 @@ public class WallTorchBlock extends TorchBlock {
 		return CODEC;
 	}
 
-	protected WallTorchBlock(SimpleParticleType flameParticle, BlockBehaviour.Properties properties) {
-		super(flameParticle, properties);
+	protected WallTorchBlock(SimpleParticleType simpleParticleType, BlockBehaviour.Properties properties) {
+		super(simpleParticleType, properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 

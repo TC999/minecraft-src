@@ -5,9 +5,9 @@ import java.util.Map;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -147,15 +147,24 @@ public class BlockItem extends Item {
 	}
 
 	public static boolean updateCustomBlockEntityTag(Level level, @Nullable Player player, BlockPos pos, ItemStack stack) {
-		MinecraftServer minecraftServer = level.getServer();
-		if (minecraftServer == null) {
+		if (level.isClientSide) {
 			return false;
 		} else {
 			CustomData customData = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY);
 			if (!customData.isEmpty()) {
+				BlockEntityType<?> blockEntityType = customData.parseEntityType(level.registryAccess(), Registries.BLOCK_ENTITY_TYPE);
+				if (blockEntityType == null) {
+					return false;
+				}
+
 				BlockEntity blockEntity = level.getBlockEntity(pos);
 				if (blockEntity != null) {
-					if (level.isClientSide || !blockEntity.onlyOpCanSetNbt() || player != null && player.canUseGameMasterBlocks()) {
+					BlockEntityType<?> blockEntityType2 = blockEntity.getType();
+					if (blockEntityType2 != blockEntityType) {
+						return false;
+					}
+
+					if (!blockEntityType2.onlyOpCanSetNbt() || player != null && player.canUseGameMasterBlocks()) {
 						return customData.loadInto(blockEntity, level.registryAccess());
 					}
 
@@ -171,6 +180,19 @@ public class BlockItem extends Item {
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
 		super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
 		this.getBlock().appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+	}
+
+	@Override
+	public boolean shouldPrintOpWarning(ItemStack stack, @Nullable Player player) {
+		if (player != null && player.getPermissionLevel() >= 2) {
+			CustomData customData = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+			if (customData != null) {
+				BlockEntityType<?> blockEntityType = customData.parseEntityType(player.level().registryAccess(), Registries.BLOCK_ENTITY_TYPE);
+				return blockEntityType != null && blockEntityType.onlyOpCanSetNbt();
+			}
+		}
+
+		return false;
 	}
 
 	public Block getBlock() {

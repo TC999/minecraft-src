@@ -3,6 +3,7 @@ package net.minecraft.util.profiling.jfr;
 import com.mojang.logging.LogUtils;
 import java.net.SocketAddress;
 import java.nio.file.Path;
+import net.minecraft.core.Holder;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -43,9 +45,12 @@ public interface JvmProfiler {
 	@Nullable
 	ProfiledDuration onChunkGenerate(ChunkPos chunkPos, ResourceKey<Level> level, String name);
 
+	@Nullable
+	ProfiledDuration onStructureGenerate(ChunkPos chunkPos, ResourceKey<Level> level, Holder<Structure> structure);
+
 	public static class NoOpProfiler implements JvmProfiler {
 		private static final Logger LOGGER = LogUtils.getLogger();
-		static final ProfiledDuration noOpCommit = () -> {};
+		static final ProfiledDuration noOpCommit = bl -> {};
 
 		@Override
 		public boolean start(Environment environment) {
@@ -97,6 +102,11 @@ public interface JvmProfiler {
 		@Override
 		public ProfiledDuration onChunkGenerate(ChunkPos chunkPos, ResourceKey<Level> level, String name) {
 			return null;
+		}
+
+		@Override
+		public ProfiledDuration onStructureGenerate(ChunkPos chunkPos, ResourceKey<Level> level, Holder<Structure> structure) {
+			return noOpCommit;
 		}
 	}
 }

@@ -106,14 +106,14 @@ public class BreezeModel extends EntityModel<BreezeRenderState> {
 		return LayerDefinition.create(meshDefinition, width, height);
 	}
 
-	public void setupAnim(BreezeRenderState renderState) {
-		super.setupAnim(renderState);
-		this.animate(renderState.idle, BreezeAnimation.IDLE, renderState.ageInTicks);
-		this.animate(renderState.shoot, BreezeAnimation.SHOOT, renderState.ageInTicks);
-		this.animate(renderState.slide, BreezeAnimation.SLIDE, renderState.ageInTicks);
-		this.animate(renderState.slideBack, BreezeAnimation.SLIDE_BACK, renderState.ageInTicks);
-		this.animate(renderState.inhale, BreezeAnimation.INHALE, renderState.ageInTicks);
-		this.animate(renderState.longJump, BreezeAnimation.JUMP, renderState.ageInTicks);
+	public void setupAnim(BreezeRenderState breezeRenderState) {
+		super.setupAnim(breezeRenderState);
+		this.animate(breezeRenderState.idle, BreezeAnimation.IDLE, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.shoot, BreezeAnimation.SHOOT, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.slide, BreezeAnimation.SLIDE, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.slideBack, BreezeAnimation.SLIDE_BACK, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.inhale, BreezeAnimation.INHALE, breezeRenderState.ageInTicks);
+		this.animate(breezeRenderState.longJump, BreezeAnimation.JUMP, breezeRenderState.ageInTicks);
 	}
 
 	public ModelPart head() {

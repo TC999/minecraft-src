@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.toasts.Toast.Visibility;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +29,7 @@ public class SystemToast implements Toast {
 	private boolean changed;
 	private final int width;
 	private boolean forceHide;
-	private Toast.Visibility wantedVisibility = Toast.Visibility.HIDE;
+	private Visibility wantedVisibility = Visibility.HIDE;
 
 	public SystemToast(SystemToast.SystemToastId id, Component title, @Nullable Component message) {
 		this(
@@ -72,7 +73,7 @@ public class SystemToast implements Toast {
 	}
 
 	@Override
-	public Toast.Visibility getWantedVisibility() {
+	public Visibility getWantedVisibility() {
 		return this.wantedVisibility;
 	}
 
@@ -85,49 +86,21 @@ public class SystemToast implements Toast {
 
 		double d = this.id.displayTime * toastManager.getNotificationDisplayTimeMultiplier();
 		long l = visibilityTime - this.lastChanged;
-		this.wantedVisibility = !this.forceHide && l < d ? Toast.Visibility.SHOW : Toast.Visibility.HIDE;
+		this.wantedVisibility = !this.forceHide && l < d ? Visibility.SHOW : Visibility.HIDE;
 	}
 
 	@Override
 	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
-		int i = this.width();
-		if (i == 160 && this.messageLines.size() <= 1) {
-			guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, i, this.height());
-		} else {
-			int j = this.height();
-			int k = 28;
-			int l = Math.min(4, j - 28);
-			this.renderBackgroundRow(guiGraphics, i, 0, 0, 28);
-
-			for (int m = 28; m < j - l; m += 10) {
-				this.renderBackgroundRow(guiGraphics, i, 16, m, Math.min(16, j - m - l));
-			}
-
-			this.renderBackgroundRow(guiGraphics, i, 32 - l, j - l, l);
-		}
-
+		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
 		if (this.messageLines.isEmpty()) {
 			guiGraphics.drawString(font, this.title, 18, 12, -256, false);
 		} else {
 			guiGraphics.drawString(font, this.title, 18, 7, -256, false);
 
-			for (int j = 0; j < this.messageLines.size(); j++) {
-				guiGraphics.drawString(font, (FormattedCharSequence)this.messageLines.get(j), 18, 18 + j * 12, -1, false);
+			for (int i = 0; i < this.messageLines.size(); i++) {
+				guiGraphics.drawString(font, (FormattedCharSequence)this.messageLines.get(i), 18, 18 + i * 12, -1, false);
 			}
 		}
-	}
-
-	private void renderBackgroundRow(GuiGraphics guiGraphics, int width, int vOffset, int y, int height) {
-		int i = vOffset == 0 ? 20 : 5;
-		int j = Math.min(60, width - i);
-		ResourceLocation resourceLocation = BACKGROUND_SPRITE;
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, 160, 32, 0, vOffset, 0, y, i, height);
-
-		for (int k = i; k < width - j; k += 64) {
-			guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, 160, 32, 32, vOffset, k, y, Math.min(64, width - k - j), height);
-		}
-
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, 160, 32, 160 - j, vOffset, width - j, y, j, height);
 	}
 
 	public void reset(Component title, @Nullable Component message) {

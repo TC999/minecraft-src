@@ -14,7 +14,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -53,7 +52,7 @@ public class DatapackStructureReport implements DataProvider {
 	@Override
 	public CompletableFuture<?> run(CachedOutput output) {
 		DatapackStructureReport.Report report = new DatapackStructureReport.Report(this.listRegistries(), NON_REGISTRY_ENTRIES);
-		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("datapack.json");
+		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("datapack.json");
 		return DataProvider.saveStable(output, DatapackStructureReport.Report.CODEC.encodeStart(JsonOps.INSTANCE, report).getOrThrow(), path);
 	}
 

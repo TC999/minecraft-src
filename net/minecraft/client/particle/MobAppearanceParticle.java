@@ -24,8 +24,8 @@ public class MobAppearanceParticle extends Particle {
 	private final Model model;
 	private final RenderType renderType = RenderType.entityTranslucent(ElderGuardianRenderer.GUARDIAN_ELDER_LOCATION);
 
-	MobAppearanceParticle(ClientLevel level, double x, double y, double z) {
-		super(level, x, y, z);
+	MobAppearanceParticle(ClientLevel clientLevel, double d, double e, double f) {
+		super(clientLevel, d, e, f);
 		this.model = new GuardianModel(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.ELDER_GUARDIAN));
 		this.gravity = 0.0F;
 		this.lifetime = 30;
@@ -37,20 +37,23 @@ public class MobAppearanceParticle extends Particle {
 	}
 
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-		float f = (this.age + partialTicks) / this.lifetime;
+	public void renderCustom(PoseStack poseStack, MultiBufferSource bufferSource, Camera camera, float partialTick) {
+		float f = (this.age + partialTick) / this.lifetime;
 		float g = 0.05F + 0.5F * Mth.sin(f * (float) Math.PI);
 		int i = ARGB.colorFromFloat(g, 1.0F, 1.0F, 1.0F);
-		PoseStack poseStack = new PoseStack();
+		poseStack.pushPose();
 		poseStack.mulPose(camera.rotation());
 		poseStack.mulPose(Axis.XP.rotationDegrees(60.0F - 150.0F * f));
 		float h = 0.42553192F;
 		poseStack.scale(0.42553192F, -0.42553192F, -0.42553192F);
 		poseStack.translate(0.0F, -0.56F, 3.5F);
-		MultiBufferSource.BufferSource bufferSource = Minecraft.getInstance().renderBuffers().bufferSource();
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(this.renderType);
 		this.model.renderToBuffer(poseStack, vertexConsumer, 15728880, OverlayTexture.NO_OVERLAY, i);
-		bufferSource.endBatch();
+		poseStack.popPose();
+	}
+
+	@Override
+	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
 	}
 
 	@Environment(EnvType.CLIENT)

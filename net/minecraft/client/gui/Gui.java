@@ -133,7 +133,7 @@ public class Gui {
 	private static final int AIR_BUBBLE_SIZE = 9;
 	private static final int AIR_BUBBLE_SEPERATION = 8;
 	private static final int AIR_BUBBLE_POPPING_DURATION = 2;
-	private static final int EMPTY_AIR_BUBBLE_DELAY_DURATION = 4;
+	private static final int EMPTY_AIR_BUBBLE_DELAY_DURATION = 1;
 	private static final float AIR_BUBBLE_POP_SOUND_VOLUME_BASE = 0.5F;
 	private static final float AIR_BUBBLE_POP_SOUND_VOLUME_INCREMENT = 0.1F;
 	private static final float AIR_BUBBLE_POP_SOUND_PITCH_BASE = 1.0F;
@@ -1051,7 +1051,7 @@ public class Gui {
 	}
 
 	private static int getEmptyBubbleDelayDuration(int airSupply, boolean inWater) {
-		return airSupply != 0 && inWater ? 4 : 0;
+		return airSupply != 0 && inWater ? 1 : 0;
 	}
 
 	private void playAirBubblePoppedSound(int bubble, Player player, int pitch) {
@@ -1432,10 +1432,7 @@ public class Gui {
 		this.titleTime = this.titleFadeInTime + this.titleStayTime + this.titleFadeOutTime;
 	}
 
-	/**
-	 * Clears the title and subtitle, resetting the title display time.
-	 */
-	public void clear() {
+	public void clearTitles() {
 		this.title = null;
 		this.subtitle = null;
 		this.titleTime = 0;
@@ -1486,6 +1483,8 @@ public class Gui {
 		this.minecraft.getToastManager().clear();
 		this.debugOverlay.reset();
 		this.chat.clearMessages(true);
+		this.clearTitles();
+		this.resetTitleTimes();
 	}
 
 	/**

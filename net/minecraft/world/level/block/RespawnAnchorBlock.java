@@ -4,8 +4,8 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -137,7 +137,7 @@ public class RespawnAnchorBlock extends Block {
 
 	private void explode(BlockState state, Level level, BlockPos pos2) {
 		level.removeBlock(pos2, false);
-		boolean bl = Direction.Plane.HORIZONTAL.stream().map(pos2::relative).anyMatch(blockPos -> isWaterThatWouldFlow(blockPos, level));
+		boolean bl = Plane.HORIZONTAL.stream().map(pos2::relative).anyMatch(blockPos -> isWaterThatWouldFlow(blockPos, level));
 		final boolean bl2 = bl || level.getFluidState(pos2.above()).is(FluidTags.WATER);
 		ExplosionDamageCalculator explosionDamageCalculator = new ExplosionDamageCalculator() {
 			@Override

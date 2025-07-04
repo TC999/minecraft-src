@@ -21,8 +21,8 @@ public abstract class AbstractButton extends AbstractWidget {
 		ResourceLocation.withDefaultNamespace("widget/button_highlighted")
 	);
 
-	public AbstractButton(int x, int y, int width, int height, Component message) {
-		super(x, y, width, height, message);
+	public AbstractButton(int i, int j, int k, int l, Component component) {
+		super(i, j, k, l, component);
 	}
 
 	public abstract void onPress();

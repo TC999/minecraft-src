@@ -1,5 +1,6 @@
 package com.mojang.blaze3d.vertex;
 
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import net.fabricmc.api.EnvType;
@@ -55,7 +56,7 @@ public interface VertexConsumer {
 		return this.setUv1(packedOverlay & 65535, packedOverlay >> 16 & 65535);
 	}
 
-	default void putBulkData(PoseStack.Pose pose, BakedQuad quad, float red, float green, float blue, float alpha, int packedLight, int packedOverlay) {
+	default void putBulkData(Pose pose, BakedQuad quad, float red, float green, float blue, float alpha, int packedLight, int packedOverlay) {
 		this.putBulkData(
 			pose,
 			quad,
@@ -71,16 +72,7 @@ public interface VertexConsumer {
 	}
 
 	default void putBulkData(
-		PoseStack.Pose pose,
-		BakedQuad quad,
-		float[] brightness,
-		float red,
-		float green,
-		float blue,
-		float alpha,
-		int[] lightmap,
-		int packedOverlay,
-		boolean readAlpha
+		Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, float alpha, int[] lightmap, int packedOverlay, boolean readExistingColor
 	) {
 		int[] is = quad.getVertices();
 		Vec3i vec3i = quad.getDirection().getUnitVec3i();
@@ -104,7 +96,7 @@ public interface VertexConsumer {
 				float q;
 				float r;
 				float s;
-				if (readAlpha) {
+				if (readExistingColor) {
 					float n = byteBuffer.get(12) & 255;
 					float o = byteBuffer.get(13) & 255;
 					float p = byteBuffer.get(14) & 255;
@@ -131,11 +123,11 @@ public interface VertexConsumer {
 		return this.addVertex(pos.x(), pos.y(), pos.z());
 	}
 
-	default VertexConsumer addVertex(PoseStack.Pose pose, Vector3f pos) {
+	default VertexConsumer addVertex(Pose pose, Vector3f pos) {
 		return this.addVertex(pose, pos.x(), pos.y(), pos.z());
 	}
 
-	default VertexConsumer addVertex(PoseStack.Pose pose, float x, float y, float z) {
+	default VertexConsumer addVertex(Pose pose, float x, float y, float z) {
 		return this.addVertex(pose.pose(), x, y, z);
 	}
 
@@ -144,12 +136,12 @@ public interface VertexConsumer {
 		return this.addVertex(vector3f.x(), vector3f.y(), vector3f.z());
 	}
 
-	default VertexConsumer setNormal(PoseStack.Pose pose, float normalX, float normalY, float normalZ) {
+	default VertexConsumer setNormal(Pose pose, float normalX, float normalY, float normalZ) {
 		Vector3f vector3f = pose.transformNormal(normalX, normalY, normalZ, new Vector3f());
 		return this.setNormal(vector3f.x(), vector3f.y(), vector3f.z());
 	}
 
-	default VertexConsumer setNormal(PoseStack.Pose pose, Vector3f normalVector) {
+	default VertexConsumer setNormal(Pose pose, Vector3f normalVector) {
 		return this.setNormal(pose, normalVector.x(), normalVector.y(), normalVector.z());
 	}
 }

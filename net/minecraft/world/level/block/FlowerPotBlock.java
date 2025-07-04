@@ -7,6 +7,8 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -90,8 +92,8 @@ public class FlowerPotBlock extends Block {
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-		return this.isEmpty() ? super.getCloneItemStack(level, pos, state) : new ItemStack(this.potted);
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		return this.isEmpty() ? super.getCloneItemStack(level, pos, state, includeData) : new ItemStack(this.potted);
 	}
 
 	private boolean isEmpty() {
@@ -121,5 +123,34 @@ public class FlowerPotBlock extends Block {
 	@Override
 	protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
 		return false;
+	}
+
+	@Override
+	protected boolean isRandomlyTicking(BlockState state) {
+		return state.is(Blocks.POTTED_OPEN_EYEBLOSSOM) || state.is(Blocks.POTTED_CLOSED_EYEBLOSSOM);
+	}
+
+	@Override
+	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		if (this.isRandomlyTicking(state) && level.dimensionType().natural()) {
+			boolean bl = this.potted == Blocks.OPEN_EYEBLOSSOM;
+			boolean bl2 = CreakingHeartBlock.isNaturalNight(level);
+			if (bl != bl2) {
+				level.setBlock(pos, this.opposite(state), 3);
+				EyeblossomBlock.Type type = EyeblossomBlock.Type.fromBoolean(bl).transform();
+				type.spawnTransformParticle(level, pos, random);
+				level.playSound(null, pos, type.longSwitchSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+			}
+		}
+
+		super.randomTick(state, level, pos, random);
+	}
+
+	public BlockState opposite(BlockState state) {
+		if (state.is(Blocks.POTTED_OPEN_EYEBLOSSOM)) {
+			return Blocks.POTTED_CLOSED_EYEBLOSSOM.defaultBlockState();
+		} else {
+			return state.is(Blocks.POTTED_CLOSED_EYEBLOSSOM) ? Blocks.POTTED_OPEN_EYEBLOSSOM.defaultBlockState() : state;
+		}
 	}
 }

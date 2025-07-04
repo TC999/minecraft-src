@@ -2,6 +2,8 @@ package net.minecraft.server.packs.resources;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.mojang.serialization.JsonOps;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,13 +11,14 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Optional;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
+import net.minecraft.server.packs.resources.ResourceMetadata.Builder.1;
 import net.minecraft.util.GsonHelper;
 
 public interface ResourceMetadata {
 	ResourceMetadata EMPTY = new ResourceMetadata() {
 		@Override
-		public <T> Optional<T> getSection(MetadataSectionSerializer<T> serializer) {
+		public <T> Optional<T> getSection(MetadataSectionType<T> type) {
 			return Optional.empty();
 		}
 	};
@@ -29,9 +32,14 @@ public interface ResourceMetadata {
 			final JsonObject jsonObject = GsonHelper.parse(bufferedReader);
 			var3 = new ResourceMetadata() {
 				@Override
-				public <T> Optional<T> getSection(MetadataSectionSerializer<T> serializer) {
-					String string = serializer.getMetadataSectionName();
-					return jsonObject.has(string) ? Optional.of(serializer.fromJson(GsonHelper.getAsJsonObject(jsonObject, string))) : Optional.empty();
+				public <T> Optional<T> getSection(MetadataSectionType<T> type) {
+					String string = type.name();
+					if (jsonObject.has(string)) {
+						T object = type.codec().parse(JsonOps.INSTANCE, jsonObject.get(string)).getOrThrow(JsonParseException::new);
+						return Optional.of(object);
+					} else {
+						return Optional.empty();
+					}
 				}
 			};
 		} catch (Throwable var5) {
@@ -48,38 +56,33 @@ public interface ResourceMetadata {
 		return var3;
 	}
 
-	<T> Optional<T> getSection(MetadataSectionSerializer<T> serializer);
+	<T> Optional<T> getSection(MetadataSectionType<T> type);
 
-	default ResourceMetadata copySections(Collection<MetadataSectionSerializer<?>> serializers) {
+	default ResourceMetadata copySections(Collection<MetadataSectionType<?>> serializers) {
 		ResourceMetadata.Builder builder = new ResourceMetadata.Builder();
 
-		for (MetadataSectionSerializer<?> metadataSectionSerializer : serializers) {
-			this.copySection(builder, metadataSectionSerializer);
+		for (MetadataSectionType<?> metadataSectionType : serializers) {
+			this.copySection(builder, metadataSectionType);
 		}
 
 		return builder.build();
 	}
 
-	private <T> void copySection(ResourceMetadata.Builder builder, MetadataSectionSerializer<T> serializer) {
-		this.getSection(serializer).ifPresent(object -> builder.put(serializer, (T)object));
+	private <T> void copySection(ResourceMetadata.Builder builder, MetadataSectionType<T> type) {
+		this.getSection(type).ifPresent(object -> builder.put(type, (T)object));
 	}
 
 	public static class Builder {
-		private final ImmutableMap.Builder<MetadataSectionSerializer<?>, Object> map = ImmutableMap.builder();
+		private final ImmutableMap.Builder<MetadataSectionType<?>, Object> map = ImmutableMap.builder();
 
-		public <T> ResourceMetadata.Builder put(MetadataSectionSerializer<T> key, T value) {
-			this.map.put(key, value);
+		public <T> ResourceMetadata.Builder put(MetadataSectionType<T> type, T value) {
+			this.map.put(type, value);
 			return this;
 		}
 
 		public ResourceMetadata build() {
-			final ImmutableMap<MetadataSectionSerializer<?>, Object> immutableMap = this.map.build();
-			return immutableMap.isEmpty() ? ResourceMetadata.EMPTY : new ResourceMetadata() {
-				@Override
-				public <T> Optional<T> getSection(MetadataSectionSerializer<T> serializer) {
-					return Optional.ofNullable(immutableMap.get(serializer));
-				}
-			};
+			ImmutableMap<MetadataSectionType<?>, Object> immutableMap = this.map.build();
+			return (ResourceMetadata)(immutableMap.isEmpty() ? ResourceMetadata.EMPTY : new 1(this, immutableMap));
 		}
 	}
 }

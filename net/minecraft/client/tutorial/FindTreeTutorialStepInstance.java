@@ -2,6 +2,7 @@ package net.minecraft.client.tutorial;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -39,8 +40,9 @@ public class FindTreeTutorialStepInstance implements TutorialStepInstance {
 		if (!this.tutorial.isSurvival()) {
 			this.tutorial.setStep(TutorialSteps.NONE);
 		} else {
+			Minecraft minecraft = this.tutorial.getMinecraft();
 			if (this.timeWaiting == 1) {
-				LocalPlayer localPlayer = this.tutorial.getMinecraft().player;
+				LocalPlayer localPlayer = minecraft.player;
 				if (localPlayer != null && (hasCollectedTreeItems(localPlayer) || hasPunchedTreesPreviously(localPlayer))) {
 					this.tutorial.setStep(TutorialSteps.CRAFT_PLANKS);
 					return;
@@ -48,8 +50,8 @@ public class FindTreeTutorialStepInstance implements TutorialStepInstance {
 			}
 
 			if (this.timeWaiting >= 6000 && this.toast == null) {
-				this.toast = new TutorialToast(TutorialToast.Icons.TREE, TITLE, DESCRIPTION, false);
-				this.tutorial.getMinecraft().getToastManager().addToast(this.toast);
+				this.toast = new TutorialToast(minecraft.font, TutorialToast.Icons.TREE, TITLE, DESCRIPTION, false);
+				minecraft.getToastManager().addToast(this.toast);
 			}
 		}
 	}

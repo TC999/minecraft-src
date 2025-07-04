@@ -20,13 +20,15 @@ public class ClientboundLevelParticlesPacket implements Packet<ClientGamePacketL
 	private final float maxSpeed;
 	private final int count;
 	private final boolean overrideLimiter;
+	private final boolean alwaysShow;
 	private final ParticleOptions particle;
 
 	public <T extends ParticleOptions> ClientboundLevelParticlesPacket(
-		T particle, boolean overrideLimiter, double x, double y, double z, float xDist, float yDist, float zDist, float maxSpeed, int count
+		T particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, float xDist, float yDist, float zDist, float maxSpeed, int count
 	) {
 		this.particle = particle;
 		this.overrideLimiter = overrideLimiter;
+		this.alwaysShow = alwaysShow;
 		this.x = x;
 		this.y = y;
 		this.z = z;
@@ -39,6 +41,7 @@ public class ClientboundLevelParticlesPacket implements Packet<ClientGamePacketL
 
 	private ClientboundLevelParticlesPacket(RegistryFriendlyByteBuf buffer) {
 		this.overrideLimiter = buffer.readBoolean();
+		this.alwaysShow = buffer.readBoolean();
 		this.x = buffer.readDouble();
 		this.y = buffer.readDouble();
 		this.z = buffer.readDouble();
@@ -52,6 +55,7 @@ public class ClientboundLevelParticlesPacket implements Packet<ClientGamePacketL
 
 	private void write(RegistryFriendlyByteBuf buffer) {
 		buffer.writeBoolean(this.overrideLimiter);
+		buffer.writeBoolean(this.alwaysShow);
 		buffer.writeDouble(this.x);
 		buffer.writeDouble(this.y);
 		buffer.writeDouble(this.z);
@@ -77,6 +81,10 @@ public class ClientboundLevelParticlesPacket implements Packet<ClientGamePacketL
 
 	public boolean isOverrideLimiter() {
 		return this.overrideLimiter;
+	}
+
+	public boolean alwaysShow() {
+		return this.alwaysShow;
 	}
 
 	/**

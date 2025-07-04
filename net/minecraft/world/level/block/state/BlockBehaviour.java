@@ -51,6 +51,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.Explosion.BlockInteraction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -74,6 +75,7 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
@@ -192,17 +194,17 @@ public abstract class BlockBehaviour implements FeatureElement {
 	}
 
 	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
-		if (!state.isAir() && explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK) {
+		if (!state.isAir() && explosion.getBlockInteraction() != BlockInteraction.TRIGGER_BLOCK) {
 			Block block = state.getBlock();
 			boolean bl = explosion.getIndirectSourceEntity() instanceof Player;
 			if (block.dropFromExplosion(explosion)) {
 				BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
-				LootParams.Builder builder = new LootParams.Builder(level)
+				Builder builder = new Builder(level)
 					.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 					.withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
 					.withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockEntity)
 					.withOptionalParameter(LootContextParams.THIS_ENTITY, explosion.getDirectSourceEntity());
-				if (explosion.getBlockInteraction() == Explosion.BlockInteraction.DESTROY_WITH_DECAY) {
+				if (explosion.getBlockInteraction() == BlockInteraction.DESTROY_WITH_DECAY) {
 					builder.withParameter(LootContextParams.EXPLOSION_RADIUS, explosion.radius());
 				}
 
@@ -293,7 +295,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return state.canBeReplaced() || !state.isSolid();
 	}
 
-	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+	protected List<ItemStack> getDrops(BlockState state, Builder params) {
 		if (this.drops.isEmpty()) {
 			return Collections.emptyList();
 		} else {
@@ -448,6 +450,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 
 	protected SoundType getSoundType(BlockState state) {
 		return this.soundType;
+	}
+
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		return new ItemStack(this.asItem());
 	}
 
 	public abstract Item asItem();
@@ -823,7 +829,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.getBlock().spawnAfterBreak(this.asState(), level, pos, stack, dropExperience);
 		}
 
-		public List<ItemStack> getDrops(LootParams.Builder lootParams) {
+		public List<ItemStack> getDrops(Builder lootParams) {
 			return this.getBlock().getDrops(this.asState(), lootParams);
 		}
 
@@ -955,6 +961,10 @@ public abstract class BlockBehaviour implements FeatureElement {
 
 		public boolean isCollisionShapeFullBlock(BlockGetter level, BlockPos pos) {
 			return this.cache != null ? this.cache.isCollisionShapeFullBlock : this.getBlock().isCollisionShapeFullBlock(this.asState(), level, pos);
+		}
+
+		public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, boolean includeData) {
+			return this.getBlock().getCloneItemStack(level, pos, this.asState(), includeData);
 		}
 
 		protected abstract BlockState asState();

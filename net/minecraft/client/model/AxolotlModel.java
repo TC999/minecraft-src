@@ -72,19 +72,19 @@ public class AxolotlModel extends EntityModel<AxolotlRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(AxolotlRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.playingDeadFactor;
-		float g = renderState.inWaterFactor;
-		float h = renderState.onGroundFactor;
-		float i = renderState.movingFactor;
+	public void setupAnim(AxolotlRenderState axolotlRenderState) {
+		super.setupAnim(axolotlRenderState);
+		float f = axolotlRenderState.playingDeadFactor;
+		float g = axolotlRenderState.inWaterFactor;
+		float h = axolotlRenderState.onGroundFactor;
+		float i = axolotlRenderState.movingFactor;
 		float j = 1.0F - i;
 		float k = 1.0F - Math.min(h, i);
-		this.body.yRot = this.body.yRot + renderState.yRot * (float) (Math.PI / 180.0);
-		this.setupSwimmingAnimation(renderState.ageInTicks, renderState.xRot, Math.min(i, g));
-		this.setupWaterHoveringAnimation(renderState.ageInTicks, Math.min(j, g));
-		this.setupGroundCrawlingAnimation(renderState.ageInTicks, Math.min(i, h));
-		this.setupLayStillOnGroundAnimation(renderState.ageInTicks, Math.min(j, h));
+		this.body.yRot = this.body.yRot + axolotlRenderState.yRot * (float) (Math.PI / 180.0);
+		this.setupSwimmingAnimation(axolotlRenderState.ageInTicks, axolotlRenderState.xRot, Math.min(i, g));
+		this.setupWaterHoveringAnimation(axolotlRenderState.ageInTicks, Math.min(j, g));
+		this.setupGroundCrawlingAnimation(axolotlRenderState.ageInTicks, Math.min(i, h));
+		this.setupLayStillOnGroundAnimation(axolotlRenderState.ageInTicks, Math.min(j, h));
 		this.setupPlayDeadAnimation(f);
 		this.applyMirrorLegRotations(k);
 	}

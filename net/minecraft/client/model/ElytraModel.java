@@ -41,12 +41,12 @@ public class ElytraModel extends EntityModel<HumanoidRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(HumanoidRenderState renderState) {
-		super.setupAnim(renderState);
-		this.leftWing.y = renderState.isCrouching ? 3.0F : 0.0F;
-		this.leftWing.xRot = renderState.elytraRotX;
-		this.leftWing.zRot = renderState.elytraRotZ;
-		this.leftWing.yRot = renderState.elytraRotY;
+	public void setupAnim(HumanoidRenderState humanoidRenderState) {
+		super.setupAnim(humanoidRenderState);
+		this.leftWing.y = humanoidRenderState.isCrouching ? 3.0F : 0.0F;
+		this.leftWing.xRot = humanoidRenderState.elytraRotX;
+		this.leftWing.zRot = humanoidRenderState.elytraRotZ;
+		this.leftWing.yRot = humanoidRenderState.elytraRotY;
 		this.rightWing.yRot = -this.leftWing.yRot;
 		this.rightWing.y = this.leftWing.y;
 		this.rightWing.xRot = this.leftWing.xRot;

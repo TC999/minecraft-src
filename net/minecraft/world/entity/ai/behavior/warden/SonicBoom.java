@@ -41,44 +41,43 @@ public class SonicBoom extends Behavior<Warden> {
 		);
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel level, Warden owner) {
-		return owner.closerThan((Entity)owner.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get(), 15.0, 20.0);
+	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Warden warden) {
+		return warden.closerThan((Entity)warden.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get(), 15.0, 20.0);
 	}
 
-	protected boolean canStillUse(ServerLevel level, Warden entity, long gameTime) {
+	protected boolean canStillUse(ServerLevel serverLevel, Warden warden, long l) {
 		return true;
 	}
 
-	protected void start(ServerLevel level, Warden entity, long gameTime) {
-		entity.getBrain().setMemoryWithExpiry(MemoryModuleType.ATTACK_COOLING_DOWN, true, DURATION);
-		entity.getBrain().setMemoryWithExpiry(MemoryModuleType.SONIC_BOOM_SOUND_DELAY, Unit.INSTANCE, TICKS_BEFORE_PLAYING_SOUND);
-		level.broadcastEntityEvent(entity, (byte)62);
-		entity.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 1.0F);
+	protected void start(ServerLevel serverLevel, Warden warden, long l) {
+		warden.getBrain().setMemoryWithExpiry(MemoryModuleType.ATTACK_COOLING_DOWN, true, DURATION);
+		warden.getBrain().setMemoryWithExpiry(MemoryModuleType.SONIC_BOOM_SOUND_DELAY, Unit.INSTANCE, TICKS_BEFORE_PLAYING_SOUND);
+		serverLevel.broadcastEntityEvent(warden, (byte)62);
+		warden.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 1.0F);
 	}
 
-	protected void tick(ServerLevel level, Warden owner, long gameTime) {
-		owner.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).ifPresent(livingEntity -> owner.getLookControl().setLookAt(livingEntity.position()));
-		if (!owner.getBrain().hasMemoryValue(MemoryModuleType.SONIC_BOOM_SOUND_DELAY) && !owner.getBrain().hasMemoryValue(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN)
-			)
-		 {
-			owner.getBrain().setMemoryWithExpiry(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN, Unit.INSTANCE, DURATION - TICKS_BEFORE_PLAYING_SOUND);
-			owner.getBrain()
+	protected void tick(ServerLevel serverLevel, Warden warden, long l) {
+		warden.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).ifPresent(livingEntity -> warden.getLookControl().setLookAt(livingEntity.position()));
+		if (!warden.getBrain().hasMemoryValue(MemoryModuleType.SONIC_BOOM_SOUND_DELAY)
+			&& !warden.getBrain().hasMemoryValue(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN)) {
+			warden.getBrain().setMemoryWithExpiry(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN, Unit.INSTANCE, DURATION - TICKS_BEFORE_PLAYING_SOUND);
+			warden.getBrain()
 				.getMemory(MemoryModuleType.ATTACK_TARGET)
-				.filter(owner::canTargetEntity)
-				.filter(livingEntity -> owner.closerThan(livingEntity, 15.0, 20.0))
+				.filter(warden::canTargetEntity)
+				.filter(livingEntity -> warden.closerThan(livingEntity, 15.0, 20.0))
 				.ifPresent(livingEntity -> {
-					Vec3 vec3 = owner.position().add(owner.getAttachments().get(EntityAttachment.WARDEN_CHEST, 0, owner.getYRot()));
+					Vec3 vec3 = warden.position().add(warden.getAttachments().get(EntityAttachment.WARDEN_CHEST, 0, warden.getYRot()));
 					Vec3 vec32 = livingEntity.getEyePosition().subtract(vec3);
 					Vec3 vec33 = vec32.normalize();
 					int i = Mth.floor(vec32.length()) + 7;
 
 					for (int j = 1; j < i; j++) {
 						Vec3 vec34 = vec3.add(vec33.scale(j));
-						level.sendParticles(ParticleTypes.SONIC_BOOM, vec34.x, vec34.y, vec34.z, 1, 0.0, 0.0, 0.0, 0.0);
+						serverLevel.sendParticles(ParticleTypes.SONIC_BOOM, vec34.x, vec34.y, vec34.z, 1, 0.0, 0.0, 0.0, 0.0);
 					}
 
-					owner.playSound(SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 1.0F);
-					if (livingEntity.hurtServer(level, level.damageSources().sonicBoom(owner), 10.0F)) {
+					warden.playSound(SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 1.0F);
+					if (livingEntity.hurtServer(serverLevel, serverLevel.damageSources().sonicBoom(warden), 10.0F)) {
 						double d = 0.5 * (1.0 - livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 						double e = 2.5 * (1.0 - livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 						livingEntity.push(vec33.x() * e, vec33.y() * d, vec33.z() * e);
@@ -87,8 +86,8 @@ public class SonicBoom extends Behavior<Warden> {
 		}
 	}
 
-	protected void stop(ServerLevel level, Warden entity, long gameTime) {
-		setCooldown(entity, 40);
+	protected void stop(ServerLevel serverLevel, Warden warden, long l) {
+		setCooldown(warden, 40);
 	}
 
 	public static void setCooldown(LivingEntity entity, int cooldown) {

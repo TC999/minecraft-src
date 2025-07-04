@@ -19,7 +19,7 @@ public record ItemBundlePredicate(Optional<CollectionPredicate<ItemStack, ItemPr
 		return DataComponents.BUNDLE_CONTENTS;
 	}
 
-	public boolean matches(ItemStack stack, BundleContents value) {
-		return !this.items.isPresent() || ((CollectionPredicate)this.items.get()).test(value.items());
+	public boolean matches(ItemStack itemStack, BundleContents bundleContents) {
+		return !this.items.isPresent() || ((CollectionPredicate)this.items.get()).test(bundleContents.items());
 	}
 }

@@ -1,8 +1,9 @@
 package net.minecraft.data.loot.packs;
 
 import java.util.function.BiConsumer;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,6 @@ import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
 import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
 import net.minecraft.world.level.storage.loot.functions.ExplorationMapFunction;
-import net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetInstrumentFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemDamageFunction;
@@ -33,14 +33,16 @@ import net.minecraft.world.level.storage.loot.functions.SetNameFunction;
 import net.minecraft.world.level.storage.loot.functions.SetOminousBottleAmplifierFunction;
 import net.minecraft.world.level.storage.loot.functions.SetPotionFunction;
 import net.minecraft.world.level.storage.loot.functions.SetStewEffectFunction;
+import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction.Builder;
+import net.minecraft.world.level.storage.loot.functions.SetNameFunction.Target;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
-public record VanillaChestLoot(HolderLookup.Provider registries) implements LootTableSubProvider {
+public record VanillaChestLoot(Provider registries) implements LootTableSubProvider {
 	@Override
 	public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> biConsumer) {
-		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		biConsumer.accept(
 			BuiltInLootTables.ABANDONED_MINESHAFT,
 			LootTable.lootTable()
@@ -300,7 +302,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 										.setZoom((byte)1)
 										.setSkipKnownStructures(false)
 								)
-								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), SetNameFunction.Target.ITEM_NAME))
+								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), Target.ITEM_NAME))
 						)
 				)
 		);
@@ -332,7 +334,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 										.setZoom((byte)1)
 										.setSkipKnownStructures(false)
 								)
-								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), SetNameFunction.Target.ITEM_NAME))
+								.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), Target.ITEM_NAME))
 						)
 				)
 		);
@@ -914,7 +916,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
 								.apply(
-									new EnchantRandomlyFunction.Builder()
+									new Builder()
 										.withOneOf(
 											HolderSet.direct(
 												registryLookup.getOrThrow(Enchantments.SHARPNESS),
@@ -931,7 +933,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
 								.apply(
-									new EnchantRandomlyFunction.Builder()
+									new Builder()
 										.withOneOf(
 											HolderSet.direct(
 												registryLookup.getOrThrow(Enchantments.RIPTIDE),
@@ -1042,7 +1044,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
 								.apply(
-									new EnchantRandomlyFunction.Builder()
+									new Builder()
 										.withOneOf(
 											HolderSet.direct(
 												registryLookup.getOrThrow(Enchantments.KNOCKBACK),
@@ -1057,15 +1059,15 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 						.add(
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
-								.apply(
-									new EnchantRandomlyFunction.Builder()
-										.withOneOf(HolderSet.direct(registryLookup.getOrThrow(Enchantments.BREACH), registryLookup.getOrThrow(Enchantments.DENSITY)))
-								)
+								.apply(new Builder().withOneOf(HolderSet.direct(registryLookup.getOrThrow(Enchantments.BREACH), registryLookup.getOrThrow(Enchantments.DENSITY))))
 						)
 						.add(
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
-								.apply(new SetEnchantmentsFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.WIND_BURST), ConstantValue.exactly(1.0F)))
+								.apply(
+									new net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction.Builder()
+										.withEnchantment(registryLookup.getOrThrow(Enchantments.WIND_BURST), ConstantValue.exactly(1.0F))
+								)
 						)
 						.add(LootItem.lootTableItem(Items.DIAMOND_BLOCK).setWeight(1))
 				)
@@ -1131,7 +1133,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 	}
 
 	public void spawnerLootTables(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
-		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		output.accept(
 			BuiltInLootTables.SPAWNER_TRIAL_CHAMBER_KEY,
 			LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(Items.TRIAL_KEY)))
@@ -1299,7 +1301,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 									.setZoom((byte)1)
 									.setSkipKnownStructures(false)
 							)
-							.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), SetNameFunction.Target.ITEM_NAME))
+							.apply(SetNameFunction.setName(Component.translatable("filled_map.buried_treasure"), Target.ITEM_NAME))
 					)
 			)
 			.withPool(
@@ -1642,7 +1644,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 	}
 
 	public LootTable.Builder bastionOtherLootTable() {
-		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return LootTable.lootTable()
 			.withPool(
 				LootPool.lootPool()
@@ -1667,11 +1669,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(LootItem.lootTableItem(Items.MUSIC_DISC_PIGSTEP).setWeight(5).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
 					.add(LootItem.lootTableItem(Items.GOLDEN_CARROT).setWeight(12).apply(SetItemCountFunction.setCount(UniformGenerator.between(6.0F, 17.0F))))
 					.add(LootItem.lootTableItem(Items.GOLDEN_APPLE).setWeight(9).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
-					.add(
-						LootItem.lootTableItem(Items.BOOK)
-							.setWeight(10)
-							.apply(new EnchantRandomlyFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED)))
-					)
+					.add(LootItem.lootTableItem(Items.BOOK).setWeight(10).apply(new Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED))))
 			)
 			.withPool(
 				LootPool.lootPool()
@@ -1687,7 +1685,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(
 						LootItem.lootTableItem(Items.GOLDEN_BOOTS)
 							.apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
-							.apply(new EnchantRandomlyFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED)))
+							.apply(new Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED)))
 					)
 					.add(
 						LootItem.lootTableItem(Items.GOLDEN_AXE)
@@ -1762,6 +1760,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(LootItem.lootTableItem(Items.MELON_SEEDS).setWeight(10).apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F))))
 					.add(LootItem.lootTableItem(Items.PUMPKIN_SEEDS).setWeight(10).apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F))))
 					.add(LootItem.lootTableItem(Items.BEETROOT_SEEDS).setWeight(10).apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F))))
+					.add(LootItem.lootTableItem(Items.RESIN_CLUMP).setWeight(50).apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F))))
 			)
 			.withPool(
 				LootPool.lootPool()
@@ -1828,7 +1827,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 	}
 
 	public LootTable.Builder ancientCityLootTable() {
-		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+		RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return LootTable.lootTable()
 			.withPool(
 				LootPool.lootPool()
@@ -1855,11 +1854,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							.setWeight(2)
 							.apply(EnchantWithLevelsFunction.enchantWithLevels(this.registries, UniformGenerator.between(30.0F, 50.0F)))
 					)
-					.add(
-						LootItem.lootTableItem(Items.BOOK)
-							.setWeight(3)
-							.apply(new EnchantRandomlyFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SWIFT_SNEAK)))
-					)
+					.add(LootItem.lootTableItem(Items.BOOK).setWeight(3).apply(new Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SWIFT_SNEAK))))
 					.add(LootItem.lootTableItem(Items.SCULK).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(4.0F, 10.0F))))
 					.add(LootItem.lootTableItem(Items.SCULK_SENSOR).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
 					.add(LootItem.lootTableItem(Items.CANDLE).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F))))

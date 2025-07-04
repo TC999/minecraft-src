@@ -61,9 +61,9 @@ public class ModelGroupCollector {
 
 	@Environment(EnvType.CLIENT)
 	record GroupKey(Object equalityGroup, List<Object> coloringValues) {
-		public static ModelGroupCollector.GroupKey create(BlockState state, UnbakedModel model, List<Property<?>> properties) {
+		public static ModelGroupCollector.GroupKey create(BlockState state, UnbakedBlockStateModel model, List<Property<?>> properties) {
 			List<Object> list = getColoringValues(state, properties);
-			Object object = model instanceof UnbakedBlockStateModel unbakedBlockStateModel ? unbakedBlockStateModel.visualEqualityGroup(state) : model;
+			Object object = model.visualEqualityGroup(state);
 			return new ModelGroupCollector.GroupKey(object, list);
 		}
 

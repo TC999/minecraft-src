@@ -26,7 +26,8 @@ import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerSlotStateChangedPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundPickItemPacket;
+import net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket;
+import net.minecraft.network.protocol.game.ServerboundPickItemFromEntityPacket;
 import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -39,6 +40,8 @@ import net.minecraft.stats.StatsCounter;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.TryEmptyHandInteraction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.player.Player;
@@ -328,7 +331,7 @@ public class MultiPlayerGameMode {
 					return interactionResult;
 				}
 
-				if (interactionResult instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+				if (interactionResult instanceof TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
 					InteractionResult interactionResult2 = blockState.useWithoutItem(this.minecraft.level, player, result);
 					if (interactionResult2.consumesAction()) {
 						return interactionResult2;
@@ -369,7 +372,7 @@ public class MultiPlayerGameMode {
 				} else {
 					InteractionResult interactionResult = itemStack.use(this.minecraft.level, player, hand);
 					ItemStack itemStack2;
-					if (interactionResult instanceof InteractionResult.Success success) {
+					if (interactionResult instanceof Success success) {
 						itemStack2 = (ItemStack)Objects.requireNonNullElseGet(success.heldItemTransformedTo(), () -> player.getItemInHand(hand));
 					} else {
 						itemStack2 = player.getItemInHand(hand);
@@ -545,8 +548,12 @@ public class MultiPlayerGameMode {
 		return this.destroyProgress > 0.0F ? (int)(this.destroyProgress * 10.0F) : -1;
 	}
 
-	public void handlePickItem(int index) {
-		this.connection.send(new ServerboundPickItemPacket(index));
+	public void handlePickItemFromBlock(BlockPos pos, boolean includeData) {
+		this.connection.send(new ServerboundPickItemFromBlockPacket(pos, includeData));
+	}
+
+	public void handlePickItemFromEntity(Entity entity, boolean includeData) {
+		this.connection.send(new ServerboundPickItemFromEntityPacket(entity.getId(), includeData));
 	}
 
 	public void handleSlotStateChanged(int slotId, int containerId, boolean newState) {

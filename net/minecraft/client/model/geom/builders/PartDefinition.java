@@ -1,6 +1,5 @@
 package net.minecraft.client.model.geom.builders;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Maps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import java.util.List;
@@ -13,6 +12,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.ModelPart.Cube;
 
 @Environment(EnvType.CLIENT)
 public class PartDefinition {
@@ -30,13 +30,13 @@ public class PartDefinition {
 		return this.addOrReplaceChild(name, partDefinition);
 	}
 
-	public PartDefinition addOrReplaceChild(String name, PartDefinition chuld) {
-		PartDefinition partDefinition = (PartDefinition)this.children.put(name, chuld);
+	public PartDefinition addOrReplaceChild(String name, PartDefinition child) {
+		PartDefinition partDefinition = (PartDefinition)this.children.put(name, child);
 		if (partDefinition != null) {
-			chuld.children.putAll(partDefinition.children);
+			child.children.putAll(partDefinition.children);
 		}
 
-		return chuld;
+		return child;
 	}
 
 	public PartDefinition clearChild(String name) {
@@ -52,10 +52,7 @@ public class PartDefinition {
 					Entry::getKey, entry -> ((PartDefinition)entry.getValue()).bake(texWidth, texHeight), (modelPartx, modelPart2) -> modelPartx, Object2ObjectArrayMap::new
 				)
 			);
-		List<ModelPart.Cube> list = (List<ModelPart.Cube>)this.cubes
-			.stream()
-			.map(cubeDefinition -> cubeDefinition.bake(texWidth, texHeight))
-			.collect(ImmutableList.toImmutableList());
+		List<Cube> list = this.cubes.stream().map(cubeDefinition -> cubeDefinition.bake(texWidth, texHeight)).toList();
 		ModelPart modelPart = new ModelPart(list, object2ObjectArrayMap);
 		modelPart.setInitialPose(this.partPose);
 		modelPart.loadPose(this.partPose);

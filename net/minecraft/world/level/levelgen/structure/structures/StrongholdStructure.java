@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 public class StrongholdStructure extends Structure {
 	public static final MapCodec<StrongholdStructure> CODEC = simpleCodec(StrongholdStructure::new);
 
-	public StrongholdStructure(Structure.StructureSettings settings) {
-		super(settings);
+	public StrongholdStructure(Structure.StructureSettings structureSettings) {
+		super(structureSettings);
 	}
 
 	@Override

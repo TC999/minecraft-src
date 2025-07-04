@@ -21,8 +21,8 @@ public record ItemPotionsPredicate(HolderSet<Potion> potions) implements SingleC
 		return DataComponents.POTION_CONTENTS;
 	}
 
-	public boolean matches(ItemStack stack, PotionContents value) {
-		Optional<Holder<Potion>> optional = value.potion();
+	public boolean matches(ItemStack itemStack, PotionContents potionContents) {
+		Optional<Holder<Potion>> optional = potionContents.potion();
 		return !optional.isEmpty() && this.potions.contains((Holder<Potion>)optional.get());
 	}
 

@@ -41,6 +41,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.VariantHolder;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
@@ -78,6 +79,7 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		hashMap.put(EntityType.BOGGED, SoundEvents.PARROT_IMITATE_BOGGED);
 		hashMap.put(EntityType.BREEZE, SoundEvents.PARROT_IMITATE_BREEZE);
 		hashMap.put(EntityType.CAVE_SPIDER, SoundEvents.PARROT_IMITATE_SPIDER);
+		hashMap.put(EntityType.CREAKING, SoundEvents.PARROT_IMITATE_CREAKING);
 		hashMap.put(EntityType.CREEPER, SoundEvents.PARROT_IMITATE_CREEPER);
 		hashMap.put(EntityType.DROWNED, SoundEvents.PARROT_IMITATE_DROWNED);
 		hashMap.put(EntityType.ELDER_GUARDIAN, SoundEvents.PARROT_IMITATE_ELDER_GUARDIAN);
@@ -108,8 +110,6 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		hashMap.put(EntityType.WITHER, SoundEvents.PARROT_IMITATE_WITHER);
 		hashMap.put(EntityType.WITHER_SKELETON, SoundEvents.PARROT_IMITATE_WITHER_SKELETON);
 		hashMap.put(EntityType.ZOGLIN, SoundEvents.PARROT_IMITATE_ZOGLIN);
-		hashMap.put(EntityType.CREAKING, SoundEvents.PARROT_IMITATE_CREAKING);
-		hashMap.put(EntityType.CREAKING_TRANSIENT, SoundEvents.PARROT_IMITATE_CREAKING);
 		hashMap.put(EntityType.ZOMBIE, SoundEvents.PARROT_IMITATE_ZOMBIE);
 		hashMap.put(EntityType.ZOMBIE_VILLAGER, SoundEvents.PARROT_IMITATE_ZOMBIE_VILLAGER);
 	});
@@ -138,7 +138,7 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 	) {
 		this.setVariant(Util.getRandom(Parrot.Variant.values(), level.getRandom()));
 		if (spawnGroupData == null) {
-			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
+			spawnGroupData = new AgeableMobGroupData(false);
 		}
 
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
@@ -174,7 +174,6 @@ public class Parrot extends ShoulderRidingEntity implements VariantHolder<Parrot
 		FlyingPathNavigation flyingPathNavigation = new FlyingPathNavigation(this, level);
 		flyingPathNavigation.setCanOpenDoors(false);
 		flyingPathNavigation.setCanFloat(true);
-		flyingPathNavigation.setCanPassDoors(true);
 		return flyingPathNavigation;
 	}
 

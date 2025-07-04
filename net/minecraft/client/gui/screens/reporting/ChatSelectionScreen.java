@@ -21,8 +21,8 @@ import net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelect
 import net.minecraft.client.multiplayer.chat.ChatTrustLevel;
 import net.minecraft.client.multiplayer.chat.LoggedChatMessage;
 import net.minecraft.client.multiplayer.chat.LoggedChatMessage.Player;
+import net.minecraft.client.multiplayer.chat.report.ChatReport;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
-import net.minecraft.client.multiplayer.chat.report.ChatReport.Builder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -41,11 +41,11 @@ public class ChatSelectionScreen extends Screen {
 	private MultiLineLabel contextInfoLabel;
 	@Nullable
 	private ChatSelectionScreen.ChatSelectionList chatSelectionList;
-	final Builder report;
-	private final Consumer<Builder> onSelected;
+	final ChatReport.Builder report;
+	private final Consumer<ChatReport.Builder> onSelected;
 	private ChatSelectionLogFiller chatLogFiller;
 
-	public ChatSelectionScreen(@Nullable Screen lastScreen, ReportingContext reportingContext, Builder report, Consumer<Builder> onSelected) {
+	public ChatSelectionScreen(@Nullable Screen lastScreen, ReportingContext reportingContext, ChatReport.Builder report, Consumer<ChatReport.Builder> onSelected) {
 		super(TITLE);
 		this.lastScreen = lastScreen;
 		this.reportingContext = reportingContext;
@@ -65,7 +65,7 @@ public class ChatSelectionScreen extends Screen {
 		}).bounds(this.width / 2 - 155 + 160, this.height - 32, 150, 20).build());
 		this.updateConfirmSelectedButton();
 		this.extendLog();
-		this.chatSelectionList.setScrollAmount(this.chatSelectionList.getMaxScroll());
+		this.chatSelectionList.setScrollAmount(this.chatSelectionList.maxScrollAmount());
 	}
 
 	private boolean canReport(LoggedChatMessage message) {
@@ -88,12 +88,12 @@ public class ChatSelectionScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, -1);
 		AbuseReportLimits abuseReportLimits = this.reportingContext.sender().reportLimits();
 		int i = this.report.reportedMessages().size();
 		int j = abuseReportLimits.maxReportedMessageCount();
 		Component component = Component.translatable("gui.chatSelection.selected", i, j);
-		guiGraphics.drawCenteredString(this.font, component, this.width / 2, 16 + 9 * 3 / 2, -1);
+		guiGraphics.drawCenteredString(this.font, component, this.width / 2, 26, -1);
 		this.contextInfoLabel.renderCentered(guiGraphics, this.width / 2, this.chatSelectionList.getFooterTop());
 	}
 
@@ -119,10 +119,10 @@ public class ChatSelectionScreen extends Screen {
 		}
 
 		@Override
-		public void setScrollAmount(double scroll) {
-			double d = this.getScrollAmount();
-			super.setScrollAmount(scroll);
-			if (this.getMaxScroll() > 1.0E-5F && scroll <= 1.0E-5F && !Mth.equal(scroll, d)) {
+		public void setScrollAmount(double scrollAmount) {
+			double d = this.scrollAmount();
+			super.setScrollAmount(scrollAmount);
+			if (this.maxScrollAmount() > 1.0E-5F && scrollAmount <= 1.0E-5F && !Mth.equal(scrollAmount, d)) {
 				ChatSelectionScreen.this.onReachedScrollTop();
 			}
 		}
@@ -154,9 +154,9 @@ public class ChatSelectionScreen extends Screen {
 
 		@Override
 		public void acceptDivider(Component text) {
-			this.addEntryToTop(new PaddingEntry(this));
+			this.addEntryToTop(new PaddingEntry());
 			this.addEntryToTop(new DividerEntry(this, text));
-			this.addEntryToTop(new PaddingEntry(this));
+			this.addEntryToTop(new PaddingEntry());
 			this.previousHeading = null;
 		}
 
@@ -193,14 +193,14 @@ public class ChatSelectionScreen extends Screen {
 		}
 
 		@Nullable
-		protected net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry nextEntry(ScreenDirection direction) {
-			return this.nextEntry(direction, net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry::canSelect);
+		protected net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry nextEntry(ScreenDirection screenDirection) {
+			return this.nextEntry(screenDirection, net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry::canSelect);
 		}
 
-		public void setSelected(@Nullable net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry selected) {
-			super.setSelected(selected);
-			net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry entry = this.nextEntry(ScreenDirection.UP);
-			if (entry == null) {
+		public void setSelected(@Nullable net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry entry) {
+			super.setSelected(entry);
+			net.minecraft.client.gui.screens.reporting.ChatSelectionScreen.ChatSelectionList.Entry entry2 = this.nextEntry(ScreenDirection.UP);
+			if (entry2 == null) {
 				ChatSelectionScreen.this.onReachedScrollTop();
 			}
 		}

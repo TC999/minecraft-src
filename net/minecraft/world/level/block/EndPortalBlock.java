@@ -107,12 +107,17 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return ItemStack.EMPTY;
 	}
 
 	@Override
 	protected boolean canBeReplaced(BlockState state, Fluid fluid) {
 		return false;
+	}
+
+	@Override
+	protected RenderShape getRenderShape(BlockState state) {
+		return RenderShape.INVISIBLE;
 	}
 }

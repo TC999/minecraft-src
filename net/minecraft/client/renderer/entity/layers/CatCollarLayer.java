@@ -24,12 +24,12 @@ public class CatCollarLayer extends RenderLayer<CatRenderState, CatModel> {
 		this.babyModel = new CatModel(modelSet.bakeLayer(ModelLayers.CAT_BABY_COLLAR));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, CatRenderState renderState, float yRot, float xRot) {
-		DyeColor dyeColor = renderState.collarColor;
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, CatRenderState catRenderState, float f, float g) {
+		DyeColor dyeColor = catRenderState.collarColor;
 		if (dyeColor != null) {
-			int i = dyeColor.getTextureDiffuseColor();
-			CatModel catModel = renderState.isBaby ? this.babyModel : this.adultModel;
-			coloredCutoutModelCopyLayerRender(catModel, CAT_COLLAR_LOCATION, poseStack, bufferSource, packedLight, renderState, i);
+			int j = dyeColor.getTextureDiffuseColor();
+			CatModel catModel = catRenderState.isBaby ? this.babyModel : this.adultModel;
+			coloredCutoutModelCopyLayerRender(catModel, CAT_COLLAR_LOCATION, poseStack, multiBufferSource, i, catRenderState, j);
 		}
 	}
 }

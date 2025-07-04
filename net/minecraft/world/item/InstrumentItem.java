@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -37,7 +37,7 @@ public class InstrumentItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
 		super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
-		HolderLookup.Provider provider = context.registries();
+		Provider provider = context.registries();
 		if (provider != null) {
 			Optional<Holder<Instrument>> optional = this.getInstrument(stack, provider);
 			if (optional.isPresent()) {
@@ -76,7 +76,7 @@ public class InstrumentItem extends Item {
 		return (Integer)optional.map(holder -> Mth.floor(((Instrument)holder.value()).useDuration() * 20.0F)).orElse(0);
 	}
 
-	private Optional<Holder<Instrument>> getInstrument(ItemStack stack, HolderLookup.Provider registries) {
+	private Optional<Holder<Instrument>> getInstrument(ItemStack stack, Provider registries) {
 		Holder<Instrument> holder = stack.get(DataComponents.INSTRUMENT);
 		if (holder != null) {
 			return Optional.of(holder);

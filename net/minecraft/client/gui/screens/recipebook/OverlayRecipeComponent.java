@@ -39,7 +39,7 @@ public class OverlayRecipeComponent implements Renderable, GuiEventListener {
 	private boolean isVisible;
 	private int x;
 	private int y;
-	private RecipeCollection collection;
+	private RecipeCollection collection = RecipeCollection.EMPTY;
 	@Nullable
 	private RecipeDisplayId lastRecipeClicked;
 	final SlotSelectTime slotSelectTime;

@@ -6,18 +6,18 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.state.FireworkRocketRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
 public class FireworkEntityRenderer extends EntityRenderer<FireworkRocketEntity, FireworkRocketRenderState> {
-	private final ItemRenderer itemRenderer;
+	private final ItemModelResolver itemModelResolver;
 
 	public FireworkEntityRenderer(EntityRendererProvider.Context context) {
 		super(context);
-		this.itemRenderer = context.getItemRenderer();
+		this.itemModelResolver = context.getItemModelResolver();
 	}
 
 	public void render(FireworkRocketRenderState fireworkRocketRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
@@ -29,17 +29,7 @@ public class FireworkEntityRenderer extends EntityRenderer<FireworkRocketEntity,
 			poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
 		}
 
-		this.itemRenderer
-			.render(
-				fireworkRocketRenderState.item,
-				ItemDisplayContext.GROUND,
-				false,
-				poseStack,
-				multiBufferSource,
-				i,
-				OverlayTexture.NO_OVERLAY,
-				fireworkRocketRenderState.itemModel
-			);
+		fireworkRocketRenderState.item.render(poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
 		super.render(fireworkRocketRenderState, poseStack, multiBufferSource, i);
 	}
@@ -51,10 +41,6 @@ public class FireworkEntityRenderer extends EntityRenderer<FireworkRocketEntity,
 	public void extractRenderState(FireworkRocketEntity fireworkRocketEntity, FireworkRocketRenderState fireworkRocketRenderState, float f) {
 		super.extractRenderState(fireworkRocketEntity, fireworkRocketRenderState, f);
 		fireworkRocketRenderState.isShotAtAngle = fireworkRocketEntity.isShotAtAngle();
-		ItemStack itemStack = fireworkRocketEntity.getItem();
-		fireworkRocketRenderState.item = itemStack.copy();
-		fireworkRocketRenderState.itemModel = !itemStack.isEmpty()
-			? this.itemRenderer.getModel(itemStack, fireworkRocketEntity.level(), null, fireworkRocketEntity.getId())
-			: null;
+		this.itemModelResolver.updateForNonLiving(fireworkRocketRenderState.item, fireworkRocketEntity.getItem(), ItemDisplayContext.GROUND, fireworkRocketEntity);
 	}
 }

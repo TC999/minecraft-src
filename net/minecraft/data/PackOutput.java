@@ -49,6 +49,10 @@ public class PackOutput {
 		public Path json(ResourceLocation location) {
 			return this.root.resolve(location.getNamespace()).resolve(this.kind).resolve(location.getPath() + ".json");
 		}
+
+		public Path json(ResourceKey<?> key) {
+			return this.root.resolve(key.location().getNamespace()).resolve(this.kind).resolve(key.location().getPath() + ".json");
+		}
 	}
 
 	public static enum Target {

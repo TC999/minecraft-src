@@ -2,6 +2,7 @@ package net.minecraft.client.tutorial;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
@@ -34,8 +35,9 @@ public class CraftPlanksTutorialStep implements TutorialStepInstance {
 		if (!this.tutorial.isSurvival()) {
 			this.tutorial.setStep(TutorialSteps.NONE);
 		} else {
+			Minecraft minecraft = this.tutorial.getMinecraft();
 			if (this.timeWaiting == 1) {
-				LocalPlayer localPlayer = this.tutorial.getMinecraft().player;
+				LocalPlayer localPlayer = minecraft.player;
 				if (localPlayer != null) {
 					if (localPlayer.getInventory().contains(ItemTags.PLANKS)) {
 						this.tutorial.setStep(TutorialSteps.NONE);
@@ -50,8 +52,8 @@ public class CraftPlanksTutorialStep implements TutorialStepInstance {
 			}
 
 			if (this.timeWaiting >= 1200 && this.toast == null) {
-				this.toast = new TutorialToast(TutorialToast.Icons.WOODEN_PLANKS, CRAFT_TITLE, CRAFT_DESCRIPTION, false);
-				this.tutorial.getMinecraft().getToastManager().addToast(this.toast);
+				this.toast = new TutorialToast(minecraft.font, TutorialToast.Icons.WOODEN_PLANKS, CRAFT_TITLE, CRAFT_DESCRIPTION, false);
+				minecraft.getToastManager().addToast(this.toast);
 			}
 		}
 	}

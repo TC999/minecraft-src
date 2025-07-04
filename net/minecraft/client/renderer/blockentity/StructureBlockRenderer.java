@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.StructureUtils;
@@ -22,77 +21,75 @@ import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
 
 @Environment(EnvType.CLIENT)
 public class StructureBlockRenderer implements BlockEntityRenderer<StructureBlockEntity> {
-	public StructureBlockRenderer(Context context) {
+	public StructureBlockRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	public void render(
-		StructureBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay
-	) {
+	public void render(StructureBlockEntity structureBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
 		if (Minecraft.getInstance().player.canUseGameMasterBlocks() || Minecraft.getInstance().player.isSpectator()) {
-			BlockPos blockPos = blockEntity.getStructurePos();
-			Vec3i vec3i = blockEntity.getStructureSize();
+			BlockPos blockPos = structureBlockEntity.getStructurePos();
+			Vec3i vec3i = structureBlockEntity.getStructureSize();
 			if (vec3i.getX() >= 1 && vec3i.getY() >= 1 && vec3i.getZ() >= 1) {
-				if (blockEntity.getMode() == StructureMode.SAVE || blockEntity.getMode() == StructureMode.LOAD) {
+				if (structureBlockEntity.getMode() == StructureMode.SAVE || structureBlockEntity.getMode() == StructureMode.LOAD) {
 					double d = blockPos.getX();
 					double e = blockPos.getZ();
-					double f = blockPos.getY();
-					double g = f + vec3i.getY();
-					double h;
-					double i;
-					switch (blockEntity.getMirror()) {
-						case LEFT_RIGHT:
-							h = vec3i.getX();
-							i = -vec3i.getZ();
-							break;
-						case FRONT_BACK:
-							h = -vec3i.getX();
-							i = vec3i.getZ();
-							break;
-						default:
-							h = vec3i.getX();
-							i = vec3i.getZ();
-					}
-
-					double j;
+					double g = blockPos.getY();
+					double h = g + vec3i.getY();
 					double k;
 					double l;
-					double m;
-					switch (blockEntity.getRotation()) {
-						case CLOCKWISE_90:
-							j = i < 0.0 ? d : d + 1.0;
-							k = h < 0.0 ? e + 1.0 : e;
-							l = j - i;
-							m = k + h;
+					switch (structureBlockEntity.getMirror()) {
+						case LEFT_RIGHT:
+							k = vec3i.getX();
+							l = -vec3i.getZ();
 							break;
-						case CLOCKWISE_180:
-							j = h < 0.0 ? d : d + 1.0;
-							k = i < 0.0 ? e : e + 1.0;
-							l = j - h;
-							m = k - i;
-							break;
-						case COUNTERCLOCKWISE_90:
-							j = i < 0.0 ? d + 1.0 : d;
-							k = h < 0.0 ? e : e + 1.0;
-							l = j + i;
-							m = k - h;
+						case FRONT_BACK:
+							k = -vec3i.getX();
+							l = vec3i.getZ();
 							break;
 						default:
-							j = h < 0.0 ? d + 1.0 : d;
-							k = i < 0.0 ? e + 1.0 : e;
-							l = j + h;
-							m = k + i;
+							k = vec3i.getX();
+							l = vec3i.getZ();
 					}
 
-					float n = 1.0F;
-					float o = 0.9F;
-					float p = 0.5F;
-					if (blockEntity.getMode() == StructureMode.SAVE || blockEntity.getShowBoundingBox()) {
-						VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.lines());
-						ShapeRenderer.renderLineBox(poseStack, vertexConsumer, j, f, k, l, g, m, 0.9F, 0.9F, 0.9F, 1.0F, 0.5F, 0.5F, 0.5F);
+					double m;
+					double n;
+					double o;
+					double p;
+					switch (structureBlockEntity.getRotation()) {
+						case CLOCKWISE_90:
+							m = l < 0.0 ? d : d + 1.0;
+							n = k < 0.0 ? e + 1.0 : e;
+							o = m - l;
+							p = n + k;
+							break;
+						case CLOCKWISE_180:
+							m = k < 0.0 ? d : d + 1.0;
+							n = l < 0.0 ? e : e + 1.0;
+							o = m - k;
+							p = n - l;
+							break;
+						case COUNTERCLOCKWISE_90:
+							m = l < 0.0 ? d + 1.0 : d;
+							n = k < 0.0 ? e : e + 1.0;
+							o = m + l;
+							p = n - k;
+							break;
+						default:
+							m = k < 0.0 ? d + 1.0 : d;
+							n = l < 0.0 ? e + 1.0 : e;
+							o = m + k;
+							p = n + l;
 					}
 
-					if (blockEntity.getMode() == StructureMode.SAVE && blockEntity.getShowAir()) {
-						this.renderInvisibleBlocks(blockEntity, bufferSource, poseStack);
+					float q = 1.0F;
+					float r = 0.9F;
+					float s = 0.5F;
+					if (structureBlockEntity.getMode() == StructureMode.SAVE || structureBlockEntity.getShowBoundingBox()) {
+						VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.lines());
+						ShapeRenderer.renderLineBox(poseStack, vertexConsumer, m, g, n, o, h, p, 0.9F, 0.9F, 0.9F, 1.0F, 0.5F, 0.5F, 0.5F);
+					}
+
+					if (structureBlockEntity.getMode() == StructureMode.SAVE && structureBlockEntity.getShowAir()) {
+						this.renderInvisibleBlocks(structureBlockEntity, multiBufferSource, poseStack);
 					}
 				}
 			}
@@ -160,7 +157,7 @@ public class StructureBlockRenderer implements BlockEntityRenderer<StructureBloc
 		}
 	}
 
-	public boolean shouldRenderOffScreen(StructureBlockEntity blockEntity) {
+	public boolean shouldRenderOffScreen(StructureBlockEntity structureBlockEntity) {
 		return true;
 	}
 

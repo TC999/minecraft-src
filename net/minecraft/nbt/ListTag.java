@@ -8,18 +8,20 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import net.minecraft.nbt.StreamTagVisitor.ValueResult;
+import net.minecraft.nbt.TagType.VariableSize;
 
 public class ListTag extends CollectionTag<Tag> {
 	private static final int SELF_SIZE_IN_BYTES = 37;
-	public static final TagType<ListTag> TYPE = new TagType.VariableSize<ListTag>() {
-		public ListTag load(DataInput input, NbtAccounter accounter) throws IOException {
-			accounter.pushDepth();
+	public static final TagType<ListTag> TYPE = new VariableSize<ListTag>() {
+		public ListTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
+			nbtAccounter.pushDepth();
 
 			ListTag var3;
 			try {
-				var3 = loadList(input, accounter);
+				var3 = loadList(dataInput, nbtAccounter);
 			} finally {
-				accounter.popDepth();
+				nbtAccounter.popDepth();
 			}
 
 			return var3;
@@ -45,10 +47,10 @@ public class ListTag extends CollectionTag<Tag> {
 		}
 
 		@Override
-		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			accounter.pushDepth();
 
-			StreamTagVisitor.ValueResult var4;
+			ValueResult var4;
 			try {
 				var4 = parseList(input, visitor, accounter);
 			} finally {
@@ -58,13 +60,13 @@ public class ListTag extends CollectionTag<Tag> {
 			return var4;
 		}
 
-		private static StreamTagVisitor.ValueResult parseList(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		private static ValueResult parseList(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			accounter.accountBytes(37L);
 			TagType<?> tagType = TagTypes.getType(input.readByte());
 			int i = input.readInt();
 			switch (visitor.visitList(tagType, i)) {
 				case HALT:
-					return StreamTagVisitor.ValueResult.HALT;
+					return ValueResult.HALT;
 				case BREAK:
 					tagType.skip(input, i, accounter);
 					return visitor.visitContainerEnd();
@@ -77,7 +79,7 @@ public class ListTag extends CollectionTag<Tag> {
 							if (j < i) {
 								switch (visitor.visitElement(tagType, j)) {
 									case HALT:
-										return StreamTagVisitor.ValueResult.HALT;
+										return ValueResult.HALT;
 									case BREAK:
 										tagType.skip(input, accounter);
 										break;
@@ -87,7 +89,7 @@ public class ListTag extends CollectionTag<Tag> {
 									default:
 										switch (tagType.parse(input, visitor, accounter)) {
 											case HALT:
-												return StreamTagVisitor.ValueResult.HALT;
+												return ValueResult.HALT;
 											case BREAK:
 												break;
 											default:
@@ -357,9 +359,6 @@ public class ListTag extends CollectionTag<Tag> {
 		}
 	}
 
-	/**
-	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
-	 */
 	public ListTag copy() {
 		Iterable<Tag> iterable = (Iterable<Tag>)(TagTypes.getType(this.type).isValue() ? this.list : Iterables.transform(this.list, Tag::copy));
 		List<Tag> list = Lists.<Tag>newArrayList(iterable);
@@ -390,10 +389,10 @@ public class ListTag extends CollectionTag<Tag> {
 	}
 
 	@Override
-	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+	public ValueResult accept(StreamTagVisitor visitor) {
 		switch (visitor.visitList(TagTypes.getType(this.type), this.list.size())) {
 			case HALT:
-				return StreamTagVisitor.ValueResult.HALT;
+				return ValueResult.HALT;
 			case BREAK:
 				return visitor.visitContainerEnd();
 			default:
@@ -403,13 +402,13 @@ public class ListTag extends CollectionTag<Tag> {
 					Tag tag = (Tag)this.list.get(i);
 					switch (visitor.visitElement(tag.getType(), i)) {
 						case HALT:
-							return StreamTagVisitor.ValueResult.HALT;
+							return ValueResult.HALT;
 						case BREAK:
 							return visitor.visitContainerEnd();
 						default:
 							switch (tag.accept(visitor)) {
 								case HALT:
-									return StreamTagVisitor.ValueResult.HALT;
+									return ValueResult.HALT;
 								case BREAK:
 									return visitor.visitContainerEnd();
 							}

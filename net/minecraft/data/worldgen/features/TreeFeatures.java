@@ -74,6 +74,7 @@ public class TreeFeatures {
 	public static final ResourceKey<ConfiguredFeature<?, ?>> OAK = FeatureUtils.createKey("oak");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> DARK_OAK = FeatureUtils.createKey("dark_oak");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK = FeatureUtils.createKey("pale_oak");
+	public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK_BONEMEAL = FeatureUtils.createKey("pale_oak_bonemeal");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK_CREAKING = FeatureUtils.createKey("pale_oak_creaking");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> BIRCH = FeatureUtils.createKey("birch");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> ACACIA = FeatureUtils.createKey("acacia");
@@ -327,6 +328,20 @@ public class TreeFeatures {
 					new ThreeLayersFeatureSize(1, 1, 0, 1, 2, OptionalInt.empty())
 				)
 				.decorators(ImmutableList.of(new PaleMossDecorator(0.15F, 0.4F, 0.8F)))
+				.ignoreVines()
+				.build()
+		);
+		FeatureUtils.register(
+			context,
+			PALE_OAK_BONEMEAL,
+			Feature.TREE,
+			new TreeConfigurationBuilder(
+					BlockStateProvider.simple(Blocks.PALE_OAK_LOG),
+					new DarkOakTrunkPlacer(6, 2, 1),
+					BlockStateProvider.simple(Blocks.PALE_OAK_LEAVES),
+					new DarkOakFoliagePlacer(ConstantInt.of(0), ConstantInt.of(0)),
+					new ThreeLayersFeatureSize(1, 1, 0, 1, 2, OptionalInt.empty())
+				)
 				.ignoreVines()
 				.build()
 		);

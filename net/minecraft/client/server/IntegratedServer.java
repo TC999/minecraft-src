@@ -30,7 +30,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
-import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -52,7 +52,7 @@ public class IntegratedServer extends MinecraftServer {
 	public IntegratedServer(
 		Thread serverThread,
 		Minecraft minecraft,
-		LevelStorageSource.LevelStorageAccess storageSource,
+		LevelStorageAccess storageSource,
 		PackRepository packRepository,
 		WorldStem worldStem,
 		Services services,

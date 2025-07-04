@@ -47,6 +47,7 @@ import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.Zone;
 import net.minecraft.util.thread.ConsecutiveExecutor;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -265,7 +266,8 @@ public class SectionRenderDispatcher {
 		}
 
 		private boolean doesChunkExistAt(long pos) {
-			return SectionRenderDispatcher.this.level.getChunk(SectionPos.x(pos), SectionPos.z(pos), ChunkStatus.FULL, false) != null;
+			ChunkAccess chunkAccess = SectionRenderDispatcher.this.level.getChunk(SectionPos.x(pos), SectionPos.z(pos), ChunkStatus.FULL, false);
+			return chunkAccess != null && SectionRenderDispatcher.this.level.getLightEngine().lightOnInColumn(SectionPos.getZeroNode(pos));
 		}
 
 		public boolean hasAllNeighbors() {
@@ -275,7 +277,11 @@ public class SectionRenderDispatcher {
 				: this.doesChunkExistAt(SectionPos.offset(this.sectionNode, Direction.WEST))
 					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, Direction.NORTH))
 					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, Direction.EAST))
-					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, Direction.SOUTH));
+					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, Direction.SOUTH))
+					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, -1, 0, -1))
+					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, -1, 0, 1))
+					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, 1, 0, -1))
+					&& this.doesChunkExistAt(SectionPos.offset(this.sectionNode, 1, 0, 1));
 		}
 
 		public AABB getBoundingBox() {

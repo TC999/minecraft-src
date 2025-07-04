@@ -7,16 +7,13 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.HorseInventoryMenu;
 
 @Environment(EnvType.CLIENT)
 public class HorseInventoryScreen extends AbstractContainerScreen<HorseInventoryMenu> {
+	private static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot");
 	private static final ResourceLocation CHEST_SLOTS_SPRITE = ResourceLocation.withDefaultNamespace("container/horse/chest_slots");
-	private static final ResourceLocation SADDLE_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/horse/saddle_slot");
-	private static final ResourceLocation LLAMA_ARMOR_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/horse/llama_armor_slot");
-	private static final ResourceLocation ARMOR_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/horse/armor_slot");
 	private static final ResourceLocation HORSE_INVENTORY_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/horse.png");
 	/**
 	 * The EntityHorse whose inventory is currently being accessed.
@@ -48,18 +45,18 @@ public class HorseInventoryScreen extends AbstractContainerScreen<HorseInventory
 		}
 
 		if (this.horse.isSaddleable()) {
-			guiGraphics.blitSprite(RenderType::guiTextured, SADDLE_SLOT_SPRITE, i + 7, j + 35 - 18, 18, 18);
+			this.drawSlot(guiGraphics, i + 7, j + 35 - 18);
 		}
 
 		if (this.horse.canUseSlot(EquipmentSlot.BODY)) {
-			if (this.horse instanceof Llama) {
-				guiGraphics.blitSprite(RenderType::guiTextured, LLAMA_ARMOR_SLOT_SPRITE, i + 7, j + 35, 18, 18);
-			} else {
-				guiGraphics.blitSprite(RenderType::guiTextured, ARMOR_SLOT_SPRITE, i + 7, j + 35, 18, 18);
-			}
+			this.drawSlot(guiGraphics, i + 7, j + 35);
 		}
 
 		InventoryScreen.renderEntityInInventoryFollowsMouse(guiGraphics, i + 26, j + 18, i + 78, j + 70, 17, 0.25F, this.xMouse, this.yMouse, this.horse);
+	}
+
+	private void drawSlot(GuiGraphics guiGraphics, int x, int y) {
+		guiGraphics.blitSprite(RenderType::guiTextured, SLOT_SPRITE, x, y, 18, 18);
 	}
 
 	@Override

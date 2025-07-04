@@ -7,20 +7,19 @@ import com.mojang.serialization.JsonOps;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 
 public class RegistriesDatapackGenerator implements DataProvider {
 	private final PackOutput output;
-	private final CompletableFuture<HolderLookup.Provider> registries;
+	private final CompletableFuture<Provider> registries;
 
-	public RegistriesDatapackGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+	public RegistriesDatapackGenerator(PackOutput output, CompletableFuture<Provider> registries) {
 		this.registries = registries;
 		this.output = output;
 	}
@@ -42,13 +41,13 @@ public class RegistriesDatapackGenerator implements DataProvider {
 	}
 
 	private <T> Optional<CompletableFuture<?>> dumpRegistryCap(
-		CachedOutput output, HolderLookup.Provider registries, DynamicOps<JsonElement> ops, RegistryDataLoader.RegistryData<T> registryData
+		CachedOutput output, Provider registries, DynamicOps<JsonElement> ops, RegistryDataLoader.RegistryData<T> registryData
 	) {
 		ResourceKey<? extends Registry<T>> resourceKey = registryData.key();
 		return registries.lookup(resourceKey)
 			.map(
 				registryLookup -> {
-					PathProvider pathProvider = this.output.createRegistryElementsPathProvider(resourceKey);
+					PackOutput.PathProvider pathProvider = this.output.createRegistryElementsPathProvider(resourceKey);
 					return CompletableFuture.allOf(
 						(CompletableFuture[])registryLookup.listElements()
 							.map(reference -> dumpValue(pathProvider.json(reference.key().location()), output, ops, registryData.elementCodec(), (T)reference.value()))

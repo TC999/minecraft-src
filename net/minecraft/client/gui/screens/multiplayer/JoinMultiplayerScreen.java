@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.ServerStatusPinger;
+import net.minecraft.client.multiplayer.ServerData.Type;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.server.LanServer;
@@ -81,18 +82,18 @@ public class JoinMultiplayerScreen extends Screen {
 			Button.builder(Component.translatable("selectServer.select"), buttonx -> this.joinSelectedServer()).width(100).build()
 		);
 		Button button = this.addRenderableWidget(Button.builder(Component.translatable("selectServer.direct"), buttonx -> {
-			this.editingServer = new ServerData(I18n.get("selectServer.defaultName"), "", ServerData.Type.OTHER);
+			this.editingServer = new ServerData(I18n.get("selectServer.defaultName"), "", Type.OTHER);
 			this.minecraft.setScreen(new DirectJoinServerScreen(this, this::directJoinCallback, this.editingServer));
 		}).width(100).build());
 		Button button2 = this.addRenderableWidget(Button.builder(Component.translatable("selectServer.add"), buttonx -> {
-			this.editingServer = new ServerData(I18n.get("selectServer.defaultName"), "", ServerData.Type.OTHER);
+			this.editingServer = new ServerData(I18n.get("selectServer.defaultName"), "", Type.OTHER);
 			this.minecraft.setScreen(new EditServerScreen(this, this::addServerCallback, this.editingServer));
 		}).width(100).build());
 		this.editButton = this.addRenderableWidget(Button.builder(Component.translatable("selectServer.edit"), buttonx -> {
 			ServerSelectionList.Entry entry = this.serverSelectionList.getSelected();
 			if (entry instanceof ServerSelectionList.OnlineServerEntry) {
 				ServerData serverData = ((ServerSelectionList.OnlineServerEntry)entry).getServerData();
-				this.editingServer = new ServerData(serverData.name, serverData.ip, ServerData.Type.OTHER);
+				this.editingServer = new ServerData(serverData.name, serverData.ip, Type.OTHER);
 				this.editingServer.copyFrom(serverData);
 				this.minecraft.setScreen(new EditServerScreen(this, this::editServerCallback, this.editingServer));
 			}
@@ -251,7 +252,7 @@ public class JoinMultiplayerScreen extends Screen {
 			this.join(((ServerSelectionList.OnlineServerEntry)entry).getServerData());
 		} else if (entry instanceof ServerSelectionList.NetworkServerEntry) {
 			LanServer lanServer = ((ServerSelectionList.NetworkServerEntry)entry).getServerData();
-			this.join(new ServerData(lanServer.getMotd(), lanServer.getAddress(), ServerData.Type.LAN));
+			this.join(new ServerData(lanServer.getMotd(), lanServer.getAddress(), Type.LAN));
 		}
 	}
 

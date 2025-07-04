@@ -1,52 +1,84 @@
 package net.minecraft.client.renderer.block.model;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.mojang.datafixers.util.Either;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.block.model.TextureSlots.Data.Builder;
 import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ModelState;
+import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.client.resources.model.SimpleBakedModel;
+import net.minecraft.client.resources.model.SpriteGetter;
+import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
-public class ItemModelGenerator {
-	public static final List<String> LAYERS = Lists.<String>newArrayList("layer0", "layer1", "layer2", "layer3", "layer4");
+public class ItemModelGenerator implements UnbakedModel {
+	public static final ResourceLocation GENERATED_ITEM_MODEL_ID = ResourceLocation.withDefaultNamespace("builtin/generated");
+	public static final List<String> LAYERS = List.of("layer0", "layer1", "layer2", "layer3", "layer4");
 	private static final float MIN_Z = 7.5F;
 	private static final float MAX_Z = 8.5F;
+	private static final TextureSlots.Data TEXTURE_SLOTS = new Builder().addReference("particle", "layer0").build();
 
-	public BlockModel generateBlockModel(Function<Material, TextureAtlasSprite> spriteGetter, BlockModel model) {
-		Map<String, Either<Material, String>> map = Maps.<String, Either<Material, String>>newHashMap();
-		List<BlockElement> list = Lists.<BlockElement>newArrayList();
+	@Override
+	public TextureSlots.Data getTextureSlots() {
+		return TEXTURE_SLOTS;
+	}
+
+	@Override
+	public void resolveDependencies(ResolvableModel.Resolver resolver) {
+	}
+
+	@Nullable
+	@Override
+	public UnbakedModel.GuiLight getGuiLight() {
+		return UnbakedModel.GuiLight.FRONT;
+	}
+
+	@Override
+	public BakedModel bake(
+		TextureSlots textureSlots, ModelBaker baker, ModelState modelState, boolean hasAmbientOcclusion, boolean useBlockLight, ItemTransforms transforms
+	) {
+		return this.bake(textureSlots, baker.sprites(), modelState, hasAmbientOcclusion, useBlockLight, transforms);
+	}
+
+	private BakedModel bake(
+		TextureSlots textureSlots, SpriteGetter spriteGetter, ModelState modelState, boolean hasAmbientOcclusion, boolean useBlockLight, ItemTransforms transforms
+	) {
+		Builder builder = new Builder();
+		List<BlockElement> list = new ArrayList();
 
 		for (int i = 0; i < LAYERS.size(); i++) {
 			String string = (String)LAYERS.get(i);
-			if (!model.hasTexture(string)) {
+			Material material = textureSlots.getMaterial(string);
+			if (material == null) {
 				break;
 			}
 
-			Material material = model.getMaterial(string);
-			map.put(string, Either.left(material));
-			SpriteContents spriteContents = ((TextureAtlasSprite)spriteGetter.apply(material)).contents();
+			builder.addTexture(string, material);
+			SpriteContents spriteContents = spriteGetter.get(material).contents();
 			list.addAll(this.processFrames(i, string, spriteContents));
 		}
 
-		map.put("particle", model.hasTexture("particle") ? Either.left(model.getMaterial("particle")) : (Either)map.get("layer0"));
-		BlockModel blockModel = new BlockModel(null, list, map, false, model.getGuiLight(), model.getTransforms(), model.getOverrides());
-		blockModel.name = model.name;
-		return blockModel;
+		return SimpleBakedModel.bakeElements(list, textureSlots, spriteGetter, modelState, hasAmbientOcclusion, useBlockLight, false, transforms);
 	}
 
 	private List<BlockElement> processFrames(int tintIndex, String texture, SpriteContents sprite) {
-		Map<Direction, BlockElementFace> map = Maps.<Direction, BlockElementFace>newHashMap();
-		map.put(Direction.SOUTH, new BlockElementFace(null, tintIndex, texture, new BlockFaceUV(new float[]{0.0F, 0.0F, 16.0F, 16.0F}, 0)));
-		map.put(Direction.NORTH, new BlockElementFace(null, tintIndex, texture, new BlockFaceUV(new float[]{16.0F, 0.0F, 0.0F, 16.0F}, 0)));
-		List<BlockElement> list = Lists.<BlockElement>newArrayList();
+		Map<Direction, BlockElementFace> map = Map.of(
+			Direction.SOUTH,
+			new BlockElementFace(null, tintIndex, texture, new BlockFaceUV(new float[]{0.0F, 0.0F, 16.0F, 16.0F}, 0)),
+			Direction.NORTH,
+			new BlockElementFace(null, tintIndex, texture, new BlockFaceUV(new float[]{16.0F, 0.0F, 0.0F, 16.0F}, 0))
+		);
+		List<BlockElement> list = new ArrayList();
 		list.add(new BlockElement(new Vector3f(0.0F, 0.0F, 7.5F), new Vector3f(16.0F, 16.0F, 8.5F), map));
 		list.addAll(this.createSideElements(sprite, texture, tintIndex));
 		return list;
@@ -55,7 +87,7 @@ public class ItemModelGenerator {
 	private List<BlockElement> createSideElements(SpriteContents sprite, String texture, int tintIndex) {
 		float f = sprite.width();
 		float g = sprite.height();
-		List<BlockElement> list = Lists.<BlockElement>newArrayList();
+		List<BlockElement> list = new ArrayList();
 
 		for (ItemModelGenerator.Span span : this.getSpans(sprite)) {
 			float h = 0.0F;
@@ -120,8 +152,9 @@ public class ItemModelGenerator {
 			m *= p;
 			n *= q;
 			o *= q;
-			Map<Direction, BlockElementFace> map = Maps.<Direction, BlockElementFace>newHashMap();
-			map.put(spanFacing.getDirection(), new BlockElementFace(null, tintIndex, texture, new BlockFaceUV(new float[]{l, n, m, o}, 0)));
+			Map<Direction, BlockElementFace> map = Map.of(
+				spanFacing.getDirection(), new BlockElementFace(null, tintIndex, texture, new BlockFaceUV(new float[]{l, n, m, o}, 0))
+			);
 			switch (spanFacing) {
 				case UP:
 					list.add(new BlockElement(new Vector3f(h, i, 7.5F), new Vector3f(j, i, 8.5F), map));
@@ -143,7 +176,7 @@ public class ItemModelGenerator {
 	private List<ItemModelGenerator.Span> getSpans(SpriteContents sprite) {
 		int i = sprite.width();
 		int j = sprite.height();
-		List<ItemModelGenerator.Span> list = Lists.<ItemModelGenerator.Span>newArrayList();
+		List<ItemModelGenerator.Span> list = new ArrayList();
 		sprite.getUniqueFrames().forEach(k -> {
 			for (int l = 0; l < j; l++) {
 				for (int m = 0; m < i; m++) {

@@ -10,21 +10,23 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.Screen.NarratableSearchResult;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public abstract class ContainerObjectSelectionList<E extends ContainerObjectSelectionList.Entry<E>> extends AbstractSelectionList<E> {
-	public ContainerObjectSelectionList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
-		super(minecraft, width, height, y, itemHeight);
+	public ContainerObjectSelectionList(Minecraft minecraft, int i, int j, int k, int l) {
+		super(minecraft, i, j, k, l);
+	}
+
+	public ContainerObjectSelectionList(Minecraft minecraft, int i, int j, int k, int l, int m) {
+		super(minecraft, i, j, k, l, m);
 	}
 
 	@Nullable
@@ -88,8 +90,8 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
-		return this.isFocused() ? NarrationPriority.FOCUSED : super.narrationPriority();
+	public NarratableEntry.NarrationPriority narrationPriority() {
+		return this.isFocused() ? NarratableEntry.NarrationPriority.FOCUSED : super.narrationPriority();
 	}
 
 	@Override
@@ -197,7 +199,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 
 		void updateNarration(NarrationElementOutput narrationElementOutput) {
 			List<? extends NarratableEntry> list = this.narratables();
-			NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, this.lastNarratable);
+			Screen.NarratableSearchResult narratableSearchResult = Screen.findNarratableWidget(list, this.lastNarratable);
 			if (narratableSearchResult != null) {
 				if (narratableSearchResult.priority.isTerminal()) {
 					this.lastNarratable = narratableSearchResult.entry;
@@ -207,7 +209,7 @@ public abstract class ContainerObjectSelectionList<E extends ContainerObjectSele
 					narrationElementOutput.add(
 						NarratedElementType.POSITION, Component.translatable("narrator.position.object_list", narratableSearchResult.index + 1, list.size())
 					);
-					if (narratableSearchResult.priority == NarrationPriority.FOCUSED) {
+					if (narratableSearchResult.priority == NarratableEntry.NarrationPriority.FOCUSED) {
 						narrationElementOutput.add(NarratedElementType.USAGE, Component.translatable("narration.component_list.usage"));
 					}
 				}

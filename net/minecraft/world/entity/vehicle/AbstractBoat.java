@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 import net.minecraft.BlockUtil.FoundRectangle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket;
@@ -131,7 +132,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	}
 
 	@Override
-	public Vec3 getRelativePortalPosition(Direction.Axis axis, FoundRectangle portal) {
+	public Vec3 getRelativePortalPosition(Axis axis, FoundRectangle portal) {
 		return LivingEntity.resetForwardDirectionOfRelativePortalPosition(super.getRelativePortalPosition(axis, portal));
 	}
 
@@ -729,7 +730,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.leashData = this.readLeashData(tag);
+		this.readLeashData(tag);
 	}
 
 	@Override
@@ -747,7 +748,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	@Override
 	public void remove(Entity.RemovalReason reason) {
 		if (!this.level().isClientSide && reason.shouldDestroy() && this.isLeashed()) {
-			this.dropLeash(true, true);
+			this.dropLeash();
 		}
 
 		super.remove(reason);

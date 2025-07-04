@@ -36,13 +36,16 @@ public class PufferfishRenderer extends MobRenderer<Pufferfish, PufferfishRender
 		return new PufferfishRenderState();
 	}
 
+	protected float getShadowRadius(PufferfishRenderState pufferfishRenderState) {
+		return 0.1F + 0.1F * pufferfishRenderState.puffState;
+	}
+
 	public void render(PufferfishRenderState pufferfishRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		this.model = switch (pufferfishRenderState.puffState) {
 			case 0 -> this.small;
 			case 1 -> this.mid;
 			default -> this.big;
 		};
-		this.shadowRadius = 0.1F + 0.1F * pufferfishRenderState.puffState;
 		super.render(pufferfishRenderState, poseStack, multiBufferSource, i);
 	}
 

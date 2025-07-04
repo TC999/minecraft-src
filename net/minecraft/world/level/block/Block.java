@@ -14,6 +14,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.IdMapper;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,6 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -134,7 +134,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 			return newState;
 		} else {
 			for (Entity entity : level.getEntities(null, voxelShape.bounds())) {
-				double d = Shapes.collide(Direction.Axis.Y, entity.getBoundingBox().move(0.0, 1.0, 0.0), List.of(voxelShape), -1.0);
+				double d = Shapes.collide(Axis.Y, entity.getBoundingBox().move(0.0, 1.0, 0.0), List.of(voxelShape), -1.0);
 				entity.teleportRelative(0.0, 1.0 + d, 0.0);
 			}
 
@@ -277,7 +277,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 	}
 
 	public static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity) {
-		LootParams.Builder builder = new LootParams.Builder(level)
+		net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
 			.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 			.withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
 			.withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockEntity);
@@ -287,7 +287,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 	public static List<ItemStack> getDrops(
 		BlockState state, ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity, @Nullable Entity entity, ItemStack tool
 	) {
-		LootParams.Builder builder = new LootParams.Builder(level)
+		net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
 			.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 			.withParameter(LootContextParams.TOOL, tool)
 			.withOptionalParameter(LootContextParams.THIS_ENTITY, entity)
@@ -406,10 +406,6 @@ public class Block extends BlockBehaviour implements ItemLike {
 
 	public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) {
 		entity.setDeltaMovement(entity.getDeltaMovement().multiply(1.0, 0.0, 1.0));
-	}
-
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
-		return new ItemStack(this);
 	}
 
 	public float getFriction() {

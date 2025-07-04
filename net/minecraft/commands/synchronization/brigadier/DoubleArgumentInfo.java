@@ -8,41 +8,41 @@ import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.network.FriendlyByteBuf;
 
 public class DoubleArgumentInfo implements ArgumentTypeInfo<DoubleArgumentType, DoubleArgumentInfo.Template> {
-	public void serializeToNetwork(DoubleArgumentInfo.Template template, FriendlyByteBuf buffer) {
+	public void serializeToNetwork(DoubleArgumentInfo.Template template, FriendlyByteBuf friendlyByteBuf) {
 		boolean bl = template.min != -Double.MAX_VALUE;
 		boolean bl2 = template.max != Double.MAX_VALUE;
-		buffer.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
+		friendlyByteBuf.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
 		if (bl) {
-			buffer.writeDouble(template.min);
+			friendlyByteBuf.writeDouble(template.min);
 		}
 
 		if (bl2) {
-			buffer.writeDouble(template.max);
+			friendlyByteBuf.writeDouble(template.max);
 		}
 	}
 
-	public DoubleArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
-		byte b = buffer.readByte();
-		double d = ArgumentUtils.numberHasMin(b) ? buffer.readDouble() : -Double.MAX_VALUE;
-		double e = ArgumentUtils.numberHasMax(b) ? buffer.readDouble() : Double.MAX_VALUE;
+	public DoubleArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
+		byte b = friendlyByteBuf.readByte();
+		double d = ArgumentUtils.numberHasMin(b) ? friendlyByteBuf.readDouble() : -Double.MAX_VALUE;
+		double e = ArgumentUtils.numberHasMax(b) ? friendlyByteBuf.readDouble() : Double.MAX_VALUE;
 		return new DoubleArgumentInfo.Template(d, e);
 	}
 
-	public void serializeToJson(DoubleArgumentInfo.Template template, JsonObject json) {
+	public void serializeToJson(DoubleArgumentInfo.Template template, JsonObject jsonObject) {
 		if (template.min != -Double.MAX_VALUE) {
-			json.addProperty("min", template.min);
+			jsonObject.addProperty("min", template.min);
 		}
 
 		if (template.max != Double.MAX_VALUE) {
-			json.addProperty("max", template.max);
+			jsonObject.addProperty("max", template.max);
 		}
 	}
 
-	public DoubleArgumentInfo.Template unpack(DoubleArgumentType argument) {
-		return new DoubleArgumentInfo.Template(argument.getMinimum(), argument.getMaximum());
+	public DoubleArgumentInfo.Template unpack(DoubleArgumentType doubleArgumentType) {
+		return new DoubleArgumentInfo.Template(doubleArgumentType.getMinimum(), doubleArgumentType.getMaximum());
 	}
 
-	public final class Template implements ArgumentTypeInfo.Template<DoubleArgumentType> {
+	public final class Template implements net.minecraft.commands.synchronization.ArgumentTypeInfo.Template<DoubleArgumentType> {
 		final double min;
 		final double max;
 
@@ -51,7 +51,7 @@ public class DoubleArgumentInfo implements ArgumentTypeInfo<DoubleArgumentType, 
 			this.max = max;
 		}
 
-		public DoubleArgumentType instantiate(CommandBuildContext context) {
+		public DoubleArgumentType instantiate(CommandBuildContext commandBuildContext) {
 			return DoubleArgumentType.doubleArg(this.min, this.max);
 		}
 

@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class V1928 extends NamespacedSchema {
-	public V1928(int versionKey, Schema parent) {
-		super(versionKey, parent);
+	public V1928(int i, Schema schema) {
+		super(i, schema);
 	}
 
 	protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {

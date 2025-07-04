@@ -8,8 +8,8 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V1920 extends NamespacedSchema {
-	public V1920(int versionKey, Schema parent) {
-		super(versionKey, parent);
+	public V1920(int i, Schema schema) {
+		super(i, schema);
 	}
 
 	protected static void registerInventory(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {

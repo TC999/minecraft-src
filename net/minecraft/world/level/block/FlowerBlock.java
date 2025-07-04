@@ -7,13 +7,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
+import net.minecraft.world.item.component.SuspiciousStewEffects.Entry;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 public class FlowerBlock extends BushBlock implements SuspiciousEffectHolder {
 	protected static final MapCodec<SuspiciousStewEffects> EFFECTS_FIELD = SuspiciousStewEffects.CODEC.fieldOf("suspicious_stew_effects");
@@ -39,7 +42,7 @@ public class FlowerBlock extends BushBlock implements SuspiciousEffectHolder {
 	}
 
 	protected static SuspiciousStewEffects makeEffectList(Holder<MobEffect> effect, float seconds) {
-		return new SuspiciousStewEffects(List.of(new SuspiciousStewEffects.Entry(effect, Mth.floor(seconds * 20.0F))));
+		return new SuspiciousStewEffects(List.of(new Entry(effect, Mth.floor(seconds * 20.0F))));
 	}
 
 	@Override
@@ -51,5 +54,10 @@ public class FlowerBlock extends BushBlock implements SuspiciousEffectHolder {
 	@Override
 	public SuspiciousStewEffects getSuspiciousEffects() {
 		return this.suspiciousStewEffects;
+	}
+
+	@Nullable
+	public MobEffectInstance getBeeInteractionEffect() {
+		return null;
 	}
 }

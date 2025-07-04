@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
@@ -120,7 +121,7 @@ public class MineshaftPieces {
 			this.setOrientation(orientation);
 			this.hasRails = random.nextInt(3) == 0;
 			this.spiderCorridor = !this.hasRails && random.nextInt(23) == 0;
-			if (this.getOrientation().getAxis() == Direction.Axis.Z) {
+			if (this.getOrientation().getAxis() == Axis.Z) {
 				this.numSections = boundingBox.getZSpan() / 5;
 			} else {
 				this.numSections = boundingBox.getXSpan() / 5;
@@ -711,9 +712,9 @@ public class MineshaftPieces {
 			this.type = type;
 		}
 
-		public MineShaftPiece(StructurePieceType type, CompoundTag tag) {
-			super(type, tag);
-			this.type = MineshaftStructure.Type.byId(tag.getInt("MST"));
+		public MineShaftPiece(StructurePieceType structurePieceType, CompoundTag compoundTag) {
+			super(structurePieceType, compoundTag);
+			this.type = MineshaftStructure.Type.byId(compoundTag.getInt("MST"));
 		}
 
 		@Override

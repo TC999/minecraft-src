@@ -26,15 +26,15 @@ public class ParrotOnShoulderLayer extends RenderLayer<PlayerRenderState, Player
 		this.parrotState.pose = ParrotModel.Pose.ON_SHOULDER;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
-		Parrot.Variant variant = renderState.parrotOnLeftShoulder;
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
+		Parrot.Variant variant = playerRenderState.parrotOnLeftShoulder;
 		if (variant != null) {
-			this.renderOnShoulder(poseStack, bufferSource, packedLight, renderState, variant, yRot, xRot, true);
+			this.renderOnShoulder(poseStack, multiBufferSource, i, playerRenderState, variant, f, g, true);
 		}
 
-		Parrot.Variant variant2 = renderState.parrotOnRightShoulder;
+		Parrot.Variant variant2 = playerRenderState.parrotOnRightShoulder;
 		if (variant2 != null) {
-			this.renderOnShoulder(poseStack, bufferSource, packedLight, renderState, variant2, yRot, xRot, false);
+			this.renderOnShoulder(poseStack, multiBufferSource, i, playerRenderState, variant2, f, g, false);
 		}
 	}
 

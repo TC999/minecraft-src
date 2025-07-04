@@ -86,34 +86,34 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
 		this.acceptableLandingSpot = acceptableLandingSpot;
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel level, Mob owner) {
-		boolean bl = owner.onGround() && !owner.isInWater() && !owner.isInLava() && !level.getBlockState(owner.blockPosition()).is(Blocks.HONEY_BLOCK);
+	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Mob mob) {
+		boolean bl = mob.onGround() && !mob.isInWater() && !mob.isInLava() && !serverLevel.getBlockState(mob.blockPosition()).is(Blocks.HONEY_BLOCK);
 		if (!bl) {
-			owner.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, this.timeBetweenLongJumps.sample(level.random) / 2);
+			mob.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, this.timeBetweenLongJumps.sample(serverLevel.random) / 2);
 		}
 
 		return bl;
 	}
 
-	protected boolean canStillUse(ServerLevel level, Mob entity, long gameTime) {
+	protected boolean canStillUse(ServerLevel serverLevel, Mob mob, long l) {
 		boolean bl = this.initialPosition.isPresent()
-			&& ((Vec3)this.initialPosition.get()).equals(entity.position())
+			&& ((Vec3)this.initialPosition.get()).equals(mob.position())
 			&& this.findJumpTries > 0
-			&& !entity.isInWaterOrBubble()
+			&& !mob.isInWaterOrBubble()
 			&& (this.chosenJump != null || !this.jumpCandidates.isEmpty());
-		if (!bl && entity.getBrain().getMemory(MemoryModuleType.LONG_JUMP_MID_JUMP).isEmpty()) {
-			entity.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, this.timeBetweenLongJumps.sample(level.random) / 2);
-			entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+		if (!bl && mob.getBrain().getMemory(MemoryModuleType.LONG_JUMP_MID_JUMP).isEmpty()) {
+			mob.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, this.timeBetweenLongJumps.sample(serverLevel.random) / 2);
+			mob.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
 		}
 
 		return bl;
 	}
 
-	protected void start(ServerLevel level, E entity, long gameTime) {
+	protected void start(ServerLevel serverLevel, E mob, long l) {
 		this.chosenJump = null;
 		this.findJumpTries = 20;
-		this.initialPosition = Optional.of(entity.position());
-		BlockPos blockPos = entity.blockPosition();
+		this.initialPosition = Optional.of(mob.position());
+		BlockPos blockPos = mob.blockPosition();
 		int i = blockPos.getX();
 		int j = blockPos.getY();
 		int k = blockPos.getZ();
@@ -130,20 +130,20 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
 			.collect(Collectors.toCollection(Lists::newArrayList));
 	}
 
-	protected void tick(ServerLevel level, E owner, long gameTime) {
+	protected void tick(ServerLevel serverLevel, E mob, long l) {
 		if (this.chosenJump != null) {
-			if (gameTime - this.prepareJumpStart >= 40L) {
-				owner.setYRot(owner.yBodyRot);
-				owner.setDiscardFriction(true);
+			if (l - this.prepareJumpStart >= 40L) {
+				mob.setYRot(mob.yBodyRot);
+				mob.setDiscardFriction(true);
 				double d = this.chosenJump.length();
-				double e = d + owner.getJumpBoostPower();
-				owner.setDeltaMovement(this.chosenJump.scale(e / d));
-				owner.getBrain().setMemory(MemoryModuleType.LONG_JUMP_MID_JUMP, true);
-				level.playSound(null, owner, (SoundEvent)this.getJumpSound.apply(owner), SoundSource.NEUTRAL, 1.0F, 1.0F);
+				double e = d + mob.getJumpBoostPower();
+				mob.setDeltaMovement(this.chosenJump.scale(e / d));
+				mob.getBrain().setMemory(MemoryModuleType.LONG_JUMP_MID_JUMP, true);
+				serverLevel.playSound(null, mob, (SoundEvent)this.getJumpSound.apply(mob), SoundSource.NEUTRAL, 1.0F, 1.0F);
 			}
 		} else {
 			this.findJumpTries--;
-			this.pickCandidate(level, owner, gameTime);
+			this.pickCandidate(serverLevel, mob, l);
 		}
 	}
 

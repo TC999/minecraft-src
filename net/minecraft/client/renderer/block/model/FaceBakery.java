@@ -28,7 +28,7 @@ public class FaceBakery {
 	private static final int COLOR_INDEX = 3;
 	public static final int UV_INDEX = 4;
 
-	public BakedQuad bakeQuad(
+	public static BakedQuad bakeQuad(
 		Vector3f posFrom,
 		Vector3f posTo,
 		BlockElementFace face,
@@ -53,11 +53,11 @@ public class FaceBakery {
 		blockFaceUV.uvs[2] = Mth.lerp(f, blockFaceUV.uvs[2], g);
 		blockFaceUV.uvs[1] = Mth.lerp(f, blockFaceUV.uvs[1], h);
 		blockFaceUV.uvs[3] = Mth.lerp(f, blockFaceUV.uvs[3], h);
-		int[] is = this.makeVertices(blockFaceUV, sprite, facing, this.setupShape(posFrom, posTo), transform.getRotation(), rotation);
+		int[] is = makeVertices(blockFaceUV, sprite, facing, setupShape(posFrom, posTo), transform.getRotation(), rotation);
 		Direction direction = calculateFacing(is);
 		System.arraycopy(fs, 0, blockFaceUV.uvs, 0, fs.length);
 		if (rotation == null) {
-			this.recalculateWinding(is, direction);
+			recalculateWinding(is, direction);
 		}
 
 		return new BakedQuad(is, face.tintIndex(), direction, sprite, shade, lightEmission);
@@ -102,7 +102,7 @@ public class FaceBakery {
 		return new BlockFaceUV(new float[]{n, p, o, q}, s);
 	}
 
-	private int[] makeVertices(
+	private static int[] makeVertices(
 		BlockFaceUV uvs,
 		TextureAtlasSprite sprite,
 		Direction orientation,
@@ -113,13 +113,13 @@ public class FaceBakery {
 		int[] is = new int[32];
 
 		for (int i = 0; i < 4; i++) {
-			this.bakeVertex(is, i, orientation, uvs, posDiv16, sprite, transformation, partRotation);
+			bakeVertex(is, i, orientation, uvs, posDiv16, sprite, transformation, partRotation);
 		}
 
 		return is;
 	}
 
-	private float[] setupShape(Vector3f min, Vector3f max) {
+	private static float[] setupShape(Vector3f min, Vector3f max) {
 		float[] fs = new float[Direction.values().length];
 		fs[Constants.MIN_X] = min.x() / 16.0F;
 		fs[Constants.MIN_Y] = min.y() / 16.0F;
@@ -130,7 +130,7 @@ public class FaceBakery {
 		return fs;
 	}
 
-	private void bakeVertex(
+	private static void bakeVertex(
 		int[] vertexData,
 		int vertexIndex,
 		Direction facing,
@@ -142,12 +142,12 @@ public class FaceBakery {
 	) {
 		VertexInfo vertexInfo = FaceInfo.fromFacing(facing).getVertexInfo(vertexIndex);
 		Vector3f vector3f = new Vector3f(posDiv16[vertexInfo.xFace], posDiv16[vertexInfo.yFace], posDiv16[vertexInfo.zFace]);
-		this.applyElementRotation(vector3f, partRotation);
-		this.applyModelRotation(vector3f, transformation);
-		this.fillVertex(vertexData, vertexIndex, vector3f, sprite, blockFaceUV);
+		applyElementRotation(vector3f, partRotation);
+		applyModelRotation(vector3f, transformation);
+		fillVertex(vertexData, vertexIndex, vector3f, sprite, blockFaceUV);
 	}
 
-	private void fillVertex(int[] vertexData, int vertexIndex, Vector3f vector, TextureAtlasSprite sprite, BlockFaceUV blockFaceUV) {
+	private static void fillVertex(int[] vertexData, int vertexIndex, Vector3f vector, TextureAtlasSprite sprite, BlockFaceUV blockFaceUV) {
 		int i = vertexIndex * 8;
 		vertexData[i] = Float.floatToRawIntBits(vector.x());
 		vertexData[i + 1] = Float.floatToRawIntBits(vector.y());
@@ -157,7 +157,7 @@ public class FaceBakery {
 		vertexData[i + 4 + 1] = Float.floatToRawIntBits(sprite.getV(blockFaceUV.getV(vertexIndex) / 16.0F));
 	}
 
-	private void applyElementRotation(Vector3f vec, @Nullable BlockElementRotation partRotation) {
+	private static void applyElementRotation(Vector3f vec, @Nullable BlockElementRotation partRotation) {
 		if (partRotation != null) {
 			Vector3f vector3f;
 			Vector3f vector3f2;
@@ -191,23 +191,23 @@ public class FaceBakery {
 				vector3f2.set(1.0F, 1.0F, 1.0F);
 			}
 
-			this.rotateVertexBy(vec, new Vector3f(partRotation.origin()), new Matrix4f().rotation(quaternionf), vector3f2);
+			rotateVertexBy(vec, new Vector3f(partRotation.origin()), new Matrix4f().rotation(quaternionf), vector3f2);
 		}
 	}
 
-	public void applyModelRotation(Vector3f pos, Transformation transform) {
+	private static void applyModelRotation(Vector3f pos, Transformation transform) {
 		if (transform != Transformation.identity()) {
-			this.rotateVertexBy(pos, new Vector3f(0.5F, 0.5F, 0.5F), transform.getMatrix(), new Vector3f(1.0F, 1.0F, 1.0F));
+			rotateVertexBy(pos, new Vector3f(0.5F, 0.5F, 0.5F), transform.getMatrix(), new Vector3f(1.0F, 1.0F, 1.0F));
 		}
 	}
 
-	private void rotateVertexBy(Vector3f pos, Vector3f origin, Matrix4f transform, Vector3f scale) {
+	private static void rotateVertexBy(Vector3f pos, Vector3f origin, Matrix4f transform, Vector3f scale) {
 		Vector4f vector4f = transform.transform(new Vector4f(pos.x() - origin.x(), pos.y() - origin.y(), pos.z() - origin.z(), 1.0F));
 		vector4f.mul(new Vector4f(scale, 1.0F));
 		pos.set(vector4f.x() + origin.x(), vector4f.y() + origin.y(), vector4f.z() + origin.z());
 	}
 
-	public static Direction calculateFacing(int[] faceData) {
+	private static Direction calculateFacing(int[] faceData) {
 		Vector3f vector3f = new Vector3f(Float.intBitsToFloat(faceData[0]), Float.intBitsToFloat(faceData[1]), Float.intBitsToFloat(faceData[2]));
 		Vector3f vector3f2 = new Vector3f(Float.intBitsToFloat(faceData[8]), Float.intBitsToFloat(faceData[9]), Float.intBitsToFloat(faceData[10]));
 		Vector3f vector3f3 = new Vector3f(Float.intBitsToFloat(faceData[16]), Float.intBitsToFloat(faceData[17]), Float.intBitsToFloat(faceData[18]));
@@ -234,7 +234,7 @@ public class FaceBakery {
 		}
 	}
 
-	private void recalculateWinding(int[] vertices, Direction direction) {
+	private static void recalculateWinding(int[] vertices, Direction direction) {
 		int[] is = new int[vertices.length];
 		System.arraycopy(vertices, 0, is, 0, vertices.length);
 		float[] fs = new float[Direction.values().length];

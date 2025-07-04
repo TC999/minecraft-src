@@ -23,10 +23,7 @@ public record ClientboundServerDataPacket(Component motd, Optional<byte[]> iconB
 		return GamePacketTypes.CLIENTBOUND_SERVER_DATA;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleServerData(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleServerData(this);
 	}
 }

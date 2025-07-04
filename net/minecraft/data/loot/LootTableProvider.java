@@ -12,17 +12,15 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.minecraft.Util;
-import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.WritableRegistry;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.RegistryAccess.ImmutableRegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ProblemReporter.Collector;
@@ -36,16 +34,13 @@ import org.slf4j.Logger;
 
 public class LootTableProvider implements DataProvider {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final PathProvider pathProvider;
+	private final PackOutput.PathProvider pathProvider;
 	private final Set<ResourceKey<LootTable>> requiredTables;
 	private final List<LootTableProvider.SubProviderEntry> subProviders;
-	private final CompletableFuture<HolderLookup.Provider> registries;
+	private final CompletableFuture<Provider> registries;
 
 	public LootTableProvider(
-		PackOutput output,
-		Set<ResourceKey<LootTable>> requiredTables,
-		List<LootTableProvider.SubProviderEntry> subProviders,
-		CompletableFuture<HolderLookup.Provider> registries
+		PackOutput output, Set<ResourceKey<LootTable>> requiredTables, List<LootTableProvider.SubProviderEntry> subProviders, CompletableFuture<Provider> registries
 	) {
 		this.pathProvider = output.createRegistryElementsPathProvider(Registries.LOOT_TABLE);
 		this.subProviders = subProviders;
@@ -58,7 +53,7 @@ public class LootTableProvider implements DataProvider {
 		return this.registries.thenCompose(provider -> this.run(output, provider));
 	}
 
-	private CompletableFuture<?> run(CachedOutput output, HolderLookup.Provider provider) {
+	private CompletableFuture<?> run(CachedOutput output, Provider provider) {
 		WritableRegistry<LootTable> writableRegistry = new MappedRegistry<>(Registries.LOOT_TABLE, Lifecycle.experimental());
 		Map<Seed128bit, ResourceLocation> map = new Object2ObjectOpenHashMap<>();
 		this.subProviders.forEach(subProviderEntry -> ((LootTableSubProvider)subProviderEntry.provider().apply(provider)).generate((resourceKeyx, builder) -> {
@@ -74,7 +69,7 @@ public class LootTableProvider implements DataProvider {
 		}));
 		writableRegistry.freeze();
 		Collector collector = new Collector();
-		HolderGetter.Provider provider2 = new RegistryAccess.ImmutableRegistryAccess(List.of(writableRegistry)).freeze();
+		net.minecraft.core.HolderGetter.Provider provider2 = new ImmutableRegistryAccess(List.of(writableRegistry)).freeze();
 		ValidationContext validationContext = new ValidationContext(collector, LootContextParamSets.ALL_PARAMS, provider2);
 
 		for (ResourceKey<LootTable> resourceKey : Sets.difference(this.requiredTables, writableRegistry.registryKeySet())) {
@@ -111,6 +106,6 @@ public class LootTableProvider implements DataProvider {
 		return "Loot Tables";
 	}
 
-	public record SubProviderEntry(Function<HolderLookup.Provider, LootTableSubProvider> provider, ContextKeySet paramSet) {
+	public record SubProviderEntry(Function<Provider, LootTableSubProvider> provider, ContextKeySet paramSet) {
 	}
 }

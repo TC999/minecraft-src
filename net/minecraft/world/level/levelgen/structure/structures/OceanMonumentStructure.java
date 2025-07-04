@@ -5,13 +5,14 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -22,8 +23,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 public class OceanMonumentStructure extends Structure {
 	public static final MapCodec<OceanMonumentStructure> CODEC = simpleCodec(OceanMonumentStructure::new);
 
-	public OceanMonumentStructure(Structure.StructureSettings settings) {
-		super(settings);
+	public OceanMonumentStructure(Structure.StructureSettings structureSettings) {
+		super(structureSettings);
 	}
 
 	@Override
@@ -37,13 +38,13 @@ public class OceanMonumentStructure extends Structure {
 			}
 		}
 
-		return onTopOfChunkCenter(context, Heightmap.Types.OCEAN_FLOOR_WG, structurePiecesBuilder -> generatePieces(structurePiecesBuilder, context));
+		return onTopOfChunkCenter(context, Types.OCEAN_FLOOR_WG, structurePiecesBuilder -> generatePieces(structurePiecesBuilder, context));
 	}
 
 	private static StructurePiece createTopPiece(ChunkPos chunkPos, WorldgenRandom random) {
 		int i = chunkPos.getMinBlockX() - 29;
 		int j = chunkPos.getMinBlockZ() - 29;
-		Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+		Direction direction = Plane.HORIZONTAL.getRandomDirection(random);
 		return new OceanMonumentPieces.MonumentBuilding(random, i, j, direction);
 	}
 
@@ -61,7 +62,7 @@ public class OceanMonumentStructure extends Structure {
 			BoundingBox boundingBox = structurePiece.getBoundingBox();
 			int i = boundingBox.minX();
 			int j = boundingBox.minZ();
-			Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(worldgenRandom);
+			Direction direction = Plane.HORIZONTAL.getRandomDirection(worldgenRandom);
 			Direction direction2 = (Direction)Objects.requireNonNullElse(structurePiece.getOrientation(), direction);
 			StructurePiece structurePiece2 = new OceanMonumentPieces.MonumentBuilding(worldgenRandom, i, j, direction2);
 			StructurePiecesBuilder structurePiecesBuilder = new StructurePiecesBuilder();

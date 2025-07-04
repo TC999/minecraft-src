@@ -34,9 +34,14 @@ import net.minecraft.CrashReportCategory;
 import net.minecraft.DefaultUncaughtExceptionHandler;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
+import net.minecraft.client.ClientBootstrap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.User.Type;
+import net.minecraft.client.main.GameConfig.FolderData;
+import net.minecraft.client.main.GameConfig.GameData;
+import net.minecraft.client.main.GameConfig.QuickPlayData;
+import net.minecraft.client.main.GameConfig.UserData;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.telemetry.TelemetryProperty;
 import net.minecraft.client.telemetry.events.GameLoadTimesEvent;
@@ -120,6 +125,7 @@ public class Main {
 			logger = LogUtils.getLogger();
 			string2 = "Bootstrap";
 			Bootstrap.bootStrap();
+			ClientBootstrap.bootstrap();
 			GameLoadTimesEvent.INSTANCE.setBootstrapTime(Bootstrap.bootstrapDuration.get());
 			Bootstrap.validate();
 			string2 = "Argument parsing";
@@ -182,11 +188,11 @@ public class Main {
 				optionSpec15.value(optionSet), uUID, optionSpec19.value(optionSet), emptyStringToEmptyOptional(string9), emptyStringToEmptyOptional(string10), type
 			);
 			gameConfig = new GameConfig(
-				new GameConfig.UserData(user, propertyMap, propertyMap2, proxy),
+				new UserData(user, propertyMap, propertyMap2, proxy),
 				new DisplayData(i, j, optionalInt, optionalInt2, bl),
-				new GameConfig.FolderData(file, file3, file2, string8),
-				new GameConfig.GameData(bl2, string, string7, bl3, bl4, bl5),
-				new GameConfig.QuickPlayData(string11, string12, string13, string14)
+				new FolderData(file, file3, file2, string8),
+				new GameData(bl2, string, string7, bl3, bl4, bl5),
+				new QuickPlayData(string11, string12, string13, string14)
 			);
 			Util.startTimerHackThread();
 			completableFuture.join();

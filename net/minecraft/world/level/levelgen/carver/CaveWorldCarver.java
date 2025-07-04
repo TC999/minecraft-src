@@ -12,6 +12,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Aquifer;
+import net.minecraft.world.level.levelgen.carver.WorldCarver.CarveSkipChecker;
 
 /**
  * A carver which creates Minecraft's most common cave types.
@@ -21,56 +22,65 @@ public class CaveWorldCarver extends WorldCarver<CaveCarverConfiguration> {
 		super(codec);
 	}
 
-	public boolean isStartChunk(CaveCarverConfiguration config, RandomSource random) {
-		return random.nextFloat() <= config.probability;
+	public boolean isStartChunk(CaveCarverConfiguration caveCarverConfiguration, RandomSource randomSource) {
+		return randomSource.nextFloat() <= caveCarverConfiguration.probability;
 	}
 
-	/**
-	 * Carves the given chunk with caves that originate from the given {@code chunkPos}.
-	 * This method is invoked 289 times in order to generate each chunk (once for every position in an 8 chunk radius, or 17x17 chunk area, centered around the target chunk).
-	 * 
-	 * @see net.minecraft.world.level.chunk.ChunkGenerator#applyCarvers
-	 * 
-	 * @param chunk The chunk to be carved
-	 * @param chunkPos The chunk position this carver is being called from
-	 */
 	public boolean carve(
-		CarvingContext context,
-		CaveCarverConfiguration config,
-		ChunkAccess chunk,
-		Function<BlockPos, Holder<Biome>> biomeAccessor,
-		RandomSource random,
+		CarvingContext carvingContext,
+		CaveCarverConfiguration caveCarverConfiguration,
+		ChunkAccess chunkAccess,
+		Function<BlockPos, Holder<Biome>> function,
+		RandomSource randomSource,
 		Aquifer aquifer,
 		ChunkPos chunkPos,
 		CarvingMask carvingMask
 	) {
 		int i = SectionPos.sectionToBlockCoord(this.getRange() * 2 - 1);
-		int j = random.nextInt(random.nextInt(random.nextInt(this.getCaveBound()) + 1) + 1);
+		int j = randomSource.nextInt(randomSource.nextInt(randomSource.nextInt(this.getCaveBound()) + 1) + 1);
 
 		for (int k = 0; k < j; k++) {
-			double d = chunkPos.getBlockX(random.nextInt(16));
-			double e = config.y.sample(random, context);
-			double f = chunkPos.getBlockZ(random.nextInt(16));
-			double g = config.horizontalRadiusMultiplier.sample(random);
-			double h = config.verticalRadiusMultiplier.sample(random);
-			double l = config.floorLevel.sample(random);
-			WorldCarver.CarveSkipChecker carveSkipChecker = (carvingContext, ex, fx, gx, ix) -> shouldSkip(ex, fx, gx, l);
+			double d = chunkPos.getBlockX(randomSource.nextInt(16));
+			double e = caveCarverConfiguration.y.sample(randomSource, carvingContext);
+			double f = chunkPos.getBlockZ(randomSource.nextInt(16));
+			double g = caveCarverConfiguration.horizontalRadiusMultiplier.sample(randomSource);
+			double h = caveCarverConfiguration.verticalRadiusMultiplier.sample(randomSource);
+			double l = caveCarverConfiguration.floorLevel.sample(randomSource);
+			CarveSkipChecker carveSkipChecker = (carvingContextx, ex, fx, gx, ix) -> shouldSkip(ex, fx, gx, l);
 			int m = 1;
-			if (random.nextInt(4) == 0) {
-				double n = config.yScale.sample(random);
-				float o = 1.0F + random.nextFloat() * 6.0F;
-				this.createRoom(context, config, chunk, biomeAccessor, aquifer, d, e, f, o, n, carvingMask, carveSkipChecker);
-				m += random.nextInt(4);
+			if (randomSource.nextInt(4) == 0) {
+				double n = caveCarverConfiguration.yScale.sample(randomSource);
+				float o = 1.0F + randomSource.nextFloat() * 6.0F;
+				this.createRoom(carvingContext, caveCarverConfiguration, chunkAccess, function, aquifer, d, e, f, o, n, carvingMask, carveSkipChecker);
+				m += randomSource.nextInt(4);
 			}
 
 			for (int p = 0; p < m; p++) {
-				float q = random.nextFloat() * (float) (Math.PI * 2);
-				float o = (random.nextFloat() - 0.5F) / 4.0F;
-				float r = this.getThickness(random);
-				int s = i - random.nextInt(i / 4);
+				float q = randomSource.nextFloat() * (float) (Math.PI * 2);
+				float o = (randomSource.nextFloat() - 0.5F) / 4.0F;
+				float r = this.getThickness(randomSource);
+				int s = i - randomSource.nextInt(i / 4);
 				int t = 0;
 				this.createTunnel(
-					context, config, chunk, biomeAccessor, random.nextLong(), aquifer, d, e, f, g, h, r, q, o, 0, s, this.getYScale(), carvingMask, carveSkipChecker
+					carvingContext,
+					caveCarverConfiguration,
+					chunkAccess,
+					function,
+					randomSource.nextLong(),
+					aquifer,
+					d,
+					e,
+					f,
+					g,
+					h,
+					r,
+					q,
+					o,
+					0,
+					s,
+					this.getYScale(),
+					carvingMask,
+					carveSkipChecker
 				);
 			}
 		}
@@ -107,7 +117,7 @@ public class CaveWorldCarver extends WorldCarver<CaveCarverConfiguration> {
 		float radius,
 		double horizontalVerticalRatio,
 		CarvingMask carvingMask,
-		WorldCarver.CarveSkipChecker skipChecker
+		CarveSkipChecker skipChecker
 	) {
 		double d = 1.5 + Mth.sin((float) (Math.PI / 2)) * radius;
 		double e = d * horizontalVerticalRatio;
@@ -133,7 +143,7 @@ public class CaveWorldCarver extends WorldCarver<CaveCarverConfiguration> {
 		int branchCount,
 		double horizontalVerticalRatio,
 		CarvingMask carvingMask,
-		WorldCarver.CarveSkipChecker skipChecker
+		CarveSkipChecker skipChecker
 	) {
 		RandomSource randomSource = RandomSource.create(seed);
 		int i = randomSource.nextInt(branchCount / 2) + branchCount / 4;

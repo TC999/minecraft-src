@@ -1,6 +1,6 @@
 package net.minecraft.world.item.crafting;
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -8,8 +8,8 @@ import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.PotDecorations;
 
 public class DecoratedPotRecipe extends CustomRecipe {
-	public DecoratedPotRecipe(CraftingBookCategory category) {
-		super(category);
+	public DecoratedPotRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
 	private static ItemStack back(CraftingInput input) {
@@ -28,17 +28,19 @@ public class DecoratedPotRecipe extends CustomRecipe {
 		return input.getItem(1, 2);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		return input.width() == 3 && input.height() == 3 && input.ingredientCount() == 4
-			? back(input).is(ItemTags.DECORATED_POT_INGREDIENTS)
-				&& left(input).is(ItemTags.DECORATED_POT_INGREDIENTS)
-				&& right(input).is(ItemTags.DECORATED_POT_INGREDIENTS)
-				&& front(input).is(ItemTags.DECORATED_POT_INGREDIENTS)
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		return craftingInput.width() == 3 && craftingInput.height() == 3 && craftingInput.ingredientCount() == 4
+			? back(craftingInput).is(ItemTags.DECORATED_POT_INGREDIENTS)
+				&& left(craftingInput).is(ItemTags.DECORATED_POT_INGREDIENTS)
+				&& right(craftingInput).is(ItemTags.DECORATED_POT_INGREDIENTS)
+				&& front(craftingInput).is(ItemTags.DECORATED_POT_INGREDIENTS)
 			: false;
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-		PotDecorations potDecorations = new PotDecorations(back(input).getItem(), left(input).getItem(), right(input).getItem(), front(input).getItem());
+	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
+		PotDecorations potDecorations = new PotDecorations(
+			back(craftingInput).getItem(), left(craftingInput).getItem(), right(craftingInput).getItem(), front(craftingInput).getItem()
+		);
 		return DecoratedPotBlockEntity.createDecoratedPotItem(potDecorations);
 	}
 

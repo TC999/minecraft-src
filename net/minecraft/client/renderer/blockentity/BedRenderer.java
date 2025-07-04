@@ -6,6 +6,8 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.Model.Simple;
+import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -15,13 +17,13 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoubleBlockCombiner;
+import net.minecraft.world.level.block.DoubleBlockCombiner.NeighborCombineResult;
 import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,9 +34,13 @@ public class BedRenderer implements BlockEntityRenderer<BedBlockEntity> {
 	private final Model headModel;
 	private final Model footModel;
 
-	public BedRenderer(Context context) {
-		this.headModel = new Model.Simple(context.bakeLayer(ModelLayers.BED_HEAD), RenderType::entitySolid);
-		this.footModel = new Model.Simple(context.bakeLayer(ModelLayers.BED_FOOT), RenderType::entitySolid);
+	public BedRenderer(BlockEntityRendererProvider.Context context) {
+		this(context.getModelSet());
+	}
+
+	public BedRenderer(EntityModelSet modelSet) {
+		this.headModel = new Simple(modelSet.bakeLayer(ModelLayers.BED_HEAD), RenderType::entitySolid);
+		this.footModel = new Simple(modelSet.bakeLayer(ModelLayers.BED_FOOT), RenderType::entitySolid);
 	}
 
 	public static LayerDefinition createHeadLayer() {
@@ -69,36 +75,38 @@ public class BedRenderer implements BlockEntityRenderer<BedBlockEntity> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void render(BedBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		Material material = Sheets.BED_TEXTURES[blockEntity.getColor().getId()];
-		Level level = blockEntity.getLevel();
+	public void render(BedBlockEntity bedBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+		Level level = bedBlockEntity.getLevel();
 		if (level != null) {
-			BlockState blockState = blockEntity.getBlockState();
-			DoubleBlockCombiner.NeighborCombineResult<? extends BedBlockEntity> neighborCombineResult = DoubleBlockCombiner.combineWithNeigbour(
+			Material material = Sheets.getBedMaterial(bedBlockEntity.getColor());
+			BlockState blockState = bedBlockEntity.getBlockState();
+			NeighborCombineResult<? extends BedBlockEntity> neighborCombineResult = DoubleBlockCombiner.combineWithNeigbour(
 				BlockEntityType.BED,
 				BedBlock::getBlockType,
 				BedBlock::getConnectedDirection,
 				ChestBlock.FACING,
 				blockState,
 				level,
-				blockEntity.getBlockPos(),
+				bedBlockEntity.getBlockPos(),
 				(levelAccessor, blockPos) -> false
 			);
-			int i = neighborCombineResult.apply(new BrightnessCombiner<>()).get(packedLight);
+			int k = neighborCombineResult.apply(new BrightnessCombiner<>()).get(i);
 			this.renderPiece(
 				poseStack,
-				bufferSource,
+				multiBufferSource,
 				blockState.getValue(BedBlock.PART) == BedPart.HEAD ? this.headModel : this.footModel,
 				blockState.getValue(BedBlock.FACING),
 				material,
-				i,
-				packedOverlay,
+				k,
+				j,
 				false
 			);
-		} else {
-			this.renderPiece(poseStack, bufferSource, this.headModel, Direction.SOUTH, material, packedLight, packedOverlay, false);
-			this.renderPiece(poseStack, bufferSource, this.footModel, Direction.SOUTH, material, packedLight, packedOverlay, true);
 		}
+	}
+
+	public void renderInHand(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Material material) {
+		this.renderPiece(poseStack, bufferSource, this.headModel, Direction.SOUTH, material, packedLight, packedOverlay, false);
+		this.renderPiece(poseStack, bufferSource, this.footModel, Direction.SOUTH, material, packedLight, packedOverlay, true);
 	}
 
 	private void renderPiece(

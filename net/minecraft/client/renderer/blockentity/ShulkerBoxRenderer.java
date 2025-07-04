@@ -5,54 +5,55 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
 public class ShulkerBoxRenderer implements BlockEntityRenderer<ShulkerBoxBlockEntity> {
 	private final ShulkerBoxRenderer.ShulkerBoxModel model;
 
-	public ShulkerBoxRenderer(Context context) {
-		this.model = new ShulkerBoxRenderer.ShulkerBoxModel(context.bakeLayer(ModelLayers.SHULKER_BOX));
+	public ShulkerBoxRenderer(BlockEntityRendererProvider.Context context) {
+		this(context.getModelSet());
 	}
 
-	public void render(
-		ShulkerBoxBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay
-	) {
-		Direction direction = Direction.UP;
-		if (blockEntity.hasLevel()) {
-			BlockState blockState = blockEntity.getLevel().getBlockState(blockEntity.getBlockPos());
-			if (blockState.getBlock() instanceof ShulkerBoxBlock) {
-				direction = blockState.getValue(ShulkerBoxBlock.FACING);
-			}
-		}
+	public ShulkerBoxRenderer(EntityModelSet modelSet) {
+		this.model = new ShulkerBoxRenderer.ShulkerBoxModel(modelSet.bakeLayer(ModelLayers.SHULKER_BOX));
+	}
 
-		DyeColor dyeColor = blockEntity.getColor();
+	public void render(ShulkerBoxBlockEntity shulkerBoxBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+		Direction direction = shulkerBoxBlockEntity.getBlockState().getValueOrElse(ShulkerBoxBlock.FACING, Direction.UP);
+		DyeColor dyeColor = shulkerBoxBlockEntity.getColor();
 		Material material;
 		if (dyeColor == null) {
 			material = Sheets.DEFAULT_SHULKER_TEXTURE_LOCATION;
 		} else {
-			material = (Material)Sheets.SHULKER_TEXTURE_LOCATION.get(dyeColor.getId());
+			material = Sheets.getShulkerBoxMaterial(dyeColor);
 		}
 
+		float g = shulkerBoxBlockEntity.getProgress(f);
+		this.render(poseStack, multiBufferSource, i, j, direction, g, material);
+	}
+
+	public void render(
+		PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Direction facing, float progress, Material material
+	) {
 		poseStack.pushPose();
 		poseStack.translate(0.5F, 0.5F, 0.5F);
 		float f = 0.9995F;
 		poseStack.scale(0.9995F, 0.9995F, 0.9995F);
-		poseStack.mulPose(direction.getRotation());
+		poseStack.mulPose(facing.getRotation());
 		poseStack.scale(1.0F, -1.0F, -1.0F);
 		poseStack.translate(0.0F, -1.0F, 0.0F);
-		this.model.animate(blockEntity, partialTick);
+		this.model.animate(progress);
 		VertexConsumer vertexConsumer = material.buffer(bufferSource, this.model::renderType);
 		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 		poseStack.popPose();
@@ -67,9 +68,9 @@ public class ShulkerBoxRenderer implements BlockEntityRenderer<ShulkerBoxBlockEn
 			this.lid = root.getChild("lid");
 		}
 
-		public void animate(ShulkerBoxBlockEntity blockEntity, float partialTick) {
-			this.lid.setPos(0.0F, 24.0F - blockEntity.getProgress(partialTick) * 0.5F * 16.0F, 0.0F);
-			this.lid.yRot = 270.0F * blockEntity.getProgress(partialTick) * (float) (Math.PI / 180.0);
+		public void animate(float progress) {
+			this.lid.setPos(0.0F, 24.0F - progress * 0.5F * 16.0F, 0.0F);
+			this.lid.yRot = 270.0F * progress * (float) (Math.PI / 180.0);
 		}
 	}
 }

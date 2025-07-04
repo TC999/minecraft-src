@@ -139,15 +139,15 @@ public class RealmsSubscriptionInfoScreen extends RealmsScreen {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		int i = this.width / 2 - 100;
 		guiGraphics.drawCenteredString(this.font, SUBSCRIPTION_TITLE, this.width / 2, 17, -1);
-		guiGraphics.drawString(this.font, SUBSCRIPTION_START_LABEL, i, row(0), -6250336, false);
-		guiGraphics.drawString(this.font, this.startDate, i, row(1), -1, false);
+		guiGraphics.drawString(this.font, SUBSCRIPTION_START_LABEL, i, row(0), -6250336);
+		guiGraphics.drawString(this.font, this.startDate, i, row(1), -1);
 		if (this.type == SubscriptionType.NORMAL) {
-			guiGraphics.drawString(this.font, TIME_LEFT_LABEL, i, row(3), -6250336, false);
+			guiGraphics.drawString(this.font, TIME_LEFT_LABEL, i, row(3), -6250336);
 		} else if (this.type == SubscriptionType.RECURRING) {
-			guiGraphics.drawString(this.font, DAYS_LEFT_LABEL, i, row(3), -6250336, false);
+			guiGraphics.drawString(this.font, DAYS_LEFT_LABEL, i, row(3), -6250336);
 		}
 
-		guiGraphics.drawString(this.font, this.daysLeft, i, row(4), -1, false);
+		guiGraphics.drawString(this.font, this.daysLeft, i, row(4), -1);
 	}
 
 	private Component daysLeftPresentation(int daysLeft) {

@@ -3,6 +3,7 @@ package net.minecraft.world.level;
 import com.google.common.collect.Lists;
 import com.mojang.serialization.Codec;
 import java.io.IOException;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
@@ -16,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -64,7 +66,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.entity.LevelEntityGetter;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -334,7 +336,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	}
 
 	@Override
-	public int getHeight(Heightmap.Types heightmapType, int x, int z) {
+	public int getHeight(Types heightmapType, int x, int z) {
 		int i;
 		if (x >= -30000000 && z >= -30000000 && x < 30000000 && z < 30000000) {
 			if (this.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
@@ -435,25 +437,25 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	}
 
 	@Override
-	public void addParticle(ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+	public void addParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
 	}
 
-	public void addParticle(ParticleOptions particleData, boolean forceAlwaysRender, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-	}
-
-	public void addAlwaysVisibleParticle(ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-	}
-
-	public void addAlwaysVisibleParticle(
-		ParticleOptions particleData, boolean ignoreRange, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed
+	public void addParticle(
+		ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed
 	) {
+	}
+
+	public void addAlwaysVisibleParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+	}
+
+	public void addAlwaysVisibleParticle(ParticleOptions particle, boolean ignoreRange, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
 	}
 
 	/**
 	 * Return getCelestialAngle()*2*PI
 	 */
-	public float getSunAngle(float partialTicks) {
-		float f = this.getTimeOfDay(partialTicks);
+	public float getSunAngle(float partialTick) {
+		float f = this.getTimeOfDay(partialTick);
 		return f * (float) (Math.PI * 2);
 	}
 
@@ -676,9 +678,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	public BlockPos getSharedSpawnPos() {
 		BlockPos blockPos = this.levelData.getSpawnPos();
 		if (!this.getWorldBorder().isWithinBounds(blockPos)) {
-			blockPos = this.getHeightmapPos(
-				Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(this.getWorldBorder().getCenterX(), 0.0, this.getWorldBorder().getCenterZ())
-			);
+			blockPos = this.getHeightmapPos(Types.MOTION_BLOCKING, BlockPos.containing(this.getWorldBorder().getCenterX(), 0.0, this.getWorldBorder().getCenterZ()));
 		}
 
 		return blockPos;
@@ -718,15 +718,16 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 			if (entity2 != entity && predicate.test(entity2)) {
 				list.add(entity2);
 			}
-
-			if (entity2 instanceof EnderDragon) {
-				for (EnderDragonPart enderDragonPart : ((EnderDragon)entity2).getSubEntities()) {
-					if (entity2 != entity && predicate.test(enderDragonPart)) {
-						list.add(enderDragonPart);
-					}
-				}
-			}
 		});
+
+		for (EnderDragonPart enderDragonPart : this.dragonParts()) {
+			if (enderDragonPart != entity && enderDragonPart.parentMob != entity && predicate.test(enderDragonPart) && area.intersects(enderDragonPart.getBoundingBox())
+				)
+			 {
+				list.add(enderDragonPart);
+			}
+		}
+
 		return list;
 	}
 
@@ -774,6 +775,8 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	 */
 	@Nullable
 	public abstract Entity getEntity(int id);
+
+	public abstract Collection<EnderDragonPart> dragonParts();
 
 	public void blockEntityChanged(BlockPos pos) {
 		if (this.hasChunkAt(pos)) {
@@ -874,7 +877,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 			return false;
 		} else if (!this.canSeeSky(pos)) {
 			return false;
-		} else if (this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY()) {
+		} else if (this.getHeightmapPos(Types.MOTION_BLOCKING, pos).getY() > pos.getY()) {
 			return false;
 		} else {
 			Biome biome = this.getBiome(pos).value();
@@ -918,7 +921,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
 	public abstract Scoreboard getScoreboard();
 
 	public void updateNeighbourForOutputSignal(BlockPos pos, Block block) {
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			BlockPos blockPos = pos.relative(direction);
 			if (this.hasChunkAt(blockPos)) {
 				BlockState blockState = this.getBlockState(blockPos);

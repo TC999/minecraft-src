@@ -29,18 +29,18 @@ public class Slide extends Behavior<Breeze> {
 		);
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel level, Breeze owner) {
-		return owner.onGround() && !owner.isInWater() && owner.getPose() == Pose.STANDING;
+	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Breeze breeze) {
+		return breeze.onGround() && !breeze.isInWater() && breeze.getPose() == Pose.STANDING;
 	}
 
-	protected void start(ServerLevel level, Breeze entity, long gameTime) {
-		LivingEntity livingEntity = (LivingEntity)entity.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
+	protected void start(ServerLevel serverLevel, Breeze breeze, long l) {
+		LivingEntity livingEntity = (LivingEntity)breeze.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
 		if (livingEntity != null) {
-			boolean bl = entity.withinInnerCircleRange(livingEntity.position());
+			boolean bl = breeze.withinInnerCircleRange(livingEntity.position());
 			Vec3 vec3 = null;
 			if (bl) {
-				Vec3 vec32 = DefaultRandomPos.getPosAway(entity, 5, 5, livingEntity.position());
-				if (vec32 != null && BreezeUtil.hasLineOfSight(entity, vec32) && livingEntity.distanceToSqr(vec32.x, vec32.y, vec32.z) > livingEntity.distanceToSqr(entity)
+				Vec3 vec32 = DefaultRandomPos.getPosAway(breeze, 5, 5, livingEntity.position());
+				if (vec32 != null && BreezeUtil.hasLineOfSight(breeze, vec32) && livingEntity.distanceToSqr(vec32.x, vec32.y, vec32.z) > livingEntity.distanceToSqr(breeze)
 					)
 				 {
 					vec3 = vec32;
@@ -48,12 +48,12 @@ public class Slide extends Behavior<Breeze> {
 			}
 
 			if (vec3 == null) {
-				vec3 = entity.getRandom().nextBoolean()
-					? BreezeUtil.randomPointBehindTarget(livingEntity, entity.getRandom())
-					: randomPointInMiddleCircle(entity, livingEntity);
+				vec3 = breeze.getRandom().nextBoolean()
+					? BreezeUtil.randomPointBehindTarget(livingEntity, breeze.getRandom())
+					: randomPointInMiddleCircle(breeze, livingEntity);
 			}
 
-			entity.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(BlockPos.containing(vec3), 0.6F, 1));
+			breeze.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(BlockPos.containing(vec3), 0.6F, 1));
 		}
 	}
 

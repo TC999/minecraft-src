@@ -9,6 +9,7 @@ import net.minecraft.Util;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -56,7 +57,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -210,16 +210,16 @@ public class BeehiveBlock extends BaseEntityBlock {
 	private void trySpawnDripParticles(Level level, BlockPos pos, BlockState state) {
 		if (state.getFluidState().isEmpty() && !(level.random.nextFloat() < 0.3F)) {
 			VoxelShape voxelShape = state.getCollisionShape(level, pos);
-			double d = voxelShape.max(Direction.Axis.Y);
+			double d = voxelShape.max(Axis.Y);
 			if (d >= 1.0 && !state.is(BlockTags.IMPERMEABLE)) {
-				double e = voxelShape.min(Direction.Axis.Y);
+				double e = voxelShape.min(Axis.Y);
 				if (e > 0.0) {
 					this.spawnParticle(level, pos, voxelShape, pos.getY() + e - 0.05);
 				} else {
 					BlockPos blockPos = pos.below();
 					BlockState blockState = level.getBlockState(blockPos);
 					VoxelShape voxelShape2 = blockState.getCollisionShape(level, blockPos);
-					double f = voxelShape2.max(Direction.Axis.Y);
+					double f = voxelShape2.max(Axis.Y);
 					if ((f < 1.0 || !blockState.isCollisionShapeFullBlock(level, blockPos)) && blockState.getFluidState().isEmpty()) {
 						this.spawnParticle(level, pos, voxelShape, pos.getY() - 0.05);
 					}
@@ -230,12 +230,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 
 	private void spawnParticle(Level level, BlockPos pos, VoxelShape shape, double y) {
 		this.spawnFluidParticle(
-			level,
-			pos.getX() + shape.min(Direction.Axis.X),
-			pos.getX() + shape.max(Direction.Axis.X),
-			pos.getZ() + shape.min(Direction.Axis.Z),
-			pos.getZ() + shape.max(Direction.Axis.Z),
-			y
+			level, pos.getX() + shape.min(Axis.X), pos.getX() + shape.max(Axis.X), pos.getZ() + shape.min(Axis.Z), pos.getZ() + shape.max(Axis.Z), y
 		);
 	}
 
@@ -253,11 +248,6 @@ public class BeehiveBlock extends BaseEntityBlock {
 	@Override
 	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(HONEY_LEVEL, FACING);
-	}
-
-	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
 	}
 
 	@Nullable
@@ -294,7 +284,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+	protected List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
 		Entity entity = params.getOptionalParameter(LootContextParams.THIS_ENTITY);
 		if (entity instanceof PrimedTnt
 			|| entity instanceof Creeper
@@ -308,6 +298,16 @@ public class BeehiveBlock extends BaseEntityBlock {
 		}
 
 		return super.getDrops(state, params);
+	}
+
+	@Override
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		ItemStack itemStack = super.getCloneItemStack(level, pos, state, includeData);
+		if (includeData) {
+			itemStack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(HONEY_LEVEL, (Integer & Comparable)state.getValue(HONEY_LEVEL)));
+		}
+
+		return itemStack;
 	}
 
 	@Override

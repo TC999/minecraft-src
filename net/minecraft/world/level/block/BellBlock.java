@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -113,7 +114,7 @@ public class BellBlock extends BaseEntityBlock {
 	 * @return true if the bell can be rung from the given side and vertical position. For example, bells attached to their northern neighbor cannot be rung from the south face, since it can't swing north-south.
 	 */
 	private boolean isProperHit(BlockState pos, Direction direction, double distanceY) {
-		if (direction.getAxis() != Direction.Axis.Y && !(distanceY > 0.8124F)) {
+		if (direction.getAxis() != Axis.Y && !(distanceY > 0.8124F)) {
 			Direction direction2 = pos.getValue(FACING);
 			BellAttachType bellAttachType = pos.getValue(ATTACHMENT);
 			switch (bellAttachType) {
@@ -180,19 +181,14 @@ public class BellBlock extends BaseEntityBlock {
 		return this.getVoxelShape(state);
 	}
 
-	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
-	}
-
 	@Nullable
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		Direction direction = context.getClickedFace();
 		BlockPos blockPos = context.getClickedPos();
 		Level level = context.getLevel();
-		Direction.Axis axis = direction.getAxis();
-		if (axis == Direction.Axis.Y) {
+		Axis axis = direction.getAxis();
+		if (axis == Axis.Y) {
 			BlockState blockState = this.defaultBlockState()
 				.setValue(ATTACHMENT, direction == Direction.DOWN ? BellAttachType.CEILING : BellAttachType.FLOOR)
 				.setValue(FACING, context.getHorizontalDirection());
@@ -200,10 +196,10 @@ public class BellBlock extends BaseEntityBlock {
 				return blockState;
 			}
 		} else {
-			boolean bl = axis == Direction.Axis.X
+			boolean bl = axis == Axis.X
 					&& level.getBlockState(blockPos.west()).isFaceSturdy(level, blockPos.west(), Direction.EAST)
 					&& level.getBlockState(blockPos.east()).isFaceSturdy(level, blockPos.east(), Direction.WEST)
-				|| axis == Direction.Axis.Z
+				|| axis == Axis.Z
 					&& level.getBlockState(blockPos.north()).isFaceSturdy(level, blockPos.north(), Direction.SOUTH)
 					&& level.getBlockState(blockPos.south()).isFaceSturdy(level, blockPos.south(), Direction.NORTH);
 			BlockState blockState = this.defaultBlockState()

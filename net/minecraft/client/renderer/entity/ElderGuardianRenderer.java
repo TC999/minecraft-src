@@ -15,7 +15,7 @@ public class ElderGuardianRenderer extends GuardianRenderer {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(GuardianRenderState renderState) {
+	public ResourceLocation getTextureLocation(GuardianRenderState guardianRenderState) {
 		return GUARDIAN_ELDER_LOCATION;
 	}
 }

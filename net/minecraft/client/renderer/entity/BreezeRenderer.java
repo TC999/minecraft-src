@@ -23,13 +23,13 @@ public class BreezeRenderer extends MobRenderer<Breeze, BreezeRenderState, Breez
 		this.addLayer(new BreezeEyesLayer(this));
 	}
 
-	public void render(BreezeRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	public void render(BreezeRenderState breezeRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		BreezeModel breezeModel = this.getModel();
 		enable(breezeModel, breezeModel.head(), breezeModel.rods());
-		super.render(renderState, poseStack, bufferSource, packedLight);
+		super.render(breezeRenderState, poseStack, multiBufferSource, i);
 	}
 
-	public ResourceLocation getTextureLocation(BreezeRenderState renderState) {
+	public ResourceLocation getTextureLocation(BreezeRenderState breezeRenderState) {
 		return TEXTURE_LOCATION;
 	}
 
@@ -37,14 +37,14 @@ public class BreezeRenderer extends MobRenderer<Breeze, BreezeRenderState, Breez
 		return new BreezeRenderState();
 	}
 
-	public void extractRenderState(Breeze entity, BreezeRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.idle.copyFrom(entity.idle);
-		reusedState.shoot.copyFrom(entity.shoot);
-		reusedState.slide.copyFrom(entity.slide);
-		reusedState.slideBack.copyFrom(entity.slideBack);
-		reusedState.inhale.copyFrom(entity.inhale);
-		reusedState.longJump.copyFrom(entity.longJump);
+	public void extractRenderState(Breeze breeze, BreezeRenderState breezeRenderState, float f) {
+		super.extractRenderState(breeze, breezeRenderState, f);
+		breezeRenderState.idle.copyFrom(breeze.idle);
+		breezeRenderState.shoot.copyFrom(breeze.shoot);
+		breezeRenderState.slide.copyFrom(breeze.slide);
+		breezeRenderState.slideBack.copyFrom(breeze.slideBack);
+		breezeRenderState.inhale.copyFrom(breeze.inhale);
+		breezeRenderState.longJump.copyFrom(breeze.longJump);
 	}
 
 	public static BreezeModel enable(BreezeModel model, ModelPart... parts) {

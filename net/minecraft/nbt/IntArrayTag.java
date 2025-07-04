@@ -5,17 +5,19 @@ import java.io.DataOutput;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.nbt.StreamTagVisitor.ValueResult;
+import net.minecraft.nbt.TagType.VariableSize;
 import org.apache.commons.lang3.ArrayUtils;
 
 public class IntArrayTag extends CollectionTag<IntTag> {
 	private static final int SELF_SIZE_IN_BYTES = 24;
-	public static final TagType<IntArrayTag> TYPE = new TagType.VariableSize<IntArrayTag>() {
-		public IntArrayTag load(DataInput input, NbtAccounter accounter) throws IOException {
-			return new IntArrayTag(readAccounted(input, accounter));
+	public static final TagType<IntArrayTag> TYPE = new VariableSize<IntArrayTag>() {
+		public IntArrayTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
+			return new IntArrayTag(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -97,9 +99,6 @@ public class IntArrayTag extends CollectionTag<IntTag> {
 		return this.getAsString();
 	}
 
-	/**
-	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
-	 */
 	public IntArrayTag copy() {
 		int[] is = new int[this.data.length];
 		System.arraycopy(this.data, 0, is, 0, this.data.length);
@@ -131,14 +130,14 @@ public class IntArrayTag extends CollectionTag<IntTag> {
 		return IntTag.valueOf(this.data[index]);
 	}
 
-	public IntTag set(int index, IntTag tag) {
-		int i = this.data[index];
-		this.data[index] = tag.getAsInt();
-		return IntTag.valueOf(i);
+	public IntTag set(int i, IntTag intTag) {
+		int j = this.data[i];
+		this.data[i] = intTag.getAsInt();
+		return IntTag.valueOf(j);
 	}
 
-	public void add(int index, IntTag tag) {
-		this.data = ArrayUtils.add(this.data, index, tag.getAsInt());
+	public void add(int i, IntTag intTag) {
+		this.data = ArrayUtils.add(this.data, i, intTag.getAsInt());
 	}
 
 	@Override
@@ -161,10 +160,10 @@ public class IntArrayTag extends CollectionTag<IntTag> {
 		}
 	}
 
-	public IntTag remove(int index) {
-		int i = this.data[index];
-		this.data = ArrayUtils.remove(this.data, index);
-		return IntTag.valueOf(i);
+	public IntTag remove(int i) {
+		int j = this.data[i];
+		this.data = ArrayUtils.remove(this.data, i);
+		return IntTag.valueOf(j);
 	}
 
 	@Override
@@ -177,7 +176,7 @@ public class IntArrayTag extends CollectionTag<IntTag> {
 	}
 
 	@Override
-	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+	public ValueResult accept(StreamTagVisitor visitor) {
 		return visitor.visit(this.data);
 	}
 }

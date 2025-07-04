@@ -14,12 +14,12 @@ public class DonkeyRenderer<T extends AbstractChestedHorse> extends AbstractHors
 	public static final ResourceLocation MULE_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/horse/mule.png");
 	private final ResourceLocation texture;
 
-	public DonkeyRenderer(EntityRendererProvider.Context context, float scale, ModelLayerLocation adultModelLayer, ModelLayerLocation babyModelLayer, boolean mule) {
-		super(context, new DonkeyModel(context.bakeLayer(adultModelLayer)), new DonkeyModel(context.bakeLayer(babyModelLayer)), scale);
-		this.texture = mule ? MULE_TEXTURE : DONKEY_TEXTURE;
+	public DonkeyRenderer(EntityRendererProvider.Context context, ModelLayerLocation adultModel, ModelLayerLocation babyModel, boolean isMule) {
+		super(context, new DonkeyModel(context.bakeLayer(adultModel)), new DonkeyModel(context.bakeLayer(babyModel)));
+		this.texture = isMule ? MULE_TEXTURE : DONKEY_TEXTURE;
 	}
 
-	public ResourceLocation getTextureLocation(DonkeyRenderState renderState) {
+	public ResourceLocation getTextureLocation(DonkeyRenderState donkeyRenderState) {
 		return this.texture;
 	}
 
@@ -27,8 +27,8 @@ public class DonkeyRenderer<T extends AbstractChestedHorse> extends AbstractHors
 		return new DonkeyRenderState();
 	}
 
-	public void extractRenderState(T entity, DonkeyRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.hasChest = entity.hasChest();
+	public void extractRenderState(T abstractChestedHorse, DonkeyRenderState donkeyRenderState, float f) {
+		super.extractRenderState(abstractChestedHorse, donkeyRenderState, f);
+		donkeyRenderState.hasChest = abstractChestedHorse.hasChest();
 	}
 }

@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -95,7 +96,7 @@ public class SugarCaneBlock extends Block {
 			if (blockState.is(BlockTags.DIRT) || blockState.is(BlockTags.SAND)) {
 				BlockPos blockPos = pos.below();
 
-				for (Direction direction : Direction.Plane.HORIZONTAL) {
+				for (Direction direction : Plane.HORIZONTAL) {
 					BlockState blockState2 = level.getBlockState(blockPos.relative(direction));
 					FluidState fluidState = level.getFluidState(blockPos.relative(direction));
 					if (fluidState.is(FluidTags.WATER) || blockState2.is(Blocks.FROSTED_ICE)) {

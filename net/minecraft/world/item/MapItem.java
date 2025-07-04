@@ -27,12 +27,13 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.MapColor.Brightness;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData.HoldingPlayer;
 import org.jetbrains.annotations.Nullable;
 
 public class MapItem extends Item {
@@ -82,7 +83,7 @@ public class MapItem extends Item {
 				n /= 2;
 			}
 
-			MapItemSavedData.HoldingPlayer holdingPlayer = data.getHoldingPlayer((Player)viewer);
+			HoldingPlayer holdingPlayer = data.getHoldingPlayer((Player)viewer);
 			holdingPlayer.step++;
 			BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 			BlockPos.MutableBlockPos mutableBlockPos2 = new BlockPos.MutableBlockPos();
@@ -118,9 +119,9 @@ public class MapItem extends Item {
 									for (int u = 0; u < i; u++) {
 										for (int v = 0; v < i; v++) {
 											mutableBlockPos.set(r + u, 0, s + v);
-											int w = levelChunk.getHeight(Heightmap.Types.WORLD_SURFACE, mutableBlockPos.getX(), mutableBlockPos.getZ()) + 1;
+											int w = levelChunk.getHeight(Types.WORLD_SURFACE, mutableBlockPos.getX(), mutableBlockPos.getZ()) + 1;
 											BlockState blockState;
-											if (w <= level.getMinY() + 1) {
+											if (w <= level.getMinY()) {
 												blockState = Blocks.BEDROCK.defaultBlockState();
 											} else {
 												do {

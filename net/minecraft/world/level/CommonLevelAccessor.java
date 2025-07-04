@@ -6,15 +6,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public interface CommonLevelAccessor extends EntityGetter, LevelReader, LevelSimulatedRW {
 	@Override
-	default <T extends BlockEntity> Optional<T> getBlockEntity(BlockPos pos, BlockEntityType<T> blockEntityType) {
-		return LevelReader.super.getBlockEntity(pos, blockEntityType);
+	default <T extends BlockEntity> Optional<T> getBlockEntity(BlockPos pos, BlockEntityType<T> type) {
+		return LevelReader.super.getBlockEntity(pos, type);
 	}
 
 	@Override
@@ -28,7 +28,7 @@ public interface CommonLevelAccessor extends EntityGetter, LevelReader, LevelSim
 	}
 
 	@Override
-	default BlockPos getHeightmapPos(Heightmap.Types heightmapType, BlockPos pos) {
+	default BlockPos getHeightmapPos(Types heightmapType, BlockPos pos) {
 		return LevelReader.super.getHeightmapPos(heightmapType, pos);
 	}
 }

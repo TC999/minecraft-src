@@ -5,7 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.util.Objects;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -115,7 +115,7 @@ public class LightTexture implements AutoCloseable {
 				compiledShaderProgram.safeGetUniform("DarkenWorldFactor").set(this.renderer.getDarkenWorldAmount(partialTicks));
 				compiledShaderProgram.safeGetUniform("BrightnessFactor").set(Math.max(0.0F, o - i));
 				this.target.bindWrite(true);
-				BufferBuilder bufferBuilder = RenderSystem.renderThreadTesselator().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLIT_SCREEN);
+				BufferBuilder bufferBuilder = RenderSystem.renderThreadTesselator().begin(Mode.QUADS, DefaultVertexFormat.BLIT_SCREEN);
 				bufferBuilder.addVertex(0.0F, 0.0F, 0.0F);
 				bufferBuilder.addVertex(1.0F, 0.0F, 0.0F);
 				bufferBuilder.addVertex(1.0F, 1.0F, 0.0F);
@@ -149,12 +149,12 @@ public class LightTexture implements AutoCloseable {
 		return packedLight >>> 20 & 15;
 	}
 
-	public static int lightCoordsWithEmission(int packedLight, int emmision) {
-		if (emmision == 0) {
+	public static int lightCoordsWithEmission(int packedLight, int emission) {
+		if (emission == 0) {
 			return packedLight;
 		} else {
-			int i = Math.max(sky(packedLight), emmision);
-			int j = Math.max(block(packedLight), emmision);
+			int i = Math.max(sky(packedLight), emission);
+			int j = Math.max(block(packedLight), emission);
 			return pack(j, i);
 		}
 	}

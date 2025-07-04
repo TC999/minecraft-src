@@ -3,12 +3,12 @@ package net.minecraft.world.entity.animal.horse;
 import java.util.EnumSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -88,7 +88,7 @@ public class TraderLlama extends Llama {
 		if (this.canDespawn()) {
 			this.despawnDelay = this.isLeashedToWanderingTrader() ? ((WanderingTrader)this.getLeashHolder()).getDespawnDelay() - 1 : this.despawnDelay - 1;
 			if (this.despawnDelay <= 0) {
-				this.dropLeash(true, false);
+				this.removeLeash();
 				this.discard();
 			}
 		}
@@ -116,7 +116,7 @@ public class TraderLlama extends Llama {
 		}
 
 		if (spawnGroupData == null) {
-			spawnGroupData = new AgeableMob.AgeableMobGroupData(false);
+			spawnGroupData = new AgeableMobGroupData(false);
 		}
 
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);

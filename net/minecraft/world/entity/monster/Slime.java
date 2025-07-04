@@ -33,6 +33,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl.Operation;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -490,7 +491,7 @@ public class Slime extends Mob implements Enemy {
 
 		public void setWantedMovement(double speed) {
 			this.speedModifier = speed;
-			this.operation = MoveControl.Operation.MOVE_TO;
+			this.operation = Operation.MOVE_TO;
 		}
 
 		@Override
@@ -498,10 +499,10 @@ public class Slime extends Mob implements Enemy {
 			this.mob.setYRot(this.rotlerp(this.mob.getYRot(), this.yRot, 90.0F));
 			this.mob.yHeadRot = this.mob.getYRot();
 			this.mob.yBodyRot = this.mob.getYRot();
-			if (this.operation != MoveControl.Operation.MOVE_TO) {
+			if (this.operation != Operation.MOVE_TO) {
 				this.mob.setZza(0.0F);
 			} else {
-				this.operation = MoveControl.Operation.WAIT;
+				this.operation = Operation.WAIT;
 				if (this.mob.onGround()) {
 					this.mob.setSpeed((float)(this.speedModifier * this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED)));
 					if (this.jumpDelay-- <= 0) {

@@ -6,9 +6,11 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.entity.state.ItemClusterRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
@@ -16,54 +18,31 @@ import net.minecraft.world.level.block.entity.vault.VaultClientData;
 
 @Environment(EnvType.CLIENT)
 public class VaultRenderer implements BlockEntityRenderer<VaultBlockEntity> {
-	private final ItemRenderer itemRenderer;
+	private final ItemModelResolver itemModelResolver;
 	private final RandomSource random = RandomSource.create();
+	private final ItemClusterRenderState renderState = new ItemClusterRenderState();
 
 	public VaultRenderer(BlockEntityRendererProvider.Context context) {
-		this.itemRenderer = context.getItemRenderer();
+		this.itemModelResolver = context.getItemModelResolver();
 	}
 
-	public void render(VaultBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		if (VaultBlockEntity.Client.shouldDisplayActiveEffects(blockEntity.getSharedData())) {
-			Level level = blockEntity.getLevel();
+	public void render(VaultBlockEntity vaultBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+		if (VaultBlockEntity.Client.shouldDisplayActiveEffects(vaultBlockEntity.getSharedData())) {
+			Level level = vaultBlockEntity.getLevel();
 			if (level != null) {
-				ItemStack itemStack = blockEntity.getSharedData().getDisplayItem();
+				ItemStack itemStack = vaultBlockEntity.getSharedData().getDisplayItem();
 				if (!itemStack.isEmpty()) {
-					this.random.setSeed(ItemEntityRenderer.getSeedForItemStack(itemStack));
-					VaultClientData vaultClientData = blockEntity.getClientData();
-					renderItemInside(
-						partialTick,
-						level,
-						poseStack,
-						bufferSource,
-						packedLight,
-						itemStack,
-						this.itemRenderer,
-						vaultClientData.previousSpin(),
-						vaultClientData.currentSpin(),
-						this.random
-					);
+					this.itemModelResolver.updateForTopItem(this.renderState.item, itemStack, ItemDisplayContext.GROUND, false, level, null, 0);
+					this.renderState.count = ItemClusterRenderState.getRenderedAmount(itemStack.getCount());
+					this.renderState.seed = ItemClusterRenderState.getSeedForItemStack(itemStack);
+					VaultClientData vaultClientData = vaultBlockEntity.getClientData();
+					poseStack.pushPose();
+					poseStack.translate(0.5F, 0.4F, 0.5F);
+					poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(f, vaultClientData.previousSpin(), vaultClientData.currentSpin())));
+					ItemEntityRenderer.renderMultipleFromCount(poseStack, multiBufferSource, i, this.renderState, this.random);
+					poseStack.popPose();
 				}
 			}
 		}
-	}
-
-	public static void renderItemInside(
-		float partialTick,
-		Level level,
-		PoseStack poseStack,
-		MultiBufferSource buffer,
-		int packedLight,
-		ItemStack item,
-		ItemRenderer itemRenderer,
-		float previousSpin,
-		float currentSpin,
-		RandomSource random
-	) {
-		poseStack.pushPose();
-		poseStack.translate(0.5F, 0.4F, 0.5F);
-		poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, previousSpin, currentSpin)));
-		ItemEntityRenderer.renderMultipleFromCount(itemRenderer, poseStack, buffer, packedLight, item, random, level);
-		poseStack.popPose();
 	}
 }

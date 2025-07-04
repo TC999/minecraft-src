@@ -10,7 +10,8 @@ import net.minecraft.client.renderer.MapRenderer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
-import net.minecraft.client.resources.model.EquipmentModelSet;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
@@ -23,42 +24,42 @@ public interface EntityRendererProvider<T extends Entity> {
 	@Environment(EnvType.CLIENT)
 	public static class Context {
 		private final EntityRenderDispatcher entityRenderDispatcher;
-		private final ItemRenderer itemRenderer;
+		private final ItemModelResolver itemModelResolver;
 		private final MapRenderer mapRenderer;
 		private final BlockRenderDispatcher blockRenderDispatcher;
 		private final ResourceManager resourceManager;
 		private final EntityModelSet modelSet;
-		private final EquipmentModelSet equipmentModels;
+		private final EquipmentAssetManager equipmentAssets;
 		private final Font font;
 		private final EquipmentLayerRenderer equipmentRenderer;
 
 		public Context(
 			EntityRenderDispatcher entityRenderDispatcher,
-			ItemRenderer itemRenderer,
+			ItemModelResolver itemModelResolver,
 			MapRenderer mapRenderer,
 			BlockRenderDispatcher blockRenderDispatcher,
 			ResourceManager resourceManager,
 			EntityModelSet modelSet,
-			EquipmentModelSet equipmentModels,
+			EquipmentAssetManager equipmentAssets,
 			Font font
 		) {
 			this.entityRenderDispatcher = entityRenderDispatcher;
-			this.itemRenderer = itemRenderer;
+			this.itemModelResolver = itemModelResolver;
 			this.mapRenderer = mapRenderer;
 			this.blockRenderDispatcher = blockRenderDispatcher;
 			this.resourceManager = resourceManager;
 			this.modelSet = modelSet;
-			this.equipmentModels = equipmentModels;
+			this.equipmentAssets = equipmentAssets;
 			this.font = font;
-			this.equipmentRenderer = new EquipmentLayerRenderer(equipmentModels, this.getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET));
+			this.equipmentRenderer = new EquipmentLayerRenderer(equipmentAssets, this.getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET));
 		}
 
 		public EntityRenderDispatcher getEntityRenderDispatcher() {
 			return this.entityRenderDispatcher;
 		}
 
-		public ItemRenderer getItemRenderer() {
-			return this.itemRenderer;
+		public ItemModelResolver getItemModelResolver() {
+			return this.itemModelResolver;
 		}
 
 		public MapRenderer getMapRenderer() {
@@ -77,8 +78,8 @@ public interface EntityRendererProvider<T extends Entity> {
 			return this.modelSet;
 		}
 
-		public EquipmentModelSet getEquipmentModels() {
-			return this.equipmentModels;
+		public EquipmentAssetManager getEquipmentAssets() {
+			return this.equipmentAssets;
 		}
 
 		public EquipmentLayerRenderer getEquipmentRenderer() {

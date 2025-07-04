@@ -18,8 +18,8 @@ public abstract class AbstractHoglinRenderer<T extends Mob & HoglinBase> extends
 		return new HoglinRenderState();
 	}
 
-	public void extractRenderState(T entity, HoglinRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.attackAnimationRemainingTicks = entity.getAttackAnimationRemainingTicks();
+	public void extractRenderState(T mob, HoglinRenderState hoglinRenderState, float f) {
+		super.extractRenderState(mob, hoglinRenderState, f);
+		hoglinRenderState.attackAnimationRemainingTicks = mob.getAttackAnimationRemainingTicks();
 	}
 }

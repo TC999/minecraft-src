@@ -12,5 +12,5 @@ public record LanguageMetadataSection(Map<String, LanguageInfo> languages) {
 	public static final Codec<String> LANGUAGE_CODE_CODEC = Codec.string(1, 16);
 	public static final Codec<LanguageMetadataSection> CODEC = Codec.unboundedMap(LANGUAGE_CODE_CODEC, LanguageInfo.CODEC)
 		.xmap(LanguageMetadataSection::new, LanguageMetadataSection::languages);
-	public static final MetadataSectionType<LanguageMetadataSection> TYPE = MetadataSectionType.fromCodec("language", CODEC);
+	public static final MetadataSectionType<LanguageMetadataSection> TYPE = new MetadataSectionType<>("language", CODEC);
 }

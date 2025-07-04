@@ -34,10 +34,10 @@ public class BannerBlock extends AbstractBannerBlock {
 		return CODEC;
 	}
 
-	public BannerBlock(DyeColor color, BlockBehaviour.Properties properties) {
-		super(color, properties);
+	public BannerBlock(DyeColor dyeColor, BlockBehaviour.Properties properties) {
+		super(dyeColor, properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(ROTATION, 0));
-		BY_COLOR.put(color, this);
+		BY_COLOR.put(dyeColor, this);
 	}
 
 	@Override

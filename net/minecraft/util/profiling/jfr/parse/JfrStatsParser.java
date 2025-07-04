@@ -24,14 +24,17 @@ import net.minecraft.util.profiling.jfr.stats.FileIOStat;
 import net.minecraft.util.profiling.jfr.stats.GcHeapStat;
 import net.minecraft.util.profiling.jfr.stats.IoSummary;
 import net.minecraft.util.profiling.jfr.stats.PacketIdentification;
+import net.minecraft.util.profiling.jfr.stats.StructureGenStat;
 import net.minecraft.util.profiling.jfr.stats.ThreadAllocationStat;
 import net.minecraft.util.profiling.jfr.stats.TickTimeStat;
+import net.minecraft.util.profiling.jfr.stats.IoSummary.CountAndSize;
 import org.jetbrains.annotations.Nullable;
 
 public class JfrStatsParser {
 	private Instant recordingStarted = Instant.EPOCH;
 	private Instant recordingEnded = Instant.EPOCH;
 	private final List<ChunkGenStat> chunkGenStats = Lists.<ChunkGenStat>newArrayList();
+	private final List<StructureGenStat> structureGenStats = Lists.<StructureGenStat>newArrayList();
 	private final List<CpuLoadStat> cpuLoadStat = Lists.<CpuLoadStat>newArrayList();
 	private final Map<PacketIdentification, JfrStatsParser.MutableCountAndSize> receivedPackets = Maps.<PacketIdentification, JfrStatsParser.MutableCountAndSize>newHashMap();
 	private final Map<PacketIdentification, JfrStatsParser.MutableCountAndSize> sentPackets = Maps.<PacketIdentification, JfrStatsParser.MutableCountAndSize>newHashMap();
@@ -110,7 +113,8 @@ public class JfrStatsParser {
 			collectIoStats(duration, this.readChunks),
 			FileIOStat.summary(duration, this.fileWrites),
 			FileIOStat.summary(duration, this.fileReads),
-			this.chunkGenStats
+			this.chunkGenStats,
+			this.structureGenStats
 		);
 	}
 
@@ -128,6 +132,9 @@ public class JfrStatsParser {
 			switch (var2) {
 				case "minecraft.ChunkGeneration":
 					this.chunkGenStats.add(ChunkGenStat.from(recordedEvent));
+					break;
+				case "minecraft.StructureGeneration":
+					this.structureGenStats.add(StructureGenStat.from(recordedEvent));
 					break;
 				case "minecraft.LoadWorld":
 					this.worldCreationDuration = recordedEvent.getDuration();
@@ -186,7 +193,7 @@ public class JfrStatsParser {
 	}
 
 	private static <T> IoSummary<T> collectIoStats(Duration recordingDuration, Map<T, JfrStatsParser.MutableCountAndSize> entries) {
-		List<Pair<T, IoSummary.CountAndSize>> list = entries.entrySet()
+		List<Pair<T, CountAndSize>> list = entries.entrySet()
 			.stream()
 			.map(entry -> Pair.of(entry.getKey(), ((JfrStatsParser.MutableCountAndSize)entry.getValue()).toCountAndSize()))
 			.toList();
@@ -202,8 +209,8 @@ public class JfrStatsParser {
 			this.count++;
 		}
 
-		public IoSummary.CountAndSize toCountAndSize() {
-			return new IoSummary.CountAndSize(this.count, this.totalSize);
+		public CountAndSize toCountAndSize() {
+			return new CountAndSize(this.count, this.totalSize);
 		}
 	}
 }

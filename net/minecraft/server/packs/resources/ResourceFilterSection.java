@@ -11,7 +11,7 @@ public class ResourceFilterSection {
 		instance -> instance.group(Codec.list(ResourceLocationPattern.CODEC).fieldOf("block").forGetter(resourceFilterSection -> resourceFilterSection.blockList))
 			.apply(instance, ResourceFilterSection::new)
 	);
-	public static final MetadataSectionType<ResourceFilterSection> TYPE = MetadataSectionType.fromCodec("filter", CODEC);
+	public static final MetadataSectionType<ResourceFilterSection> TYPE = new MetadataSectionType<>("filter", CODEC);
 	private final List<ResourceLocationPattern> blockList;
 
 	public ResourceFilterSection(List<ResourceLocationPattern> blockList) {

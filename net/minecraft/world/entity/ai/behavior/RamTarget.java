@@ -55,48 +55,48 @@ public class RamTarget extends Behavior<Goat> {
 		this.ramDirection = Vec3.ZERO;
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel level, Goat owner) {
-		return owner.getBrain().hasMemoryValue(MemoryModuleType.RAM_TARGET);
+	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Goat goat) {
+		return goat.getBrain().hasMemoryValue(MemoryModuleType.RAM_TARGET);
 	}
 
-	protected boolean canStillUse(ServerLevel level, Goat entity, long gameTime) {
-		return entity.getBrain().hasMemoryValue(MemoryModuleType.RAM_TARGET);
+	protected boolean canStillUse(ServerLevel serverLevel, Goat goat, long l) {
+		return goat.getBrain().hasMemoryValue(MemoryModuleType.RAM_TARGET);
 	}
 
-	protected void start(ServerLevel level, Goat entity, long gameTime) {
-		BlockPos blockPos = entity.blockPosition();
-		Brain<?> brain = entity.getBrain();
+	protected void start(ServerLevel serverLevel, Goat goat, long l) {
+		BlockPos blockPos = goat.blockPosition();
+		Brain<?> brain = goat.getBrain();
 		Vec3 vec3 = (Vec3)brain.getMemory(MemoryModuleType.RAM_TARGET).get();
 		this.ramDirection = new Vec3(blockPos.getX() - vec3.x(), 0.0, blockPos.getZ() - vec3.z()).normalize();
 		brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(vec3, this.speed, 0));
 	}
 
-	protected void tick(ServerLevel level, Goat owner, long gameTime) {
-		List<LivingEntity> list = level.getNearbyEntities(LivingEntity.class, this.ramTargeting, owner, owner.getBoundingBox());
-		Brain<?> brain = owner.getBrain();
+	protected void tick(ServerLevel serverLevel, Goat goat, long l) {
+		List<LivingEntity> list = serverLevel.getNearbyEntities(LivingEntity.class, this.ramTargeting, goat, goat.getBoundingBox());
+		Brain<?> brain = goat.getBrain();
 		if (!list.isEmpty()) {
 			LivingEntity livingEntity = (LivingEntity)list.get(0);
-			DamageSource damageSource = level.damageSources().noAggroMobAttack(owner);
-			if (livingEntity.hurtServer(level, damageSource, (float)owner.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
-				EnchantmentHelper.doPostAttackEffects(level, livingEntity, damageSource);
+			DamageSource damageSource = serverLevel.damageSources().noAggroMobAttack(goat);
+			if (livingEntity.hurtServer(serverLevel, damageSource, (float)goat.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+				EnchantmentHelper.doPostAttackEffects(serverLevel, livingEntity, damageSource);
 			}
 
-			int i = owner.hasEffect(MobEffects.MOVEMENT_SPEED) ? owner.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() + 1 : 0;
-			int j = owner.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) ? owner.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier() + 1 : 0;
+			int i = goat.hasEffect(MobEffects.MOVEMENT_SPEED) ? goat.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() + 1 : 0;
+			int j = goat.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) ? goat.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier() + 1 : 0;
 			float f = 0.25F * (i - j);
-			float g = Mth.clamp(owner.getSpeed() * 1.65F, 0.2F, 3.0F) + f;
-			float h = livingEntity.isDamageSourceBlocked(level.damageSources().mobAttack(owner)) ? 0.5F : 1.0F;
-			livingEntity.knockback(h * g * this.getKnockbackForce.applyAsDouble(owner), this.ramDirection.x(), this.ramDirection.z());
-			this.finishRam(level, owner);
-			level.playSound(null, owner, (SoundEvent)this.getImpactSound.apply(owner), SoundSource.NEUTRAL, 1.0F, 1.0F);
-		} else if (this.hasRammedHornBreakingBlock(level, owner)) {
-			level.playSound(null, owner, (SoundEvent)this.getImpactSound.apply(owner), SoundSource.NEUTRAL, 1.0F, 1.0F);
-			boolean bl = owner.dropHorn();
+			float g = Mth.clamp(goat.getSpeed() * 1.65F, 0.2F, 3.0F) + f;
+			float h = livingEntity.isDamageSourceBlocked(serverLevel.damageSources().mobAttack(goat)) ? 0.5F : 1.0F;
+			livingEntity.knockback(h * g * this.getKnockbackForce.applyAsDouble(goat), this.ramDirection.x(), this.ramDirection.z());
+			this.finishRam(serverLevel, goat);
+			serverLevel.playSound(null, goat, (SoundEvent)this.getImpactSound.apply(goat), SoundSource.NEUTRAL, 1.0F, 1.0F);
+		} else if (this.hasRammedHornBreakingBlock(serverLevel, goat)) {
+			serverLevel.playSound(null, goat, (SoundEvent)this.getImpactSound.apply(goat), SoundSource.NEUTRAL, 1.0F, 1.0F);
+			boolean bl = goat.dropHorn();
 			if (bl) {
-				level.playSound(null, owner, (SoundEvent)this.getHornBreakSound.apply(owner), SoundSource.NEUTRAL, 1.0F, 1.0F);
+				serverLevel.playSound(null, goat, (SoundEvent)this.getHornBreakSound.apply(goat), SoundSource.NEUTRAL, 1.0F, 1.0F);
 			}
 
-			this.finishRam(level, owner);
+			this.finishRam(serverLevel, goat);
 		} else {
 			Optional<WalkTarget> optional = brain.getMemory(MemoryModuleType.WALK_TARGET);
 			Optional<Vec3> optional2 = brain.getMemory(MemoryModuleType.RAM_TARGET);
@@ -104,7 +104,7 @@ public class RamTarget extends Behavior<Goat> {
 				|| optional2.isEmpty()
 				|| ((WalkTarget)optional.get()).getTarget().currentPosition().closerThan((Position)optional2.get(), 0.25);
 			if (bl2) {
-				this.finishRam(level, owner);
+				this.finishRam(serverLevel, goat);
 			}
 		}
 	}

@@ -8,41 +8,41 @@ import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.network.FriendlyByteBuf;
 
 public class LongArgumentInfo implements ArgumentTypeInfo<LongArgumentType, LongArgumentInfo.Template> {
-	public void serializeToNetwork(LongArgumentInfo.Template template, FriendlyByteBuf buffer) {
+	public void serializeToNetwork(LongArgumentInfo.Template template, FriendlyByteBuf friendlyByteBuf) {
 		boolean bl = template.min != Long.MIN_VALUE;
 		boolean bl2 = template.max != Long.MAX_VALUE;
-		buffer.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
+		friendlyByteBuf.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
 		if (bl) {
-			buffer.writeLong(template.min);
+			friendlyByteBuf.writeLong(template.min);
 		}
 
 		if (bl2) {
-			buffer.writeLong(template.max);
+			friendlyByteBuf.writeLong(template.max);
 		}
 	}
 
-	public LongArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
-		byte b = buffer.readByte();
-		long l = ArgumentUtils.numberHasMin(b) ? buffer.readLong() : Long.MIN_VALUE;
-		long m = ArgumentUtils.numberHasMax(b) ? buffer.readLong() : Long.MAX_VALUE;
+	public LongArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
+		byte b = friendlyByteBuf.readByte();
+		long l = ArgumentUtils.numberHasMin(b) ? friendlyByteBuf.readLong() : Long.MIN_VALUE;
+		long m = ArgumentUtils.numberHasMax(b) ? friendlyByteBuf.readLong() : Long.MAX_VALUE;
 		return new LongArgumentInfo.Template(l, m);
 	}
 
-	public void serializeToJson(LongArgumentInfo.Template template, JsonObject json) {
+	public void serializeToJson(LongArgumentInfo.Template template, JsonObject jsonObject) {
 		if (template.min != Long.MIN_VALUE) {
-			json.addProperty("min", template.min);
+			jsonObject.addProperty("min", template.min);
 		}
 
 		if (template.max != Long.MAX_VALUE) {
-			json.addProperty("max", template.max);
+			jsonObject.addProperty("max", template.max);
 		}
 	}
 
-	public LongArgumentInfo.Template unpack(LongArgumentType argument) {
-		return new LongArgumentInfo.Template(argument.getMinimum(), argument.getMaximum());
+	public LongArgumentInfo.Template unpack(LongArgumentType longArgumentType) {
+		return new LongArgumentInfo.Template(longArgumentType.getMinimum(), longArgumentType.getMaximum());
 	}
 
-	public final class Template implements ArgumentTypeInfo.Template<LongArgumentType> {
+	public final class Template implements net.minecraft.commands.synchronization.ArgumentTypeInfo.Template<LongArgumentType> {
 		final long min;
 		final long max;
 
@@ -51,7 +51,7 @@ public class LongArgumentInfo implements ArgumentTypeInfo<LongArgumentType, Long
 			this.max = max;
 		}
 
-		public LongArgumentType instantiate(CommandBuildContext context) {
+		public LongArgumentType instantiate(CommandBuildContext commandBuildContext) {
 			return LongArgumentType.longArg(this.min, this.max);
 		}
 

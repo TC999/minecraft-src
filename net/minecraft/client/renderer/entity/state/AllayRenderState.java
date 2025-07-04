@@ -4,7 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
 @Environment(EnvType.CLIENT)
-public class AllayRenderState extends LivingEntityRenderState {
+public class AllayRenderState extends ArmedEntityRenderState {
 	public boolean isDancing;
 	public boolean isSpinning;
 	public float spinningProgress;

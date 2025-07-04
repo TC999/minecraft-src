@@ -310,14 +310,15 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
 
 	@Nullable
 	public LivingEntity getOwner() {
-		if (this.owner == null && this.ownerUUID != null && this.level() instanceof ServerLevel) {
-			Entity entity = ((ServerLevel)this.level()).getEntity(this.ownerUUID);
-			if (entity instanceof LivingEntity) {
-				this.owner = (LivingEntity)entity;
+		if (this.owner != null && !this.owner.isRemoved()) {
+			return this.owner;
+		} else {
+			if (this.ownerUUID != null && this.level() instanceof ServerLevel serverLevel) {
+				this.owner = serverLevel.getEntity(this.ownerUUID) instanceof LivingEntity livingEntity ? livingEntity : null;
 			}
-		}
 
-		return this.owner;
+			return this.owner;
+		}
 	}
 
 	@Override

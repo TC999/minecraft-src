@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -238,7 +239,7 @@ public class DesertPyramidPiece extends ScatteredFeaturePiece {
 			this.placeBlock(level, Blocks.CHISELED_SANDSTONE.defaultBlockState(), 10, -10, 13, box);
 			this.placeBlock(level, Blocks.CUT_SANDSTONE.defaultBlockState(), 10, -11, 13, box);
 
-			for (Direction direction : Direction.Plane.HORIZONTAL) {
+			for (Direction direction : Plane.HORIZONTAL) {
 				if (!this.hasPlacedChest[direction.get2DDataValue()]) {
 					int m = direction.getStepX() * 2;
 					int n = direction.getStepZ() * 2;

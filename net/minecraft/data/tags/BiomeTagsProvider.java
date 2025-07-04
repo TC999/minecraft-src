@@ -2,21 +2,21 @@ package net.minecraft.data.tags;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset;
 
 public class BiomeTagsProvider extends TagsProvider<Biome> {
-	public BiomeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
+	public BiomeTagsProvider(PackOutput output, CompletableFuture<Provider> provider) {
 		super(output, Registries.BIOME, provider);
 	}
 
 	@Override
-	protected void addTags(HolderLookup.Provider provider) {
+	protected void addTags(Provider provider) {
 		this.tag(BiomeTags.IS_DEEP_OCEAN).add(Biomes.DEEP_FROZEN_OCEAN).add(Biomes.DEEP_COLD_OCEAN).add(Biomes.DEEP_OCEAN).add(Biomes.DEEP_LUKEWARM_OCEAN);
 		this.tag(BiomeTags.IS_OCEAN)
 			.addTag(BiomeTags.IS_DEEP_OCEAN)
@@ -44,12 +44,13 @@ public class BiomeTagsProvider extends TagsProvider<Biome> {
 			.add(Biomes.BIRCH_FOREST)
 			.add(Biomes.OLD_GROWTH_BIRCH_FOREST)
 			.add(Biomes.DARK_FOREST)
+			.add(Biomes.PALE_GARDEN)
 			.add(Biomes.GROVE);
 		this.tag(BiomeTags.IS_SAVANNA).add(Biomes.SAVANNA).add(Biomes.SAVANNA_PLATEAU).add(Biomes.WINDSWEPT_SAVANNA);
 		TagsProvider.TagAppender<Biome> tagAppender = this.tag(BiomeTags.IS_NETHER);
-		MultiNoiseBiomeSourceParameterList.Preset.NETHER.usedBiomes().forEach(tagAppender::add);
+		Preset.NETHER.usedBiomes().forEach(tagAppender::add);
 		TagsProvider.TagAppender<Biome> tagAppender2 = this.tag(BiomeTags.IS_OVERWORLD);
-		MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD.usedBiomes().forEach(tagAppender2::add);
+		Preset.OVERWORLD.usedBiomes().forEach(tagAppender2::add);
 		this.tag(BiomeTags.IS_END).add(Biomes.THE_END).add(Biomes.END_HIGHLANDS).add(Biomes.END_MIDLANDS).add(Biomes.SMALL_END_ISLANDS).add(Biomes.END_BARRENS);
 		this.tag(BiomeTags.HAS_BURIED_TREASURE).addTag(BiomeTags.IS_BEACH);
 		this.tag(BiomeTags.HAS_DESERT_PYRAMID).add(Biomes.DESERT);
@@ -148,6 +149,7 @@ public class BiomeTagsProvider extends TagsProvider<Biome> {
 			.add(Biomes.FLOWER_FOREST)
 			.add(Biomes.BIRCH_FOREST)
 			.add(Biomes.DARK_FOREST)
+			.add(Biomes.PALE_GARDEN)
 			.add(Biomes.OLD_GROWTH_BIRCH_FOREST)
 			.add(Biomes.OLD_GROWTH_PINE_TAIGA)
 			.add(Biomes.OLD_GROWTH_SPRUCE_TAIGA)
@@ -176,7 +178,7 @@ public class BiomeTagsProvider extends TagsProvider<Biome> {
 			.add(Biomes.LUSH_CAVES);
 		this.tag(BiomeTags.HAS_STRONGHOLD).addTag(BiomeTags.IS_OVERWORLD);
 		TagsProvider.TagAppender<Biome> tagAppender3 = this.tag(BiomeTags.HAS_TRIAL_CHAMBERS);
-		MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD.usedBiomes().filter(Predicate.not(Biomes.DEEP_DARK::equals)).forEach(tagAppender3::add);
+		Preset.OVERWORLD.usedBiomes().filter(Predicate.not(Biomes.DEEP_DARK::equals)).forEach(tagAppender3::add);
 		this.tag(BiomeTags.HAS_NETHER_FORTRESS).addTag(BiomeTags.IS_NETHER);
 		this.tag(BiomeTags.HAS_NETHER_FOSSIL).add(Biomes.SOUL_SAND_VALLEY);
 		this.tag(BiomeTags.HAS_BASTION_REMNANT).add(Biomes.CRIMSON_FOREST).add(Biomes.NETHER_WASTES).add(Biomes.SOUL_SAND_VALLEY).add(Biomes.WARPED_FOREST);

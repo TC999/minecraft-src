@@ -10,9 +10,13 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderCall;
 import com.mojang.blaze3d.platform.GLX;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
+import com.mojang.blaze3d.platform.GlStateManager.LogicOp;
+import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem.AutoStorageIndexBuffer.IndexGenerator;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.IndexType;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import com.mojang.logging.LogUtils;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -207,7 +211,7 @@ public class RenderSystem {
 		GlStateManager._disableBlend();
 	}
 
-	public static void blendFunc(GlStateManager.SourceFactor sourceFactor, GlStateManager.DestFactor destFactor) {
+	public static void blendFunc(SourceFactor sourceFactor, DestFactor destFactor) {
 		assertOnRenderThread();
 		GlStateManager._blendFunc(sourceFactor.value, destFactor.value);
 	}
@@ -217,12 +221,7 @@ public class RenderSystem {
 		GlStateManager._blendFunc(i, j);
 	}
 
-	public static void blendFuncSeparate(
-		GlStateManager.SourceFactor sourceFactor,
-		GlStateManager.DestFactor destFactor,
-		GlStateManager.SourceFactor sourceFactor2,
-		GlStateManager.DestFactor destFactor2
-	) {
+	public static void blendFuncSeparate(SourceFactor sourceFactor, DestFactor destFactor, SourceFactor sourceFactor2, DestFactor destFactor2) {
 		assertOnRenderThread();
 		GlStateManager._blendFuncSeparate(sourceFactor.value, destFactor.value, sourceFactor2.value, destFactor2.value);
 	}
@@ -277,7 +276,7 @@ public class RenderSystem {
 		GlStateManager._disableColorLogicOp();
 	}
 
-	public static void logicOp(GlStateManager.LogicOp logicOp) {
+	public static void logicOp(LogicOp logicOp) {
 		assertOnRenderThread();
 		GlStateManager._logicOp(logicOp.value);
 	}
@@ -619,13 +618,7 @@ public class RenderSystem {
 	}
 
 	public static void defaultBlendFunc() {
-		blendFuncSeparate(
-			GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
-		);
-	}
-
-	public static void overlayBlendFunc() {
-		blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+		blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ZERO);
 	}
 
 	@Nullable
@@ -721,7 +714,7 @@ public class RenderSystem {
 		return textureMatrix;
 	}
 
-	public static RenderSystem.AutoStorageIndexBuffer getSequentialBuffer(VertexFormat.Mode mode) {
+	public static RenderSystem.AutoStorageIndexBuffer getSequentialBuffer(Mode mode) {
 		assertOnRenderThread();
 
 		return switch (mode) {
@@ -753,7 +746,7 @@ public class RenderSystem {
 		private final IndexGenerator generator;
 		@Nullable
 		private GpuBuffer buffer;
-		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;
+		private IndexType type = IndexType.SHORT;
 		private int indexCount;
 
 		AutoStorageIndexBuffer(int vertexStride, int indexStride, IndexGenerator generator) {
@@ -781,7 +774,7 @@ public class RenderSystem {
 				RenderSystem.LOGGER.debug("Growing IndexBuffer: Old limit {}, new limit {}.", this.indexCount, neededIndexCount);
 				int i = neededIndexCount / this.indexStride;
 				int j = i * this.vertexStride;
-				VertexFormat.IndexType indexType = VertexFormat.IndexType.least(j);
+				IndexType indexType = IndexType.least(j);
 				int k = Mth.roundToward(neededIndexCount * indexType.bytes, 4);
 				ByteBuffer byteBuffer = MemoryUtil.memAlloc(k);
 
@@ -814,7 +807,7 @@ public class RenderSystem {
 			}
 		}
 
-		public VertexFormat.IndexType type() {
+		public IndexType type() {
 			return this.type;
 		}
 	}

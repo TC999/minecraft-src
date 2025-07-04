@@ -8,11 +8,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.Component.Serializer;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.network.Filterable;
@@ -114,15 +115,15 @@ public record WrittenBookContent(Filterable<String> title, String author, int ge
 		});
 	}
 
-	private static boolean isPageTooLarge(Component page, HolderLookup.Provider registryAccess) {
-		return Component.Serializer.toJson(page, registryAccess).length() > 32767;
+	private static boolean isPageTooLarge(Component page, Provider registryAccess) {
+		return Serializer.toJson(page, registryAccess).length() > 32767;
 	}
 
 	public List<Component> getPages(boolean filtered) {
 		return Lists.transform(this.pages, filterable -> (Component)filterable.get(filtered));
 	}
 
-	public WrittenBookContent withReplacedPages(List<Filterable<Component>> newPages) {
-		return new WrittenBookContent(this.title, this.author, this.generation, newPages, false);
+	public WrittenBookContent withReplacedPages(List<Filterable<Component>> list) {
+		return new WrittenBookContent(this.title, this.author, this.generation, list, false);
 	}
 }

@@ -3,18 +3,51 @@ package net.minecraft.client.renderer.texture;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
-import java.io.IOException;
-import java.util.concurrent.Executor;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.TriState;
 
 @Environment(EnvType.CLIENT)
 public abstract class AbstractTexture implements AutoCloseable {
 	public static final int NOT_ASSIGNED = -1;
 	protected int id = -1;
 	protected boolean defaultBlur;
+	private int wrapS = 10497;
+	private int wrapT = 10497;
+	private int minFilter = 9986;
+	private int magFilter = 9729;
+
+	public void setClamp(boolean clamp) {
+		RenderSystem.assertOnRenderThreadOrInit();
+		int i;
+		int j;
+		if (clamp) {
+			i = 33071;
+			j = 33071;
+		} else {
+			i = 10497;
+			j = 10497;
+		}
+
+		boolean bl = this.wrapS != i;
+		boolean bl2 = this.wrapT != j;
+		if (bl || bl2) {
+			this.bind();
+			if (bl) {
+				GlStateManager._texParameter(3553, 10242, i);
+				this.wrapS = i;
+			}
+
+			if (bl2) {
+				GlStateManager._texParameter(3553, 10243, j);
+				this.wrapT = j;
+			}
+		}
+	}
+
+	public void setFilter(TriState blur, boolean mipmap) {
+		this.setFilter(blur.toBoolean(this.defaultBlur), mipmap);
+	}
 
 	/**
 	 * @param mipmap {@code true} if a mipmap is being used (mip level is greater than 0)
@@ -31,9 +64,20 @@ public abstract class AbstractTexture implements AutoCloseable {
 			j = 9728;
 		}
 
-		this.bind();
-		GlStateManager._texParameter(3553, 10241, i);
-		GlStateManager._texParameter(3553, 10240, j);
+		boolean bl = this.minFilter != i;
+		boolean bl2 = this.magFilter != j;
+		if (bl2 || bl) {
+			this.bind();
+			if (bl) {
+				GlStateManager._texParameter(3553, 10241, i);
+				this.minFilter = i;
+			}
+
+			if (bl2) {
+				GlStateManager._texParameter(3553, 10240, j);
+				this.magFilter = j;
+			}
+		}
 	}
 
 	public int getId() {
@@ -59,22 +103,12 @@ public abstract class AbstractTexture implements AutoCloseable {
 		}
 	}
 
-	public boolean getDefaultBlur() {
-		return this.defaultBlur;
-	}
-
-	public abstract void load(ResourceManager resourceManager) throws IOException;
-
 	public void bind() {
 		if (!RenderSystem.isOnRenderThreadOrInit()) {
 			RenderSystem.recordRenderCall(() -> GlStateManager._bindTexture(this.getId()));
 		} else {
 			GlStateManager._bindTexture(this.getId());
 		}
-	}
-
-	public void reset(TextureManager textureManager, ResourceManager resourceManager, ResourceLocation path, Executor executor) {
-		textureManager.register(path, this);
 	}
 
 	public void close() {

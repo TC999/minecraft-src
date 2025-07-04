@@ -19,6 +19,7 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -110,15 +111,17 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.BlockEventData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.CustomSpawner;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.ForcedChunksSavedData;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.Explosion.BlockInteraction;
+import net.minecraft.world.level.GameRules.BooleanValue;
+import net.minecraft.world.level.GameRules.Key;
+import net.minecraft.world.level.NaturalSpawner.SpawnState;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -146,7 +149,7 @@ import net.minecraft.world.level.gameevent.DynamicGameEventListener;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventDispatcher;
 import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
@@ -161,8 +164,8 @@ import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapIndex;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -215,7 +218,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 	public ServerLevel(
 		MinecraftServer server,
 		Executor dispatcher,
-		LevelStorageSource.LevelStorageAccess levelStorageAccess,
+		LevelStorageAccess levelStorageAccess,
 		ServerLevelData serverLevelData,
 		ResourceKey<Level> dimension,
 		LevelStem levelStem,
@@ -532,7 +535,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 
 	@VisibleForTesting
 	public void tickPrecipitation(BlockPos blockPos) {
-		BlockPos blockPos2 = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos);
+		BlockPos blockPos2 = this.getHeightmapPos(Types.MOTION_BLOCKING, blockPos);
 		BlockPos blockPos3 = blockPos2.below();
 		Biome biome = this.getBiome(blockPos2).value();
 		if (biome.shouldFreeze(this, blockPos3)) {
@@ -567,7 +570,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		Optional<BlockPos> optional = this.getPoiManager()
 			.findClosest(
 				holder -> holder.is(PoiTypes.LIGHTNING_ROD),
-				blockPos -> blockPos.getY() == this.getHeight(Heightmap.Types.WORLD_SURFACE, blockPos.getX(), blockPos.getZ()) - 1,
+				blockPos -> blockPos.getY() == this.getHeight(Types.WORLD_SURFACE, blockPos.getX(), blockPos.getZ()) - 1,
 				pos,
 				128,
 				PoiManager.Occupancy.ANY
@@ -576,7 +579,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 	}
 
 	protected BlockPos findLightningTargetAround(BlockPos pos) {
-		BlockPos blockPos = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
+		BlockPos blockPos = this.getHeightmapPos(Types.MOTION_BLOCKING, pos);
 		Optional<BlockPos> optional = this.findLightningRod(blockPos);
 		if (optional.isPresent()) {
 			return (BlockPos)optional.get();
@@ -1113,14 +1116,14 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		ParticleOptions largeExplosionParticles,
 		Holder<SoundEvent> explosionSound
 	) {
-		Explosion.BlockInteraction blockInteraction = switch (explosionInteraction) {
-			case NONE -> Explosion.BlockInteraction.KEEP;
+		BlockInteraction blockInteraction = switch (explosionInteraction) {
+			case NONE -> BlockInteraction.KEEP;
 			case BLOCK -> this.getDestroyType(GameRules.RULE_BLOCK_EXPLOSION_DROP_DECAY);
 			case MOB -> this.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
 				? this.getDestroyType(GameRules.RULE_MOB_EXPLOSION_DROP_DECAY)
-				: Explosion.BlockInteraction.KEEP;
+				: BlockInteraction.KEEP;
 			case TNT -> this.getDestroyType(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY);
-			case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+			case TRIGGER -> BlockInteraction.TRIGGER_BLOCK;
 		};
 		Vec3 vec3 = new Vec3(x, y, z);
 		ServerExplosion serverExplosion = new ServerExplosion(this, source, damageSource, damageCalculator, vec3, radius, fire, blockInteraction);
@@ -1135,8 +1138,8 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		}
 	}
 
-	private Explosion.BlockInteraction getDestroyType(GameRules.Key<GameRules.BooleanValue> decayGameRule) {
-		return this.getGameRules().getBoolean(decayGameRule) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+	private BlockInteraction getDestroyType(Key<BooleanValue> decayGameRule) {
+		return this.getGameRules().getBoolean(decayGameRule) ? BlockInteraction.DESTROY_WITH_DECAY : BlockInteraction.DESTROY;
 	}
 
 	@Override
@@ -1201,25 +1204,13 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 	public <T extends ParticleOptions> int sendParticles(
 		T type, double posX, double posY, double posZ, int particleCount, double xOffset, double yOffset, double zOffset, double speed
 	) {
-		ClientboundLevelParticlesPacket clientboundLevelParticlesPacket = new ClientboundLevelParticlesPacket(
-			type, false, posX, posY, posZ, (float)xOffset, (float)yOffset, (float)zOffset, (float)speed, particleCount
-		);
-		int i = 0;
-
-		for (int j = 0; j < this.players.size(); j++) {
-			ServerPlayer serverPlayer = (ServerPlayer)this.players.get(j);
-			if (this.sendParticles(serverPlayer, false, posX, posY, posZ, clientboundLevelParticlesPacket)) {
-				i++;
-			}
-		}
-
-		return i;
+		return this.sendParticles(type, false, false, posX, posY, posZ, particleCount, xOffset, yOffset, zOffset, speed);
 	}
 
-	public <T extends ParticleOptions> boolean sendParticles(
-		ServerPlayer player,
+	public <T extends ParticleOptions> int sendParticles(
 		T type,
-		boolean longDistance,
+		boolean overrideLimiter,
+		boolean alwaysShow,
 		double posX,
 		double posY,
 		double posZ,
@@ -1229,10 +1220,39 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		double zOffset,
 		double speed
 	) {
-		Packet<?> packet = new ClientboundLevelParticlesPacket(
-			type, longDistance, posX, posY, posZ, (float)xOffset, (float)yOffset, (float)zOffset, (float)speed, particleCount
+		ClientboundLevelParticlesPacket clientboundLevelParticlesPacket = new ClientboundLevelParticlesPacket(
+			type, overrideLimiter, alwaysShow, posX, posY, posZ, (float)xOffset, (float)yOffset, (float)zOffset, (float)speed, particleCount
 		);
-		return this.sendParticles(player, longDistance, posX, posY, posZ, packet);
+		int i = 0;
+
+		for (int j = 0; j < this.players.size(); j++) {
+			ServerPlayer serverPlayer = (ServerPlayer)this.players.get(j);
+			if (this.sendParticles(serverPlayer, overrideLimiter, posX, posY, posZ, clientboundLevelParticlesPacket)) {
+				i++;
+			}
+		}
+
+		return i;
+	}
+
+	public <T extends ParticleOptions> boolean sendParticles(
+		ServerPlayer player,
+		T particle,
+		boolean overrideLimiter,
+		boolean alwaysShow,
+		double posX,
+		double posY,
+		double posZ,
+		int count,
+		double xDist,
+		double yDist,
+		double zDist,
+		double maxSpeed
+	) {
+		Packet<?> packet = new ClientboundLevelParticlesPacket(
+			particle, overrideLimiter, alwaysShow, posX, posY, posZ, (float)xDist, (float)yDist, (float)zDist, (float)maxSpeed, count
+		);
+		return this.sendParticles(player, overrideLimiter, posX, posY, posZ, packet);
 	}
 
 	private boolean sendParticles(ServerPlayer player, boolean longDistance, double posX, double posY, double posZ, Packet<?> packet) {
@@ -1255,6 +1275,11 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		return this.getEntities().get(id);
 	}
 
+	@Nullable
+	public Entity getEntity(UUID uniqueId) {
+		return this.getEntities().get(uniqueId);
+	}
+
 	@Deprecated
 	@Nullable
 	public Entity getEntityOrPart(int id) {
@@ -1262,9 +1287,9 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 		return entity != null ? entity : this.dragonParts.get(id);
 	}
 
-	@Nullable
-	public Entity getEntity(UUID uniqueId) {
-		return this.getEntities().get(uniqueId);
+	@Override
+	public Collection<EnderDragonPart> dragonParts() {
+		return this.dragonParts.values();
 	}
 
 	@Nullable
@@ -1440,7 +1465,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
 
 		try {
 			writer.write(String.format(Locale.ROOT, "spawning_chunks: %d\n", chunkMap.getDistanceManager().getNaturalSpawnChunkCount()));
-			NaturalSpawner.SpawnState spawnState = this.getChunkSource().getLastSpawnState();
+			SpawnState spawnState = this.getChunkSource().getLastSpawnState();
 			if (spawnState != null) {
 				for (Entry<MobCategory> entry : spawnState.getMobCategoryCounts().object2IntEntrySet()) {
 					writer.write(String.format(Locale.ROOT, "spawn_count.%s: %d\n", ((MobCategory)entry.getKey()).getName(), entry.getIntValue()));

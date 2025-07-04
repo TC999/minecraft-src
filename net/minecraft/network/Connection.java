@@ -43,6 +43,10 @@ import java.util.function.Supplier;
 import javax.crypto.Cipher;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
+import net.minecraft.network.UnconfiguredPipelineHandler.Inbound;
+import net.minecraft.network.UnconfiguredPipelineHandler.InboundConfigurationTask;
+import net.minecraft.network.UnconfiguredPipelineHandler.Outbound;
+import net.minecraft.network.UnconfiguredPipelineHandler.OutboundConfigurationTask;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.BundlerInfo;
 import net.minecraft.network.protocol.Packet;
@@ -234,7 +238,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		} else {
 			this.packetListener = packetInfo;
 			this.disconnectListener = null;
-			UnconfiguredPipelineHandler.InboundConfigurationTask inboundConfigurationTask = UnconfiguredPipelineHandler.setupInboundProtocol(protocolInfo);
+			InboundConfigurationTask inboundConfigurationTask = UnconfiguredPipelineHandler.setupInboundProtocol(protocolInfo);
 			BundlerInfo bundlerInfo = protocolInfo.bundlerInfo();
 			if (bundlerInfo != null) {
 				PacketBundlePacker packetBundlePacker = new PacketBundlePacker(bundlerInfo);
@@ -251,7 +255,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		if (protocolInfo.flow() != this.getSending()) {
 			throw new IllegalStateException("Invalid outbound protocol: " + protocolInfo.id());
 		} else {
-			UnconfiguredPipelineHandler.OutboundConfigurationTask outboundConfigurationTask = UnconfiguredPipelineHandler.setupOutboundProtocol(protocolInfo);
+			OutboundConfigurationTask outboundConfigurationTask = UnconfiguredPipelineHandler.setupOutboundProtocol(protocolInfo);
 			BundlerInfo bundlerInfo = protocolInfo.bundlerInfo();
 			if (bundlerInfo != null) {
 				PacketBundleUnpacker packetBundleUnpacker = new PacketBundleUnpacker(bundlerInfo);
@@ -541,20 +545,20 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		boolean bl2 = packetFlow == PacketFlow.SERVERBOUND;
 		pipeline.addLast("splitter", createFrameDecoder(bandwithDebugMonitor, memoryOnly))
 			.addLast(new FlowControlHandler())
-			.addLast(inboundHandlerName(bl), (ChannelHandler)(bl ? new PacketDecoder<>(INITIAL_PROTOCOL) : new UnconfiguredPipelineHandler.Inbound()))
+			.addLast(inboundHandlerName(bl), (ChannelHandler)(bl ? new PacketDecoder<>(INITIAL_PROTOCOL) : new Inbound()))
 			.addLast("prepender", createFrameEncoder(memoryOnly))
-			.addLast(outboundHandlerName(bl2), (ChannelHandler)(bl2 ? new PacketEncoder<>(INITIAL_PROTOCOL) : new UnconfiguredPipelineHandler.Outbound()));
+			.addLast(outboundHandlerName(bl2), (ChannelHandler)(bl2 ? new PacketEncoder<>(INITIAL_PROTOCOL) : new Outbound()));
 	}
 
 	private static ChannelOutboundHandler createFrameEncoder(boolean memoryOnly) {
-		return (ChannelOutboundHandler)(memoryOnly ? new NoOpFrameEncoder() : new Varint21LengthFieldPrepender());
+		return (ChannelOutboundHandler)(memoryOnly ? new LocalFrameEncoder() : new Varint21LengthFieldPrepender());
 	}
 
 	private static ChannelInboundHandler createFrameDecoder(@Nullable BandwidthDebugMonitor bandwithDebugMonitor, boolean memoryOnly) {
 		if (!memoryOnly) {
 			return new Varint21FrameDecoder(bandwithDebugMonitor);
 		} else {
-			return (ChannelInboundHandler)(bandwithDebugMonitor != null ? new MonitorFrameDecoder(bandwithDebugMonitor) : new NoOpFrameDecoder());
+			return (ChannelInboundHandler)(bandwithDebugMonitor != null ? new MonitoredLocalFrameDecoder(bandwithDebugMonitor) : new LocalFrameDecoder());
 		}
 	}
 

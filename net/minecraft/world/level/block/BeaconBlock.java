@@ -53,9 +53,4 @@ public class BeaconBlock extends BaseEntityBlock implements BeaconBeamBlock {
 
 		return InteractionResult.SUCCESS;
 	}
-
-	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
-	}
 }

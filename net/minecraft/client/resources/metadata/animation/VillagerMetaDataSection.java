@@ -1,45 +1,36 @@
 package net.minecraft.client.resources.metadata.animation;
 
-import java.util.Arrays;
-import java.util.Map;
-import java.util.stream.Collectors;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
+import net.minecraft.util.StringRepresentable;
 
 @Environment(EnvType.CLIENT)
-public class VillagerMetaDataSection {
-	public static final VillagerMetadataSectionSerializer SERIALIZER = new VillagerMetadataSectionSerializer();
-	public static final String SECTION_NAME = "villager";
-	private final VillagerMetaDataSection.Hat hat;
-
-	public VillagerMetaDataSection(VillagerMetaDataSection.Hat hat) {
-		this.hat = hat;
-	}
-
-	public VillagerMetaDataSection.Hat getHat() {
-		return this.hat;
-	}
+public record VillagerMetadataSection(VillagerMetadataSection.Hat hat) {
+	public static final Codec<VillagerMetadataSection> CODEC = RecordCodecBuilder.create(
+		instance -> instance.group(VillagerMetadataSection.Hat.CODEC.optionalFieldOf("hat", VillagerMetadataSection.Hat.NONE).forGetter(VillagerMetadataSection::hat))
+			.apply(instance, VillagerMetadataSection::new)
+	);
+	public static final MetadataSectionType<VillagerMetadataSection> TYPE = new MetadataSectionType<>("villager", CODEC);
 
 	@Environment(EnvType.CLIENT)
-	public static enum Hat {
+	public static enum Hat implements StringRepresentable {
 		NONE("none"),
 		PARTIAL("partial"),
 		FULL("full");
 
-		private static final Map<String, VillagerMetaDataSection.Hat> BY_NAME = (Map<String, VillagerMetaDataSection.Hat>)Arrays.stream(values())
-			.collect(Collectors.toMap(VillagerMetaDataSection.Hat::getName, hat -> hat));
+		public static final Codec<VillagerMetadataSection.Hat> CODEC = StringRepresentable.fromEnum(VillagerMetadataSection.Hat::values);
 		private final String name;
 
 		private Hat(final String name) {
 			this.name = name;
 		}
 
-		public String getName() {
+		@Override
+		public String getSerializedName() {
 			return this.name;
-		}
-
-		public static VillagerMetaDataSection.Hat getByName(String name) {
-			return (VillagerMetaDataSection.Hat)BY_NAME.getOrDefault(name, NONE);
 		}
 	}
 }

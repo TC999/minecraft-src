@@ -31,14 +31,14 @@ public class ShriekParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
 		if (this.delay <= 0) {
-			this.alpha = 1.0F - Mth.clamp((this.age + partialTicks) / this.lifetime, 0.0F, 1.0F);
+			this.alpha = 1.0F - Mth.clamp((this.age + partialTick) / this.lifetime, 0.0F, 1.0F);
 			Quaternionf quaternionf = new Quaternionf();
 			quaternionf.rotationX(-1.0472F);
-			this.renderRotatedQuad(buffer, camera, quaternionf, partialTicks);
+			this.renderRotatedQuad(buffer, camera, quaternionf, partialTick);
 			quaternionf.rotationYXZ((float) -Math.PI, 1.0472F, 0.0F);
-			this.renderRotatedQuad(buffer, camera, quaternionf, partialTicks);
+			this.renderRotatedQuad(buffer, camera, quaternionf, partialTick);
 		}
 	}
 
@@ -69,8 +69,8 @@ public class ShriekParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(ShriekParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			ShriekParticle shriekParticle = new ShriekParticle(level, x, y, z, type.getDelay());
+		public Particle createParticle(ShriekParticleOption shriekParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			ShriekParticle shriekParticle = new ShriekParticle(clientLevel, d, e, f, shriekParticleOption.getDelay());
 			shriekParticle.pickSprite(this.sprite);
 			shriekParticle.setAlpha(1.0F);
 			return shriekParticle;

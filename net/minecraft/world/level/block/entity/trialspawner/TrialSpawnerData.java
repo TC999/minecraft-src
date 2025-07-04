@@ -17,7 +17,6 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -27,7 +26,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.SimpleWeightedRandomList;
-import net.minecraft.util.random.SimpleWeightedRandomList.Builder;
 import net.minecraft.util.random.WeightedEntry.Wrapper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -42,6 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import org.jetbrains.annotations.Nullable;
 
@@ -239,10 +238,6 @@ public class TrialSpawnerData {
 		return level.getGameTime() >= this.cooldownEndsAt;
 	}
 
-	public void setEntityId(TrialSpawner spawner, RandomSource random, EntityType<?> entityType) {
-		this.getOrCreateNextSpawnData(spawner, random).getEntityToSpawn().putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(entityType).toString());
-	}
-
 	protected SpawnData getOrCreateNextSpawnData(TrialSpawner spawner, RandomSource random) {
 		if (this.nextSpawnData.isPresent()) {
 			return (SpawnData)this.nextSpawnData.get();
@@ -299,13 +294,13 @@ public class TrialSpawnerData {
 			return this.dispensing;
 		} else {
 			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(config.itemsToDropWhenOminous());
-			LootParams lootParams = new LootParams.Builder(level).create(LootContextParamSets.EMPTY);
+			LootParams lootParams = new Builder(level).create(LootContextParamSets.EMPTY);
 			long l = lowResolutionPosition(level, pos);
 			ObjectArrayList<ItemStack> objectArrayList = lootTable.getRandomItems(lootParams, l);
 			if (objectArrayList.isEmpty()) {
 				return SimpleWeightedRandomList.empty();
 			} else {
-				Builder<ItemStack> builder = new Builder<>();
+				SimpleWeightedRandomList.Builder<ItemStack> builder = new SimpleWeightedRandomList.Builder<>();
 
 				for (ItemStack itemStack : objectArrayList) {
 					builder.add(itemStack.copyWithCount(1), itemStack.getCount());

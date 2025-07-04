@@ -60,13 +60,13 @@ public class TurtleModel extends QuadrupedModel<TurtleRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 64);
 	}
 
-	public void setupAnim(TurtleRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.walkAnimationPos;
-		float g = renderState.walkAnimationSpeed;
-		if (renderState.isOnLand) {
-			float h = renderState.isLayingEgg ? 4.0F : 1.0F;
-			float i = renderState.isLayingEgg ? 2.0F : 1.0F;
+	public void setupAnim(TurtleRenderState turtleRenderState) {
+		super.setupAnim(turtleRenderState);
+		float f = turtleRenderState.walkAnimationPos;
+		float g = turtleRenderState.walkAnimationSpeed;
+		if (turtleRenderState.isOnLand) {
+			float h = turtleRenderState.isLayingEgg ? 4.0F : 1.0F;
+			float i = turtleRenderState.isLayingEgg ? 2.0F : 1.0F;
 			float j = f * 5.0F;
 			float k = Mth.cos(h * j);
 			float l = Mth.cos(j);
@@ -83,7 +83,7 @@ public class TurtleModel extends QuadrupedModel<TurtleRenderState> {
 			this.leftFrontLeg.zRot = i;
 		}
 
-		this.eggBelly.visible = renderState.hasEgg;
+		this.eggBelly.visible = turtleRenderState.hasEgg;
 		if (this.eggBelly.visible) {
 			this.root.y--;
 		}

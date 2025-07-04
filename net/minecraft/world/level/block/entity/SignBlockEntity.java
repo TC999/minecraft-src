@@ -9,7 +9,7 @@ import java.util.function.UnaryOperator;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -17,6 +17,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.FilteredText;
@@ -46,8 +47,8 @@ public class SignBlockEntity extends BlockEntity {
 		this(BlockEntityType.SIGN, pos, blockState);
 	}
 
-	public SignBlockEntity(BlockEntityType type, BlockPos pos, BlockState blockState) {
-		super(type, pos, blockState);
+	public SignBlockEntity(BlockEntityType blockEntityType, BlockPos blockPos, BlockState blockState) {
+		super(blockEntityType, blockPos, blockState);
 	}
 
 	protected SignText createDefaultSignText() {
@@ -88,7 +89,7 @@ public class SignBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
 		SignText.DIRECT_CODEC.encodeStart(dynamicOps, this.frontText).resultOrPartial(LOGGER::error).ifPresent(tagx -> tag.put("front_text", tagx));
@@ -97,7 +98,7 @@ public class SignBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
 		if (tag.contains("front_text")) {
@@ -201,7 +202,7 @@ public class SignBlockEntity extends BlockEntity {
 		for (Component component : this.getText(frontText).getMessages(player.isTextFilteringEnabled())) {
 			Style style = component.getStyle();
 			ClickEvent clickEvent = style.getClickEvent();
-			if (clickEvent != null && clickEvent.getAction() == ClickEvent.Action.RUN_COMMAND) {
+			if (clickEvent != null && clickEvent.getAction() == Action.RUN_COMMAND) {
 				player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), clickEvent.getValue());
 				bl = true;
 			}
@@ -221,13 +222,8 @@ public class SignBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return this.saveCustomOnly(registries);
-	}
-
-	@Override
-	public boolean onlyOpCanSetNbt() {
-		return true;
 	}
 
 	public void setAllowedPlayerEditor(@Nullable UUID playWhoMayEdit) {

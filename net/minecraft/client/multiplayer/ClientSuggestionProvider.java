@@ -20,8 +20,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket;
 import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
-import net.minecraft.network.protocol.game.ClientboundCustomChatCompletionsPacket.Action;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -172,7 +172,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 		}
 	}
 
-	public void modifyCustomCompletions(Action action, List<String> entries) {
+	public void modifyCustomCompletions(ClientboundCustomChatCompletionsPacket.Action action, List<String> entries) {
 		switch (action) {
 			case ADD:
 				this.customCompletionSuggestions.addAll(entries);

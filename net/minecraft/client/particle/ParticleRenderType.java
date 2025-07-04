@@ -1,87 +1,20 @@
 package net.minecraft.client.particle;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureManager;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public interface ParticleRenderType {
-	ParticleRenderType TERRAIN_SHEET = new ParticleRenderType() {
-		@Override
-		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-			RenderSystem.enableBlend();
-			RenderSystem.defaultBlendFunc();
-			RenderSystem.depthMask(true);
-			RenderSystem.setShader(CoreShaders.PARTICLE);
-			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-			return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-		}
-
-		public String toString() {
-			return "TERRAIN_SHEET";
-		}
-	};
-	ParticleRenderType PARTICLE_SHEET_OPAQUE = new ParticleRenderType() {
-		@Override
-		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-			RenderSystem.disableBlend();
-			RenderSystem.depthMask(true);
-			RenderSystem.setShader(CoreShaders.PARTICLE);
-			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-			return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-		}
-
-		public String toString() {
-			return "PARTICLE_SHEET_OPAQUE";
-		}
-	};
-	ParticleRenderType PARTICLE_SHEET_TRANSLUCENT = new ParticleRenderType() {
-		@Override
-		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-			RenderSystem.depthMask(true);
-			RenderSystem.setShader(CoreShaders.PARTICLE);
-			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-			RenderSystem.enableBlend();
-			RenderSystem.defaultBlendFunc();
-			return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-		}
-
-		public String toString() {
-			return "PARTICLE_SHEET_TRANSLUCENT";
-		}
-	};
-	ParticleRenderType CUSTOM = new ParticleRenderType() {
-		@Override
-		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-			RenderSystem.depthMask(true);
-			RenderSystem.disableBlend();
-			return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-		}
-
-		public String toString() {
-			return "CUSTOM";
-		}
-	};
-	ParticleRenderType NO_RENDER = new ParticleRenderType() {
-		@Nullable
-		@Override
-		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-			return null;
-		}
-
-		public String toString() {
-			return "NO_RENDER";
-		}
-	};
-
-	@Nullable
-	BufferBuilder begin(Tesselator tesselator, TextureManager textureManager);
+public record ParticleRenderType(String name, @Nullable RenderType renderType) {
+	public static final ParticleRenderType TERRAIN_SHEET = new ParticleRenderType("TERRAIN_SHEET", RenderType.translucentParticle(TextureAtlas.LOCATION_BLOCKS));
+	public static final ParticleRenderType PARTICLE_SHEET_OPAQUE = new ParticleRenderType(
+		"PARTICLE_SHEET_OPAQUE", RenderType.opaqueParticle(TextureAtlas.LOCATION_PARTICLES)
+	);
+	public static final ParticleRenderType PARTICLE_SHEET_TRANSLUCENT = new ParticleRenderType(
+		"PARTICLE_SHEET_TRANSLUCENT", RenderType.translucentParticle(TextureAtlas.LOCATION_PARTICLES)
+	);
+	public static final ParticleRenderType CUSTOM = new ParticleRenderType("CUSTOM", null);
+	public static final ParticleRenderType NO_RENDER = new ParticleRenderType("NO_RENDER", null);
 }

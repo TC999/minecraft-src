@@ -155,9 +155,9 @@ public class BeaconMenu extends AbstractContainerMenu {
 		return !this.beacon.getItem(0).isEmpty();
 	}
 
-	class PaymentSlot extends Slot {
-		public PaymentSlot(final Container container, final int containerIndex, final int xPosition, final int yPosition) {
-			super(container, containerIndex, xPosition, yPosition);
+	static class PaymentSlot extends Slot {
+		public PaymentSlot(Container container, int i, int j, int k) {
+			super(container, i, j, k);
 		}
 
 		@Override

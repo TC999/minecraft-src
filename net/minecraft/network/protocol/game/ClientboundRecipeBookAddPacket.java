@@ -22,11 +22,8 @@ public record ClientboundRecipeBookAddPacket(List<ClientboundRecipeBookAddPacket
 		return GamePacketTypes.CLIENTBOUND_RECIPE_BOOK_ADD;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleRecipeBookAdd(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleRecipeBookAdd(this);
 	}
 
 	public record Entry(RecipeDisplayEntry contents, byte flags) {

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableSet;
 import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -12,9 +13,9 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -116,7 +117,6 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.monster.breeze.Breeze;
 import net.minecraft.world.entity.monster.creaking.Creaking;
-import net.minecraft.world.entity.monster.creaking.CreakingTransient;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.monster.piglin.PiglinBrute;
@@ -316,24 +316,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		"cow", EntityType.Builder.of(Cow::new, MobCategory.CREATURE).sized(0.9F, 1.4F).eyeHeight(1.3F).passengerAttachments(1.36875F).clientTrackingRange(10)
 	);
 	public static final EntityType<Creaking> CREAKING = register(
-		"creaking",
-		EntityType.Builder.of(Creaking::new, MobCategory.MONSTER)
-			.fireImmune()
-			.sized(0.9F, 2.7F)
-			.eyeHeight(2.3F)
-			.clientTrackingRange(8)
-			.requiredFeatures(FeatureFlags.WINTER_DROP)
-	);
-	public static final EntityType<CreakingTransient> CREAKING_TRANSIENT = register(
-		"creaking_transient",
-		EntityType.Builder.of(CreakingTransient::new, MobCategory.MONSTER)
-			.noSave()
-			.noSummon()
-			.fireImmune()
-			.sized(0.9F, 2.7F)
-			.eyeHeight(2.3F)
-			.clientTrackingRange(8)
-			.requiredFeatures(FeatureFlags.WINTER_DROP)
+		"creaking", EntityType.Builder.of(Creaking::new, MobCategory.MONSTER).sized(0.9F, 2.7F).eyeHeight(2.3F).clientTrackingRange(8)
 	);
 	public static final EntityType<Creeper> CREEPER = register(
 		"creeper", EntityType.Builder.of(Creeper::new, MobCategory.MONSTER).sized(0.6F, 1.7F).clientTrackingRange(8)
@@ -661,7 +644,6 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 			.sized(1.375F, 0.5625F)
 			.eyeHeight(0.5625F)
 			.clientTrackingRange(10)
-			.requiredFeatures(FeatureFlags.WINTER_DROP)
 	);
 	public static final EntityType<ChestBoat> PALE_OAK_CHEST_BOAT = register(
 		"pale_oak_chest_boat",
@@ -670,7 +652,6 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 			.sized(1.375F, 0.5625F)
 			.eyeHeight(0.5625F)
 			.clientTrackingRange(10)
-			.requiredFeatures(FeatureFlags.WINTER_DROP)
 	);
 	public static final EntityType<Panda> PANDA = register(
 		"panda", EntityType.Builder.of(Panda::new, MobCategory.CREATURE).sized(1.3F, 1.25F).clientTrackingRange(10)
@@ -993,6 +974,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 			.clientTrackingRange(4)
 			.updateInterval(5)
 	);
+	private static final Set<EntityType<?>> OP_ONLY_CUSTOM_DATA = Set.of(FALLING_BLOCK, COMMAND_BLOCK_MINECART, SPAWNER_MINECART);
 	private final EntityType.EntityFactory<T> factory;
 	private final MobCategory category;
 	private final ImmutableSet<Block> immuneTo;
@@ -1113,6 +1095,9 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		T entity = this.create(level, consumer, pos, reason, shouldOffsetY, shouldOffsetYMore);
 		if (entity != null) {
 			level.addFreshEntityWithPassengers(entity);
+			if (entity instanceof Mob mob) {
+				mob.playAmbientSound();
+			}
 		}
 
 		return entity;
@@ -1137,7 +1122,6 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 				mob.yHeadRot = mob.getYRot();
 				mob.yBodyRot = mob.getYRot();
 				mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), reason, null);
-				mob.playAmbientSound();
 			}
 
 			if (consumer != null) {
@@ -1155,14 +1139,17 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		}
 
 		Iterable<VoxelShape> iterable = level.getCollisions(null, aABB);
-		return 1.0 + Shapes.collide(Direction.Axis.Y, box, iterable, shouldOffsetYMore ? -2.0 : -1.0);
+		return 1.0 + Shapes.collide(Axis.Y, box, iterable, shouldOffsetYMore ? -2.0 : -1.0);
 	}
 
 	public static void updateCustomEntityTag(Level level, @Nullable Player player, @Nullable Entity entity, CustomData customData) {
 		MinecraftServer minecraftServer = level.getServer();
 		if (minecraftServer != null && entity != null) {
-			if (level.isClientSide || !entity.onlyOpCanSetNbt() || player != null && minecraftServer.getPlayerList().isOp(player.getGameProfile())) {
-				customData.loadInto(entity);
+			EntityType<?> entityType = customData.parseEntityType(minecraftServer.registryAccess(), Registries.ENTITY_TYPE);
+			if (entity.getType() == entityType) {
+				if (level.isClientSide || !entity.getType().onlyOpCanSetNbt() || player != null && minecraftServer.getPlayerList().isOp(player.getGameProfile())) {
+					customData.loadInto(entity);
+				}
 			}
 		}
 	}
@@ -1374,6 +1361,10 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 
 	private static EntityType.EntityFactory<ChestRaft> chestRaftFactory(Supplier<Item> raftItemGetter) {
 		return (entityType, level) -> new ChestRaft(entityType, level, raftItemGetter);
+	}
+
+	public boolean onlyOpCanSetNbt() {
+		return OP_ONLY_CUSTOM_DATA.contains(this);
 	}
 
 	public static class Builder<T extends Entity> {

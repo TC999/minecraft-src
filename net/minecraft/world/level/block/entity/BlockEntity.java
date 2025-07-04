@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
@@ -17,10 +17,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Component.Serializer;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -74,10 +74,10 @@ public abstract class BlockEntity {
 		return this.level != null;
 	}
 
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 	}
 
-	public final void loadWithComponents(CompoundTag tag, HolderLookup.Provider registries) {
+	public final void loadWithComponents(CompoundTag tag, Provider registries) {
 		this.loadAdditional(tag, registries);
 		BlockEntity.ComponentHelper.COMPONENTS_CODEC
 			.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
@@ -85,26 +85,26 @@ public abstract class BlockEntity {
 			.ifPresent(dataComponentMap -> this.components = dataComponentMap);
 	}
 
-	public final void loadCustomOnly(CompoundTag tag, HolderLookup.Provider registries) {
+	public final void loadCustomOnly(CompoundTag tag, Provider registries) {
 		this.loadAdditional(tag, registries);
 	}
 
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 	}
 
-	public final CompoundTag saveWithFullMetadata(HolderLookup.Provider registries) {
+	public final CompoundTag saveWithFullMetadata(Provider registries) {
 		CompoundTag compoundTag = this.saveWithoutMetadata(registries);
 		this.saveMetadata(compoundTag);
 		return compoundTag;
 	}
 
-	public final CompoundTag saveWithId(HolderLookup.Provider registries) {
+	public final CompoundTag saveWithId(Provider registries) {
 		CompoundTag compoundTag = this.saveWithoutMetadata(registries);
 		this.saveId(compoundTag);
 		return compoundTag;
 	}
 
-	public final CompoundTag saveWithoutMetadata(HolderLookup.Provider registries) {
+	public final CompoundTag saveWithoutMetadata(Provider registries) {
 		CompoundTag compoundTag = new CompoundTag();
 		this.saveAdditional(compoundTag, registries);
 		BlockEntity.ComponentHelper.COMPONENTS_CODEC
@@ -114,13 +114,13 @@ public abstract class BlockEntity {
 		return compoundTag;
 	}
 
-	public final CompoundTag saveCustomOnly(HolderLookup.Provider registries) {
+	public final CompoundTag saveCustomOnly(Provider registries) {
 		CompoundTag compoundTag = new CompoundTag();
 		this.saveAdditional(compoundTag, registries);
 		return compoundTag;
 	}
 
-	public final CompoundTag saveCustomAndMetadata(HolderLookup.Provider registries) {
+	public final CompoundTag saveCustomAndMetadata(Provider registries) {
 		CompoundTag compoundTag = this.saveCustomOnly(registries);
 		this.saveMetadata(compoundTag);
 		return compoundTag;
@@ -139,14 +139,6 @@ public abstract class BlockEntity {
 		tag.putString("id", BlockEntityType.getKey(entityType).toString());
 	}
 
-	public void saveToItem(ItemStack stack, HolderLookup.Provider registries) {
-		CompoundTag compoundTag = this.saveCustomOnly(registries);
-		this.removeComponentsFromTag(compoundTag);
-		stack.clearComponents();
-		BlockItem.setBlockEntityData(stack, this.getType(), compoundTag);
-		stack.applyComponents(this.collectComponents());
-	}
-
 	private void saveMetadata(CompoundTag tag) {
 		this.saveId(tag);
 		tag.putInt("x", this.worldPosition.getX());
@@ -155,7 +147,7 @@ public abstract class BlockEntity {
 	}
 
 	@Nullable
-	public static BlockEntity loadStatic(BlockPos pos, BlockState state, CompoundTag tag, HolderLookup.Provider registries) {
+	public static BlockEntity loadStatic(BlockPos pos, BlockState state, CompoundTag tag, Provider registries) {
 		String string = tag.getString("id");
 		ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
 		if (resourceLocation == null) {
@@ -210,7 +202,7 @@ public abstract class BlockEntity {
 		return null;
 	}
 
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return new CompoundTag();
 	}
 
@@ -248,10 +240,6 @@ public abstract class BlockEntity {
 		return BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(this.getType()) + " // " + this.getClass().getCanonicalName();
 	}
 
-	public boolean onlyOpCanSetNbt() {
-		return false;
-	}
-
 	public BlockEntityType<?> getType() {
 		return this.type;
 	}
@@ -272,6 +260,7 @@ public abstract class BlockEntity {
 	public final void applyComponents(DataComponentMap components, DataComponentPatch patch) {
 		final Set<DataComponentType<?>> set = new HashSet();
 		set.add(DataComponents.BLOCK_ENTITY_DATA);
+		set.add(DataComponents.BLOCK_STATE);
 		final DataComponentMap dataComponentMap = PatchedDataComponentMap.fromPatch(components, patch);
 		this.applyImplicitComponents(new BlockEntity.DataComponentInput() {
 			@Nullable
@@ -314,9 +303,9 @@ public abstract class BlockEntity {
 	}
 
 	@Nullable
-	public static Component parseCustomNameSafe(String customName, HolderLookup.Provider registries) {
+	public static Component parseCustomNameSafe(String customName, Provider registries) {
 		try {
-			return Component.Serializer.fromJson(customName, registries);
+			return Serializer.fromJson(customName, registries);
 		} catch (Exception var3) {
 			LOGGER.warn("Failed to parse custom name from string '{}', discarding", customName, var3);
 			return null;

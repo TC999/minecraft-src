@@ -62,6 +62,7 @@ public final class Window implements AutoCloseable {
 	private boolean dirty;
 	private boolean vsync;
 	private boolean iconified;
+	private boolean minimized;
 
 	public Window(
 		WindowEventHandler eventHandler, ScreenManager screenManager, DisplayData displayData, @Nullable String preferredFullscreenVideoMode, String title
@@ -245,6 +246,7 @@ public final class Window implements AutoCloseable {
 			int i = this.getWidth();
 			int j = this.getHeight();
 			if (framebufferWidth != 0 && framebufferHeight != 0) {
+				this.minimized = false;
 				this.framebufferWidth = framebufferWidth;
 				this.framebufferHeight = framebufferHeight;
 				if (this.getWidth() != i || this.getHeight() != j) {
@@ -258,6 +260,8 @@ public final class Window implements AutoCloseable {
 						throw new ReportedException(crashReport);
 					}
 				}
+			} else {
+				this.minimized = true;
 			}
 		}
 	}
@@ -489,6 +493,10 @@ public final class Window implements AutoCloseable {
 		if (gLFWWindowCloseCallback != null) {
 			gLFWWindowCloseCallback.free();
 		}
+	}
+
+	public boolean isMinimized() {
+		return this.minimized;
 	}
 
 	@Environment(EnvType.CLIENT)

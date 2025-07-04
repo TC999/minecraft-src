@@ -1,11 +1,6 @@
 package net.minecraft.client.renderer;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -14,8 +9,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -31,7 +26,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -60,7 +55,7 @@ public class WeatherEffectRenderer {
 		}
 	}
 
-	public void render(Level level, LightTexture lightTexture, int ticks, float partialTick, Vec3 cameraPosition) {
+	public void render(Level level, MultiBufferSource bufferSource, int ticks, float partialTick, Vec3 cameraPosition) {
 		float f = level.getRainLevel(partialTick);
 		if (!(f <= 0.0F)) {
 			int i = Minecraft.useFancyGraphics() ? 10 : 5;
@@ -68,7 +63,7 @@ public class WeatherEffectRenderer {
 			List<WeatherEffectRenderer.ColumnInstance> list2 = new ArrayList();
 			this.collectColumnInstances(level, ticks, partialTick, cameraPosition, i, list, list2);
 			if (!list.isEmpty() || !list2.isEmpty()) {
-				this.render(lightTexture, cameraPosition, i, f, list, list2);
+				this.render(bufferSource, cameraPosition, i, f, list, list2);
 			}
 		}
 	}
@@ -90,7 +85,7 @@ public class WeatherEffectRenderer {
 
 		for (int l = k - radius; l <= k + radius; l++) {
 			for (int m = i - radius; m <= i + radius; m++) {
-				int n = level.getHeight(Heightmap.Types.MOTION_BLOCKING, m, l);
+				int n = level.getHeight(Types.MOTION_BLOCKING, m, l);
 				int o = Math.max(j - radius, n);
 				int p = Math.max(j + radius, n);
 				if (p - o != 0) {
@@ -112,34 +107,22 @@ public class WeatherEffectRenderer {
 	}
 
 	private void render(
-		LightTexture lightTexture,
+		MultiBufferSource bufferSource,
 		Vec3 cameraPosition,
 		int radius,
 		float rainLevel,
 		List<WeatherEffectRenderer.ColumnInstance> rainColumnInstances,
-		List<WeatherEffectRenderer.ColumnInstance> snowCoiumnInstances
+		List<WeatherEffectRenderer.ColumnInstance> snowColumnInstances
 	) {
-		lightTexture.turnOnLightLayer();
-		Tesselator tesselator = Tesselator.getInstance();
-		RenderSystem.disableCull();
-		RenderSystem.enableBlend();
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthMask(Minecraft.useShaderTransparency());
-		RenderSystem.setShader(CoreShaders.PARTICLE);
 		if (!rainColumnInstances.isEmpty()) {
-			RenderSystem.setShaderTexture(0, RAIN_LOCATION);
-			this.renderInstances(tesselator, rainColumnInstances, cameraPosition, 1.0F, radius, rainLevel);
+			RenderType renderType = RenderType.weather(RAIN_LOCATION, Minecraft.useShaderTransparency());
+			this.renderInstances(bufferSource.getBuffer(renderType), rainColumnInstances, cameraPosition, 1.0F, radius, rainLevel);
 		}
 
-		if (!snowCoiumnInstances.isEmpty()) {
-			RenderSystem.setShaderTexture(0, SNOW_LOCATION);
-			this.renderInstances(tesselator, snowCoiumnInstances, cameraPosition, 0.8F, radius, rainLevel);
+		if (!snowColumnInstances.isEmpty()) {
+			RenderType renderType = RenderType.weather(SNOW_LOCATION, Minecraft.useShaderTransparency());
+			this.renderInstances(bufferSource.getBuffer(renderType), snowColumnInstances, cameraPosition, 0.8F, radius, rainLevel);
 		}
-
-		RenderSystem.depthMask(true);
-		RenderSystem.enableCull();
-		RenderSystem.disableBlend();
-		lightTexture.turnOffLightLayer();
 	}
 
 	private WeatherEffectRenderer.ColumnInstance createRainColumnInstance(
@@ -165,11 +148,9 @@ public class WeatherEffectRenderer {
 	}
 
 	private void renderInstances(
-		Tesselator tesselator, List<WeatherEffectRenderer.ColumnInstance> instances, Vec3 cameraPosition, float amount, int radius, float rainLevel
+		VertexConsumer buffer, List<WeatherEffectRenderer.ColumnInstance> columnInstances, Vec3 cameraPosition, float amount, int radius, float rainLevel
 	) {
-		BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-
-		for (WeatherEffectRenderer.ColumnInstance columnInstance : instances) {
+		for (WeatherEffectRenderer.ColumnInstance columnInstance : columnInstances) {
 			float f = (float)(columnInstance.x + 0.5 - cameraPosition.x);
 			float g = (float)(columnInstance.z + 0.5 - cameraPosition.z);
 			float h = (float)Mth.lengthSquared(f, g);
@@ -188,13 +169,11 @@ public class WeatherEffectRenderer {
 			float u = columnInstance.uOffset + 1.0F;
 			float v = columnInstance.bottomY * 0.25F + columnInstance.vOffset;
 			float w = columnInstance.topY * 0.25F + columnInstance.vOffset;
-			bufferBuilder.addVertex(n, p, r).setUv(t, v).setColor(j).setLight(columnInstance.lightCoords);
-			bufferBuilder.addVertex(o, p, s).setUv(u, v).setColor(j).setLight(columnInstance.lightCoords);
-			bufferBuilder.addVertex(o, q, s).setUv(u, w).setColor(j).setLight(columnInstance.lightCoords);
-			bufferBuilder.addVertex(n, q, r).setUv(t, w).setColor(j).setLight(columnInstance.lightCoords);
+			buffer.addVertex(n, p, r).setUv(t, v).setColor(j).setLight(columnInstance.lightCoords);
+			buffer.addVertex(o, p, s).setUv(u, v).setColor(j).setLight(columnInstance.lightCoords);
+			buffer.addVertex(o, q, s).setUv(u, w).setColor(j).setLight(columnInstance.lightCoords);
+			buffer.addVertex(n, q, r).setUv(t, w).setColor(j).setLight(columnInstance.lightCoords);
 		}
-
-		BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
 	}
 
 	public void tickRainParticles(ClientLevel level, Camera camera, int ticks, ParticleStatus particleStatus) {
@@ -208,7 +187,7 @@ public class WeatherEffectRenderer {
 			for (int j = 0; j < i; j++) {
 				int k = randomSource.nextInt(21) - 10;
 				int l = randomSource.nextInt(21) - 10;
-				BlockPos blockPos3 = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos.offset(k, 0, l));
+				BlockPos blockPos3 = level.getHeightmapPos(Types.MOTION_BLOCKING, blockPos.offset(k, 0, l));
 				if (blockPos3.getY() > level.getMinY()
 					&& blockPos3.getY() <= blockPos.getY() + 10
 					&& blockPos3.getY() >= blockPos.getY() - 10
@@ -223,7 +202,7 @@ public class WeatherEffectRenderer {
 					BlockState blockState = level.getBlockState(blockPos2);
 					FluidState fluidState = level.getFluidState(blockPos2);
 					VoxelShape voxelShape = blockState.getCollisionShape(level, blockPos2);
-					double g = voxelShape.max(Direction.Axis.Y, d, e);
+					double g = voxelShape.max(Axis.Y, d, e);
 					double h = fluidState.getHeight(level, blockPos2);
 					double m = Math.max(g, h);
 					ParticleOptions particleOptions = !fluidState.is(FluidTags.LAVA) && !blockState.is(Blocks.MAGMA_BLOCK) && !CampfireBlock.isLitCampfire(blockState)
@@ -235,7 +214,7 @@ public class WeatherEffectRenderer {
 
 			if (blockPos2 != null && randomSource.nextInt(3) < this.rainSoundTime++) {
 				this.rainSoundTime = 0;
-				if (blockPos2.getY() > blockPos.getY() + 1 && level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos).getY() > Mth.floor((float)blockPos.getY())) {
+				if (blockPos2.getY() > blockPos.getY() + 1 && level.getHeightmapPos(Types.MOTION_BLOCKING, blockPos).getY() > Mth.floor((float)blockPos.getY())) {
 					level.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 0.1F, 0.5F, false);
 				} else {
 					level.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, 0.2F, 1.0F, false);

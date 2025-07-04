@@ -62,11 +62,6 @@ public class StructureBlock extends BaseEntityBlock implements GameMasterBlock {
 	}
 
 	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
-	}
-
-	@Override
 	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(MODE);
 	}

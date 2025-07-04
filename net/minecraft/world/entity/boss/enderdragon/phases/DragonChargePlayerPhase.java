@@ -14,8 +14,8 @@ public class DragonChargePlayerPhase extends AbstractDragonPhaseInstance {
 	private Vec3 targetLocation;
 	private int timeSinceCharge;
 
-	public DragonChargePlayerPhase(EnderDragon dragon) {
-		super(dragon);
+	public DragonChargePlayerPhase(EnderDragon enderDragon) {
+		super(enderDragon);
 	}
 
 	@Override

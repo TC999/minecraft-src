@@ -69,15 +69,15 @@ public class ClientChunkCache extends ChunkSource {
 	}
 
 	@Nullable
-	public LevelChunk getChunk(int x, int z, ChunkStatus chunkStatus, boolean requireChunk) {
-		if (this.storage.inRange(x, z)) {
-			LevelChunk levelChunk = this.storage.getChunk(this.storage.getIndex(x, z));
-			if (isValidChunk(levelChunk, x, z)) {
+	public LevelChunk getChunk(int i, int j, ChunkStatus chunkStatus, boolean bl) {
+		if (this.storage.inRange(i, j)) {
+			LevelChunk levelChunk = this.storage.getChunk(this.storage.getIndex(i, j));
+			if (isValidChunk(levelChunk, i, j)) {
 				return levelChunk;
 			}
 		}
 
-		return requireChunk ? this.emptyChunk : null;
+		return bl ? this.emptyChunk : null;
 	}
 
 	@Override
@@ -114,6 +114,7 @@ public class ClientChunkCache extends ChunkSource {
 				this.storage.replace(i, levelChunk);
 			} else {
 				levelChunk.replaceWithPacketData(buffer, tag, consumer);
+				this.storage.refreshEmptySections(levelChunk);
 			}
 
 			this.level.onChunkLoaded(chunkPos);
@@ -251,6 +252,21 @@ public class ClientChunkCache extends ChunkSource {
 				if (levelChunkSection.hasOnlyAir()) {
 					ChunkPos chunkPos = chunk.getPos();
 					this.loadedEmptySections.add(SectionPos.asLong(chunkPos.x, chunk.getSectionYFromSectionIndex(i), chunkPos.z));
+				}
+			}
+		}
+
+		void refreshEmptySections(LevelChunk chunk) {
+			ChunkPos chunkPos = chunk.getPos();
+			LevelChunkSection[] levelChunkSections = chunk.getSections();
+
+			for (int i = 0; i < levelChunkSections.length; i++) {
+				LevelChunkSection levelChunkSection = levelChunkSections[i];
+				long l = SectionPos.asLong(chunkPos.x, chunk.getSectionYFromSectionIndex(i), chunkPos.z);
+				if (levelChunkSection.hasOnlyAir()) {
+					this.loadedEmptySections.add(l);
+				} else if (this.loadedEmptySections.remove(l)) {
+					ClientChunkCache.this.level.onSectionBecomingNonEmpty(l);
 				}
 			}
 		}

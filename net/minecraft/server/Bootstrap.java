@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
+import net.minecraft.SuppressForbidden;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.selector.options.EntitySelectorOptions;
 import net.minecraft.core.cauldron.CauldronInteraction;
@@ -24,11 +25,18 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameRules.GameRuleTypeVisitor;
+import net.minecraft.world.level.GameRules.Key;
+import net.minecraft.world.level.GameRules.Type;
+import net.minecraft.world.level.GameRules.Value;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 
+@SuppressForbidden(
+	reason = "System.out setup"
+)
 public class Bootstrap {
 	public static final PrintStream STDOUT = System.out;
 	/**
@@ -78,9 +86,9 @@ public class Bootstrap {
 	private static void checkGameruleTranslations(Set<String> translations) {
 		final Language language = Language.getInstance();
 		GameRules gameRules = new GameRules(FeatureFlags.REGISTRY.allFlags());
-		gameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
+		gameRules.visitGameRuleTypes(new GameRuleTypeVisitor() {
 			@Override
-			public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> key, GameRules.Type<T> type) {
+			public <T extends Value<T>> void visit(Key<T> key, Type<T> type) {
 				if (!language.has(key.getDescriptionId())) {
 					translations.add(key.getId());
 				}

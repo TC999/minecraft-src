@@ -1,7 +1,7 @@
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -37,13 +37,13 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.spawner.load(this.level, this.worldPosition, tag);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		this.spawner.save(tag);
 	}
@@ -61,7 +61,7 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		CompoundTag compoundTag = this.saveCustomOnly(registries);
 		compoundTag.remove("SpawnPotentials");
 		return compoundTag;
@@ -70,11 +70,6 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 	@Override
 	public boolean triggerEvent(int id, int type) {
 		return this.spawner.onEventTriggered(this.level, id) ? true : super.triggerEvent(id, type);
-	}
-
-	@Override
-	public boolean onlyOpCanSetNbt() {
-		return true;
 	}
 
 	@Override

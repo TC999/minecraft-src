@@ -22,6 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootContext.VisitedEntry;
 import net.minecraft.world.level.storage.loot.functions.FunctionUserBuilder;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
@@ -83,7 +84,7 @@ public class LootTable {
 	 * Generate items to the given Consumer, ignoring maximum stack size.
 	 */
 	public void getRandomItemsRaw(LootContext context, Consumer<ItemStack> output) {
-		LootContext.VisitedEntry<?> visitedEntry = LootContext.createVisitedEntry(this);
+		VisitedEntry<?> visitedEntry = LootContext.createVisitedEntry(this);
 		if (context.pushVisitedElement(visitedEntry)) {
 			Consumer<ItemStack> consumer = LootItemFunction.decorate(this.compositeFunction, output, context);
 
@@ -249,8 +250,8 @@ public class LootTable {
 			return this;
 		}
 
-		public LootTable.Builder apply(LootItemFunction.Builder functionBuilder) {
-			this.functions.add(functionBuilder.build());
+		public LootTable.Builder apply(LootItemFunction.Builder builder) {
+			this.functions.add(builder.build());
 			return this;
 		}
 

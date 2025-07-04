@@ -13,21 +13,20 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryFileCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 
-public record TrimMaterial(
-	String assetName, Holder<Item> ingredient, float itemModelIndex, Map<ResourceLocation, String> overrideArmorMaterials, Component description
-) {
+public record TrimMaterial(String assetName, Holder<Item> ingredient, Map<ResourceKey<EquipmentAsset>, String> overrideArmorAssets, Component description) {
 	public static final Codec<TrimMaterial> DIRECT_CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				ExtraCodecs.RESOURCE_PATH_CODEC.fieldOf("asset_name").forGetter(TrimMaterial::assetName),
 				Item.CODEC.fieldOf("ingredient").forGetter(TrimMaterial::ingredient),
-				Codec.FLOAT.fieldOf("item_model_index").forGetter(TrimMaterial::itemModelIndex),
-				Codec.unboundedMap(ResourceLocation.CODEC, Codec.STRING)
-					.optionalFieldOf("override_armor_materials", Map.of())
-					.forGetter(TrimMaterial::overrideArmorMaterials),
+				Codec.unboundedMap(ResourceKey.codec(EquipmentAssets.ROOT_ID), Codec.STRING)
+					.optionalFieldOf("override_armor_assets", Map.of())
+					.forGetter(TrimMaterial::overrideArmorAssets),
 				ComponentSerialization.CODEC.fieldOf("description").forGetter(TrimMaterial::description)
 			)
 			.apply(instance, TrimMaterial::new)
@@ -37,10 +36,8 @@ public record TrimMaterial(
 		TrimMaterial::assetName,
 		ByteBufCodecs.holderRegistry(Registries.ITEM),
 		TrimMaterial::ingredient,
-		ByteBufCodecs.FLOAT,
-		TrimMaterial::itemModelIndex,
-		ByteBufCodecs.map(Object2ObjectOpenHashMap::new, ResourceLocation.STREAM_CODEC, ByteBufCodecs.STRING_UTF8),
-		TrimMaterial::overrideArmorMaterials,
+		ByteBufCodecs.map(Object2ObjectOpenHashMap::new, ResourceKey.streamCodec(EquipmentAssets.ROOT_ID), ByteBufCodecs.STRING_UTF8),
+		TrimMaterial::overrideArmorAssets,
 		ComponentSerialization.STREAM_CODEC,
 		TrimMaterial::description,
 		TrimMaterial::new
@@ -50,9 +47,7 @@ public record TrimMaterial(
 		Registries.TRIM_MATERIAL, DIRECT_STREAM_CODEC
 	);
 
-	public static TrimMaterial create(
-		String assetName, Item ingredient, float itemModelIndex, Component description, Map<ResourceLocation, String> overrideArmorMaterials
-	) {
-		return new TrimMaterial(assetName, BuiltInRegistries.ITEM.wrapAsHolder(ingredient), itemModelIndex, overrideArmorMaterials, description);
+	public static TrimMaterial create(String assetName, Item ingredient, Component description, Map<ResourceKey<EquipmentAsset>, String> overrideArmorAssets) {
+		return new TrimMaterial(assetName, BuiltInRegistries.ITEM.wrapAsHolder(ingredient), overrideArmorAssets, description);
 	}
 }

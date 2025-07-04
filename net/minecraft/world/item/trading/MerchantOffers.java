@@ -3,6 +3,7 @@ package net.minecraft.world.item.trading;
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -13,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 public class MerchantOffers extends ArrayList<MerchantOffer> {
 	public static final Codec<MerchantOffers> CODEC = MerchantOffer.CODEC
 		.listOf()
-		.fieldOf("Recipes")
+		.optionalFieldOf("Recipes", List.of())
 		.<MerchantOffers>xmap(MerchantOffers::new, Function.identity())
 		.codec();
 	public static final StreamCodec<RegistryFriendlyByteBuf, MerchantOffers> STREAM_CODEC = MerchantOffer.STREAM_CODEC

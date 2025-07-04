@@ -19,8 +19,8 @@ public class CreeperPowerLayer extends EnergySwirlLayer<CreeperRenderState, Cree
 		this.model = new CreeperModel(modelSet.bakeLayer(ModelLayers.CREEPER_ARMOR));
 	}
 
-	protected boolean isPowered(CreeperRenderState renderState) {
-		return renderState.isPowered;
+	protected boolean isPowered(CreeperRenderState creeperRenderState) {
+		return creeperRenderState.isPowered;
 	}
 
 	@Override

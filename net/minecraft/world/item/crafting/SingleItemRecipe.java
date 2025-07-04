@@ -3,7 +3,7 @@ package net.minecraft.world.item.crafting;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,8 +30,8 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
 	@Override
 	public abstract RecipeType<? extends SingleItemRecipe> getType();
 
-	public boolean matches(SingleRecipeInput input, Level level) {
-		return this.input.test(input.item());
+	public boolean matches(SingleRecipeInput singleRecipeInput, Level level) {
+		return this.input.test(singleRecipeInput.item());
 	}
 
 	@Override
@@ -56,7 +56,7 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
 		return this.placementInfo;
 	}
 
-	public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider registries) {
+	public ItemStack assemble(SingleRecipeInput singleRecipeInput, Provider provider) {
 		return this.result.copy();
 	}
 

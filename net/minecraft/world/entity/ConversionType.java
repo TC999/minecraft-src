@@ -68,7 +68,7 @@ public enum ConversionType {
 
 			Entity entity2 = oldMob.getLeashHolder();
 			if (entity2 != null) {
-				oldMob.dropLeash(true, true);
+				oldMob.dropLeash();
 			}
 
 			this.convertCommon(oldMob, newMob, conversionParams);

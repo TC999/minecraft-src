@@ -73,9 +73,4 @@ public class MinecartSpawner extends AbstractMinecart {
 	public BaseSpawner getSpawner() {
 		return this.spawner;
 	}
-
-	@Override
-	public boolean onlyOpCanSetNbt() {
-		return true;
-	}
 }

@@ -44,6 +44,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.OutgoingChatMessage;
 import net.minecraft.network.chat.RemoteChatSession;
 import net.minecraft.network.chat.ChatType.Bound;
+import net.minecraft.network.chat.HoverEvent.Action;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAnimatePacket;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -93,7 +94,6 @@ import net.minecraft.stats.ServerRecipeBook;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -123,6 +123,7 @@ import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -168,6 +169,7 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.TeleportTransition.PostTeleportTransition;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.LevelData;
@@ -193,10 +195,10 @@ public class ServerPlayer extends Player {
 	public static final String ENDER_PEARLS_TAG = "ender_pearls";
 	public static final String ENDER_PEARL_DIMENSION_TAG = "ender_pearl_dimension";
 	private static final AttributeModifier CREATIVE_BLOCK_INTERACTION_RANGE_MODIFIER = new AttributeModifier(
-		ResourceLocation.withDefaultNamespace("creative_mode_block_range"), 0.5, AttributeModifier.Operation.ADD_VALUE
+		ResourceLocation.withDefaultNamespace("creative_mode_block_range"), 0.5, Operation.ADD_VALUE
 	);
 	private static final AttributeModifier CREATIVE_ENTITY_INTERACTION_RANGE_MODIFIER = new AttributeModifier(
-		ResourceLocation.withDefaultNamespace("creative_mode_entity_range"), 2.0, AttributeModifier.Operation.ADD_VALUE
+		ResourceLocation.withDefaultNamespace("creative_mode_entity_range"), 2.0, Operation.ADD_VALUE
 	);
 	public ServerGamePacketListenerImpl connection;
 	public final MinecraftServer server;
@@ -216,7 +218,6 @@ public class ServerPlayer extends Player {
 	private int lastSentFood = -99999999;
 	private boolean lastFoodSaturationZero = true;
 	private int lastSentExp = -99999999;
-	private int spawnInvulnerableTime = 60;
 	private ChatVisiblity chatVisibility = ChatVisiblity.FULL;
 	private ParticleStatus particleStatus = ParticleStatus.ALL;
 	private boolean canChatColor = true;
@@ -660,15 +661,15 @@ public class ServerPlayer extends Player {
 
 	@Override
 	public void tick() {
+		this.tickClientLoadTimeout();
 		this.gameMode.tick();
 		this.wardenSpawnTracker.tick();
-		this.spawnInvulnerableTime--;
 		if (this.invulnerableTime > 0) {
 			this.invulnerableTime--;
 		}
 
 		this.containerMenu.broadcastChanges();
-		if (!this.level().isClientSide && !this.containerMenu.stillValid(this)) {
+		if (!this.containerMenu.stillValid(this)) {
 			this.closeContainer();
 			this.containerMenu = this.inventoryMenu;
 		}
@@ -868,7 +869,7 @@ public class ServerPlayer extends Player {
 							String string = component.getString(256);
 							Component component2 = Component.translatable("death.attack.message_too_long", Component.literal(string).withStyle(ChatFormatting.YELLOW));
 							Component component3 = Component.translatable("death.attack.even_more_magic", this.getDisplayName())
-								.withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, component2)));
+								.withStyle(style -> style.withHoverEvent(new HoverEvent(Action.SHOW_TEXT, component2)));
 							return new ClientboundPlayerCombatKillPacket(this.getId(), component3);
 						}
 					)
@@ -898,7 +899,7 @@ public class ServerPlayer extends Player {
 		LivingEntity livingEntity = this.getKillCredit();
 		if (livingEntity != null) {
 			this.awardStat(Stats.ENTITY_KILLED_BY.get(livingEntity.getType()));
-			livingEntity.awardKillScore(this, this.deathScore, damageSource);
+			livingEntity.awardKillScore(this, damageSource);
 			this.createWitherRose(livingEntity);
 		}
 
@@ -911,6 +912,7 @@ public class ServerPlayer extends Player {
 		this.setSharedFlagOnFire(false);
 		this.getCombatTracker().recheckStatus();
 		this.setLastDeathLocation(Optional.of(GlobalPos.of(this.level().dimension(), this.blockPosition())));
+		this.setClientLoaded(false);
 	}
 
 	private void tellNeutralMobsThatIDied() {
@@ -923,21 +925,20 @@ public class ServerPlayer extends Player {
 	}
 
 	@Override
-	public void awardKillScore(Entity killed, int scoreValue, DamageSource source) {
-		if (killed != this) {
-			super.awardKillScore(killed, scoreValue, source);
-			this.increaseScore(scoreValue);
+	public void awardKillScore(Entity entity, DamageSource damageSource) {
+		if (entity != this) {
+			super.awardKillScore(entity, damageSource);
 			this.getScoreboard().forAllObjectives(ObjectiveCriteria.KILL_COUNT_ALL, this, ScoreAccess::increment);
-			if (killed instanceof Player) {
+			if (entity instanceof Player) {
 				this.awardStat(Stats.PLAYER_KILLS);
 				this.getScoreboard().forAllObjectives(ObjectiveCriteria.KILL_COUNT_PLAYERS, this, ScoreAccess::increment);
 			} else {
 				this.awardStat(Stats.MOB_KILLS);
 			}
 
-			this.handleTeamKill(this, killed, ObjectiveCriteria.TEAM_KILL);
-			this.handleTeamKill(killed, this, ObjectiveCriteria.KILLED_BY_TEAM);
-			CriteriaTriggers.PLAYER_KILLED_ENTITY.trigger(this, killed, source);
+			this.handleTeamKill(this, entity, ObjectiveCriteria.TEAM_KILL);
+			this.handleTeamKill(entity, this, ObjectiveCriteria.KILLED_BY_TEAM);
+			CriteriaTriggers.PLAYER_KILLED_ENTITY.trigger(this, entity, damageSource);
 		}
 	}
 
@@ -956,18 +957,13 @@ public class ServerPlayer extends Player {
 		if (this.isInvulnerableTo(level, damageSource)) {
 			return false;
 		} else {
-			boolean bl = this.server.isDedicatedServer() && this.isPvpAllowed() && damageSource.is(DamageTypeTags.IS_FALL);
-			if (!bl && this.spawnInvulnerableTime > 0 && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			Entity entity = damageSource.getEntity();
+			if (entity instanceof Player player && !this.canHarmPlayer(player)) {
 				return false;
 			} else {
-				Entity entity = damageSource.getEntity();
-				if (entity instanceof Player player && !this.canHarmPlayer(player)) {
-					return false;
-				} else {
-					return entity instanceof AbstractArrow abstractArrow && abstractArrow.getOwner() instanceof Player player2 && !this.canHarmPlayer(player2)
-						? false
-						: super.hurtServer(level, damageSource, amount);
-				}
+				return entity instanceof AbstractArrow abstractArrow && abstractArrow.getOwner() instanceof Player player2 && !this.canHarmPlayer(player2)
+					? false
+					: super.hurtServer(level, damageSource, amount);
 			}
 		}
 	}
@@ -984,7 +980,7 @@ public class ServerPlayer extends Player {
 		return this.server.isPvpAllowed();
 	}
 
-	public TeleportTransition findRespawnPositionAndUseSpawnBlock(boolean useCharge, TeleportTransition.PostTeleportTransition postTeleportTransition) {
+	public TeleportTransition findRespawnPositionAndUseSpawnBlock(boolean useCharge, PostTeleportTransition postTeleportTransition) {
 		BlockPos blockPos = this.getRespawnPosition();
 		float f = this.getRespawnAngle();
 		boolean bl = this.isRespawnForced();
@@ -1213,11 +1209,7 @@ public class ServerPlayer extends Player {
 
 	@Override
 	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
-		return super.isInvulnerableTo(level, damageSource) || this.isChangingDimension() && !damageSource.is(DamageTypes.ENDER_PEARL);
-	}
-
-	@Override
-	protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+		return super.isInvulnerableTo(level, damageSource) || this.isChangingDimension() && !damageSource.is(DamageTypes.ENDER_PEARL) || !this.hasClientLoaded();
 	}
 
 	@Override
@@ -1227,20 +1219,16 @@ public class ServerPlayer extends Player {
 		}
 	}
 
-	public void doCheckFallDamage(double movementX, double movementY, double movementZ, boolean onGround) {
-		if (!this.touchingUnloadedChunk()) {
-			this.checkSupportingBlock(onGround, new Vec3(movementX, movementY, movementZ));
-			BlockPos blockPos = this.getOnPosLegacy();
-			BlockState blockState = this.level().getBlockState(blockPos);
-			if (this.spawnExtraParticlesOnFall && onGround && this.fallDistance > 0.0F) {
-				Vec3 vec3 = blockPos.getCenter().add(0.0, 0.5, 0.0);
-				int i = (int)Mth.clamp(50.0F * this.fallDistance, 0.0F, 200.0F);
-				this.serverLevel().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, blockState), vec3.x, vec3.y, vec3.z, i, 0.3F, 0.3F, 0.3F, 0.15F);
-				this.spawnExtraParticlesOnFall = false;
-			}
-
-			super.checkFallDamage(movementY, onGround, blockState, blockPos);
+	@Override
+	protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+		if (this.spawnExtraParticlesOnFall && onGround && this.fallDistance > 0.0F) {
+			Vec3 vec3 = pos.getCenter().add(0.0, 0.5, 0.0);
+			int i = (int)Mth.clamp(50.0F * this.fallDistance, 0.0F, 200.0F);
+			this.serverLevel().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), vec3.x, vec3.y, vec3.z, i, 0.3F, 0.3F, 0.3F, 0.15F);
+			this.spawnExtraParticlesOnFall = false;
 		}
+
+		super.checkFallDamage(y, onGround, state, pos);
 	}
 
 	@Override
@@ -1614,8 +1602,6 @@ public class ServerPlayer extends Player {
 
 	@Override
 	public boolean teleportTo(ServerLevel level, double x, double y, double z, Set<Relative> relativeMovements, float yaw, float pitch, boolean setCamera) {
-		ChunkPos chunkPos = new ChunkPos(BlockPos.containing(x, y, z));
-		level.getChunkSource().addRegionTicket(TicketType.POST_TELEPORT, chunkPos, 1, this.getId());
 		if (this.isSleeping()) {
 			this.stopSleepInBed(true, true);
 		}
@@ -1798,7 +1784,7 @@ public class ServerPlayer extends Player {
 	}
 
 	@Override
-	protected int getPermissionLevel() {
+	public int getPermissionLevel() {
 		return this.server.getProfilePermissions(this.getGameProfile());
 	}
 

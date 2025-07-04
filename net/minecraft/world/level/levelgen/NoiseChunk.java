@@ -13,9 +13,11 @@ import net.minecraft.server.level.ColumnPos;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.Climate.ParameterPoint;
+import net.minecraft.world.level.biome.Climate.Sampler;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Aquifer.FluidPicker;
 import net.minecraft.world.level.levelgen.DensityFunction.ContextProvider;
 import net.minecraft.world.level.levelgen.DensityFunction.FunctionContext;
 import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
@@ -27,6 +29,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions.Marker;
 import net.minecraft.world.level.levelgen.DensityFunctions.MarkerOrMarked;
 import net.minecraft.world.level.levelgen.DensityFunctions.Marker.Type;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.blending.Blender.BlendingOutput;
 import net.minecraft.world.level.levelgen.material.MaterialRuleList;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +54,7 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 	private final NoiseChunk.FlatCache blendOffset;
 	private final BeardifierOrMarker beardifier;
 	private long lastBlendingDataPos = ChunkPos.INVALID_CHUNK_POS;
-	private Blender.BlendingOutput lastBlendingOutput = new Blender.BlendingOutput(1.0, 0.0);
+	private BlendingOutput lastBlendingOutput = new BlendingOutput(1.0, 0.0);
 	final int noiseSizeXZ;
 	final int cellWidth;
 	final int cellHeight;
@@ -93,7 +96,7 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 		RandomState state,
 		BeardifierOrMarker beardifierOrMarker,
 		NoiseGeneratorSettings noiseGeneratorSettings,
-		Aquifer.FluidPicker fluidPicke,
+		FluidPicker fluidPicke,
 		Blender blender
 	) {
 		NoiseSettings noiseSettings = noiseGeneratorSettings.noiseSettings().clampToHeightAccessor(chunk);
@@ -112,7 +115,7 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 		NoiseSettings noiseSettings,
 		BeardifierOrMarker beardifier,
 		NoiseGeneratorSettings noiseGeneratorSettings,
-		Aquifer.FluidPicker fluidPicker,
+		FluidPicker fluidPicker,
 		Blender blendifier
 	) {
 		this.noiseSettings = noiseSettings;
@@ -140,7 +143,7 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 			for (int l = 0; l <= this.noiseSizeXZ; l++) {
 				int m = this.firstNoiseZ + l;
 				int n = QuartPos.toBlock(m);
-				Blender.BlendingOutput blendingOutput = blendifier.blendOffsetAndFactor(k, n);
+				BlendingOutput blendingOutput = blendifier.blendOffsetAndFactor(k, n);
 				this.blendAlpha.values[i][l] = blendingOutput.alpha();
 				this.blendOffset.values[i][l] = blendingOutput.blendingOffset();
 			}
@@ -168,8 +171,8 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 		this.initialDensityNoJaggedness = noiseRouter2.initialDensityWithoutJaggedness();
 	}
 
-	protected Climate.Sampler cachedClimateSampler(NoiseRouter noiseRouter, List<Climate.ParameterPoint> points) {
-		return new Climate.Sampler(
+	protected Sampler cachedClimateSampler(NoiseRouter noiseRouter, List<ParameterPoint> points) {
+		return new Sampler(
 			noiseRouter.temperature().mapAll(this::wrap),
 			noiseRouter.vegetation().mapAll(this::wrap),
 			noiseRouter.continents().mapAll(this::wrap),
@@ -259,15 +262,15 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 		this.cellStartBlockX = (this.firstCellX + increment) * this.cellWidth;
 	}
 
-	public NoiseChunk forIndex(int arrayIndex) {
-		int i = Math.floorMod(arrayIndex, this.cellWidth);
-		int j = Math.floorDiv(arrayIndex, this.cellWidth);
-		int k = Math.floorMod(j, this.cellWidth);
-		int l = this.cellHeight - 1 - Math.floorDiv(j, this.cellWidth);
-		this.inCellX = k;
-		this.inCellY = l;
-		this.inCellZ = i;
-		this.arrayIndex = arrayIndex;
+	public NoiseChunk forIndex(int i) {
+		int j = Math.floorMod(i, this.cellWidth);
+		int k = Math.floorDiv(i, this.cellWidth);
+		int l = Math.floorMod(k, this.cellWidth);
+		int m = this.cellHeight - 1 - Math.floorDiv(k, this.cellWidth);
+		this.inCellX = l;
+		this.inCellY = m;
+		this.inCellZ = j;
+		this.arrayIndex = i;
 		return this;
 	}
 
@@ -356,13 +359,13 @@ public class NoiseChunk implements ContextProvider, FunctionContext {
 		return this.cellHeight;
 	}
 
-	Blender.BlendingOutput getOrComputeBlendingOutput(int chunkX, int chunkZ) {
+	BlendingOutput getOrComputeBlendingOutput(int chunkX, int chunkZ) {
 		long l = ChunkPos.asLong(chunkX, chunkZ);
 		if (this.lastBlendingDataPos == l) {
 			return this.lastBlendingOutput;
 		} else {
 			this.lastBlendingDataPos = l;
-			Blender.BlendingOutput blendingOutput = this.blender.blendOffsetAndFactor(chunkX, chunkZ);
+			BlendingOutput blendingOutput = this.blender.blendOffsetAndFactor(chunkX, chunkZ);
 			this.lastBlendingOutput = blendingOutput;
 			return blendingOutput;
 		}

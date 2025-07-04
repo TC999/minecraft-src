@@ -17,7 +17,15 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class SpawnUtil {
 	public static <T extends Mob> Optional<T> trySpawnMob(
-		EntityType<T> entityType, EntitySpawnReason spawnReason, ServerLevel level, BlockPos pos, int attempts, int range, int yOffset, SpawnUtil.Strategy strategy
+		EntityType<T> entityType,
+		EntitySpawnReason spawnReason,
+		ServerLevel level,
+		BlockPos pos,
+		int attempts,
+		int range,
+		int yOffset,
+		SpawnUtil.Strategy strategy,
+		boolean checkCollision
 	) {
 		BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
 
@@ -25,11 +33,14 @@ public class SpawnUtil {
 			int j = Mth.randomBetweenInclusive(level.random, -range, range);
 			int k = Mth.randomBetweenInclusive(level.random, -range, range);
 			mutableBlockPos.setWithOffset(pos, j, yOffset, k);
-			if (level.getWorldBorder().isWithinBounds(mutableBlockPos) && moveToPossibleSpawnPosition(level, yOffset, mutableBlockPos, strategy)) {
+			if (level.getWorldBorder().isWithinBounds(mutableBlockPos)
+				&& moveToPossibleSpawnPosition(level, yOffset, mutableBlockPos, strategy)
+				&& (!checkCollision || level.noCollision(entityType.getSpawnAABB(mutableBlockPos.getX() + 0.5, mutableBlockPos.getY(), mutableBlockPos.getZ() + 0.5)))) {
 				T mob = (T)entityType.create(level, null, mutableBlockPos, spawnReason, false, false);
 				if (mob != null) {
 					if (mob.checkSpawnRules(level, spawnReason) && mob.checkSpawnObstruction(level)) {
 						level.addFreshEntityWithPassengers(mob);
+						mob.playAmbientSound();
 						return Optional.of(mob);
 					}
 

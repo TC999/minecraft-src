@@ -9,8 +9,8 @@ public class DragonHoverPhase extends AbstractDragonPhaseInstance {
 	@Nullable
 	private Vec3 targetLocation;
 
-	public DragonHoverPhase(EnderDragon dragon) {
-		super(dragon);
+	public DragonHoverPhase(EnderDragon enderDragon) {
+		super(enderDragon);
 	}
 
 	@Override

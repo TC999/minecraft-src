@@ -20,11 +20,6 @@ public abstract class BaseEntityBlock extends Block implements EntityBlock {
 	protected abstract MapCodec<? extends BaseEntityBlock> codec();
 
 	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.INVISIBLE;
-	}
-
-	@Override
 	protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
 		super.triggerEvent(state, level, pos, id, param);
 		BlockEntity blockEntity = level.getBlockEntity(pos);

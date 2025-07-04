@@ -7,6 +7,7 @@ import net.minecraft.BlockUtil;
 import net.minecraft.BlockUtil.FoundRectangle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Portal.Transition;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
@@ -34,6 +36,7 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.portal.PortalShape;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.TeleportTransition.PostTeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -42,7 +45,7 @@ import org.slf4j.Logger;
 
 public class NetherPortalBlock extends Block implements Portal {
 	public static final MapCodec<NetherPortalBlock> CODEC = simpleCodec(NetherPortalBlock::new);
-	public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+	public static final EnumProperty<Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 	private static final Logger LOGGER = LogUtils.getLogger();
 	protected static final int AABB_OFFSET = 2;
 	protected static final VoxelShape X_AXIS_AABB = Block.box(0.0, 0.0, 6.0, 16.0, 16.0, 10.0);
@@ -55,12 +58,12 @@ public class NetherPortalBlock extends Block implements Portal {
 
 	public NetherPortalBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(AXIS, Direction.Axis.X));
+		this.registerDefaultState(this.stateDefinition.any().setValue(AXIS, Axis.X));
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		switch ((Direction.Axis)state.getValue(AXIS)) {
+		switch ((Axis)state.getValue(AXIS)) {
 			case Z:
 				return Z_AXIS_AABB;
 			case X:
@@ -100,8 +103,8 @@ public class NetherPortalBlock extends Block implements Portal {
 		BlockState neighborState,
 		RandomSource random
 	) {
-		Direction.Axis axis = direction.getAxis();
-		Direction.Axis axis2 = state.getValue(AXIS);
+		Axis axis = direction.getAxis();
+		Axis axis2 = state.getValue(AXIS);
 		boolean bl = axis2 != axis && axis.isHorizontal();
 		return !bl && !neighborState.is(this) && !PortalShape.findAnyShape(level, pos, axis2).isComplete()
 			? Blocks.AIR.defaultBlockState()
@@ -146,16 +149,16 @@ public class NetherPortalBlock extends Block implements Portal {
 	private TeleportTransition getExitPortal(ServerLevel level, Entity entity, BlockPos pos, BlockPos exitPos, boolean isNether, WorldBorder worldBorder) {
 		Optional<BlockPos> optional = level.getPortalForcer().findClosestPortalPosition(exitPos, isNether, worldBorder);
 		FoundRectangle foundRectangle;
-		TeleportTransition.PostTeleportTransition postTeleportTransition;
+		PostTeleportTransition postTeleportTransition;
 		if (optional.isPresent()) {
 			BlockPos blockPos = (BlockPos)optional.get();
 			BlockState blockState = level.getBlockState(blockPos);
 			foundRectangle = BlockUtil.getLargestRectangleAround(
-				blockPos, blockState.getValue(BlockStateProperties.HORIZONTAL_AXIS), 21, Direction.Axis.Y, 21, blockPosx -> level.getBlockState(blockPosx) == blockState
+				blockPos, blockState.getValue(BlockStateProperties.HORIZONTAL_AXIS), 21, Axis.Y, 21, blockPosx -> level.getBlockState(blockPosx) == blockState
 			);
 			postTeleportTransition = TeleportTransition.PLAY_PORTAL_SOUND.then(entityx -> entityx.placePortalTicket(blockPos));
 		} else {
-			Direction.Axis axis = (Direction.Axis)entity.level().getBlockState(pos).getOptionalValue(AXIS).orElse(Direction.Axis.X);
+			Axis axis = (Axis)entity.level().getBlockState(pos).getOptionalValue(AXIS).orElse(Axis.X);
 			Optional<FoundRectangle> optional2 = level.getPortalForcer().createPortal(exitPos, axis);
 			if (optional2.isEmpty()) {
 				LOGGER.error("Unable to create a portal, likely target out of worldborder");
@@ -170,19 +173,19 @@ public class NetherPortalBlock extends Block implements Portal {
 	}
 
 	private static TeleportTransition getDimensionTransitionFromExit(
-		Entity entity, BlockPos pos, FoundRectangle rectangle, ServerLevel level, TeleportTransition.PostTeleportTransition postTeleportTransition
+		Entity entity, BlockPos pos, FoundRectangle rectangle, ServerLevel level, PostTeleportTransition postTeleportTransition
 	) {
 		BlockState blockState = entity.level().getBlockState(pos);
-		Direction.Axis axis;
+		Axis axis;
 		Vec3 vec3;
 		if (blockState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
 			axis = blockState.getValue(BlockStateProperties.HORIZONTAL_AXIS);
 			FoundRectangle foundRectangle = BlockUtil.getLargestRectangleAround(
-				pos, axis, 21, Direction.Axis.Y, 21, blockPos -> entity.level().getBlockState(blockPos) == blockState
+				pos, axis, 21, Axis.Y, 21, blockPos -> entity.level().getBlockState(blockPos) == blockState
 			);
 			vec3 = entity.getRelativePortalPosition(axis, foundRectangle);
 		} else {
-			axis = Direction.Axis.X;
+			axis = Axis.X;
 			vec3 = new Vec3(0.5, 0.0, 0.0);
 		}
 
@@ -190,16 +193,11 @@ public class NetherPortalBlock extends Block implements Portal {
 	}
 
 	private static TeleportTransition createDimensionTransition(
-		ServerLevel level,
-		FoundRectangle rectangle,
-		Direction.Axis axis,
-		Vec3 offset,
-		Entity entity,
-		TeleportTransition.PostTeleportTransition postTeleportTransition
+		ServerLevel level, FoundRectangle rectangle, Axis axis, Vec3 offset, Entity entity, PostTeleportTransition postTeleportTransition
 	) {
 		BlockPos blockPos = rectangle.minCorner;
 		BlockState blockState = level.getBlockState(blockPos);
-		Direction.Axis axis2 = (Direction.Axis)blockState.getOptionalValue(BlockStateProperties.HORIZONTAL_AXIS).orElse(Direction.Axis.X);
+		Axis axis2 = (Axis)blockState.getOptionalValue(BlockStateProperties.HORIZONTAL_AXIS).orElse(Axis.X);
 		double d = rectangle.axis1Size;
 		double e = rectangle.axis2Size;
 		EntityDimensions entityDimensions = entity.getDimensions(entity.getPose());
@@ -207,15 +205,15 @@ public class NetherPortalBlock extends Block implements Portal {
 		double f = entityDimensions.width() / 2.0 + (d - entityDimensions.width()) * offset.x();
 		double g = (e - entityDimensions.height()) * offset.y();
 		double h = 0.5 + offset.z();
-		boolean bl = axis2 == Direction.Axis.X;
+		boolean bl = axis2 == Axis.X;
 		Vec3 vec3 = new Vec3(blockPos.getX() + (bl ? f : h), blockPos.getY() + g, blockPos.getZ() + (bl ? h : f));
 		Vec3 vec32 = PortalShape.findCollisionFreePosition(vec3, level, entity, entityDimensions);
 		return new TeleportTransition(level, vec32, Vec3.ZERO, i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), postTeleportTransition);
 	}
 
 	@Override
-	public Portal.Transition getLocalTransition() {
-		return Portal.Transition.CONFUSION;
+	public Transition getLocalTransition() {
+		return Transition.CONFUSION;
 	}
 
 	@Override
@@ -247,7 +245,7 @@ public class NetherPortalBlock extends Block implements Portal {
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return ItemStack.EMPTY;
 	}
 
@@ -256,11 +254,11 @@ public class NetherPortalBlock extends Block implements Portal {
 		switch (rotation) {
 			case COUNTERCLOCKWISE_90:
 			case CLOCKWISE_90:
-				switch ((Direction.Axis)state.getValue(AXIS)) {
+				switch ((Axis)state.getValue(AXIS)) {
 					case Z:
-						return state.setValue(AXIS, Direction.Axis.X);
+						return state.setValue(AXIS, Axis.X);
 					case X:
-						return state.setValue(AXIS, Direction.Axis.Z);
+						return state.setValue(AXIS, Axis.Z);
 					default:
 						return state;
 				}

@@ -5,12 +5,16 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.DrownedModel;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.layers.DrownedOuterLayer;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.monster.Drowned;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 @Environment(EnvType.CLIENT)
 public class DrownedRenderer extends AbstractZombieRenderer<Drowned, ZombieRenderState, DrownedModel> {
@@ -34,7 +38,7 @@ public class DrownedRenderer extends AbstractZombieRenderer<Drowned, ZombieRende
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(ZombieRenderState renderState) {
+	public ResourceLocation getTextureLocation(ZombieRenderState zombieRenderState) {
 		return DROWNED_LOCATION;
 	}
 
@@ -46,5 +50,12 @@ public class DrownedRenderer extends AbstractZombieRenderer<Drowned, ZombieRende
 			float j = Mth.lerp(h, 0.0F, i);
 			poseStack.rotateAround(Axis.XP.rotationDegrees(j), 0.0F, zombieRenderState.boundingBoxHeight / 2.0F / g, 0.0F);
 		}
+	}
+
+	protected HumanoidModel.ArmPose getArmPose(Drowned drowned, HumanoidArm humanoidArm) {
+		ItemStack itemStack = drowned.getItemHeldByArm(humanoidArm);
+		return drowned.getMainArm() == humanoidArm && drowned.isAggressive() && itemStack.is(Items.TRIDENT)
+			? HumanoidModel.ArmPose.THROW_SPEAR
+			: HumanoidModel.ArmPose.EMPTY;
 	}
 }

@@ -92,7 +92,7 @@ public class LeashFenceKnotEntity extends BlockAttachedEntity {
 				if (player.getAbilities().instabuild) {
 					for (Leashable leashable2 : list) {
 						if (leashable2.isLeashed() && leashable2.getLeashHolder() == this) {
-							leashable2.dropLeash(true, false);
+							leashable2.removeLeash();
 							bl2 = true;
 						}
 					}

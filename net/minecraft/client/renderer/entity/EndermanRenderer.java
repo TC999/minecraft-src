@@ -43,7 +43,7 @@ public class EndermanRenderer extends MobRenderer<EnderMan, EndermanRenderState,
 
 	public void extractRenderState(EnderMan enderMan, EndermanRenderState endermanRenderState, float f) {
 		super.extractRenderState(enderMan, endermanRenderState, f);
-		HumanoidMobRenderer.extractHumanoidRenderState(enderMan, endermanRenderState, f);
+		HumanoidMobRenderer.extractHumanoidRenderState(enderMan, endermanRenderState, f, this.itemModelResolver);
 		endermanRenderState.isCreepy = enderMan.isCreepy();
 		endermanRenderState.carriedBlock = enderMan.getCarriedBlock();
 	}

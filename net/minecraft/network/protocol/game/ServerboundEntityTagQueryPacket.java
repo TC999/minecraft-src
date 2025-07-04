@@ -32,11 +32,8 @@ public class ServerboundEntityTagQueryPacket implements Packet<ServerGamePacketL
 		return GamePacketTypes.SERVERBOUND_ENTITY_TAG_QUERY;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerGamePacketListener handler) {
-		handler.handleEntityTagQuery(this);
+	public void handle(ServerGamePacketListener serverGamePacketListener) {
+		serverGamePacketListener.handleEntityTagQuery(this);
 	}
 
 	public int getTransactionId() {

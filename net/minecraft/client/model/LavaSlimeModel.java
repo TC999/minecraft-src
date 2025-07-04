@@ -31,25 +31,24 @@ public class LavaSlimeModel extends EntityModel<SlimeRenderState> {
 
 		for (int i = 0; i < 8; i++) {
 			int j = 0;
-			int k = i;
-			if (i == 2) {
-				j = 24;
-				k = 10;
-			} else if (i == 3) {
-				j = 24;
-				k = 19;
+			int k = 0;
+			if (i > 0 && i < 4) {
+				k += 9 * i;
+			} else if (i > 3) {
+				j = 32;
+				k += 9 * i - 36;
 			}
 
 			partDefinition.addOrReplaceChild(getSegmentName(i), CubeListBuilder.create().texOffs(j, k).addBox(-4.0F, 16 + i, -4.0F, 8.0F, 1.0F, 8.0F), PartPose.ZERO);
 		}
 
-		partDefinition.addOrReplaceChild("inside_cube", CubeListBuilder.create().texOffs(0, 16).addBox(-2.0F, 18.0F, -2.0F, 4.0F, 4.0F, 4.0F), PartPose.ZERO);
-		return LayerDefinition.create(meshDefinition, 64, 32);
+		partDefinition.addOrReplaceChild("inside_cube", CubeListBuilder.create().texOffs(24, 40).addBox(-2.0F, 18.0F, -2.0F, 4.0F, 4.0F, 4.0F), PartPose.ZERO);
+		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(SlimeRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = Math.max(0.0F, renderState.squish);
+	public void setupAnim(SlimeRenderState slimeRenderState) {
+		super.setupAnim(slimeRenderState);
+		float f = Math.max(0.0F, slimeRenderState.squish);
 
 		for (int i = 0; i < this.bodyCubes.length; i++) {
 			this.bodyCubes[i].y = -(4 - i) * f * 1.7F;

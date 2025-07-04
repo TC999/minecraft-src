@@ -16,7 +16,6 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.SharedSuggestionProvider.ElementSuggestionType;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Holder.Reference;
@@ -114,7 +113,9 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
 		return commandContext.getSource() instanceof SharedSuggestionProvider sharedSuggestionProvider
-			? sharedSuggestionProvider.suggestRegistryElements(this.registryKey, ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext)
+			? sharedSuggestionProvider.suggestRegistryElements(
+				this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext
+			)
 			: suggestionsBuilder.buildFuture();
 	}
 
@@ -124,20 +125,20 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 	}
 
 	public static class Info<T> implements ArgumentTypeInfo<ResourceKeyArgument<T>, ResourceKeyArgument.Info<T>.Template> {
-		public void serializeToNetwork(ResourceKeyArgument.Info<T>.Template template, FriendlyByteBuf buffer) {
-			buffer.writeResourceKey(template.registryKey);
+		public void serializeToNetwork(ResourceKeyArgument.Info<T>.Template template, FriendlyByteBuf friendlyByteBuf) {
+			friendlyByteBuf.writeResourceKey(template.registryKey);
 		}
 
-		public ResourceKeyArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
-			return new net.minecraft.commands.arguments.ResourceKeyArgument.Info.Template(this, buffer.readRegistryKey());
+		public ResourceKeyArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
+			return new net.minecraft.commands.arguments.ResourceKeyArgument.Info.Template(this, friendlyByteBuf.readRegistryKey());
 		}
 
-		public void serializeToJson(ResourceKeyArgument.Info<T>.Template template, JsonObject json) {
-			json.addProperty("registry", template.registryKey.location().toString());
+		public void serializeToJson(ResourceKeyArgument.Info<T>.Template template, JsonObject jsonObject) {
+			jsonObject.addProperty("registry", template.registryKey.location().toString());
 		}
 
-		public ResourceKeyArgument.Info<T>.Template unpack(ResourceKeyArgument<T> argument) {
-			return new net.minecraft.commands.arguments.ResourceKeyArgument.Info.Template(this, argument.registryKey);
+		public ResourceKeyArgument.Info<T>.Template unpack(ResourceKeyArgument<T> resourceKeyArgument) {
+			return new net.minecraft.commands.arguments.ResourceKeyArgument.Info.Template(this, resourceKeyArgument.registryKey);
 		}
 	}
 }

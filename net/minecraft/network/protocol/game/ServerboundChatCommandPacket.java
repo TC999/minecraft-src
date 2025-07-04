@@ -23,10 +23,7 @@ public record ServerboundChatCommandPacket(String command) implements Packet<Ser
 		return GamePacketTypes.SERVERBOUND_CHAT_COMMAND;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerGamePacketListener handler) {
-		handler.handleChatCommand(this);
+	public void handle(ServerGamePacketListener serverGamePacketListener) {
+		serverGamePacketListener.handleChatCommand(this);
 	}
 }

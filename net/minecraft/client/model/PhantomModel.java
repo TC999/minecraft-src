@@ -73,9 +73,9 @@ public class PhantomModel extends EntityModel<PhantomRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(PhantomRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.flapTime * 7.448451F * (float) (Math.PI / 180.0);
+	public void setupAnim(PhantomRenderState phantomRenderState) {
+		super.setupAnim(phantomRenderState);
+		float f = phantomRenderState.flapTime * 7.448451F * (float) (Math.PI / 180.0);
 		float g = 16.0F;
 		this.leftWingBase.zRot = Mth.cos(f) * 16.0F * (float) (Math.PI / 180.0);
 		this.leftWingTip.zRot = Mth.cos(f) * 16.0F * (float) (Math.PI / 180.0);

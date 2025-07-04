@@ -22,13 +22,15 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.Util;
-import net.minecraft.advancements.critereon.ItemSubPredicate;
-import net.minecraft.advancements.critereon.MinMaxBounds;
+import net.minecraft.advancements.critereon.ItemSubPredicate.Type;
+import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
@@ -64,11 +66,11 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 	);
 	private static final ResourceLocation COUNT_ID = ResourceLocation.withDefaultNamespace("count");
 	static final Map<ResourceLocation, ItemPredicateArgument.ComponentWrapper> PSEUDO_COMPONENTS = (Map<ResourceLocation, ItemPredicateArgument.ComponentWrapper>)Stream.of(
-			new ItemPredicateArgument.ComponentWrapper(COUNT_ID, itemStack -> true, MinMaxBounds.Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
+			new ItemPredicateArgument.ComponentWrapper(COUNT_ID, itemStack -> true, Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
 		)
 		.collect(Collectors.toUnmodifiableMap(ItemPredicateArgument.ComponentWrapper::id, componentWrapper -> componentWrapper));
 	static final Map<ResourceLocation, ItemPredicateArgument.PredicateWrapper> PSEUDO_PREDICATES = (Map<ResourceLocation, ItemPredicateArgument.PredicateWrapper>)Stream.of(
-			new ItemPredicateArgument.PredicateWrapper(COUNT_ID, MinMaxBounds.Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
+			new ItemPredicateArgument.PredicateWrapper(COUNT_ID, Ints.CODEC.map(ints -> itemStack -> ints.matches(itemStack.getCount())))
 		)
 		.collect(Collectors.toUnmodifiableMap(ItemPredicateArgument.PredicateWrapper::id, predicateWrapper -> predicateWrapper));
 	private final Grammar<List<Predicate<ItemStack>>> grammarWithContext;
@@ -124,65 +126,67 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 
 	static class Context
 		implements ComponentPredicateParser.Context<Predicate<ItemStack>, ItemPredicateArgument.ComponentWrapper, ItemPredicateArgument.PredicateWrapper> {
-		private final HolderLookup.RegistryLookup<Item> items;
-		private final HolderLookup.RegistryLookup<DataComponentType<?>> components;
-		private final HolderLookup.RegistryLookup<ItemSubPredicate.Type<?>> predicates;
+		private final RegistryLookup<Item> items;
+		private final RegistryLookup<DataComponentType<?>> components;
+		private final RegistryLookup<Type<?>> predicates;
 		private final RegistryOps<Tag> registryOps;
 
-		Context(HolderLookup.Provider registries) {
+		Context(Provider registries) {
 			this.items = registries.lookupOrThrow(Registries.ITEM);
 			this.components = registries.lookupOrThrow(Registries.DATA_COMPONENT_TYPE);
 			this.predicates = registries.lookupOrThrow(Registries.ITEM_SUB_PREDICATE_TYPE);
 			this.registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
 		}
 
-		public Predicate<ItemStack> forElementType(ImmutableStringReader reader, ResourceLocation elementType) throws CommandSyntaxException {
-			Holder.Reference<Item> reference = (Holder.Reference<Item>)this.items
-				.get(ResourceKey.create(Registries.ITEM, elementType))
-				.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_ITEM.createWithContext(reader, elementType));
+		public Predicate<ItemStack> forElementType(ImmutableStringReader immutableStringReader, ResourceLocation resourceLocation) throws CommandSyntaxException {
+			Reference<Item> reference = (Reference<Item>)this.items
+				.get(ResourceKey.create(Registries.ITEM, resourceLocation))
+				.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_ITEM.createWithContext(immutableStringReader, resourceLocation));
 			return itemStack -> itemStack.is(reference);
 		}
 
-		public Predicate<ItemStack> forTagType(ImmutableStringReader reader, ResourceLocation tagType) throws CommandSyntaxException {
+		public Predicate<ItemStack> forTagType(ImmutableStringReader immutableStringReader, ResourceLocation resourceLocation) throws CommandSyntaxException {
 			HolderSet<Item> holderSet = (HolderSet<Item>)this.items
-				.get(TagKey.create(Registries.ITEM, tagType))
-				.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_TAG.createWithContext(reader, tagType));
+				.get(TagKey.create(Registries.ITEM, resourceLocation))
+				.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_TAG.createWithContext(immutableStringReader, resourceLocation));
 			return itemStack -> itemStack.is(holderSet);
 		}
 
-		public ItemPredicateArgument.ComponentWrapper lookupComponentType(ImmutableStringReader reader, ResourceLocation componentType) throws CommandSyntaxException {
-			ItemPredicateArgument.ComponentWrapper componentWrapper = (ItemPredicateArgument.ComponentWrapper)ItemPredicateArgument.PSEUDO_COMPONENTS.get(componentType);
+		public ItemPredicateArgument.ComponentWrapper lookupComponentType(ImmutableStringReader immutableStringReader, ResourceLocation resourceLocation) throws CommandSyntaxException {
+			ItemPredicateArgument.ComponentWrapper componentWrapper = (ItemPredicateArgument.ComponentWrapper)ItemPredicateArgument.PSEUDO_COMPONENTS
+				.get(resourceLocation);
 			if (componentWrapper != null) {
 				return componentWrapper;
 			} else {
 				DataComponentType<?> dataComponentType = (DataComponentType<?>)this.components
-					.get(ResourceKey.create(Registries.DATA_COMPONENT_TYPE, componentType))
+					.get(ResourceKey.create(Registries.DATA_COMPONENT_TYPE, resourceLocation))
 					.map(Holder::value)
-					.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_COMPONENT.createWithContext(reader, componentType));
-				return ItemPredicateArgument.ComponentWrapper.create(reader, componentType, dataComponentType);
+					.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_COMPONENT.createWithContext(immutableStringReader, resourceLocation));
+				return ItemPredicateArgument.ComponentWrapper.create(immutableStringReader, resourceLocation, dataComponentType);
 			}
 		}
 
-		public Predicate<ItemStack> createComponentTest(ImmutableStringReader reader, ItemPredicateArgument.ComponentWrapper context, Tag value) throws CommandSyntaxException {
-			return context.decode(reader, this.registryOps, value);
+		public Predicate<ItemStack> createComponentTest(ImmutableStringReader immutableStringReader, ItemPredicateArgument.ComponentWrapper componentWrapper, Tag tag) throws CommandSyntaxException {
+			return componentWrapper.decode(immutableStringReader, this.registryOps, tag);
 		}
 
-		public Predicate<ItemStack> createComponentTest(ImmutableStringReader reader, ItemPredicateArgument.ComponentWrapper context) {
-			return context.presenceChecker;
+		public Predicate<ItemStack> createComponentTest(ImmutableStringReader immutableStringReader, ItemPredicateArgument.ComponentWrapper componentWrapper) {
+			return componentWrapper.presenceChecker;
 		}
 
-		public ItemPredicateArgument.PredicateWrapper lookupPredicateType(ImmutableStringReader reader, ResourceLocation predicateType) throws CommandSyntaxException {
-			ItemPredicateArgument.PredicateWrapper predicateWrapper = (ItemPredicateArgument.PredicateWrapper)ItemPredicateArgument.PSEUDO_PREDICATES.get(predicateType);
+		public ItemPredicateArgument.PredicateWrapper lookupPredicateType(ImmutableStringReader immutableStringReader, ResourceLocation resourceLocation) throws CommandSyntaxException {
+			ItemPredicateArgument.PredicateWrapper predicateWrapper = (ItemPredicateArgument.PredicateWrapper)ItemPredicateArgument.PSEUDO_PREDICATES
+				.get(resourceLocation);
 			return predicateWrapper != null
 				? predicateWrapper
 				: (ItemPredicateArgument.PredicateWrapper)this.predicates
-					.get(ResourceKey.create(Registries.ITEM_SUB_PREDICATE_TYPE, predicateType))
+					.get(ResourceKey.create(Registries.ITEM_SUB_PREDICATE_TYPE, resourceLocation))
 					.map(ItemPredicateArgument.PredicateWrapper::new)
-					.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_PREDICATE.createWithContext(reader, predicateType));
+					.orElseThrow(() -> ItemPredicateArgument.ERROR_UNKNOWN_PREDICATE.createWithContext(immutableStringReader, resourceLocation));
 		}
 
-		public Predicate<ItemStack> createPredicateTest(ImmutableStringReader reader, ItemPredicateArgument.PredicateWrapper predicate, Tag value) throws CommandSyntaxException {
-			return predicate.decode(reader, this.registryOps, value);
+		public Predicate<ItemStack> createPredicateTest(ImmutableStringReader immutableStringReader, ItemPredicateArgument.PredicateWrapper predicateWrapper, Tag tag) throws CommandSyntaxException {
+			return predicateWrapper.decode(immutableStringReader, this.registryOps, tag);
 		}
 
 		@Override
@@ -208,17 +212,17 @@ public class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument
 			return Stream.concat(ItemPredicateArgument.PSEUDO_PREDICATES.keySet().stream(), this.predicates.listElementIds().map(ResourceKey::location));
 		}
 
-		public Predicate<ItemStack> negate(Predicate<ItemStack> value) {
-			return value.negate();
+		public Predicate<ItemStack> negate(Predicate<ItemStack> predicate) {
+			return predicate.negate();
 		}
 
-		public Predicate<ItemStack> anyOf(List<Predicate<ItemStack>> values) {
-			return Util.anyOf(values);
+		public Predicate<ItemStack> anyOf(List<Predicate<ItemStack>> list) {
+			return Util.anyOf(list);
 		}
 	}
 
 	record PredicateWrapper(ResourceLocation id, Decoder<? extends Predicate<ItemStack>> type) {
-		public PredicateWrapper(Holder.Reference<ItemSubPredicate.Type<?>> predicate) {
+		public PredicateWrapper(Reference<Type<?>> predicate) {
 			this(predicate.key().location(), predicate.value().codec().map(itemSubPredicate -> itemSubPredicate::matches));
 		}
 

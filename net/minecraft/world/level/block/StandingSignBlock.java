@@ -29,8 +29,8 @@ public class StandingSignBlock extends SignBlock {
 		return CODEC;
 	}
 
-	public StandingSignBlock(WoodType type, BlockBehaviour.Properties properties) {
-		super(type, properties.sound(type.soundType()));
+	public StandingSignBlock(WoodType woodType, BlockBehaviour.Properties properties) {
+		super(woodType, properties.sound(woodType.soundType()));
 		this.registerDefaultState(this.stateDefinition.any().setValue(ROTATION, 0).setValue(WATERLOGGED, false));
 	}
 

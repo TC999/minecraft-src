@@ -34,7 +34,6 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.ItemStack;
@@ -135,13 +134,13 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 		if (this.level().enabledFeatures().contains(FeatureFlags.TRADE_REBALANCE)) {
 			this.experimentalUpdateTrades();
 		} else {
-			ItemListing[] itemListings = VillagerTrades.WANDERING_TRADER_TRADES.get(1);
-			ItemListing[] itemListings2 = VillagerTrades.WANDERING_TRADER_TRADES.get(2);
+			VillagerTrades.ItemListing[] itemListings = VillagerTrades.WANDERING_TRADER_TRADES.get(1);
+			VillagerTrades.ItemListing[] itemListings2 = VillagerTrades.WANDERING_TRADER_TRADES.get(2);
 			if (itemListings != null && itemListings2 != null) {
 				MerchantOffers merchantOffers = this.getOffers();
 				this.addOffersFromItemListings(merchantOffers, itemListings, 5);
 				int i = this.random.nextInt(itemListings2.length);
-				ItemListing itemListing = itemListings2[i];
+				VillagerTrades.ItemListing itemListing = itemListings2[i];
 				MerchantOffer merchantOffer = itemListing.getOffer(this, this.random);
 				if (merchantOffer != null) {
 					merchantOffers.add(merchantOffer);
@@ -153,8 +152,8 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 	private void experimentalUpdateTrades() {
 		MerchantOffers merchantOffers = this.getOffers();
 
-		for (Pair<ItemListing[], Integer> pair : VillagerTrades.EXPERIMENTAL_WANDERING_TRADER_TRADES) {
-			ItemListing[] itemListings = pair.getLeft();
+		for (Pair<VillagerTrades.ItemListing[], Integer> pair : VillagerTrades.EXPERIMENTAL_WANDERING_TRADER_TRADES) {
+			VillagerTrades.ItemListing[] itemListings = pair.getLeft();
 			this.addOffersFromItemListings(merchantOffers, itemListings, pair.getRight());
 		}
 	}

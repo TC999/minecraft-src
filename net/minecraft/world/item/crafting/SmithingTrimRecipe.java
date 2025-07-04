@@ -5,8 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,6 +15,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay.SmithingTrimDemoSlotDisplay;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
@@ -35,11 +37,11 @@ public class SmithingTrimRecipe implements SmithingRecipe {
 		this.addition = addition;
 	}
 
-	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
-		return applyTrim(registries, input.base(), input.addition(), input.template());
+	public ItemStack assemble(SmithingRecipeInput smithingRecipeInput, Provider provider) {
+		return applyTrim(provider, smithingRecipeInput.base(), smithingRecipeInput.addition(), smithingRecipeInput.template());
 	}
 
-	public static ItemStack applyTrim(HolderLookup.Provider registries, ItemStack base, ItemStack addition, ItemStack template) {
+	public static ItemStack applyTrim(Provider registries, ItemStack base, ItemStack addition, ItemStack template) {
 		Optional<Reference<TrimMaterial>> optional = TrimMaterials.getFromIngredient(registries, addition);
 		Optional<Reference<TrimPattern>> optional2 = TrimPatterns.getFromTemplate(registries, template);
 		if (optional.isPresent() && optional2.isPresent()) {
@@ -95,8 +97,8 @@ public class SmithingTrimRecipe implements SmithingRecipe {
 				slotDisplay3,
 				slotDisplay,
 				slotDisplay2,
-				new SlotDisplay.SmithingTrimDemoSlotDisplay(slotDisplay, slotDisplay2, slotDisplay3),
-				new SlotDisplay.ItemSlotDisplay(Items.SMITHING_TABLE)
+				new SmithingTrimDemoSlotDisplay(slotDisplay, slotDisplay2, slotDisplay3),
+				new ItemSlotDisplay(Items.SMITHING_TABLE)
 			)
 		);
 	}

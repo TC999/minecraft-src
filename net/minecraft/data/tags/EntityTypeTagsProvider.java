@@ -1,19 +1,19 @@
 package net.minecraft.data.tags;
 
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 
 public class EntityTypeTagsProvider extends IntrinsicHolderTagsProvider<EntityType<?>> {
-	public EntityTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
+	public EntityTypeTagsProvider(PackOutput output, CompletableFuture<Provider> provider) {
 		super(output, Registries.ENTITY_TYPE, provider, entityType -> entityType.builtInRegistryHolder().key());
 	}
 
 	@Override
-	protected void addTags(HolderLookup.Provider provider) {
+	protected void addTags(Provider provider) {
 		this.tag(EntityTypeTags.SKELETONS).add(EntityType.SKELETON, EntityType.STRAY, EntityType.WITHER_SKELETON, EntityType.SKELETON_HORSE, EntityType.BOGGED);
 		this.tag(EntityTypeTags.ZOMBIES)
 			.add(
@@ -162,6 +162,7 @@ public class EntityTypeTagsProvider extends IntrinsicHolderTagsProvider<EntityTy
 				EntityType.ACACIA_BOAT,
 				EntityType.CHERRY_BOAT,
 				EntityType.DARK_OAK_BOAT,
+				EntityType.PALE_OAK_BOAT,
 				EntityType.MANGROVE_BOAT,
 				EntityType.BAMBOO_RAFT
 			);

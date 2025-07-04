@@ -104,67 +104,67 @@ public class LongJump extends Behavior<Breeze> {
 		}
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel level, Breeze owner) {
-		return canRun(level, owner);
+	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Breeze breeze) {
+		return canRun(serverLevel, breeze);
 	}
 
-	protected boolean canStillUse(ServerLevel level, Breeze entity, long gameTime) {
-		return entity.getPose() != Pose.STANDING && !entity.getBrain().hasMemoryValue(MemoryModuleType.BREEZE_JUMP_COOLDOWN);
+	protected boolean canStillUse(ServerLevel serverLevel, Breeze breeze, long l) {
+		return breeze.getPose() != Pose.STANDING && !breeze.getBrain().hasMemoryValue(MemoryModuleType.BREEZE_JUMP_COOLDOWN);
 	}
 
-	protected void start(ServerLevel level, Breeze entity, long gameTime) {
-		if (entity.getBrain().checkMemory(MemoryModuleType.BREEZE_JUMP_INHALING, MemoryStatus.VALUE_ABSENT)) {
-			entity.getBrain().setMemoryWithExpiry(MemoryModuleType.BREEZE_JUMP_INHALING, Unit.INSTANCE, INHALING_DURATION_TICKS);
+	protected void start(ServerLevel serverLevel, Breeze breeze, long l) {
+		if (breeze.getBrain().checkMemory(MemoryModuleType.BREEZE_JUMP_INHALING, MemoryStatus.VALUE_ABSENT)) {
+			breeze.getBrain().setMemoryWithExpiry(MemoryModuleType.BREEZE_JUMP_INHALING, Unit.INSTANCE, INHALING_DURATION_TICKS);
 		}
 
-		entity.setPose(Pose.INHALING);
-		level.playSound(null, entity, SoundEvents.BREEZE_CHARGE, SoundSource.HOSTILE, 1.0F, 1.0F);
-		entity.getBrain().getMemory(MemoryModuleType.BREEZE_JUMP_TARGET).ifPresent(blockPos -> entity.lookAt(Anchor.EYES, blockPos.getCenter()));
+		breeze.setPose(Pose.INHALING);
+		serverLevel.playSound(null, breeze, SoundEvents.BREEZE_CHARGE, SoundSource.HOSTILE, 1.0F, 1.0F);
+		breeze.getBrain().getMemory(MemoryModuleType.BREEZE_JUMP_TARGET).ifPresent(blockPos -> breeze.lookAt(Anchor.EYES, blockPos.getCenter()));
 	}
 
-	protected void tick(ServerLevel level, Breeze owner, long gameTime) {
-		boolean bl = owner.isInWater();
-		if (!bl && owner.getBrain().checkMemory(MemoryModuleType.BREEZE_LEAVING_WATER, MemoryStatus.VALUE_PRESENT)) {
-			owner.getBrain().eraseMemory(MemoryModuleType.BREEZE_LEAVING_WATER);
+	protected void tick(ServerLevel serverLevel, Breeze breeze, long l) {
+		boolean bl = breeze.isInWater();
+		if (!bl && breeze.getBrain().checkMemory(MemoryModuleType.BREEZE_LEAVING_WATER, MemoryStatus.VALUE_PRESENT)) {
+			breeze.getBrain().eraseMemory(MemoryModuleType.BREEZE_LEAVING_WATER);
 		}
 
-		if (isFinishedInhaling(owner)) {
-			Vec3 vec3 = (Vec3)owner.getBrain()
+		if (isFinishedInhaling(breeze)) {
+			Vec3 vec3 = (Vec3)breeze.getBrain()
 				.getMemory(MemoryModuleType.BREEZE_JUMP_TARGET)
-				.flatMap(blockPos -> calculateOptimalJumpVector(owner, owner.getRandom(), Vec3.atBottomCenterOf(blockPos)))
+				.flatMap(blockPos -> calculateOptimalJumpVector(breeze, breeze.getRandom(), Vec3.atBottomCenterOf(blockPos)))
 				.orElse(null);
 			if (vec3 == null) {
-				owner.setPose(Pose.STANDING);
+				breeze.setPose(Pose.STANDING);
 				return;
 			}
 
 			if (bl) {
-				owner.getBrain().setMemory(MemoryModuleType.BREEZE_LEAVING_WATER, Unit.INSTANCE);
+				breeze.getBrain().setMemory(MemoryModuleType.BREEZE_LEAVING_WATER, Unit.INSTANCE);
 			}
 
-			owner.playSound(SoundEvents.BREEZE_JUMP, 1.0F, 1.0F);
-			owner.setPose(Pose.LONG_JUMPING);
-			owner.setYRot(owner.yBodyRot);
-			owner.setDiscardFriction(true);
-			owner.setDeltaMovement(vec3);
-		} else if (isFinishedJumping(owner)) {
-			owner.playSound(SoundEvents.BREEZE_LAND, 1.0F, 1.0F);
-			owner.setPose(Pose.STANDING);
-			owner.setDiscardFriction(false);
-			boolean bl2 = owner.getBrain().hasMemoryValue(MemoryModuleType.HURT_BY);
-			owner.getBrain().setMemoryWithExpiry(MemoryModuleType.BREEZE_JUMP_COOLDOWN, Unit.INSTANCE, bl2 ? 2L : 10L);
-			owner.getBrain().setMemoryWithExpiry(MemoryModuleType.BREEZE_SHOOT, Unit.INSTANCE, 100L);
+			breeze.playSound(SoundEvents.BREEZE_JUMP, 1.0F, 1.0F);
+			breeze.setPose(Pose.LONG_JUMPING);
+			breeze.setYRot(breeze.yBodyRot);
+			breeze.setDiscardFriction(true);
+			breeze.setDeltaMovement(vec3);
+		} else if (isFinishedJumping(breeze)) {
+			breeze.playSound(SoundEvents.BREEZE_LAND, 1.0F, 1.0F);
+			breeze.setPose(Pose.STANDING);
+			breeze.setDiscardFriction(false);
+			boolean bl2 = breeze.getBrain().hasMemoryValue(MemoryModuleType.HURT_BY);
+			breeze.getBrain().setMemoryWithExpiry(MemoryModuleType.BREEZE_JUMP_COOLDOWN, Unit.INSTANCE, bl2 ? 2L : 10L);
+			breeze.getBrain().setMemoryWithExpiry(MemoryModuleType.BREEZE_SHOOT, Unit.INSTANCE, 100L);
 		}
 	}
 
-	protected void stop(ServerLevel level, Breeze entity, long gameTime) {
-		if (entity.getPose() == Pose.LONG_JUMPING || entity.getPose() == Pose.INHALING) {
-			entity.setPose(Pose.STANDING);
+	protected void stop(ServerLevel serverLevel, Breeze breeze, long l) {
+		if (breeze.getPose() == Pose.LONG_JUMPING || breeze.getPose() == Pose.INHALING) {
+			breeze.setPose(Pose.STANDING);
 		}
 
-		entity.getBrain().eraseMemory(MemoryModuleType.BREEZE_JUMP_TARGET);
-		entity.getBrain().eraseMemory(MemoryModuleType.BREEZE_JUMP_INHALING);
-		entity.getBrain().eraseMemory(MemoryModuleType.BREEZE_LEAVING_WATER);
+		breeze.getBrain().eraseMemory(MemoryModuleType.BREEZE_JUMP_TARGET);
+		breeze.getBrain().eraseMemory(MemoryModuleType.BREEZE_JUMP_INHALING);
+		breeze.getBrain().eraseMemory(MemoryModuleType.BREEZE_LEAVING_WATER);
 	}
 
 	private static boolean isFinishedInhaling(Breeze breeze) {

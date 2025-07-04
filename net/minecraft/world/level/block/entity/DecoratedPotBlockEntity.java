@@ -3,7 +3,7 @@ package net.minecraft.world.level.block.entity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
@@ -38,7 +38,7 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		this.decorations.save(tag);
 		if (!this.trySaveLootTable(tag) && !this.item.isEmpty()) {
@@ -47,7 +47,7 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.decorations = PotDecorations.load(tag);
 		if (!this.tryLoadLootTable(tag)) {
@@ -64,7 +64,7 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -74,16 +74,6 @@ public class DecoratedPotBlockEntity extends BlockEntity implements Randomizable
 
 	public PotDecorations getDecorations() {
 		return this.decorations;
-	}
-
-	public void setFromItem(ItemStack item) {
-		this.applyComponentsFromItemStack(item);
-	}
-
-	public ItemStack getPotAsItem() {
-		ItemStack itemStack = Items.DECORATED_POT.getDefaultInstance();
-		itemStack.applyComponents(this.collectComponents());
-		return itemStack;
 	}
 
 	public static ItemStack createDecoratedPotItem(PotDecorations decorations) {

@@ -9,11 +9,11 @@ import java.util.List;
 import net.minecraft.commands.ExecutionCommandSource;
 import net.minecraft.commands.execution.ChainModifiers;
 import net.minecraft.commands.execution.CustomCommandExecutor;
-import net.minecraft.commands.execution.CustomModifierExecutor;
 import net.minecraft.commands.execution.ExecutionControl;
 import net.minecraft.commands.execution.Frame;
-import net.minecraft.commands.execution.tasks.BuildContexts;
+import net.minecraft.commands.execution.CustomModifierExecutor.ModifierAdapter;
 import net.minecraft.commands.execution.tasks.FallthroughTask;
+import net.minecraft.commands.execution.tasks.BuildContexts.Continuation;
 
 public class ReturnCommand {
 	public static <T extends ExecutionCommandSource<T>> void register(CommandDispatcher<T> dispatcher) {
@@ -34,7 +34,7 @@ public class ReturnCommand {
 		}
 	}
 
-	static class ReturnFromCommandCustomModifier<T extends ExecutionCommandSource<T>> implements CustomModifierExecutor.ModifierAdapter<T> {
+	static class ReturnFromCommandCustomModifier<T extends ExecutionCommandSource<T>> implements ModifierAdapter<T> {
 		public void apply(T executionCommandSource, List<T> list, ContextChain<T> contextChain, ChainModifiers chainModifiers, ExecutionControl<T> executionControl) {
 			if (list.isEmpty()) {
 				if (chainModifiers.isReturn()) {
@@ -44,7 +44,7 @@ public class ReturnCommand {
 				executionControl.currentFrame().discard();
 				ContextChain<T> contextChain2 = contextChain.nextStage();
 				String string = contextChain2.getTopContext().getInput();
-				executionControl.queueNext(new BuildContexts.Continuation<>(string, contextChain2, chainModifiers.setReturn(), executionCommandSource, list));
+				executionControl.queueNext(new Continuation<>(string, contextChain2, chainModifiers.setReturn(), executionCommandSource, list));
 			}
 		}
 	}

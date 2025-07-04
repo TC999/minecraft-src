@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,7 +31,7 @@ public class DragonFireballRenderer extends EntityRenderer<DragonFireball, Entit
 		poseStack.pushPose();
 		poseStack.scale(2.0F, 2.0F, 2.0F);
 		poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(RENDER_TYPE);
 		vertex(vertexConsumer, pose, packedLight, 0.0F, 0, 0, 1);
 		vertex(vertexConsumer, pose, packedLight, 1.0F, 0, 1, 1);
@@ -40,7 +41,7 @@ public class DragonFireballRenderer extends EntityRenderer<DragonFireball, Entit
 		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
-	private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, int packedLight, float x, int y, int u, int v) {
+	private static void vertex(VertexConsumer consumer, Pose pose, int packedLight, float x, int y, int u, int v) {
 		consumer.addVertex(pose, x - 0.5F, y - 0.25F, 0.0F)
 			.setColor(-1)
 			.setUv(u, v)

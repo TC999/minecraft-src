@@ -26,6 +26,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -212,8 +213,8 @@ public class Ocelot extends Animal {
 	}
 
 	@Nullable
-	public Ocelot getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.OCELOT.create(level, EntitySpawnReason.BREEDING);
+	public Ocelot getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.OCELOT.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
@@ -250,7 +251,7 @@ public class Ocelot extends Animal {
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		if (spawnGroupData == null) {
-			spawnGroupData = new AgeableMob.AgeableMobGroupData(1.0F);
+			spawnGroupData = new AgeableMobGroupData(1.0F);
 		}
 
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);

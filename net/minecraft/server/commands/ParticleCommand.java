@@ -145,7 +145,7 @@ public class ParticleCommand {
 		int i = 0;
 
 		for (ServerPlayer serverPlayer : viewers) {
-			if (source.getLevel().sendParticles(serverPlayer, particleData, force, pos.x, pos.y, pos.z, count, delta.x, delta.y, delta.z, speed)) {
+			if (source.getLevel().sendParticles(serverPlayer, particleData, force, false, pos.x, pos.y, pos.z, count, delta.x, delta.y, delta.z, speed)) {
 				i++;
 			}
 		}

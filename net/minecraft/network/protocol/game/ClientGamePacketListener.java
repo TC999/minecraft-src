@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.ping.ClientPongPacketListener;
 /**
  * PacketListener for the client side of the PLAY protocol.
  */
-public interface ClientGamePacketListener extends ClientCommonPacketListener, ClientPongPacketListener {
+public interface ClientGamePacketListener extends ClientPongPacketListener, ClientCommonPacketListener {
 	@Override
 	default ConnectionProtocol protocol() {
 		return ConnectionProtocol.PLAY;

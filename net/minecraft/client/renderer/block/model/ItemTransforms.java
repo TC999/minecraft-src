@@ -11,60 +11,26 @@ import net.fabricmc.api.Environment;
 import net.minecraft.world.item.ItemDisplayContext;
 
 @Environment(EnvType.CLIENT)
-public class ItemTransforms {
-	public static final ItemTransforms NO_TRANSFORMS = new ItemTransforms();
-	public final ItemTransform thirdPersonLeftHand;
-	public final ItemTransform thirdPersonRightHand;
-	public final ItemTransform firstPersonLeftHand;
-	public final ItemTransform firstPersonRightHand;
-	public final ItemTransform head;
-	public final ItemTransform gui;
-	public final ItemTransform ground;
-	public final ItemTransform fixed;
-
-	private ItemTransforms() {
-		this(
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM,
-			ItemTransform.NO_TRANSFORM
-		);
-	}
-
-	public ItemTransforms(ItemTransforms transforms) {
-		this.thirdPersonLeftHand = transforms.thirdPersonLeftHand;
-		this.thirdPersonRightHand = transforms.thirdPersonRightHand;
-		this.firstPersonLeftHand = transforms.firstPersonLeftHand;
-		this.firstPersonRightHand = transforms.firstPersonRightHand;
-		this.head = transforms.head;
-		this.gui = transforms.gui;
-		this.ground = transforms.ground;
-		this.fixed = transforms.fixed;
-	}
-
-	public ItemTransforms(
-		ItemTransform thirdPersonLeftHand,
-		ItemTransform thirdPersonRightHand,
-		ItemTransform firstPersonLeftHand,
-		ItemTransform firstPersonRightHand,
-		ItemTransform head,
-		ItemTransform gui,
-		ItemTransform ground,
-		ItemTransform fixed
-	) {
-		this.thirdPersonLeftHand = thirdPersonLeftHand;
-		this.thirdPersonRightHand = thirdPersonRightHand;
-		this.firstPersonLeftHand = firstPersonLeftHand;
-		this.firstPersonRightHand = firstPersonRightHand;
-		this.head = head;
-		this.gui = gui;
-		this.ground = ground;
-		this.fixed = fixed;
-	}
+public record ItemTransforms(
+	ItemTransform thirdPersonLeftHand,
+	ItemTransform thirdPersonRightHand,
+	ItemTransform firstPersonLeftHand,
+	ItemTransform firstPersonRightHand,
+	ItemTransform head,
+	ItemTransform gui,
+	ItemTransform ground,
+	ItemTransform fixed
+) {
+	public static final ItemTransforms NO_TRANSFORMS = new ItemTransforms(
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM,
+		ItemTransform.NO_TRANSFORM
+	);
 
 	public ItemTransform getTransform(ItemDisplayContext displayContext) {
 		return switch (displayContext) {
@@ -78,10 +44,6 @@ public class ItemTransforms {
 			case FIXED -> this.fixed;
 			default -> ItemTransform.NO_TRANSFORM;
 		};
-	}
-
-	public boolean hasTransform(ItemDisplayContext displayContext) {
-		return this.getTransform(displayContext) != ItemTransform.NO_TRANSFORM;
 	}
 
 	@Environment(EnvType.CLIENT)

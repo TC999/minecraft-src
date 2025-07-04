@@ -3,20 +3,19 @@ package net.minecraft.network.protocol.game;
 import java.time.Instant;
 import net.minecraft.commands.arguments.ArgumentSignatures;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.LastSeenMessages;
+import net.minecraft.network.chat.LastSeenMessages.Update;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 
-public record ServerboundChatCommandSignedPacket(
-	String command, Instant timeStamp, long salt, ArgumentSignatures argumentSignatures, LastSeenMessages.Update lastSeenMessages
-) implements Packet<ServerGamePacketListener> {
+public record ServerboundChatCommandSignedPacket(String command, Instant timeStamp, long salt, ArgumentSignatures argumentSignatures, Update lastSeenMessages)
+	implements Packet<ServerGamePacketListener> {
 	public static final StreamCodec<FriendlyByteBuf, ServerboundChatCommandSignedPacket> STREAM_CODEC = Packet.codec(
 		ServerboundChatCommandSignedPacket::write, ServerboundChatCommandSignedPacket::new
 	);
 
 	private ServerboundChatCommandSignedPacket(FriendlyByteBuf buffer) {
-		this(buffer.readUtf(), buffer.readInstant(), buffer.readLong(), new ArgumentSignatures(buffer), new LastSeenMessages.Update(buffer));
+		this(buffer.readUtf(), buffer.readInstant(), buffer.readLong(), new ArgumentSignatures(buffer), new Update(buffer));
 	}
 
 	private void write(FriendlyByteBuf buffer) {
@@ -32,10 +31,7 @@ public record ServerboundChatCommandSignedPacket(
 		return GamePacketTypes.SERVERBOUND_CHAT_COMMAND_SIGNED;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerGamePacketListener handler) {
-		handler.handleSignedChatCommand(this);
+	public void handle(ServerGamePacketListener serverGamePacketListener) {
+		serverGamePacketListener.handleSignedChatCommand(this);
 	}
 }

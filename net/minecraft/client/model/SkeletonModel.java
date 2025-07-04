@@ -13,13 +13,11 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 @Environment(EnvType.CLIENT)
 public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<S> {
-	public SkeletonModel(ModelPart root) {
-		super(root);
+	public SkeletonModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -44,17 +42,10 @@ public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<
 		);
 	}
 
-	protected HumanoidModel.ArmPose getArmPose(S renderState, HumanoidArm arm) {
-		return renderState.getMainHandItem().is(Items.BOW) && renderState.isAggressive && renderState.mainArm == arm
-			? HumanoidModel.ArmPose.BOW_AND_ARROW
-			: HumanoidModel.ArmPose.EMPTY;
-	}
-
-	public void setupAnim(S renderState) {
-		super.setupAnim(renderState);
-		ItemStack itemStack = renderState.getMainHandItem();
-		if (renderState.isAggressive && !itemStack.is(Items.BOW)) {
-			float f = renderState.attackTime;
+	public void setupAnim(S skeletonRenderState) {
+		super.setupAnim(skeletonRenderState);
+		if (skeletonRenderState.isAggressive && !skeletonRenderState.isHoldingBow) {
+			float f = skeletonRenderState.attackTime;
 			float g = Mth.sin(f * (float) Math.PI);
 			float h = Mth.sin((1.0F - (1.0F - f) * (1.0F - f)) * (float) Math.PI);
 			this.rightArm.zRot = 0.0F;
@@ -65,7 +56,7 @@ public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<
 			this.leftArm.xRot = (float) (-Math.PI / 2);
 			this.rightArm.xRot -= g * 1.2F - h * 0.4F;
 			this.leftArm.xRot -= g * 1.2F - h * 0.4F;
-			AnimationUtils.bobArms(this.rightArm, this.leftArm, renderState.ageInTicks);
+			AnimationUtils.bobArms(this.rightArm, this.leftArm, skeletonRenderState.ageInTicks);
 		}
 	}
 

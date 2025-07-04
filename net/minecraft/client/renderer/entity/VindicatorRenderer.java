@@ -17,7 +17,7 @@ public class VindicatorRenderer extends IllagerRenderer<Vindicator, IllagerRende
 
 	public VindicatorRenderer(EntityRendererProvider.Context context) {
 		super(context, new IllagerModel<>(context.bakeLayer(ModelLayers.VINDICATOR)), 0.5F);
-		this.addLayer(new ItemInHandLayer<IllagerRenderState, IllagerModel<IllagerRenderState>>(this, context.getItemRenderer()) {
+		this.addLayer(new ItemInHandLayer<IllagerRenderState, IllagerModel<IllagerRenderState>>(this) {
 			public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, IllagerRenderState illagerRenderState, float f, float g) {
 				if (illagerRenderState.isAggressive) {
 					super.render(poseStack, multiBufferSource, i, illagerRenderState, f, g);

@@ -26,11 +26,8 @@ public class ClientboundPingPacket implements Packet<ClientCommonPacketListener>
 		return CommonPacketTypes.CLIENTBOUND_PING;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientCommonPacketListener handler) {
-		handler.handlePing(this);
+	public void handle(ClientCommonPacketListener clientCommonPacketListener) {
+		clientCommonPacketListener.handlePing(this);
 	}
 
 	public int getId() {

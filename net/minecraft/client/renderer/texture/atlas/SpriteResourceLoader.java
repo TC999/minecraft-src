@@ -5,13 +5,14 @@ import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collection;
+import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceMetadata;
 import net.minecraft.util.Mth;
@@ -23,7 +24,7 @@ import org.slf4j.Logger;
 public interface SpriteResourceLoader {
 	Logger LOGGER = LogUtils.getLogger();
 
-	static SpriteResourceLoader create(Collection<MetadataSectionSerializer<?>> collection) {
+	static SpriteResourceLoader create(Collection<MetadataSectionType<?>> collection) {
 		return (resourceLocation, resource) -> {
 			ResourceMetadata resourceMetadata;
 			try {
@@ -59,23 +60,27 @@ public interface SpriteResourceLoader {
 				return null;
 			}
 
-			AnimationMetadataSection animationMetadataSection = (AnimationMetadataSection)resourceMetadata.getSection(AnimationMetadataSection.SERIALIZER)
-				.orElse(AnimationMetadataSection.EMPTY);
-			FrameSize frameSize = animationMetadataSection.calculateFrameSize(nativeImage.getWidth(), nativeImage.getHeight());
-			if (Mth.isMultipleOf(nativeImage.getWidth(), frameSize.width()) && Mth.isMultipleOf(nativeImage.getHeight(), frameSize.height())) {
-				return new SpriteContents(resourceLocation, frameSize, nativeImage, resourceMetadata);
+			Optional<AnimationMetadataSection> optional = resourceMetadata.getSection(AnimationMetadataSection.TYPE);
+			FrameSize frameSize;
+			if (optional.isPresent()) {
+				frameSize = ((AnimationMetadataSection)optional.get()).calculateFrameSize(nativeImage.getWidth(), nativeImage.getHeight());
+				if (!Mth.isMultipleOf(nativeImage.getWidth(), frameSize.width()) || !Mth.isMultipleOf(nativeImage.getHeight(), frameSize.height())) {
+					LOGGER.error(
+						"Image {} size {},{} is not multiple of frame size {},{}",
+						resourceLocation,
+						nativeImage.getWidth(),
+						nativeImage.getHeight(),
+						frameSize.width(),
+						frameSize.height()
+					);
+					nativeImage.close();
+					return null;
+				}
 			} else {
-				LOGGER.error(
-					"Image {} size {},{} is not multiple of frame size {},{}",
-					resourceLocation,
-					nativeImage.getWidth(),
-					nativeImage.getHeight(),
-					frameSize.width(),
-					frameSize.height()
-				);
-				nativeImage.close();
-				return null;
+				frameSize = new FrameSize(nativeImage.getWidth(), nativeImage.getHeight());
 			}
+
+			return new SpriteContents(resourceLocation, frameSize, nativeImage, resourceMetadata);
 		};
 	}
 

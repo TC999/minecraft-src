@@ -62,14 +62,14 @@ public class DolphinModel extends EntityModel<DolphinRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(DolphinRenderState renderState) {
-		super.setupAnim(renderState);
-		this.body.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.body.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		if (renderState.isMoving) {
-			this.body.xRot = this.body.xRot + (-0.05F - 0.05F * Mth.cos(renderState.ageInTicks * 0.3F));
-			this.tail.xRot = -0.1F * Mth.cos(renderState.ageInTicks * 0.3F);
-			this.tailFin.xRot = -0.2F * Mth.cos(renderState.ageInTicks * 0.3F);
+	public void setupAnim(DolphinRenderState dolphinRenderState) {
+		super.setupAnim(dolphinRenderState);
+		this.body.xRot = dolphinRenderState.xRot * (float) (Math.PI / 180.0);
+		this.body.yRot = dolphinRenderState.yRot * (float) (Math.PI / 180.0);
+		if (dolphinRenderState.isMoving) {
+			this.body.xRot = this.body.xRot + (-0.05F - 0.05F * Mth.cos(dolphinRenderState.ageInTicks * 0.3F));
+			this.tail.xRot = -0.1F * Mth.cos(dolphinRenderState.ageInTicks * 0.3F);
+			this.tailFin.xRot = -0.2F * Mth.cos(dolphinRenderState.ageInTicks * 0.3F);
 		}
 	}
 }

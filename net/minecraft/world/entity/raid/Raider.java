@@ -270,14 +270,14 @@ public abstract class Raider extends PatrollingMonster {
 
 	public abstract SoundEvent getCelebrateSound();
 
-	protected class HoldGroundAttackGoal extends Goal {
+	protected static class HoldGroundAttackGoal extends Goal {
 		private final Raider mob;
 		private final float hostileRadiusSqr;
 		public final TargetingConditions shoutTargeting = TargetingConditions.forNonCombat().range(8.0).ignoreLineOfSight().ignoreInvisibilityTesting();
 
-		public HoldGroundAttackGoal(final AbstractIllager mob, final float hostileRadiusSquare) {
+		public HoldGroundAttackGoal(AbstractIllager mob, float radius) {
 			this.mob = mob;
-			this.hostileRadiusSqr = hostileRadiusSquare * hostileRadiusSquare;
+			this.hostileRadiusSqr = radius * radius;
 			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 		}
 

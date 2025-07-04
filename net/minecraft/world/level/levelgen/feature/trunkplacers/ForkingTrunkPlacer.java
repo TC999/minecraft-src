@@ -8,19 +8,20 @@ import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageAttachment;
 
 public class ForkingTrunkPlacer extends TrunkPlacer {
 	public static final MapCodec<ForkingTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> trunkPlacerParts(instance).apply(instance, ForkingTrunkPlacer::new)
 	);
 
-	public ForkingTrunkPlacer(int baseHeight, int heightRandA, int heightRandB) {
-		super(baseHeight, heightRandA, heightRandB);
+	public ForkingTrunkPlacer(int i, int j, int k) {
+		super(i, j, k);
 	}
 
 	@Override
@@ -29,12 +30,12 @@ public class ForkingTrunkPlacer extends TrunkPlacer {
 	}
 
 	@Override
-	public List<FoliagePlacer.FoliageAttachment> placeTrunk(
+	public List<FoliageAttachment> placeTrunk(
 		LevelSimulatedReader level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random, int freeTreeHeight, BlockPos pos, TreeConfiguration config
 	) {
 		setDirtAt(level, blockSetter, random, pos.below(), config);
-		List<FoliagePlacer.FoliageAttachment> list = Lists.<FoliagePlacer.FoliageAttachment>newArrayList();
-		Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+		List<FoliageAttachment> list = Lists.<FoliageAttachment>newArrayList();
+		Direction direction = Plane.HORIZONTAL.getRandomDirection(random);
 		int i = freeTreeHeight - random.nextInt(4) - 1;
 		int j = 3 - random.nextInt(3);
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
@@ -56,12 +57,12 @@ public class ForkingTrunkPlacer extends TrunkPlacer {
 		}
 
 		if (optionalInt.isPresent()) {
-			list.add(new FoliagePlacer.FoliageAttachment(new BlockPos(k, optionalInt.getAsInt(), l), 1, false));
+			list.add(new FoliageAttachment(new BlockPos(k, optionalInt.getAsInt(), l), 1, false));
 		}
 
 		k = pos.getX();
 		l = pos.getZ();
-		Direction direction2 = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+		Direction direction2 = Plane.HORIZONTAL.getRandomDirection(random);
 		if (direction2 != direction) {
 			int nx = i - random.nextInt(2) - 1;
 			int o = 1 + random.nextInt(3);
@@ -81,7 +82,7 @@ public class ForkingTrunkPlacer extends TrunkPlacer {
 			}
 
 			if (optionalInt.isPresent()) {
-				list.add(new FoliagePlacer.FoliageAttachment(new BlockPos(k, optionalInt.getAsInt(), l), 0, false));
+				list.add(new FoliageAttachment(new BlockPos(k, optionalInt.getAsInt(), l), 0, false));
 			}
 		}
 

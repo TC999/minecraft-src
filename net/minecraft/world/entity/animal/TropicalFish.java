@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.VariantHolder;
+import net.minecraft.world.entity.animal.AbstractSchoolingFish.SchoolSpawnGroupData;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -131,11 +132,11 @@ public class TropicalFish extends AbstractSchoolingFish implements VariantHolder
 		return getPattern(this.getPackedVariant());
 	}
 
-	public void setVariant(TropicalFish.Pattern variant) {
+	public void setVariant(TropicalFish.Pattern pattern) {
 		int i = this.getPackedVariant();
 		DyeColor dyeColor = getBaseColor(i);
 		DyeColor dyeColor2 = getPatternColor(i);
-		this.setPackedVariant(packVariant(variant, dyeColor, dyeColor2));
+		this.setPackedVariant(packVariant(pattern, dyeColor, dyeColor2));
 	}
 
 	@Override
@@ -276,7 +277,7 @@ public class TropicalFish extends AbstractSchoolingFish implements VariantHolder
 		}
 	}
 
-	static class TropicalFishGroupData extends AbstractSchoolingFish.SchoolSpawnGroupData {
+	static class TropicalFishGroupData extends SchoolSpawnGroupData {
 		final TropicalFish.Variant variant;
 
 		TropicalFishGroupData(TropicalFish leader, TropicalFish.Variant variant) {

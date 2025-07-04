@@ -16,9 +16,10 @@ import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.EnterBlockTrigger.TriggerInstance;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.Slots;
+import net.minecraft.advancements.critereon.ItemPredicate.Builder;
 import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,7 +30,6 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.BlockFamily.Variant;
-import net.minecraft.data.PackOutput.PathProvider;
 import net.minecraft.data.recipes.RecipeProvider.Runner.1;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -53,7 +53,7 @@ import net.minecraft.world.level.block.SuspiciousEffectHolder;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class RecipeProvider {
-	protected final HolderLookup.Provider registries;
+	protected final Provider registries;
 	private final HolderGetter<Item> items;
 	protected final RecipeOutput output;
 	private static final Map<Variant, RecipeProvider.FamilyRecipeProvider> SHAPE_BUILDERS = ImmutableMap.<Variant, RecipeProvider.FamilyRecipeProvider>builder()
@@ -83,7 +83,7 @@ public abstract class RecipeProvider {
 		.put(Variant.WALL, (recipeProvider, itemLike, itemLike2) -> recipeProvider.wallBuilder(RecipeCategory.DECORATIONS, itemLike, Ingredient.of(itemLike2)))
 		.build();
 
-	protected RecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+	protected RecipeProvider(Provider registries, RecipeOutput output) {
 		this.registries = registries;
 		this.items = registries.lookupOrThrow(Registries.ITEM);
 		this.output = output;
@@ -621,19 +621,19 @@ public abstract class RecipeProvider {
 	}
 
 	private Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> has(Ints count, ItemLike item) {
-		return inventoryTrigger(ItemPredicate.Builder.item().of(this.items, item).withCount(count));
+		return inventoryTrigger(Builder.item().of(this.items, item).withCount(count));
 	}
 
 	protected Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> has(ItemLike itemLike) {
-		return inventoryTrigger(ItemPredicate.Builder.item().of(this.items, itemLike));
+		return inventoryTrigger(Builder.item().of(this.items, itemLike));
 	}
 
 	protected Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> has(TagKey<Item> tag) {
-		return inventoryTrigger(ItemPredicate.Builder.item().of(this.items, tag));
+		return inventoryTrigger(Builder.item().of(this.items, tag));
 	}
 
-	private static Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> inventoryTrigger(ItemPredicate.Builder... items) {
-		return inventoryTrigger((ItemPredicate[])Arrays.stream(items).map(ItemPredicate.Builder::build).toArray(ItemPredicate[]::new));
+	private static Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> inventoryTrigger(Builder... items) {
+		return inventoryTrigger((ItemPredicate[])Arrays.stream(items).map(Builder::build).toArray(ItemPredicate[]::new));
 	}
 
 	private static Criterion<net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance> inventoryTrigger(ItemPredicate... predicates) {
@@ -696,9 +696,9 @@ public abstract class RecipeProvider {
 
 	protected abstract static class Runner implements DataProvider {
 		private final PackOutput packOutput;
-		private final CompletableFuture<HolderLookup.Provider> registries;
+		private final CompletableFuture<Provider> registries;
 
-		protected Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
+		protected Runner(PackOutput packOutput, CompletableFuture<Provider> registries) {
 			this.packOutput = packOutput;
 			this.registries = registries;
 		}
@@ -706,8 +706,8 @@ public abstract class RecipeProvider {
 		@Override
 		public final CompletableFuture<?> run(CachedOutput output) {
 			return this.registries.thenCompose(provider -> {
-				PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registries.RECIPE);
-				PathProvider pathProvider2 = this.packOutput.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
+				PackOutput.PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registries.RECIPE);
+				PackOutput.PathProvider pathProvider2 = this.packOutput.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
 				Set<ResourceKey<Recipe<?>>> set = Sets.<ResourceKey<Recipe<?>>>newHashSet();
 				List<CompletableFuture<?>> list = new ArrayList();
 				RecipeOutput recipeOutput = new 1(this, set, list, output, provider, pathProvider, pathProvider2);
@@ -716,6 +716,6 @@ public abstract class RecipeProvider {
 			});
 		}
 
-		protected abstract RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output);
+		protected abstract RecipeProvider createRecipeProvider(Provider registries, RecipeOutput output);
 	}
 }

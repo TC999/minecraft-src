@@ -5,7 +5,8 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -63,7 +64,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return this.saveCustomOnly(registries);
 	}
 
@@ -202,7 +203,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 		if (piston.isStickyForEntities()) {
 			Direction direction = piston.getMovementDirection();
 			if (direction.getAxis().isHorizontal()) {
-				double d = piston.movedState.getCollisionShape(level, pos).max(Direction.Axis.Y);
+				double d = piston.movedState.getCollisionShape(level, pos).max(Axis.Y);
 				AABB aABB = moveByPositionAndProgress(pos, new AABB(0.0, d, 0.0, 1.0, 1.5000010000000001, 1.0), piston);
 				double e = partialTick - piston.progress;
 
@@ -336,7 +337,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		HolderGetter<Block> holderGetter = (HolderGetter<Block>)(this.level != null ? this.level.holderLookup(Registries.BLOCK) : BuiltInRegistries.BLOCK);
 		this.movedState = NbtUtils.readBlockState(holderGetter, tag.getCompound("blockState"));
@@ -348,7 +349,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.put("blockState", NbtUtils.writeBlockState(this.movedState));
 		tag.putInt("facing", this.direction.get3DDataValue());

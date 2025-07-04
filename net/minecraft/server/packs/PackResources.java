@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.IoSupplier;
 import org.jetbrains.annotations.Nullable;
@@ -26,7 +26,7 @@ public interface PackResources extends AutoCloseable {
 	Set<String> getNamespaces(PackType type);
 
 	@Nullable
-	<T> T getMetadataSection(MetadataSectionSerializer<T> deserializer) throws IOException;
+	<T> T getMetadataSection(MetadataSectionType<T> type) throws IOException;
 
 	PackLocationInfo location();
 

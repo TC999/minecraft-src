@@ -177,13 +177,13 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	}
 
 	public static <T extends Projectile> T spawnProjectileFromRotation(
-		Projectile.ProjectileFactory<T> factory, ServerLevel level, ItemStack spawnedFrom, LivingEntity owner, float z, float velocity, float innaccuracy
+		Projectile.ProjectileFactory<T> factory, ServerLevel level, ItemStack spawnedFrom, LivingEntity owner, float z, float velocity, float inaccuracy
 	) {
 		return spawnProjectile(
 			factory.create(level, owner, spawnedFrom),
 			level,
 			spawnedFrom,
-			projectile -> projectile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), z, velocity, innaccuracy)
+			projectile -> projectile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), z, velocity, inaccuracy)
 		);
 	}
 
@@ -305,19 +305,6 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 		blockState.onProjectileHit(this.level(), blockState, result, this);
 	}
 
-	@Override
-	public void lerpMotion(double x, double y, double z) {
-		this.setDeltaMovement(x, y, z);
-		if (this.xRotO == 0.0F && this.yRotO == 0.0F) {
-			double d = Math.sqrt(x * x + z * z);
-			this.setXRot((float)(Mth.atan2(y, d) * 180.0F / (float)Math.PI));
-			this.setYRot((float)(Mth.atan2(x, z) * 180.0F / (float)Math.PI));
-			this.xRotO = this.getXRot();
-			this.yRotO = this.getYRot();
-			this.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-		}
-	}
-
 	protected boolean canHitEntity(Entity target) {
 		if (!target.canBeHitByProjectile()) {
 			return false;
@@ -355,6 +342,8 @@ public abstract class Projectile extends Entity implements TraceableEntity {
 	@Override
 	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
 		super.recreateFromPacket(packet);
+		Vec3 vec3 = new Vec3(packet.getXa(), packet.getYa(), packet.getZa());
+		this.setDeltaMovement(vec3);
 		Entity entity = this.level().getEntity(packet.getData());
 		if (entity != null) {
 			this.setOwner(entity);

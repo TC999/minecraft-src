@@ -6,6 +6,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Queues;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintCache;
 import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
-import net.minecraft.client.particle.FireworkParticles.Starter;
+import net.minecraft.client.particle.FireworkParticles;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
@@ -34,6 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -56,6 +58,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.BlockItem;
@@ -113,6 +117,7 @@ public class ClientLevel extends Level {
 	private final TickRateManager tickRateManager;
 	private final Minecraft minecraft = Minecraft.getInstance();
 	final List<AbstractClientPlayer> players = Lists.<AbstractClientPlayer>newArrayList();
+	final List<EnderDragonPart> dragonParts = Lists.<EnderDragonPart>newArrayList();
 	private final Map<MapId, MapItemSavedData> mapData = Maps.<MapId, MapItemSavedData>newHashMap();
 	private static final int CLOUD_COLOR = -1;
 	private int skyFlashTime;
@@ -319,7 +324,6 @@ public class ClientLevel extends Level {
 	public void onChunkLoaded(ChunkPos chunkPos) {
 		this.tintCaches.forEach((colorResolver, blockTintCache) -> blockTintCache.invalidateForChunk(chunkPos.x, chunkPos.z));
 		this.entityStorage.startTicking(chunkPos);
-		this.levelRenderer.onChunkLoaded(chunkPos);
 	}
 
 	public void onSectionBecomingNonEmpty(long sectionPos) {
@@ -435,20 +439,20 @@ public class ClientLevel extends Level {
 	private void trySpawnDripParticles(BlockPos blockPos, BlockState blockState, ParticleOptions particleData, boolean shapeDownSolid) {
 		if (blockState.getFluidState().isEmpty()) {
 			VoxelShape voxelShape = blockState.getCollisionShape(this, blockPos);
-			double d = voxelShape.max(Direction.Axis.Y);
+			double d = voxelShape.max(Axis.Y);
 			if (d < 1.0) {
 				if (shapeDownSolid) {
 					this.spawnFluidParticle(blockPos.getX(), blockPos.getX() + 1, blockPos.getZ(), blockPos.getZ() + 1, blockPos.getY() + 1 - 0.05, particleData);
 				}
 			} else if (!blockState.is(BlockTags.IMPERMEABLE)) {
-				double e = voxelShape.min(Direction.Axis.Y);
+				double e = voxelShape.min(Axis.Y);
 				if (e > 0.0) {
 					this.spawnParticle(blockPos, particleData, voxelShape, blockPos.getY() + e - 0.05);
 				} else {
 					BlockPos blockPos2 = blockPos.below();
 					BlockState blockState2 = this.getBlockState(blockPos2);
 					VoxelShape voxelShape2 = blockState2.getCollisionShape(this, blockPos2);
-					double f = voxelShape2.max(Direction.Axis.Y);
+					double f = voxelShape2.max(Axis.Y);
 					if (f < 1.0 && blockState2.getFluidState().isEmpty()) {
 						this.spawnParticle(blockPos, particleData, voxelShape, blockPos.getY() - 0.05);
 					}
@@ -459,10 +463,10 @@ public class ClientLevel extends Level {
 
 	private void spawnParticle(BlockPos pos, ParticleOptions particleData, VoxelShape voxelShape, double y) {
 		this.spawnFluidParticle(
-			pos.getX() + voxelShape.min(Direction.Axis.X),
-			pos.getX() + voxelShape.max(Direction.Axis.X),
-			pos.getZ() + voxelShape.min(Direction.Axis.Z),
-			pos.getZ() + voxelShape.max(Direction.Axis.Z),
+			pos.getX() + voxelShape.min(Axis.X),
+			pos.getX() + voxelShape.max(Axis.X),
+			pos.getZ() + voxelShape.min(Axis.Z),
+			pos.getZ() + voxelShape.max(Axis.Z),
 			y,
 			particleData
 		);
@@ -528,7 +532,7 @@ public class ClientLevel extends Level {
 				this.addParticle(ParticleTypes.POOF, x, y, z, this.random.nextGaussian() * 0.05, 0.005, this.random.nextGaussian() * 0.05);
 			}
 		} else {
-			this.minecraft.particleEngine.add(new Starter(this, x, y, z, xSpeed, ySpeed, zSpeed, this.minecraft.particleEngine, explosions));
+			this.minecraft.particleEngine.add(new FireworkParticles.Starter(this, x, y, z, xSpeed, ySpeed, zSpeed, this.minecraft.particleEngine, explosions));
 		}
 	}
 
@@ -632,30 +636,34 @@ public class ClientLevel extends Level {
 	}
 
 	@Override
-	public void addParticle(ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		this.levelRenderer.addParticle(particleData, particleData.getType().getOverrideLimiter(), x, y, z, xSpeed, ySpeed, zSpeed);
+	public void addParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		this.levelRenderer.addParticle(particle, particle.getType().getOverrideLimiter(), x, y, z, xSpeed, ySpeed, zSpeed);
 	}
 
 	@Override
-	public void addParticle(ParticleOptions particleData, boolean forceAlwaysRender, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		this.levelRenderer.addParticle(particleData, particleData.getType().getOverrideLimiter() || forceAlwaysRender, x, y, z, xSpeed, ySpeed, zSpeed);
-	}
-
-	@Override
-	public void addAlwaysVisibleParticle(ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		this.levelRenderer.addParticle(particleData, false, true, x, y, z, xSpeed, ySpeed, zSpeed);
-	}
-
-	@Override
-	public void addAlwaysVisibleParticle(
-		ParticleOptions particleData, boolean ignoreRange, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed
+	public void addParticle(
+		ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed
 	) {
-		this.levelRenderer.addParticle(particleData, particleData.getType().getOverrideLimiter() || ignoreRange, true, x, y, z, xSpeed, ySpeed, zSpeed);
+		this.levelRenderer.addParticle(particle, particle.getType().getOverrideLimiter() || overrideLimiter, alwaysShow, x, y, z, xSpeed, ySpeed, zSpeed);
+	}
+
+	@Override
+	public void addAlwaysVisibleParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		this.levelRenderer.addParticle(particle, false, true, x, y, z, xSpeed, ySpeed, zSpeed);
+	}
+
+	@Override
+	public void addAlwaysVisibleParticle(ParticleOptions particle, boolean ignoreRange, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		this.levelRenderer.addParticle(particle, particle.getType().getOverrideLimiter() || ignoreRange, true, x, y, z, xSpeed, ySpeed, zSpeed);
 	}
 
 	@Override
 	public List<AbstractClientPlayer> players() {
 		return this.players;
+	}
+
+	public List<EnderDragonPart> dragonParts() {
+		return this.dragonParts;
 	}
 
 	@Override
@@ -1007,14 +1015,28 @@ public class ClientLevel extends Level {
 		}
 
 		public void onTrackingStart(Entity entity) {
-			if (entity instanceof AbstractClientPlayer) {
-				ClientLevel.this.players.add((AbstractClientPlayer)entity);
+			switch (entity) {
+				case AbstractClientPlayer abstractClientPlayer:
+					ClientLevel.this.players.add(abstractClientPlayer);
+					break;
+				case EnderDragon enderDragon:
+					ClientLevel.this.dragonParts.addAll(Arrays.asList(enderDragon.getSubEntities()));
+					break;
+				default:
 			}
 		}
 
 		public void onTrackingEnd(Entity entity) {
 			entity.unRide();
-			ClientLevel.this.players.remove(entity);
+			switch (entity) {
+				case AbstractClientPlayer abstractClientPlayer:
+					ClientLevel.this.players.remove(abstractClientPlayer);
+					break;
+				case EnderDragon enderDragon:
+					ClientLevel.this.dragonParts.removeAll(Arrays.asList(enderDragon.getSubEntities()));
+					break;
+				default:
+			}
 		}
 
 		public void onSectionChange(Entity entity) {

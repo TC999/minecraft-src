@@ -42,19 +42,17 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
 		this.accelerationPower = 0.0;
 	}
 
-	AbstractWindCharge(EntityType<? extends AbstractWindCharge> entityType, double x, double y, double z, Vec3 movement, Level level) {
-		super(entityType, x, y, z, movement, level);
+	AbstractWindCharge(EntityType<? extends AbstractWindCharge> entityType, double d, double e, double f, Vec3 vec3, Level level) {
+		super(entityType, d, e, f, vec3, level);
 		this.accelerationPower = 0.0;
 	}
 
 	@Override
-	protected AABB makeBoundingBox() {
+	protected AABB makeBoundingBox(Vec3 position) {
 		float f = this.getType().getDimensions().width() / 2.0F;
 		float g = this.getType().getDimensions().height();
 		float h = 0.15F;
-		return new AABB(
-			this.position().x - f, this.position().y - 0.15F, this.position().z - f, this.position().x + f, this.position().y - 0.15F + g, this.position().z + f
-		);
+		return new AABB(position.x - f, position.y - 0.15F, position.z - f, position.x + f, position.y - 0.15F + g, position.z + f);
 	}
 
 	@Override

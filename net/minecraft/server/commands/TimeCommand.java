@@ -63,6 +63,7 @@ public class TimeCommand {
 			serverLevel.setDayTime(time);
 		}
 
+		source.getServer().forceTimeSynchronization();
 		source.sendSuccess(() -> Component.translatable("commands.time.set", time), true);
 		return getDayTime(source.getLevel());
 	}
@@ -72,6 +73,7 @@ public class TimeCommand {
 			serverLevel.setDayTime(serverLevel.getDayTime() + amount);
 		}
 
+		source.getServer().forceTimeSynchronization();
 		int i = getDayTime(source.getLevel());
 		source.sendSuccess(() -> Component.translatable("commands.time.set", i), true);
 		return i;

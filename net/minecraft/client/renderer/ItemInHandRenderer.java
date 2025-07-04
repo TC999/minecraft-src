@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.state.MapRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponents;
@@ -29,6 +30,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.joml.Matrix4f;
@@ -119,11 +121,13 @@ public class ItemInHandRenderer {
 	private float oOffHandHeight;
 	private final EntityRenderDispatcher entityRenderDispatcher;
 	private final ItemRenderer itemRenderer;
+	private final ItemModelResolver itemModelResolver;
 
-	public ItemInHandRenderer(Minecraft minecraft, EntityRenderDispatcher entityRenderDispatcher, ItemRenderer itemRenderer) {
+	public ItemInHandRenderer(Minecraft minecraft, EntityRenderDispatcher entityRenderDispatcher, ItemRenderer itemRenderer, ItemModelResolver itemModelResolver) {
 		this.minecraft = minecraft;
 		this.entityRenderDispatcher = entityRenderDispatcher;
 		this.itemRenderer = itemRenderer;
+		this.itemModelResolver = itemModelResolver;
 	}
 
 	public void renderItem(
@@ -428,12 +432,7 @@ public class ItemInHandRenderer {
 					poseStack.scale(1.0F, 1.0F, 1.0F + g * 0.2F);
 					poseStack.mulPose(Axis.YN.rotationDegrees(i * 45.0F));
 				} else {
-					float fx = -0.4F * Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
-					float gx = 0.2F * Mth.sin(Mth.sqrt(swingProgress) * (float) (Math.PI * 2));
-					float h = -0.2F * Mth.sin(swingProgress * (float) Math.PI);
-					poseStack.translate(i * fx, gx, h);
-					this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
-					this.applyItemArmAttackTransform(poseStack, humanoidArm, swingProgress);
+					this.swingArm(swingProgress, equippedProgress, poseStack, i, humanoidArm);
 					if (bl2 && swingProgress < 0.001F && bl) {
 						poseStack.translate(i * -0.641864F, 0.0F, 0.0F);
 						poseStack.mulPose(Axis.YP.rotationDegrees(i * 10.0F));
@@ -445,8 +444,8 @@ public class ItemInHandRenderer {
 				);
 			} else {
 				boolean bl2 = humanoidArm == HumanoidArm.RIGHT;
+				int l = bl2 ? 1 : -1;
 				if (player.isUsingItem() && player.getUseItemRemainingTicks() > 0 && player.getUsedItemHand() == hand) {
-					int l = bl2 ? 1 : -1;
 					switch (stack.getUseAnimation()) {
 						case NONE:
 							this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
@@ -458,6 +457,12 @@ public class ItemInHandRenderer {
 							break;
 						case BLOCK:
 							this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
+							if (!(stack.getItem() instanceof ShieldItem)) {
+								poseStack.translate(l * -0.14142136F, 0.08F, 0.14142136F);
+								poseStack.mulPose(Axis.XP.rotationDegrees(-102.25F));
+								poseStack.mulPose(Axis.YP.rotationDegrees(l * 13.365F));
+								poseStack.mulPose(Axis.ZP.rotationDegrees(l * 78.05F));
+							}
 							break;
 						case BOW:
 							this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
@@ -508,21 +513,17 @@ public class ItemInHandRenderer {
 							break;
 						case BRUSH:
 							this.applyBrushTransform(poseStack, partialTicks, humanoidArm, stack, player, equippedProgress);
+							break;
+						case BUNDLE:
+							this.swingArm(swingProgress, equippedProgress, poseStack, l, humanoidArm);
 					}
 				} else if (player.isAutoSpinAttack()) {
 					this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
-					int l = bl2 ? 1 : -1;
 					poseStack.translate(l * -0.4F, 0.8F, 0.3F);
 					poseStack.mulPose(Axis.YP.rotationDegrees(l * 65.0F));
 					poseStack.mulPose(Axis.ZP.rotationDegrees(l * -85.0F));
 				} else {
-					float n = -0.4F * Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
-					float mxx = 0.2F * Mth.sin(Mth.sqrt(swingProgress) * (float) (Math.PI * 2));
-					float fxxx = -0.2F * Mth.sin(swingProgress * (float) Math.PI);
-					int o = bl2 ? 1 : -1;
-					poseStack.translate(o * n, mxx, fxxx);
-					this.applyItemArmTransform(poseStack, humanoidArm, equippedProgress);
-					this.applyItemArmAttackTransform(poseStack, humanoidArm, swingProgress);
+					this.swingArm(swingProgress, equippedProgress, poseStack, l, humanoidArm);
 				}
 
 				this.renderItem(
@@ -534,17 +535,30 @@ public class ItemInHandRenderer {
 		}
 	}
 
+	private void swingArm(float swingProgress, float equippedProgress, PoseStack poseStack, int direction, HumanoidArm arm) {
+		float f = -0.4F * Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
+		float g = 0.2F * Mth.sin(Mth.sqrt(swingProgress) * (float) (Math.PI * 2));
+		float h = -0.2F * Mth.sin(swingProgress * (float) Math.PI);
+		poseStack.translate(direction * f, g, h);
+		this.applyItemArmTransform(poseStack, arm, equippedProgress);
+		this.applyItemArmAttackTransform(poseStack, arm, swingProgress);
+	}
+
+	private boolean shouldInstantlyReplaceVisibleItem(ItemStack oldItem, ItemStack newItem) {
+		return ItemStack.matches(oldItem, newItem) ? true : !this.itemModelResolver.shouldPlaySwapAnimation(newItem);
+	}
+
 	public void tick() {
 		this.oMainHandHeight = this.mainHandHeight;
 		this.oOffHandHeight = this.offHandHeight;
 		LocalPlayer localPlayer = this.minecraft.player;
 		ItemStack itemStack = localPlayer.getMainHandItem();
 		ItemStack itemStack2 = localPlayer.getOffhandItem();
-		if (ItemStack.matches(this.mainHandItem, itemStack)) {
+		if (this.shouldInstantlyReplaceVisibleItem(this.mainHandItem, itemStack)) {
 			this.mainHandItem = itemStack;
 		}
 
-		if (ItemStack.matches(this.offHandItem, itemStack2)) {
+		if (this.shouldInstantlyReplaceVisibleItem(this.offHandItem, itemStack2)) {
 			this.offHandItem = itemStack2;
 		}
 
@@ -553,8 +567,10 @@ public class ItemInHandRenderer {
 			this.offHandHeight = Mth.clamp(this.offHandHeight - 0.4F, 0.0F, 1.0F);
 		} else {
 			float f = localPlayer.getAttackStrengthScale(1.0F);
-			this.mainHandHeight = this.mainHandHeight + Mth.clamp((this.mainHandItem == itemStack ? f * f * f : 0.0F) - this.mainHandHeight, -0.4F, 0.4F);
-			this.offHandHeight = this.offHandHeight + Mth.clamp((this.offHandItem == itemStack2 ? 1 : 0) - this.offHandHeight, -0.4F, 0.4F);
+			float g = this.mainHandItem != itemStack ? 0.0F : f * f * f;
+			float h = this.offHandItem != itemStack2 ? 0.0F : 1.0F;
+			this.mainHandHeight = this.mainHandHeight + Mth.clamp(g - this.mainHandHeight, -0.4F, 0.4F);
+			this.offHandHeight = this.offHandHeight + Mth.clamp(h - this.offHandHeight, -0.4F, 0.4F);
 		}
 
 		if (this.mainHandHeight < 0.1F) {

@@ -14,10 +14,10 @@ public class AdultSensor extends Sensor<AgeableMob> {
 		return ImmutableSet.of(MemoryModuleType.NEAREST_VISIBLE_ADULT, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
 	}
 
-	protected void doTick(ServerLevel level, AgeableMob entity) {
-		entity.getBrain()
+	protected void doTick(ServerLevel serverLevel, AgeableMob ageableMob) {
+		ageableMob.getBrain()
 			.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
-			.ifPresent(nearestVisibleLivingEntities -> this.setNearestVisibleAdult(entity, nearestVisibleLivingEntities));
+			.ifPresent(nearestVisibleLivingEntities -> this.setNearestVisibleAdult(ageableMob, nearestVisibleLivingEntities));
 	}
 
 	private void setNearestVisibleAdult(AgeableMob mob, NearestVisibleLivingEntities nearbyEntities) {

@@ -21,6 +21,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.providers.BitmapProvider.Glyph.1;
+import net.minecraft.client.gui.font.providers.GlyphProviderDefinition.Loader;
+import net.minecraft.client.gui.font.providers.GlyphProviderDefinition.Reference;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.Nullable;
@@ -120,13 +123,13 @@ public class BitmapProvider implements GlyphProvider {
 		}
 
 		@Override
-		public Either<GlyphProviderDefinition.Loader, GlyphProviderDefinition.Reference> unpack() {
+		public Either<Loader, Reference> unpack() {
 			return Either.left(this::load);
 		}
 
-		private GlyphProvider load(ResourceManager resoureManager) throws IOException {
+		private GlyphProvider load(ResourceManager resourceManager) throws IOException {
 			ResourceLocation resourceLocation = this.file.withPrefix("textures/");
-			InputStream inputStream = resoureManager.open(resourceLocation);
+			InputStream inputStream = resourceManager.open(resourceLocation);
 
 			BitmapProvider var22;
 			try {
@@ -200,37 +203,7 @@ public class BitmapProvider implements GlyphProvider {
 
 		@Override
 		public BakedGlyph bake(Function<SheetGlyphInfo, BakedGlyph> function) {
-			return (BakedGlyph)function.apply(new SheetGlyphInfo() {
-				@Override
-				public float getOversample() {
-					return 1.0F / Glyph.this.scale;
-				}
-
-				@Override
-				public int getPixelWidth() {
-					return Glyph.this.width;
-				}
-
-				@Override
-				public int getPixelHeight() {
-					return Glyph.this.height;
-				}
-
-				@Override
-				public float getBearingTop() {
-					return Glyph.this.ascent;
-				}
-
-				@Override
-				public void upload(int xOffset, int yOffset) {
-					Glyph.this.image.upload(0, xOffset, yOffset, Glyph.this.offsetX, Glyph.this.offsetY, Glyph.this.width, Glyph.this.height, false, false);
-				}
-
-				@Override
-				public boolean isColored() {
-					return Glyph.this.image.format().components() > 1;
-				}
-			});
+			return (BakedGlyph)function.apply(new 1(this));
 		}
 	}
 }

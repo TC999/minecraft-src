@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
@@ -22,12 +22,12 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
 		this.setOrientation(orientation);
 	}
 
-	protected ScatteredFeaturePiece(StructurePieceType type, CompoundTag tag) {
-		super(type, tag);
-		this.width = tag.getInt("Width");
-		this.height = tag.getInt("Height");
-		this.depth = tag.getInt("Depth");
-		this.heightPosition = tag.getInt("HPos");
+	protected ScatteredFeaturePiece(StructurePieceType structurePieceType, CompoundTag compoundTag) {
+		super(structurePieceType, compoundTag);
+		this.width = compoundTag.getInt("Width");
+		this.height = compoundTag.getInt("Height");
+		this.depth = compoundTag.getInt("Depth");
+		this.heightPosition = compoundTag.getInt("HPos");
 	}
 
 	@Override
@@ -50,7 +50,7 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
 				for (int l = this.boundingBox.minX(); l <= this.boundingBox.maxX(); l++) {
 					mutableBlockPos.set(l, 64, k);
 					if (bounds.isInside(mutableBlockPos)) {
-						i += level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mutableBlockPos).getY();
+						i += level.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, mutableBlockPos).getY();
 						j++;
 					}
 				}
@@ -77,7 +77,7 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
 			for (int j = this.boundingBox.minZ(); j <= this.boundingBox.maxZ(); j++) {
 				for (int k = this.boundingBox.minX(); k <= this.boundingBox.maxX(); k++) {
 					mutableBlockPos.set(k, 0, j);
-					i = Math.min(i, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mutableBlockPos).getY());
+					i = Math.min(i, level.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, mutableBlockPos).getY());
 					bl = true;
 				}
 			}

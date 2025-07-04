@@ -1,100 +1,74 @@
 package net.minecraft.world.item.crafting;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.Holder;
-import net.minecraft.world.entity.player.StackedContents;
-import net.minecraft.world.entity.player.StackedItemContents;
-import net.minecraft.world.item.Item;
 
 public class PlacementInfo {
-	public static final PlacementInfo NOT_PLACEABLE = new PlacementInfo(List.of(), List.of(), List.of());
+	public static final int EMPTY_SLOT = -1;
+	public static final PlacementInfo NOT_PLACEABLE = new PlacementInfo(List.of(), IntList.of());
 	private final List<Ingredient> ingredients;
-	private final List<StackedContents.IngredientInfo<Holder<Item>>> unpackedIngredients;
-	private final List<Optional<PlacementInfo.SlotInfo>> slotInfo;
+	private final IntList slotsToIngredientIndex;
 
-	private PlacementInfo(
-		List<Ingredient> ingredients, List<StackedContents.IngredientInfo<Holder<Item>>> unpackedIngredients, List<Optional<PlacementInfo.SlotInfo>> slotInfo
-	) {
+	private PlacementInfo(List<Ingredient> ingredients, IntList slotsToIngredientIndex) {
 		this.ingredients = ingredients;
-		this.unpackedIngredients = unpackedIngredients;
-		this.slotInfo = slotInfo;
-	}
-
-	public static StackedContents.IngredientInfo<Holder<Item>> ingredientToContents(Ingredient ingredient) {
-		return StackedItemContents.convertIngredientContents(ingredient.items().stream());
+		this.slotsToIngredientIndex = slotsToIngredientIndex;
 	}
 
 	public static PlacementInfo create(Ingredient ingredient) {
-		if (ingredient.items().isEmpty()) {
-			return NOT_PLACEABLE;
-		} else {
-			StackedContents.IngredientInfo<Holder<Item>> ingredientInfo = ingredientToContents(ingredient);
-			PlacementInfo.SlotInfo slotInfo = new PlacementInfo.SlotInfo(0);
-			return new PlacementInfo(List.of(ingredient), List.of(ingredientInfo), List.of(Optional.of(slotInfo)));
-		}
+		return ingredient.isEmpty() ? NOT_PLACEABLE : new PlacementInfo(List.of(ingredient), IntList.of(0));
 	}
 
 	public static PlacementInfo createFromOptionals(List<Optional<Ingredient>> optionals) {
 		int i = optionals.size();
 		List<Ingredient> list = new ArrayList(i);
-		List<StackedContents.IngredientInfo<Holder<Item>>> list2 = new ArrayList(i);
-		List<Optional<PlacementInfo.SlotInfo>> list3 = new ArrayList(i);
+		IntList intList = new IntArrayList(i);
 		int j = 0;
 
 		for (Optional<Ingredient> optional : optionals) {
 			if (optional.isPresent()) {
 				Ingredient ingredient = (Ingredient)optional.get();
-				if (ingredient.items().isEmpty()) {
+				if (ingredient.isEmpty()) {
 					return NOT_PLACEABLE;
 				}
 
 				list.add(ingredient);
-				list2.add(ingredientToContents(ingredient));
-				list3.add(Optional.of(new PlacementInfo.SlotInfo(j++)));
+				intList.add(j++);
 			} else {
-				list3.add(Optional.empty());
+				intList.add(-1);
 			}
 		}
 
-		return new PlacementInfo(list, list2, list3);
+		return new PlacementInfo(list, intList);
 	}
 
 	public static PlacementInfo create(List<Ingredient> ingredients) {
 		int i = ingredients.size();
-		List<StackedContents.IngredientInfo<Holder<Item>>> list = new ArrayList(i);
-		List<Optional<PlacementInfo.SlotInfo>> list2 = new ArrayList(i);
+		IntList intList = new IntArrayList(i);
 
 		for (int j = 0; j < i; j++) {
 			Ingredient ingredient = (Ingredient)ingredients.get(j);
-			if (ingredient.items().isEmpty()) {
+			if (ingredient.isEmpty()) {
 				return NOT_PLACEABLE;
 			}
 
-			list.add(ingredientToContents(ingredient));
-			list2.add(Optional.of(new PlacementInfo.SlotInfo(j)));
+			intList.add(j);
 		}
 
-		return new PlacementInfo(ingredients, list, list2);
+		return new PlacementInfo(ingredients, intList);
 	}
 
-	public List<Optional<PlacementInfo.SlotInfo>> slotInfo() {
-		return this.slotInfo;
+	public IntList slotsToIngredientIndex() {
+		return this.slotsToIngredientIndex;
 	}
 
 	public List<Ingredient> ingredients() {
 		return this.ingredients;
 	}
 
-	public List<StackedContents.IngredientInfo<Holder<Item>>> unpackedIngredients() {
-		return this.unpackedIngredients;
-	}
-
 	public boolean isImpossibleToPlace() {
-		return this.slotInfo.isEmpty();
-	}
-
-	public record SlotInfo(int placerOutputPosition) {
+		return this.slotsToIngredientIndex.isEmpty();
 	}
 }

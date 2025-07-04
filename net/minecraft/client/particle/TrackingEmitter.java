@@ -40,7 +40,7 @@ public class TrackingEmitter extends NoRenderParticle {
 				double g = this.entity.getX(d / 4.0);
 				double h = this.entity.getY(0.5 + e / 4.0);
 				double j = this.entity.getZ(f / 4.0);
-				this.level.addParticle(this.particleType, false, g, h, j, d, e + 0.2, f);
+				this.level.addParticle(this.particleType, g, h, j, d, e + 0.2, f);
 			}
 		}
 

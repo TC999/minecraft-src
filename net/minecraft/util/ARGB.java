@@ -112,7 +112,23 @@ public class ARGB {
 		return Mth.floor(value * 255.0F);
 	}
 
-	public static float from8BitChannel(int value) {
+	public static float alphaFloat(int color) {
+		return from8BitChannel(alpha(color));
+	}
+
+	public static float redFloat(int color) {
+		return from8BitChannel(red(color));
+	}
+
+	public static float greenFloat(int color) {
+		return from8BitChannel(green(color));
+	}
+
+	public static float blueFloat(int color) {
+		return from8BitChannel(blue(color));
+	}
+
+	private static float from8BitChannel(int value) {
 		return value / 255.0F;
 	}
 

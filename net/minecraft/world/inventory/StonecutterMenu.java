@@ -11,9 +11,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SelectableRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
+import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputEntry;
+import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputSet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
@@ -30,7 +31,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 	 */
 	final DataSlot selectedRecipeIndex = DataSlot.standalone();
 	private final Level level;
-	private SelectableRecipe.SingleInputSet<StonecutterRecipe> recipesForInput = SelectableRecipe.SingleInputSet.empty();
+	private SingleInputSet<StonecutterRecipe> recipesForInput = SingleInputSet.empty();
 	/**
 	 * The {@linkplain net.minecraft.world.item.ItemStack} set in the input slot by the player.
 	 */
@@ -107,7 +108,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 		return this.selectedRecipeIndex.get();
 	}
 
-	public SelectableRecipe.SingleInputSet<StonecutterRecipe> getVisibleRecipes() {
+	public SingleInputSet<StonecutterRecipe> getVisibleRecipes() {
 		return this.recipesForInput;
 	}
 
@@ -126,12 +127,16 @@ public class StonecutterMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean clickMenuButton(Player player, int id) {
-		if (this.isValidRecipeIndex(id)) {
-			this.selectedRecipeIndex.set(id);
-			this.setupResultSlot(id);
-		}
+		if (this.selectedRecipeIndex.get() == id) {
+			return false;
+		} else {
+			if (this.isValidRecipeIndex(id)) {
+				this.selectedRecipeIndex.set(id);
+				this.setupResultSlot(id);
+			}
 
-		return true;
+			return true;
+		}
 	}
 
 	private boolean isValidRecipeIndex(int recipeIndex) {
@@ -153,16 +158,14 @@ public class StonecutterMenu extends AbstractContainerMenu {
 		if (!stack.isEmpty()) {
 			this.recipesForInput = this.level.recipeAccess().stonecutterRecipes().selectByInput(stack);
 		} else {
-			this.recipesForInput = SelectableRecipe.SingleInputSet.empty();
+			this.recipesForInput = SingleInputSet.empty();
 		}
 	}
 
 	void setupResultSlot(int id) {
 		Optional<RecipeHolder<StonecutterRecipe>> optional;
 		if (!this.recipesForInput.isEmpty() && this.isValidRecipeIndex(id)) {
-			SelectableRecipe.SingleInputEntry<StonecutterRecipe> singleInputEntry = (SelectableRecipe.SingleInputEntry<StonecutterRecipe>)this.recipesForInput
-				.entries()
-				.get(id);
+			SingleInputEntry<StonecutterRecipe> singleInputEntry = (SingleInputEntry<StonecutterRecipe>)this.recipesForInput.entries().get(id);
 			optional = singleInputEntry.recipe().recipe();
 		} else {
 			optional = Optional.empty();

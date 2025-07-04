@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -71,7 +72,7 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record Pass(ResourceLocation program, List<PostChainConfig.Input> inputs, ResourceLocation outputTarget, List<PostChainConfig.Uniform> uniforms) {
+	public record Pass(ResourceLocation programId, List<PostChainConfig.Input> inputs, ResourceLocation outputTarget, List<PostChainConfig.Uniform> uniforms) {
 		private static final Codec<List<PostChainConfig.Input>> INPUTS_CODEC = PostChainConfig.Input.CODEC.listOf().validate(list -> {
 			Set<String> set = new ObjectArraySet<>(list.size());
 
@@ -85,13 +86,17 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 		});
 		public static final Codec<PostChainConfig.Pass> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
-					ResourceLocation.CODEC.fieldOf("program").forGetter(PostChainConfig.Pass::program),
+					ResourceLocation.CODEC.fieldOf("program").forGetter(PostChainConfig.Pass::programId),
 					INPUTS_CODEC.optionalFieldOf("inputs", List.of()).forGetter(PostChainConfig.Pass::inputs),
 					ResourceLocation.CODEC.fieldOf("output").forGetter(PostChainConfig.Pass::outputTarget),
 					PostChainConfig.Uniform.CODEC.listOf().optionalFieldOf("uniforms", List.of()).forGetter(PostChainConfig.Pass::uniforms)
 				)
 				.apply(instance, PostChainConfig.Pass::new)
 		);
+
+		public ShaderProgram program() {
+			return new ShaderProgram(this.programId, DefaultVertexFormat.POSITION, ShaderDefines.EMPTY);
+		}
 	}
 
 	@Environment(EnvType.CLIENT)

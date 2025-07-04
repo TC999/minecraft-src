@@ -22,9 +22,9 @@ public class TntMinecartRenderer extends AbstractMinecartRenderer<MinecartTNT, M
 	}
 
 	protected void renderMinecartContents(
-		MinecartTntRenderState renderState, BlockState state, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight
+		MinecartTntRenderState minecartTntRenderState, BlockState blockState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i
 	) {
-		float f = renderState.fuseRemainingInTicks;
+		float f = minecartTntRenderState.fuseRemainingInTicks;
 		if (f > -1.0F && f < 10.0F) {
 			float g = 1.0F - f / 10.0F;
 			g = Mth.clamp(g, 0.0F, 1.0F);
@@ -34,7 +34,7 @@ public class TntMinecartRenderer extends AbstractMinecartRenderer<MinecartTNT, M
 			poseStack.scale(h, h, h);
 		}
 
-		renderWhiteSolidBlock(this.blockRenderer, state, poseStack, bufferSource, packedLight, f > -1.0F && (int)f / 5 % 2 == 0);
+		renderWhiteSolidBlock(this.blockRenderer, blockState, poseStack, multiBufferSource, i, f > -1.0F && (int)f / 5 % 2 == 0);
 	}
 
 	public static void renderWhiteSolidBlock(
@@ -54,8 +54,8 @@ public class TntMinecartRenderer extends AbstractMinecartRenderer<MinecartTNT, M
 		return new MinecartTntRenderState();
 	}
 
-	public void extractRenderState(MinecartTNT entity, MinecartTntRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.fuseRemainingInTicks = entity.getFuse() > -1 ? entity.getFuse() - partialTick + 1.0F : -1.0F;
+	public void extractRenderState(MinecartTNT minecartTNT, MinecartTntRenderState minecartTntRenderState, float f) {
+		super.extractRenderState(minecartTNT, minecartTntRenderState, f);
+		minecartTntRenderState.fuseRemainingInTicks = minecartTNT.getFuse() > -1 ? minecartTNT.getFuse() - f + 1.0F : -1.0F;
 	}
 }

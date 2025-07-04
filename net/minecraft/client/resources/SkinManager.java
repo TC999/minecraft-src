@@ -16,6 +16,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -24,8 +25,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Optionull;
 import net.minecraft.Util;
-import net.minecraft.client.renderer.texture.HttpTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.SkinTextureDownloader;
 import net.minecraft.client.resources.PlayerSkin.Model;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -35,21 +35,21 @@ import org.slf4j.Logger;
 public class SkinManager {
 	static final Logger LOGGER = LogUtils.getLogger();
 	private final MinecraftSessionService sessionService;
-	private final LoadingCache<SkinManager.CacheKey, CompletableFuture<PlayerSkin>> skinCache;
+	private final LoadingCache<SkinManager.CacheKey, CompletableFuture<Optional<PlayerSkin>>> skinCache;
 	private final SkinManager.TextureCache skinTextures;
 	private final SkinManager.TextureCache capeTextures;
 	private final SkinManager.TextureCache elytraTextures;
 
-	public SkinManager(TextureManager textureManager, Path root, MinecraftSessionService sessionService, Executor executor) {
+	public SkinManager(Path skinDirectory, MinecraftSessionService sessionService, Executor executor) {
 		this.sessionService = sessionService;
-		this.skinTextures = new SkinManager.TextureCache(textureManager, root, Type.SKIN);
-		this.capeTextures = new SkinManager.TextureCache(textureManager, root, Type.CAPE);
-		this.elytraTextures = new SkinManager.TextureCache(textureManager, root, Type.ELYTRA);
+		this.skinTextures = new SkinManager.TextureCache(skinDirectory, Type.SKIN);
+		this.capeTextures = new SkinManager.TextureCache(skinDirectory, Type.CAPE);
+		this.elytraTextures = new SkinManager.TextureCache(skinDirectory, Type.ELYTRA);
 		this.skinCache = CacheBuilder.newBuilder()
 			.expireAfterAccess(Duration.ofSeconds(15L))
 			.build(
-				new CacheLoader<SkinManager.CacheKey, CompletableFuture<PlayerSkin>>() {
-					public CompletableFuture<PlayerSkin> load(SkinManager.CacheKey cacheKey) {
+				new CacheLoader<SkinManager.CacheKey, CompletableFuture<Optional<PlayerSkin>>>() {
+					public CompletableFuture<Optional<PlayerSkin>> load(SkinManager.CacheKey cacheKey) {
 						return CompletableFuture.supplyAsync(() -> {
 								Property property = cacheKey.packedTextures();
 								if (property == null) {
@@ -63,24 +63,31 @@ public class SkinManager {
 									return minecraftProfileTextures;
 								}
 							}, Util.backgroundExecutor().forName("unpackSkinTextures"))
-							.thenComposeAsync(minecraftProfileTextures -> SkinManager.this.registerTextures(cacheKey.profileId(), minecraftProfileTextures), executor);
+							.thenComposeAsync(minecraftProfileTextures -> SkinManager.this.registerTextures(cacheKey.profileId(), minecraftProfileTextures), executor)
+							.handle((playerSkin, throwable) -> {
+								if (throwable != null) {
+									SkinManager.LOGGER.warn("Failed to load texture for profile {}", cacheKey.profileId, throwable);
+								}
+
+								return Optional.ofNullable(playerSkin);
+							});
 					}
 				}
 			);
 	}
 
 	public Supplier<PlayerSkin> lookupInsecure(GameProfile profile) {
-		CompletableFuture<PlayerSkin> completableFuture = this.getOrLoad(profile);
+		CompletableFuture<Optional<PlayerSkin>> completableFuture = this.getOrLoad(profile);
 		PlayerSkin playerSkin = DefaultPlayerSkin.get(profile);
-		return () -> (PlayerSkin)completableFuture.getNow(playerSkin);
+		return () -> (PlayerSkin)((Optional)completableFuture.getNow(Optional.empty())).orElse(playerSkin);
 	}
 
 	public PlayerSkin getInsecureSkin(GameProfile profile) {
-		PlayerSkin playerSkin = (PlayerSkin)this.getOrLoad(profile).getNow(null);
+		PlayerSkin playerSkin = (PlayerSkin)((Optional)this.getOrLoad(profile).getNow(Optional.empty())).orElse(null);
 		return playerSkin != null ? playerSkin : DefaultPlayerSkin.get(profile);
 	}
 
-	public CompletableFuture<PlayerSkin> getOrLoad(GameProfile profile) {
+	public CompletableFuture<Optional<PlayerSkin>> getOrLoad(GameProfile profile) {
 		Property property = this.sessionService.getPackedTextures(profile);
 		return this.skinCache.getUnchecked(new SkinManager.CacheKey(profile.getId(), property));
 	}
@@ -126,13 +133,11 @@ public class SkinManager {
 
 	@Environment(EnvType.CLIENT)
 	static class TextureCache {
-		private final TextureManager textureManager;
 		private final Path root;
 		private final Type type;
 		private final Map<String, CompletableFuture<ResourceLocation>> textures = new Object2ObjectOpenHashMap<>();
 
-		TextureCache(TextureManager textureManager, Path root, Type type) {
-			this.textureManager = textureManager;
+		TextureCache(Path root, Type type) {
 			this.root = root;
 			this.type = type;
 		}
@@ -152,12 +157,7 @@ public class SkinManager {
 			String string = Hashing.sha1().hashUnencodedChars(texture.getHash()).toString();
 			ResourceLocation resourceLocation = this.getTextureLocation(string);
 			Path path = this.root.resolve(string.length() > 2 ? string.substring(0, 2) : "xx").resolve(string);
-			CompletableFuture<ResourceLocation> completableFuture = new CompletableFuture();
-			HttpTexture httpTexture = new HttpTexture(
-				path.toFile(), texture.getUrl(), DefaultPlayerSkin.getDefaultTexture(), this.type == Type.SKIN, () -> completableFuture.complete(resourceLocation)
-			);
-			this.textureManager.register(resourceLocation, httpTexture);
-			return completableFuture;
+			return SkinTextureDownloader.downloadAndRegisterSkin(resourceLocation, path, texture.getUrl(), this.type == Type.SKIN);
 		}
 
 		private ResourceLocation getTextureLocation(String name) {

@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -153,6 +154,8 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 		add(0.65F, Items.CORNFLOWER);
 		add(0.65F, Items.LILY_OF_THE_VALLEY);
 		add(0.65F, Items.WITHER_ROSE);
+		add(0.65F, Items.OPEN_EYEBLOSSOM);
+		add(0.65F, Items.CLOSED_EYEBLOSSOM);
 		add(0.65F, Items.FERN);
 		add(0.65F, Items.SUNFLOWER);
 		add(0.65F, Items.LILAC);
@@ -191,7 +194,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	public static void handleFill(Level level, BlockPos pos, boolean success) {
 		BlockState blockState = level.getBlockState(pos);
 		level.playLocalSound(pos, success ? SoundEvents.COMPOSTER_FILL_SUCCESS : SoundEvents.COMPOSTER_FILL, SoundSource.BLOCKS, 1.0F, 1.0F, false);
-		double d = blockState.getShape(level, pos).max(Direction.Axis.Y, 0.5, 0.5) + 0.03125;
+		double d = blockState.getShape(level, pos).max(Axis.Y, 0.5, 0.5) + 0.03125;
 		double e = 0.13125F;
 		double f = 0.7375F;
 		RandomSource randomSource = level.getRandom();

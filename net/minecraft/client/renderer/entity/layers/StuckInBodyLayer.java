@@ -7,6 +7,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.ModelPart.Cube;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
@@ -41,35 +42,35 @@ public abstract class StuckInBodyLayer<M extends PlayerModel> extends RenderLaye
 		this.model.renderToBuffer(poseStack, bufferSource.getBuffer(this.model.renderType(this.texture)), packedLight, OverlayTexture.NO_OVERLAY);
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
-		int i = this.numStuck(renderState);
-		if (i > 0) {
-			RandomSource randomSource = RandomSource.create(renderState.id);
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
+		int j = this.numStuck(playerRenderState);
+		if (j > 0) {
+			RandomSource randomSource = RandomSource.create(playerRenderState.id);
 
-			for (int j = 0; j < i; j++) {
+			for (int k = 0; k < j; k++) {
 				poseStack.pushPose();
 				ModelPart modelPart = this.getParentModel().getRandomBodyPart(randomSource);
-				ModelPart.Cube cube = modelPart.getRandomCube(randomSource);
+				Cube cube = modelPart.getRandomCube(randomSource);
 				modelPart.translateAndRotate(poseStack);
-				float f = randomSource.nextFloat();
-				float g = randomSource.nextFloat();
 				float h = randomSource.nextFloat();
+				float l = randomSource.nextFloat();
+				float m = randomSource.nextFloat();
 				if (this.placementStyle == StuckInBodyLayer.PlacementStyle.ON_SURFACE) {
-					int k = randomSource.nextInt(3);
-					switch (k) {
+					int n = randomSource.nextInt(3);
+					switch (n) {
 						case 0:
-							f = snapToFace(f);
+							h = snapToFace(h);
 							break;
 						case 1:
-							g = snapToFace(g);
+							l = snapToFace(l);
 							break;
 						default:
-							h = snapToFace(h);
+							m = snapToFace(m);
 					}
 				}
 
-				poseStack.translate(Mth.lerp(f, cube.minX, cube.maxX) / 16.0F, Mth.lerp(g, cube.minY, cube.maxY) / 16.0F, Mth.lerp(h, cube.minZ, cube.maxZ) / 16.0F);
-				this.renderStuckItem(poseStack, bufferSource, packedLight, -(f * 2.0F - 1.0F), -(g * 2.0F - 1.0F), -(h * 2.0F - 1.0F));
+				poseStack.translate(Mth.lerp(h, cube.minX, cube.maxX) / 16.0F, Mth.lerp(l, cube.minY, cube.maxY) / 16.0F, Mth.lerp(m, cube.minZ, cube.maxZ) / 16.0F);
+				this.renderStuckItem(poseStack, multiBufferSource, i, -(h * 2.0F - 1.0F), -(l * 2.0F - 1.0F), -(m * 2.0F - 1.0F));
 				poseStack.popPose();
 			}
 		}

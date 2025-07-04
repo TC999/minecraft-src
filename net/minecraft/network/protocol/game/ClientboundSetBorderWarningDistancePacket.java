@@ -29,11 +29,8 @@ public class ClientboundSetBorderWarningDistancePacket implements Packet<ClientG
 		return GamePacketTypes.CLIENTBOUND_SET_BORDER_WARNING_DISTANCE;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleSetBorderWarningDistance(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleSetBorderWarningDistance(this);
 	}
 
 	public int getWarningBlocks() {

@@ -34,11 +34,8 @@ public record ClientboundChunksBiomesPacket(List<ClientboundChunksBiomesPacket.C
 		return GamePacketTypes.CLIENTBOUND_CHUNKS_BIOMES;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleChunksBiomes(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleChunksBiomes(this);
 	}
 
 	public record ChunkBiomeData(ChunkPos pos, byte[] buffer) {

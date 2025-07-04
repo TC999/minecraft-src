@@ -88,11 +88,6 @@ public class LecternBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
-	}
-
-	@Override
 	protected VoxelShape getOcclusionShape(BlockState state) {
 		return SHAPE_COMMON;
 	}

@@ -79,7 +79,7 @@ public class KeyBindsList extends ContainerObjectSelectionList<KeyBindsList.Entr
 
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-			guiGraphics.drawString(KeyBindsList.this.minecraft.font, this.name, KeyBindsList.this.width / 2 - this.width / 2, top + height - 9 - 1, -1, false);
+			guiGraphics.drawString(KeyBindsList.this.minecraft.font, this.name, KeyBindsList.this.width / 2 - this.width / 2, top + height - 9 - 1, -1);
 		}
 
 		@Nullable
@@ -141,7 +141,7 @@ public class KeyBindsList extends ContainerObjectSelectionList<KeyBindsList.Entr
 
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-			int i = KeyBindsList.this.getScrollbarPosition() - this.resetButton.getWidth() - 10;
+			int i = KeyBindsList.this.scrollBarX() - this.resetButton.getWidth() - 10;
 			int j = top - 2;
 			this.resetButton.setPosition(i, j);
 			this.resetButton.render(guiGraphics, mouseX, mouseY, partialTick);

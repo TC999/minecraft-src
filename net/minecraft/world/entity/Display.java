@@ -16,6 +16,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.Component.Serializer;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -916,7 +917,7 @@ public abstract class Display extends Entity {
 				String string = tag.getString("text");
 
 				try {
-					Component component = Component.Serializer.fromJson(string, this.registryAccess());
+					Component component = Serializer.fromJson(string, this.registryAccess());
 					if (component != null && this.level() instanceof ServerLevel serverLevel) {
 						CommandSourceStack commandSourceStack = this.createCommandSourceStackForNameResolution(serverLevel).withPermission(2);
 						Component component2 = ComponentUtils.updateForEntity(commandSourceStack, component, this, 0);
@@ -937,7 +938,7 @@ public abstract class Display extends Entity {
 		@Override
 		protected void addAdditionalSaveData(CompoundTag tag) {
 			super.addAdditionalSaveData(tag);
-			tag.putString("text", Component.Serializer.toJson(this.getText(), this.registryAccess()));
+			tag.putString("text", Serializer.toJson(this.getText(), this.registryAccess()));
 			tag.putInt("line_width", this.getLineWidth());
 			tag.putInt("background", this.getBackgroundColor());
 			tag.putByte("text_opacity", this.getTextOpacity());

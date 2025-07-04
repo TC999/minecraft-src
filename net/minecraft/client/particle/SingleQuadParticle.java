@@ -14,12 +14,12 @@ import org.joml.Vector3f;
 public abstract class SingleQuadParticle extends Particle {
 	protected float quadSize = 0.1F * (this.random.nextFloat() * 0.5F + 0.5F) * 2.0F;
 
-	protected SingleQuadParticle(ClientLevel level, double x, double y, double z) {
-		super(level, x, y, z);
+	protected SingleQuadParticle(ClientLevel clientLevel, double d, double e, double f) {
+		super(clientLevel, d, e, f);
 	}
 
-	protected SingleQuadParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+	protected SingleQuadParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+		super(clientLevel, d, e, f, g, h, i);
 	}
 
 	public SingleQuadParticle.FacingCameraMode getFacingCameraMode() {
@@ -27,14 +27,14 @@ public abstract class SingleQuadParticle extends Particle {
 	}
 
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+	public void render(VertexConsumer buffer, Camera camera, float partialTick) {
 		Quaternionf quaternionf = new Quaternionf();
-		this.getFacingCameraMode().setRotation(quaternionf, camera, partialTicks);
+		this.getFacingCameraMode().setRotation(quaternionf, camera, partialTick);
 		if (this.roll != 0.0F) {
-			quaternionf.rotateZ(Mth.lerp(partialTicks, this.oRoll, this.roll));
+			quaternionf.rotateZ(Mth.lerp(partialTick, this.oRoll, this.roll));
 		}
 
-		this.renderRotatedQuad(buffer, camera, quaternionf, partialTicks);
+		this.renderRotatedQuad(buffer, camera, quaternionf, partialTick);
 	}
 
 	protected void renderRotatedQuad(VertexConsumer buffer, Camera camera, Quaternionf quaternion, float partialTicks) {

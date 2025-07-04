@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.phys.Vec3;
 
 public class WindChargeItem extends Item implements ProjectileItem {
+	public static float PROJECTILE_SHOOT_POWER = 1.5F;
+
 	public WindChargeItem(Item.Properties properties) {
 		super(properties);
 	}
@@ -32,7 +34,7 @@ public class WindChargeItem extends Item implements ProjectileItem {
 				itemStack,
 				player,
 				0.0F,
-				1.5F,
+				PROJECTILE_SHOOT_POWER,
 				1.0F
 			);
 		}

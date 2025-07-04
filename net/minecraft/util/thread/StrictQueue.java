@@ -42,10 +42,10 @@ public interface StrictQueue<T extends Runnable> {
 			return null;
 		}
 
-		public boolean push(StrictQueue.RunnableWithPriority task) {
-			int i = task.priority;
+		public boolean push(StrictQueue.RunnableWithPriority runnableWithPriority) {
+			int i = runnableWithPriority.priority;
 			if (i < this.queues.length && i >= 0) {
-				this.queues[i].add(task);
+				this.queues[i].add(runnableWithPriority);
 				this.size.incrementAndGet();
 				return true;
 			} else {

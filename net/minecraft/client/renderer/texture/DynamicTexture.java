@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -35,10 +34,6 @@ public class DynamicTexture extends AbstractTexture implements Dumpable {
 	public DynamicTexture(int width, int height, boolean useCalloc) {
 		this.pixels = new NativeImage(width, height, useCalloc);
 		TextureUtil.prepareImage(this.getId(), this.pixels.getWidth(), this.pixels.getHeight());
-	}
-
-	@Override
-	public void load(ResourceManager resourceManager) {
 	}
 
 	public void upload() {

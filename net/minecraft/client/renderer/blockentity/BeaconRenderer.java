@@ -2,13 +2,13 @@ package net.minecraft.client.renderer.blockentity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
@@ -21,18 +21,18 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 	public static final ResourceLocation BEAM_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/beacon_beam.png");
 	public static final int MAX_RENDER_Y = 1024;
 
-	public BeaconRenderer(Context context) {
+	public BeaconRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	public void render(BeaconBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		long l = blockEntity.getLevel().getGameTime();
-		List<BeaconBlockEntity.BeaconBeamSection> list = blockEntity.getBeamSections();
-		int i = 0;
+	public void render(BeaconBlockEntity beaconBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+		long l = beaconBlockEntity.getLevel().getGameTime();
+		List<BeaconBlockEntity.BeaconBeamSection> list = beaconBlockEntity.getBeamSections();
+		int k = 0;
 
-		for (int j = 0; j < list.size(); j++) {
-			BeaconBlockEntity.BeaconBeamSection beaconBeamSection = (BeaconBlockEntity.BeaconBeamSection)list.get(j);
-			renderBeaconBeam(poseStack, bufferSource, partialTick, l, i, j == list.size() - 1 ? 1024 : beaconBeamSection.getHeight(), beaconBeamSection.getColor());
-			i += beaconBeamSection.getHeight();
+		for (int m = 0; m < list.size(); m++) {
+			BeaconBlockEntity.BeaconBeamSection beaconBeamSection = (BeaconBlockEntity.BeaconBeamSection)list.get(m);
+			renderBeaconBeam(poseStack, multiBufferSource, f, l, k, m == list.size() - 1 ? 1024 : beaconBeamSection.getHeight(), beaconBeamSection.getColor());
+			k += beaconBeamSection.getHeight();
 		}
 	}
 
@@ -140,7 +140,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 		float minV,
 		float maxV
 	) {
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 		renderQuad(pose, consumer, color, minY, maxY, x1, z1, x2, z2, minU, maxU, minV, maxV);
 		renderQuad(pose, consumer, color, minY, maxY, x4, z4, x3, z3, minU, maxU, minV, maxV);
 		renderQuad(pose, consumer, color, minY, maxY, x2, z2, x4, z4, minU, maxU, minV, maxV);
@@ -148,7 +148,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 	}
 
 	private static void renderQuad(
-		PoseStack.Pose pose,
+		Pose pose,
 		VertexConsumer consumer,
 		int color,
 		int minY,
@@ -168,7 +168,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 		addVertex(pose, consumer, color, maxY, maxX, maxZ, minU, minV);
 	}
 
-	private static void addVertex(PoseStack.Pose pose, VertexConsumer consumer, int color, int y, float x, float z, float u, float v) {
+	private static void addVertex(Pose pose, VertexConsumer consumer, int color, int y, float x, float z, float u, float v) {
 		consumer.addVertex(pose, x, (float)y, z)
 			.setColor(color)
 			.setUv(u, v)
@@ -177,7 +177,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 			.setNormal(pose, 0.0F, 1.0F, 0.0F);
 	}
 
-	public boolean shouldRenderOffScreen(BeaconBlockEntity blockEntity) {
+	public boolean shouldRenderOffScreen(BeaconBlockEntity beaconBlockEntity) {
 		return true;
 	}
 
@@ -186,7 +186,7 @@ public class BeaconRenderer implements BlockEntityRenderer<BeaconBlockEntity> {
 		return 256;
 	}
 
-	public boolean shouldRender(BeaconBlockEntity blockEntity, Vec3 cameraPos) {
-		return Vec3.atCenterOf(blockEntity.getBlockPos()).multiply(1.0, 0.0, 1.0).closerThan(cameraPos.multiply(1.0, 0.0, 1.0), this.getViewDistance());
+	public boolean shouldRender(BeaconBlockEntity beaconBlockEntity, Vec3 vec3) {
+		return Vec3.atCenterOf(beaconBlockEntity.getBlockPos()).multiply(1.0, 0.0, 1.0).closerThan(vec3.multiply(1.0, 0.0, 1.0), this.getViewDistance());
 	}
 }

@@ -75,25 +75,16 @@ public class Inventory implements Container, Nameable {
 		return -1;
 	}
 
-	public void setPickedItem(ItemStack stack) {
-		int i = this.findSlotMatchingItem(stack);
-		if (isHotbarSlot(i)) {
-			this.selected = i;
-		} else {
-			if (i == -1) {
-				this.selected = this.getSuitableHotbarSlot();
-				if (!this.items.get(this.selected).isEmpty()) {
-					int j = this.getFreeSlot();
-					if (j != -1) {
-						this.items.set(j, this.items.get(this.selected));
-					}
-				}
-
-				this.items.set(this.selected, stack);
-			} else {
-				this.pickSlot(i);
+	public void addAndPickItem(ItemStack stack) {
+		this.selected = this.getSuitableHotbarSlot();
+		if (!this.items.get(this.selected).isEmpty()) {
+			int i = this.getFreeSlot();
+			if (i != -1) {
+				this.items.set(i, this.items.get(this.selected));
 			}
 		}
+
+		this.items.set(this.selected, stack);
 	}
 
 	public void pickSlot(int index) {
@@ -124,10 +115,13 @@ public class Inventory implements Container, Nameable {
 		return !stack.isDamaged() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME);
 	}
 
-	public int findSlotMatchingCraftingIngredient(Holder<Item> ingredient) {
+	public int findSlotMatchingCraftingIngredient(Holder<Item> item, ItemStack stack) {
 		for (int i = 0; i < this.items.size(); i++) {
 			ItemStack itemStack = this.items.get(i);
-			if (!itemStack.isEmpty() && itemStack.is(ingredient) && isUsableForCrafting(itemStack)) {
+			if (!itemStack.isEmpty()
+				&& itemStack.is(item)
+				&& isUsableForCrafting(itemStack)
+				&& (stack.isEmpty() || ItemStack.isSameItemSameComponents(stack, itemStack))) {
 				return i;
 			}
 		}

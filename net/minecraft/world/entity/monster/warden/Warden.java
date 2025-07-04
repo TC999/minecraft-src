@@ -570,7 +570,6 @@ public class Warden extends Monster implements VibrationSystem {
 			@Override
 			protected PathFinder createPathFinder(int maxVisitedNodes) {
 				this.nodeEvaluator = new WalkNodeEvaluator();
-				this.nodeEvaluator.setCanPassDoors(true);
 				return new 1(this, this.nodeEvaluator, maxVisitedNodes);
 			}
 		};

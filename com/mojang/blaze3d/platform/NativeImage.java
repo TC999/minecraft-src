@@ -123,15 +123,34 @@ public final class NativeImage implements AutoCloseable {
 	}
 
 	public static NativeImage read(byte[] bytes) throws IOException {
-		NativeImage var3;
-		try (MemoryStack memoryStack = MemoryStack.stackPush()) {
-			ByteBuffer byteBuffer = memoryStack.malloc(bytes.length);
-			byteBuffer.put(bytes);
-			byteBuffer.rewind();
-			var3 = read(byteBuffer);
-		}
+		MemoryStack memoryStack = MemoryStack.stackGet();
+		int i = memoryStack.getPointer();
+		if (i < bytes.length) {
+			ByteBuffer byteBuffer = MemoryUtil.memAlloc(bytes.length);
 
-		return var3;
+			NativeImage var13;
+			try {
+				var13 = putAndRead(byteBuffer, bytes);
+			} finally {
+				MemoryUtil.memFree(byteBuffer);
+			}
+
+			return var13;
+		} else {
+			NativeImage var5;
+			try (MemoryStack memoryStack2 = MemoryStack.stackPush()) {
+				ByteBuffer byteBuffer2 = memoryStack2.malloc(bytes.length);
+				var5 = putAndRead(byteBuffer2, bytes);
+			}
+
+			return var5;
+		}
+	}
+
+	private static NativeImage putAndRead(ByteBuffer buffer, byte[] bytes) throws IOException {
+		buffer.put(bytes);
+		buffer.rewind();
+		return read(buffer);
 	}
 
 	public static NativeImage read(@Nullable NativeImage.Format format, ByteBuffer textureData) throws IOException {
@@ -158,17 +177,6 @@ public final class NativeImage implements AutoCloseable {
 			}
 
 			return var9;
-		}
-	}
-
-	private static void setFilter(boolean linear, boolean mipmap) {
-		RenderSystem.assertOnRenderThreadOrInit();
-		if (linear) {
-			GlStateManager._texParameter(3553, 10241, mipmap ? 9987 : 9729);
-			GlStateManager._texParameter(3553, 10240, 9729);
-		} else {
-			GlStateManager._texParameter(3553, 10241, mipmap ? 9986 : 9728);
-			GlStateManager._texParameter(3553, 10240, 9728);
 		}
 	}
 
@@ -323,50 +331,21 @@ public final class NativeImage implements AutoCloseable {
 	}
 
 	public void upload(int level, int xOffset, int yOffset, boolean mipmap) {
-		this.upload(level, xOffset, yOffset, 0, 0, this.width, this.height, false, mipmap);
+		this.upload(level, xOffset, yOffset, 0, 0, this.width, this.height, mipmap);
 	}
 
-	public void upload(int level, int xOffset, int yOffset, int unpackSkipPixels, int unpackSkipRows, int width, int height, boolean mipmap, boolean autoClose) {
-		this.upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, false, false, mipmap, autoClose);
-	}
-
-	public void upload(
-		int level,
-		int xOffset,
-		int yOffset,
-		int unpackSkipPixels,
-		int unpackSkipRows,
-		int width,
-		int height,
-		boolean blur,
-		boolean clamp,
-		boolean mipmap,
-		boolean autoClose
-	) {
+	public void upload(int level, int xOffset, int yOffset, int unpackSkipPixels, int unpackSkipRows, int width, int height, boolean autoClose) {
 		if (!RenderSystem.isOnRenderThreadOrInit()) {
-			RenderSystem.recordRenderCall(() -> this._upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, blur, clamp, mipmap, autoClose));
+			RenderSystem.recordRenderCall(() -> this._upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, autoClose));
 		} else {
-			this._upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, blur, clamp, mipmap, autoClose);
+			this._upload(level, xOffset, yOffset, unpackSkipPixels, unpackSkipRows, width, height, autoClose);
 		}
 	}
 
-	private void _upload(
-		int level,
-		int xOffset,
-		int yOffset,
-		int unpackSkipPixels,
-		int unpackSkipRows,
-		int width,
-		int height,
-		boolean blur,
-		boolean clamp,
-		boolean mipmap,
-		boolean autoClose
-	) {
+	private void _upload(int level, int xOffset, int yOffset, int unpackSkipPixels, int unpackSkipRows, int width, int height, boolean autoClose) {
 		try {
 			RenderSystem.assertOnRenderThreadOrInit();
 			this.checkAllocated();
-			setFilter(blur, mipmap);
 			if (width == this.getWidth()) {
 				GlStateManager._pixelStore(3314, 0);
 			} else {
@@ -377,10 +356,6 @@ public final class NativeImage implements AutoCloseable {
 			GlStateManager._pixelStore(3315, unpackSkipRows);
 			this.format.setUnpackPixelStoreState();
 			GlStateManager._texSubImage2D(3553, level, xOffset, yOffset, width, height, this.format.glFormat(), 5121, this.pixels);
-			if (clamp) {
-				GlStateManager._texParameter(3553, 10242, 33071);
-				GlStateManager._texParameter(3553, 10243, 33071);
-			}
 		} finally {
 			if (autoClose) {
 				this.close();

@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectFunction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
@@ -15,8 +16,8 @@ import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -43,6 +44,7 @@ import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.GameEventListenerRegistry;
 import net.minecraft.world.level.levelgen.DebugLevelSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.material.Fluid;
@@ -106,7 +108,7 @@ public class LevelChunk extends ChunkAccess {
 		this.level = level;
 		this.gameEventListenerRegistrySections = new Int2ObjectOpenHashMap<>();
 
-		for (Heightmap.Types types : Heightmap.Types.values()) {
+		for (Types types : Types.values()) {
 			if (ChunkStatus.FULL.heightmapsAfter().contains(types)) {
 				this.heightmaps.put(types, new Heightmap(this, types));
 			}
@@ -129,6 +131,9 @@ public class LevelChunk extends ChunkAccess {
 			postLoad,
 			chunk.getBlendingData()
 		);
+		if (!Collections.disjoint(chunk.pendingBlockEntities.keySet(), chunk.blockEntities.keySet())) {
+			LOGGER.error("Chunk at {} contains duplicated block entities", chunk.getPos());
+		}
 
 		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
 			this.setBlockEntity(blockEntity);
@@ -143,9 +148,9 @@ public class LevelChunk extends ChunkAccess {
 		this.setAllStarts(chunk.getAllStarts());
 		this.setAllReferences(chunk.getAllReferences());
 
-		for (Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {
+		for (Entry<Types, Heightmap> entry : chunk.getHeightmaps()) {
 			if (ChunkStatus.FULL.heightmapsAfter().contains(entry.getKey())) {
-				this.setHeightmap((Heightmap.Types)entry.getKey(), ((Heightmap)entry.getValue()).getRawData());
+				this.setHeightmap((Types)entry.getKey(), ((Heightmap)entry.getValue()).getRawData());
 			}
 		}
 
@@ -275,10 +280,10 @@ public class LevelChunk extends ChunkAccess {
 				return null;
 			} else {
 				Block block = state.getBlock();
-				((Heightmap)this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING)).update(j, i, l, state);
-				((Heightmap)this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES)).update(j, i, l, state);
-				((Heightmap)this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR)).update(j, i, l, state);
-				((Heightmap)this.heightmaps.get(Heightmap.Types.WORLD_SURFACE)).update(j, i, l, state);
+				((Heightmap)this.heightmaps.get(Types.MOTION_BLOCKING)).update(j, i, l, state);
+				((Heightmap)this.heightmaps.get(Types.MOTION_BLOCKING_NO_LEAVES)).update(j, i, l, state);
+				((Heightmap)this.heightmaps.get(Types.OCEAN_FLOOR)).update(j, i, l, state);
+				((Heightmap)this.heightmaps.get(Types.WORLD_SURFACE)).update(j, i, l, state);
 				boolean bl2 = levelChunkSection.hasOnlyAir();
 				if (bl != bl2) {
 					this.level.getChunkSource().getLightEngine().updateSectionStatus(pos, bl2);
@@ -436,7 +441,7 @@ public class LevelChunk extends ChunkAccess {
 
 	@Nullable
 	@Override
-	public CompoundTag getBlockEntityNbtForSaving(BlockPos pos, HolderLookup.Provider registries) {
+	public CompoundTag getBlockEntityNbtForSaving(BlockPos pos, Provider registries) {
 		BlockEntity blockEntity = this.getBlockEntity(pos);
 		if (blockEntity != null && !blockEntity.isRemoved()) {
 			CompoundTag compoundTag = blockEntity.saveWithFullMetadata(this.level.registryAccess());
@@ -511,7 +516,7 @@ public class LevelChunk extends ChunkAccess {
 			levelChunkSection.read(buffer);
 		}
 
-		for (Heightmap.Types types : Heightmap.Types.values()) {
+		for (Types types : Types.values()) {
 			String string = types.getSerializationKey();
 			if (tag.contains(string, 12)) {
 				this.setHeightmap(types, tag.getLongArray(string));
@@ -759,10 +764,10 @@ public class LevelChunk extends ChunkAccess {
 		void run(LevelChunk levelChunk);
 	}
 
-	class RebindableTickingBlockEntityWrapper implements TickingBlockEntity {
+	static class RebindableTickingBlockEntityWrapper implements TickingBlockEntity {
 		private TickingBlockEntity ticker;
 
-		RebindableTickingBlockEntityWrapper(final TickingBlockEntity ticker) {
+		RebindableTickingBlockEntityWrapper(TickingBlockEntity ticker) {
 			this.ticker = ticker;
 		}
 

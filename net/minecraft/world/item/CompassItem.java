@@ -15,18 +15,12 @@ import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import org.jetbrains.annotations.Nullable;
 
 public class CompassItem extends Item {
 	private static final Component LODESTONE_COMPASS_NAME = Component.translatable("item.minecraft.lodestone_compass");
 
 	public CompassItem(Item.Properties properties) {
 		super(properties);
-	}
-
-	@Nullable
-	public static GlobalPos getSpawnPosition(Level level) {
-		return level.dimensionType().natural() ? GlobalPos.of(level.dimension(), level.getSharedSpawnPos()) : null;
 	}
 
 	@Override

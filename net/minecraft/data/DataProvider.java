@@ -17,10 +17,10 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import net.minecraft.Util;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput.PathProvider;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -42,16 +42,23 @@ public interface DataProvider {
 	 */
 	String getName();
 
-	static <T> CompletableFuture<?> saveAll(CachedOutput output, Codec<T> codec, PathProvider pathProvider, Map<ResourceLocation, T> entries) {
-		return CompletableFuture.allOf(
-			(CompletableFuture[])entries.entrySet()
-				.stream()
-				.map(entry -> saveStable(output, codec, (T)entry.getValue(), pathProvider.json((ResourceLocation)entry.getKey())))
-				.toArray(CompletableFuture[]::new)
-		);
+	static <T> CompletableFuture<?> saveAll(CachedOutput output, Codec<T> codec, PackOutput.PathProvider pathProvider, Map<ResourceLocation, T> entries) {
+		return saveAll(output, codec, pathProvider::json, (Map<T, T>)entries);
 	}
 
-	static <T> CompletableFuture<?> saveStable(CachedOutput output, HolderLookup.Provider registries, Codec<T> codec, T value, Path path) {
+	static <T, E> CompletableFuture<?> saveAll(CachedOutput output, Codec<E> codec, Function<T, Path> pathGetter, Map<T, E> entries) {
+		return saveAll(output, object -> codec.encodeStart(JsonOps.INSTANCE, (E)object).getOrThrow(), pathGetter, entries);
+	}
+
+	static <T, E> CompletableFuture<?> saveAll(CachedOutput output, Function<E, JsonElement> serializer, Function<T, Path> pathGetter, Map<T, E> entries) {
+		return CompletableFuture.allOf((CompletableFuture[])entries.entrySet().stream().map(entry -> {
+			Path path = (Path)pathGetter.apply(entry.getKey());
+			JsonElement jsonElement = (JsonElement)serializer.apply(entry.getValue());
+			return saveStable(output, jsonElement, path);
+		}).toArray(CompletableFuture[]::new));
+	}
+
+	static <T> CompletableFuture<?> saveStable(CachedOutput output, Provider registries, Codec<T> codec, T value, Path path) {
 		RegistryOps<JsonElement> registryOps = registries.createSerializationContext(JsonOps.INSTANCE);
 		return saveStable(output, registryOps, codec, value, path);
 	}

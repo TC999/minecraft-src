@@ -69,30 +69,30 @@ public class FoxModel extends EntityModel<FoxRenderState> {
 		return LayerDefinition.create(meshDefinition, 48, 32);
 	}
 
-	public void setupAnim(FoxRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.walkAnimationSpeed;
-		float g = renderState.walkAnimationPos;
+	public void setupAnim(FoxRenderState foxRenderState) {
+		super.setupAnim(foxRenderState);
+		float f = foxRenderState.walkAnimationSpeed;
+		float g = foxRenderState.walkAnimationPos;
 		this.rightHindLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
 		this.leftHindLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.rightFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.leftFrontLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
-		this.head.zRot = renderState.headRollAngle;
+		this.head.zRot = foxRenderState.headRollAngle;
 		this.rightHindLeg.visible = true;
 		this.leftHindLeg.visible = true;
 		this.rightFrontLeg.visible = true;
 		this.leftFrontLeg.visible = true;
-		float h = renderState.ageScale;
-		if (renderState.isCrouching) {
+		float h = foxRenderState.ageScale;
+		if (foxRenderState.isCrouching) {
 			this.body.xRot += 0.10471976F;
-			float i = renderState.crouchAmount;
+			float i = foxRenderState.crouchAmount;
 			this.body.y += i * h;
 			this.head.y += i * h;
-		} else if (renderState.isSleeping) {
+		} else if (foxRenderState.isSleeping) {
 			this.body.zRot = (float) (-Math.PI / 2);
 			this.body.y += 5.0F * h;
 			this.tail.xRot = (float) (-Math.PI * 5.0 / 6.0);
-			if (renderState.isBaby) {
+			if (foxRenderState.isBaby) {
 				this.tail.xRot = -2.1816616F;
 				this.body.z += 2.0F;
 			}
@@ -105,7 +105,7 @@ public class FoxModel extends EntityModel<FoxRenderState> {
 			this.leftHindLeg.visible = false;
 			this.rightFrontLeg.visible = false;
 			this.leftFrontLeg.visible = false;
-		} else if (renderState.isSitting) {
+		} else if (foxRenderState.isSitting) {
 			this.body.xRot = (float) (Math.PI / 6);
 			this.body.y -= 7.0F * h;
 			this.body.z += 3.0F * h;
@@ -113,7 +113,7 @@ public class FoxModel extends EntityModel<FoxRenderState> {
 			this.tail.z -= 1.0F * h;
 			this.head.xRot = 0.0F;
 			this.head.yRot = 0.0F;
-			if (renderState.isBaby) {
+			if (foxRenderState.isBaby) {
 				this.head.y--;
 				this.head.z -= 0.375F;
 			} else {
@@ -131,19 +131,19 @@ public class FoxModel extends EntityModel<FoxRenderState> {
 			this.leftFrontLeg.xRot = (float) (-Math.PI / 12);
 		}
 
-		if (!renderState.isSleeping && !renderState.isFaceplanted && !renderState.isCrouching) {
-			this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-			this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		if (!foxRenderState.isSleeping && !foxRenderState.isFaceplanted && !foxRenderState.isCrouching) {
+			this.head.xRot = foxRenderState.xRot * (float) (Math.PI / 180.0);
+			this.head.yRot = foxRenderState.yRot * (float) (Math.PI / 180.0);
 		}
 
-		if (renderState.isSleeping) {
+		if (foxRenderState.isSleeping) {
 			this.head.xRot = 0.0F;
 			this.head.yRot = (float) (-Math.PI * 2.0 / 3.0);
-			this.head.zRot = Mth.cos(renderState.ageInTicks * 0.027F) / 22.0F;
+			this.head.zRot = Mth.cos(foxRenderState.ageInTicks * 0.027F) / 22.0F;
 		}
 
-		if (renderState.isCrouching) {
-			float i = Mth.cos(renderState.ageInTicks) * 0.01F;
+		if (foxRenderState.isCrouching) {
+			float i = Mth.cos(foxRenderState.ageInTicks) * 0.01F;
 			this.body.yRot = i;
 			this.rightHindLeg.zRot = i;
 			this.leftHindLeg.zRot = i;
@@ -151,7 +151,7 @@ public class FoxModel extends EntityModel<FoxRenderState> {
 			this.leftFrontLeg.zRot = i / 2.0F;
 		}
 
-		if (renderState.isFaceplanted) {
+		if (foxRenderState.isFaceplanted) {
 			float i = 0.1F;
 			this.legMotionPos += 0.67F;
 			this.rightHindLeg.xRot = Mth.cos(this.legMotionPos * 0.4662F) * 0.1F;

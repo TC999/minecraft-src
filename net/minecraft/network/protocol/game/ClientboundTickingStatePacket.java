@@ -29,10 +29,7 @@ public record ClientboundTickingStatePacket(float tickRate, boolean isFrozen) im
 		return GamePacketTypes.CLIENTBOUND_TICKING_STATE;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleTickingState(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleTickingState(this);
 	}
 }

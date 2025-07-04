@@ -7,7 +7,7 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerType;
 
 @Environment(EnvType.CLIENT)
-public class VillagerRenderState extends LivingEntityRenderState implements VillagerDataHolderRenderState {
+public class VillagerRenderState extends HoldingEntityRenderState implements VillagerDataHolderRenderState {
 	public boolean isUnhappy;
 	public VillagerData villagerData = new VillagerData(VillagerType.PLAINS, VillagerProfession.NONE, 1);
 

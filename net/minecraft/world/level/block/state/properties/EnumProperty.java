@@ -52,15 +52,12 @@ public final class EnumProperty<T extends Enum<T> & StringRepresentable> extends
 		return Optional.ofNullable((Enum)this.names.get(value));
 	}
 
-	/**
-	 * @return the name for the given value.
-	 */
 	public String getName(T value) {
 		return value.getSerializedName();
 	}
 
-	public int getInternalIndex(T value) {
-		return this.ordinalToIndex[value.ordinal()];
+	public int getInternalIndex(T enum_) {
+		return this.ordinalToIndex[enum_.ordinal()];
 	}
 
 	@Override

@@ -6,6 +6,7 @@ import net.minecraft.client.model.AllayModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.AllayRenderState;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.allay.Allay;
@@ -16,7 +17,7 @@ public class AllayRenderer extends MobRenderer<Allay, AllayRenderState, AllayMod
 
 	public AllayRenderer(EntityRendererProvider.Context context) {
 		super(context, new AllayModel(context.bakeLayer(ModelLayers.ALLAY)), 0.4F);
-		this.addLayer(new ItemInHandLayer<>(this, context.getItemRenderer()));
+		this.addLayer(new ItemInHandLayer<>(this));
 	}
 
 	public ResourceLocation getTextureLocation(AllayRenderState allayRenderState) {
@@ -29,6 +30,7 @@ public class AllayRenderer extends MobRenderer<Allay, AllayRenderState, AllayMod
 
 	public void extractRenderState(Allay allay, AllayRenderState allayRenderState, float f) {
 		super.extractRenderState(allay, allayRenderState, f);
+		ArmedEntityRenderState.extractArmedEntityRenderState(allay, allayRenderState, this.itemModelResolver);
 		allayRenderState.isDancing = allay.isDancing();
 		allayRenderState.isSpinning = allay.isSpinning();
 		allayRenderState.spinningProgress = allay.getSpinningProgress(f);

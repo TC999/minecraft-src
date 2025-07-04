@@ -7,7 +7,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
-public class HumanoidRenderState extends LivingEntityRenderState {
+public class HumanoidRenderState extends ArmedEntityRenderState {
 	public float swimAmount;
 	public float attackTime;
 	public float speedValue = 1.0F;
@@ -23,7 +23,8 @@ public class HumanoidRenderState extends LivingEntityRenderState {
 	public float elytraRotX;
 	public float elytraRotY;
 	public float elytraRotZ;
-	public ItemStack chestItem = ItemStack.EMPTY;
-	public ItemStack legsItem = ItemStack.EMPTY;
-	public ItemStack feetItem = ItemStack.EMPTY;
+	public ItemStack headEquipment = ItemStack.EMPTY;
+	public ItemStack chestEquipment = ItemStack.EMPTY;
+	public ItemStack legsEquipment = ItemStack.EMPTY;
+	public ItemStack feetEquipment = ItemStack.EMPTY;
 }

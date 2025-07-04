@@ -1,20 +1,19 @@
 package net.minecraft.world.entity.player;
 
+import com.google.common.annotations.VisibleForTesting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.objects.ObjectIterable;
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap.Entry;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
-import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 public class StackedContents<T> {
 	public final Reference2IntOpenHashMap<T> amounts = new Reference2IntOpenHashMap<>();
-
-	boolean hasAnyAmount(T item) {
-		return this.amounts.getInt(item) > 0;
-	}
 
 	boolean hasAtLeast(T item, int amount) {
 		return this.amounts.getInt(item) >= amount;
@@ -31,11 +30,11 @@ public class StackedContents<T> {
 		this.amounts.addTo(item, amount);
 	}
 
-	public boolean tryPick(List<StackedContents.IngredientInfo<T>> ingredients, int amount, @Nullable StackedContents.Output<T> output) {
+	public boolean tryPick(List<? extends StackedContents.IngredientInfo<T>> ingredients, int amount, @Nullable StackedContents.Output<T> output) {
 		return new StackedContents.RecipePicker(ingredients).tryPick(amount, output);
 	}
 
-	public int tryPickAll(List<StackedContents.IngredientInfo<T>> ingredients, int amount, @Nullable StackedContents.Output<T> output) {
+	public int tryPickAll(List<? extends StackedContents.IngredientInfo<T>> ingredients, int amount, @Nullable StackedContents.Output<T> output) {
 		return new StackedContents.RecipePicker(ingredients).tryPickAll(amount, output);
 	}
 
@@ -47,14 +46,62 @@ public class StackedContents<T> {
 		this.put(item, amount);
 	}
 
-	public record IngredientInfo<T>(List<T> allowedItems) {
-		public IngredientInfo(List<T> allowedItems) {
-			if (allowedItems.isEmpty()) {
-				throw new IllegalArgumentException("Ingredients can't be empty");
-			} else {
-				this.allowedItems = allowedItems;
+	List<T> getUniqueAvailableIngredientItems(Iterable<? extends StackedContents.IngredientInfo<T>> ingredients) {
+		List<T> list = new ArrayList();
+
+		for (Entry<T> entry : Reference2IntMaps.fastIterable(this.amounts)) {
+			if (entry.getIntValue() > 0 && anyIngredientMatches(ingredients, entry.getKey())) {
+				list.add(entry.getKey());
 			}
 		}
+
+		return list;
+	}
+
+	private static <T> boolean anyIngredientMatches(Iterable<? extends StackedContents.IngredientInfo<T>> ingredients, T item) {
+		for (StackedContents.IngredientInfo<T> ingredientInfo : ingredients) {
+			if (ingredientInfo.acceptsItem(item)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	@VisibleForTesting
+	public int getResultUpperBound(List<? extends StackedContents.IngredientInfo<T>> ingredients) {
+		int i = Integer.MAX_VALUE;
+		ObjectIterable<Entry<T>> objectIterable = Reference2IntMaps.fastIterable(this.amounts);
+
+		label31:
+		for (StackedContents.IngredientInfo<T> ingredientInfo : ingredients) {
+			int j = 0;
+
+			for (Entry<T> entry : objectIterable) {
+				int k = entry.getIntValue();
+				if (k > j) {
+					if (ingredientInfo.acceptsItem((T)entry.getKey())) {
+						j = k;
+					}
+
+					if (j >= i) {
+						continue label31;
+					}
+				}
+			}
+
+			i = j;
+			if (j == 0) {
+				break;
+			}
+		}
+
+		return i;
+	}
+
+	@FunctionalInterface
+	public interface IngredientInfo<T> {
+		boolean acceptsItem(T object);
 	}
 
 	@FunctionalInterface
@@ -63,17 +110,17 @@ public class StackedContents<T> {
 	}
 
 	class RecipePicker {
-		private final List<StackedContents.IngredientInfo<T>> ingredients;
+		private final List<? extends StackedContents.IngredientInfo<T>> ingredients;
 		private final int ingredientCount;
 		private final List<T> items;
 		private final int itemCount;
 		private final BitSet data;
 		private final IntList path = new IntArrayList();
 
-		public RecipePicker(final List<StackedContents.IngredientInfo<T>> ingredients) {
+		public RecipePicker(final List<? extends StackedContents.IngredientInfo<T>> ingredients) {
 			this.ingredients = ingredients;
-			this.ingredientCount = this.ingredients.size();
-			this.items = this.getUniqueAvailableIngredientItems();
+			this.ingredientCount = ingredients.size();
+			this.items = StackedContents.this.getUniqueAvailableIngredientItems(ingredients);
 			this.itemCount = this.items.size();
 			this.data = new BitSet(this.visitedIngredientCount() + this.visitedItemCount() + this.satisfiedCount() + this.connectionCount() + this.residualCount());
 			this.setInitialConnections();
@@ -81,10 +128,10 @@ public class StackedContents<T> {
 
 		private void setInitialConnections() {
 			for (int i = 0; i < this.ingredientCount; i++) {
-				List<T> list = ((StackedContents.IngredientInfo)this.ingredients.get(i)).allowedItems();
+				StackedContents.IngredientInfo<T> ingredientInfo = (StackedContents.IngredientInfo<T>)this.ingredients.get(i);
 
 				for (int j = 0; j < this.itemCount; j++) {
-					if (list.contains(this.items.get(j))) {
+					if (ingredientInfo.acceptsItem((T)this.items.get(j))) {
 						this.setConnection(j, i);
 					}
 				}
@@ -146,17 +193,6 @@ public class StackedContents<T> {
 
 		private static boolean isPathIndexItem(int index) {
 			return (index & 1) == 0;
-		}
-
-		private List<T> getUniqueAvailableIngredientItems() {
-			Set<T> set = new ReferenceOpenHashSet<>();
-
-			for (StackedContents.IngredientInfo<T> ingredientInfo : this.ingredients) {
-				set.addAll(ingredientInfo.allowedItems());
-			}
-
-			set.removeIf(object -> !StackedContents.this.hasAnyAmount((T)object));
-			return List.copyOf(set);
 		}
 
 		@Nullable
@@ -360,7 +396,7 @@ public class StackedContents<T> {
 
 		public int tryPickAll(int amount, @Nullable StackedContents.Output<T> output) {
 			int i = 0;
-			int j = Math.min(amount, this.getMinIngredientCount()) + 1;
+			int j = Math.min(amount, StackedContents.this.getResultUpperBound(this.ingredients)) + 1;
 
 			while (true) {
 				int k = (i + j) / 2;
@@ -378,24 +414,6 @@ public class StackedContents<T> {
 					j = k;
 				}
 			}
-		}
-
-		private int getMinIngredientCount() {
-			int i = Integer.MAX_VALUE;
-
-			for (StackedContents.IngredientInfo<T> ingredientInfo : this.ingredients) {
-				int j = 0;
-
-				for (T object : ingredientInfo.allowedItems()) {
-					j = Math.max(j, StackedContents.this.amounts.getInt(object));
-				}
-
-				if (i > 0) {
-					i = Math.min(i, j);
-				}
-			}
-
-			return i;
 		}
 	}
 }

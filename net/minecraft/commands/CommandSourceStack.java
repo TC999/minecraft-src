@@ -24,10 +24,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.OutgoingChatMessage;
+import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -209,8 +209,8 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 			);
 	}
 
-	public CommandSourceStack withCallback(CommandResultCallback callback) {
-		return Objects.equals(this.resultCallback, callback)
+	public CommandSourceStack withCallback(CommandResultCallback commandResultCallback) {
+		return Objects.equals(this.resultCallback, commandResultCallback)
 			? this
 			: new CommandSourceStack(
 				this.source,
@@ -223,7 +223,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 				this.server,
 				this.entity,
 				this.silent,
-				callback,
+				commandResultCallback,
 				this.anchor,
 				this.signingContext,
 				this.chatMessageChainer
@@ -456,7 +456,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		return receiver == serverPlayer ? false : serverPlayer != null && serverPlayer.isTextFilteringEnabled() || receiver.isTextFilteringEnabled();
 	}
 
-	public void sendChatMessage(OutgoingChatMessage message, boolean shouldFilter, ChatType.Bound boundChatType) {
+	public void sendChatMessage(OutgoingChatMessage message, boolean shouldFilter, Bound boundChatType) {
 		if (!this.silent) {
 			ServerPlayer serverPlayer = this.getPlayer();
 			if (serverPlayer != null) {

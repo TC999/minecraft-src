@@ -1,26 +1,21 @@
 package net.minecraft.client.resources.metadata.texture;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 
 @Environment(EnvType.CLIENT)
-public class TextureMetadataSection {
-	public static final TextureMetadataSectionSerializer SERIALIZER = new TextureMetadataSectionSerializer();
+public record TextureMetadataSection(boolean blur, boolean clamp) {
 	public static final boolean DEFAULT_BLUR = false;
 	public static final boolean DEFAULT_CLAMP = false;
-	private final boolean blur;
-	private final boolean clamp;
-
-	public TextureMetadataSection(boolean blur, boolean clamp) {
-		this.blur = blur;
-		this.clamp = clamp;
-	}
-
-	public boolean isBlur() {
-		return this.blur;
-	}
-
-	public boolean isClamp() {
-		return this.clamp;
-	}
+	public static final Codec<TextureMetadataSection> CODEC = RecordCodecBuilder.create(
+		instance -> instance.group(
+				Codec.BOOL.optionalFieldOf("blur", false).forGetter(TextureMetadataSection::blur),
+				Codec.BOOL.optionalFieldOf("clamp", false).forGetter(TextureMetadataSection::clamp)
+			)
+			.apply(instance, TextureMetadataSection::new)
+	);
+	public static final MetadataSectionType<TextureMetadataSection> TYPE = new MetadataSectionType<>("texture", CODEC);
 }

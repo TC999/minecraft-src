@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -86,7 +87,7 @@ public class StemBlock extends BushBlock implements BonemealableBlock {
 					state = state.setValue(AGE, i + 1);
 					level.setBlock(pos, state, 2);
 				} else {
-					Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+					Direction direction = Plane.HORIZONTAL.getRandomDirection(random);
 					BlockPos blockPos = pos.relative(direction);
 					BlockState blockState = level.getBlockState(blockPos.below());
 					if (level.getBlockState(blockPos).isAir() && (blockState.is(Blocks.FARMLAND) || blockState.is(BlockTags.DIRT))) {
@@ -104,7 +105,7 @@ public class StemBlock extends BushBlock implements BonemealableBlock {
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
 		return new ItemStack(DataFixUtils.orElse(level.registryAccess().lookupOrThrow(Registries.ITEM).getOptional(this.seed), this));
 	}
 

@@ -1,13 +1,12 @@
 package net.minecraft.client.renderer;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
@@ -20,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class WorldBorderRenderer {
-	private static final ResourceLocation FORCEFIELD_LOCATION = ResourceLocation.withDefaultNamespace("textures/misc/forcefield.png");
+	public static final ResourceLocation FORCEFIELD_LOCATION = ResourceLocation.withDefaultNamespace("textures/misc/forcefield.png");
 
 	public void render(WorldBorder worldBorder, Vec3 cameraPosition, double renderDistance, double farPlaneDepth) {
 		double d = worldBorder.getMinX();
@@ -37,26 +36,17 @@ public class WorldBorderRenderer {
 			double i = cameraPosition.x;
 			double j = cameraPosition.z;
 			float k = (float)farPlaneDepth;
-			RenderSystem.enableBlend();
-			RenderSystem.enableDepthTest();
-			RenderSystem.blendFuncSeparate(
-				GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
-			);
-			RenderSystem.setShaderTexture(0, FORCEFIELD_LOCATION);
-			RenderSystem.depthMask(Minecraft.useShaderTransparency());
+			RenderType renderType = RenderType.worldBorder(Minecraft.useShaderTransparency());
+			renderType.setupRenderState();
 			int l = worldBorder.getStatus().getColor();
 			float m = ARGB.red(l) / 255.0F;
 			float n = ARGB.green(l) / 255.0F;
 			float o = ARGB.blue(l) / 255.0F;
 			RenderSystem.setShaderColor(m, n, o, (float)h);
-			RenderSystem.setShader(CoreShaders.POSITION_TEX);
-			RenderSystem.polygonOffset(-3.0F, -3.0F);
-			RenderSystem.enablePolygonOffset();
-			RenderSystem.disableCull();
 			float p = (float)(Util.getMillis() % 3000L) / 3000.0F;
 			float q = (float)(-Mth.frac(cameraPosition.y * 0.5));
 			float r = q + k;
-			BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+			BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 			double s = Math.max(Mth.floor(j - renderDistance), f);
 			double t = Math.min(Mth.ceil(j + renderDistance), g);
 			float u = (Mth.floor(s) & 1) * 0.5F;
@@ -124,13 +114,8 @@ public class WorldBorderRenderer {
 				BufferUploader.drawWithShader(meshData);
 			}
 
-			RenderSystem.enableCull();
-			RenderSystem.polygonOffset(0.0F, 0.0F);
-			RenderSystem.disablePolygonOffset();
-			RenderSystem.disableBlend();
-			RenderSystem.defaultBlendFunc();
+			renderType.clearRenderState();
 			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-			RenderSystem.depthMask(true);
 		}
 	}
 }

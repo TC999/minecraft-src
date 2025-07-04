@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -157,7 +158,7 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
 			return 0;
 		}
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			BlockState blockState2 = level.getBlockState(mutableBlockPos.setWithOffset(pos, direction));
 			if (blockState2.is(Blocks.SCAFFOLDING)) {
 				i = Math.min(i, (Integer)blockState2.getValue(DISTANCE) + 1);

@@ -2,11 +2,12 @@ package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class TheEndPortalBlockEntity extends BlockEntity {
-	protected TheEndPortalBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
-		super(type, pos, blockState);
+	protected TheEndPortalBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
+		super(blockEntityType, blockPos, blockState);
 	}
 
 	public TheEndPortalBlockEntity(BlockPos pos, BlockState blockState) {
@@ -14,6 +15,6 @@ public class TheEndPortalBlockEntity extends BlockEntity {
 	}
 
 	public boolean shouldRenderFace(Direction face) {
-		return face.getAxis() == Direction.Axis.Y;
+		return face.getAxis() == Axis.Y;
 	}
 }

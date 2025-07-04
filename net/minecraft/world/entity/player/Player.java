@@ -17,6 +17,7 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -68,6 +70,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.EquipmentSlot.Type;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.animal.Parrot;
@@ -157,6 +160,7 @@ public abstract class Player extends LivingEntity {
 	protected static final EntityDataAccessor<Byte> DATA_PLAYER_MAIN_HAND = SynchedEntityData.defineId(Player.class, EntityDataSerializers.BYTE);
 	protected static final EntityDataAccessor<CompoundTag> DATA_SHOULDER_LEFT = SynchedEntityData.defineId(Player.class, EntityDataSerializers.COMPOUND_TAG);
 	protected static final EntityDataAccessor<CompoundTag> DATA_SHOULDER_RIGHT = SynchedEntityData.defineId(Player.class, EntityDataSerializers.COMPOUND_TAG);
+	public static final int CLIENT_LOADED_TIMEOUT_TIME = 60;
 	private long timeEntitySatOnShoulder;
 	final Inventory inventory = new Inventory(this);
 	protected PlayerEnderChestContainer enderChestInventory = new PlayerEnderChestContainer();
@@ -164,6 +168,8 @@ public abstract class Player extends LivingEntity {
 	public AbstractContainerMenu containerMenu;
 	protected FoodData foodData = new FoodData();
 	protected int jumpTriggerTime;
+	private boolean clientLoaded = false;
+	protected int clientLoadedTimeoutTimer = 60;
 	public float oBob;
 	public float bob;
 	public int takeXpDelay;
@@ -252,7 +258,7 @@ public abstract class Player extends LivingEntity {
 	@Override
 	public void tick() {
 		this.noPhysics = this.isSpectator();
-		if (this.isSpectator()) {
+		if (this.isSpectator() || this.isPassenger()) {
 			this.setOnGround(false);
 		}
 
@@ -1476,7 +1482,7 @@ public abstract class Player extends LivingEntity {
 			if (this.getAbilities().flying) {
 				double d = this.getDeltaMovement().y;
 				super.travel(travelVector);
-				this.setDeltaMovement(this.getDeltaMovement().with(Direction.Axis.Y, d * 0.6));
+				this.setDeltaMovement(this.getDeltaMovement().with(Axis.Y, d * 0.6));
 			} else {
 				super.travel(travelVector);
 			}
@@ -1772,13 +1778,13 @@ public abstract class Player extends LivingEntity {
 		} else if (slot == EquipmentSlot.OFFHAND) {
 			return (ItemStack)this.inventory.offhand.getFirst();
 		} else {
-			return slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR ? this.inventory.armor.get(slot.getIndex()) : ItemStack.EMPTY;
+			return slot.getType() == Type.HUMANOID_ARMOR ? this.inventory.armor.get(slot.getIndex()) : ItemStack.EMPTY;
 		}
 	}
 
 	@Override
 	protected boolean doesEmitEquipEvent(EquipmentSlot slot) {
-		return slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
+		return slot.getType() == Type.HUMANOID_ARMOR;
 	}
 
 	@Override
@@ -1788,7 +1794,7 @@ public abstract class Player extends LivingEntity {
 			this.onEquipItem(slot, this.inventory.items.set(this.inventory.selected, stack), stack);
 		} else if (slot == EquipmentSlot.OFFHAND) {
 			this.onEquipItem(slot, this.inventory.offhand.set(0, stack), stack);
-		} else if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+		} else if (slot.getType() == Type.HUMANOID_ARMOR) {
 			this.onEquipItem(slot, this.inventory.armor.set(slot.getIndex(), stack), stack);
 		}
 	}
@@ -1883,9 +1889,7 @@ public abstract class Player extends LivingEntity {
 	private MutableComponent decorateDisplayNameComponent(MutableComponent displayName) {
 		String string = this.getGameProfile().getName();
 		return displayName.withStyle(
-			style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tell " + string + " "))
-				.withHoverEvent(this.createHoverEvent())
-				.withInsertion(string)
+			style -> style.withClickEvent(new ClickEvent(Action.SUGGEST_COMMAND, "/tell " + string + " ")).withHoverEvent(this.createHoverEvent()).withInsertion(string)
 		);
 	}
 
@@ -2021,7 +2025,7 @@ public abstract class Player extends LivingEntity {
 		return this.abilities.instabuild && this.getPermissionLevel() >= 2;
 	}
 
-	protected int getPermissionLevel() {
+	public int getPermissionLevel() {
 		return 0;
 	}
 
@@ -2139,6 +2143,23 @@ public abstract class Player extends LivingEntity {
 		}
 	}
 
+	public boolean hasClientLoaded() {
+		return this.clientLoaded || this.clientLoadedTimeoutTimer <= 0;
+	}
+
+	public void tickClientLoadTimeout() {
+		if (!this.clientLoaded) {
+			this.clientLoadedTimeoutTimer--;
+		}
+	}
+
+	public void setClientLoaded(boolean clientLoaded) {
+		this.clientLoaded = clientLoaded;
+		if (!this.clientLoaded) {
+			this.clientLoadedTimeoutTimer = 60;
+		}
+	}
+
 	public double blockInteractionRange() {
 		return this.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
 	}
@@ -2194,6 +2215,11 @@ public abstract class Player extends LivingEntity {
 	@Override
 	public boolean isControlledByClient() {
 		return true;
+	}
+
+	@Override
+	public boolean onClimbable() {
+		return this.abilities.flying ? false : super.onClimbable();
 	}
 
 	public static enum BedSleepingProblem {

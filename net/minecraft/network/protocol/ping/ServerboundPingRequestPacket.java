@@ -28,11 +28,8 @@ public class ServerboundPingRequestPacket implements Packet<ServerPingPacketList
 		return PingPacketTypes.SERVERBOUND_PING_REQUEST;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ServerPingPacketListener handler) {
-		handler.handlePingRequest(this);
+	public void handle(ServerPingPacketListener serverPingPacketListener) {
+		serverPingPacketListener.handlePingRequest(this);
 	}
 
 	public long getTime() {

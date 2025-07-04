@@ -17,10 +17,7 @@ public record ClientboundSetSubtitleTextPacket(Component text) implements Packet
 		return GamePacketTypes.CLIENTBOUND_SET_SUBTITLE_TEXT;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.setSubtitleText(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.setSubtitleText(this);
 	}
 }

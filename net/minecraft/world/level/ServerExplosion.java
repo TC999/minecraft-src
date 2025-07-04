@@ -25,6 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.Explosion.BlockInteraction;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -39,7 +40,7 @@ public class ServerExplosion implements Explosion {
 	private static final int MAX_DROPS_PER_COMBINED_STACK = 16;
 	private static final float LARGE_EXPLOSION_RADIUS = 2.0F;
 	private final boolean fire;
-	private final Explosion.BlockInteraction blockInteraction;
+	private final BlockInteraction blockInteraction;
 	private final ServerLevel level;
 	private final Vec3 center;
 	@Nullable
@@ -57,7 +58,7 @@ public class ServerExplosion implements Explosion {
 		Vec3 center,
 		float radius,
 		boolean fire,
-		Explosion.BlockInteraction blockInteraction
+		BlockInteraction blockInteraction
 	) {
 		this.level = level;
 		this.source = source;
@@ -205,7 +206,7 @@ public class ServerExplosion implements Explosion {
 						g *= s;
 						h *= s;
 						Vec3 vec3 = new Vec3(e, g, h);
-						entity.setDeltaMovement(entity.getDeltaMovement().add(vec3));
+						entity.push(vec3);
 						if (entity instanceof Player player && !player.isSpectator() && (!player.isCreative() || !player.getAbilities().flying)) {
 							this.hitPlayers.put(player, vec3);
 						}
@@ -266,7 +267,7 @@ public class ServerExplosion implements Explosion {
 	}
 
 	private boolean interactsWithBlocks() {
-		return this.blockInteraction != Explosion.BlockInteraction.KEEP;
+		return this.blockInteraction != BlockInteraction.KEEP;
 	}
 
 	public Map<Player, Vec3> getHitPlayers() {
@@ -290,14 +291,18 @@ public class ServerExplosion implements Explosion {
 		return this.source;
 	}
 
+	public DamageSource getDamageSource() {
+		return this.damageSource;
+	}
+
 	@Override
-	public Explosion.BlockInteraction getBlockInteraction() {
+	public BlockInteraction getBlockInteraction() {
 		return this.blockInteraction;
 	}
 
 	@Override
 	public boolean canTriggerBlocks() {
-		if (this.blockInteraction != Explosion.BlockInteraction.TRIGGER_BLOCK) {
+		if (this.blockInteraction != BlockInteraction.TRIGGER_BLOCK) {
 			return false;
 		} else {
 			return this.source != null && this.source.getType() == EntityType.BREEZE_WIND_CHARGE

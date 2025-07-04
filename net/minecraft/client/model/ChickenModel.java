@@ -22,14 +22,10 @@ public class ChickenModel extends EntityModel<ChickenRenderState> {
 	private final ModelPart leftLeg;
 	private final ModelPart rightWing;
 	private final ModelPart leftWing;
-	private final ModelPart beak;
-	private final ModelPart redThing;
 
 	public ChickenModel(ModelPart root) {
 		super(root);
 		this.head = root.getChild("head");
-		this.beak = root.getChild("beak");
-		this.redThing = root.getChild("red_thing");
 		this.rightLeg = root.getChild("right_leg");
 		this.leftLeg = root.getChild("left_leg");
 		this.rightWing = root.getChild("right_wing");
@@ -40,15 +36,11 @@ public class ChickenModel extends EntityModel<ChickenRenderState> {
 		MeshDefinition meshDefinition = new MeshDefinition();
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		int i = 16;
-		partDefinition.addOrReplaceChild(
+		PartDefinition partDefinition2 = partDefinition.addOrReplaceChild(
 			"head", CubeListBuilder.create().texOffs(0, 0).addBox(-2.0F, -6.0F, -2.0F, 4.0F, 6.0F, 3.0F), PartPose.offset(0.0F, 15.0F, -4.0F)
 		);
-		partDefinition.addOrReplaceChild(
-			"beak", CubeListBuilder.create().texOffs(14, 0).addBox(-2.0F, -4.0F, -4.0F, 4.0F, 2.0F, 2.0F), PartPose.offset(0.0F, 15.0F, -4.0F)
-		);
-		partDefinition.addOrReplaceChild(
-			"red_thing", CubeListBuilder.create().texOffs(14, 4).addBox(-1.0F, -2.0F, -3.0F, 2.0F, 2.0F, 2.0F), PartPose.offset(0.0F, 15.0F, -4.0F)
-		);
+		partDefinition2.addOrReplaceChild("beak", CubeListBuilder.create().texOffs(14, 0).addBox(-2.0F, -4.0F, -4.0F, 4.0F, 2.0F, 2.0F), PartPose.ZERO);
+		partDefinition2.addOrReplaceChild("red_thing", CubeListBuilder.create().texOffs(14, 4).addBox(-1.0F, -2.0F, -3.0F, 2.0F, 2.0F, 2.0F), PartPose.ZERO);
 		partDefinition.addOrReplaceChild(
 			"body",
 			CubeListBuilder.create().texOffs(0, 9).addBox(-3.0F, -4.0F, -3.0F, 6.0F, 8.0F, 6.0F),
@@ -66,17 +58,13 @@ public class ChickenModel extends EntityModel<ChickenRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(ChickenRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = (Mth.sin(renderState.flap) + 1.0F) * renderState.flapSpeed;
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.beak.xRot = this.head.xRot;
-		this.beak.yRot = this.head.yRot;
-		this.redThing.xRot = this.head.xRot;
-		this.redThing.yRot = this.head.yRot;
-		float g = renderState.walkAnimationSpeed;
-		float h = renderState.walkAnimationPos;
+	public void setupAnim(ChickenRenderState chickenRenderState) {
+		super.setupAnim(chickenRenderState);
+		float f = (Mth.sin(chickenRenderState.flap) + 1.0F) * chickenRenderState.flapSpeed;
+		this.head.xRot = chickenRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = chickenRenderState.yRot * (float) (Math.PI / 180.0);
+		float g = chickenRenderState.walkAnimationSpeed;
+		float h = chickenRenderState.walkAnimationPos;
 		this.rightLeg.xRot = Mth.cos(h * 0.6662F) * 1.4F * g;
 		this.leftLeg.xRot = Mth.cos(h * 0.6662F + (float) Math.PI) * 1.4F * g;
 		this.rightWing.zRot = f;

@@ -2,6 +2,8 @@ package com.mojang.blaze3d.vertex;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder.Result;
 import com.mojang.blaze3d.vertex.MeshData.DrawState;
+import com.mojang.blaze3d.vertex.VertexFormat.IndexType;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.nio.ByteOrder;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
@@ -20,7 +22,7 @@ public class BufferBuilder implements VertexConsumer {
 	private long vertexPointer = -1L;
 	private int vertices;
 	private final VertexFormat format;
-	private final VertexFormat.Mode mode;
+	private final Mode mode;
 	private final boolean fastFormat;
 	private final boolean fullFormat;
 	private final int vertexSize;
@@ -29,7 +31,7 @@ public class BufferBuilder implements VertexConsumer {
 	private int elementsToFill;
 	private boolean building = true;
 
-	public BufferBuilder(ByteBufferBuilder buffer, VertexFormat.Mode mode, VertexFormat format) {
+	public BufferBuilder(ByteBufferBuilder buffer, Mode mode, VertexFormat format) {
 		if (!format.contains(VertexFormatElement.POSITION)) {
 			throw new IllegalArgumentException("Cannot build mesh with no position element");
 		} else {
@@ -81,7 +83,7 @@ public class BufferBuilder implements VertexConsumer {
 				return null;
 			} else {
 				int i = this.mode.indexCount(this.vertices);
-				VertexFormat.IndexType indexType = VertexFormat.IndexType.least(this.vertices);
+				IndexType indexType = IndexType.least(this.vertices);
 				return new MeshData(result, new DrawState(this.format, this.vertices, i, this.mode, indexType));
 			}
 		}
@@ -118,7 +120,7 @@ public class BufferBuilder implements VertexConsumer {
 				String string = (String)VertexFormatElement.elementsFromMask(this.elementsToFill).map(this.format::getElementName).collect(Collectors.joining(", "));
 				throw new IllegalStateException("Missing elements in vertex: " + string);
 			} else {
-				if (this.mode == VertexFormat.Mode.LINES || this.mode == VertexFormat.Mode.LINE_STRIP) {
+				if (this.mode == Mode.LINES || this.mode == Mode.LINE_STRIP) {
 					long l = this.buffer.reserve(this.vertexSize);
 					MemoryUtil.memCopy(l - this.vertexSize, l, this.vertexSize);
 					this.vertices++;

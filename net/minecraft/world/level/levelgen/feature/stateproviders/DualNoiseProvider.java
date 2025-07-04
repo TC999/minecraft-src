@@ -14,28 +14,29 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
 
 public class DualNoiseProvider extends NoiseProvider {
 	public static final MapCodec<DualNoiseProvider> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> instance.group(
 				InclusiveRange.codec(Codec.INT, 1, 64).fieldOf("variety").forGetter(dualNoiseProvider -> dualNoiseProvider.variety),
-				NormalNoise.NoiseParameters.DIRECT_CODEC.fieldOf("slow_noise").forGetter(dualNoiseProvider -> dualNoiseProvider.slowNoiseParameters),
+				NoiseParameters.DIRECT_CODEC.fieldOf("slow_noise").forGetter(dualNoiseProvider -> dualNoiseProvider.slowNoiseParameters),
 				ExtraCodecs.POSITIVE_FLOAT.fieldOf("slow_scale").forGetter(dualNoiseProvider -> dualNoiseProvider.slowScale)
 			)
-			.<long, NormalNoise.NoiseParameters, float, List<BlockState>>and(noiseProviderCodec(instance))
+			.<long, NoiseParameters, float, List<BlockState>>and(noiseProviderCodec(instance))
 			.apply(instance, DualNoiseProvider::new)
 	);
 	private final InclusiveRange<Integer> variety;
-	private final NormalNoise.NoiseParameters slowNoiseParameters;
+	private final NoiseParameters slowNoiseParameters;
 	private final float slowScale;
 	private final NormalNoise slowNoise;
 
 	public DualNoiseProvider(
 		InclusiveRange<Integer> variety,
-		NormalNoise.NoiseParameters slowNoiseParameters,
+		NoiseParameters slowNoiseParameters,
 		float slowScale,
 		long seed,
-		NormalNoise.NoiseParameters parameters,
+		NoiseParameters parameters,
 		float scale,
 		List<BlockState> states
 	) {

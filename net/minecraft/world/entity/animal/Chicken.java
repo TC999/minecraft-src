@@ -131,8 +131,8 @@ public class Chicken extends Animal {
 	}
 
 	@Nullable
-	public Chicken getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.CHICKEN.create(level, EntitySpawnReason.BREEDING);
+	public Chicken getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.CHICKEN.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Override

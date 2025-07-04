@@ -4,15 +4,19 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.WingsLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
 public abstract class HumanoidMobRenderer<T extends Mob, S extends HumanoidRenderState, M extends HumanoidModel<S>> extends AgeableMobRenderer<T, S, M> {
@@ -26,17 +30,24 @@ public abstract class HumanoidMobRenderer<T extends Mob, S extends HumanoidRende
 
 	public HumanoidMobRenderer(EntityRendererProvider.Context context, M adultModel, M babyModel, float shadowRadius, CustomHeadLayer.Transforms transforms) {
 		super(context, adultModel, babyModel, shadowRadius);
-		this.addLayer(new CustomHeadLayer<>(this, context.getModelSet(), transforms, context.getItemRenderer()));
+		this.addLayer(new CustomHeadLayer<>(this, context.getModelSet(), transforms));
 		this.addLayer(new WingsLayer<>(this, context.getModelSet(), context.getEquipmentRenderer()));
-		this.addLayer(new ItemInHandLayer<>(this, context.getItemRenderer()));
+		this.addLayer(new ItemInHandLayer<>(this));
 	}
 
-	public void extractRenderState(T entity, S reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		extractHumanoidRenderState(entity, reusedState, partialTick);
+	protected HumanoidModel.ArmPose getArmPose(T mob, HumanoidArm arm) {
+		return HumanoidModel.ArmPose.EMPTY;
 	}
 
-	public static void extractHumanoidRenderState(LivingEntity entity, HumanoidRenderState reusedState, float partialTick) {
+	public void extractRenderState(T mob, S humanoidRenderState, float f) {
+		super.extractRenderState(mob, humanoidRenderState, f);
+		extractHumanoidRenderState(mob, humanoidRenderState, f, this.itemModelResolver);
+		humanoidRenderState.leftArmPose = this.getArmPose(mob, HumanoidArm.LEFT);
+		humanoidRenderState.rightArmPose = this.getArmPose(mob, HumanoidArm.RIGHT);
+	}
+
+	public static void extractHumanoidRenderState(LivingEntity entity, HumanoidRenderState reusedState, float partialTick, ItemModelResolver itemModelResolver) {
+		ArmedEntityRenderState.extractArmedEntityRenderState(entity, reusedState, itemModelResolver);
 		reusedState.isCrouching = entity.isCrouching();
 		reusedState.isFallFlying = entity.isFallFlying();
 		reusedState.isVisuallySwimming = entity.isVisuallySwimming();
@@ -62,9 +73,15 @@ public abstract class HumanoidMobRenderer<T extends Mob, S extends HumanoidRende
 		reusedState.elytraRotX = entity.elytraAnimationState.getRotX(partialTick);
 		reusedState.elytraRotY = entity.elytraAnimationState.getRotY(partialTick);
 		reusedState.elytraRotZ = entity.elytraAnimationState.getRotZ(partialTick);
-		reusedState.chestItem = entity.getItemBySlot(EquipmentSlot.CHEST).copy();
-		reusedState.legsItem = entity.getItemBySlot(EquipmentSlot.LEGS).copy();
-		reusedState.feetItem = entity.getItemBySlot(EquipmentSlot.FEET).copy();
+		reusedState.headEquipment = getEquipmentIfRenderable(entity, EquipmentSlot.HEAD);
+		reusedState.chestEquipment = getEquipmentIfRenderable(entity, EquipmentSlot.CHEST);
+		reusedState.legsEquipment = getEquipmentIfRenderable(entity, EquipmentSlot.LEGS);
+		reusedState.feetEquipment = getEquipmentIfRenderable(entity, EquipmentSlot.FEET);
+	}
+
+	private static ItemStack getEquipmentIfRenderable(LivingEntity entity, EquipmentSlot slot) {
+		ItemStack itemStack = entity.getItemBySlot(slot);
+		return HumanoidArmorLayer.shouldRender(itemStack, slot) ? itemStack.copy() : ItemStack.EMPTY;
 	}
 
 	private static HumanoidArm getAttackArm(LivingEntity entity) {

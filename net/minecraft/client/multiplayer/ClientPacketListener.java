@@ -30,7 +30,7 @@ import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.DebugQueryHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
-import net.minecraft.client.gui.components.ChatComponent.State;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -38,23 +38,20 @@ import net.minecraft.client.gui.screens.DemoIntroScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.WinScreen;
-import net.minecraft.client.gui.screens.DeathScreen.TitleConfirmScreen;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen.Reason;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.CommandBlockEditScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess;
 import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
 import net.minecraft.client.particle.ItemPickupParticle;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.client.renderer.debug.BrainDebugRenderer;
 import net.minecraft.client.renderer.debug.VillageSectionsDebugRenderer;
 import net.minecraft.client.renderer.debug.WorldGenAttemptRenderer;
+import net.minecraft.client.renderer.debug.BrainDebugRenderer.PoiInfo;
 import net.minecraft.client.resources.sounds.BeeAggressiveSoundInstance;
 import net.minecraft.client.resources.sounds.BeeFlyingSoundInstance;
 import net.minecraft.client.resources.sounds.BeeSoundInstance;
@@ -67,9 +64,9 @@ import net.minecraft.commands.arguments.ArgumentSignatures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySynchronization;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -243,14 +240,15 @@ import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket;
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.network.protocol.game.VecDeltaCodec;
-import net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket.ChunkBiomeData;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket.Parameters;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.resources.ResourceKey;
@@ -261,7 +259,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatsCounter;
-import net.minecraft.tags.TagNetworkSerialization;
+import net.minecraft.tags.TagNetworkSerialization.NetworkPayload;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SignatureValidator;
@@ -307,7 +305,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.RecipeAccess;
-import net.minecraft.world.item.crafting.SelectableRecipe;
+import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputSet;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -366,10 +364,10 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 	 */
 	private final RandomSource random = RandomSource.createThreadSafe();
 	private CommandDispatcher<SharedSuggestionProvider> commands = new CommandDispatcher<>();
-	private ClientRecipeContainer recipes = new ClientRecipeContainer(Map.of(), SelectableRecipe.SingleInputSet.empty());
+	private ClientRecipeContainer recipes = new ClientRecipeContainer(Map.of(), SingleInputSet.empty());
 	private final UUID id = UUID.randomUUID();
 	private Set<ResourceKey<Level>> levels;
-	private final RegistryAccess.Frozen registryAccess;
+	private final Frozen registryAccess;
 	private final FeatureFlagSet enabledFeatures;
 	private final PotionBrewing potionBrewing;
 	private FuelValues fuelValues;
@@ -459,7 +457,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 			commonPlayerSpawnInfo.seed(),
 			i
 		);
-		this.minecraft.setLevel(this.level, Reason.OTHER);
+		this.minecraft.setLevel(this.level, ReceivingLevelScreen.Reason.OTHER);
 		if (this.minecraft.player == null) {
 			this.minecraft.player = this.minecraft.gameMode.createPlayer(this.level, new StatsCounter(), new ClientRecipeBook());
 			this.minecraft.player.setYRot(-180.0F);
@@ -475,7 +473,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		this.minecraft.player.input = new KeyboardInput(this.minecraft.options);
 		this.minecraft.gameMode.adjustPlayer(this.minecraft.player);
 		this.minecraft.cameraEntity = this.minecraft.player;
-		this.startWaitingForNewLevel(this.minecraft.player, this.level, Reason.OTHER);
+		this.startWaitingForNewLevel(this.minecraft.player, this.level, ReceivingLevelScreen.Reason.OTHER);
 		this.minecraft.player.setReducedDebugInfo(packet.reducedDebugInfo());
 		this.minecraft.player.setShowDeathScreen(packet.showDeathScreen());
 		this.minecraft.player.setDoLimitedCrafting(packet.doLimitedCrafting());
@@ -619,7 +617,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 				setValuesFromPositionPacket(packet.change(), packet.relatives(), this.minecraft.player, false);
 				this.connection
 					.send(
-						new ServerboundMovePlayerPacket.PosRot(
+						new PosRot(
 							this.minecraft.player.getX(),
 							this.minecraft.player.getY(),
 							this.minecraft.player.getZ(),
@@ -639,7 +637,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 				entity.positionRider(this.minecraft.player);
 				this.minecraft.player.setOldPosAndRot();
 				if (entity.isControlledByOrIsLocalPlayer()) {
-					this.connection.send(new ServerboundMoveVehiclePacket(entity));
+					this.connection.send(ServerboundMoveVehiclePacket.fromEntity(entity));
 				}
 			}
 		}
@@ -667,8 +665,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 	@Override
 	public void handleSetHeldSlot(ClientboundSetHeldSlotPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
-		if (Inventory.isHotbarSlot(packet.getSlot())) {
-			this.minecraft.player.getInventory().selected = packet.getSlot();
+		if (Inventory.isHotbarSlot(packet.slot())) {
+			this.minecraft.player.getInventory().selected = packet.slot();
 		}
 	}
 
@@ -742,8 +740,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 			setValuesFromPositionPacket(packet.change(), packet.relatives(), player, false);
 		}
 
-		this.connection.send(new ServerboundMovePlayerPacket.PosRot(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), false, false));
 		this.connection.send(new ServerboundAcceptTeleportationPacket(packet.id()));
+		this.connection.send(new PosRot(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), false, false));
 	}
 
 	private static boolean setValuesFromPositionPacket(PositionMoveRotation positionMoveRotation, Set<Relative> relatives, Entity entity, boolean lerp) {
@@ -780,7 +778,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		player.setYRot(packet.yRot());
 		player.setXRot(packet.xRot());
 		player.setOldRot();
-		this.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(), false, false));
+		this.connection.send(new Rot(player.getYRot(), player.getXRot(), false, false));
 	}
 
 	@Override
@@ -801,6 +799,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 			LevelChunk levelChunk = this.level.getChunkSource().getChunk(i, j, false);
 			if (levelChunk != null) {
 				this.enableChunkLight(levelChunk, i, j);
+				this.minecraft.levelRenderer.onChunkReadyToRender(levelChunk.getPos());
 			}
 		});
 	}
@@ -809,15 +808,15 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 	public void handleChunksBiomes(ClientboundChunksBiomesPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
 
-		for (ChunkBiomeData chunkBiomeData : packet.chunkBiomeData()) {
+		for (ClientboundChunksBiomesPacket.ChunkBiomeData chunkBiomeData : packet.chunkBiomeData()) {
 			this.level.getChunkSource().replaceBiomes(chunkBiomeData.pos().x, chunkBiomeData.pos().z, chunkBiomeData.getReadBuffer());
 		}
 
-		for (ChunkBiomeData chunkBiomeData : packet.chunkBiomeData()) {
+		for (ClientboundChunksBiomesPacket.ChunkBiomeData chunkBiomeData : packet.chunkBiomeData()) {
 			this.level.onChunkLoaded(new ChunkPos(chunkBiomeData.pos().x, chunkBiomeData.pos().z));
 		}
 
-		for (ChunkBiomeData chunkBiomeData : packet.chunkBiomeData()) {
+		for (ClientboundChunksBiomesPacket.ChunkBiomeData chunkBiomeData : packet.chunkBiomeData()) {
 			for (int i = -1; i <= 1; i++) {
 				for (int j = -1; j <= 1; j++) {
 					for (int k = this.level.getMinSectionY(); k <= this.level.getMaxSectionY(); k++) {
@@ -882,7 +881,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
 		this.minecraft.getChatListener().clearQueue();
 		this.sendChatAcknowledgement();
-		State state = this.minecraft.gui.getChat().storeState();
+		ChatComponent.State state = this.minecraft.gui.getChat().storeState();
 		this.minecraft.clearClientLevel(new ServerReconfigScreen(RECONFIGURE_SCREEN_MESSAGE, this.connection));
 		this.connection
 			.setupInboundProtocol(
@@ -945,9 +944,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 					);
 			}
 
-			this.minecraft
-				.particleEngine
-				.add(new ItemPickupParticle(this.minecraft.getEntityRenderDispatcher(), this.minecraft.renderBuffers(), this.level, entity, livingEntity));
+			this.minecraft.particleEngine.add(new ItemPickupParticle(this.minecraft.getEntityRenderDispatcher(), this.level, entity, livingEntity));
 			if (entity instanceof ItemEntity itemEntity) {
 				ItemStack itemStack = itemEntity.getItem();
 				if (!itemStack.isEmpty()) {
@@ -1178,7 +1175,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		LocalPlayer localPlayer = this.minecraft.player;
 		ResourceKey<Level> resourceKey2 = localPlayer.level().dimension();
 		boolean bl = resourceKey != resourceKey2;
-		Reason reason = this.determineLevelLoadingReason(localPlayer.isDeadOrDying(), resourceKey, resourceKey2);
+		ReceivingLevelScreen.Reason reason = this.determineLevelLoadingReason(localPlayer.isDeadOrDying(), resourceKey, resourceKey2);
 		if (bl) {
 			Map<MapId, MapItemSavedData> map = this.level.getAllMapData();
 			boolean bl2 = commonPlayerSpawnInfo.isDebug();
@@ -1253,20 +1250,20 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		localPlayer2.setPortalCooldown(commonPlayerSpawnInfo.portalCooldown());
 		localPlayer2.spinningEffectIntensity = localPlayer.spinningEffectIntensity;
 		localPlayer2.oSpinningEffectIntensity = localPlayer.oSpinningEffectIntensity;
-		if (this.minecraft.screen instanceof DeathScreen || this.minecraft.screen instanceof TitleConfirmScreen) {
+		if (this.minecraft.screen instanceof DeathScreen || this.minecraft.screen instanceof DeathScreen.TitleConfirmScreen) {
 			this.minecraft.setScreen(null);
 		}
 
 		this.minecraft.gameMode.setLocalMode(commonPlayerSpawnInfo.gameType(), commonPlayerSpawnInfo.previousGameType());
 	}
 
-	private Reason determineLevelLoadingReason(boolean dying, ResourceKey<Level> spawnDimension, ResourceKey<Level> currentDimension) {
-		Reason reason = Reason.OTHER;
+	private ReceivingLevelScreen.Reason determineLevelLoadingReason(boolean dying, ResourceKey<Level> spawnDimension, ResourceKey<Level> currentDimension) {
+		ReceivingLevelScreen.Reason reason = ReceivingLevelScreen.Reason.OTHER;
 		if (!dying) {
 			if (spawnDimension == Level.NETHER || currentDimension == Level.NETHER) {
-				reason = Reason.NETHER_PORTAL;
+				reason = ReceivingLevelScreen.Reason.NETHER_PORTAL;
 			} else if (spawnDimension == Level.END || currentDimension == Level.END) {
-				reason = Reason.END_PORTAL;
+				reason = ReceivingLevelScreen.Reason.END_PORTAL;
 			}
 		}
 
@@ -1502,7 +1499,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		}
 	}
 
-	private void startWaitingForNewLevel(LocalPlayer player, ClientLevel level, Reason reason) {
+	private void startWaitingForNewLevel(LocalPlayer player, ClientLevel level, ReceivingLevelScreen.Reason reason) {
 		this.levelLoadStatusManager = new LevelLoadStatusManager(player, level, this.minecraft.levelRenderer);
 		this.minecraft.setScreen(new ReceivingLevelScreen(this.levelLoadStatusManager::levelReady, reason));
 	}
@@ -1672,7 +1669,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		}
 	}
 
-	private <T> Registry.PendingTags<T> updateTags(ResourceKey<? extends Registry<? extends T>> registryKey, TagNetworkSerialization.NetworkPayload payload) {
+	private <T> Registry.PendingTags<T> updateTags(ResourceKey<? extends Registry<? extends T>> registryKey, NetworkPayload payload) {
 		Registry<T> registry = this.registryAccess.lookupOrThrow(registryKey);
 		return registry.prepareTagReload(payload.resolve(registry));
 	}
@@ -1780,7 +1777,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 	@Override
 	public void handleTitlesClear(ClientboundClearTitlesPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
-		this.minecraft.gui.clear();
+		this.minecraft.gui.clearTitles();
 		if (packet.shouldResetTimes()) {
 			this.minecraft.gui.resetTitleTimes();
 		}
@@ -1858,30 +1855,26 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 	public void handlePlayerInfoUpdate(ClientboundPlayerInfoUpdatePacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
 
-		for (net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry : packet.newEntries()) {
+		for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.newEntries()) {
 			PlayerInfo playerInfo = new PlayerInfo((GameProfile)Objects.requireNonNull(entry.profile()), this.enforcesSecureChat());
 			if (this.playerInfoMap.putIfAbsent(entry.profileId(), playerInfo) == null) {
 				this.minecraft.getPlayerSocialManager().addPlayer(playerInfo);
 			}
 		}
 
-		for (net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entryx : packet.entries()) {
+		for (ClientboundPlayerInfoUpdatePacket.Entry entryx : packet.entries()) {
 			PlayerInfo playerInfo = (PlayerInfo)this.playerInfoMap.get(entryx.profileId());
 			if (playerInfo == null) {
 				LOGGER.warn("Ignoring player info update for unknown player {} ({})", entryx.profileId(), packet.actions());
 			} else {
-				for (net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action action : packet.actions()) {
+				for (ClientboundPlayerInfoUpdatePacket.Action action : packet.actions()) {
 					this.applyPlayerInfoUpdate(action, entryx, playerInfo);
 				}
 			}
 		}
 	}
 
-	private void applyPlayerInfoUpdate(
-		net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action action,
-		net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry,
-		PlayerInfo playerInfo
-	) {
+	private void applyPlayerInfoUpdate(ClientboundPlayerInfoUpdatePacket.Action action, ClientboundPlayerInfoUpdatePacket.Entry entry, PlayerInfo playerInfo) {
 		switch (action) {
 			case INITIALIZE_CHAT:
 				this.initializeChatSession(entry, playerInfo);
@@ -1906,12 +1899,15 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 			case UPDATE_DISPLAY_NAME:
 				playerInfo.setTabListDisplayName(entry.displayName());
 				break;
+			case UPDATE_HAT:
+				playerInfo.setShowHat(entry.showHat());
+				break;
 			case UPDATE_LIST_ORDER:
 				playerInfo.setTabListOrder(entry.listOrder());
 		}
 	}
 
-	private void initializeChatSession(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry, PlayerInfo playerInfo) {
+	private void initializeChatSession(ClientboundPlayerInfoUpdatePacket.Entry entry, PlayerInfo playerInfo) {
 		GameProfile gameProfile = playerInfo.getProfile();
 		SignatureValidator signatureValidator = this.minecraft.getProfileKeySignatureValidator();
 		if (signatureValidator == null) {
@@ -1999,14 +1995,14 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
 		Entity entity = this.minecraft.player.getRootVehicle();
 		if (entity != this.minecraft.player && entity.isControlledByLocalInstance()) {
-			Vec3 vec3 = new Vec3(packet.getX(), packet.getY(), packet.getZ());
+			Vec3 vec3 = packet.position();
 			Vec3 vec32 = new Vec3(entity.lerpTargetX(), entity.lerpTargetY(), entity.lerpTargetZ());
 			if (vec3.distanceTo(vec32) > 1.0E-5F) {
 				entity.cancelLerp();
-				entity.absMoveTo(vec3.x(), vec3.y(), vec3.z(), packet.getYRot(), packet.getXRot());
+				entity.absMoveTo(vec3.x(), vec3.y(), vec3.z(), packet.yRot(), packet.xRot());
 			}
 
-			this.connection.send(new ServerboundMoveVehiclePacket(entity));
+			this.connection.send(ServerboundMoveVehiclePacket.fromEntity(entity));
 		}
 	}
 
@@ -2014,7 +2010,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 	public void handleOpenBook(ClientboundOpenBookPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
 		ItemStack itemStack = this.minecraft.player.getItemInHand(packet.getHand());
-		BookAccess bookAccess = BookAccess.fromItem(itemStack);
+		BookViewScreen.BookAccess bookAccess = BookViewScreen.BookAccess.fromItem(itemStack);
 		if (bookAccess != null) {
 			this.minecraft.setScreen(new BookViewScreen(bookAccess));
 		}
@@ -2049,9 +2045,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		} else if (payload instanceof PoiTicketCountDebugPayload poiTicketCountDebugPayload) {
 			this.minecraft.debugRenderer.brainDebugRenderer.setFreeTicketCount(poiTicketCountDebugPayload.pos(), poiTicketCountDebugPayload.freeTicketCount());
 		} else if (payload instanceof PoiAddedDebugPayload poiAddedDebugPayload) {
-			BrainDebugRenderer.PoiInfo poiInfo = new BrainDebugRenderer.PoiInfo(
-				poiAddedDebugPayload.pos(), poiAddedDebugPayload.poiType(), poiAddedDebugPayload.freeTicketCount()
-			);
+			PoiInfo poiInfo = new PoiInfo(poiAddedDebugPayload.pos(), poiAddedDebugPayload.poiType(), poiAddedDebugPayload.freeTicketCount());
 			this.minecraft.debugRenderer.brainDebugRenderer.addPoi(poiInfo);
 		} else if (payload instanceof PoiRemovedDebugPayload poiRemovedDebugPayload) {
 			this.minecraft.debugRenderer.brainDebugRenderer.removePoi(poiRemovedDebugPayload.pos());
@@ -2219,7 +2213,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 			double f = packet.getMaxSpeed() * packet.getZDist();
 
 			try {
-				this.level.addParticle(packet.getParticle(), packet.isOverrideLimiter(), packet.getX(), packet.getY(), packet.getZ(), d, e, f);
+				this.level.addParticle(packet.getParticle(), packet.isOverrideLimiter(), packet.alwaysShow(), packet.getX(), packet.getY(), packet.getZ(), d, e, f);
 			} catch (Throwable var17) {
 				LOGGER.warn("Could not spawn particle effect {}", packet.getParticle());
 			}
@@ -2233,7 +2227,8 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 				double m = this.random.nextGaussian() * packet.getMaxSpeed();
 
 				try {
-					this.level.addParticle(packet.getParticle(), packet.isOverrideLimiter(), packet.getX() + g, packet.getY() + h, packet.getZ() + j, k, l, m);
+					this.level
+						.addParticle(packet.getParticle(), packet.isOverrideLimiter(), packet.alwaysShow(), packet.getX() + g, packet.getY() + h, packet.getZ() + j, k, l, m);
 				} catch (Throwable var16) {
 					LOGGER.warn("Could not spawn particle effect {}", packet.getParticle());
 					return;
@@ -2467,7 +2462,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		return this.levels;
 	}
 
-	public RegistryAccess.Frozen registryAccess() {
+	public Frozen registryAccess() {
 		return this.registryAccess;
 	}
 
@@ -2549,6 +2544,10 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 		this.telemetryManager.tick();
 		if (this.levelLoadStatusManager != null) {
 			this.levelLoadStatusManager.tick();
+			if (this.levelLoadStatusManager.levelReady() && !this.minecraft.player.hasClientLoaded()) {
+				this.connection.send(new ServerboundPlayerLoadedPacket());
+				this.minecraft.player.setClientLoaded(true);
+			}
 		}
 	}
 

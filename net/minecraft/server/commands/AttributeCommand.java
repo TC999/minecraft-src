@@ -6,9 +6,11 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
@@ -22,6 +24,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 
 public class AttributeCommand {
 	private static final DynamicCommandExceptionType ERROR_NOT_LIVING_ENTITY = new DynamicCommandExceptionType(
@@ -99,6 +102,14 @@ public class AttributeCommand {
 														)
 												)
 										)
+										.then(
+											Commands.literal("reset")
+												.executes(
+													commandContext -> resetAttributeBase(
+														commandContext.getSource(), EntityArgument.getEntity(commandContext, "target"), ResourceArgument.getAttribute(commandContext, "attribute")
+													)
+												)
+										)
 								)
 								.then(
 									Commands.literal("modifier")
@@ -117,7 +128,7 @@ public class AttributeCommand {
 																				ResourceArgument.getAttribute(commandContext, "attribute"),
 																				ResourceLocationArgument.getId(commandContext, "id"),
 																				DoubleArgumentType.getDouble(commandContext, "value"),
-																				AttributeModifier.Operation.ADD_VALUE
+																				Operation.ADD_VALUE
 																			)
 																		)
 																)
@@ -130,7 +141,7 @@ public class AttributeCommand {
 																				ResourceArgument.getAttribute(commandContext, "attribute"),
 																				ResourceLocationArgument.getId(commandContext, "id"),
 																				DoubleArgumentType.getDouble(commandContext, "value"),
-																				AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+																				Operation.ADD_MULTIPLIED_BASE
 																			)
 																		)
 																)
@@ -143,7 +154,7 @@ public class AttributeCommand {
 																				ResourceArgument.getAttribute(commandContext, "attribute"),
 																				ResourceLocationArgument.getId(commandContext, "id"),
 																				DoubleArgumentType.getDouble(commandContext, "value"),
-																				AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+																				Operation.ADD_MULTIPLIED_TOTAL
 																			)
 																		)
 																)
@@ -154,6 +165,12 @@ public class AttributeCommand {
 											Commands.literal("remove")
 												.then(
 													Commands.argument("id", ResourceLocationArgument.id())
+														.suggests(
+															(commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggestResource(
+																getAttributeModifiers(EntityArgument.getEntity(commandContext, "target"), ResourceArgument.getAttribute(commandContext, "attribute")),
+																suggestionsBuilder
+															)
+														)
 														.executes(
 															commandContext -> removeModifier(
 																commandContext.getSource(),
@@ -170,6 +187,12 @@ public class AttributeCommand {
 													Commands.literal("get")
 														.then(
 															Commands.argument("id", ResourceLocationArgument.id())
+																.suggests(
+																	(commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggestResource(
+																		getAttributeModifiers(EntityArgument.getEntity(commandContext, "target"), ResourceArgument.getAttribute(commandContext, "attribute")),
+																		suggestionsBuilder
+																	)
+																)
 																.executes(
 																	commandContext -> getAttributeModifier(
 																		commandContext.getSource(),
@@ -257,6 +280,11 @@ public class AttributeCommand {
 		}
 	}
 
+	private static Stream<ResourceLocation> getAttributeModifiers(Entity entity, Holder<Attribute> attribute) throws CommandSyntaxException {
+		AttributeInstance attributeInstance = getAttributeInstance(entity, attribute);
+		return attributeInstance.getModifiers().stream().map(AttributeModifier::id);
+	}
+
 	private static int setAttributeBase(CommandSourceStack source, Entity entity, Holder<Attribute> attribute, double value) throws CommandSyntaxException {
 		getAttributeInstance(entity, attribute).setBaseValue(value);
 		source.sendSuccess(
@@ -265,9 +293,20 @@ public class AttributeCommand {
 		return 1;
 	}
 
-	private static int addModifier(
-		CommandSourceStack source, Entity entity, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation
-	) throws CommandSyntaxException {
+	private static int resetAttributeBase(CommandSourceStack source, Entity entity, Holder<Attribute> attribute) throws CommandSyntaxException {
+		LivingEntity livingEntity = getLivingEntity(entity);
+		if (!livingEntity.getAttributes().resetBaseValue(attribute)) {
+			throw ERROR_NO_SUCH_ATTRIBUTE.create(entity.getName(), getAttributeDescription(attribute));
+		} else {
+			double d = livingEntity.getAttributeBaseValue(attribute);
+			source.sendSuccess(
+				() -> Component.translatable("commands.attribute.base_value.reset.success", getAttributeDescription(attribute), entity.getName(), d), false
+			);
+			return 1;
+		}
+	}
+
+	private static int addModifier(CommandSourceStack source, Entity entity, Holder<Attribute> attribute, ResourceLocation id, double amount, Operation operation) throws CommandSyntaxException {
 		AttributeInstance attributeInstance = getAttributeInstance(entity, attribute);
 		AttributeModifier attributeModifier = new AttributeModifier(id, amount, operation);
 		if (attributeInstance.hasModifier(id)) {

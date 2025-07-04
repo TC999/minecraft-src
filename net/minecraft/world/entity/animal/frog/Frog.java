@@ -164,8 +164,8 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 		return this.entityData.get(DATA_VARIANT_ID);
 	}
 
-	public void setVariant(Holder<FrogVariant> variant) {
-		this.entityData.set(DATA_VARIANT_ID, variant);
+	public void setVariant(Holder<FrogVariant> holder) {
+		this.entityData.set(DATA_VARIANT_ID, holder);
 	}
 
 	@Override
@@ -422,7 +422,6 @@ public class Frog extends Animal implements VariantHolder<Holder<FrogVariant>> {
 		@Override
 		protected PathFinder createPathFinder(int maxVisitedNodes) {
 			this.nodeEvaluator = new Frog.FrogNodeEvaluator(true);
-			this.nodeEvaluator.setCanPassDoors(true);
 			return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
 		}
 	}

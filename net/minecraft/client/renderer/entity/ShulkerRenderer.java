@@ -32,8 +32,8 @@ public class ShulkerRenderer extends MobRenderer<Shulker, ShulkerRenderState, Sh
 		super(context, new ShulkerModel(context.bakeLayer(ModelLayers.SHULKER)), 0.0F);
 	}
 
-	public Vec3 getRenderOffset(ShulkerRenderState renderState) {
-		return renderState.renderOffset;
+	public Vec3 getRenderOffset(ShulkerRenderState shulkerRenderState) {
+		return shulkerRenderState.renderOffset;
 	}
 
 	public boolean shouldRender(Shulker livingEntity, Frustum camera, double camX, double camY, double camZ) {
@@ -53,30 +53,30 @@ public class ShulkerRenderer extends MobRenderer<Shulker, ShulkerRenderState, Sh
 		}
 	}
 
-	public ResourceLocation getTextureLocation(ShulkerRenderState renderState) {
-		return getTextureLocation(renderState.color);
+	public ResourceLocation getTextureLocation(ShulkerRenderState shulkerRenderState) {
+		return getTextureLocation(shulkerRenderState.color);
 	}
 
 	public ShulkerRenderState createRenderState() {
 		return new ShulkerRenderState();
 	}
 
-	public void extractRenderState(Shulker entity, ShulkerRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.renderOffset = (Vec3)Objects.requireNonNullElse(entity.getRenderPosition(partialTick), Vec3.ZERO);
-		reusedState.color = entity.getColor();
-		reusedState.peekAmount = entity.getClientPeekAmount(partialTick);
-		reusedState.yHeadRot = entity.yHeadRot;
-		reusedState.yBodyRot = entity.yBodyRot;
-		reusedState.attachFace = entity.getAttachFace();
+	public void extractRenderState(Shulker shulker, ShulkerRenderState shulkerRenderState, float f) {
+		super.extractRenderState(shulker, shulkerRenderState, f);
+		shulkerRenderState.renderOffset = (Vec3)Objects.requireNonNullElse(shulker.getRenderPosition(f), Vec3.ZERO);
+		shulkerRenderState.color = shulker.getColor();
+		shulkerRenderState.peekAmount = shulker.getClientPeekAmount(f);
+		shulkerRenderState.yHeadRot = shulker.yHeadRot;
+		shulkerRenderState.yBodyRot = shulker.yBodyRot;
+		shulkerRenderState.attachFace = shulker.getAttachFace();
 	}
 
 	public static ResourceLocation getTextureLocation(@Nullable DyeColor color) {
 		return color == null ? DEFAULT_TEXTURE_LOCATION : TEXTURE_LOCATION[color.getId()];
 	}
 
-	protected void setupRotations(ShulkerRenderState renderState, PoseStack poseStack, float bodyRot, float scale) {
-		super.setupRotations(renderState, poseStack, bodyRot + 180.0F, scale);
-		poseStack.rotateAround(renderState.attachFace.getOpposite().getRotation(), 0.0F, 0.5F, 0.0F);
+	protected void setupRotations(ShulkerRenderState shulkerRenderState, PoseStack poseStack, float f, float g) {
+		super.setupRotations(shulkerRenderState, poseStack, f + 180.0F, g);
+		poseStack.rotateAround(shulkerRenderState.attachFace.getOpposite().getRotation(), 0.0F, 0.5F, 0.0F);
 	}
 }

@@ -1,15 +1,19 @@
 package net.minecraft.world.entity.animal;
 
+import java.util.function.IntFunction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
+import net.minecraft.util.StringRepresentable.EnumCodec;
 import net.minecraft.util.random.SimpleWeightedRandomList;
-import net.minecraft.util.random.SimpleWeightedRandomList.Builder;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -26,7 +30,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 
 public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmon.Variant> {
-	private static final EntityDataAccessor<String> DATA_TYPE = SynchedEntityData.defineId(Salmon.class, EntityDataSerializers.STRING);
+	private static final String TAG_TYPE = "type";
+	private static final EntityDataAccessor<Integer> DATA_TYPE = SynchedEntityData.defineId(Salmon.class, EntityDataSerializers.INT);
 
 	public Salmon(EntityType<? extends Salmon> entityType, Level level) {
 		super(entityType, level);
@@ -64,9 +69,9 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_TYPE, Salmon.Variant.MEDIUM.type);
+		builder.define(DATA_TYPE, Salmon.Variant.MEDIUM.id());
 	}
 
 	@Override
@@ -102,11 +107,11 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	}
 
 	public void setVariant(Salmon.Variant variant) {
-		this.entityData.set(DATA_TYPE, variant.type);
+		this.entityData.set(DATA_TYPE, variant.id);
 	}
 
 	public Salmon.Variant getVariant() {
-		return Salmon.Variant.byName(this.entityData.get(DATA_TYPE));
+		return (Salmon.Variant)Salmon.Variant.BY_ID.apply(this.entityData.get(DATA_TYPE));
 	}
 
 	@Nullable
@@ -114,7 +119,7 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		Builder<Salmon.Variant> builder = SimpleWeightedRandomList.builder();
+		SimpleWeightedRandomList.Builder<Salmon.Variant> builder = SimpleWeightedRandomList.builder();
 		builder.add(Salmon.Variant.SMALL, 30);
 		builder.add(Salmon.Variant.MEDIUM, 50);
 		builder.add(Salmon.Variant.LARGE, 15);
@@ -132,22 +137,29 @@ public class Salmon extends AbstractSchoolingFish implements VariantHolder<Salmo
 	}
 
 	public static enum Variant implements StringRepresentable {
-		SMALL("small", 0.5F),
-		MEDIUM("medium", 1.0F),
-		LARGE("large", 1.5F);
+		SMALL("small", 0, 0.5F),
+		MEDIUM("medium", 1, 1.0F),
+		LARGE("large", 2, 1.5F);
 
-		public static final StringRepresentable.EnumCodec<Salmon.Variant> CODEC = StringRepresentable.fromEnum(Salmon.Variant::values);
-		final String type;
+		public static final EnumCodec<Salmon.Variant> CODEC = StringRepresentable.fromEnum(Salmon.Variant::values);
+		static final IntFunction<Salmon.Variant> BY_ID = ByIdMap.continuous(Salmon.Variant::id, values(), OutOfBoundsStrategy.CLAMP);
+		private final String name;
+		final int id;
 		final float boundingBoxScale;
 
-		private Variant(final String type, final float boundingBoxScale) {
-			this.type = type;
+		private Variant(final String name, final int id, final float boundingBoxScale) {
+			this.name = name;
+			this.id = id;
 			this.boundingBoxScale = boundingBoxScale;
 		}
 
 		@Override
 		public String getSerializedName() {
-			return this.type;
+			return this.name;
+		}
+
+		int id() {
+			return this.id;
 		}
 
 		static Salmon.Variant byName(String name) {

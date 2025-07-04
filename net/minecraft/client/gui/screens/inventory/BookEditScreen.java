@@ -423,7 +423,7 @@ public class BookEditScreen extends Screen {
 			guiGraphics.drawString(this.font, formattedCharSequence, i + 36 + (114 - l) / 2, 50, 0, false);
 			int m = this.font.width(this.ownerText);
 			guiGraphics.drawString(this.font, this.ownerText, i + 36 + (114 - m) / 2, 60, 0, false);
-			guiGraphics.drawWordWrap(this.font, FINALIZE_WARNING_LABEL, i + 36, 82, 114, 0);
+			guiGraphics.drawWordWrap(this.font, FINALIZE_WARNING_LABEL, i + 36, 82, 114, 0, false);
 		} else {
 			int n = this.font.width(this.pageMsg);
 			guiGraphics.drawString(this.font, this.pageMsg, i - n + 192 - 44, 18, 0, false);

@@ -19,8 +19,8 @@ public class DemoMode extends ServerPlayerGameMode {
 	private int demoEndedReminder;
 	private int gameModeTicks;
 
-	public DemoMode(ServerPlayer player) {
-		super(player);
+	public DemoMode(ServerPlayer serverPlayer) {
+		super(serverPlayer);
 	}
 
 	@Override

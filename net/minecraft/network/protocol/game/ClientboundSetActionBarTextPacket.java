@@ -17,10 +17,7 @@ public record ClientboundSetActionBarTextPacket(Component text) implements Packe
 		return GamePacketTypes.CLIENTBOUND_SET_ACTION_BAR_TEXT;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.setActionBarText(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.setActionBarText(this);
 	}
 }

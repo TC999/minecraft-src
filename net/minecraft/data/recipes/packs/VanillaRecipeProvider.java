@@ -6,11 +6,10 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.Slots;
 import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
@@ -65,7 +64,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 	private static final ImmutableList<ItemLike> REDSTONE_SMELTABLES = ImmutableList.of(Items.REDSTONE_ORE, Items.DEEPSLATE_REDSTONE_ORE);
 	private static final ImmutableList<ItemLike> EMERALD_SMELTABLES = ImmutableList.of(Items.EMERALD_ORE, Items.DEEPSLATE_EMERALD_ORE);
 
-	VanillaRecipeProvider(HolderLookup.Provider provider, RecipeOutput recipeOutput) {
+	VanillaRecipeProvider(Provider provider, RecipeOutput recipeOutput) {
 		super(provider, recipeOutput);
 	}
 
@@ -77,6 +76,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.planksFromLogs(Blocks.BIRCH_PLANKS, ItemTags.BIRCH_LOGS, 4);
 		this.planksFromLogs(Blocks.CRIMSON_PLANKS, ItemTags.CRIMSON_STEMS, 4);
 		this.planksFromLog(Blocks.DARK_OAK_PLANKS, ItemTags.DARK_OAK_LOGS, 4);
+		this.planksFromLog(Blocks.PALE_OAK_PLANKS, ItemTags.PALE_OAK_LOGS, 4);
 		this.planksFromLogs(Blocks.JUNGLE_PLANKS, ItemTags.JUNGLE_LOGS, 4);
 		this.planksFromLogs(Blocks.OAK_PLANKS, ItemTags.OAK_LOGS, 4);
 		this.planksFromLogs(Blocks.SPRUCE_PLANKS, ItemTags.SPRUCE_LOGS, 4);
@@ -85,6 +85,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.woodFromLogs(Blocks.ACACIA_WOOD, Blocks.ACACIA_LOG);
 		this.woodFromLogs(Blocks.BIRCH_WOOD, Blocks.BIRCH_LOG);
 		this.woodFromLogs(Blocks.DARK_OAK_WOOD, Blocks.DARK_OAK_LOG);
+		this.woodFromLogs(Blocks.PALE_OAK_WOOD, Blocks.PALE_OAK_LOG);
 		this.woodFromLogs(Blocks.JUNGLE_WOOD, Blocks.JUNGLE_LOG);
 		this.woodFromLogs(Blocks.OAK_WOOD, Blocks.OAK_LOG);
 		this.woodFromLogs(Blocks.SPRUCE_WOOD, Blocks.SPRUCE_LOG);
@@ -94,6 +95,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.woodFromLogs(Blocks.STRIPPED_ACACIA_WOOD, Blocks.STRIPPED_ACACIA_LOG);
 		this.woodFromLogs(Blocks.STRIPPED_BIRCH_WOOD, Blocks.STRIPPED_BIRCH_LOG);
 		this.woodFromLogs(Blocks.STRIPPED_DARK_OAK_WOOD, Blocks.STRIPPED_DARK_OAK_LOG);
+		this.woodFromLogs(Blocks.STRIPPED_PALE_OAK_WOOD, Blocks.STRIPPED_PALE_OAK_LOG);
 		this.woodFromLogs(Blocks.STRIPPED_JUNGLE_WOOD, Blocks.STRIPPED_JUNGLE_LOG);
 		this.woodFromLogs(Blocks.STRIPPED_OAK_WOOD, Blocks.STRIPPED_OAK_LOG);
 		this.woodFromLogs(Blocks.STRIPPED_SPRUCE_WOOD, Blocks.STRIPPED_SPRUCE_LOG);
@@ -103,6 +105,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.woodenBoat(Items.ACACIA_BOAT, Blocks.ACACIA_PLANKS);
 		this.woodenBoat(Items.BIRCH_BOAT, Blocks.BIRCH_PLANKS);
 		this.woodenBoat(Items.DARK_OAK_BOAT, Blocks.DARK_OAK_PLANKS);
+		this.woodenBoat(Items.PALE_OAK_BOAT, Blocks.PALE_OAK_PLANKS);
 		this.woodenBoat(Items.JUNGLE_BOAT, Blocks.JUNGLE_PLANKS);
 		this.woodenBoat(Items.OAK_BOAT, Blocks.OAK_PLANKS);
 		this.woodenBoat(Items.SPRUCE_BOAT, Blocks.SPRUCE_PLANKS);
@@ -231,6 +234,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.bedFromPlanksAndWool(Items.YELLOW_BED, Blocks.YELLOW_WOOL);
 		this.banner(Items.YELLOW_BANNER, Blocks.YELLOW_WOOL);
 		this.carpet(Blocks.MOSS_CARPET, Blocks.MOSS_BLOCK);
+		this.carpet(Blocks.PALE_MOSS_CARPET, Blocks.PALE_MOSS_BLOCK);
 		this.stainedGlassFromGlassAndDye(Blocks.BLACK_STAINED_GLASS, Items.BLACK_DYE);
 		this.stainedGlassPaneFromStainedGlass(Blocks.BLACK_STAINED_GLASS_PANE, Blocks.BLACK_STAINED_GLASS);
 		this.stainedGlassPaneFromGlassPaneAndDye(Blocks.BLACK_STAINED_GLASS_PANE, Items.BLACK_DYE);
@@ -563,6 +567,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.chestBoat(Items.ACACIA_CHEST_BOAT, Items.ACACIA_BOAT);
 		this.chestBoat(Items.BIRCH_CHEST_BOAT, Items.BIRCH_BOAT);
 		this.chestBoat(Items.DARK_OAK_CHEST_BOAT, Items.DARK_OAK_BOAT);
+		this.chestBoat(Items.PALE_OAK_CHEST_BOAT, Items.PALE_OAK_BOAT);
 		this.chestBoat(Items.JUNGLE_CHEST_BOAT, Items.JUNGLE_BOAT);
 		this.chestBoat(Items.OAK_CHEST_BOAT, Items.OAK_BOAT);
 		this.chestBoat(Items.SPRUCE_CHEST_BOAT, Items.SPRUCE_BOAT);
@@ -619,7 +624,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 			.define('#', ItemTags.PLANKS)
 			.pattern("##")
 			.pattern("##")
-			.unlockedBy("unlock_right_away", PlayerTrigger.TriggerInstance.tick())
+			.unlockedBy("unlock_right_away", net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance.tick())
 			.showNotification(false)
 			.save(this.output);
 		this.shaped(RecipeCategory.COMBAT, Items.CROSSBOW)
@@ -1337,6 +1342,16 @@ public class VanillaRecipeProvider extends RecipeProvider {
 			}
 		});
 		this.twoByTwoPacker(RecipeCategory.BUILDING_BLOCKS, Blocks.NETHER_BRICKS, Items.NETHER_BRICK);
+		this.twoByTwoPacker(RecipeCategory.BUILDING_BLOCKS, Blocks.RESIN_BRICKS, Items.RESIN_BRICK);
+		this.nineBlockStorageRecipes(RecipeCategory.MISC, Items.RESIN_CLUMP, RecipeCategory.BUILDING_BLOCKS, Items.RESIN_BLOCK);
+		this.shaped(RecipeCategory.MISC, Blocks.CREAKING_HEART)
+			.define('R', Items.RESIN_BLOCK)
+			.define('L', Blocks.PALE_OAK_LOG)
+			.pattern(" L ")
+			.pattern(" R ")
+			.pattern(" L ")
+			.unlockedBy("has_resin_block", this.has(Items.RESIN_BLOCK))
+			.save(this.output);
 		this.threeByThreePacker(RecipeCategory.BUILDING_BLOCKS, Blocks.NETHER_WART_BLOCK, Items.NETHER_WART);
 		this.shaped(RecipeCategory.REDSTONE, Blocks.NOTE_BLOCK)
 			.define('#', ItemTags.PLANKS)
@@ -1510,6 +1525,8 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.oneToOneConversionRecipe(Items.RED_DYE, Items.BEETROOT, "red_dye");
 		this.oneToOneConversionRecipe(Items.RED_DYE, Blocks.POPPY, "red_dye");
 		this.oneToOneConversionRecipe(Items.RED_DYE, Blocks.ROSE_BUSH, "red_dye", 2);
+		this.oneToOneConversionRecipe(Items.ORANGE_DYE, Blocks.OPEN_EYEBLOSSOM, "orange_dye");
+		this.oneToOneConversionRecipe(Items.GRAY_DYE, Blocks.CLOSED_EYEBLOSSOM, "gray_dye");
 		this.shapeless(RecipeCategory.MISC, Items.RED_DYE)
 			.requires(Blocks.RED_TULIP)
 			.group("red_dye")
@@ -2147,6 +2164,9 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		SimpleCookingRecipeBuilder.smelting(Ingredient.of(Blocks.NETHERRACK), RecipeCategory.MISC, Items.NETHER_BRICK, 0.1F, 200)
 			.unlockedBy("has_netherrack", this.has(Blocks.NETHERRACK))
 			.save(this.output);
+		SimpleCookingRecipeBuilder.smelting(Ingredient.of(Items.RESIN_CLUMP), RecipeCategory.MISC, Items.RESIN_BRICK, 0.1F, 200)
+			.unlockedBy("has_resin_clump", this.has(Blocks.RESIN_CLUMP))
+			.save(this.output);
 		SimpleCookingRecipeBuilder.smelting(Ingredient.of(Blocks.NETHER_QUARTZ_ORE), RecipeCategory.MISC, Items.QUARTZ, 0.2F, 200)
 			.unlockedBy("has_nether_quartz_ore", this.has(Blocks.NETHER_QUARTZ_ORE))
 			.save(this.output);
@@ -2367,6 +2387,10 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.NETHER_BRICK_STAIRS, Blocks.NETHER_BRICKS);
 		this.stonecutterResultFromBase(RecipeCategory.DECORATIONS, Blocks.NETHER_BRICK_WALL, Blocks.NETHER_BRICKS);
 		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.CHISELED_NETHER_BRICKS, Blocks.NETHER_BRICKS);
+		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.RESIN_BRICK_SLAB, Blocks.RESIN_BRICKS, 2);
+		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.RESIN_BRICK_STAIRS, Blocks.RESIN_BRICKS);
+		this.stonecutterResultFromBase(RecipeCategory.DECORATIONS, Blocks.RESIN_BRICK_WALL, Blocks.RESIN_BRICKS);
+		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.CHISELED_RESIN_BRICKS, Blocks.RESIN_BRICKS);
 		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.RED_NETHER_BRICK_SLAB, Blocks.RED_NETHER_BRICKS, 2);
 		this.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, Blocks.RED_NETHER_BRICK_STAIRS, Blocks.RED_NETHER_BRICKS);
 		this.stonecutterResultFromBase(RecipeCategory.DECORATIONS, Blocks.RED_NETHER_BRICK_WALL, Blocks.RED_NETHER_BRICKS);
@@ -2582,6 +2606,7 @@ public class VanillaRecipeProvider extends RecipeProvider {
 		this.hangingSign(Items.ACACIA_HANGING_SIGN, Blocks.STRIPPED_ACACIA_LOG);
 		this.hangingSign(Items.CHERRY_HANGING_SIGN, Blocks.STRIPPED_CHERRY_LOG);
 		this.hangingSign(Items.DARK_OAK_HANGING_SIGN, Blocks.STRIPPED_DARK_OAK_LOG);
+		this.hangingSign(Items.PALE_OAK_HANGING_SIGN, Blocks.STRIPPED_PALE_OAK_LOG);
 		this.hangingSign(Items.MANGROVE_HANGING_SIGN, Blocks.STRIPPED_MANGROVE_LOG);
 		this.hangingSign(Items.BAMBOO_HANGING_SIGN, Items.STRIPPED_BAMBOO_BLOCK);
 		this.hangingSign(Items.CRIMSON_HANGING_SIGN, Blocks.STRIPPED_CRIMSON_STEM);
@@ -2776,12 +2801,12 @@ public class VanillaRecipeProvider extends RecipeProvider {
 	}
 
 	public static class Runner extends RecipeProvider.Runner {
-		public Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> completableFuture) {
+		public Runner(PackOutput packOutput, CompletableFuture<Provider> completableFuture) {
 			super(packOutput, completableFuture);
 		}
 
 		@Override
-		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+		protected RecipeProvider createRecipeProvider(Provider registries, RecipeOutput output) {
 			return new VanillaRecipeProvider(registries, output);
 		}
 

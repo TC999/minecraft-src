@@ -22,9 +22,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
@@ -42,6 +42,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.HoverEvent.Action;
+import net.minecraft.network.chat.HoverEvent.ItemStackInfo;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryOps;
@@ -57,6 +59,7 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -66,6 +69,7 @@ import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -96,6 +100,11 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public final class ItemStack implements DataComponentHolder {
+	private static final List<Component> OP_NBT_WARNING = List.of(
+		Component.translatable("item.op_warning.line1").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
+		Component.translatable("item.op_warning.line2").withStyle(ChatFormatting.RED),
+		Component.translatable("item.op_warning.line3").withStyle(ChatFormatting.RED)
+	);
 	public static final Codec<ItemStack> CODEC = Codec.lazyInitialized(
 		() -> RecordCodecBuilder.create(
 			instance -> instance.group(
@@ -218,16 +227,20 @@ public final class ItemStack implements DataComponentHolder {
 		return (DataComponentMap)(!this.isEmpty() ? this.components : DataComponentMap.EMPTY);
 	}
 
-	public void clearComponents() {
-		this.components.clearPatch();
-	}
-
 	public DataComponentMap getPrototype() {
 		return !this.isEmpty() ? this.getItem().components() : DataComponentMap.EMPTY;
 	}
 
 	public DataComponentPatch getComponentsPatch() {
 		return !this.isEmpty() ? this.components.asPatch() : DataComponentPatch.EMPTY;
+	}
+
+	public DataComponentMap immutableComponents() {
+		return !this.isEmpty() ? this.components.toImmutableMap() : DataComponentMap.EMPTY;
+	}
+
+	public boolean hasNonDefault(DataComponentType<?> component) {
+		return !this.isEmpty() && this.components.hasNonDefault(component);
 	}
 
 	public ItemStack(ItemLike item) {
@@ -280,12 +293,12 @@ public final class ItemStack implements DataComponentHolder {
 		}
 	}
 
-	public static Optional<ItemStack> parse(HolderLookup.Provider lookupProvider, Tag tag) {
+	public static Optional<ItemStack> parse(Provider lookupProvider, Tag tag) {
 		return CODEC.parse(lookupProvider.createSerializationContext(NbtOps.INSTANCE), tag)
 			.resultOrPartial(string -> LOGGER.error("Tried to load invalid item: '{}'", string));
 	}
 
-	public static ItemStack parseOptional(HolderLookup.Provider lookupProvider, CompoundTag tag) {
+	public static ItemStack parseOptional(Provider lookupProvider, CompoundTag tag) {
 		return tag.isEmpty() ? EMPTY : (ItemStack)parse(lookupProvider, tag).orElse(EMPTY);
 	}
 
@@ -360,7 +373,7 @@ public final class ItemStack implements DataComponentHolder {
 		} else {
 			Item item = this.getItem();
 			InteractionResult interactionResult = item.useOn(context);
-			if (player != null && interactionResult instanceof InteractionResult.Success success && success.wasItemInteraction()) {
+			if (player != null && interactionResult instanceof Success success && success.wasItemInteraction()) {
 				player.awardStat(Stats.ITEM_USED.get(item));
 			}
 
@@ -376,7 +389,7 @@ public final class ItemStack implements DataComponentHolder {
 		ItemStack itemStack = this.copy();
 		boolean bl = this.getUseDuration(player) <= 0;
 		InteractionResult interactionResult = this.getItem().use(level, player, hand);
-		return (InteractionResult)(bl && interactionResult instanceof InteractionResult.Success success
+		return (InteractionResult)(bl && interactionResult instanceof Success success
 			? success.heldItemTransformedTo(
 				success.heldItemTransformedTo() == null
 					? this.applyAfterUseComponentSideEffects(player, itemStack)
@@ -410,7 +423,7 @@ public final class ItemStack implements DataComponentHolder {
 		return itemStack;
 	}
 
-	public Tag save(HolderLookup.Provider levelRegistryAccess, Tag outputTag) {
+	public Tag save(Provider levelRegistryAccess, Tag outputTag) {
 		if (this.isEmpty()) {
 			throw new IllegalStateException("Cannot encode empty ItemStack");
 		} else {
@@ -418,7 +431,7 @@ public final class ItemStack implements DataComponentHolder {
 		}
 	}
 
-	public Tag save(HolderLookup.Provider levelRegistryAccess) {
+	public Tag save(Provider levelRegistryAccess) {
 		if (this.isEmpty()) {
 			throw new IllegalStateException("Cannot encode empty ItemStack");
 		} else {
@@ -426,7 +439,7 @@ public final class ItemStack implements DataComponentHolder {
 		}
 	}
 
-	public Tag saveOptional(HolderLookup.Provider levelRegistryAccess) {
+	public Tag saveOptional(Provider levelRegistryAccess) {
 		return (Tag)(this.isEmpty() ? new CompoundTag() : this.save(levelRegistryAccess, new CompoundTag()));
 	}
 
@@ -794,6 +807,12 @@ public final class ItemStack implements DataComponentHolder {
 	}
 
 	public Component getHoverName() {
+		Component component = this.getCustomName();
+		return component != null ? component : this.getItemName();
+	}
+
+	@Nullable
+	public Component getCustomName() {
 		Component component = this.get(DataComponents.CUSTOM_NAME);
 		if (component != null) {
 			return component;
@@ -806,7 +825,7 @@ public final class ItemStack implements DataComponentHolder {
 				}
 			}
 
-			return this.getItemName();
+			return null;
 		}
 	}
 
@@ -833,8 +852,9 @@ public final class ItemStack implements DataComponentHolder {
 	}
 
 	public List<Component> getTooltipLines(Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag) {
+		boolean bl = this.getItem().shouldPrintOpWarning(this, player);
 		if (!tooltipFlag.isCreative() && this.has(DataComponents.HIDE_TOOLTIP)) {
-			return List.of();
+			return bl ? OP_NBT_WARNING : List.of();
 		} else {
 			List<Component> list = Lists.<Component>newArrayList();
 			list.add(this.getStyledHoverName());
@@ -890,6 +910,10 @@ public final class ItemStack implements DataComponentHolder {
 				list.add(DISABLED_ITEM_TOOLTIP);
 			}
 
+			if (bl) {
+				list.addAll(OP_NBT_WARNING);
+			}
+
 			return list;
 		}
 	}
@@ -926,7 +950,7 @@ public final class ItemStack implements DataComponentHolder {
 		}
 
 		double e;
-		if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE || modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
+		if (modifier.operation() == Operation.ADD_MULTIPLIED_BASE || modifier.operation() == Operation.ADD_MULTIPLIED_TOTAL) {
 			e = d * 100.0;
 		} else if (attribute.is(Attributes.KNOCKBACK_RESISTANCE)) {
 			e = d * 10.0;
@@ -1064,8 +1088,7 @@ public final class ItemStack implements DataComponentHolder {
 
 		MutableComponent mutableComponent2 = ComponentUtils.wrapInSquareBrackets(mutableComponent);
 		if (!this.isEmpty()) {
-			mutableComponent2.withStyle(this.getRarity().color())
-				.withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_ITEM, new HoverEvent.ItemStackInfo(this))));
+			mutableComponent2.withStyle(this.getRarity().color()).withStyle(style -> style.withHoverEvent(new HoverEvent(Action.SHOW_ITEM, new ItemStackInfo(this))));
 		}
 
 		return mutableComponent2;

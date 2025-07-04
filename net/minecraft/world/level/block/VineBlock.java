@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -125,7 +127,7 @@ public class VineBlock extends Block {
 			BlockPos blockPos = pos.relative(direction);
 			if (isAcceptableNeighbour(level, blockPos, direction)) {
 				return true;
-			} else if (direction.getAxis() == Direction.Axis.Y) {
+			} else if (direction.getAxis() == Axis.Y) {
 				return false;
 			} else {
 				BooleanProperty booleanProperty = (BooleanProperty)PROPERTY_BY_DIRECTION.get(direction);
@@ -147,7 +149,7 @@ public class VineBlock extends Block {
 
 		BlockState blockState = null;
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			BooleanProperty booleanProperty = getPropertyForFace(direction);
 			if ((Boolean)state.getValue(booleanProperty)) {
 				boolean bl = this.canSupportAtFace(level, pos, direction);
@@ -234,7 +236,7 @@ public class VineBlock extends Block {
 
 							BlockState blockState2 = state;
 
-							for (Direction direction2 : Direction.Plane.HORIZONTAL) {
+							for (Direction direction2 : Plane.HORIZONTAL) {
 								if (random.nextBoolean() || !isAcceptableNeighbour(level, blockPos.relative(direction2), direction2)) {
 									blockState2 = blockState2.setValue(getPropertyForFace(direction2), false);
 								}
@@ -265,7 +267,7 @@ public class VineBlock extends Block {
 	}
 
 	private BlockState copyRandomFaces(BlockState sourceState, BlockState spreadState, RandomSource random) {
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			if (random.nextBoolean()) {
 				BooleanProperty booleanProperty = getPropertyForFace(direction);
 				if ((Boolean)sourceState.getValue(booleanProperty)) {

@@ -30,6 +30,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.TryEmptyHandInteraction;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -56,7 +57,7 @@ import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.pathfinder.Path;
@@ -246,8 +247,7 @@ public class GameTestHelper {
 		InteractionHand interactionHand = InteractionHand.MAIN_HAND;
 		InteractionResult interactionResult = blockState.useItemOn(player.getItemInHand(interactionHand), this.getLevel(), player, interactionHand, result);
 		if (!interactionResult.consumesAction()) {
-			if (!(interactionResult instanceof InteractionResult.TryEmptyHandInteraction)
-				|| !blockState.useWithoutItem(this.getLevel(), player, result).consumesAction()) {
+			if (!(interactionResult instanceof TryEmptyHandInteraction) || !blockState.useWithoutItem(this.getLevel(), player, result).consumesAction()) {
 				UseOnContext useOnContext = new UseOnContext(player, interactionHand, result);
 				player.getItemInHand(interactionHand).useOn(useOnContext);
 			}
@@ -832,7 +832,7 @@ public class GameTestHelper {
 		}
 	}
 
-	public int getHeight(Heightmap.Types heightmapType, int x, int z) {
+	public int getHeight(Types heightmapType, int x, int z) {
 		BlockPos blockPos = this.absolutePos(new BlockPos(x, 0, z));
 		return this.relativePos(this.getLevel().getHeightmapPos(heightmapType, blockPos)).getY();
 	}

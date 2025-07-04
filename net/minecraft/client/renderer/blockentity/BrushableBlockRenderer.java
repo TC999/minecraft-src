@@ -22,26 +22,27 @@ public class BrushableBlockRenderer implements BlockEntityRenderer<BrushableBloc
 		this.itemRenderer = context.getItemRenderer();
 	}
 
-	public void render(
-		BrushableBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay
-	) {
-		if (blockEntity.getLevel() != null) {
-			int i = (Integer)blockEntity.getBlockState().getValue(BlockStateProperties.DUSTED);
-			if (i > 0) {
-				Direction direction = blockEntity.getHitDirection();
+	public void render(BrushableBlockEntity brushableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j) {
+		if (brushableBlockEntity.getLevel() != null) {
+			int k = (Integer)brushableBlockEntity.getBlockState().getValue(BlockStateProperties.DUSTED);
+			if (k > 0) {
+				Direction direction = brushableBlockEntity.getHitDirection();
 				if (direction != null) {
-					ItemStack itemStack = blockEntity.getItem();
+					ItemStack itemStack = brushableBlockEntity.getItem();
 					if (!itemStack.isEmpty()) {
 						poseStack.pushPose();
 						poseStack.translate(0.0F, 0.5F, 0.0F);
-						float[] fs = this.translations(direction, i);
+						float[] fs = this.translations(direction, k);
 						poseStack.translate(fs[0], fs[1], fs[2]);
 						poseStack.mulPose(Axis.YP.rotationDegrees(75.0F));
 						boolean bl = direction == Direction.EAST || direction == Direction.WEST;
 						poseStack.mulPose(Axis.YP.rotationDegrees((bl ? 90 : 0) + 11));
 						poseStack.scale(0.5F, 0.5F, 0.5F);
-						int j = LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockState(), blockEntity.getBlockPos().relative(direction));
-						this.itemRenderer.renderStatic(itemStack, ItemDisplayContext.FIXED, j, OverlayTexture.NO_OVERLAY, poseStack, bufferSource, blockEntity.getLevel(), 0);
+						int l = LevelRenderer.getLightColor(
+							brushableBlockEntity.getLevel(), brushableBlockEntity.getBlockState(), brushableBlockEntity.getBlockPos().relative(direction)
+						);
+						this.itemRenderer
+							.renderStatic(itemStack, ItemDisplayContext.FIXED, l, OverlayTexture.NO_OVERLAY, poseStack, multiBufferSource, brushableBlockEntity.getLevel(), 0);
 						poseStack.popPose();
 					}
 				}

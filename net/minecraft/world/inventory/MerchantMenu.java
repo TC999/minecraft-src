@@ -61,7 +61,7 @@ public class MerchantMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return this.trader.getTradingPlayer() == player;
+		return this.trader.stillValid(player);
 	}
 
 	public int getTraderXp() {

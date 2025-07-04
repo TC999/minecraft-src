@@ -30,13 +30,11 @@ import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.CycleButton.ValueListSupplier;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.tabs.GridLayoutTab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
@@ -46,7 +44,6 @@ import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.GridLayout.RowHelper;
-import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
@@ -54,7 +51,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.WorldTab.1;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.WorldTab.2;
-import net.minecraft.client.gui.screens.worldselection.SwitchGrid.Builder;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry;
 import net.minecraft.client.renderer.RenderType;
@@ -82,16 +78,16 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.WorldDimensions.Complete;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.level.storage.PrimaryLevelData.SpecialWorldProperty;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.apache.commons.lang3.mutable.MutableObject;
@@ -114,7 +110,9 @@ public class CreateWorldScreen extends Screen {
 	public static final ResourceLocation TAB_HEADER_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/tab_header_background.png");
 	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
 	final WorldCreationUiState uiState;
-	private final TabManager tabManager = new TabManager(this::addRenderableWidget, guiEventListener -> this.removeWidget(guiEventListener));
+	private final TabManager tabManager = new TabManager(guiEventListener -> {
+		AbstractWidget var10000 = this.addRenderableWidget(guiEventListener);
+	}, guiEventListener -> this.removeWidget(guiEventListener));
 	private boolean recreated;
 	private final DirectoryValidator packValidator;
 	private final CreateWorldCallback createWorldCallback;
@@ -289,7 +287,7 @@ public class CreateWorldScreen extends Screen {
 
 	private void onCreate() {
 		WorldCreationContext worldCreationContext = this.uiState.getSettings();
-		WorldDimensions.Complete complete = worldCreationContext.selectedDimensions().bake(worldCreationContext.datapackDimensions());
+		Complete complete = worldCreationContext.selectedDimensions().bake(worldCreationContext.datapackDimensions());
 		LayeredRegistryAccess<RegistryLayer> layeredRegistryAccess = worldCreationContext.worldgenRegistries()
 			.replaceFrom(RegistryLayer.DIMENSIONS, complete.dimensionsRegistryAccess());
 		Lifecycle lifecycle = FeatureFlags.isExperimental(worldCreationContext.dataConfiguration().enabledFeatures()) ? Lifecycle.experimental() : Lifecycle.stable();
@@ -313,14 +311,14 @@ public class CreateWorldScreen extends Screen {
 		String string = this.uiState.getTargetFolder();
 		WorldCreationContext worldCreationContext = this.uiState.getSettings();
 		queueLoadScreen(this.minecraft, PREPARING_WORLD_DATA);
-		Optional<LevelStorageSource.LevelStorageAccess> optional = createNewWorldDirectory(this.minecraft, string, this.tempDataPackDir);
+		Optional<LevelStorageAccess> optional = createNewWorldDirectory(this.minecraft, string, this.tempDataPackDir);
 		if (optional.isEmpty()) {
 			SystemToast.onPackCopyFailure(this.minecraft, string);
 			return false;
 		} else {
 			this.minecraft
 				.createWorldOpenFlows()
-				.createLevelFromExistingSettings((LevelStorageSource.LevelStorageAccess)optional.get(), worldCreationContext.dataPackResources(), registryAccess, worldData);
+				.createLevelFromExistingSettings((LevelStorageAccess)optional.get(), worldCreationContext.dataPackResources(), registryAccess, worldData);
 			return true;
 		}
 	}
@@ -378,16 +376,6 @@ public class CreateWorldScreen extends Screen {
 	protected void renderMenuBackground(GuiGraphics partialTick) {
 		partialTick.blit(RenderType::guiTextured, TAB_HEADER_BACKGROUND, 0, 0, 0.0F, 0.0F, this.width, this.layout.getHeaderHeight(), 16, 16);
 		this.renderMenuBackground(partialTick, 0, this.layout.getHeaderHeight(), this.width, this.height);
-	}
-
-	@Override
-	protected <T extends GuiEventListener & NarratableEntry> T addWidget(T listener) {
-		return super.addWidget(listener);
-	}
-
-	@Override
-	protected <T extends GuiEventListener & Renderable & NarratableEntry> T addRenderableWidget(T widget) {
-		return super.addRenderableWidget(widget);
 	}
 
 	@Nullable
@@ -570,9 +558,9 @@ public class CreateWorldScreen extends Screen {
 		}
 	}
 
-	private static Optional<LevelStorageSource.LevelStorageAccess> createNewWorldDirectory(Minecraft minecraft, String saveName, @Nullable Path tempDataPackDir) {
+	private static Optional<LevelStorageAccess> createNewWorldDirectory(Minecraft minecraft, String saveName, @Nullable Path tempDataPackDir) {
 		try {
-			LevelStorageSource.LevelStorageAccess levelStorageAccess = minecraft.getLevelSource().createAccess(saveName);
+			LevelStorageAccess levelStorageAccess = minecraft.getLevelSource().createAccess(saveName);
 			if (tempDataPackDir == null) {
 				return Optional.of(levelStorageAccess);
 			}
@@ -841,13 +829,14 @@ public class CreateWorldScreen extends Screen {
 			this.seedEdit.setValue(CreateWorldScreen.this.uiState.getSeed());
 			this.seedEdit.setResponder(string -> CreateWorldScreen.this.uiState.setSeed(this.seedEdit.getValue()));
 			rowHelper.addChild(CommonLayouts.labeledElement(CreateWorldScreen.this.font, this.seedEdit, SEED_LABEL), 2);
-			Builder builder = SwitchGrid.builder(310);
+			SwitchGrid.Builder builder = SwitchGrid.builder(310);
 			builder.addSwitch(GENERATE_STRUCTURES, CreateWorldScreen.this.uiState::isGenerateStructures, CreateWorldScreen.this.uiState::setGenerateStructures)
 				.withIsActiveCondition(() -> !CreateWorldScreen.this.uiState.isDebug())
 				.withInfo(GENERATE_STRUCTURES_INFO);
 			builder.addSwitch(BONUS_CHEST, CreateWorldScreen.this.uiState::isBonusChest, CreateWorldScreen.this.uiState::setBonusChest)
 				.withIsActiveCondition(() -> !CreateWorldScreen.this.uiState.isHardcore() && !CreateWorldScreen.this.uiState.isDebug());
-			SwitchGrid switchGrid = builder.build(layoutElement -> rowHelper.addChild(layoutElement, 2));
+			SwitchGrid switchGrid = builder.build();
+			rowHelper.addChild(switchGrid.layout(), 2);
 			CreateWorldScreen.this.uiState.addListener(worldCreationUiState -> switchGrid.refreshStates());
 		}
 
@@ -858,7 +847,7 @@ public class CreateWorldScreen extends Screen {
 			}
 		}
 
-		private ValueListSupplier<WorldTypeEntry> createWorldTypeValueSupplier() {
+		private CycleButton.ValueListSupplier<WorldTypeEntry> createWorldTypeValueSupplier() {
 			return new 2(this);
 		}
 

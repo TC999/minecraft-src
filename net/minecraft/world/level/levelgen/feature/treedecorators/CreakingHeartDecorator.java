@@ -12,6 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CreakingHeartBlock;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 
 public class CreakingHeartDecorator extends TreeDecorator {
 	public static final MapCodec<CreakingHeartDecorator> CODEC = Codec.floatRange(0.0F, 1.0F)
@@ -29,7 +30,7 @@ public class CreakingHeartDecorator extends TreeDecorator {
 	}
 
 	@Override
-	public void place(TreeDecorator.Context context) {
+	public void place(Context context) {
 		RandomSource randomSource = context.random();
 		List<BlockPos> list = context.logs();
 		if (!list.isEmpty()) {
@@ -47,7 +48,7 @@ public class CreakingHeartDecorator extends TreeDecorator {
 				}).findFirst();
 				if (!optional.isEmpty()) {
 					context.setBlock(
-						(BlockPos)optional.get(), Blocks.CREAKING_HEART.defaultBlockState().setValue(CreakingHeartBlock.CREAKING, CreakingHeartBlock.CreakingHeartState.DORMANT)
+						(BlockPos)optional.get(), Blocks.CREAKING_HEART.defaultBlockState().setValue(CreakingHeartBlock.ACTIVE, true).setValue(CreakingHeartBlock.NATURAL, true)
 					);
 				}
 			}

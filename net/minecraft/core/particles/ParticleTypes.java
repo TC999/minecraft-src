@@ -55,6 +55,7 @@ public class ParticleTypes {
 	public static final SimpleParticleType FLAME = register("flame", false);
 	public static final SimpleParticleType INFESTED = register("infested", false);
 	public static final SimpleParticleType CHERRY_LEAVES = register("cherry_leaves", false);
+	public static final SimpleParticleType PALE_OAK_LEAVES = register("pale_oak_leaves", false);
 	public static final SimpleParticleType SCULK_SOUL = register("sculk_soul", false);
 	public static final ParticleType<SculkChargeParticleOptions> SCULK_CHARGE = register(
 		"sculk_charge", true, particleType -> SculkChargeParticleOptions.CODEC, particleType -> SculkChargeParticleOptions.STREAM_CODEC
@@ -71,8 +72,8 @@ public class ParticleTypes {
 	public static final ParticleType<VibrationParticleOption> VIBRATION = register(
 		"vibration", true, particleType -> VibrationParticleOption.CODEC, particleType -> VibrationParticleOption.STREAM_CODEC
 	);
-	public static final ParticleType<TargetColorParticleOption> TRAIL = register(
-		"trail", false, particleType -> TargetColorParticleOption.CODEC, particleType -> TargetColorParticleOption.STREAM_CODEC
+	public static final ParticleType<TrailParticleOption> TRAIL = register(
+		"trail", false, particleType -> TrailParticleOption.CODEC, particleType -> TrailParticleOption.STREAM_CODEC
 	);
 	public static final SimpleParticleType ITEM_SLIME = register("item_slime", false);
 	public static final SimpleParticleType ITEM_COBWEB = register("item_cobweb", false);

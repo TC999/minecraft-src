@@ -24,16 +24,16 @@ public class MushroomCowRenderer extends AgeableMobRenderer<MushroomCow, Mushroo
 		this.addLayer(new MushroomCowMushroomLayer(this, context.getBlockRenderDispatcher()));
 	}
 
-	public ResourceLocation getTextureLocation(MushroomCowRenderState renderState) {
-		return (ResourceLocation)TEXTURES.get(renderState.variant);
+	public ResourceLocation getTextureLocation(MushroomCowRenderState mushroomCowRenderState) {
+		return (ResourceLocation)TEXTURES.get(mushroomCowRenderState.variant);
 	}
 
 	public MushroomCowRenderState createRenderState() {
 		return new MushroomCowRenderState();
 	}
 
-	public void extractRenderState(MushroomCow entity, MushroomCowRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.variant = entity.getVariant();
+	public void extractRenderState(MushroomCow mushroomCow, MushroomCowRenderState mushroomCowRenderState, float f) {
+		super.extractRenderState(mushroomCow, mushroomCowRenderState, f);
+		mushroomCowRenderState.variant = mushroomCow.getVariant();
 	}
 }

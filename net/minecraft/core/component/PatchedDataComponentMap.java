@@ -62,6 +62,10 @@ public final class PatchedDataComponentMap implements DataComponentMap {
 		return (T)(optional != null ? optional.orElse(null) : this.prototype.get(component));
 	}
 
+	public boolean hasNonDefault(DataComponentType<?> component) {
+		return this.patch.containsKey(component);
+	}
+
 	@Nullable
 	public <T> T set(DataComponentType<? super T> component, @Nullable T value) {
 		this.ensureMapOwnership();
@@ -207,6 +211,10 @@ public final class PatchedDataComponentMap implements DataComponentMap {
 	public PatchedDataComponentMap copy() {
 		this.copyOnWrite = true;
 		return new PatchedDataComponentMap(this.prototype, this.patch, true);
+	}
+
+	public DataComponentMap toImmutableMap() {
+		return (DataComponentMap)(this.patch.isEmpty() ? this.prototype : this.copy());
 	}
 
 	public boolean equals(Object object) {

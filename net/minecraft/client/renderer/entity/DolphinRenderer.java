@@ -6,6 +6,7 @@ import net.minecraft.client.model.DolphinModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.layers.DolphinCarryingItemLayer;
 import net.minecraft.client.renderer.entity.state.DolphinRenderState;
+import net.minecraft.client.renderer.entity.state.HoldingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Dolphin;
 
@@ -15,7 +16,7 @@ public class DolphinRenderer extends AgeableMobRenderer<Dolphin, DolphinRenderSt
 
 	public DolphinRenderer(EntityRendererProvider.Context context) {
 		super(context, new DolphinModel(context.bakeLayer(ModelLayers.DOLPHIN)), new DolphinModel(context.bakeLayer(ModelLayers.DOLPHIN_BABY)), 0.7F);
-		this.addLayer(new DolphinCarryingItemLayer(this, context.getItemRenderer()));
+		this.addLayer(new DolphinCarryingItemLayer(this));
 	}
 
 	public ResourceLocation getTextureLocation(DolphinRenderState dolphinRenderState) {
@@ -28,6 +29,7 @@ public class DolphinRenderer extends AgeableMobRenderer<Dolphin, DolphinRenderSt
 
 	public void extractRenderState(Dolphin dolphin, DolphinRenderState dolphinRenderState, float f) {
 		super.extractRenderState(dolphin, dolphinRenderState, f);
+		HoldingEntityRenderState.extractHoldingEntityRenderState(dolphin, dolphinRenderState, this.itemModelResolver);
 		dolphinRenderState.isMoving = dolphin.getDeltaMovement().horizontalDistanceSqr() > 1.0E-7;
 	}
 }

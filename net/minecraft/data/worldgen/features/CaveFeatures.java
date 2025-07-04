@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.CaveVinesBlock;
-import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.MultifaceSpreadeableBlock;
 import net.minecraft.world.level.block.SmallDripleafBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -204,13 +204,13 @@ public class CaveFeatures {
 			)
 		);
 		FeatureUtils.register(context, UNDERWATER_MAGMA, Feature.UNDERWATER_MAGMA, new UnderwaterMagmaConfiguration(5, 1, 0.5F));
-		MultifaceBlock multifaceBlock = (MultifaceBlock)Blocks.GLOW_LICHEN;
+		MultifaceSpreadeableBlock multifaceSpreadeableBlock = (MultifaceSpreadeableBlock)Blocks.GLOW_LICHEN;
 		FeatureUtils.register(
 			context,
 			GLOW_LICHEN,
 			Feature.MULTIFACE_GROWTH,
 			new MultifaceGrowthConfiguration(
-				multifaceBlock,
+				multifaceSpreadeableBlock,
 				20,
 				false,
 				true,
@@ -459,13 +459,13 @@ public class CaveFeatures {
 		);
 		FeatureUtils.register(context, SCULK_PATCH_DEEP_DARK, Feature.SCULK_PATCH, new SculkPatchConfiguration(10, 32, 64, 0, 1, ConstantInt.of(0), 0.5F));
 		FeatureUtils.register(context, SCULK_PATCH_ANCIENT_CITY, Feature.SCULK_PATCH, new SculkPatchConfiguration(10, 32, 64, 0, 1, UniformInt.of(1, 3), 0.5F));
-		MultifaceBlock multifaceBlock2 = (MultifaceBlock)Blocks.SCULK_VEIN;
+		MultifaceSpreadeableBlock multifaceSpreadeableBlock2 = (MultifaceSpreadeableBlock)Blocks.SCULK_VEIN;
 		FeatureUtils.register(
 			context,
 			SCULK_VEIN,
 			Feature.MULTIFACE_GROWTH,
 			new MultifaceGrowthConfiguration(
-				multifaceBlock2,
+				multifaceSpreadeableBlock2,
 				20,
 				true,
 				true,

@@ -21,24 +21,24 @@ public class LongJumpMidJump extends Behavior<Mob> {
 		this.landingSound = landingSound;
 	}
 
-	protected boolean canStillUse(ServerLevel level, Mob entity, long gameTime) {
-		return !entity.onGround();
+	protected boolean canStillUse(ServerLevel serverLevel, Mob mob, long l) {
+		return !mob.onGround();
 	}
 
-	protected void start(ServerLevel level, Mob entity, long gameTime) {
-		entity.setDiscardFriction(true);
-		entity.setPose(Pose.LONG_JUMPING);
+	protected void start(ServerLevel serverLevel, Mob mob, long l) {
+		mob.setDiscardFriction(true);
+		mob.setPose(Pose.LONG_JUMPING);
 	}
 
-	protected void stop(ServerLevel level, Mob entity, long gameTime) {
-		if (entity.onGround()) {
-			entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.1F, 1.0, 0.1F));
-			level.playSound(null, entity, this.landingSound, SoundSource.NEUTRAL, 2.0F, 1.0F);
+	protected void stop(ServerLevel serverLevel, Mob mob, long l) {
+		if (mob.onGround()) {
+			mob.setDeltaMovement(mob.getDeltaMovement().multiply(0.1F, 1.0, 0.1F));
+			serverLevel.playSound(null, mob, this.landingSound, SoundSource.NEUTRAL, 2.0F, 1.0F);
 		}
 
-		entity.setDiscardFriction(false);
-		entity.setPose(Pose.STANDING);
-		entity.getBrain().eraseMemory(MemoryModuleType.LONG_JUMP_MID_JUMP);
-		entity.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, this.timeBetweenLongJumps.sample(level.random));
+		mob.setDiscardFriction(false);
+		mob.setPose(Pose.STANDING);
+		mob.getBrain().eraseMemory(MemoryModuleType.LONG_JUMP_MID_JUMP);
+		mob.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, this.timeBetweenLongJumps.sample(serverLevel.random));
 	}
 }

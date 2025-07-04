@@ -1,8 +1,8 @@
 package com.mojang.realmsclient.gui.screens;
 
 import com.google.common.collect.ImmutableList;
-import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.RealmsWorldOptions;
+import com.mojang.realmsclient.dto.RealmsServer.WorldType;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
@@ -33,7 +33,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 	private int column1X;
 	private int columnWidth;
 	private final RealmsWorldOptions options;
-	private final RealmsServer.WorldType worldType;
+	private final WorldType worldType;
 	private Difficulty difficulty;
 	private GameType gameMode;
 	private final String defaultSlotName;
@@ -45,7 +45,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 	private boolean forceGameMode;
 	RealmsSlotOptionsScreen.SettingsSlider spawnProtectionButton;
 
-	public RealmsSlotOptionsScreen(RealmsConfigureWorldScreen parent, RealmsWorldOptions options, RealmsServer.WorldType worldType, int activeSlot) {
+	public RealmsSlotOptionsScreen(RealmsConfigureWorldScreen parent, RealmsWorldOptions options, WorldType worldType, int activeSlot) {
 		super(Component.translatable("mco.configure.world.buttons.options"));
 		this.parentScreen = parent;
 		this.options = options;
@@ -54,7 +54,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 		this.gameMode = findByIndex(GAME_MODES, options.gameMode, 0);
 		this.defaultSlotName = options.getDefaultSlotName(activeSlot);
 		this.setWorldName(options.getSlotName(activeSlot));
-		if (worldType == RealmsServer.WorldType.NORMAL) {
+		if (worldType == WorldType.NORMAL) {
 			this.pvp = options.pvp;
 			this.spawnProtection = options.spawnProtection;
 			this.forceGameMode = options.forceGameMode;
@@ -92,11 +92,11 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 		this.columnWidth = 170;
 		this.column1X = this.width / 2 - this.columnWidth;
 		int i = this.width / 2 + 10;
-		if (this.worldType != RealmsServer.WorldType.NORMAL) {
+		if (this.worldType != WorldType.NORMAL) {
 			Component component;
-			if (this.worldType == RealmsServer.WorldType.ADVENTUREMAP) {
+			if (this.worldType == WorldType.ADVENTUREMAP) {
 				component = Component.translatable("mco.configure.world.edit.subscreen.adventuremap");
-			} else if (this.worldType == RealmsServer.WorldType.INSPIRATION) {
+			} else if (this.worldType == WorldType.INSPIRATION) {
 				component = Component.translatable("mco.configure.world.edit.subscreen.inspiration");
 			} else {
 				component = Component.translatable("mco.configure.world.edit.subscreen.experience");
@@ -140,7 +140,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 				.withInitialValue(this.difficulty)
 				.create(this.column1X, row(5), this.columnWidth, 20, Component.translatable("options.difficulty"), (cycleButton2x, difficulty) -> {
 					this.difficulty = difficulty;
-					if (this.worldType == RealmsServer.WorldType.NORMAL) {
+					if (this.worldType == WorldType.NORMAL) {
 						boolean bl = this.difficulty != Difficulty.PEACEFUL;
 						cycleButton2.active = bl;
 						cycleButton2.setValue(bl && this.spawnMonsters);
@@ -165,7 +165,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 					i, row(7), this.columnWidth, 20, Component.translatable("mco.configure.world.commandBlocks"), (cycleButtonx, boolean_) -> this.commandBlocks = boolean_
 				)
 		);
-		if (this.worldType != RealmsServer.WorldType.NORMAL) {
+		if (this.worldType != WorldType.NORMAL) {
 			cycleButton.active = false;
 			cycleButton2.active = false;
 			this.spawnProtectionButton.active = false;
@@ -207,7 +207,7 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 17, -1);
-		guiGraphics.drawString(this.font, NAME_LABEL, this.column1X + this.columnWidth / 2 - this.font.width(NAME_LABEL) / 2, row(0) - 5, -1, false);
+		guiGraphics.drawString(this.font, NAME_LABEL, this.column1X + this.columnWidth / 2 - this.font.width(NAME_LABEL) / 2, row(0) - 5, -1);
 		this.nameEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 	}
 
@@ -222,10 +222,8 @@ public class RealmsSlotOptionsScreen extends RealmsScreen {
 	private void saveSettings() {
 		int i = findIndex(DIFFICULTIES, this.difficulty, 2);
 		int j = findIndex(GAME_MODES, this.gameMode, 0);
-		if (this.worldType != RealmsServer.WorldType.ADVENTUREMAP
-			&& this.worldType != RealmsServer.WorldType.EXPERIENCE
-			&& this.worldType != RealmsServer.WorldType.INSPIRATION) {
-			boolean bl = this.worldType == RealmsServer.WorldType.NORMAL && this.difficulty != Difficulty.PEACEFUL && this.spawnMonsters;
+		if (this.worldType != WorldType.ADVENTUREMAP && this.worldType != WorldType.EXPERIENCE && this.worldType != WorldType.INSPIRATION) {
+			boolean bl = this.worldType == WorldType.NORMAL && this.difficulty != Difficulty.PEACEFUL && this.spawnMonsters;
 			this.parentScreen
 				.saveSlotSettings(
 					new RealmsWorldOptions(

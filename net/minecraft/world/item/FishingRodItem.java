@@ -53,7 +53,7 @@ public class FishingRodItem extends Item {
 			if (level instanceof ServerLevel serverLevel) {
 				int j = (int)(EnchantmentHelper.getFishingTimeReduction(serverLevel, itemStack, player) * 20.0F);
 				int k = EnchantmentHelper.getFishingLuckBonus(serverLevel, itemStack, player);
-				Projectile.spawnProjectile(new FishingHook(player, level, k, j, itemStack), serverLevel, itemStack);
+				Projectile.spawnProjectile(new FishingHook(player, level, k, j), serverLevel, itemStack);
 			}
 
 			player.awardStat(Stats.ITEM_USED.get(this));

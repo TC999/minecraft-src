@@ -2,12 +2,13 @@ package net.minecraft.world.level.block.entity;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Component.Serializer;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.item.DyeColor;
@@ -24,25 +25,19 @@ public class BannerBlockEntity extends BlockEntity implements Nameable {
 	private static final String TAG_PATTERNS = "patterns";
 	@Nullable
 	private Component name;
-	private DyeColor baseColor;
+	private final DyeColor baseColor;
 	/**
 	 * A list of all patterns stored on this banner.
 	 */
 	private BannerPatternLayers patterns = BannerPatternLayers.EMPTY;
 
 	public BannerBlockEntity(BlockPos pos, BlockState blockState) {
-		super(BlockEntityType.BANNER, pos, blockState);
-		this.baseColor = ((AbstractBannerBlock)blockState.getBlock()).getColor();
+		this(pos, blockState, ((AbstractBannerBlock)blockState.getBlock()).getColor());
 	}
 
 	public BannerBlockEntity(BlockPos pos, BlockState blockState, DyeColor baseColor) {
-		this(pos, blockState);
+		super(BlockEntityType.BANNER, pos, blockState);
 		this.baseColor = baseColor;
-	}
-
-	public void fromItem(ItemStack stack, DyeColor color) {
-		this.baseColor = color;
-		this.applyComponentsFromItemStack(stack);
 	}
 
 	@Override
@@ -57,19 +52,19 @@ public class BannerBlockEntity extends BlockEntity implements Nameable {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		if (!this.patterns.equals(BannerPatternLayers.EMPTY)) {
 			tag.put("patterns", BannerPatternLayers.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this.patterns).getOrThrow());
 		}
 
 		if (this.name != null) {
-			tag.putString("CustomName", Component.Serializer.toJson(this.name, registries));
+			tag.putString("CustomName", Serializer.toJson(this.name, registries));
 		}
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		if (tag.contains("CustomName", 8)) {
 			this.name = parseCustomNameSafe(tag.getString("CustomName"), registries);
@@ -88,7 +83,7 @@ public class BannerBlockEntity extends BlockEntity implements Nameable {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return this.saveWithoutMetadata(registries);
 	}
 

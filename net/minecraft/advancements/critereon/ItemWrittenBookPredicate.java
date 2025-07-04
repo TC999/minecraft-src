@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.function.Predicate;
+import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,7 +17,7 @@ public record ItemWrittenBookPredicate(
 	Optional<CollectionPredicate<Filterable<Component>, ItemWrittenBookPredicate.PagePredicate>> pages,
 	Optional<String> author,
 	Optional<String> title,
-	MinMaxBounds.Ints generation,
+	Ints generation,
 	Optional<Boolean> resolved
 ) implements SingleComponentItemPredicate<WrittenBookContent> {
 	public static final Codec<ItemWrittenBookPredicate> CODEC = RecordCodecBuilder.create(
@@ -24,7 +25,7 @@ public record ItemWrittenBookPredicate(
 				CollectionPredicate.codec(ItemWrittenBookPredicate.PagePredicate.CODEC).optionalFieldOf("pages").forGetter(ItemWrittenBookPredicate::pages),
 				Codec.STRING.optionalFieldOf("author").forGetter(ItemWrittenBookPredicate::author),
 				Codec.STRING.optionalFieldOf("title").forGetter(ItemWrittenBookPredicate::title),
-				MinMaxBounds.Ints.CODEC.optionalFieldOf("generation", MinMaxBounds.Ints.ANY).forGetter(ItemWrittenBookPredicate::generation),
+				Ints.CODEC.optionalFieldOf("generation", Ints.ANY).forGetter(ItemWrittenBookPredicate::generation),
 				Codec.BOOL.optionalFieldOf("resolved").forGetter(ItemWrittenBookPredicate::resolved)
 			)
 			.apply(instance, ItemWrittenBookPredicate::new)
@@ -35,17 +36,17 @@ public record ItemWrittenBookPredicate(
 		return DataComponents.WRITTEN_BOOK_CONTENT;
 	}
 
-	public boolean matches(ItemStack stack, WrittenBookContent value) {
-		if (this.author.isPresent() && !((String)this.author.get()).equals(value.author())) {
+	public boolean matches(ItemStack itemStack, WrittenBookContent writtenBookContent) {
+		if (this.author.isPresent() && !((String)this.author.get()).equals(writtenBookContent.author())) {
 			return false;
-		} else if (this.title.isPresent() && !((String)this.title.get()).equals(value.title().raw())) {
+		} else if (this.title.isPresent() && !((String)this.title.get()).equals(writtenBookContent.title().raw())) {
 			return false;
-		} else if (!this.generation.matches(value.generation())) {
+		} else if (!this.generation.matches(writtenBookContent.generation())) {
 			return false;
 		} else {
-			return this.resolved.isPresent() && this.resolved.get() != value.resolved()
+			return this.resolved.isPresent() && this.resolved.get() != writtenBookContent.resolved()
 				? false
-				: !this.pages.isPresent() || ((CollectionPredicate)this.pages.get()).test((Iterable)value.pages());
+				: !this.pages.isPresent() || ((CollectionPredicate)this.pages.get()).test((Iterable)writtenBookContent.pages());
 		}
 	}
 

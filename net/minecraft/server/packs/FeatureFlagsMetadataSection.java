@@ -11,5 +11,5 @@ public record FeatureFlagsMetadataSection(FeatureFlagSet flags) {
 		instance -> instance.group(FeatureFlags.CODEC.fieldOf("enabled").forGetter(FeatureFlagsMetadataSection::flags))
 			.apply(instance, FeatureFlagsMetadataSection::new)
 	);
-	public static final MetadataSectionType<FeatureFlagsMetadataSection> TYPE = MetadataSectionType.fromCodec("features", CODEC);
+	public static final MetadataSectionType<FeatureFlagsMetadataSection> TYPE = new MetadataSectionType<>("features", CODEC);
 }

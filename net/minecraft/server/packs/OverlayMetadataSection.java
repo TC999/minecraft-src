@@ -14,7 +14,7 @@ public record OverlayMetadataSection(List<OverlayMetadataSection.OverlayEntry> o
 		instance -> instance.group(OverlayMetadataSection.OverlayEntry.CODEC.listOf().fieldOf("entries").forGetter(OverlayMetadataSection::overlays))
 			.apply(instance, OverlayMetadataSection::new)
 	);
-	public static final MetadataSectionType<OverlayMetadataSection> TYPE = MetadataSectionType.fromCodec("overlays", CODEC);
+	public static final MetadataSectionType<OverlayMetadataSection> TYPE = new MetadataSectionType<>("overlays", CODEC);
 
 	private static DataResult<String> validateOverlayDir(String directoryName) {
 		return !DIR_VALIDATOR.matcher(directoryName).matches()

@@ -34,6 +34,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
@@ -87,13 +88,13 @@ public class Dolphin extends AgeableWaterCreature {
 	) {
 		this.setAirSupply(this.getMaxAirSupply());
 		this.setXRot(0.0F);
-		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMob.AgeableMobGroupData(0.1F));
+		SpawnGroupData spawnGroupData2 = (SpawnGroupData)Objects.requireNonNullElseGet(spawnGroupData, () -> new AgeableMobGroupData(0.1F));
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData2);
 	}
 
 	@Nullable
-	public Dolphin getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.DOLPHIN.create(level, EntitySpawnReason.BREEDING);
+	public Dolphin getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.DOLPHIN.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Override

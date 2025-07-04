@@ -20,7 +20,9 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Optionull;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.reporting.ChatReportScreen;
-import net.minecraft.client.multiplayer.chat.LoggedChatMessage;
+import net.minecraft.client.multiplayer.chat.LoggedChatMessage.Player;
+import net.minecraft.client.multiplayer.chat.report.Report.CannotBuildReason;
+import net.minecraft.client.multiplayer.chat.report.Report.Result;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.SignedMessageBody;
 import net.minecraft.network.chat.SignedMessageLink;
@@ -31,8 +33,8 @@ import org.jetbrains.annotations.Nullable;
 public class ChatReport extends Report {
 	final IntSet reportedMessages = new IntOpenHashSet();
 
-	ChatReport(UUID reportId, Instant createdAt, UUID reportedProfileId) {
-		super(reportId, createdAt, reportedProfileId);
+	ChatReport(UUID uUID, Instant instant, UUID uUID2) {
+		super(uUID, instant, uUID2);
 	}
 
 	public void toggleReported(int id, AbuseReportLimits limits) {
@@ -58,7 +60,7 @@ public class ChatReport extends Report {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public static class Builder extends Report.Builder<ChatReport> {
+	public static class Builder extends net.minecraft.client.multiplayer.chat.report.Report.Builder<ChatReport> {
 		public Builder(ChatReport report, AbuseReportLimits limits) {
 			super(report, limits);
 		}
@@ -86,21 +88,21 @@ public class ChatReport extends Report {
 
 		@Nullable
 		@Override
-		public Report.CannotBuildReason checkBuildable() {
+		public CannotBuildReason checkBuildable() {
 			if (this.report.reportedMessages.isEmpty()) {
-				return Report.CannotBuildReason.NO_REPORTED_MESSAGES;
+				return CannotBuildReason.NO_REPORTED_MESSAGES;
 			} else if (this.report.reportedMessages.size() > this.limits.maxReportedMessageCount()) {
-				return Report.CannotBuildReason.TOO_MANY_MESSAGES;
+				return CannotBuildReason.TOO_MANY_MESSAGES;
 			} else if (this.report.reason == null) {
-				return Report.CannotBuildReason.NO_REASON;
+				return CannotBuildReason.NO_REASON;
 			} else {
-				return this.report.comments.length() > this.limits.maxOpinionCommentsLength() ? Report.CannotBuildReason.COMMENT_TOO_LONG : super.checkBuildable();
+				return this.report.comments.length() > this.limits.maxOpinionCommentsLength() ? CannotBuildReason.COMMENT_TOO_LONG : super.checkBuildable();
 			}
 		}
 
 		@Override
-		public Either<Report.Result, Report.CannotBuildReason> build(ReportingContext reportingContext) {
-			Report.CannotBuildReason cannotBuildReason = this.checkBuildable();
+		public Either<Result, CannotBuildReason> build(ReportingContext reportingContext) {
+			CannotBuildReason cannotBuildReason = this.checkBuildable();
 			if (cannotBuildReason != null) {
 				return Either.right(cannotBuildReason);
 			} else {
@@ -108,7 +110,7 @@ public class ChatReport extends Report {
 				ReportEvidence reportEvidence = this.buildEvidence(reportingContext);
 				ReportedEntity reportedEntity = new ReportedEntity(this.report.reportedProfileId);
 				AbuseReport abuseReport = AbuseReport.chat(this.report.comments, string, reportEvidence, reportedEntity, this.report.createdAt);
-				return Either.left(new Report.Result(this.report.reportId, ReportType.CHAT, abuseReport));
+				return Either.left(new Result(this.report.reportId, ReportType.CHAT, abuseReport));
 			}
 		}
 
@@ -121,7 +123,7 @@ public class ChatReport extends Report {
 			return new ReportEvidence(Lists.reverse(list));
 		}
 
-		private ReportChatMessage buildReportedChatMessage(LoggedChatMessage.Player chatMessage, boolean messageReported) {
+		private ReportChatMessage buildReportedChatMessage(Player chatMessage, boolean messageReported) {
 			SignedMessageLink signedMessageLink = chatMessage.message().link();
 			SignedMessageBody signedMessageBody = chatMessage.message().signedBody();
 			List<ByteBuffer> list = signedMessageBody.lastSeen().entries().stream().map(MessageSignature::asByteBuffer).toList();

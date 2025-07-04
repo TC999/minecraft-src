@@ -46,11 +46,8 @@ public class ClientboundLevelChunkWithLightPacket implements Packet<ClientGamePa
 		return GamePacketTypes.CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientGamePacketListener handler) {
-		handler.handleLevelChunkWithLight(this);
+	public void handle(ClientGamePacketListener clientGamePacketListener) {
+		clientGamePacketListener.handleLevelChunkWithLight(this);
 	}
 
 	public int getX() {

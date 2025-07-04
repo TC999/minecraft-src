@@ -52,40 +52,40 @@ public class PandaModel extends QuadrupedModel<PandaRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(PandaRenderState renderState) {
-		super.setupAnim(renderState);
-		if (renderState.isUnhappy) {
-			this.head.yRot = 0.35F * Mth.sin(0.6F * renderState.ageInTicks);
-			this.head.zRot = 0.35F * Mth.sin(0.6F * renderState.ageInTicks);
-			this.rightFrontLeg.xRot = -0.75F * Mth.sin(0.3F * renderState.ageInTicks);
-			this.leftFrontLeg.xRot = 0.75F * Mth.sin(0.3F * renderState.ageInTicks);
+	public void setupAnim(PandaRenderState pandaRenderState) {
+		super.setupAnim(pandaRenderState);
+		if (pandaRenderState.isUnhappy) {
+			this.head.yRot = 0.35F * Mth.sin(0.6F * pandaRenderState.ageInTicks);
+			this.head.zRot = 0.35F * Mth.sin(0.6F * pandaRenderState.ageInTicks);
+			this.rightFrontLeg.xRot = -0.75F * Mth.sin(0.3F * pandaRenderState.ageInTicks);
+			this.leftFrontLeg.xRot = 0.75F * Mth.sin(0.3F * pandaRenderState.ageInTicks);
 		} else {
 			this.head.zRot = 0.0F;
 		}
 
-		if (renderState.isSneezing) {
-			if (renderState.sneezeTime < 15) {
-				this.head.xRot = (float) (-Math.PI / 4) * renderState.sneezeTime / 14.0F;
-			} else if (renderState.sneezeTime < 20) {
-				float f = (renderState.sneezeTime - 15) / 5;
+		if (pandaRenderState.isSneezing) {
+			if (pandaRenderState.sneezeTime < 15) {
+				this.head.xRot = (float) (-Math.PI / 4) * pandaRenderState.sneezeTime / 14.0F;
+			} else if (pandaRenderState.sneezeTime < 20) {
+				float f = (pandaRenderState.sneezeTime - 15) / 5;
 				this.head.xRot = (float) (-Math.PI / 4) + (float) (Math.PI / 4) * f;
 			}
 		}
 
-		if (renderState.sitAmount > 0.0F) {
-			this.body.xRot = Mth.rotLerpRad(renderState.sitAmount, this.body.xRot, 1.7407963F);
-			this.head.xRot = Mth.rotLerpRad(renderState.sitAmount, this.head.xRot, (float) (Math.PI / 2));
+		if (pandaRenderState.sitAmount > 0.0F) {
+			this.body.xRot = Mth.rotLerpRad(pandaRenderState.sitAmount, this.body.xRot, 1.7407963F);
+			this.head.xRot = Mth.rotLerpRad(pandaRenderState.sitAmount, this.head.xRot, (float) (Math.PI / 2));
 			this.rightFrontLeg.zRot = -0.27079642F;
 			this.leftFrontLeg.zRot = 0.27079642F;
 			this.rightHindLeg.zRot = 0.5707964F;
 			this.leftHindLeg.zRot = -0.5707964F;
-			if (renderState.isEating) {
-				this.head.xRot = (float) (Math.PI / 2) + 0.2F * Mth.sin(renderState.ageInTicks * 0.6F);
-				this.rightFrontLeg.xRot = -0.4F - 0.2F * Mth.sin(renderState.ageInTicks * 0.6F);
-				this.leftFrontLeg.xRot = -0.4F - 0.2F * Mth.sin(renderState.ageInTicks * 0.6F);
+			if (pandaRenderState.isEating) {
+				this.head.xRot = (float) (Math.PI / 2) + 0.2F * Mth.sin(pandaRenderState.ageInTicks * 0.6F);
+				this.rightFrontLeg.xRot = -0.4F - 0.2F * Mth.sin(pandaRenderState.ageInTicks * 0.6F);
+				this.leftFrontLeg.xRot = -0.4F - 0.2F * Mth.sin(pandaRenderState.ageInTicks * 0.6F);
 			}
 
-			if (renderState.isScared) {
+			if (pandaRenderState.isScared) {
 				this.head.xRot = 2.1707964F;
 				this.rightFrontLeg.xRot = -0.9F;
 				this.leftFrontLeg.xRot = -0.9F;
@@ -97,20 +97,20 @@ public class PandaModel extends QuadrupedModel<PandaRenderState> {
 			this.leftFrontLeg.zRot = 0.0F;
 		}
 
-		if (renderState.lieOnBackAmount > 0.0F) {
-			this.rightHindLeg.xRot = -0.6F * Mth.sin(renderState.ageInTicks * 0.15F);
-			this.leftHindLeg.xRot = 0.6F * Mth.sin(renderState.ageInTicks * 0.15F);
-			this.rightFrontLeg.xRot = 0.3F * Mth.sin(renderState.ageInTicks * 0.25F);
-			this.leftFrontLeg.xRot = -0.3F * Mth.sin(renderState.ageInTicks * 0.25F);
-			this.head.xRot = Mth.rotLerpRad(renderState.lieOnBackAmount, this.head.xRot, (float) (Math.PI / 2));
+		if (pandaRenderState.lieOnBackAmount > 0.0F) {
+			this.rightHindLeg.xRot = -0.6F * Mth.sin(pandaRenderState.ageInTicks * 0.15F);
+			this.leftHindLeg.xRot = 0.6F * Mth.sin(pandaRenderState.ageInTicks * 0.15F);
+			this.rightFrontLeg.xRot = 0.3F * Mth.sin(pandaRenderState.ageInTicks * 0.25F);
+			this.leftFrontLeg.xRot = -0.3F * Mth.sin(pandaRenderState.ageInTicks * 0.25F);
+			this.head.xRot = Mth.rotLerpRad(pandaRenderState.lieOnBackAmount, this.head.xRot, (float) (Math.PI / 2));
 		}
 
-		if (renderState.rollAmount > 0.0F) {
-			this.head.xRot = Mth.rotLerpRad(renderState.rollAmount, this.head.xRot, 2.0561945F);
-			this.rightHindLeg.xRot = -0.5F * Mth.sin(renderState.ageInTicks * 0.5F);
-			this.leftHindLeg.xRot = 0.5F * Mth.sin(renderState.ageInTicks * 0.5F);
-			this.rightFrontLeg.xRot = 0.5F * Mth.sin(renderState.ageInTicks * 0.5F);
-			this.leftFrontLeg.xRot = -0.5F * Mth.sin(renderState.ageInTicks * 0.5F);
+		if (pandaRenderState.rollAmount > 0.0F) {
+			this.head.xRot = Mth.rotLerpRad(pandaRenderState.rollAmount, this.head.xRot, 2.0561945F);
+			this.rightHindLeg.xRot = -0.5F * Mth.sin(pandaRenderState.ageInTicks * 0.5F);
+			this.leftHindLeg.xRot = 0.5F * Mth.sin(pandaRenderState.ageInTicks * 0.5F);
+			this.rightFrontLeg.xRot = 0.5F * Mth.sin(pandaRenderState.ageInTicks * 0.5F);
+			this.leftFrontLeg.xRot = -0.5F * Mth.sin(pandaRenderState.ageInTicks * 0.5F);
 		}
 	}
 }

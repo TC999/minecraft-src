@@ -201,6 +201,10 @@ public class SectionStorage<R, P> implements AutoCloseable {
 				Util.backgroundExecutor().forName("parseSection")
 			)
 			.exceptionally(throwable -> {
+				if (throwable instanceof CompletionException) {
+					throwable = throwable.getCause();
+				}
+
 				if (throwable instanceof IOException iOException) {
 					LOGGER.error("Error reading chunk {} data from disk", chunkPos, iOException);
 					this.errorReporter.reportChunkLoadFailure(iOException, this.simpleRegionStorage.storageInfo(), chunkPos);

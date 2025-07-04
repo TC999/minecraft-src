@@ -48,11 +48,11 @@ public class SnowGolemModel extends EntityModel<LivingEntityRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(LivingEntityRenderState renderState) {
-		super.setupAnim(renderState);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.upperBody.yRot = renderState.yRot * (float) (Math.PI / 180.0) * 0.25F;
+	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
+		super.setupAnim(livingEntityRenderState);
+		this.head.yRot = livingEntityRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = livingEntityRenderState.xRot * (float) (Math.PI / 180.0);
+		this.upperBody.yRot = livingEntityRenderState.yRot * (float) (Math.PI / 180.0) * 0.25F;
 		float f = Mth.sin(this.upperBody.yRot);
 		float g = Mth.cos(this.upperBody.yRot);
 		this.leftArm.yRot = this.upperBody.yRot;

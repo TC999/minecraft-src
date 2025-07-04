@@ -20,7 +20,7 @@ public record ItemContainerPredicate(Optional<CollectionPredicate<ItemStack, Ite
 		return DataComponents.CONTAINER;
 	}
 
-	public boolean matches(ItemStack stack, ItemContainerContents value) {
-		return !this.items.isPresent() || ((CollectionPredicate)this.items.get()).test(value.nonEmptyItems());
+	public boolean matches(ItemStack itemStack, ItemContainerContents itemContainerContents) {
+		return !this.items.isPresent() || ((CollectionPredicate)this.items.get()).test(itemContainerContents.nonEmptyItems());
 	}
 }

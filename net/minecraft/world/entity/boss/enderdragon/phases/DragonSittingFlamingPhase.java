@@ -20,8 +20,8 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
 	@Nullable
 	private AreaEffectCloud flame;
 
-	public DragonSittingFlamingPhase(EnderDragon dragon) {
-		super(dragon);
+	public DragonSittingFlamingPhase(EnderDragon enderDragon) {
+		super(enderDragon);
 	}
 
 	@Override

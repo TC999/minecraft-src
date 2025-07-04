@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
 
 @Environment(EnvType.CLIENT)
-public class MultiLineEditBox extends AbstractScrollWidget {
+public class MultiLineEditBox extends AbstractTextAreaWidget {
 	private static final int CURSOR_INSERT_WIDTH = 1;
 	private static final int CURSOR_INSERT_COLOR = -3092272;
 	private static final String CURSOR_APPEND_CHARACTER = "_";
@@ -57,28 +57,16 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		if (this.withinContentAreaPoint(mouseX, mouseY) && button == 0) {
-			this.textField.setSelecting(Screen.hasShiftDown());
-			this.seekCursorScreen(mouseX, mouseY);
-			return true;
-		} else {
-			return super.mouseClicked(mouseX, mouseY, button);
-		}
+	public void onClick(double mouseX, double mouseY) {
+		this.textField.setSelecting(Screen.hasShiftDown());
+		this.seekCursorScreen(mouseX, mouseY);
 	}
 
 	@Override
-	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-		if (super.mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
-			return true;
-		} else if (this.withinContentAreaPoint(mouseX, mouseY) && button == 0) {
-			this.textField.setSelecting(true);
-			this.seekCursorScreen(mouseX, mouseY);
-			this.textField.setSelecting(Screen.hasShiftDown());
-			return true;
-		} else {
-			return false;
-		}
+	protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
+		this.textField.setSelecting(true);
+		this.seekCursorScreen(mouseX, mouseY);
+		this.textField.setSelecting(Screen.hasShiftDown());
 	}
 
 	@Override
@@ -100,29 +88,26 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 	protected void renderContents(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		String string = this.textField.value();
 		if (string.isEmpty() && !this.isFocused()) {
-			guiGraphics.drawWordWrap(
-				this.font, this.placeholder, this.getX() + this.innerPadding(), this.getY() + this.innerPadding(), this.width - this.totalInnerPadding(), -857677600
-			);
+			guiGraphics.drawWordWrap(this.font, this.placeholder, this.getInnerLeft(), this.getInnerTop(), this.width - this.totalInnerPadding(), -857677600);
 		} else {
 			int i = this.textField.cursor();
 			boolean bl = this.isFocused() && (Util.getMillis() - this.focusedTime) / 300L % 2L == 0L;
 			boolean bl2 = i < string.length();
 			int j = 0;
 			int k = 0;
-			int l = this.getY() + this.innerPadding();
+			int l = this.getInnerTop();
 
 			for (StringView stringView : this.textField.iterateLines()) {
 				boolean bl3 = this.withinContentAreaTopBottom(l, l + 9);
 				if (bl && bl2 && i >= stringView.beginIndex() && i <= stringView.endIndex()) {
 					if (bl3) {
-						j = guiGraphics.drawString(this.font, string.substring(stringView.beginIndex(), i), this.getX() + this.innerPadding(), l, -2039584) - 1;
+						j = guiGraphics.drawString(this.font, string.substring(stringView.beginIndex(), i), this.getInnerLeft(), l, -2039584) - 1;
 						guiGraphics.fill(j, l - 1, j + 1, l + 1 + 9, -3092272);
 						guiGraphics.drawString(this.font, string.substring(i, stringView.endIndex()), j, l, -2039584);
 					}
 				} else {
 					if (bl3) {
-						j = guiGraphics.drawString(this.font, string.substring(stringView.beginIndex(), stringView.endIndex()), this.getX() + this.innerPadding(), l, -2039584)
-							- 1;
+						j = guiGraphics.drawString(this.font, string.substring(stringView.beginIndex(), stringView.endIndex()), this.getInnerLeft(), l, -2039584) - 1;
 					}
 
 					k = l;
@@ -137,8 +122,8 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 
 			if (this.textField.hasSelection()) {
 				StringView stringView2 = this.textField.getSelected();
-				int m = this.getX() + this.innerPadding();
-				l = this.getY() + this.innerPadding();
+				int m = this.getInnerLeft();
+				l = this.getInnerTop();
 
 				for (StringView stringView3 : this.textField.iterateLines()) {
 					if (stringView2.beginIndex() > stringView3.endIndex()) {
@@ -183,11 +168,6 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 	}
 
 	@Override
-	protected boolean scrollbarVisible() {
-		return this.textField.getLineCount() > this.getDisplayableLineCount();
-	}
-
-	@Override
 	protected double scrollRate() {
 		return 9.0 / 2.0;
 	}
@@ -209,10 +189,6 @@ public class MultiLineEditBox extends AbstractScrollWidget {
 		}
 
 		this.setScrollAmount(d);
-	}
-
-	private double getDisplayableLineCount() {
-		return (this.height - this.totalInnerPadding()) / 9.0;
 	}
 
 	private void seekCursorScreen(double mouseX, double mouseY) {

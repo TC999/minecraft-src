@@ -15,7 +15,7 @@ public class PillagerRenderer extends IllagerRenderer<Pillager, IllagerRenderSta
 
 	public PillagerRenderer(EntityRendererProvider.Context context) {
 		super(context, new IllagerModel<>(context.bakeLayer(ModelLayers.PILLAGER)), 0.5F);
-		this.addLayer(new ItemInHandLayer<>(this, context.getItemRenderer()));
+		this.addLayer(new ItemInHandLayer<>(this));
 	}
 
 	public ResourceLocation getTextureLocation(IllagerRenderState illagerRenderState) {

@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +9,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleGroup;
 import net.minecraft.util.Mth;
@@ -135,7 +137,10 @@ public abstract class Particle {
 		}
 	}
 
-	public abstract void render(VertexConsumer buffer, Camera camera, float partialTicks);
+	public abstract void render(VertexConsumer buffer, Camera camera, float partialTick);
+
+	public void renderCustom(PoseStack poseStack, MultiBufferSource bufferSource, Camera camera, float partialTick) {
+	}
 
 	public abstract ParticleRenderType getRenderType();
 

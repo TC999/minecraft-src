@@ -54,7 +54,9 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractArrow extends Projectile {
 	private static final double ARROW_BASE_DAMAGE = 2.0;
-	public static final int SHAKE_TIME = 7;
+	private static final int SHAKE_TIME = 7;
+	private static final float WATER_INERTIA = 0.6F;
+	private static final float INERTIA = 0.99F;
 	private static final EntityDataAccessor<Byte> ID_FLAGS = SynchedEntityData.defineId(AbstractArrow.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Byte> PIERCE_LEVEL = SynchedEntityData.defineId(AbstractArrow.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Boolean> IN_GROUND = SynchedEntityData.defineId(AbstractArrow.class, EntityDataSerializers.BOOLEAN);
@@ -148,7 +150,7 @@ public abstract class AbstractArrow extends Projectile {
 
 	@Override
 	public void lerpMotion(double x, double y, double z) {
-		this.setDeltaMovement(x, y, z);
+		super.lerpMotion(x, y, z);
 		this.life = 0;
 		if (this.isInGround() && Mth.lengthSquared(x, y, z) > 0.0) {
 			this.setInGround(false);
@@ -208,6 +210,7 @@ public abstract class AbstractArrow extends Projectile {
 			this.inGroundTime = 0;
 			Vec3 vec33 = this.position();
 			if (this.isInWater()) {
+				this.applyInertia(this.getWaterInertia());
 				this.addBubbleParticles(vec33);
 			}
 
@@ -236,7 +239,10 @@ public abstract class AbstractArrow extends Projectile {
 				this.applyEffectsFromBlocks();
 			}
 
-			this.applyInertia();
+			if (!this.isInWater()) {
+				this.applyInertia(0.99F);
+			}
+
 			if (bl && !this.isInGround()) {
 				this.applyGravity();
 			}
@@ -273,14 +279,9 @@ public abstract class AbstractArrow extends Projectile {
 		}
 	}
 
-	private void applyInertia() {
+	private void applyInertia(float inertia) {
 		Vec3 vec3 = this.getDeltaMovement();
-		float f = 0.99F;
-		if (this.isInWater()) {
-			f = this.getWaterInertia();
-		}
-
-		this.setDeltaMovement(vec3.scale(f));
+		this.setDeltaMovement(vec3.scale(inertia));
 	}
 
 	private void addBubbleParticles(Vec3 pos) {
@@ -344,6 +345,20 @@ public abstract class AbstractArrow extends Projectile {
 	@Override
 	protected void onItemBreak(Item item) {
 		this.firedFromWeapon = null;
+	}
+
+	@Override
+	public void onInsideBubbleColumn(boolean downwards) {
+		if (!this.isInGround()) {
+			super.onInsideBubbleColumn(downwards);
+		}
+	}
+
+	@Override
+	public void push(double x, double y, double z) {
+		if (!this.isInGround()) {
+			super.push(x, y, z);
+		}
 	}
 
 	@Override

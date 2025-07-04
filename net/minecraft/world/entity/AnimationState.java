@@ -40,8 +40,8 @@ public class AnimationState {
 		}
 	}
 
-	public long getTimeInMillis(float gmaetime) {
-		float f = gmaetime - this.startTick;
+	public long getTimeInMillis(float gameTime) {
+		float f = gameTime - this.startTick;
 		return (long)(f * 50.0F);
 	}
 

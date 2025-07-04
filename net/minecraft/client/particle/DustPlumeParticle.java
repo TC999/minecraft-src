@@ -35,8 +35,8 @@ public class DustPlumeParticle extends BaseAshSmokeParticle {
 			this.sprites = sprites;
 		}
 
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			return new DustPlumeParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, 1.0F, this.sprites);
+		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			return new DustPlumeParticle(clientLevel, d, e, f, g, h, i, 1.0F, this.sprites);
 		}
 	}
 }

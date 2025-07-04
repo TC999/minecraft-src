@@ -14,6 +14,7 @@ import java.util.Map.Entry;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -27,6 +28,7 @@ public class BlockElement {
 	public final Vector3f from;
 	public final Vector3f to;
 	public final Map<Direction, BlockElementFace> faces;
+	@Nullable
 	public final BlockElementRotation rotation;
 	public final boolean shade;
 	public final int lightEmission;
@@ -55,21 +57,14 @@ public class BlockElement {
 	}
 
 	private float[] uvsByFace(Direction face) {
-		switch (face) {
-			case DOWN:
-				return new float[]{this.from.x(), 16.0F - this.to.z(), this.to.x(), 16.0F - this.from.z()};
-			case UP:
-				return new float[]{this.from.x(), this.from.z(), this.to.x(), this.to.z()};
-			case NORTH:
-			default:
-				return new float[]{16.0F - this.to.x(), 16.0F - this.to.y(), 16.0F - this.from.x(), 16.0F - this.from.y()};
-			case SOUTH:
-				return new float[]{this.from.x(), 16.0F - this.to.y(), this.to.x(), 16.0F - this.from.y()};
-			case WEST:
-				return new float[]{this.from.z(), 16.0F - this.to.y(), this.to.z(), 16.0F - this.from.y()};
-			case EAST:
-				return new float[]{16.0F - this.to.z(), 16.0F - this.to.y(), 16.0F - this.from.z(), 16.0F - this.from.y()};
-		}
+		return switch (face) {
+			case DOWN -> new float[]{this.from.x(), 16.0F - this.to.z(), this.to.x(), 16.0F - this.from.z()};
+			case UP -> new float[]{this.from.x(), this.from.z(), this.to.x(), this.to.z()};
+			case NORTH -> new float[]{16.0F - this.to.x(), 16.0F - this.to.y(), 16.0F - this.from.x(), 16.0F - this.from.y()};
+			case SOUTH -> new float[]{this.from.x(), 16.0F - this.to.y(), this.to.x(), 16.0F - this.from.y()};
+			case WEST -> new float[]{this.from.z(), 16.0F - this.to.y(), this.to.z(), 16.0F - this.from.y()};
+			case EAST -> new float[]{16.0F - this.to.z(), 16.0F - this.to.y(), 16.0F - this.from.z(), 16.0F - this.from.y()};
+		};
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -110,7 +105,7 @@ public class BlockElement {
 				JsonObject jsonObject = GsonHelper.getAsJsonObject(json, "rotation");
 				Vector3f vector3f = this.getVector3f(jsonObject, "origin");
 				vector3f.mul(0.0625F);
-				Direction.Axis axis = this.getAxis(jsonObject);
+				Axis axis = this.getAxis(jsonObject);
 				float f = this.getAngle(jsonObject);
 				boolean bl = GsonHelper.getAsBoolean(jsonObject, "rescale", false);
 				blockElementRotation = new BlockElementRotation(vector3f, axis, f, bl);
@@ -128,9 +123,9 @@ public class BlockElement {
 			}
 		}
 
-		private Direction.Axis getAxis(JsonObject json) {
+		private Axis getAxis(JsonObject json) {
 			String string = GsonHelper.getAsString(json, "axis");
-			Direction.Axis axis = Direction.Axis.byName(string.toLowerCase(Locale.ROOT));
+			Axis axis = Axis.byName(string.toLowerCase(Locale.ROOT));
 			if (axis == null) {
 				throw new JsonParseException("Invalid rotation axis: " + string);
 			} else {

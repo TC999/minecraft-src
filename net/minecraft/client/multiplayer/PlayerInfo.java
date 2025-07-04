@@ -2,6 +2,7 @@ package net.minecraft.client.multiplayer;
 
 import com.google.common.base.Suppliers;
 import com.mojang.authlib.GameProfile;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
@@ -32,6 +33,7 @@ public class PlayerInfo {
 	 */
 	@Nullable
 	private Component tabListDisplayName;
+	private boolean showHat = true;
 	@Nullable
 	private RemoteChatSession chatSession;
 	private SignedMessageValidator messageValidator;
@@ -47,11 +49,11 @@ public class PlayerInfo {
 	private static Supplier<PlayerSkin> createSkinLookup(GameProfile profile) {
 		Minecraft minecraft = Minecraft.getInstance();
 		SkinManager skinManager = minecraft.getSkinManager();
-		CompletableFuture<PlayerSkin> completableFuture = skinManager.getOrLoad(profile);
+		CompletableFuture<Optional<PlayerSkin>> completableFuture = skinManager.getOrLoad(profile);
 		boolean bl = !minecraft.isLocalPlayer(profile.getId());
 		PlayerSkin playerSkin = DefaultPlayerSkin.get(profile);
 		return () -> {
-			PlayerSkin playerSkin2 = (PlayerSkin)completableFuture.getNow(playerSkin);
+			PlayerSkin playerSkin2 = (PlayerSkin)((Optional)completableFuture.getNow(Optional.empty())).orElse(playerSkin);
 			return bl && !playerSkin2.secure() ? playerSkin : playerSkin2;
 		};
 	}
@@ -122,6 +124,14 @@ public class PlayerInfo {
 	@Nullable
 	public Component getTabListDisplayName() {
 		return this.tabListDisplayName;
+	}
+
+	public void setShowHat(boolean showHat) {
+		this.showHat = showHat;
+	}
+
+	public boolean showHat() {
+		return this.showHat;
 	}
 
 	public void setTabListOrder(int tabListOrder) {

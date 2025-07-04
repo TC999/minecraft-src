@@ -4,7 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
@@ -70,11 +70,15 @@ public class JukeboxBlockEntity extends BlockEntity implements BlockContainerSin
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		if (tag.contains("RecordItem", 10)) {
 			this.item = (ItemStack)ItemStack.parse(registries, tag.getCompound("RecordItem")).orElse(ItemStack.EMPTY);
 		} else {
+			if (!this.item.isEmpty()) {
+				this.jukeboxSongPlayer.stop(this.level, this.getBlockState());
+			}
+
 			this.item = ItemStack.EMPTY;
 		}
 
@@ -85,7 +89,7 @@ public class JukeboxBlockEntity extends BlockEntity implements BlockContainerSin
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		if (!this.getTheItem().isEmpty()) {
 			tag.put("RecordItem", this.getTheItem().save(registries));

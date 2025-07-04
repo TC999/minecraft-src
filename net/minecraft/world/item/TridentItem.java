@@ -19,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -34,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 public class TridentItem extends Item implements ProjectileItem {
 	public static final int THROW_THRESHOLD_TIME = 10;
 	public static final float BASE_DAMAGE = 8.0F;
-	public static final float SHOOT_POWER = 2.5F;
+	public static final float PROJECTILE_SHOOT_POWER = 2.5F;
 
 	public TridentItem(Item.Properties properties) {
 		super(properties);
@@ -42,8 +43,8 @@ public class TridentItem extends Item implements ProjectileItem {
 
 	public static ItemAttributeModifiers createAttributes() {
 		return ItemAttributeModifiers.builder()
-			.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 8.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-			.add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.9F, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+			.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 8.0, Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+			.add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.9F, Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 			.build();
 	}
 
@@ -81,6 +82,7 @@ public class TridentItem extends Item implements ProjectileItem {
 				} else {
 					Holder<SoundEvent> holder = (Holder<SoundEvent>)EnchantmentHelper.pickHighestLevel(stack, EnchantmentEffectComponents.TRIDENT_SOUND)
 						.orElse(SoundEvents.TRIDENT_THROW);
+					player.awardStat(Stats.ITEM_USED.get(this));
 					if (level instanceof ServerLevel serverLevel) {
 						stack.hurtWithoutBreaking(1, player);
 						if (f == 0.0F) {
@@ -96,7 +98,6 @@ public class TridentItem extends Item implements ProjectileItem {
 						}
 					}
 
-					player.awardStat(Stats.ITEM_USED.get(this));
 					if (f > 0.0F) {
 						float g = player.getYRot();
 						float h = player.getXRot();

@@ -103,16 +103,17 @@ public class ExperienceOrb extends Entity {
 			}
 		}
 
+		double f = this.getDeltaMovement().y;
 		this.move(MoverType.SELF, this.getDeltaMovement());
 		this.applyEffectsFromBlocks();
-		float f = 0.98F;
+		float g = 0.98F;
 		if (this.onGround()) {
-			f = this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction() * 0.98F;
+			g = this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction() * 0.98F;
 		}
 
-		this.setDeltaMovement(this.getDeltaMovement().multiply(f, 0.98, f));
+		this.setDeltaMovement(this.getDeltaMovement().multiply(g, 0.98, g));
 		if (this.onGround()) {
-			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, -0.9, 1.0));
+			this.setDeltaMovement(new Vec3(this.getDeltaMovement().x, -f * 0.4, this.getDeltaMovement().z));
 		}
 
 		this.age++;

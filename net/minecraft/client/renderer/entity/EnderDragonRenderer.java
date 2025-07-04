@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -20,7 +21,7 @@ import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -45,53 +46,53 @@ public class EnderDragonRenderer extends EntityRenderer<EnderDragon, EnderDragon
 		this.model = new EnderDragonModel(context.bakeLayer(ModelLayers.ENDER_DRAGON));
 	}
 
-	public void render(EnderDragonRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	public void render(EnderDragonRenderState enderDragonRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
-		float f = renderState.getHistoricalPos(7).yRot();
-		float g = (float)(renderState.getHistoricalPos(5).y() - renderState.getHistoricalPos(10).y());
+		float f = enderDragonRenderState.getHistoricalPos(7).yRot();
+		float g = (float)(enderDragonRenderState.getHistoricalPos(5).y() - enderDragonRenderState.getHistoricalPos(10).y());
 		poseStack.mulPose(Axis.YP.rotationDegrees(-f));
 		poseStack.mulPose(Axis.XP.rotationDegrees(g * 10.0F));
 		poseStack.translate(0.0F, 0.0F, 1.0F);
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
 		poseStack.translate(0.0F, -1.501F, 0.0F);
-		this.model.setupAnim(renderState);
-		if (renderState.deathTime > 0.0F) {
-			float h = renderState.deathTime / 200.0F;
-			int i = ARGB.color(Mth.floor(h * 255.0F), -1);
-			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.dragonExplosionAlpha(DRAGON_EXPLODING_LOCATION));
-			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, i);
-			VertexConsumer vertexConsumer2 = bufferSource.getBuffer(DECAL);
-			this.model.renderToBuffer(poseStack, vertexConsumer2, packedLight, OverlayTexture.pack(0.0F, renderState.hasRedOverlay));
+		this.model.setupAnim(enderDragonRenderState);
+		if (enderDragonRenderState.deathTime > 0.0F) {
+			float h = enderDragonRenderState.deathTime / 200.0F;
+			int j = ARGB.color(Mth.floor(h * 255.0F), -1);
+			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.dragonExplosionAlpha(DRAGON_EXPLODING_LOCATION));
+			this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY, j);
+			VertexConsumer vertexConsumer2 = multiBufferSource.getBuffer(DECAL);
+			this.model.renderToBuffer(poseStack, vertexConsumer2, i, OverlayTexture.pack(0.0F, enderDragonRenderState.hasRedOverlay));
 		} else {
-			VertexConsumer vertexConsumer3 = bufferSource.getBuffer(RENDER_TYPE);
-			this.model.renderToBuffer(poseStack, vertexConsumer3, packedLight, OverlayTexture.pack(0.0F, renderState.hasRedOverlay));
+			VertexConsumer vertexConsumer3 = multiBufferSource.getBuffer(RENDER_TYPE);
+			this.model.renderToBuffer(poseStack, vertexConsumer3, i, OverlayTexture.pack(0.0F, enderDragonRenderState.hasRedOverlay));
 		}
 
-		VertexConsumer vertexConsumer3 = bufferSource.getBuffer(EYES);
-		this.model.renderToBuffer(poseStack, vertexConsumer3, packedLight, OverlayTexture.NO_OVERLAY);
-		if (renderState.deathTime > 0.0F) {
-			float j = renderState.deathTime / 200.0F;
+		VertexConsumer vertexConsumer3 = multiBufferSource.getBuffer(EYES);
+		this.model.renderToBuffer(poseStack, vertexConsumer3, i, OverlayTexture.NO_OVERLAY);
+		if (enderDragonRenderState.deathTime > 0.0F) {
+			float k = enderDragonRenderState.deathTime / 200.0F;
 			poseStack.pushPose();
 			poseStack.translate(0.0F, -1.0F, -2.0F);
-			renderRays(poseStack, j, bufferSource.getBuffer(RenderType.dragonRays()));
-			renderRays(poseStack, j, bufferSource.getBuffer(RenderType.dragonRaysDepth()));
+			renderRays(poseStack, k, multiBufferSource.getBuffer(RenderType.dragonRays()));
+			renderRays(poseStack, k, multiBufferSource.getBuffer(RenderType.dragonRaysDepth()));
 			poseStack.popPose();
 		}
 
 		poseStack.popPose();
-		if (renderState.beamOffset != null) {
+		if (enderDragonRenderState.beamOffset != null) {
 			renderCrystalBeams(
-				(float)renderState.beamOffset.x,
-				(float)renderState.beamOffset.y,
-				(float)renderState.beamOffset.z,
-				renderState.ageInTicks,
+				(float)enderDragonRenderState.beamOffset.x,
+				(float)enderDragonRenderState.beamOffset.y,
+				(float)enderDragonRenderState.beamOffset.z,
+				enderDragonRenderState.ageInTicks,
 				poseStack,
-				bufferSource,
-				packedLight
+				multiBufferSource,
+				i
 			);
 		}
 
-		super.render(renderState, poseStack, bufferSource, packedLight);
+		super.render(enderDragonRenderState, poseStack, multiBufferSource, i);
 	}
 
 	private static void renderRays(PoseStack poseStack, float dragonDeathCompletion, VertexConsumer buffer) {
@@ -122,7 +123,7 @@ public class EnderDragonRenderer extends EntityRenderer<EnderDragon, EnderDragon
 			vector3f2.set(-HALF_SQRT_3 * h, g, -0.5F * h);
 			vector3f3.set(HALF_SQRT_3 * h, g, -0.5F * h);
 			vector3f4.set(0.0F, g, h);
-			PoseStack.Pose pose = poseStack.last();
+			Pose pose = poseStack.last();
 			buffer.addVertex(pose, vector3f).setColor(i);
 			buffer.addVertex(pose, vector3f2).setColor(16711935);
 			buffer.addVertex(pose, vector3f3).setColor(16711935);
@@ -153,7 +154,7 @@ public class EnderDragonRenderer extends EntityRenderer<EnderDragon, EnderDragon
 		float k = 0.0F;
 		float l = 0.75F;
 		float m = 0.0F;
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 
 		for (int n = 1; n <= 8; n++) {
 			float o = Mth.sin(n * (float) (Math.PI * 2) / 8.0F) * 0.75F;
@@ -195,29 +196,29 @@ public class EnderDragonRenderer extends EntityRenderer<EnderDragon, EnderDragon
 		return new EnderDragonRenderState();
 	}
 
-	public void extractRenderState(EnderDragon entity, EnderDragonRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.flapTime = Mth.lerp(partialTick, entity.oFlapTime, entity.flapTime);
-		reusedState.deathTime = entity.dragonDeathTime > 0 ? entity.dragonDeathTime + partialTick : 0.0F;
-		reusedState.hasRedOverlay = entity.hurtTime > 0;
-		EndCrystal endCrystal = entity.nearestCrystal;
+	public void extractRenderState(EnderDragon enderDragon, EnderDragonRenderState enderDragonRenderState, float f) {
+		super.extractRenderState(enderDragon, enderDragonRenderState, f);
+		enderDragonRenderState.flapTime = Mth.lerp(f, enderDragon.oFlapTime, enderDragon.flapTime);
+		enderDragonRenderState.deathTime = enderDragon.dragonDeathTime > 0 ? enderDragon.dragonDeathTime + f : 0.0F;
+		enderDragonRenderState.hasRedOverlay = enderDragon.hurtTime > 0;
+		EndCrystal endCrystal = enderDragon.nearestCrystal;
 		if (endCrystal != null) {
-			Vec3 vec3 = endCrystal.getPosition(partialTick).add(0.0, EndCrystalRenderer.getY(endCrystal.time + partialTick), 0.0);
-			reusedState.beamOffset = vec3.subtract(entity.getPosition(partialTick));
+			Vec3 vec3 = endCrystal.getPosition(f).add(0.0, EndCrystalRenderer.getY(endCrystal.time + f), 0.0);
+			enderDragonRenderState.beamOffset = vec3.subtract(enderDragon.getPosition(f));
 		} else {
-			reusedState.beamOffset = null;
+			enderDragonRenderState.beamOffset = null;
 		}
 
-		DragonPhaseInstance dragonPhaseInstance = entity.getPhaseManager().getCurrentPhase();
-		reusedState.isLandingOrTakingOff = dragonPhaseInstance == EnderDragonPhase.LANDING || dragonPhaseInstance == EnderDragonPhase.TAKEOFF;
-		reusedState.isSitting = dragonPhaseInstance.isSitting();
-		BlockPos blockPos = entity.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(entity.getFightOrigin()));
-		reusedState.distanceToEgg = blockPos.distToCenterSqr(entity.position());
-		reusedState.partialTicks = entity.isDeadOrDying() ? 0.0F : partialTick;
-		reusedState.flightHistory.copyFrom(entity.flightHistory);
+		DragonPhaseInstance dragonPhaseInstance = enderDragon.getPhaseManager().getCurrentPhase();
+		enderDragonRenderState.isLandingOrTakingOff = dragonPhaseInstance == EnderDragonPhase.LANDING || dragonPhaseInstance == EnderDragonPhase.TAKEOFF;
+		enderDragonRenderState.isSitting = dragonPhaseInstance.isSitting();
+		BlockPos blockPos = enderDragon.level().getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(enderDragon.getFightOrigin()));
+		enderDragonRenderState.distanceToEgg = blockPos.distToCenterSqr(enderDragon.position());
+		enderDragonRenderState.partialTicks = enderDragon.isDeadOrDying() ? 0.0F : f;
+		enderDragonRenderState.flightHistory.copyFrom(enderDragon.flightHistory);
 	}
 
-	protected boolean affectedByCulling(EnderDragon display) {
+	protected boolean affectedByCulling(EnderDragon enderDragon) {
 		return false;
 	}
 }

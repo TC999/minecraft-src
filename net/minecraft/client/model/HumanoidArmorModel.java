@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 
 @Environment(EnvType.CLIENT)
 public class HumanoidArmorModel<S extends HumanoidRenderState> extends HumanoidModel<S> {
-	public HumanoidArmorModel(ModelPart root) {
-		super(root);
+	public HumanoidArmorModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 
 	public static MeshDefinition createBodyLayer(CubeDeformation cubeDeformation) {

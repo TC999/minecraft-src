@@ -33,9 +33,9 @@ import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
-	private static final ResourceLocation BANNER_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/loom/banner_slot");
-	private static final ResourceLocation DYE_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/loom/dye_slot");
-	private static final ResourceLocation PATTERN_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/loom/pattern_slot");
+	private static final ResourceLocation BANNER_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot/banner");
+	private static final ResourceLocation DYE_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot/dye");
+	private static final ResourceLocation PATTERN_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot/banner_pattern");
 	private static final ResourceLocation SCROLLER_SPRITE = ResourceLocation.withDefaultNamespace("container/loom/scroller");
 	private static final ResourceLocation SCROLLER_DISABLED_SPRITE = ResourceLocation.withDefaultNamespace("container/loom/scroller_disabled");
 	private static final ResourceLocation PATTERN_SELECTED_SPRITE = ResourceLocation.withDefaultNamespace("container/loom/pattern_selected");
@@ -72,7 +72,7 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 	@Override
 	protected void init() {
 		super.init();
-		this.flag = this.minecraft.getEntityModels().bakeLayer(ModelLayers.BANNER).getChild("flag");
+		this.flag = this.minecraft.getEntityModels().bakeLayer(ModelLayers.STANDING_BANNER_FLAG).getChild("flag");
 	}
 
 	@Override
@@ -115,11 +115,9 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 			guiGraphics.pose().pushPose();
 			guiGraphics.pose().translate((float)(i + 139), (float)(j + 52), 0.0F);
 			guiGraphics.pose().scale(24.0F, 24.0F, 1.0F);
-			guiGraphics.pose().translate(0.5F, -0.5F, 0.5F);
+			guiGraphics.pose().translate(0.5F, 0.0F, 0.5F);
 			float f = 0.6666667F;
 			guiGraphics.pose().scale(0.6666667F, 0.6666667F, -0.6666667F);
-			this.flag.xRot = 0.0F;
-			this.flag.y = -32.0F;
 			DyeColor dyeColor = ((BannerItem)slot4.getItem().getItem()).getColor();
 			guiGraphics.drawSpecial(
 				multiBufferSource -> BannerRenderer.renderPatterns(
@@ -172,12 +170,10 @@ public class LoomScreen extends AbstractContainerScreen<LoomMenu> {
 		poseStack.pushPose();
 		poseStack.translate(x + 0.5F, (float)(y + 16), 0.0F);
 		poseStack.scale(6.0F, -6.0F, 1.0F);
-		poseStack.translate(0.5F, 0.5F, 0.0F);
+		poseStack.translate(0.5F, 0.0F, 0.0F);
 		poseStack.translate(0.5F, 0.5F, 0.5F);
 		float f = 0.6666667F;
 		poseStack.scale(0.6666667F, -0.6666667F, -0.6666667F);
-		this.flag.xRot = 0.0F;
-		this.flag.y = -32.0F;
 		BannerPatternLayers bannerPatternLayers = new Builder().add(patern, DyeColor.WHITE).build();
 		guiGraphics.drawSpecial(
 			multiBufferSource -> BannerRenderer.renderPatterns(

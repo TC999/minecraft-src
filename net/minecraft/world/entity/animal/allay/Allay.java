@@ -165,7 +165,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 		FlyingPathNavigation flyingPathNavigation = new FlyingPathNavigation(this, level);
 		flyingPathNavigation.setCanOpenDoors(false);
 		flyingPathNavigation.setCanFloat(true);
-		flyingPathNavigation.setCanPassDoors(true);
 		flyingPathNavigation.setRequiredPathLength(48.0F);
 		return flyingPathNavigation;
 	}
@@ -198,14 +197,21 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
-		if (damageSource.getEntity() instanceof Player player) {
-			Optional<UUID> optional = this.getBrain().getMemory(MemoryModuleType.LIKED_PLAYER);
-			if (optional.isPresent() && player.getUUID().equals(optional.get())) {
-				return false;
-			}
-		}
+		return this.isLikedPlayer(damageSource.getEntity()) ? false : super.hurtServer(level, damageSource, amount);
+	}
 
-		return super.hurtServer(level, damageSource, amount);
+	@Override
+	protected boolean considersEntityAsAlly(Entity entity) {
+		return this.isLikedPlayer(entity) || super.considersEntityAsAlly(entity);
+	}
+
+	private boolean isLikedPlayer(@Nullable Entity entity) {
+		if (!(entity instanceof Player player)) {
+			return false;
+		} else {
+			Optional<UUID> optional = this.getBrain().getMemory(MemoryModuleType.LIKED_PLAYER);
+			return optional.isPresent() && player.getUUID().equals(optional.get());
+		}
 	}
 
 	@Override

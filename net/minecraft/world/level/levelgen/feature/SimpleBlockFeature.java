@@ -32,6 +32,10 @@ public class SimpleBlockFeature extends Feature<SimpleBlockConfiguration> {
 				worldGenLevel.setBlock(blockPos, blockState, 2);
 			}
 
+			if (simpleBlockConfiguration.scheduleTick()) {
+				worldGenLevel.scheduleTick(blockPos, worldGenLevel.getBlockState(blockPos).getBlock(), 1);
+			}
+
 			return true;
 		} else {
 			return false;

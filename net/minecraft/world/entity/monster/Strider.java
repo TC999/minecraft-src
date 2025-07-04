@@ -36,9 +36,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.AgeableMob.AgeableMobGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -50,6 +52,7 @@ import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Zombie.ZombieGroupData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.ItemStack;
@@ -73,9 +76,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class Strider extends Animal implements ItemSteerable, Saddleable {
 	private static final ResourceLocation SUFFOCATING_MODIFIER_ID = ResourceLocation.withDefaultNamespace("suffocating");
-	private static final AttributeModifier SUFFOCATING_MODIFIER = new AttributeModifier(
-		SUFFOCATING_MODIFIER_ID, -0.34F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE
-	);
+	private static final AttributeModifier SUFFOCATING_MODIFIER = new AttributeModifier(SUFFOCATING_MODIFIER_ID, -0.34F, Operation.ADD_MULTIPLIED_BASE);
 	private static final float SUFFOCATE_STEERING_MODIFIER = 0.35F;
 	private static final float STEERING_MODIFIER = 0.55F;
 	private static final EntityDataAccessor<Integer> DATA_BOOST_TIME = SynchedEntityData.defineId(Strider.class, EntityDataSerializers.INT);
@@ -384,8 +385,8 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Nullable
-	public Strider getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.STRIDER.create(level, EntitySpawnReason.BREEDING);
+	public Strider getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.STRIDER.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
@@ -452,7 +453,7 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 			if (randomSource.nextInt(30) == 0) {
 				Mob mob = EntityType.ZOMBIFIED_PIGLIN.create(level.getLevel(), EntitySpawnReason.JOCKEY);
 				if (mob != null) {
-					spawnGroupData = this.spawnJockey(level, difficulty, mob, new Zombie.ZombieGroupData(Zombie.getSpawnAsBabyOdds(randomSource), false));
+					spawnGroupData = this.spawnJockey(level, difficulty, mob, new ZombieGroupData(Zombie.getSpawnAsBabyOdds(randomSource), false));
 					mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.WARPED_FUNGUS_ON_A_STICK));
 					this.equipSaddle(new ItemStack(Items.SADDLE), null);
 				}
@@ -463,7 +464,7 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 					spawnGroupData = this.spawnJockey(level, difficulty, ageableMob, null);
 				}
 			} else {
-				spawnGroupData = new AgeableMob.AgeableMobGroupData(0.5F);
+				spawnGroupData = new AgeableMobGroupData(0.5F);
 			}
 
 			return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
@@ -474,7 +475,7 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 		jockey.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
 		jockey.finalizeSpawn(serverLevel, difficulty, EntitySpawnReason.JOCKEY, spawnData);
 		jockey.startRiding(this, true);
-		return new AgeableMob.AgeableMobGroupData(0.0F);
+		return new AgeableMobGroupData(0.0F);
 	}
 
 	static class StriderGoToLavaGoal extends MoveToBlockGoal {
@@ -519,7 +520,6 @@ public class Strider extends Animal implements ItemSteerable, Saddleable {
 		@Override
 		protected PathFinder createPathFinder(int maxVisitedNodes) {
 			this.nodeEvaluator = new WalkNodeEvaluator();
-			this.nodeEvaluator.setCanPassDoors(true);
 			return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
 		}
 

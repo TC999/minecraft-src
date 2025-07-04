@@ -24,6 +24,7 @@ import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.DoubleBlockCombiner.BlockType;
 import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -231,9 +232,9 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 		return state.getValue(PART) == BedPart.HEAD ? direction.getOpposite() : direction;
 	}
 
-	public static DoubleBlockCombiner.BlockType getBlockType(BlockState state) {
+	public static BlockType getBlockType(BlockState state) {
 		BedPart bedPart = state.getValue(PART);
-		return bedPart == BedPart.HEAD ? DoubleBlockCombiner.BlockType.FIRST : DoubleBlockCombiner.BlockType.SECOND;
+		return bedPart == BedPart.HEAD ? BlockType.FIRST : BlockType.SECOND;
 	}
 
 	private static boolean isBunkBed(BlockGetter level, BlockPos pos) {
@@ -296,11 +297,6 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 		}
 
 		return Optional.empty();
-	}
-
-	@Override
-	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
 	}
 
 	@Override

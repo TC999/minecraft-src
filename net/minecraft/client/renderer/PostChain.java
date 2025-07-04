@@ -8,7 +8,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.RenderTargetDescriptor;
 import com.mojang.blaze3d.resource.ResourceHandle;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,14 +19,8 @@ import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.PostChain.TargetBundle.1;
-import net.minecraft.client.renderer.PostChainConfig.FixedSizedTarget;
-import net.minecraft.client.renderer.PostChainConfig.FullScreenTarget;
-import net.minecraft.client.renderer.PostChainConfig.Input;
-import net.minecraft.client.renderer.PostChainConfig.InternalTarget;
-import net.minecraft.client.renderer.PostChainConfig.Pass;
-import net.minecraft.client.renderer.PostChainConfig.TargetInput;
-import net.minecraft.client.renderer.PostChainConfig.TextureInput;
-import net.minecraft.client.renderer.PostChainConfig.Uniform;
+import net.minecraft.client.renderer.PostPass.TargetInput;
+import net.minecraft.client.renderer.PostPass.TextureInput;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
@@ -38,10 +31,10 @@ import org.joml.Matrix4f;
 public class PostChain {
 	public static final ResourceLocation MAIN_TARGET_ID = ResourceLocation.withDefaultNamespace("main");
 	private final List<PostPass> passes;
-	private final Map<ResourceLocation, InternalTarget> internalTargets;
+	private final Map<ResourceLocation, PostChainConfig.InternalTarget> internalTargets;
 	private final Set<ResourceLocation> externalTargets;
 
-	private PostChain(List<PostPass> passes, Map<ResourceLocation, InternalTarget> internalTargets, Set<ResourceLocation> externalTargets) {
+	private PostChain(List<PostPass> passes, Map<ResourceLocation, PostChainConfig.InternalTarget> internalTargets, Set<ResourceLocation> externalTargets) {
 		this.passes = passes;
 		this.internalTargets = internalTargets;
 		this.externalTargets = externalTargets;
@@ -57,7 +50,7 @@ public class PostChain {
 		} else {
 			Builder<PostPass> builder = ImmutableList.builder();
 
-			for (Pass pass : config.passes()) {
+			for (PostChainConfig.Pass pass : config.passes()) {
 				builder.add(createPass(textureManager, shaderManager, pass));
 			}
 
@@ -65,31 +58,28 @@ public class PostChain {
 		}
 	}
 
-	private static PostPass createPass(TextureManager textureManager, ShaderManager shaderManager, Pass pass) throws ShaderManager.CompilationException {
-		ResourceLocation resourceLocation = pass.program();
-		CompiledShaderProgram compiledShaderProgram = shaderManager.getProgramForLoading(
-			new ShaderProgram(resourceLocation, DefaultVertexFormat.POSITION, ShaderDefines.EMPTY)
-		);
+	private static PostPass createPass(TextureManager textureManager, ShaderManager shaderManager, PostChainConfig.Pass pass) throws ShaderManager.CompilationException {
+		CompiledShaderProgram compiledShaderProgram = shaderManager.getProgramForLoading(pass.program());
 
-		for (Uniform uniform : pass.uniforms()) {
+		for (PostChainConfig.Uniform uniform : pass.uniforms()) {
 			String string = uniform.name();
 			if (compiledShaderProgram.getUniform(string) == null) {
-				throw new ShaderManager.CompilationException("Uniform '" + string + "' does not exist for " + resourceLocation);
+				throw new ShaderManager.CompilationException("Uniform '" + string + "' does not exist for " + pass.programId());
 			}
 		}
 
-		String string2 = resourceLocation.toString();
+		String string2 = pass.programId().toString();
 		PostPass postPass = new PostPass(string2, compiledShaderProgram, pass.outputTarget(), pass.uniforms());
 
-		for (Input input : pass.inputs()) {
+		for (PostChainConfig.Input input : pass.inputs()) {
 			switch (input) {
-				case TextureInput(String var35, ResourceLocation var36, int var37, int var38, boolean var39):
-					AbstractTexture abstractTexture = textureManager.getTexture(var36.withPath((UnaryOperator<String>)(stringx -> "textures/effect/" + stringx + ".png")));
-					abstractTexture.setFilter(var39, false);
-					postPass.addInput(new PostPass.TextureInput(var35, abstractTexture, var37, var38));
+				case PostChainConfig.TextureInput(String var34, ResourceLocation var35, int var36, int var37, boolean var38):
+					AbstractTexture abstractTexture = textureManager.getTexture(var35.withPath((UnaryOperator<String>)(stringx -> "textures/effect/" + stringx + ".png")));
+					abstractTexture.setFilter(var38, false);
+					postPass.addInput(new TextureInput(var34, abstractTexture, var36, var37));
 					break;
-				case TargetInput(String var22, ResourceLocation var41, boolean var42, boolean var43):
-					postPass.addInput(new PostPass.TargetInput(var22, var41, var42, var43));
+				case PostChainConfig.TargetInput(String var21, ResourceLocation var40, boolean var41, boolean var42):
+					postPass.addInput(new TargetInput(var21, var40, var41, var42));
 					break;
 				default:
 					throw new MatchException(null, null);
@@ -107,12 +97,12 @@ public class PostChain {
 			map.put(resourceLocation, targetBundle.getOrThrow(resourceLocation));
 		}
 
-		for (Entry<ResourceLocation, InternalTarget> entry : this.internalTargets.entrySet()) {
+		for (Entry<ResourceLocation, PostChainConfig.InternalTarget> entry : this.internalTargets.entrySet()) {
 			ResourceLocation resourceLocation2 = (ResourceLocation)entry.getKey();
 
-			RenderTargetDescriptor renderTargetDescriptor = switch ((InternalTarget)entry.getValue()) {
-				case FixedSizedTarget(int var25, int var26) -> new RenderTargetDescriptor(var25, var26, true);
-				case FullScreenTarget var16 -> new RenderTargetDescriptor(width, height, true);
+			RenderTargetDescriptor renderTargetDescriptor = switch ((PostChainConfig.InternalTarget)entry.getValue()) {
+				case PostChainConfig.FixedSizedTarget(int var25, int var26) -> new RenderTargetDescriptor(var25, var26, true);
+				case PostChainConfig.FullScreenTarget var16 -> new RenderTargetDescriptor(width, height, true);
 				default -> throw new MatchException(null, null);
 			};
 			map.put(resourceLocation2, frameGraphBuilder.createInternal(resourceLocation2.toString(), renderTargetDescriptor));

@@ -40,33 +40,33 @@ public class AnimalPanic<E extends PathfinderMob> extends Behavior<E> {
 		this.panicCausingDamageTypes = panicCausingDamageTypes;
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel level, E owner) {
-		return (Boolean)owner.getBrain()
+	protected boolean checkExtraStartConditions(ServerLevel serverLevel, E pathfinderMob) {
+		return (Boolean)pathfinderMob.getBrain()
 				.getMemory(MemoryModuleType.HURT_BY)
-				.map(damageSource -> damageSource.is((TagKey<DamageType>)this.panicCausingDamageTypes.apply(owner)))
+				.map(damageSource -> damageSource.is((TagKey<DamageType>)this.panicCausingDamageTypes.apply(pathfinderMob)))
 				.orElse(false)
-			|| owner.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+			|| pathfinderMob.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
 	}
 
-	protected boolean canStillUse(ServerLevel level, E entity, long gameTime) {
+	protected boolean canStillUse(ServerLevel serverLevel, E pathfinderMob, long l) {
 		return true;
 	}
 
-	protected void start(ServerLevel level, E entity, long gameTime) {
-		entity.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
-		entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+	protected void start(ServerLevel serverLevel, E pathfinderMob, long l) {
+		pathfinderMob.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
+		pathfinderMob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 	}
 
-	protected void stop(ServerLevel level, E entity, long gameTime) {
-		Brain<?> brain = entity.getBrain();
+	protected void stop(ServerLevel serverLevel, E pathfinderMob, long l) {
+		Brain<?> brain = pathfinderMob.getBrain();
 		brain.eraseMemory(MemoryModuleType.IS_PANICKING);
 	}
 
-	protected void tick(ServerLevel level, E owner, long gameTime) {
-		if (owner.getNavigation().isDone()) {
-			Vec3 vec3 = this.getPanicPos(owner, level);
+	protected void tick(ServerLevel serverLevel, E pathfinderMob, long l) {
+		if (pathfinderMob.getNavigation().isDone()) {
+			Vec3 vec3 = this.getPanicPos(pathfinderMob, serverLevel);
 			if (vec3 != null) {
-				owner.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(vec3, this.speedMultiplier, 0));
+				pathfinderMob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(vec3, this.speedMultiplier, 0));
 			}
 		}
 	}

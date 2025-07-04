@@ -7,24 +7,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
 public class NetherFortressStructure extends Structure {
-	public static final WeightedRandomList<MobSpawnSettings.SpawnerData> FORTRESS_ENEMIES = WeightedRandomList.create(
-		new MobSpawnSettings.SpawnerData(EntityType.BLAZE, 10, 2, 3),
-		new MobSpawnSettings.SpawnerData(EntityType.ZOMBIFIED_PIGLIN, 5, 4, 4),
-		new MobSpawnSettings.SpawnerData(EntityType.WITHER_SKELETON, 8, 5, 5),
-		new MobSpawnSettings.SpawnerData(EntityType.SKELETON, 2, 5, 5),
-		new MobSpawnSettings.SpawnerData(EntityType.MAGMA_CUBE, 3, 4, 4)
+	public static final WeightedRandomList<SpawnerData> FORTRESS_ENEMIES = WeightedRandomList.create(
+		new SpawnerData(EntityType.BLAZE, 10, 2, 3),
+		new SpawnerData(EntityType.ZOMBIFIED_PIGLIN, 5, 4, 4),
+		new SpawnerData(EntityType.WITHER_SKELETON, 8, 5, 5),
+		new SpawnerData(EntityType.SKELETON, 2, 5, 5),
+		new SpawnerData(EntityType.MAGMA_CUBE, 3, 4, 4)
 	);
 	public static final MapCodec<NetherFortressStructure> CODEC = simpleCodec(NetherFortressStructure::new);
 
-	public NetherFortressStructure(Structure.StructureSettings settings) {
-		super(settings);
+	public NetherFortressStructure(Structure.StructureSettings structureSettings) {
+		super(structureSettings);
 	}
 
 	@Override

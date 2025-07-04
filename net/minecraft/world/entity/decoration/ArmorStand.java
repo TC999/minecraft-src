@@ -28,6 +28,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.EquipmentSlot.Type;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.player.Player;
@@ -317,7 +318,7 @@ public class ArmorStand extends LivingEntity {
 					return InteractionResult.FAIL;
 				}
 
-				if (equipmentSlot.getType() == EquipmentSlot.Type.HAND && !this.showArms()) {
+				if (equipmentSlot.getType() == Type.HAND && !this.showArms()) {
 					return InteractionResult.FAIL;
 				}
 
@@ -351,7 +352,7 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	private boolean isDisabled(EquipmentSlot slot) {
-		return (this.disabledSlots & 1 << slot.getFilterBit(0)) != 0 || slot.getType() == EquipmentSlot.Type.HAND && !this.showArms();
+		return (this.disabledSlots & 1 << slot.getFilterBit(0)) != 0 || slot.getType() == Type.HAND && !this.showArms();
 	}
 
 	private boolean swapItem(Player player, EquipmentSlot slot, ItemStack stack, InteractionHand hand) {

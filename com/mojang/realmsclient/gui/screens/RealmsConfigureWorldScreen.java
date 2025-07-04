@@ -7,9 +7,11 @@ import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.RealmsWorldOptions;
 import com.mojang.realmsclient.dto.WorldTemplate;
+import com.mojang.realmsclient.dto.RealmsServer.WorldType;
 import com.mojang.realmsclient.dto.WorldTemplate.WorldTemplateType;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.gui.RealmsWorldSlotButton;
+import com.mojang.realmsclient.gui.RealmsWorldSlotButton.State;
 import com.mojang.realmsclient.util.task.CloseServerTask;
 import com.mojang.realmsclient.util.task.OpenServerTask;
 import com.mojang.realmsclient.util.task.SwitchMinigameTask;
@@ -112,9 +114,7 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 					Component.translatable("mco.configure.world.buttons.switchminigame"),
 					button -> this.minecraft
 						.setScreen(
-							new RealmsSelectWorldTemplateScreen(
-								Component.translatable("mco.template.title.minigame"), this::templateSelectionCallback, RealmsServer.WorldType.MINIGAME
-							)
+							new RealmsSelectWorldTemplateScreen(Component.translatable("mco.template.title.minigame"), this::templateSelectionCallback, WorldType.MINIGAME)
 						)
 				)
 				.bounds(this.leftButton(0), row(13) - 5, 100, 20)
@@ -174,7 +174,7 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 		int i = this.frame(index);
 		int j = row(5) + 5;
 		RealmsWorldSlotButton realmsWorldSlotButton = new RealmsWorldSlotButton(i, j, 80, 80, index, button -> {
-			RealmsWorldSlotButton.State state = ((RealmsWorldSlotButton)button).getState();
+			State state = ((RealmsWorldSlotButton)button).getState();
 			if (state != null) {
 				switch (state.action) {
 					case NOTHING:
@@ -221,7 +221,7 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 		} else {
 			String string = (String)Objects.requireNonNullElse(this.serverData.getName(), "");
 			int i = this.font.width(string);
-			int j = this.serverData.state == RealmsServer.State.CLOSED ? -6250336 : 8388479;
+			int j = this.serverData.state == com.mojang.realmsclient.dto.RealmsServer.State.CLOSED ? -6250336 : 8388479;
 			int k = this.font.width(this.title);
 			guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 12, -1);
 			guiGraphics.drawCenteredString(this.font, string, this.width / 2, 24, j);
@@ -230,7 +230,7 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 			if (this.isMinigame()) {
 				String string2 = this.serverData.getMinigameName();
 				if (string2 != null) {
-					guiGraphics.drawString(this.font, Component.translatable("mco.configure.world.minigame", string2), this.leftX + 80 + 20 + 10, row(13), -1, false);
+					guiGraphics.drawString(this.font, Component.translatable("mco.configure.world.minigame", string2), this.leftX + 80 + 20 + 10, row(13), -1);
 				}
 			}
 		}
@@ -286,7 +286,7 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 	}
 
 	private void joinRealm(RealmsServer server) {
-		if (this.serverData.state == RealmsServer.State.OPEN) {
+		if (this.serverData.state == com.mojang.realmsclient.dto.RealmsServer.State.OPEN) {
 			RealmsMainScreen.play(server, this);
 		} else {
 			this.openTheWorld(true);
@@ -295,7 +295,7 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 
 	private void switchToMinigame() {
 		RealmsSelectWorldTemplateScreen realmsSelectWorldTemplateScreen = new RealmsSelectWorldTemplateScreen(
-			Component.translatable("mco.template.title.minigame"), this::templateSelectionCallback, RealmsServer.WorldType.MINIGAME
+			Component.translatable("mco.template.title.minigame"), this::templateSelectionCallback, WorldType.MINIGAME
 		);
 		realmsSelectWorldTemplateScreen.setWarning(Component.translatable("mco.minigame.world.info.line1"), Component.translatable("mco.minigame.world.info.line2"));
 		this.minecraft.setScreen(realmsSelectWorldTemplateScreen);
@@ -340,9 +340,9 @@ public class RealmsConfigureWorldScreen extends RealmsScreen {
 	private void drawServerStatus(GuiGraphics guiGraphics, int x, int y, int mouseX, int mouseY) {
 		if (this.serverData.expired) {
 			this.drawRealmStatus(guiGraphics, x, y, mouseX, mouseY, EXPIRED_SPRITE, () -> SERVER_EXPIRED_TOOLTIP);
-		} else if (this.serverData.state == RealmsServer.State.CLOSED) {
+		} else if (this.serverData.state == com.mojang.realmsclient.dto.RealmsServer.State.CLOSED) {
 			this.drawRealmStatus(guiGraphics, x, y, mouseX, mouseY, CLOSED_SPRITE, () -> SERVER_CLOSED_TOOLTIP);
-		} else if (this.serverData.state == RealmsServer.State.OPEN) {
+		} else if (this.serverData.state == com.mojang.realmsclient.dto.RealmsServer.State.OPEN) {
 			if (this.serverData.daysLeft < 7) {
 				this.drawRealmStatus(
 					guiGraphics,

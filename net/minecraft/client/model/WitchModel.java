@@ -1,5 +1,6 @@
 package net.minecraft.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,13 +14,14 @@ import net.minecraft.client.renderer.entity.state.WitchRenderState;
 import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
-public class WitchModel extends EntityModel<WitchRenderState> implements HeadedModel, VillagerHeadModel {
+public class WitchModel extends EntityModel<WitchRenderState> implements HeadedModel, VillagerLikeModel {
 	protected final ModelPart nose;
 	private final ModelPart head;
 	private final ModelPart hat;
 	private final ModelPart hatRim;
 	private final ModelPart rightLeg;
 	private final ModelPart leftLeg;
+	private final ModelPart arms;
 
 	public WitchModel(ModelPart root) {
 		super(root);
@@ -29,6 +31,7 @@ public class WitchModel extends EntityModel<WitchRenderState> implements HeadedM
 		this.nose = this.head.getChild("nose");
 		this.rightLeg = root.getChild("right_leg");
 		this.leftLeg = root.getChild("left_leg");
+		this.arms = root.getChild("arms");
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -62,16 +65,16 @@ public class WitchModel extends EntityModel<WitchRenderState> implements HeadedM
 		return LayerDefinition.create(meshDefinition, 64, 128);
 	}
 
-	public void setupAnim(WitchRenderState renderState) {
-		super.setupAnim(renderState);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.rightLeg.xRot = Mth.cos(renderState.walkAnimationPos * 0.6662F) * 1.4F * renderState.walkAnimationSpeed * 0.5F;
-		this.leftLeg.xRot = Mth.cos(renderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * renderState.walkAnimationSpeed * 0.5F;
-		float f = 0.01F * (renderState.entityId % 10);
-		this.nose.xRot = Mth.sin(renderState.ageInTicks * f) * 4.5F * (float) (Math.PI / 180.0);
-		this.nose.zRot = Mth.cos(renderState.ageInTicks * f) * 2.5F * (float) (Math.PI / 180.0);
-		if (renderState.isHoldingItem) {
+	public void setupAnim(WitchRenderState witchRenderState) {
+		super.setupAnim(witchRenderState);
+		this.head.yRot = witchRenderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = witchRenderState.xRot * (float) (Math.PI / 180.0);
+		this.rightLeg.xRot = Mth.cos(witchRenderState.walkAnimationPos * 0.6662F) * 1.4F * witchRenderState.walkAnimationSpeed * 0.5F;
+		this.leftLeg.xRot = Mth.cos(witchRenderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * witchRenderState.walkAnimationSpeed * 0.5F;
+		float f = 0.01F * (witchRenderState.entityId % 10);
+		this.nose.xRot = Mth.sin(witchRenderState.ageInTicks * f) * 4.5F * (float) (Math.PI / 180.0);
+		this.nose.zRot = Mth.cos(witchRenderState.ageInTicks * f) * 2.5F * (float) (Math.PI / 180.0);
+		if (witchRenderState.isHoldingItem) {
 			this.nose.setPos(0.0F, 1.0F, -1.5F);
 			this.nose.xRot = -0.9F;
 		}
@@ -87,9 +90,15 @@ public class WitchModel extends EntityModel<WitchRenderState> implements HeadedM
 	}
 
 	@Override
-	public void hatVisible(boolean visible) {
-		this.head.visible = visible;
-		this.hat.visible = visible;
-		this.hatRim.visible = visible;
+	public void hatVisible(boolean hatVisible) {
+		this.head.visible = hatVisible;
+		this.hat.visible = hatVisible;
+		this.hatRim.visible = hatVisible;
+	}
+
+	@Override
+	public void translateToArms(PoseStack poseStack) {
+		this.root.translateAndRotate(poseStack);
+		this.arms.translateAndRotate(poseStack);
 	}
 }

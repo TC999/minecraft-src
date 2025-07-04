@@ -102,11 +102,6 @@ public class MinecartCommandBlock extends AbstractMinecart {
 		}
 	}
 
-	@Override
-	public boolean onlyOpCanSetNbt() {
-		return true;
-	}
-
 	public class MinecartCommandBase extends BaseCommandBlock {
 		@Override
 		public ServerLevel getLevel() {

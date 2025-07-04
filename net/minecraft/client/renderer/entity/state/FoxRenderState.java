@@ -5,7 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.animal.Fox;
 
 @Environment(EnvType.CLIENT)
-public class FoxRenderState extends LivingEntityRenderState {
+public class FoxRenderState extends HoldingEntityRenderState {
 	public float headRollAngle;
 	public float crouchAmount;
 	public boolean isCrouching;

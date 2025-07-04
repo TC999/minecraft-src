@@ -13,5 +13,5 @@ public record GuiMetadataSection(GuiSpriteScaling scaling) {
 		instance -> instance.group(GuiSpriteScaling.CODEC.optionalFieldOf("scaling", GuiSpriteScaling.DEFAULT).forGetter(GuiMetadataSection::scaling))
 			.apply(instance, GuiMetadataSection::new)
 	);
-	public static final MetadataSectionType<GuiMetadataSection> TYPE = MetadataSectionType.fromCodec("gui", CODEC);
+	public static final MetadataSectionType<GuiMetadataSection> TYPE = new MetadataSectionType<>("gui", CODEC);
 }

@@ -5,33 +5,34 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.VillagerLikeModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.HoldingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
-public class CrossedArmsItemLayer<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
-	private final ItemRenderer itemRenderer;
-
-	public CrossedArmsItemLayer(RenderLayerParent<S, M> renderer, ItemRenderer itemRenderer) {
-		super(renderer);
-		this.itemRenderer = itemRenderer;
+public class CrossedArmsItemLayer<S extends HoldingEntityRenderState, M extends EntityModel<S> & VillagerLikeModel> extends RenderLayer<S, M> {
+	public CrossedArmsItemLayer(RenderLayerParent<S, M> renderLayerParent) {
+		super(renderLayerParent);
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
-		BakedModel bakedModel = renderState.getMainHandItemModel();
-		if (bakedModel != null) {
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S holdingEntityRenderState, float f, float g) {
+		ItemStackRenderState itemStackRenderState = holdingEntityRenderState.heldItem;
+		if (!itemStackRenderState.isEmpty()) {
 			poseStack.pushPose();
-			poseStack.translate(0.0F, 0.4F, -0.4F);
-			poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
-			ItemStack itemStack = renderState.getMainHandItem();
-			this.itemRenderer.render(itemStack, ItemDisplayContext.GROUND, false, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, bakedModel);
+			this.applyTranslation(holdingEntityRenderState, poseStack);
+			itemStackRenderState.render(poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY);
 			poseStack.popPose();
 		}
+	}
+
+	protected void applyTranslation(S renderState, PoseStack poseStack) {
+		this.getParentModel().translateToArms(poseStack);
+		poseStack.mulPose(Axis.XP.rotation(0.75F));
+		poseStack.scale(1.07F, 1.07F, 1.07F);
+		poseStack.translate(0.0F, 0.13F, -0.34F);
+		poseStack.mulPose(Axis.XP.rotation((float) Math.PI));
 	}
 }

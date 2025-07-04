@@ -5,6 +5,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import net.minecraft.server.level.ChunkHolder.LevelChangeListener;
+import net.minecraft.server.level.ChunkTaskPriorityQueue.TasksForChunk;
 import net.minecraft.util.Unit;
 import net.minecraft.util.thread.PriorityConsecutiveExecutor;
 import net.minecraft.util.thread.StrictQueue;
@@ -13,7 +15,7 @@ import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, AutoCloseable {
+public class ChunkTaskDispatcher implements LevelChangeListener, AutoCloseable {
 	public static final int DISPATCHER_PRIORITY_COUNT = 4;
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final ChunkTaskPriorityQueue queue;
@@ -67,7 +69,7 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
 
 	protected void pollTask() {
 		this.dispatcher.schedule(new StrictQueue.RunnableWithPriority(3, () -> {
-			ChunkTaskPriorityQueue.TasksForChunk tasksForChunk = this.popTasks();
+			TasksForChunk tasksForChunk = this.popTasks();
 			if (tasksForChunk == null) {
 				this.sleeping = true;
 			} else {
@@ -76,7 +78,7 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
 		}));
 	}
 
-	protected void scheduleForExecution(ChunkTaskPriorityQueue.TasksForChunk tasks) {
+	protected void scheduleForExecution(TasksForChunk tasks) {
 		CompletableFuture.allOf((CompletableFuture[])tasks.tasks().stream().map(runnable -> this.executor.scheduleWithResult(completableFuture -> {
 			runnable.run();
 			completableFuture.complete(Unit.INSTANCE);
@@ -87,7 +89,7 @@ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, Aut
 	}
 
 	@Nullable
-	protected ChunkTaskPriorityQueue.TasksForChunk popTasks() {
+	protected TasksForChunk popTasks() {
 		return this.queue.pop();
 	}
 

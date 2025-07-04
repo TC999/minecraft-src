@@ -1,7 +1,7 @@
 package net.minecraft.world.item.crafting;
 
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.EnchantmentTags;
@@ -12,8 +12,8 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class RepairItemRecipe extends CustomRecipe {
-	public RepairItemRecipe(CraftingBookCategory category) {
-		super(category);
+	public RepairItemRecipe(CraftingBookCategory craftingBookCategory) {
+		super(craftingBookCategory);
 	}
 
 	@Nullable
@@ -48,12 +48,12 @@ public class RepairItemRecipe extends CustomRecipe {
 			&& stack2.has(DataComponents.DAMAGE);
 	}
 
-	public boolean matches(CraftingInput input, Level level) {
-		return getItemsToCombine(input) != null;
+	public boolean matches(CraftingInput craftingInput, Level level) {
+		return getItemsToCombine(craftingInput) != null;
 	}
 
-	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-		Pair<ItemStack, ItemStack> pair = getItemsToCombine(input);
+	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
+		Pair<ItemStack, ItemStack> pair = getItemsToCombine(craftingInput);
 		if (pair == null) {
 			return ItemStack.EMPTY;
 		} else {
@@ -70,7 +70,7 @@ public class RepairItemRecipe extends CustomRecipe {
 			ItemEnchantments itemEnchantments2 = EnchantmentHelper.getEnchantmentsForCrafting(itemStack2);
 			EnchantmentHelper.updateEnchantments(
 				itemStack3,
-				mutable -> registries.lookupOrThrow(Registries.ENCHANTMENT).listElements().filter(reference -> reference.is(EnchantmentTags.CURSE)).forEach(reference -> {
+				mutable -> provider.lookupOrThrow(Registries.ENCHANTMENT).listElements().filter(reference -> reference.is(EnchantmentTags.CURSE)).forEach(reference -> {
 					int ix = Math.max(itemEnchantments.getLevel(reference), itemEnchantments2.getLevel(reference));
 					if (ix > 0) {
 						mutable.upgrade(reference, ix);

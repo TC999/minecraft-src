@@ -18,11 +18,11 @@ public class UndeadHorseRenderer extends AbstractHorseRenderer<AbstractHorse, Eq
 	public UndeadHorseRenderer(
 		EntityRendererProvider.Context context, ModelLayerLocation adultModelLayer, ModelLayerLocation babyModelLayer, boolean skeletonHorse
 	) {
-		super(context, new HorseModel(context.bakeLayer(adultModelLayer)), new HorseModel(context.bakeLayer(babyModelLayer)), 1.0F);
+		super(context, new HorseModel(context.bakeLayer(adultModelLayer)), new HorseModel(context.bakeLayer(babyModelLayer)));
 		this.texture = skeletonHorse ? SKELETON_TEXTURE : ZOMBIE_TEXTURE;
 	}
 
-	public ResourceLocation getTextureLocation(EquineRenderState renderState) {
+	public ResourceLocation getTextureLocation(EquineRenderState equineRenderState) {
 		return this.texture;
 	}
 

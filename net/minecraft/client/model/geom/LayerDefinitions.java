@@ -14,6 +14,8 @@ import net.minecraft.client.model.ArmorStandArmorModel;
 import net.minecraft.client.model.ArmorStandModel;
 import net.minecraft.client.model.ArrowModel;
 import net.minecraft.client.model.AxolotlModel;
+import net.minecraft.client.model.BannerFlagModel;
+import net.minecraft.client.model.BannerModel;
 import net.minecraft.client.model.BatModel;
 import net.minecraft.client.model.BeeModel;
 import net.minecraft.client.model.BeeStingerModel;
@@ -39,6 +41,7 @@ import net.minecraft.client.model.EndCrystalModel;
 import net.minecraft.client.model.EndermanModel;
 import net.minecraft.client.model.EndermiteModel;
 import net.minecraft.client.model.EvokerFangsModel;
+import net.minecraft.client.model.FelineModel;
 import net.minecraft.client.model.FoxModel;
 import net.minecraft.client.model.FrogModel;
 import net.minecraft.client.model.GhastModel;
@@ -54,7 +57,6 @@ import net.minecraft.client.model.LeashKnotModel;
 import net.minecraft.client.model.LlamaModel;
 import net.minecraft.client.model.LlamaSpitModel;
 import net.minecraft.client.model.MinecartModel;
-import net.minecraft.client.model.OcelotModel;
 import net.minecraft.client.model.PandaModel;
 import net.minecraft.client.model.ParrotModel;
 import net.minecraft.client.model.PhantomModel;
@@ -105,7 +107,6 @@ import net.minecraft.client.model.dragon.EnderDragonModel;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshTransformer;
-import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.renderer.blockentity.BedRenderer;
 import net.minecraft.client.renderer.blockentity.ConduitRenderer;
 import net.minecraft.client.renderer.blockentity.DecoratedPotRenderer;
@@ -137,9 +138,9 @@ public class LayerDefinitions {
 		LayerDefinition layerDefinition12 = CowModel.createBodyLayer();
 		LayerDefinition layerDefinition13 = layerDefinition12.apply(CowModel.BABY_TRANSFORMER);
 		LayerDefinition layerDefinition14 = ElytraModel.createLayer();
-		LayerDefinition layerDefinition15 = LayerDefinition.create(OcelotModel.createBodyMesh(CubeDeformation.NONE), 64, 32);
-		LayerDefinition layerDefinition16 = layerDefinition15.apply(CatModel.CAT_TRANSFORMER);
-		LayerDefinition layerDefinition17 = LayerDefinition.create(OcelotModel.createBodyMesh(new CubeDeformation(0.01F)), 64, 32).apply(CatModel.CAT_TRANSFORMER);
+		LayerDefinition layerDefinition15 = LayerDefinition.create(FelineModel.createBodyMesh(CubeDeformation.NONE), 64, 32);
+		LayerDefinition layerDefinition16 = layerDefinition15.apply(FelineModel.BABY_TRANSFORMER);
+		LayerDefinition layerDefinition17 = LayerDefinition.create(FelineModel.createBodyMesh(new CubeDeformation(0.01F)), 64, 32);
 		LayerDefinition layerDefinition18 = LayerDefinition.create(PiglinModel.createMesh(CubeDeformation.NONE), 64, 64);
 		LayerDefinition layerDefinition19 = LayerDefinition.create(PiglinHeadModel.createHeadModel(), 64, 64);
 		LayerDefinition layerDefinition20 = SkullModel.createHumanoidHeadLayer();
@@ -186,7 +187,10 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.ARROW, ArrowModel.createBodyLayer());
 		builder.put(ModelLayers.AXOLOTL, layerDefinition10);
 		builder.put(ModelLayers.AXOLOTL_BABY, layerDefinition10.apply(AxolotlModel.BABY_TRANSFORMER));
-		builder.put(ModelLayers.BANNER, BannerRenderer.createBodyLayer());
+		builder.put(ModelLayers.STANDING_BANNER, BannerModel.createBodyLayer(true));
+		builder.put(ModelLayers.WALL_BANNER, BannerModel.createBodyLayer(false));
+		builder.put(ModelLayers.STANDING_BANNER_FLAG, BannerFlagModel.createFlagLayer(true));
+		builder.put(ModelLayers.WALL_BANNER_FLAG, BannerFlagModel.createFlagLayer(false));
 		builder.put(ModelLayers.BAT, BatModel.createBodyLayer());
 		builder.put(ModelLayers.BED_FOOT, BedRenderer.createFootLayer());
 		builder.put(ModelLayers.BED_HEAD, BedRenderer.createHeadLayer());
@@ -203,10 +207,10 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.BOOK, BookModel.createBodyLayer());
 		builder.put(ModelLayers.BREEZE, BreezeModel.createBodyLayer(32, 32));
 		builder.put(ModelLayers.BREEZE_WIND, BreezeModel.createBodyLayer(128, 128));
-		builder.put(ModelLayers.CAT, layerDefinition16);
-		builder.put(ModelLayers.CAT_BABY, layerDefinition16.apply(CatModel.BABY_TRANSFORMER));
-		builder.put(ModelLayers.CAT_COLLAR, layerDefinition17);
-		builder.put(ModelLayers.CAT_BABY_COLLAR, layerDefinition17.apply(CatModel.BABY_TRANSFORMER));
+		builder.put(ModelLayers.CAT, layerDefinition15.apply(CatModel.CAT_TRANSFORMER));
+		builder.put(ModelLayers.CAT_BABY, layerDefinition16.apply(CatModel.CAT_TRANSFORMER));
+		builder.put(ModelLayers.CAT_COLLAR, layerDefinition17.apply(CatModel.CAT_TRANSFORMER));
+		builder.put(ModelLayers.CAT_BABY_COLLAR, layerDefinition17.apply(FelineModel.BABY_TRANSFORMER).apply(CatModel.CAT_TRANSFORMER));
 		builder.put(ModelLayers.CAMEL, layerDefinition30);
 		builder.put(ModelLayers.CAMEL_BABY, layerDefinition30.apply(CamelModel.BABY_TRANSFORMER));
 		builder.put(ModelLayers.CAVE_SPIDER, layerDefinition28.apply(MeshTransformer.scaling(0.7F)));
@@ -230,8 +234,8 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.DECORATED_POT_SIDES, DecoratedPotRenderer.createSidesLayer());
 		builder.put(ModelLayers.DOLPHIN, layerDefinition50);
 		builder.put(ModelLayers.DOLPHIN_BABY, layerDefinition50.apply(DolphinModel.BABY_TRANSFORMER));
-		builder.put(ModelLayers.DONKEY, DonkeyModel.createBodyLayer());
-		builder.put(ModelLayers.DONKEY_BABY, DonkeyModel.createBabyLayer());
+		builder.put(ModelLayers.DONKEY, DonkeyModel.createBodyLayer(0.87F));
+		builder.put(ModelLayers.DONKEY_BABY, DonkeyModel.createBabyLayer(0.87F));
 		builder.put(ModelLayers.DOUBLE_CHEST_LEFT, ChestModel.createDoubleBodyLeftLayer());
 		builder.put(ModelLayers.DOUBLE_CHEST_RIGHT, ChestModel.createDoubleBodyRightLayer());
 		builder.put(ModelLayers.DRAGON_SKULL, DragonHeadModel.createHeadLayer());
@@ -269,17 +273,20 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.HOGLIN, layerDefinition24);
 		builder.put(ModelLayers.HOGLIN_BABY, layerDefinition25);
 		builder.put(ModelLayers.HOPPER_MINECART, layerDefinition5);
-		builder.put(ModelLayers.HORSE, layerDefinition7);
-		builder.put(ModelLayers.HORSE_BABY, layerDefinition8);
-		builder.put(ModelLayers.HORSE_ARMOR, LayerDefinition.create(AbstractEquineModel.createBodyMesh(new CubeDeformation(0.1F)), 64, 64));
-		builder.put(ModelLayers.HORSE_BABY_ARMOR, LayerDefinition.create(AbstractEquineModel.createBabyMesh(new CubeDeformation(0.1F)), 64, 64));
-		MeshTransformer meshTransformer3 = MeshTransformer.scaling(1.0625F);
-		builder.put(ModelLayers.HUSK, layerDefinition.apply(meshTransformer3));
-		builder.put(ModelLayers.HUSK_INNER_ARMOR, layerDefinition4.apply(meshTransformer3));
-		builder.put(ModelLayers.HUSK_OUTER_ARMOR, layerDefinition2.apply(meshTransformer3));
-		builder.put(ModelLayers.HUSK_BABY, layerDefinition.apply(HumanoidModel.BABY_TRANSFORMER).apply(meshTransformer3));
-		builder.put(ModelLayers.HUSK_BABY_INNER_ARMOR, layerDefinition4.apply(HumanoidModel.BABY_TRANSFORMER).apply(meshTransformer3));
-		builder.put(ModelLayers.HUSK_BABY_OUTER_ARMOR, layerDefinition2.apply(HumanoidModel.BABY_TRANSFORMER).apply(meshTransformer3));
+		MeshTransformer meshTransformer3 = MeshTransformer.scaling(1.1F);
+		builder.put(ModelLayers.HORSE, layerDefinition7.apply(meshTransformer3));
+		builder.put(ModelLayers.HORSE_BABY, layerDefinition8.apply(meshTransformer3));
+		builder.put(ModelLayers.HORSE_ARMOR, LayerDefinition.create(AbstractEquineModel.createBodyMesh(new CubeDeformation(0.1F)), 64, 64).apply(meshTransformer3));
+		builder.put(
+			ModelLayers.HORSE_BABY_ARMOR, LayerDefinition.create(AbstractEquineModel.createBabyMesh(new CubeDeformation(0.1F)), 64, 64).apply(meshTransformer3)
+		);
+		MeshTransformer meshTransformer4 = MeshTransformer.scaling(1.0625F);
+		builder.put(ModelLayers.HUSK, layerDefinition.apply(meshTransformer4));
+		builder.put(ModelLayers.HUSK_INNER_ARMOR, layerDefinition4.apply(meshTransformer4));
+		builder.put(ModelLayers.HUSK_OUTER_ARMOR, layerDefinition2.apply(meshTransformer4));
+		builder.put(ModelLayers.HUSK_BABY, layerDefinition.apply(HumanoidModel.BABY_TRANSFORMER).apply(meshTransformer4));
+		builder.put(ModelLayers.HUSK_BABY_INNER_ARMOR, layerDefinition4.apply(HumanoidModel.BABY_TRANSFORMER).apply(meshTransformer4));
+		builder.put(ModelLayers.HUSK_BABY_OUTER_ARMOR, layerDefinition2.apply(HumanoidModel.BABY_TRANSFORMER).apply(meshTransformer4));
 		builder.put(ModelLayers.ILLUSIONER, layerDefinition9);
 		builder.put(ModelLayers.IRON_GOLEM, IronGolemModel.createBodyLayer());
 		builder.put(ModelLayers.LEASH_KNOT, LeashKnotModel.createBodyLayer());
@@ -292,10 +299,10 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.MINECART, layerDefinition5);
 		builder.put(ModelLayers.MOOSHROOM, layerDefinition12);
 		builder.put(ModelLayers.MOOSHROOM_BABY, layerDefinition13);
-		builder.put(ModelLayers.MULE, DonkeyModel.createBodyLayer());
-		builder.put(ModelLayers.MULE_BABY, DonkeyModel.createBabyLayer());
+		builder.put(ModelLayers.MULE, DonkeyModel.createBodyLayer(0.92F));
+		builder.put(ModelLayers.MULE_BABY, DonkeyModel.createBabyLayer(0.92F));
 		builder.put(ModelLayers.OCELOT, layerDefinition15);
-		builder.put(ModelLayers.OCELOT_BABY, layerDefinition15.apply(OcelotModel.BABY_TRANSFORMER));
+		builder.put(ModelLayers.OCELOT_BABY, layerDefinition16);
 		builder.put(ModelLayers.PANDA, layerDefinition33);
 		builder.put(ModelLayers.PANDA_BABY, layerDefinition33.apply(PandaModel.BABY_TRANSFORMER));
 		builder.put(ModelLayers.PARROT, ParrotModel.createBodyLayer());
@@ -366,6 +373,8 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.STRAY_OUTER_LAYER, LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(0.25F), 0.0F), 64, 32));
 		builder.put(ModelLayers.STRIDER, layerDefinition23);
 		builder.put(ModelLayers.STRIDER_SADDLE, layerDefinition23);
+		builder.put(ModelLayers.STRIDER_BABY, layerDefinition23.apply(StriderModel.BABY_TRANSFORMER));
+		builder.put(ModelLayers.STRIDER_BABY_SADDLE, layerDefinition23.apply(StriderModel.BABY_TRANSFORMER));
 		builder.put(ModelLayers.TADPOLE, TadpoleModel.createBodyLayer());
 		builder.put(ModelLayers.TNT_MINECART, layerDefinition5);
 		builder.put(ModelLayers.TRADER_LLAMA, layerDefinition21);
@@ -379,6 +388,7 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.TURTLE_BABY, layerDefinition40.apply(TurtleModel.BABY_TRANSFORMER));
 		builder.put(ModelLayers.VEX, VexModel.createBodyLayer());
 		builder.put(ModelLayers.VILLAGER, layerDefinition27);
+		builder.put(ModelLayers.VILLAGER_BABY, layerDefinition27.apply(VillagerModel.BABY_TRANSFORMER));
 		builder.put(ModelLayers.VINDICATOR, layerDefinition9);
 		builder.put(ModelLayers.WARDEN, WardenModel.createBodyLayer());
 		builder.put(ModelLayers.WANDERING_TRADER, layerDefinition27);
@@ -387,10 +397,10 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.WITHER, WitherBossModel.createBodyLayer(CubeDeformation.NONE));
 		builder.put(ModelLayers.WITHER_ARMOR, WitherBossModel.createBodyLayer(INNER_ARMOR_DEFORMATION));
 		builder.put(ModelLayers.WITHER_SKULL, WitherSkullRenderer.createSkullLayer());
-		MeshTransformer meshTransformer4 = MeshTransformer.scaling(1.2F);
-		builder.put(ModelLayers.WITHER_SKELETON, layerDefinition26.apply(meshTransformer4));
-		builder.put(ModelLayers.WITHER_SKELETON_INNER_ARMOR, layerDefinition4.apply(meshTransformer4));
-		builder.put(ModelLayers.WITHER_SKELETON_OUTER_ARMOR, layerDefinition2.apply(meshTransformer4));
+		MeshTransformer meshTransformer5 = MeshTransformer.scaling(1.2F);
+		builder.put(ModelLayers.WITHER_SKELETON, layerDefinition26.apply(meshTransformer5));
+		builder.put(ModelLayers.WITHER_SKELETON_INNER_ARMOR, layerDefinition4.apply(meshTransformer5));
+		builder.put(ModelLayers.WITHER_SKELETON_OUTER_ARMOR, layerDefinition2.apply(meshTransformer5));
 		builder.put(ModelLayers.WITHER_SKELETON_SKULL, layerDefinition6);
 		builder.put(ModelLayers.WOLF, layerDefinition41);
 		builder.put(ModelLayers.WOLF_ARMOR, layerDefinition42);
@@ -443,11 +453,14 @@ public class LayerDefinitions {
 		builder.put(ModelLayers.MANGROVE_CHEST_BOAT, layerDefinition53);
 		LayerDefinition layerDefinition54 = SignRenderer.createSignLayer(true);
 		LayerDefinition layerDefinition55 = SignRenderer.createSignLayer(false);
-		LayerDefinition layerDefinition56 = HangingSignRenderer.createHangingSignLayer();
 		WoodType.values().forEach(woodType -> {
 			builder.put(ModelLayers.createStandingSignModelName(woodType), layerDefinition54);
 			builder.put(ModelLayers.createWallSignModelName(woodType), layerDefinition55);
-			builder.put(ModelLayers.createHangingSignModelName(woodType), layerDefinition56);
+
+			for (HangingSignRenderer.AttachmentType attachmentType : HangingSignRenderer.AttachmentType.values()) {
+				LayerDefinition layerDefinition3x = HangingSignRenderer.createHangingSignLayer(attachmentType);
+				builder.put(ModelLayers.createHangingSignModelName(woodType, attachmentType), layerDefinition3x);
+			}
 		});
 		ImmutableMap<ModelLayerLocation, LayerDefinition> immutableMap = builder.build();
 		List<ModelLayerLocation> list = (List<ModelLayerLocation>)ModelLayers.getKnownLocations()

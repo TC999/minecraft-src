@@ -12,8 +12,8 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 public class EntryGroup extends CompositeEntryBase {
 	public static final MapCodec<EntryGroup> CODEC = createCodec(EntryGroup::new);
 
-	EntryGroup(List<LootPoolEntryContainer> children, List<LootItemCondition> conditions) {
-		super(children, conditions);
+	EntryGroup(List<LootPoolEntryContainer> list, List<LootItemCondition> list2) {
+		super(list, list2);
 	}
 
 	@Override

@@ -2,15 +2,16 @@ package net.minecraft.client.renderer.block;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SpecialBlockModelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -18,7 +19,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,14 +28,14 @@ import net.minecraft.world.level.material.FluidState;
 public class BlockRenderDispatcher implements ResourceManagerReloadListener {
 	private final BlockModelShaper blockModelShaper;
 	private final ModelBlockRenderer modelRenderer;
-	private final BlockEntityWithoutLevelRenderer blockEntityRenderer;
+	private final Supplier<SpecialBlockModelRenderer> specialBlockModelRenderer;
 	private final LiquidBlockRenderer liquidBlockRenderer;
 	private final RandomSource random = RandomSource.create();
 	private final BlockColors blockColors;
 
-	public BlockRenderDispatcher(BlockModelShaper blockModelShaper, BlockEntityWithoutLevelRenderer blockEntityRenderer, BlockColors blockColors) {
+	public BlockRenderDispatcher(BlockModelShaper blockModelShaper, Supplier<SpecialBlockModelRenderer> specialBlockModelRenderer, BlockColors blockColors) {
 		this.blockModelShaper = blockModelShaper;
-		this.blockEntityRenderer = blockEntityRenderer;
+		this.specialBlockModelRenderer = specialBlockModelRenderer;
 		this.blockColors = blockColors;
 		this.modelRenderer = new ModelBlockRenderer(this.blockColors);
 		this.liquidBlockRenderer = new LiquidBlockRenderer();
@@ -89,19 +89,15 @@ public class BlockRenderDispatcher implements ResourceManagerReloadListener {
 	public void renderSingleBlock(BlockState state, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 		RenderShape renderShape = state.getRenderShape();
 		if (renderShape != RenderShape.INVISIBLE) {
-			switch (renderShape) {
-				case MODEL:
-					BakedModel bakedModel = this.getBlockModel(state);
-					int i = this.blockColors.getColor(state, null, null, 0);
-					float f = (i >> 16 & 0xFF) / 255.0F;
-					float g = (i >> 8 & 0xFF) / 255.0F;
-					float h = (i & 0xFF) / 255.0F;
-					this.modelRenderer
-						.renderModel(poseStack.last(), bufferSource.getBuffer(ItemBlockRenderTypes.getRenderType(state)), state, bakedModel, f, g, h, packedLight, packedOverlay);
-					break;
-				case ENTITYBLOCK_ANIMATED:
-					this.blockEntityRenderer.renderByItem(new ItemStack(state.getBlock()), ItemDisplayContext.NONE, poseStack, bufferSource, packedLight, packedOverlay);
-			}
+			BakedModel bakedModel = this.getBlockModel(state);
+			int i = this.blockColors.getColor(state, null, null, 0);
+			float f = (i >> 16 & 0xFF) / 255.0F;
+			float g = (i >> 8 & 0xFF) / 255.0F;
+			float h = (i & 0xFF) / 255.0F;
+			this.modelRenderer
+				.renderModel(poseStack.last(), bufferSource.getBuffer(ItemBlockRenderTypes.getRenderType(state)), state, bakedModel, f, g, h, packedLight, packedOverlay);
+			((SpecialBlockModelRenderer)this.specialBlockModelRenderer.get())
+				.renderByBlock(state.getBlock(), ItemDisplayContext.NONE, poseStack, bufferSource, packedLight, packedOverlay);
 		}
 	}
 

@@ -17,69 +17,69 @@ public class LightningBoltRenderer extends EntityRenderer<LightningBolt, Lightni
 		super(context);
 	}
 
-	public void render(LightningBoltRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	public void render(LightningBoltRenderState lightningBoltRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		float[] fs = new float[8];
 		float[] gs = new float[8];
 		float f = 0.0F;
 		float g = 0.0F;
-		RandomSource randomSource = RandomSource.create(renderState.seed);
+		RandomSource randomSource = RandomSource.create(lightningBoltRenderState.seed);
 
-		for (int i = 7; i >= 0; i--) {
-			fs[i] = f;
-			gs[i] = g;
+		for (int j = 7; j >= 0; j--) {
+			fs[j] = f;
+			gs[j] = g;
 			f += randomSource.nextInt(11) - 5;
 			g += randomSource.nextInt(11) - 5;
 		}
 
-		VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.lightning());
+		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.lightning());
 		Matrix4f matrix4f = poseStack.last().pose();
 
-		for (int j = 0; j < 4; j++) {
-			RandomSource randomSource2 = RandomSource.create(renderState.seed);
+		for (int k = 0; k < 4; k++) {
+			RandomSource randomSource2 = RandomSource.create(lightningBoltRenderState.seed);
 
-			for (int k = 0; k < 3; k++) {
-				int l = 7;
-				int m = 0;
-				if (k > 0) {
-					l = 7 - k;
+			for (int l = 0; l < 3; l++) {
+				int m = 7;
+				int n = 0;
+				if (l > 0) {
+					m = 7 - l;
 				}
 
-				if (k > 0) {
-					m = l - 2;
+				if (l > 0) {
+					n = m - 2;
 				}
 
-				float h = fs[l] - f;
-				float n = gs[l] - g;
+				float h = fs[m] - f;
+				float o = gs[m] - g;
 
-				for (int o = l; o >= m; o--) {
-					float p = h;
-					float q = n;
-					if (k == 0) {
+				for (int p = m; p >= n; p--) {
+					float q = h;
+					float r = o;
+					if (l == 0) {
 						h += randomSource2.nextInt(11) - 5;
-						n += randomSource2.nextInt(11) - 5;
+						o += randomSource2.nextInt(11) - 5;
 					} else {
 						h += randomSource2.nextInt(31) - 15;
-						n += randomSource2.nextInt(31) - 15;
+						o += randomSource2.nextInt(31) - 15;
 					}
 
-					float r = 0.5F;
-					float s = 0.45F;
+					float s = 0.5F;
 					float t = 0.45F;
-					float u = 0.5F;
-					float v = 0.1F + j * 0.2F;
-					if (k == 0) {
-						v *= o * 0.1F + 1.0F;
+					float u = 0.45F;
+					float v = 0.5F;
+					float w = 0.1F + k * 0.2F;
+					if (l == 0) {
+						w *= p * 0.1F + 1.0F;
 					}
 
-					float w = 0.1F + j * 0.2F;
-					if (k == 0) {
-						w *= (o - 1.0F) * 0.1F + 1.0F;
+					float x = 0.1F + k * 0.2F;
+					if (l == 0) {
+						x *= (p - 1.0F) * 0.1F + 1.0F;
 					}
 
-					quad(matrix4f, vertexConsumer, h, n, o, p, q, 0.45F, 0.45F, 0.5F, v, w, false, false, true, false);
-					quad(matrix4f, vertexConsumer, h, n, o, p, q, 0.45F, 0.45F, 0.5F, v, w, true, false, true, true);
-					quad(matrix4f, vertexConsumer, h, n, o, p, q, 0.45F, 0.45F, 0.5F, v, w, true, true, false, true);
-					quad(matrix4f, vertexConsumer, h, n, o, p, q, 0.45F, 0.45F, 0.5F, v, w, false, true, false, false);
+					quad(matrix4f, vertexConsumer, h, o, p, q, r, 0.45F, 0.45F, 0.5F, w, x, false, false, true, false);
+					quad(matrix4f, vertexConsumer, h, o, p, q, r, 0.45F, 0.45F, 0.5F, w, x, true, false, true, true);
+					quad(matrix4f, vertexConsumer, h, o, p, q, r, 0.45F, 0.45F, 0.5F, w, x, true, true, false, true);
+					quad(matrix4f, vertexConsumer, h, o, p, q, r, 0.45F, 0.45F, 0.5F, w, x, false, true, false, false);
 				}
 			}
 		}
@@ -137,12 +137,12 @@ public class LightningBoltRenderer extends EntityRenderer<LightningBolt, Lightni
 		return new LightningBoltRenderState();
 	}
 
-	public void extractRenderState(LightningBolt entity, LightningBoltRenderState reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		reusedState.seed = entity.seed;
+	public void extractRenderState(LightningBolt lightningBolt, LightningBoltRenderState lightningBoltRenderState, float f) {
+		super.extractRenderState(lightningBolt, lightningBoltRenderState, f);
+		lightningBoltRenderState.seed = lightningBolt.seed;
 	}
 
-	protected boolean affectedByCulling(LightningBolt display) {
+	protected boolean affectedByCulling(LightningBolt lightningBolt) {
 		return false;
 	}
 }

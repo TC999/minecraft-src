@@ -3,7 +3,9 @@ package net.minecraft.client.renderer.entity;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
@@ -26,11 +28,12 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.debug.DebugRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.PlayerSkin.Model;
-import net.minecraft.client.resources.model.EquipmentModelSet;
+import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -73,14 +76,14 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 	public Camera camera;
 	private Quaternionf cameraOrientation;
 	public Entity crosshairPickEntity;
-	private final ItemRenderer itemRenderer;
+	private final ItemModelResolver itemModelResolver;
 	private final MapRenderer mapRenderer;
 	private final BlockRenderDispatcher blockRenderDispatcher;
 	private final ItemInHandRenderer itemInHandRenderer;
 	private final Font font;
 	public final Options options;
-	private final EntityModelSet entityModels;
-	private final EquipmentModelSet equipmentModels;
+	private final Supplier<EntityModelSet> entityModels;
+	private final EquipmentAssetManager equipmentAssets;
 	private boolean shouldRenderShadow = true;
 	private boolean renderHitBoxes;
 
@@ -91,23 +94,24 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 	public EntityRenderDispatcher(
 		Minecraft minecraft,
 		TextureManager textureManager,
+		ItemModelResolver itemModelResolver,
 		ItemRenderer itemRenderer,
 		MapRenderer mapRenderer,
 		BlockRenderDispatcher blockRenderDispatcher,
 		Font font,
 		Options options,
-		EntityModelSet entityModels,
-		EquipmentModelSet equipmentModels
+		Supplier<EntityModelSet> entityModels,
+		EquipmentAssetManager equipmentModels
 	) {
 		this.textureManager = textureManager;
-		this.itemRenderer = itemRenderer;
+		this.itemModelResolver = itemModelResolver;
 		this.mapRenderer = mapRenderer;
-		this.itemInHandRenderer = new ItemInHandRenderer(minecraft, this, itemRenderer);
+		this.itemInHandRenderer = new ItemInHandRenderer(minecraft, this, itemRenderer, itemModelResolver);
 		this.blockRenderDispatcher = blockRenderDispatcher;
 		this.font = font;
 		this.options = options;
 		this.entityModels = entityModels;
-		this.equipmentModels = equipmentModels;
+		this.equipmentAssets = equipmentModels;
 	}
 
 	public <T extends Entity> EntityRenderer<? super T, ?> getRenderer(T entity) {
@@ -187,7 +191,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 				float g = renderer.getShadowRadius(entityRenderState);
 				if (g > 0.0F) {
 					double h = entityRenderState.distanceToCameraSq;
-					float i = (float)((1.0 - h / 256.0) * renderer.shadowStrength);
+					float i = (float)((1.0 - h / 256.0) * renderer.getShadowStrength(entityRenderState));
 					if (i > 0.0F) {
 						renderShadow(poseStack, bufferSource, entityRenderState, i, partialTick, this.level, Math.min(g, 32.0F));
 					}
@@ -302,7 +306,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		int l = 0;
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(Sheets.cutoutBlockSheet());
 
-		for (PoseStack.Pose pose = poseStack.last(); i > 0.0F; l++) {
+		for (Pose pose = poseStack.last(); i > 0.0F; l++) {
 			TextureAtlasSprite textureAtlasSprite3 = l % 2 == 0 ? textureAtlasSprite : textureAtlasSprite2;
 			float m = textureAtlasSprite3.getU0();
 			float n = textureAtlasSprite3.getV0();
@@ -327,7 +331,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		poseStack.popPose();
 	}
 
-	private static void fireVertex(PoseStack.Pose matrixEntry, VertexConsumer buffer, float x, float y, float z, float texU, float texV) {
+	private static void fireVertex(Pose matrixEntry, VertexConsumer buffer, float x, float y, float z, float texU, float texV) {
 		buffer.addVertex(matrixEntry, x, y, z).setColor(-1).setUv(texU, texV).setUv1(0, 10).setLight(240).setNormal(matrixEntry, 0.0F, 1.0F, 0.0F);
 	}
 
@@ -341,7 +345,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		int l = Mth.floor(renderState.y);
 		int m = Mth.floor(renderState.z - size);
 		int n = Mth.floor(renderState.z + size);
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(SHADOW_RENDER_TYPE);
 		BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 
@@ -360,7 +364,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 	}
 
 	private static void renderBlockShadow(
-		PoseStack.Pose pose, VertexConsumer buffer, ChunkAccess chunk, LevelReader level, BlockPos pos, double x, double y, double z, float size, float weight
+		Pose pose, VertexConsumer buffer, ChunkAccess chunk, LevelReader level, BlockPos pos, double x, double y, double z, float size, float weight
 	) {
 		BlockPos blockPos = pos.below();
 		BlockState blockState = chunk.getBlockState(blockPos);
@@ -401,7 +405,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 		}
 	}
 
-	private static void shadowVertex(PoseStack.Pose pose, VertexConsumer consumer, int color, float offsetX, float offsetY, float offsetZ, float u, float v) {
+	private static void shadowVertex(Pose pose, VertexConsumer consumer, int color, float offsetX, float offsetY, float offsetZ, float u, float v) {
 		Vector3f vector3f = pose.pose().transformPosition(offsetX, offsetY, offsetZ, new Vector3f());
 		consumer.addVertex(vector3f.x(), vector3f.y(), vector3f.z(), color, u, v, OverlayTexture.NO_OVERLAY, 15728880, 0.0F, 1.0F, 0.0F);
 	}
@@ -435,7 +439,14 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 	@Override
 	public void onResourceManagerReload(ResourceManager resourceManager) {
 		EntityRendererProvider.Context context = new EntityRendererProvider.Context(
-			this, this.itemRenderer, this.mapRenderer, this.blockRenderDispatcher, resourceManager, this.entityModels, this.equipmentModels, this.font
+			this,
+			this.itemModelResolver,
+			this.mapRenderer,
+			this.blockRenderDispatcher,
+			resourceManager,
+			(EntityModelSet)this.entityModels.get(),
+			this.equipmentAssets,
+			this.font
 		);
 		this.renderers = EntityRenderers.createEntityRenderers(context);
 		this.playerRenderers = EntityRenderers.createPlayerRenderers(context);

@@ -38,13 +38,13 @@ public interface CustomPacketPayload {
 				streamCodec.encode(buffer, (T)payload);
 			}
 
-			public void encode(B buffer, CustomPacketPayload value) {
-				this.writeCap(buffer, value.type(), value);
+			public void encode(B friendlyByteBuf, CustomPacketPayload customPacketPayload) {
+				this.writeCap(friendlyByteBuf, customPacketPayload.type(), customPacketPayload);
 			}
 
-			public CustomPacketPayload decode(B buffer) {
-				ResourceLocation resourceLocation = buffer.readResourceLocation();
-				return (CustomPacketPayload)this.findCodec(resourceLocation).decode(buffer);
+			public CustomPacketPayload decode(B friendlyByteBuf) {
+				ResourceLocation resourceLocation = friendlyByteBuf.readResourceLocation();
+				return (CustomPacketPayload)this.findCodec(resourceLocation).decode(friendlyByteBuf);
 			}
 		};
 	}

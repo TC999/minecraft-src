@@ -7,6 +7,7 @@ import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.RealmsWorldOptions;
 import com.mojang.realmsclient.dto.WorldDownload;
+import com.mojang.realmsclient.dto.RealmsServer.State;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.gui.RealmsWorldSlotButton;
 import com.mojang.realmsclient.util.RealmsTextureManager;
@@ -179,7 +180,7 @@ public class RealmsBrokenWorldScreen extends RealmsScreen {
 		new Thread(
 				() -> {
 					RealmsClient realmsClient = RealmsClient.create();
-					if (this.serverData.state == RealmsServer.State.CLOSED) {
+					if (this.serverData.state == State.CLOSED) {
 						this.minecraft
 							.execute(() -> this.minecraft.setScreen(new RealmsLongRunningMcoTaskScreen(this, new OpenServerTask(this.serverData, this, true, this.minecraft))));
 					} else {

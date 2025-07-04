@@ -13,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -23,8 +24,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.worldupdate.WorldUpgrader;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -42,7 +43,7 @@ public class OptimizeWorldScreen extends Screen {
 
 	@Nullable
 	public static OptimizeWorldScreen create(
-		Minecraft minecraft, BooleanConsumer callback, DataFixer dataFixer, LevelStorageSource.LevelStorageAccess levelStorage, boolean eraseCache
+		Minecraft minecraft, BooleanConsumer callback, DataFixer dataFixer, LevelStorageAccess levelStorage, boolean eraseCache
 	) {
 		try {
 			WorldOpenFlows worldOpenFlows = minecraft.createWorldOpenFlows();
@@ -51,7 +52,7 @@ public class OptimizeWorldScreen extends Screen {
 			OptimizeWorldScreen var10;
 			try (WorldStem worldStem = worldOpenFlows.loadWorldStem(levelStorage.getDataTag(), false, packRepository)) {
 				WorldData worldData = worldStem.worldData();
-				RegistryAccess.Frozen frozen = worldStem.registries().compositeAccess();
+				Frozen frozen = worldStem.registries().compositeAccess();
 				levelStorage.saveDataTag(frozen, worldData);
 				var10 = new OptimizeWorldScreen(callback, dataFixer, levelStorage, worldData.getLevelSettings(), eraseCache, frozen);
 			}
@@ -66,7 +67,7 @@ public class OptimizeWorldScreen extends Screen {
 	private OptimizeWorldScreen(
 		BooleanConsumer callback,
 		DataFixer dataFixer,
-		LevelStorageSource.LevelStorageAccess levelStorage,
+		LevelStorageAccess levelStorage,
 		LevelSettings levelSettings,
 		boolean eraseCache,
 		RegistryAccess registryAccess

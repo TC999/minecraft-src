@@ -56,7 +56,7 @@ import net.minecraft.nbt.NbtException;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket;
-import net.minecraft.server.level.ChunkTrackingView.Positioned;
+import net.minecraft.server.level.ChunkHolder.PlayerProvider;
 import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.util.CsvOutput;
@@ -94,13 +94,13 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-public class ChunkMap extends ChunkStorage implements ChunkHolder.PlayerProvider, GeneratingChunkMap {
+public class ChunkMap extends ChunkStorage implements PlayerProvider, GeneratingChunkMap {
 	private static final ChunkResult<List<ChunkAccess>> UNLOADED_CHUNK_LIST_RESULT = ChunkResult.error("Unloaded chunks found in range");
 	private static final CompletableFuture<ChunkResult<List<ChunkAccess>>> UNLOADED_CHUNK_LIST_FUTURE = CompletableFuture.completedFuture(
 		UNLOADED_CHUNK_LIST_RESULT
@@ -160,7 +160,7 @@ public class ChunkMap extends ChunkStorage implements ChunkHolder.PlayerProvider
 
 	public ChunkMap(
 		ServerLevel level,
-		LevelStorageSource.LevelStorageAccess levelStorageAccess,
+		LevelStorageAccess levelStorageAccess,
 		DataFixer fixerUpper,
 		StructureTemplateManager structureManager,
 		Executor dispatcher,
@@ -1084,7 +1084,9 @@ public class ChunkMap extends ChunkStorage implements ChunkHolder.PlayerProvider
 	private void updateChunkTracking(ServerPlayer player) {
 		ChunkPos chunkPos = player.chunkPosition();
 		int i = this.getPlayerViewDistance(player);
-		if (!(player.getChunkTrackingView() instanceof Positioned positioned && positioned.center().equals(chunkPos) && positioned.viewDistance() == i)) {
+		if (!(
+			player.getChunkTrackingView() instanceof ChunkTrackingView.Positioned positioned && positioned.center().equals(chunkPos) && positioned.viewDistance() == i
+		)) {
 			this.applyChunkTrackingView(player, ChunkTrackingView.of(chunkPos, i));
 		}
 	}
@@ -1092,8 +1094,8 @@ public class ChunkMap extends ChunkStorage implements ChunkHolder.PlayerProvider
 	private void applyChunkTrackingView(ServerPlayer player, ChunkTrackingView chunkTrackingView) {
 		if (player.level() == this.level) {
 			ChunkTrackingView chunkTrackingView2 = player.getChunkTrackingView();
-			if (chunkTrackingView instanceof Positioned positioned
-				&& !(chunkTrackingView2 instanceof Positioned positioned2 && positioned2.center().equals(positioned.center()))) {
+			if (chunkTrackingView instanceof ChunkTrackingView.Positioned positioned
+				&& !(chunkTrackingView2 instanceof ChunkTrackingView.Positioned positioned2 && positioned2.center().equals(positioned.center()))) {
 				player.connection.send(new ClientboundSetChunkCacheCenterPacket(positioned.center().x, positioned.center().z));
 			}
 

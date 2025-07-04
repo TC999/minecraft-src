@@ -13,22 +13,26 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.scores.Team;
 import net.minecraft.world.scores.Team.Visibility;
@@ -40,12 +44,12 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, S extends Liv
 	implements RenderLayerParent<S, M> {
 	private static final float EYE_BED_OFFSET = 0.1F;
 	protected M model;
-	protected final ItemRenderer itemRenderer;
+	protected final ItemModelResolver itemModelResolver;
 	protected final List<RenderLayer<S, M>> layers = Lists.<RenderLayer<S, M>>newArrayList();
 
 	public LivingEntityRenderer(EntityRendererProvider.Context context, M model, float shadowRadius) {
 		super(context);
-		this.itemRenderer = context.getItemRenderer();
+		this.itemModelResolver = context.getItemModelResolver();
 		this.model = model;
 		this.shadowRadius = shadowRadius;
 	}
@@ -59,9 +63,9 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, S extends Liv
 		return this.model;
 	}
 
-	protected AABB getBoundingBoxForCulling(T minecraft) {
-		AABB aABB = super.getBoundingBoxForCulling(minecraft);
-		if (minecraft.getItemBySlot(EquipmentSlot.HEAD).is(Items.DRAGON_HEAD)) {
+	protected AABB getBoundingBoxForCulling(T livingEntity) {
+		AABB aABB = super.getBoundingBoxForCulling(livingEntity);
+		if (livingEntity.getItemBySlot(EquipmentSlot.HEAD).is(Items.DRAGON_HEAD)) {
 			float f = 0.5F;
 			return aABB.inflate(0.5, 0.5, 0.5);
 		} else {
@@ -69,42 +73,42 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, S extends Liv
 		}
 	}
 
-	public void render(S renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+	public void render(S livingEntityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
 		poseStack.pushPose();
-		if (renderState.hasPose(Pose.SLEEPING)) {
-			Direction direction = renderState.bedOrientation;
+		if (livingEntityRenderState.hasPose(Pose.SLEEPING)) {
+			Direction direction = livingEntityRenderState.bedOrientation;
 			if (direction != null) {
-				float f = renderState.eyeHeight - 0.1F;
+				float f = livingEntityRenderState.eyeHeight - 0.1F;
 				poseStack.translate(-direction.getStepX() * f, 0.0F, -direction.getStepZ() * f);
 			}
 		}
 
-		float g = renderState.scale;
+		float g = livingEntityRenderState.scale;
 		poseStack.scale(g, g, g);
-		this.setupRotations(renderState, poseStack, renderState.bodyRot, g);
+		this.setupRotations(livingEntityRenderState, poseStack, livingEntityRenderState.bodyRot, g);
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
-		this.scale(renderState, poseStack);
+		this.scale(livingEntityRenderState, poseStack);
 		poseStack.translate(0.0F, -1.501F, 0.0F);
-		this.model.setupAnim(renderState);
-		boolean bl = this.isBodyVisible(renderState);
-		boolean bl2 = !bl && !renderState.isInvisibleToPlayer;
-		RenderType renderType = this.getRenderType(renderState, bl, bl2, renderState.appearsGlowing);
+		this.model.setupAnim(livingEntityRenderState);
+		boolean bl = this.isBodyVisible(livingEntityRenderState);
+		boolean bl2 = !bl && !livingEntityRenderState.isInvisibleToPlayer;
+		RenderType renderType = this.getRenderType(livingEntityRenderState, bl, bl2, livingEntityRenderState.appearsGlowing);
 		if (renderType != null) {
-			VertexConsumer vertexConsumer = bufferSource.getBuffer(renderType);
-			int i = getOverlayCoords(renderState, this.getWhiteOverlayProgress(renderState));
-			int j = bl2 ? 654311423 : -1;
-			int k = ARGB.multiply(j, this.getModelTint(renderState));
-			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, i, k);
+			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(renderType);
+			int j = getOverlayCoords(livingEntityRenderState, this.getWhiteOverlayProgress(livingEntityRenderState));
+			int k = bl2 ? 654311423 : -1;
+			int l = ARGB.multiply(k, this.getModelTint(livingEntityRenderState));
+			this.model.renderToBuffer(poseStack, vertexConsumer, i, j, l);
 		}
 
-		if (this.shouldRenderLayers(renderState)) {
+		if (this.shouldRenderLayers(livingEntityRenderState)) {
 			for (RenderLayer<S, M> renderLayer : this.layers) {
-				renderLayer.render(poseStack, bufferSource, packedLight, renderState, renderState.yRot, renderState.xRot);
+				renderLayer.render(poseStack, multiBufferSource, i, livingEntityRenderState, livingEntityRenderState.yRot, livingEntityRenderState.xRot);
 			}
 		}
 
 		poseStack.popPose();
-		super.render(renderState, poseStack, bufferSource, packedLight);
+		super.render(livingEntityRenderState, poseStack, multiBufferSource, i);
 	}
 
 	protected boolean shouldRenderLayers(S renderState) {
@@ -199,19 +203,19 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, S extends Liv
 	protected void scale(S renderState, PoseStack poseStack) {
 	}
 
-	protected boolean shouldShowName(T entity, double distanceToCameraSq) {
-		if (entity.isDiscrete()) {
+	protected boolean shouldShowName(T livingEntity, double d) {
+		if (livingEntity.isDiscrete()) {
 			float f = 32.0F;
-			if (distanceToCameraSq >= 1024.0) {
+			if (d >= 1024.0) {
 				return false;
 			}
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer localPlayer = minecraft.player;
-		boolean bl = !entity.isInvisibleTo(localPlayer);
-		if (entity != localPlayer) {
-			Team team = entity.getTeam();
+		boolean bl = !livingEntity.isInvisibleTo(localPlayer);
+		if (livingEntity != localPlayer) {
+			Team team = livingEntity.getTeam();
 			Team team2 = localPlayer.getTeam();
 			if (team != null) {
 				Visibility visibility = team.getNameTagVisibility();
@@ -230,7 +234,7 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, S extends Liv
 			}
 		}
 
-		return Minecraft.renderNames() && entity != minecraft.getCameraEntity() && bl && !entity.isVehicle();
+		return Minecraft.renderNames() && livingEntity != minecraft.getCameraEntity() && bl && !livingEntity.isVehicle();
 	}
 
 	public static boolean isEntityUpsideDown(LivingEntity entity) {
@@ -244,64 +248,69 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, S extends Liv
 		return false;
 	}
 
-	protected float getShadowRadius(S renderState) {
-		return super.getShadowRadius(renderState) * renderState.scale;
+	protected float getShadowRadius(S livingEntityRenderState) {
+		return super.getShadowRadius(livingEntityRenderState) * livingEntityRenderState.scale;
 	}
 
-	public void extractRenderState(T entity, S reusedState, float partialTick) {
-		super.extractRenderState(entity, reusedState, partialTick);
-		float f = Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot);
-		reusedState.bodyRot = solveBodyRot(entity, f, partialTick);
-		reusedState.yRot = Mth.wrapDegrees(f - reusedState.bodyRot);
-		reusedState.xRot = entity.getXRot(partialTick);
-		reusedState.customName = entity.getCustomName();
-		reusedState.isUpsideDown = isEntityUpsideDown(entity);
-		if (reusedState.isUpsideDown) {
-			reusedState.xRot *= -1.0F;
-			reusedState.yRot *= -1.0F;
+	public void extractRenderState(T livingEntity, S livingEntityRenderState, float f) {
+		super.extractRenderState(livingEntity, livingEntityRenderState, f);
+		float g = Mth.rotLerp(f, livingEntity.yHeadRotO, livingEntity.yHeadRot);
+		livingEntityRenderState.bodyRot = solveBodyRot(livingEntity, g, f);
+		livingEntityRenderState.yRot = Mth.wrapDegrees(g - livingEntityRenderState.bodyRot);
+		livingEntityRenderState.xRot = livingEntity.getXRot(f);
+		livingEntityRenderState.customName = livingEntity.getCustomName();
+		livingEntityRenderState.isUpsideDown = isEntityUpsideDown(livingEntity);
+		if (livingEntityRenderState.isUpsideDown) {
+			livingEntityRenderState.xRot *= -1.0F;
+			livingEntityRenderState.yRot *= -1.0F;
 		}
 
-		if (!entity.isPassenger() && entity.isAlive()) {
-			reusedState.walkAnimationPos = entity.walkAnimation.position(partialTick);
-			reusedState.walkAnimationSpeed = entity.walkAnimation.speed(partialTick);
+		if (!livingEntity.isPassenger() && livingEntity.isAlive()) {
+			livingEntityRenderState.walkAnimationPos = livingEntity.walkAnimation.position(f);
+			livingEntityRenderState.walkAnimationSpeed = livingEntity.walkAnimation.speed(f);
 		} else {
-			reusedState.walkAnimationPos = 0.0F;
-			reusedState.walkAnimationSpeed = 0.0F;
+			livingEntityRenderState.walkAnimationPos = 0.0F;
+			livingEntityRenderState.walkAnimationSpeed = 0.0F;
 		}
 
-		if (entity.getVehicle() instanceof LivingEntity livingEntity) {
-			reusedState.wornHeadAnimationPos = livingEntity.walkAnimation.position(partialTick);
+		if (livingEntity.getVehicle() instanceof LivingEntity livingEntity2) {
+			livingEntityRenderState.wornHeadAnimationPos = livingEntity2.walkAnimation.position(f);
 		} else {
-			reusedState.wornHeadAnimationPos = reusedState.walkAnimationPos;
+			livingEntityRenderState.wornHeadAnimationPos = livingEntityRenderState.walkAnimationPos;
 		}
 
-		reusedState.scale = entity.getScale();
-		reusedState.ageScale = entity.getAgeScale();
-		reusedState.pose = entity.getPose();
-		reusedState.bedOrientation = entity.getBedOrientation();
-		if (reusedState.bedOrientation != null) {
-			reusedState.eyeHeight = entity.getEyeHeight(Pose.STANDING);
+		livingEntityRenderState.scale = livingEntity.getScale();
+		livingEntityRenderState.ageScale = livingEntity.getAgeScale();
+		livingEntityRenderState.pose = livingEntity.getPose();
+		livingEntityRenderState.bedOrientation = livingEntity.getBedOrientation();
+		if (livingEntityRenderState.bedOrientation != null) {
+			livingEntityRenderState.eyeHeight = livingEntity.getEyeHeight(Pose.STANDING);
 		}
 
-		reusedState.isFullyFrozen = entity.isFullyFrozen();
-		reusedState.isBaby = entity.isBaby();
-		reusedState.isInWater = entity.isInWater();
-		reusedState.isAutoSpinAttack = entity.isAutoSpinAttack();
-		reusedState.hasRedOverlay = entity.hurtTime > 0 || entity.deathTime > 0;
-		ItemStack itemStack = entity.getItemBySlot(EquipmentSlot.HEAD);
-		reusedState.headItem = itemStack.copy();
-		reusedState.headItemModel = this.itemRenderer.resolveItemModel(itemStack, entity, ItemDisplayContext.HEAD);
-		reusedState.mainArm = entity.getMainArm();
-		ItemStack itemStack2 = entity.getItemHeldByArm(HumanoidArm.RIGHT);
-		ItemStack itemStack3 = entity.getItemHeldByArm(HumanoidArm.LEFT);
-		reusedState.rightHandItem = itemStack2.copy();
-		reusedState.leftHandItem = itemStack3.copy();
-		reusedState.rightHandItemModel = this.itemRenderer.resolveItemModel(itemStack2, entity, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
-		reusedState.leftHandItemModel = this.itemRenderer.resolveItemModel(itemStack3, entity, ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
-		reusedState.deathTime = entity.deathTime > 0 ? entity.deathTime + partialTick : 0.0F;
+		livingEntityRenderState.isFullyFrozen = livingEntity.isFullyFrozen();
+		livingEntityRenderState.isBaby = livingEntity.isBaby();
+		livingEntityRenderState.isInWater = livingEntity.isInWater();
+		livingEntityRenderState.isAutoSpinAttack = livingEntity.isAutoSpinAttack();
+		livingEntityRenderState.hasRedOverlay = livingEntity.hurtTime > 0 || livingEntity.deathTime > 0;
+		ItemStack itemStack = livingEntity.getItemBySlot(EquipmentSlot.HEAD);
+		if (itemStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSkullBlock abstractSkullBlock) {
+			livingEntityRenderState.wornHeadType = abstractSkullBlock.getType();
+			livingEntityRenderState.wornHeadProfile = itemStack.get(DataComponents.PROFILE);
+			livingEntityRenderState.headItem.clear();
+		} else {
+			livingEntityRenderState.wornHeadType = null;
+			livingEntityRenderState.wornHeadProfile = null;
+			if (!HumanoidArmorLayer.shouldRender(itemStack, EquipmentSlot.HEAD)) {
+				this.itemModelResolver.updateForLiving(livingEntityRenderState.headItem, itemStack, ItemDisplayContext.HEAD, false, livingEntity);
+			} else {
+				livingEntityRenderState.headItem.clear();
+			}
+		}
+
+		livingEntityRenderState.deathTime = livingEntity.deathTime > 0 ? livingEntity.deathTime + f : 0.0F;
 		Minecraft minecraft = Minecraft.getInstance();
-		reusedState.isInvisibleToPlayer = reusedState.isInvisible && entity.isInvisibleTo(minecraft.player);
-		reusedState.appearsGlowing = minecraft.shouldEntityAppearGlowing(entity);
+		livingEntityRenderState.isInvisibleToPlayer = livingEntityRenderState.isInvisible && livingEntity.isInvisibleTo(minecraft.player);
+		livingEntityRenderState.appearsGlowing = minecraft.shouldEntityAppearGlowing(livingEntity);
 	}
 
 	private static float solveBodyRot(LivingEntity entity, float yHeadRot, float partialTick) {

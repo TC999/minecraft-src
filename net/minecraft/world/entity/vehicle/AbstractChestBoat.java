@@ -33,8 +33,8 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	private ResourceKey<LootTable> lootTable;
 	private long lootTableSeed;
 
-	public AbstractChestBoat(EntityType<? extends AbstractChestBoat> entityType, Level level, Supplier<Item> dropItem) {
-		super(entityType, level, dropItem);
+	public AbstractChestBoat(EntityType<? extends AbstractChestBoat> entityType, Level level, Supplier<Item> supplier) {
+		super(entityType, level, supplier);
 	}
 
 	@Override

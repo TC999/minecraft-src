@@ -10,7 +10,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 
 public class RegistryDumpReport implements DataProvider {
@@ -26,7 +25,7 @@ public class RegistryDumpReport implements DataProvider {
 		BuiltInRegistries.REGISTRY
 			.listElements()
 			.forEach(reference -> jsonObject.add(reference.key().location().toString(), dumpRegistry((Registry)reference.value())));
-		Path path = this.output.getOutputFolder(Target.REPORTS).resolve("registries.json");
+		Path path = this.output.getOutputFolder(PackOutput.Target.REPORTS).resolve("registries.json");
 		return DataProvider.saveStable(output, jsonObject, path);
 	}
 

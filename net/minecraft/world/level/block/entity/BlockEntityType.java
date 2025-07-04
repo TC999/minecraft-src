@@ -222,6 +222,7 @@ public class BlockEntityType<T extends BlockEntity> {
 	public static final BlockEntityType<CrafterBlockEntity> CRAFTER = register("crafter", CrafterBlockEntity::new, Blocks.CRAFTER);
 	public static final BlockEntityType<TrialSpawnerBlockEntity> TRIAL_SPAWNER = register("trial_spawner", TrialSpawnerBlockEntity::new, Blocks.TRIAL_SPAWNER);
 	public static final BlockEntityType<VaultBlockEntity> VAULT = register("vault", VaultBlockEntity::new, Blocks.VAULT);
+	private static final Set<BlockEntityType<?>> OP_ONLY_CUSTOM_DATA = Set.of(COMMAND_BLOCK, LECTERN, SIGN, HANGING_SIGN, MOB_SPAWNER, TRIAL_SPAWNER);
 	private final BlockEntityType.BlockEntitySupplier<? extends T> factory;
 	private final Set<Block> validBlocks;
 	private final Reference<BlockEntityType<?>> builtInRegistryHolder = BuiltInRegistries.BLOCK_ENTITY_TYPE.createIntrusiveHolder(this);
@@ -263,6 +264,10 @@ public class BlockEntityType<T extends BlockEntity> {
 	public T getBlockEntity(BlockGetter level, BlockPos pos) {
 		BlockEntity blockEntity = level.getBlockEntity(pos);
 		return (T)(blockEntity != null && blockEntity.getType() == this ? blockEntity : null);
+	}
+
+	public boolean onlyOpCanSetNbt() {
+		return OP_ONLY_CUSTOM_DATA.contains(this);
 	}
 
 	@FunctionalInterface

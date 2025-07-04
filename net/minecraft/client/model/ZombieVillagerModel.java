@@ -1,5 +1,6 @@
 package net.minecraft.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
@@ -10,13 +11,14 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.ZombieVillagerRenderState;
+import net.minecraft.world.entity.HumanoidArm;
 
 @Environment(EnvType.CLIENT)
-public class ZombieVillagerModel<S extends ZombieVillagerRenderState> extends HumanoidModel<S> implements VillagerHeadModel {
+public class ZombieVillagerModel<S extends ZombieVillagerRenderState> extends HumanoidModel<S> implements VillagerLikeModel {
 	private final ModelPart hatRim = this.hat.getChild("hat_rim");
 
-	public ZombieVillagerModel(ModelPart root) {
-		super(root);
+	public ZombieVillagerModel(ModelPart modelPart) {
+		super(modelPart);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -80,16 +82,21 @@ public class ZombieVillagerModel<S extends ZombieVillagerRenderState> extends Hu
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(S renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.attackTime;
-		AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, renderState.isAggressive, f, renderState.ageInTicks);
+	public void setupAnim(S zombieVillagerRenderState) {
+		super.setupAnim(zombieVillagerRenderState);
+		float f = zombieVillagerRenderState.attackTime;
+		AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, zombieVillagerRenderState.isAggressive, f, zombieVillagerRenderState.ageInTicks);
 	}
 
 	@Override
-	public void hatVisible(boolean visible) {
-		this.head.visible = visible;
-		this.hat.visible = visible;
-		this.hatRim.visible = visible;
+	public void hatVisible(boolean hatVisible) {
+		this.head.visible = hatVisible;
+		this.hat.visible = hatVisible;
+		this.hatRim.visible = hatVisible;
+	}
+
+	@Override
+	public void translateToArms(PoseStack poseStack) {
+		this.translateToHand(HumanoidArm.RIGHT, poseStack);
 	}
 }

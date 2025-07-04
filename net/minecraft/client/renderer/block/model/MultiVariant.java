@@ -8,18 +8,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import java.lang.reflect.Type;
 import java.util.List;
-import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.client.resources.model.UnbakedModel;
+import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.WeightedBakedModel;
 import net.minecraft.util.random.SimpleWeightedRandomList;
-import net.minecraft.util.random.SimpleWeightedRandomList.Builder;
 import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
@@ -38,21 +33,21 @@ public record MultiVariant(List<Variant> variants) implements UnbakedBlockStateM
 	}
 
 	@Override
-	public void resolveDependencies(UnbakedModel.Resolver resolver) {
-		this.variants.forEach(variant -> resolver.resolve(variant.getModelLocation()));
+	public void resolveDependencies(ResolvableModel.Resolver resolver) {
+		this.variants.forEach(variant -> resolver.resolve(variant.modelLocation()));
 	}
 
 	@Override
-	public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state) {
+	public BakedModel bake(ModelBaker baker) {
 		if (this.variants.size() == 1) {
 			Variant variant = (Variant)this.variants.getFirst();
-			return baker.bake(variant.getModelLocation(), variant);
+			return baker.bake(variant.modelLocation(), variant);
 		} else {
-			Builder<BakedModel> builder = SimpleWeightedRandomList.builder();
+			SimpleWeightedRandomList.Builder<BakedModel> builder = SimpleWeightedRandomList.builder();
 
 			for (Variant variant2 : this.variants) {
-				BakedModel bakedModel = baker.bake(variant2.getModelLocation(), variant2);
-				builder.add(bakedModel, variant2.getWeight());
+				BakedModel bakedModel = baker.bake(variant2.modelLocation(), variant2);
+				builder.add(bakedModel, variant2.weight());
 			}
 
 			return new WeightedBakedModel(builder.build());

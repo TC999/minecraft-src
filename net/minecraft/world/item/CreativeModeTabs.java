@@ -12,6 +12,8 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -328,6 +330,11 @@ public class CreativeModeTabs {
 					output.accept(Items.MUD_BRICK_STAIRS);
 					output.accept(Items.MUD_BRICK_SLAB);
 					output.accept(Items.MUD_BRICK_WALL);
+					output.accept(Items.RESIN_BRICKS);
+					output.accept(Items.RESIN_BRICK_STAIRS);
+					output.accept(Items.RESIN_BRICK_SLAB);
+					output.accept(Items.RESIN_BRICK_WALL);
+					output.accept(Items.CHISELED_RESIN_BRICKS);
 					output.accept(Items.SANDSTONE);
 					output.accept(Items.SANDSTONE_STAIRS);
 					output.accept(Items.SANDSTONE_SLAB);
@@ -852,6 +859,8 @@ public class CreativeModeTabs {
 					output.accept(Items.CORNFLOWER);
 					output.accept(Items.LILY_OF_THE_VALLEY);
 					output.accept(Items.TORCHFLOWER);
+					output.accept(Items.CLOSED_EYEBLOSSOM);
+					output.accept(Items.OPEN_EYEBLOSSOM);
 					output.accept(Items.WITHER_ROSE);
 					output.accept(Items.PINK_PETALS);
 					output.accept(Items.SPORE_BLOSSOM);
@@ -936,6 +945,7 @@ public class CreativeModeTabs {
 					output.accept(Items.HONEYCOMB_BLOCK);
 					output.accept(Items.SLIME_BLOCK);
 					output.accept(Items.HONEY_BLOCK);
+					output.accept(Items.RESIN_BLOCK);
 					output.accept(Items.OCHRE_FROGLIGHT);
 					output.accept(Items.VERDANT_FROGLIGHT);
 					output.accept(Items.PEARLESCENT_FROGLIGHT);
@@ -1568,6 +1578,7 @@ public class CreativeModeTabs {
 					output.accept(Items.LEATHER);
 					output.accept(Items.RABBIT_HIDE);
 					output.accept(Items.HONEYCOMB);
+					output.accept(Items.RESIN_CLUMP);
 					output.accept(Items.INK_SAC);
 					output.accept(Items.GLOW_INK_SAC);
 					output.accept(Items.TURTLE_SCUTE);
@@ -1608,6 +1619,7 @@ public class CreativeModeTabs {
 					output.accept(Items.BOWL);
 					output.accept(Items.BRICK);
 					output.accept(Items.NETHER_BRICK);
+					output.accept(Items.RESIN_BRICK);
 					output.accept(Items.PAPER);
 					output.accept(Items.BOOK);
 					output.accept(Items.FIREWORK_STAR);
@@ -1913,8 +1925,8 @@ public class CreativeModeTabs {
 
 	private static void generatePresetPaintings(
 		Output output,
-		HolderLookup.Provider registries,
-		HolderLookup.RegistryLookup<PaintingVariant> paintingVariants,
+		Provider registries,
+		RegistryLookup<PaintingVariant> paintingVariants,
 		Predicate<Holder<PaintingVariant>> predicate,
 		TabVisibility tabVisibility
 	) {
@@ -1956,7 +1968,7 @@ public class CreativeModeTabs {
 		streamAllTabs().filter(creativeModeTab -> creativeModeTab.getType() != Type.CATEGORY).forEach(creativeModeTab -> creativeModeTab.buildContents(parameters));
 	}
 
-	public static boolean tryRebuildTabContents(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider registries) {
+	public static boolean tryRebuildTabContents(FeatureFlagSet enabledFeatures, boolean hasPermissions, Provider registries) {
 		if (CACHED_PARAMETERS != null && !CACHED_PARAMETERS.needsUpdate(enabledFeatures, hasPermissions, registries)) {
 			return false;
 		} else {

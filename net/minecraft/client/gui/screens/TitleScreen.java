@@ -6,8 +6,6 @@ import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 import java.io.IOException;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.SharedConstants;
@@ -41,6 +39,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -92,13 +91,11 @@ public class TitleScreen extends Screen {
 		}
 	}
 
-	public static CompletableFuture<Void> preloadResources(TextureManager texMngr, Executor backgroundExecutor) {
-		return CompletableFuture.allOf(
-			texMngr.preload(LogoRenderer.MINECRAFT_LOGO, backgroundExecutor),
-			texMngr.preload(LogoRenderer.MINECRAFT_EDITION, backgroundExecutor),
-			texMngr.preload(PanoramaRenderer.PANORAMA_OVERLAY, backgroundExecutor),
-			CUBE_MAP.preload(texMngr, backgroundExecutor)
-		);
+	public static void registerTextures(TextureManager textureManager) {
+		textureManager.registerForNextReload(LogoRenderer.MINECRAFT_LOGO);
+		textureManager.registerForNextReload(LogoRenderer.MINECRAFT_EDITION);
+		textureManager.registerForNextReload(PanoramaRenderer.PANORAMA_OVERLAY);
+		CUBE_MAP.registerTextures(textureManager);
 	}
 
 	@Override
@@ -237,7 +234,7 @@ public class TitleScreen extends Screen {
 					button -> {
 						LevelStorageSource levelStorageSource = this.minecraft.getLevelSource();
 
-						try (LevelStorageSource.LevelStorageAccess levelStorageAccess = levelStorageSource.createAccess("Demo_World")) {
+						try (LevelStorageAccess levelStorageAccess = levelStorageSource.createAccess("Demo_World")) {
 							if (levelStorageAccess.hasWorldData()) {
 								this.minecraft
 									.setScreen(
@@ -266,7 +263,7 @@ public class TitleScreen extends Screen {
 	private boolean checkDemoWorldPresence() {
 		try {
 			boolean var2;
-			try (LevelStorageSource.LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
+			try (LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
 				var2 = levelStorageAccess.hasWorldData();
 			}
 
@@ -367,7 +364,7 @@ public class TitleScreen extends Screen {
 
 	private void confirmDemo(boolean confirmed) {
 		if (confirmed) {
-			try (LevelStorageSource.LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
+			try (LevelStorageAccess levelStorageAccess = this.minecraft.getLevelSource().createAccess("Demo_World")) {
 				levelStorageAccess.deleteLevel();
 			} catch (IOException var7) {
 				SystemToast.onWorldDeleteFailure(this.minecraft, "Demo_World");

@@ -93,18 +93,18 @@ public class WolfModel extends EntityModel<WolfRenderState> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(WolfRenderState renderState) {
-		super.setupAnim(renderState);
-		float f = renderState.walkAnimationPos;
-		float g = renderState.walkAnimationSpeed;
-		if (renderState.isAngry) {
+	public void setupAnim(WolfRenderState wolfRenderState) {
+		super.setupAnim(wolfRenderState);
+		float f = wolfRenderState.walkAnimationPos;
+		float g = wolfRenderState.walkAnimationSpeed;
+		if (wolfRenderState.isAngry) {
 			this.tail.yRot = 0.0F;
 		} else {
 			this.tail.yRot = Mth.cos(f * 0.6662F) * 1.4F * g;
 		}
 
-		if (renderState.isSitting) {
-			float h = renderState.ageScale;
+		if (wolfRenderState.isSitting) {
+			float h = wolfRenderState.ageScale;
 			this.upperBody.y += 2.0F * h;
 			this.upperBody.xRot = (float) (Math.PI * 2.0 / 5.0);
 			this.upperBody.yRot = 0.0F;
@@ -132,12 +132,12 @@ public class WolfModel extends EntityModel<WolfRenderState> {
 			this.leftFrontLeg.xRot = Mth.cos(f * 0.6662F) * 1.4F * g;
 		}
 
-		this.realHead.zRot = renderState.headRollAngle + renderState.getBodyRollAngle(0.0F);
-		this.upperBody.zRot = renderState.getBodyRollAngle(-0.08F);
-		this.body.zRot = renderState.getBodyRollAngle(-0.16F);
-		this.realTail.zRot = renderState.getBodyRollAngle(-0.2F);
-		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
-		this.tail.xRot = renderState.tailAngle;
+		this.realHead.zRot = wolfRenderState.headRollAngle + wolfRenderState.getBodyRollAngle(0.0F);
+		this.upperBody.zRot = wolfRenderState.getBodyRollAngle(-0.08F);
+		this.body.zRot = wolfRenderState.getBodyRollAngle(-0.16F);
+		this.realTail.zRot = wolfRenderState.getBodyRollAngle(-0.2F);
+		this.head.xRot = wolfRenderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = wolfRenderState.yRot * (float) (Math.PI / 180.0);
+		this.tail.xRot = wolfRenderState.tailAngle;
 	}
 }

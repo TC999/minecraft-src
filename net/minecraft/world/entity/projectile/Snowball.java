@@ -34,9 +34,7 @@ public class Snowball extends ThrowableItemProjectile {
 
 	private ParticleOptions getParticle() {
 		ItemStack itemStack = this.getItem();
-		return (ParticleOptions)(!itemStack.isEmpty() && !itemStack.is(this.getDefaultItem())
-			? new ItemParticleOption(ParticleTypes.ITEM, itemStack)
-			: ParticleTypes.ITEM_SNOWBALL);
+		return (ParticleOptions)(itemStack.isEmpty() ? ParticleTypes.ITEM_SNOWBALL : new ItemParticleOption(ParticleTypes.ITEM, itemStack));
 	}
 
 	@Override

@@ -8,41 +8,41 @@ import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.network.FriendlyByteBuf;
 
 public class FloatArgumentInfo implements ArgumentTypeInfo<FloatArgumentType, FloatArgumentInfo.Template> {
-	public void serializeToNetwork(FloatArgumentInfo.Template template, FriendlyByteBuf buffer) {
+	public void serializeToNetwork(FloatArgumentInfo.Template template, FriendlyByteBuf friendlyByteBuf) {
 		boolean bl = template.min != -Float.MAX_VALUE;
 		boolean bl2 = template.max != Float.MAX_VALUE;
-		buffer.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
+		friendlyByteBuf.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
 		if (bl) {
-			buffer.writeFloat(template.min);
+			friendlyByteBuf.writeFloat(template.min);
 		}
 
 		if (bl2) {
-			buffer.writeFloat(template.max);
+			friendlyByteBuf.writeFloat(template.max);
 		}
 	}
 
-	public FloatArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
-		byte b = buffer.readByte();
-		float f = ArgumentUtils.numberHasMin(b) ? buffer.readFloat() : -Float.MAX_VALUE;
-		float g = ArgumentUtils.numberHasMax(b) ? buffer.readFloat() : Float.MAX_VALUE;
+	public FloatArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
+		byte b = friendlyByteBuf.readByte();
+		float f = ArgumentUtils.numberHasMin(b) ? friendlyByteBuf.readFloat() : -Float.MAX_VALUE;
+		float g = ArgumentUtils.numberHasMax(b) ? friendlyByteBuf.readFloat() : Float.MAX_VALUE;
 		return new FloatArgumentInfo.Template(f, g);
 	}
 
-	public void serializeToJson(FloatArgumentInfo.Template template, JsonObject json) {
+	public void serializeToJson(FloatArgumentInfo.Template template, JsonObject jsonObject) {
 		if (template.min != -Float.MAX_VALUE) {
-			json.addProperty("min", template.min);
+			jsonObject.addProperty("min", template.min);
 		}
 
 		if (template.max != Float.MAX_VALUE) {
-			json.addProperty("max", template.max);
+			jsonObject.addProperty("max", template.max);
 		}
 	}
 
-	public FloatArgumentInfo.Template unpack(FloatArgumentType argument) {
-		return new FloatArgumentInfo.Template(argument.getMinimum(), argument.getMaximum());
+	public FloatArgumentInfo.Template unpack(FloatArgumentType floatArgumentType) {
+		return new FloatArgumentInfo.Template(floatArgumentType.getMinimum(), floatArgumentType.getMaximum());
 	}
 
-	public final class Template implements ArgumentTypeInfo.Template<FloatArgumentType> {
+	public final class Template implements net.minecraft.commands.synchronization.ArgumentTypeInfo.Template<FloatArgumentType> {
 		final float min;
 		final float max;
 
@@ -51,7 +51,7 @@ public class FloatArgumentInfo implements ArgumentTypeInfo<FloatArgumentType, Fl
 			this.max = max;
 		}
 
-		public FloatArgumentType instantiate(CommandBuildContext context) {
+		public FloatArgumentType instantiate(CommandBuildContext commandBuildContext) {
 			return FloatArgumentType.floatArg(this.min, this.max);
 		}
 

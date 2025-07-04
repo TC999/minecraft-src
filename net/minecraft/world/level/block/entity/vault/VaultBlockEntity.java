@@ -10,7 +10,7 @@ import java.util.UUID;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -60,24 +61,24 @@ public class VaultBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(Provider registries) {
 		return Util.make(new CompoundTag(), compoundTag -> compoundTag.put("shared_data", encode(VaultSharedData.CODEC, this.sharedData, registries)));
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void saveAdditional(CompoundTag tag, Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.put("config", encode(VaultConfig.CODEC, this.config, registries));
 		tag.put("shared_data", encode(VaultSharedData.CODEC, this.sharedData, registries));
 		tag.put("server_data", encode(VaultServerData.CODEC, this.serverData, registries));
 	}
 
-	private static <T> Tag encode(Codec<T> codec, T value, HolderLookup.Provider levelRegistry) {
+	private static <T> Tag encode(Codec<T> codec, T value, Provider levelRegistry) {
 		return codec.encodeStart(levelRegistry.createSerializationContext(NbtOps.INSTANCE), value).getOrThrow();
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+	protected void loadAdditional(CompoundTag tag, Provider registries) {
 		super.loadAdditional(tag, registries);
 		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
 		if (tag.contains("server_data")) {
@@ -296,7 +297,7 @@ public class VaultBlockEntity extends BlockEntity {
 
 		private static ItemStack getRandomDisplayItemFromLootTable(ServerLevel level, BlockPos pos, ResourceKey<LootTable> lootTable) {
 			LootTable lootTable2 = level.getServer().reloadableRegistries().getLootTable(lootTable);
-			LootParams lootParams = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.VAULT);
+			LootParams lootParams = new Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.VAULT);
 			List<ItemStack> list = lootTable2.getRandomItems(lootParams, level.getRandom());
 			return list.isEmpty() ? ItemStack.EMPTY : Util.getRandom(list, level.getRandom());
 		}
@@ -312,7 +313,7 @@ public class VaultBlockEntity extends BlockEntity {
 
 		private static List<ItemStack> resolveItemsToEject(ServerLevel level, VaultConfig config, BlockPos pos, Player player, ItemStack key) {
 			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(config.lootTable());
-			LootParams lootParams = new LootParams.Builder(level)
+			LootParams lootParams = new Builder(level)
 				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 				.withLuck(player.getLuck())
 				.withParameter(LootContextParams.THIS_ENTITY, player)

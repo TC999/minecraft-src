@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -104,9 +105,9 @@ public interface BlockGetter extends LevelHeightAccessor {
 
 	default double getBlockFloorHeight(VoxelShape shape, Supplier<VoxelShape> belowShapeSupplier) {
 		if (!shape.isEmpty()) {
-			return shape.max(Direction.Axis.Y);
+			return shape.max(Axis.Y);
 		} else {
-			double d = ((VoxelShape)belowShapeSupplier.get()).max(Direction.Axis.Y);
+			double d = ((VoxelShape)belowShapeSupplier.get()).max(Axis.Y);
 			return d >= 1.0 ? d - 1.0 : Double.NEGATIVE_INFINITY;
 		}
 	}
@@ -184,10 +185,9 @@ public interface BlockGetter extends LevelHeightAccessor {
 			return iterable;
 		} else {
 			Set<BlockPos> set = new ObjectLinkedOpenHashSet<>();
-			Vec3 vec32 = vec3.normalize().scale(1.0E-7);
-			Vec3 vec33 = boundingBox.getMinPosition().add(vec32);
-			Vec3 vec34 = boundingBox.getMinPosition().subtract(vec3).subtract(vec32);
-			addCollisionsAlongTravel(set, vec34, vec33, boundingBox);
+			Vec3 vec32 = boundingBox.getMinPosition();
+			Vec3 vec33 = vec32.subtract(vec3);
+			addCollisionsAlongTravel(set, vec33, vec32, boundingBox);
 
 			for (BlockPos blockPos : iterable) {
 				set.add(blockPos.immutable());

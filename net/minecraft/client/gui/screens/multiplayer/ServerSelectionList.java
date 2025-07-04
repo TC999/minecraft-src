@@ -23,6 +23,7 @@ import net.minecraft.client.gui.screens.LoadingDotsText;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.ServerData.State;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.server.LanServer;
 import net.minecraft.network.chat.CommonComponents;
@@ -155,11 +156,10 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 				ServerSelectionList.SCANNING_LABEL,
 				this.minecraft.screen.width / 2 - this.minecraft.font.width(ServerSelectionList.SCANNING_LABEL) / 2,
 				i,
-				16777215,
-				false
+				-1
 			);
 			String string = LoadingDotsText.get(Util.getMillis());
-			guiGraphics.drawString(this.minecraft.font, string, this.minecraft.screen.width / 2 - this.minecraft.font.width(string) / 2, i + 9, -8355712, false);
+			guiGraphics.drawString(this.minecraft.font, string, this.minecraft.screen.width / 2 - this.minecraft.font.width(string) / 2, i + 9, -8355712);
 		}
 
 		@Override
@@ -186,12 +186,12 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-			guiGraphics.drawString(this.minecraft.font, LAN_SERVER_HEADER, left + 32 + 3, top + 1, 16777215, false);
-			guiGraphics.drawString(this.minecraft.font, this.serverData.getMotd(), left + 32 + 3, top + 12, -8355712, false);
+			guiGraphics.drawString(this.minecraft.font, LAN_SERVER_HEADER, left + 32 + 3, top + 1, -1);
+			guiGraphics.drawString(this.minecraft.font, this.serverData.getMotd(), left + 32 + 3, top + 12, -8355712);
 			if (this.minecraft.options.hideServerAddress) {
-				guiGraphics.drawString(this.minecraft.font, HIDDEN_ADDRESS_TEXT, left + 32 + 3, top + 12 + 11, 3158064, false);
+				guiGraphics.drawString(this.minecraft.font, HIDDEN_ADDRESS_TEXT, left + 32 + 3, top + 12 + 11, 3158064);
 			} else {
-				guiGraphics.drawString(this.minecraft.font, this.serverData.getAddress(), left + 32 + 3, top + 12 + 11, 3158064, false);
+				guiGraphics.drawString(this.minecraft.font, this.serverData.getAddress(), left + 32 + 3, top + 12 + 11, 3158064);
 			}
 		}
 
@@ -251,49 +251,37 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
-			if (this.serverData.state() == ServerData.State.INITIAL) {
-				this.serverData.setState(ServerData.State.PINGING);
+			if (this.serverData.state() == State.INITIAL) {
+				this.serverData.setState(State.PINGING);
 				this.serverData.motd = CommonComponents.EMPTY;
 				this.serverData.status = CommonComponents.EMPTY;
-				ServerSelectionList.THREAD_POOL
-					.submit(
-						() -> {
-							try {
-								this.screen
-									.getPinger()
-									.pingServer(
-										this.serverData,
-										() -> this.minecraft.execute(this::updateServerList),
-										() -> {
-											this.serverData
-												.setState(
-													this.serverData.protocol == SharedConstants.getCurrentVersion().getProtocolVersion() ? ServerData.State.SUCCESSFUL : ServerData.State.INCOMPATIBLE
-												);
-											this.minecraft.execute(this::refreshStatus);
-										}
-									);
-							} catch (UnknownHostException var2) {
-								this.serverData.setState(ServerData.State.UNREACHABLE);
-								this.serverData.motd = ServerSelectionList.CANT_RESOLVE_TEXT;
-								this.minecraft.execute(this::refreshStatus);
-							} catch (Exception var3) {
-								this.serverData.setState(ServerData.State.UNREACHABLE);
-								this.serverData.motd = ServerSelectionList.CANT_CONNECT_TEXT;
-								this.minecraft.execute(this::refreshStatus);
-							}
-						}
-					);
+				ServerSelectionList.THREAD_POOL.submit(() -> {
+					try {
+						this.screen.getPinger().pingServer(this.serverData, () -> this.minecraft.execute(this::updateServerList), () -> {
+							this.serverData.setState(this.serverData.protocol == SharedConstants.getCurrentVersion().getProtocolVersion() ? State.SUCCESSFUL : State.INCOMPATIBLE);
+							this.minecraft.execute(this::refreshStatus);
+						});
+					} catch (UnknownHostException var2) {
+						this.serverData.setState(State.UNREACHABLE);
+						this.serverData.motd = ServerSelectionList.CANT_RESOLVE_TEXT;
+						this.minecraft.execute(this::refreshStatus);
+					} catch (Exception var3) {
+						this.serverData.setState(State.UNREACHABLE);
+						this.serverData.motd = ServerSelectionList.CANT_CONNECT_TEXT;
+						this.minecraft.execute(this::refreshStatus);
+					}
+				});
 			}
 
-			guiGraphics.drawString(this.minecraft.font, this.serverData.name, left + 32 + 3, top + 1, 16777215, false);
+			guiGraphics.drawString(this.minecraft.font, this.serverData.name, left + 32 + 3, top + 1, -1);
 			List<FormattedCharSequence> list = this.minecraft.font.split(this.serverData.motd, width - 32 - 2);
 
 			for (int i = 0; i < Math.min(list.size(), 2); i++) {
-				guiGraphics.drawString(this.minecraft.font, (FormattedCharSequence)list.get(i), left + 32 + 3, top + 12 + 9 * i, -8355712, false);
+				guiGraphics.drawString(this.minecraft.font, (FormattedCharSequence)list.get(i), left + 32 + 3, top + 12 + 9 * i, -8355712);
 			}
 
 			this.drawIcon(guiGraphics, left, top, this.icon.textureLocation());
-			if (this.serverData.state() == ServerData.State.PINGING) {
+			if (this.serverData.state() == State.PINGING) {
 				int i = (int)(Util.getMillis() / 100L + index * 2 & 7L);
 				if (i > 4) {
 					i = 8 - i;
@@ -322,12 +310,12 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
 				}
 			}
 
-			Component component = (Component)(this.serverData.state() == ServerData.State.INCOMPATIBLE
+			Component component = (Component)(this.serverData.state() == State.INCOMPATIBLE
 				? this.serverData.version.copy().withStyle(ChatFormatting.RED)
 				: this.serverData.status);
 			int j = this.minecraft.font.width(component);
 			int k = i - j - 5;
-			guiGraphics.drawString(this.minecraft.font, component, k, top + 1, -8355712, false);
+			guiGraphics.drawString(this.minecraft.font, component, k, top + 1, -8355712);
 			if (this.statusIconTooltip != null && mouseX >= i && mouseX <= i + 10 && mouseY >= top && mouseY <= top + 8) {
 				this.screen.setTooltipForNextRenderPass(this.statusIconTooltip);
 			} else if (this.onlinePlayersTooltip != null && mouseX >= k && mouseX <= k + j && mouseY >= top && mouseY <= top - 1 + 9) {

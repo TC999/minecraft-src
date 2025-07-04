@@ -1,9 +1,11 @@
 package net.minecraft.client.renderer;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager.DestFactor;
+import com.mojang.blaze3d.platform.GlStateManager.LogicOp;
+import com.mojang.blaze3d.platform.GlStateManager.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -12,12 +14,12 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard.MultiTextureStateShard.Builder;
+import net.minecraft.client.renderer.RenderStateShard.MultiTextureStateShard.Entry;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.TriState;
-import org.apache.commons.lang3.tuple.Triple;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
@@ -33,7 +35,7 @@ public abstract class RenderStateShard {
 	protected static final RenderStateShard.TransparencyStateShard ADDITIVE_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
 		"additive_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+			RenderSystem.blendFunc(SourceFactor.ONE, DestFactor.ONE);
 		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
@@ -42,50 +44,42 @@ public abstract class RenderStateShard {
 	protected static final RenderStateShard.TransparencyStateShard LIGHTNING_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
 		"lightning_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+			RenderSystem.blendFunc(SourceFactor.SRC_ALPHA, DestFactor.ONE);
 		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
 	);
-	protected static final RenderStateShard.TransparencyStateShard GLINT_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
-		"glint_transparency",
-		() -> {
+	protected static final RenderStateShard.TransparencyStateShard GLINT_TRANSPARENCY = new RenderStateShard.TransparencyStateShard("glint_transparency", () -> {
+		RenderSystem.enableBlend();
+		RenderSystem.blendFuncSeparate(SourceFactor.SRC_COLOR, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE);
+	}, () -> {
+		RenderSystem.disableBlend();
+		RenderSystem.defaultBlendFunc();
+	});
+	protected static final RenderStateShard.TransparencyStateShard CRUMBLING_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
+		"crumbling_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFuncSeparate(
-				GlStateManager.SourceFactor.SRC_COLOR, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE
-			);
-		},
-		() -> {
+			RenderSystem.blendFuncSeparate(SourceFactor.DST_COLOR, DestFactor.SRC_COLOR, SourceFactor.ONE, DestFactor.ZERO);
+		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
 	);
-	protected static final RenderStateShard.TransparencyStateShard CRUMBLING_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
-		"crumbling_transparency",
-		() -> {
+	protected static final RenderStateShard.TransparencyStateShard OVERLAY_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
+		"overlay_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFuncSeparate(
-				GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.SRC_COLOR, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
-			);
-		},
-		() -> {
+			RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE, SourceFactor.ONE, DestFactor.ZERO);
+		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
 	);
 	protected static final RenderStateShard.TransparencyStateShard TRANSLUCENT_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
-		"translucent_transparency",
-		() -> {
+		"translucent_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFuncSeparate(
-				GlStateManager.SourceFactor.SRC_ALPHA,
-				GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-				GlStateManager.SourceFactor.ONE,
-				GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
-			);
-		},
-		() -> {
+			RenderSystem.blendFuncSeparate(SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA);
+		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
@@ -93,24 +87,17 @@ public abstract class RenderStateShard {
 	protected static final RenderStateShard.TransparencyStateShard VIGNETTE_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
 		"vignette_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFunc(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
+			RenderSystem.blendFunc(SourceFactor.ZERO, DestFactor.ONE_MINUS_SRC_COLOR);
 		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
 	);
 	protected static final RenderStateShard.TransparencyStateShard CROSSHAIR_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
-		"crosshair_transparency",
-		() -> {
+		"crosshair_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFuncSeparate(
-				GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
-				GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
-				GlStateManager.SourceFactor.ONE,
-				GlStateManager.DestFactor.ZERO
-			);
-		},
-		() -> {
+			RenderSystem.blendFuncSeparate(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ONE_MINUS_SRC_COLOR, SourceFactor.ONE, DestFactor.ZERO);
+		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
@@ -125,14 +112,10 @@ public abstract class RenderStateShard {
 		}
 	);
 	protected static final RenderStateShard.TransparencyStateShard NAUSEA_OVERLAY_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
-		"nausea_overlay_transparency",
-		() -> {
+		"nausea_overlay_transparency", () -> {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFuncSeparate(
-				GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE
-			);
-		},
-		() -> {
+			RenderSystem.blendFuncSeparate(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ONE, DestFactor.ONE);
+		}, () -> {
 			RenderSystem.disableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
@@ -148,6 +131,7 @@ public abstract class RenderStateShard {
 	);
 	protected static final RenderStateShard.ShaderStateShard POSITION_COLOR_SHADER = new RenderStateShard.ShaderStateShard(CoreShaders.POSITION_COLOR);
 	protected static final RenderStateShard.ShaderStateShard POSITION_TEXTURE_COLOR_SHADER = new RenderStateShard.ShaderStateShard(CoreShaders.POSITION_TEX_COLOR);
+	protected static final RenderStateShard.ShaderStateShard PARTICLE_SHADER = new RenderStateShard.ShaderStateShard(CoreShaders.PARTICLE);
 	protected static final RenderStateShard.ShaderStateShard RENDERTYPE_SOLID_SHADER = new RenderStateShard.ShaderStateShard(CoreShaders.RENDERTYPE_SOLID);
 	protected static final RenderStateShard.ShaderStateShard RENDERTYPE_CUTOUT_MIPPED_SHADER = new RenderStateShard.ShaderStateShard(
 		CoreShaders.RENDERTYPE_CUTOUT_MIPPED
@@ -320,6 +304,13 @@ public abstract class RenderStateShard {
 			matrix4fStack.popMatrix();
 		}
 	);
+	protected static final RenderStateShard.LayeringStateShard WORLD_BORDER_LAYERING = new RenderStateShard.LayeringStateShard("world_border_layering", () -> {
+		RenderSystem.polygonOffset(-3.0F, -3.0F);
+		RenderSystem.enablePolygonOffset();
+	}, () -> {
+		RenderSystem.polygonOffset(0.0F, 0.0F);
+		RenderSystem.disablePolygonOffset();
+	});
 	protected static final RenderStateShard.OutputStateShard MAIN_TARGET = new RenderStateShard.OutputStateShard(
 		"main_target", () -> Minecraft.getInstance().getMainRenderTarget().bindWrite(false), () -> {}
 	);
@@ -377,7 +368,7 @@ public abstract class RenderStateShard {
 	);
 	protected static final RenderStateShard.ColorLogicStateShard OR_REVERSE_COLOR_LOGIC = new RenderStateShard.ColorLogicStateShard("or_reverse", () -> {
 		RenderSystem.enableColorLogicOp();
-		RenderSystem.logicOp(GlStateManager.LogicOp.OR_REVERSE);
+		RenderSystem.logicOp(LogicOp.OR_REVERSE);
 	}, () -> RenderSystem.disableColorLogicOp());
 
 	public RenderStateShard(String name, Runnable setupState, Runnable clearState) {
@@ -537,17 +528,17 @@ public abstract class RenderStateShard {
 	protected static class MultiTextureStateShard extends RenderStateShard.EmptyTextureStateShard {
 		private final Optional<ResourceLocation> cutoutTexture;
 
-		MultiTextureStateShard(ImmutableList<Triple<ResourceLocation, Boolean, Boolean>> textures) {
+		MultiTextureStateShard(List<Entry> entries) {
 			super(() -> {
-				int i = 0;
-
-				for (Triple<ResourceLocation, Boolean, Boolean> triple : textures) {
+				for (int i = 0; i < entries.size(); i++) {
+					Entry entry = (Entry)entries.get(i);
 					TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-					textureManager.getTexture(triple.getLeft()).setFilter(triple.getMiddle(), triple.getRight());
-					RenderSystem.setShaderTexture(i++, triple.getLeft());
+					AbstractTexture abstractTexture = textureManager.getTexture(entry.id);
+					abstractTexture.setFilter(entry.blur, entry.mipmap);
+					RenderSystem.setShaderTexture(i, abstractTexture.getId());
 				}
 			}, () -> {});
-			this.cutoutTexture = textures.stream().findFirst().map(Triple::getLeft);
+			this.cutoutTexture = entries.isEmpty() ? Optional.empty() : Optional.of(((Entry)entries.getFirst()).id);
 		}
 
 		@Override
@@ -619,8 +610,8 @@ public abstract class RenderStateShard {
 			super(() -> {
 				TextureManager textureManager = Minecraft.getInstance().getTextureManager();
 				AbstractTexture abstractTexture = textureManager.getTexture(texture);
-				abstractTexture.setFilter(blur.toBoolean(abstractTexture.getDefaultBlur()), mipmap);
-				RenderSystem.setShaderTexture(0, texture);
+				abstractTexture.setFilter(blur, mipmap);
+				RenderSystem.setShaderTexture(0, abstractTexture.getId());
 			}, () -> {});
 			this.texture = Optional.of(texture);
 			this.blur = blur;

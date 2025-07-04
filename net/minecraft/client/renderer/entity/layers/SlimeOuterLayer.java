@@ -23,18 +23,18 @@ public class SlimeOuterLayer extends RenderLayer<SlimeRenderState, SlimeModel> {
 		this.model = new SlimeModel(modelSet.bakeLayer(ModelLayers.SLIME_OUTER));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, SlimeRenderState renderState, float yRot, float xRot) {
-		boolean bl = renderState.appearsGlowing && renderState.isInvisible;
-		if (!renderState.isInvisible || bl) {
+	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, SlimeRenderState slimeRenderState, float f, float g) {
+		boolean bl = slimeRenderState.appearsGlowing && slimeRenderState.isInvisible;
+		if (!slimeRenderState.isInvisible || bl) {
 			VertexConsumer vertexConsumer;
 			if (bl) {
-				vertexConsumer = bufferSource.getBuffer(RenderType.outline(SlimeRenderer.SLIME_LOCATION));
+				vertexConsumer = multiBufferSource.getBuffer(RenderType.outline(SlimeRenderer.SLIME_LOCATION));
 			} else {
-				vertexConsumer = bufferSource.getBuffer(RenderType.entityTranslucent(SlimeRenderer.SLIME_LOCATION));
+				vertexConsumer = multiBufferSource.getBuffer(RenderType.entityTranslucent(SlimeRenderer.SLIME_LOCATION));
 			}
 
-			this.model.setupAnim(renderState);
-			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, LivingEntityRenderer.getOverlayCoords(renderState, 0.0F));
+			this.model.setupAnim(slimeRenderState);
+			this.model.renderToBuffer(poseStack, vertexConsumer, i, LivingEntityRenderer.getOverlayCoords(slimeRenderState, 0.0F));
 		}
 	}
 }

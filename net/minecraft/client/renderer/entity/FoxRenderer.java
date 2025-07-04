@@ -8,6 +8,7 @@ import net.minecraft.client.model.FoxModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.layers.FoxHeldItemLayer;
 import net.minecraft.client.renderer.entity.state.FoxRenderState;
+import net.minecraft.client.renderer.entity.state.HoldingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Fox;
 
@@ -20,7 +21,7 @@ public class FoxRenderer extends AgeableMobRenderer<Fox, FoxRenderState, FoxMode
 
 	public FoxRenderer(EntityRendererProvider.Context context) {
 		super(context, new FoxModel(context.bakeLayer(ModelLayers.FOX)), new FoxModel(context.bakeLayer(ModelLayers.FOX_BABY)), 0.4F);
-		this.addLayer(new FoxHeldItemLayer(this, context.getItemRenderer()));
+		this.addLayer(new FoxHeldItemLayer(this));
 	}
 
 	protected void setupRotations(FoxRenderState foxRenderState, PoseStack poseStack, float f, float g) {
@@ -44,6 +45,7 @@ public class FoxRenderer extends AgeableMobRenderer<Fox, FoxRenderState, FoxMode
 
 	public void extractRenderState(Fox fox, FoxRenderState foxRenderState, float f) {
 		super.extractRenderState(fox, foxRenderState, f);
+		HoldingEntityRenderState.extractHoldingEntityRenderState(fox, foxRenderState, this.itemModelResolver);
 		foxRenderState.headRollAngle = fox.getHeadRollAngle(f);
 		foxRenderState.isCrouching = fox.isCrouching();
 		foxRenderState.crouchAmount = fox.getCrouchAmount(f);

@@ -4,8 +4,8 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.lighting.DynamicGraphMinFixedPoint;
 
 public abstract class SectionTracker extends DynamicGraphMinFixedPoint {
-	protected SectionTracker(int firstQueuedLevel, int width, int height) {
-		super(firstQueuedLevel, width, height);
+	protected SectionTracker(int i, int j, int k) {
+		super(i, j, k);
 	}
 
 	@Override

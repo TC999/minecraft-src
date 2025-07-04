@@ -4,6 +4,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
 @Environment(EnvType.CLIENT)
-public class DolphinRenderState extends LivingEntityRenderState {
+public class DolphinRenderState extends HoldingEntityRenderState {
 	public boolean isMoving;
 }

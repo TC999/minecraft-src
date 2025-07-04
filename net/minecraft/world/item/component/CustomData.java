@@ -11,7 +11,9 @@ import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -20,14 +22,18 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 public final class CustomData {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final CustomData EMPTY = new CustomData(new CompoundTag());
+	private static final String TYPE_TAG = "id";
 	public static final Codec<CustomData> CODEC = Codec.withAlternative(CompoundTag.CODEC, TagParser.AS_CODEC).xmap(CustomData::new, customData -> customData.tag);
 	public static final Codec<CustomData> CODEC_WITH_ID = CODEC.validate(
 		customData -> customData.getUnsafe().contains("id", 8) ? DataResult.success(customData) : DataResult.error(() -> "Missing id for entity in: " + customData)
@@ -78,6 +84,22 @@ public final class CustomData {
 		return new CustomData(compoundTag);
 	}
 
+	@Nullable
+	public ResourceLocation parseEntityId() {
+		return !this.tag.contains("id", 8) ? null : ResourceLocation.tryParse(this.tag.getString("id"));
+	}
+
+	@Nullable
+	public <T> T parseEntityType(Provider registries, ResourceKey<? extends Registry<T>> registryKey) {
+		ResourceLocation resourceLocation = this.parseEntityId();
+		return (T)(resourceLocation == null
+			? null
+			: registries.lookup(registryKey)
+				.flatMap(registryLookup -> registryLookup.get(ResourceKey.create(registryKey, resourceLocation)))
+				.map(Holder::value)
+				.orElse(null));
+	}
+
 	public void loadInto(Entity entity) {
 		CompoundTag compoundTag = entity.saveWithoutId(new CompoundTag());
 		UUID uUID = entity.getUUID();
@@ -86,7 +108,7 @@ public final class CustomData {
 		entity.setUUID(uUID);
 	}
 
-	public boolean loadInto(BlockEntity blockEntity, HolderLookup.Provider levelRegistry) {
+	public boolean loadInto(BlockEntity blockEntity, Provider levelRegistry) {
 		CompoundTag compoundTag = blockEntity.saveCustomOnly(levelRegistry);
 		CompoundTag compoundTag2 = compoundTag.copy();
 		compoundTag.merge(this.tag);

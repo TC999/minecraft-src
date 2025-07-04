@@ -2,12 +2,12 @@ package net.minecraft.client.renderer.entity.state;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Parrot;
-import net.minecraft.world.item.ItemUseAnimation;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -31,8 +31,6 @@ public class PlayerRenderState extends HumanoidRenderState {
 	public boolean shouldApplyFlyingYRot;
 	public float flyingYRot;
 	public boolean swinging;
-	public PlayerRenderState.HandState mainHandState = new PlayerRenderState.HandState();
-	public PlayerRenderState.HandState offhandState = new PlayerRenderState.HandState();
 	@Nullable
 	public Component scoreText;
 	@Nullable
@@ -41,16 +39,9 @@ public class PlayerRenderState extends HumanoidRenderState {
 	public Parrot.Variant parrotOnRightShoulder;
 	public int id;
 	public String name = "Steve";
+	public final ItemStackRenderState heldOnHead = new ItemStackRenderState();
 
 	public float fallFlyingScale() {
 		return Mth.clamp(this.fallFlyingTimeInTicks * this.fallFlyingTimeInTicks / 100.0F, 0.0F, 1.0F);
-	}
-
-	@Environment(EnvType.CLIENT)
-	public static class HandState {
-		public boolean isEmpty = true;
-		@Nullable
-		public ItemUseAnimation useAnimation;
-		public boolean holdsChargedCrossbow;
 	}
 }

@@ -3,18 +3,20 @@ package net.minecraft.nbt;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
+import net.minecraft.nbt.StreamTagVisitor.ValueResult;
+import net.minecraft.nbt.TagType.StaticSize;
 import net.minecraft.util.Mth;
 
 public class FloatTag extends NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 12;
 	public static final FloatTag ZERO = new FloatTag(0.0F);
-	public static final TagType<FloatTag> TYPE = new TagType.StaticSize<FloatTag>() {
-		public FloatTag load(DataInput input, NbtAccounter accounter) throws IOException {
-			return FloatTag.valueOf(readAccounted(input, accounter));
+	public static final TagType<FloatTag> TYPE = new StaticSize<FloatTag>() {
+		public FloatTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
+			return FloatTag.valueOf(readAccounted(dataInput, nbtAccounter));
 		}
 
 		@Override
-		public StreamTagVisitor.ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+		public ValueResult parse(DataInput input, StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
 			return visitor.visit(readAccounted(input, accounter));
 		}
 
@@ -73,9 +75,6 @@ public class FloatTag extends NumericTag {
 		return TYPE;
 	}
 
-	/**
-	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
-	 */
 	public FloatTag copy() {
 		return this;
 	}
@@ -129,7 +128,7 @@ public class FloatTag extends NumericTag {
 	}
 
 	@Override
-	public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
+	public ValueResult accept(StreamTagVisitor visitor) {
 		return visitor.visit(this.data);
 	}
 }

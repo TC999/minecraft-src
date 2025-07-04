@@ -49,11 +49,11 @@ public class GhastModel extends EntityModel<GhastRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32).apply(MeshTransformer.scaling(4.5F));
 	}
 
-	public void setupAnim(GhastRenderState renderState) {
-		super.setupAnim(renderState);
+	public void setupAnim(GhastRenderState ghastRenderState) {
+		super.setupAnim(ghastRenderState);
 
 		for (int i = 0; i < this.tentacles.length; i++) {
-			this.tentacles[i].xRot = 0.2F * Mth.sin(renderState.ageInTicks * 0.3F + i) + 0.4F;
+			this.tentacles[i].xRot = 0.2F * Mth.sin(ghastRenderState.ageInTicks * 0.3F + i) + 0.4F;
 		}
 	}
 }

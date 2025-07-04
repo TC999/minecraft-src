@@ -9,12 +9,12 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 public abstract class TextureSheetParticle extends SingleQuadParticle {
 	protected TextureAtlasSprite sprite;
 
-	protected TextureSheetParticle(ClientLevel level, double x, double y, double z) {
-		super(level, x, y, z);
+	protected TextureSheetParticle(ClientLevel clientLevel, double d, double e, double f) {
+		super(clientLevel, d, e, f);
 	}
 
-	protected TextureSheetParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-		super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+	protected TextureSheetParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+		super(clientLevel, d, e, f, g, h, i);
 	}
 
 	protected void setSprite(TextureAtlasSprite sprite) {

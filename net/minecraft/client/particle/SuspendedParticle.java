@@ -1,10 +1,9 @@
 package net.minecraft.client.particle;
 
-import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleGroup;
+import net.minecraft.client.particle.SuspendedParticle.SporeBlossomAirProvider.1;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -65,14 +64,9 @@ public class SuspendedParticle extends TextureSheetParticle {
 			this.sprite = sprites;
 		}
 
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			SuspendedParticle suspendedParticle = new SuspendedParticle(level, this.sprite, x, y, z, 0.0, -0.8F, 0.0) {
-				@Override
-				public Optional<ParticleGroup> getParticleGroup() {
-					return Optional.of(ParticleGroup.SPORE_BLOSSOM);
-				}
-			};
-			suspendedParticle.lifetime = Mth.randomBetweenInclusive(level.random, 500, 1000);
+		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+			SuspendedParticle suspendedParticle = new 1(this, clientLevel, this.sprite, d, e, f, 0.0, -0.8F, 0.0);
+			suspendedParticle.lifetime = Mth.randomBetweenInclusive(clientLevel.random, 500, 1000);
 			suspendedParticle.gravity = 0.01F;
 			suspendedParticle.setColor(0.32F, 0.5F, 0.22F);
 			return suspendedParticle;

@@ -132,13 +132,10 @@ public class Breeze extends Monster {
 				this.emitJumpTrailParticles();
 		}
 
+		this.idle.startIfStopped(this.tickCount);
 		if (pose != Pose.SLIDING && this.slide.isStarted()) {
 			this.slideBack.start(this.tickCount);
 			this.slide.stop();
-		}
-
-		if (pose == Pose.STANDING) {
-			this.idle.startIfStopped(this.tickCount);
 		}
 
 		this.soundTick = this.soundTick == 0 ? this.random.nextIntBetweenInclusive(1, 80) : this.soundTick - 1;

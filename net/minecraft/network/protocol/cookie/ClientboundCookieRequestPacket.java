@@ -24,10 +24,7 @@ public record ClientboundCookieRequestPacket(ResourceLocation key) implements Pa
 		return CookiePacketTypes.CLIENTBOUND_COOKIE_REQUEST;
 	}
 
-	/**
-	 * Passes this Packet on to the PacketListener for processing.
-	 */
-	public void handle(ClientCookiePacketListener handler) {
-		handler.handleRequestCookie(this);
+	public void handle(ClientCookiePacketListener clientCookiePacketListener) {
+		clientCookiePacketListener.handleRequestCookie(this);
 	}
 }

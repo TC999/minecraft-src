@@ -24,7 +24,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.Map.Entry;
 import java.util.function.BiConsumer;
-import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.Util;
@@ -35,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -54,7 +54,6 @@ import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerChunkCache;
@@ -91,6 +90,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -127,6 +127,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
@@ -148,9 +149,7 @@ public abstract class LivingEntity extends Entity implements Attackable {
 	private static final String TAG_ACTIVE_EFFECTS = "active_effects";
 	private static final ResourceLocation SPEED_MODIFIER_POWDER_SNOW_ID = ResourceLocation.withDefaultNamespace("powder_snow");
 	private static final ResourceLocation SPRINTING_MODIFIER_ID = ResourceLocation.withDefaultNamespace("sprinting");
-	private static final AttributeModifier SPEED_MODIFIER_SPRINTING = new AttributeModifier(
-		SPRINTING_MODIFIER_ID, 0.3F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
-	);
+	private static final AttributeModifier SPEED_MODIFIER_SPRINTING = new AttributeModifier(SPRINTING_MODIFIER_ID, 0.3F, Operation.ADD_MULTIPLIED_TOTAL);
 	public static final int HAND_SLOTS = 2;
 	public static final int ARMOR_SLOTS = 4;
 	public static final int EQUIPMENT_SLOT_OFFSET = 98;
@@ -230,7 +229,6 @@ public abstract class LivingEntity extends Entity implements Attackable {
 	protected float animStep;
 	protected float animStepO;
 	protected float rotOffs;
-	protected int deathScore;
 	/**
 	 * Damage taken in the last hit. Mobs are resistant to damage less than this for a short time after taking damage.
 	 */
@@ -317,7 +315,7 @@ public abstract class LivingEntity extends Entity implements Attackable {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		builder.define(DATA_LIVING_ENTITY_FLAGS, (byte)0);
 		builder.define(DATA_EFFECT_PARTICLES, List.of());
 		builder.define(DATA_EFFECT_AMBIENCE_ID, false);
@@ -448,6 +446,8 @@ public abstract class LivingEntity extends Entity implements Attackable {
 
 						this.hurt(this.damageSources().drown(), 2.0F);
 					}
+				} else if (this.getAirSupply() < this.getMaxAirSupply()) {
+					this.setAirSupply(this.increaseAirSupply(this.getAirSupply()));
 				}
 
 				if (!this.level().isClientSide && this.isPassenger() && this.getVehicle() != null && this.getVehicle().dismountsUnderwater()) {
@@ -533,7 +533,7 @@ public abstract class LivingEntity extends Entity implements Attackable {
 				}
 
 				float f = -0.05F * this.getPercentFrozen();
-				attributeInstance.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_POWDER_SNOW_ID, f, AttributeModifier.Operation.ADD_VALUE));
+				attributeInstance.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_POWDER_SNOW_ID, f, Operation.ADD_VALUE));
 			}
 		}
 	}
@@ -1192,27 +1192,8 @@ public abstract class LivingEntity extends Entity implements Attackable {
 				this.hurtTime = this.hurtDuration;
 			}
 
-			Entity entity2 = damageSource.getEntity();
-			if (entity2 != null) {
-				if (entity2 instanceof LivingEntity livingEntity2
-					&& !damageSource.is(DamageTypeTags.NO_ANGER)
-					&& (!damageSource.is(DamageTypes.WIND_CHARGE) || !this.getType().is(EntityTypeTags.NO_ANGER_FROM_WIND_CHARGE))) {
-					this.setLastHurtByMob(livingEntity2);
-				}
-
-				if (entity2 instanceof Player player) {
-					this.lastHurtByPlayerTime = 100;
-					this.lastHurtByPlayer = player;
-				} else if (entity2 instanceof Wolf wolf && wolf.isTame()) {
-					this.lastHurtByPlayerTime = 100;
-					if (wolf.getOwner() instanceof Player player2) {
-						this.lastHurtByPlayer = player2;
-					} else {
-						this.lastHurtByPlayer = null;
-					}
-				}
-			}
-
+			this.resolveMobResponsibleForDamage(damageSource);
+			this.resolvePlayerResponsibleForDamage(damageSource);
 			if (bl2) {
 				if (bl) {
 					level.broadcastEntityEvent(this, (byte)29);
@@ -1272,11 +1253,40 @@ public abstract class LivingEntity extends Entity implements Attackable {
 				}
 			}
 
-			if (entity2 instanceof ServerPlayer serverPlayerx) {
+			if (damageSource.getEntity() instanceof ServerPlayer serverPlayerx) {
 				CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(serverPlayerx, this, damageSource, f, amount, bl);
 			}
 
 			return bl3;
+		}
+	}
+
+	protected void resolveMobResponsibleForDamage(DamageSource damageSource) {
+		if (damageSource.getEntity() instanceof LivingEntity livingEntity
+			&& !damageSource.is(DamageTypeTags.NO_ANGER)
+			&& (!damageSource.is(DamageTypes.WIND_CHARGE) || !this.getType().is(EntityTypeTags.NO_ANGER_FROM_WIND_CHARGE))) {
+			this.setLastHurtByMob(livingEntity);
+		}
+	}
+
+	@Nullable
+	protected Player resolvePlayerResponsibleForDamage(DamageSource damageSource) {
+		Entity entity = damageSource.getEntity();
+		if (entity instanceof Player player) {
+			this.lastHurtByPlayerTime = 100;
+			this.lastHurtByPlayer = player;
+			return player;
+		} else if (entity instanceof Wolf wolf && wolf.isTame()) {
+			this.lastHurtByPlayerTime = 100;
+			if (wolf.getOwner() instanceof Player player2) {
+				this.lastHurtByPlayer = player2;
+			} else {
+				this.lastHurtByPlayer = null;
+			}
+
+			return this.lastHurtByPlayer;
+		} else {
+			return null;
 		}
 	}
 
@@ -1387,8 +1397,8 @@ public abstract class LivingEntity extends Entity implements Attackable {
 		if (!this.isRemoved() && !this.dead) {
 			Entity entity = damageSource.getEntity();
 			LivingEntity livingEntity = this.getKillCredit();
-			if (this.deathScore >= 0 && livingEntity != null) {
-				livingEntity.awardKillScore(this, this.deathScore, damageSource);
+			if (livingEntity != null) {
+				livingEntity.awardKillScore(this, damageSource);
 			}
 
 			if (this.isSleeping()) {
@@ -1476,7 +1486,7 @@ public abstract class LivingEntity extends Entity implements Attackable {
 		Optional<ResourceKey<LootTable>> optional = this.getLootTable();
 		if (!optional.isEmpty()) {
 			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable((ResourceKey<LootTable>)optional.get());
-			LootParams.Builder builder = new LootParams.Builder(level)
+			Builder builder = new Builder(level)
 				.withParameter(LootContextParams.THIS_ENTITY, this)
 				.withParameter(LootContextParams.ORIGIN, this.position())
 				.withParameter(LootContextParams.DAMAGE_SOURCE, damageSource)
@@ -1517,10 +1527,10 @@ public abstract class LivingEntity extends Entity implements Attackable {
 	}
 
 	protected boolean dropFromLootTable(
-		ServerLevel level, ResourceKey<LootTable> lootTable, Function<LootParams.Builder, LootParams> paramsBuilder, BiConsumer<ServerLevel, ItemStack> dropConsumer
+		ServerLevel level, ResourceKey<LootTable> lootTable, Function<Builder, LootParams> paramsBuilder, BiConsumer<ServerLevel, ItemStack> dropConsumer
 	) {
 		LootTable lootTable2 = level.getServer().reloadableRegistries().getLootTable(lootTable);
-		LootParams lootParams = (LootParams)paramsBuilder.apply(new LootParams.Builder(level));
+		LootParams lootParams = (LootParams)paramsBuilder.apply(new Builder(level));
 		List<ItemStack> list = lootTable2.getRandomItems(lootParams);
 		if (!list.isEmpty()) {
 			list.forEach(itemStack -> dropConsumer.accept(level, itemStack));
@@ -1591,6 +1601,10 @@ public abstract class LivingEntity extends Entity implements Attackable {
 			.computeIfAbsent(slot, equipmentSlot -> new Reference2ObjectArrayMap());
 	}
 
+	public boolean canBeNameTagged() {
+		return true;
+	}
+
 	public LivingEntity.Fallsounds getFallSounds() {
 		return new LivingEntity.Fallsounds(SoundEvents.GENERIC_SMALL_FALL, SoundEvents.GENERIC_BIG_FALL);
 	}
@@ -1634,26 +1648,21 @@ public abstract class LivingEntity extends Entity implements Attackable {
 		return !this.isRemoved() && this.getHealth() > 0.0F;
 	}
 
-	public boolean isLookingAtMe(
-		LivingEntity entity, double tolerance, boolean scaleByDistance, boolean visual, Predicate<LivingEntity> filter, DoubleSupplier... yValues
-	) {
-		if (!filter.test(entity)) {
-			return false;
-		} else {
-			Vec3 vec3 = entity.getViewVector(1.0F).normalize();
+	public boolean isLookingAtMe(LivingEntity entity, double tolerance, boolean scaleByDistance, boolean visual, double... yValues) {
+		Vec3 vec3 = entity.getViewVector(1.0F).normalize();
 
-			for (DoubleSupplier doubleSupplier : yValues) {
-				Vec3 vec32 = new Vec3(this.getX() - entity.getX(), doubleSupplier.getAsDouble() - entity.getEyeY(), this.getZ() - entity.getZ());
-				double d = vec32.length();
-				vec32 = vec32.normalize();
-				double e = vec3.dot(vec32);
-				if (e > 1.0 - tolerance / (scaleByDistance ? d : 1.0)) {
-					return entity.hasLineOfSight(this, visual ? Block.VISUAL : Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, doubleSupplier);
-				}
+		for (double d : yValues) {
+			Vec3 vec32 = new Vec3(this.getX() - entity.getX(), d - entity.getEyeY(), this.getZ() - entity.getZ());
+			double e = vec32.length();
+			vec32 = vec32.normalize();
+			double f = vec3.dot(vec32);
+			if (f > 1.0 - tolerance / (scaleByDistance ? e : 1.0)
+				&& entity.hasLineOfSight(this, visual ? Block.VISUAL : Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, d)) {
+				return true;
 			}
-
-			return false;
 		}
+
+		return false;
 	}
 
 	@Override
@@ -3095,18 +3104,16 @@ public abstract class LivingEntity extends Entity implements Attackable {
 	}
 
 	public boolean hasLineOfSight(Entity entity) {
-		return this.hasLineOfSight(entity, Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, entity::getEyeY);
+		return this.hasLineOfSight(entity, Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, entity.getEyeY());
 	}
 
-	public boolean hasLineOfSight(Entity entity, Block blockClipContext, net.minecraft.world.level.ClipContext.Fluid fluidClipContext, DoubleSupplier eyeY) {
+	public boolean hasLineOfSight(Entity entity, Block block, net.minecraft.world.level.ClipContext.Fluid fluid, double y) {
 		if (entity.level() != this.level()) {
 			return false;
 		} else {
 			Vec3 vec3 = new Vec3(this.getX(), this.getEyeY(), this.getZ());
-			Vec3 vec32 = new Vec3(entity.getX(), eyeY.getAsDouble(), entity.getZ());
-			return vec32.distanceTo(vec3) > 128.0
-				? false
-				: this.level().clip(new ClipContext(vec3, vec32, blockClipContext, fluidClipContext, this)).getType() == Type.MISS;
+			Vec3 vec32 = new Vec3(entity.getX(), y, entity.getZ());
+			return vec32.distanceTo(vec3) > 128.0 ? false : this.level().clip(new ClipContext(vec3, vec32, block, fluid, this)).getType() == Type.MISS;
 		}
 	}
 
@@ -3153,7 +3160,7 @@ public abstract class LivingEntity extends Entity implements Attackable {
 	}
 
 	@Override
-	public Vec3 getRelativePortalPosition(Direction.Axis axis, FoundRectangle portal) {
+	public Vec3 getRelativePortalPosition(Axis axis, FoundRectangle portal) {
 		return resetForwardDirectionOfRelativePortalPosition(super.getRelativePortalPosition(axis, portal));
 	}
 

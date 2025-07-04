@@ -86,7 +86,7 @@ public interface LevelAccessor extends CommonLevelAccessor, LevelTimeAccess, Sch
 	 */
 	void playSound(@Nullable Player player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch);
 
-	void addParticle(ParticleOptions particleData, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed);
+	void addParticle(ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed);
 
 	void levelEvent(@Nullable Player player, int type, BlockPos pos, int data);
 

@@ -95,8 +95,8 @@ public class TrappedChestBlockEntityFix extends DataFix {
 		@Nullable
 		private IntSet chestIds;
 
-		public TrappedChestSection(Typed<?> data, Schema schema) {
-			super(data, schema);
+		public TrappedChestSection(Typed<?> typed, Schema schema) {
+			super(typed, schema);
 		}
 
 		@Override

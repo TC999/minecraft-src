@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Plane;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -156,12 +157,7 @@ public class MossyCarpetBlock extends Block implements BonemealableBlock {
 	}
 
 	private static boolean canSupportAtFace(BlockGetter level, BlockPos pos, Direction direction) {
-		if (direction == Direction.UP) {
-			return false;
-		} else {
-			BlockPos blockPos = pos.relative(direction);
-			return MultifaceBlock.canAttachTo(level, direction, blockPos, level.getBlockState(blockPos));
-		}
+		return direction == Direction.UP ? false : MultifaceBlock.canAttachTo(level, pos, direction);
 	}
 
 	private static BlockState getUpdatedState(BlockState state, BlockGetter level, BlockPos pos, boolean tip) {
@@ -169,7 +165,7 @@ public class MossyCarpetBlock extends Block implements BonemealableBlock {
 		BlockState blockState2 = null;
 		tip |= state.getValue(BASE);
 
-		for (Direction direction : Direction.Plane.HORIZONTAL) {
+		for (Direction direction : Plane.HORIZONTAL) {
 			EnumProperty<WallSide> enumProperty = getPropertyForFace(direction);
 			WallSide wallSide = canSupportAtFace(level, pos, direction) ? (tip ? WallSide.LOW : state.getValue(enumProperty)) : WallSide.NONE;
 			if (wallSide == WallSide.LOW) {
@@ -233,7 +229,7 @@ public class MossyCarpetBlock extends Block implements BonemealableBlock {
 			BlockState blockState2 = Blocks.PALE_MOSS_CARPET.defaultBlockState().setValue(BASE, false);
 			BlockState blockState3 = getUpdatedState(blockState2, level, pos.above(), true);
 
-			for (Direction direction : Direction.Plane.HORIZONTAL) {
+			for (Direction direction : Plane.HORIZONTAL) {
 				EnumProperty<WallSide> enumProperty = getPropertyForFace(direction);
 				if (blockState3.getValue(enumProperty) != WallSide.NONE && !placeSide.getAsBoolean()) {
 					blockState3 = blockState3.setValue(enumProperty, WallSide.NONE);
@@ -305,12 +301,12 @@ public class MossyCarpetBlock extends Block implements BonemealableBlock {
 
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-		return (Boolean)state.getValue(BASE);
+		return (Boolean)state.getValue(BASE) && !createTopperWithSideChance(level, pos, () -> true).isAir();
 	}
 
 	@Override
 	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
-		return !createTopperWithSideChance(level, pos, () -> true).isAir();
+		return true;
 	}
 
 	@Override

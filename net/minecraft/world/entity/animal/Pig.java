@@ -2,6 +2,7 @@ package net.minecraft.world.entity.animal;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -178,7 +179,7 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	@Override
 	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
 		Direction direction = this.getMotionDirection();
-		if (direction.getAxis() == Direction.Axis.Y) {
+		if (direction.getAxis() == Axis.Y) {
 			return super.getDismountLocationForPassenger(passenger);
 		} else {
 			int[][] is = DismountHelper.offsetsForDirection(direction);
@@ -247,8 +248,8 @@ public class Pig extends Animal implements ItemSteerable, Saddleable {
 	}
 
 	@Nullable
-	public Pig getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-		return EntityType.PIG.create(level, EntitySpawnReason.BREEDING);
+	public Pig getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		return EntityType.PIG.create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
 	@Override

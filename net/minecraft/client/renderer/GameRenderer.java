@@ -28,6 +28,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -407,7 +408,9 @@ public class GameRenderer implements AutoCloseable {
 			matrix4fStack.popMatrix();
 			poseStack.popPose();
 			if (this.minecraft.options.getCameraType().isFirstPerson() && !bl) {
-				ScreenEffectRenderer.renderScreenEffect(this.minecraft, poseStack);
+				BufferSource bufferSource = this.renderBuffers.bufferSource();
+				ScreenEffectRenderer.renderScreenEffect(this.minecraft, poseStack, bufferSource);
+				bufferSource.endBatch();
 			}
 		}
 	}
@@ -674,7 +677,7 @@ public class GameRenderer implements AutoCloseable {
 		Matrix4f matrix4f3 = new Matrix4f().rotation(quaternionf);
 		this.minecraft.levelRenderer.prepareCullFrustum(camera.getPosition(), matrix4f3, matrix4f2);
 		this.minecraft.getMainRenderTarget().bindWrite(true);
-		this.minecraft.levelRenderer.renderLevel(this.resourcePool, deltaTracker, bl, camera, this, this.lightTexture, matrix4f3, matrix4f);
+		this.minecraft.levelRenderer.renderLevel(this.resourcePool, deltaTracker, bl, camera, this, matrix4f3, matrix4f);
 		profilerFiller.popPush("hand");
 		if (this.renderHand) {
 			RenderSystem.clear(256);

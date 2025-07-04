@@ -1,14 +1,19 @@
 package net.minecraft.world.inventory;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public class HorseInventoryMenu extends AbstractContainerMenu {
+	static final ResourceLocation SADDLE_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot/saddle");
+	private static final ResourceLocation LLAMA_ARMOR_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot/llama_armor");
+	private static final ResourceLocation ARMOR_SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot/horse_armor");
 	private final Container horseContainer;
 	private final Container armorContainer;
 	private final AbstractHorse horse;
@@ -31,8 +36,14 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
 			public boolean isActive() {
 				return horse.isSaddleable();
 			}
+
+			@Override
+			public ResourceLocation getNoItemIcon() {
+				return HorseInventoryMenu.SADDLE_SLOT_SPRITE;
+			}
 		});
-		this.addSlot(new ArmorSlot(this.armorContainer, horse, EquipmentSlot.BODY, 0, 8, 36, null) {
+		ResourceLocation resourceLocation = horse instanceof Llama ? LLAMA_ARMOR_SLOT_SPRITE : ARMOR_SLOT_SPRITE;
+		this.addSlot(new ArmorSlot(this.armorContainer, horse, EquipmentSlot.BODY, 0, 8, 36, resourceLocation) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return horse.isEquippableInSlot(stack, EquipmentSlot.BODY);

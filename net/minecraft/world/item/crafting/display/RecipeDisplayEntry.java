@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
 
 public record RecipeDisplayEntry(
@@ -39,11 +38,8 @@ public record RecipeDisplayEntry(
 	}
 
 	public boolean canCraft(StackedItemContents stackedItemContents) {
-		if (this.craftingRequirements.isEmpty()) {
-			return false;
-		} else {
-			List<StackedContents.IngredientInfo<Holder<Item>>> list = ((List)this.craftingRequirements.get()).stream().map(PlacementInfo::ingredientToContents).toList();
-			return stackedItemContents.canCraft(list, null);
-		}
+		return this.craftingRequirements.isEmpty()
+			? false
+			: stackedItemContents.canCraft((List<? extends StackedContents.IngredientInfo<Holder<Item>>>)this.craftingRequirements.get(), null);
 	}
 }

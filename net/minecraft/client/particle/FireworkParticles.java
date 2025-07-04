@@ -18,6 +18,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.FireworkExplosion.Shape;
 
 @Environment(EnvType.CLIENT)
 public class FireworkParticles {
@@ -38,8 +39,8 @@ public class FireworkParticles {
 
 	@Environment(EnvType.CLIENT)
 	public static class OverlayParticle extends TextureSheetParticle {
-		OverlayParticle(ClientLevel level, double x, double y, double z) {
-			super(level, x, y, z);
+		OverlayParticle(ClientLevel clientLevel, double d, double e, double f) {
+			super(clientLevel, d, e, f);
 			this.lifetime = 4;
 		}
 
@@ -49,9 +50,9 @@ public class FireworkParticles {
 		}
 
 		@Override
-		public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-			this.setAlpha(0.6F - (this.age + partialTicks - 1.0F) * 0.25F * 0.5F);
-			super.render(buffer, camera, partialTicks);
+		public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+			this.setAlpha(0.6F - (this.age + partialTick - 1.0F) * 0.25F * 0.5F);
+			super.render(buffer, camera, partialTick);
 		}
 
 		@Override
@@ -90,9 +91,9 @@ public class FireworkParticles {
 		}
 
 		@Override
-		public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+		public void render(VertexConsumer buffer, Camera camera, float partialTick) {
 			if (!this.twinkle || this.age < this.lifetime / 3 || (this.age + this.lifetime) / 3 % 2 == 0) {
-				super.render(buffer, camera, partialTicks);
+				super.render(buffer, camera, partialTick);
 			}
 		}
 
@@ -185,7 +186,7 @@ public class FireworkParticles {
 					bl2 = true;
 				} else {
 					for (FireworkExplosion fireworkExplosion : this.explosions) {
-						if (fireworkExplosion.shape() == FireworkExplosion.Shape.LARGE_BALL) {
+						if (fireworkExplosion.shape() == Shape.LARGE_BALL) {
 							bl2 = true;
 							break;
 						}

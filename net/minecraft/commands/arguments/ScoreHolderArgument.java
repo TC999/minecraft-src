@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.selector.EntitySelector;
@@ -93,8 +94,8 @@ public class ScoreHolderArgument implements ArgumentType<ScoreHolderArgument.Res
 		return this.parse(reader, true);
 	}
 
-	public <S> ScoreHolderArgument.Result parse(StringReader stringReader, S object) throws CommandSyntaxException {
-		return this.parse(stringReader, EntitySelectorParser.allowSelectors(object));
+	public <S> ScoreHolderArgument.Result parse(StringReader reader, S suggestionProvider) throws CommandSyntaxException {
+		return this.parse(reader, EntitySelectorParser.allowSelectors(suggestionProvider));
 	}
 
 	private ScoreHolderArgument.Result parse(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {
@@ -174,30 +175,47 @@ public class ScoreHolderArgument implements ArgumentType<ScoreHolderArgument.Res
 		return EXAMPLES;
 	}
 
-	public static class Info implements ArgumentTypeInfo<ScoreHolderArgument, net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template> {
+	public static class Info implements ArgumentTypeInfo<ScoreHolderArgument, ScoreHolderArgument.Info.Template> {
 		private static final byte FLAG_MULTIPLE = 1;
 
-		public void serializeToNetwork(net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template template, FriendlyByteBuf friendlyByteBuf) {
+		public void serializeToNetwork(ScoreHolderArgument.Info.Template template, FriendlyByteBuf buffer) {
 			int i = 0;
 			if (template.multiple) {
 				i |= 1;
 			}
 
-			friendlyByteBuf.writeByte(i);
+			buffer.writeByte(i);
 		}
 
-		public net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
-			byte b = friendlyByteBuf.readByte();
+		public ScoreHolderArgument.Info.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
+			byte b = buffer.readByte();
 			boolean bl = (b & 1) != 0;
-			return new net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template(this, bl);
+			return new ScoreHolderArgument.Info.Template(bl);
 		}
 
-		public void serializeToJson(net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template template, JsonObject jsonObject) {
-			jsonObject.addProperty("amount", template.multiple ? "multiple" : "single");
+		public void serializeToJson(ScoreHolderArgument.Info.Template template, JsonObject json) {
+			json.addProperty("amount", template.multiple ? "multiple" : "single");
 		}
 
-		public net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template unpack(ScoreHolderArgument scoreHolderArgument) {
-			return new net.minecraft.commands.arguments.ScoreHolderArgument.Info.Template(this, scoreHolderArgument.multiple);
+		public ScoreHolderArgument.Info.Template unpack(ScoreHolderArgument argument) {
+			return new ScoreHolderArgument.Info.Template(argument.multiple);
+		}
+
+		public final class Template implements ArgumentTypeInfo.Template<ScoreHolderArgument> {
+			final boolean multiple;
+
+			Template(final boolean multiple) {
+				this.multiple = multiple;
+			}
+
+			public ScoreHolderArgument instantiate(CommandBuildContext context) {
+				return new ScoreHolderArgument(this.multiple);
+			}
+
+			@Override
+			public ArgumentTypeInfo<ScoreHolderArgument, ?> type() {
+				return Info.this;
+			}
 		}
 	}
 

@@ -1,13 +1,18 @@
 package net.minecraft.client.sounds;
 
+import com.mojang.serialization.Codec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.Music;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import net.minecraft.util.OptionEnum;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,14 +28,17 @@ public class MusicManager {
 	private final Minecraft minecraft;
 	@Nullable
 	private SoundInstance currentMusic;
+	private MusicManager.MusicFrequency gameMusicFrequency;
 	private float currentGain = 1.0F;
 	/**
 	 * The delay until the next song starts.
 	 */
 	private int nextSongDelay = 100;
+	private boolean toastShown = false;
 
 	public MusicManager(Minecraft minecraft) {
 		this.minecraft = minecraft;
+		this.gameMusicFrequency = minecraft.options.musicFrequency().get();
 	}
 
 	/**
@@ -53,16 +61,16 @@ public class MusicManager {
 			if (this.currentMusic != null) {
 				if (musicInfo.canReplace(this.currentMusic)) {
 					this.minecraft.getSoundManager().stop(this.currentMusic);
-					this.nextSongDelay = Mth.nextInt(this.random, 0, music.getMinDelay() / 2);
+					this.nextSongDelay = Mth.nextInt(this.random, 0, music.minDelay() / 2);
 				}
 
 				if (!this.minecraft.getSoundManager().isActive(this.currentMusic)) {
 					this.currentMusic = null;
-					this.nextSongDelay = Math.min(this.nextSongDelay, Mth.nextInt(this.random, music.getMinDelay(), music.getMaxDelay()));
+					this.nextSongDelay = Math.min(this.nextSongDelay, this.gameMusicFrequency.getNextSongDelay(music, this.random));
 				}
 			}
 
-			this.nextSongDelay = Math.min(this.nextSongDelay, music.getMaxDelay());
+			this.nextSongDelay = Math.min(this.nextSongDelay, this.gameMusicFrequency.getNextSongDelay(music, this.random));
 			if (this.currentMusic == null && this.nextSongDelay-- <= 0) {
 				this.startPlaying(musicInfo);
 			}
@@ -70,14 +78,26 @@ public class MusicManager {
 	}
 
 	public void startPlaying(MusicInfo music) {
-		this.currentMusic = SimpleSoundInstance.forMusic(music.music().getEvent().value());
-		if (this.currentMusic.getSound() != SoundManager.EMPTY_SOUND) {
-			this.minecraft.getSoundManager().play(this.currentMusic);
-			this.minecraft.getSoundManager().setVolume(this.currentMusic, music.volume());
+		SoundEvent soundEvent = music.music().event().value();
+		this.currentMusic = SimpleSoundInstance.forMusic(soundEvent, music.volume());
+		switch (this.minecraft.getSoundManager().play(this.currentMusic)) {
+			case STARTED:
+				this.minecraft.getToastManager().showNowPlayingToast();
+				this.toastShown = true;
+				break;
+			case STARTED_SILENTLY:
+				this.toastShown = false;
 		}
 
 		this.nextSongDelay = Integer.MAX_VALUE;
 		this.currentGain = music.volume();
+	}
+
+	public void showNowPlayingToastIfNeeded() {
+		if (!this.toastShown) {
+			this.minecraft.getToastManager().showNowPlayingToast();
+			this.toastShown = true;
+		}
 	}
 
 	/**
@@ -98,6 +118,7 @@ public class MusicManager {
 		if (this.currentMusic != null) {
 			this.minecraft.getSoundManager().stop(this.currentMusic);
 			this.currentMusic = null;
+			this.minecraft.getToastManager().hideNowPlayingToast();
 		}
 
 		this.nextSongDelay += 100;
@@ -138,6 +159,69 @@ public class MusicManager {
 	 * @param selector the {@linkplain Music} selector to check for
 	 */
 	public boolean isPlayingMusic(Music selector) {
-		return this.currentMusic == null ? false : selector.getEvent().value().location().equals(this.currentMusic.getLocation());
+		return this.currentMusic == null ? false : selector.event().value().location().equals(this.currentMusic.getLocation());
+	}
+
+	@Nullable
+	public String getCurrentMusicTranslationKey() {
+		if (this.currentMusic != null) {
+			Sound sound = this.currentMusic.getSound();
+			if (sound != null) {
+				return sound.getLocation().toShortLanguageKey();
+			}
+		}
+
+		return null;
+	}
+
+	public void setMinutesBetweenSongs(MusicManager.MusicFrequency musicFrequency) {
+		this.gameMusicFrequency = musicFrequency;
+		this.nextSongDelay = this.gameMusicFrequency.getNextSongDelay(this.minecraft.getSituationalMusic().music(), this.random);
+	}
+
+	@Environment(EnvType.CLIENT)
+	public static enum MusicFrequency implements OptionEnum, StringRepresentable {
+		DEFAULT(20),
+		FREQUENT(10),
+		CONSTANT(0);
+
+		public static final Codec<MusicManager.MusicFrequency> CODEC = StringRepresentable.fromEnum(MusicManager.MusicFrequency::values);
+		private static final String KEY_PREPEND = "options.music_frequency.";
+		private final int id;
+		private final int maxFrequency;
+		private final String key;
+
+		private MusicFrequency(final int maxFrequency) {
+			this.id = maxFrequency;
+			this.maxFrequency = maxFrequency * 1200;
+			this.key = "options.music_frequency." + this.name().toLowerCase();
+		}
+
+		int getNextSongDelay(@Nullable Music music, RandomSource random) {
+			if (music == null) {
+				return this.maxFrequency;
+			} else if (this == CONSTANT) {
+				return 100;
+			} else {
+				int i = Math.min(music.minDelay(), this.maxFrequency);
+				int j = Math.min(music.maxDelay(), this.maxFrequency);
+				return Mth.nextInt(random, i, j);
+			}
+		}
+
+		@Override
+		public int getId() {
+			return this.id;
+		}
+
+		@Override
+		public String getKey() {
+			return this.key;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return this.name();
+		}
 	}
 }

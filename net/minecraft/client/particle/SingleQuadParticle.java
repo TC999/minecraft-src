@@ -14,12 +14,12 @@ import org.joml.Vector3f;
 public abstract class SingleQuadParticle extends Particle {
 	protected float quadSize = 0.1F * (this.random.nextFloat() * 0.5F + 0.5F) * 2.0F;
 
-	protected SingleQuadParticle(ClientLevel clientLevel, double d, double e, double f) {
-		super(clientLevel, d, e, f);
+	protected SingleQuadParticle(ClientLevel level, double x, double y, double z) {
+		super(level, x, y, z);
 	}
 
-	protected SingleQuadParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-		super(clientLevel, d, e, f, g, h, i);
+	protected SingleQuadParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		super(level, x, y, z, xSpeed, ySpeed, zSpeed);
 	}
 
 	public SingleQuadParticle.FacingCameraMode getFacingCameraMode() {

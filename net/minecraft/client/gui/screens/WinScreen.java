@@ -15,9 +15,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.GameNarrator;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.LogoRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.Music;
@@ -44,6 +49,7 @@ public class WinScreen extends Screen {
 	private final Runnable onFinished;
 	private float scroll;
 	private List<FormattedCharSequence> lines;
+	private List<Component> narratorComponents;
 	private IntSet centeredLines;
 	private int totalScrollLength;
 	private boolean speedupActive;
@@ -126,6 +132,7 @@ public class WinScreen extends Screen {
 	protected void init() {
 		if (this.lines == null) {
 			this.lines = Lists.<FormattedCharSequence>newArrayList();
+			this.narratorComponents = Lists.<Component>newArrayList();
 			this.centeredLines = new IntOpenHashSet();
 			if (this.poem) {
 				this.wrapCreditsIO(END_POEM_LOCATION, this::addPoemFile);
@@ -138,6 +145,11 @@ public class WinScreen extends Screen {
 
 			this.totalScrollLength = this.lines.size() * 12;
 		}
+	}
+
+	@Override
+	public Component getNarrationMessage() {
+		return CommonComponents.joinForNarration((Component[])this.narratorComponents.toArray(Component[]::new));
 	}
 
 	private void wrapCreditsIO(ResourceLocation location, WinScreen.CreditsReader reader) {
@@ -194,9 +206,9 @@ public class WinScreen extends Screen {
 		for (JsonElement jsonElement : GsonHelper.parseArray(reader)) {
 			JsonObject jsonObject = jsonElement.getAsJsonObject();
 			String string = jsonObject.get("section").getAsString();
-			this.addCreditsLine(SECTION_HEADING, true);
-			this.addCreditsLine(Component.literal(string).withStyle(ChatFormatting.YELLOW), true);
-			this.addCreditsLine(SECTION_HEADING, true);
+			this.addCreditsLine(SECTION_HEADING, true, false);
+			this.addCreditsLine(Component.literal(string).withStyle(ChatFormatting.YELLOW), true, true);
+			this.addCreditsLine(SECTION_HEADING, true, false);
 			this.addEmptyLine();
 			this.addEmptyLine();
 
@@ -204,7 +216,7 @@ public class WinScreen extends Screen {
 				JsonObject jsonObject2 = jsonElement2.getAsJsonObject();
 				String string2 = jsonObject2.get("discipline").getAsString();
 				if (StringUtils.isNotEmpty(string2)) {
-					this.addCreditsLine(Component.literal(string2).withStyle(ChatFormatting.YELLOW), true);
+					this.addCreditsLine(Component.literal(string2).withStyle(ChatFormatting.YELLOW), true, true);
 					this.addEmptyLine();
 					this.addEmptyLine();
 				}
@@ -213,11 +225,11 @@ public class WinScreen extends Screen {
 					JsonObject jsonObject3 = jsonElement3.getAsJsonObject();
 					String string3 = jsonObject3.get("title").getAsString();
 					JsonArray jsonArray4 = jsonObject3.getAsJsonArray("names");
-					this.addCreditsLine(Component.literal(string3).withStyle(ChatFormatting.GRAY), false);
+					this.addCreditsLine(Component.literal(string3).withStyle(ChatFormatting.GRAY), false, true);
 
 					for (JsonElement jsonElement4 : jsonArray4) {
 						String string4 = jsonElement4.getAsString();
-						this.addCreditsLine(Component.literal("           ").append(string4).withStyle(ChatFormatting.WHITE), false);
+						this.addCreditsLine(Component.literal("           ").append(string4).withStyle(ChatFormatting.WHITE), false, true);
 					}
 
 					this.addEmptyLine();
@@ -229,18 +241,24 @@ public class WinScreen extends Screen {
 
 	private void addEmptyLine() {
 		this.lines.add(FormattedCharSequence.EMPTY);
+		this.narratorComponents.add(CommonComponents.EMPTY);
 	}
 
 	private void addPoemLines(String text) {
-		this.lines.addAll(this.minecraft.font.split(Component.literal(text), 256));
+		Component component = Component.literal(text);
+		this.lines.addAll(this.minecraft.font.split(component, 256));
+		this.narratorComponents.add(component);
 	}
 
-	private void addCreditsLine(Component creditsLine, boolean centered) {
+	private void addCreditsLine(Component text, boolean centered, boolean narrate) {
 		if (centered) {
 			this.centeredLines.add(this.lines.size());
 		}
 
-		this.lines.add(creditsLine.getVisualOrderText());
+		this.lines.add(text.getVisualOrderText());
+		if (narrate) {
+			this.narratorComponents.add(text);
+		}
 	}
 
 	@Override
@@ -251,8 +269,9 @@ public class WinScreen extends Screen {
 		int i = this.width / 2 - 128;
 		int j = this.height + 50;
 		float f = -this.scroll;
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, f, 0.0F);
+		guiGraphics.pose().pushMatrix();
+		guiGraphics.pose().translate(0.0F, f);
+		guiGraphics.nextStratum();
 		this.logoRenderer.renderLogo(guiGraphics, this.width, 1.0F, j);
 		int k = j + 100;
 
@@ -260,7 +279,7 @@ public class WinScreen extends Screen {
 			if (l == this.lines.size() - 1) {
 				float g = k + f - (this.height / 2 - 6);
 				if (g < 0.0F) {
-					guiGraphics.pose().translate(0.0F, -g, 0.0F);
+					guiGraphics.pose().translate(0.0F, -g);
 				}
 			}
 
@@ -276,17 +295,22 @@ public class WinScreen extends Screen {
 			k += 12;
 		}
 
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().popMatrix();
 	}
 
 	private void renderVignette(GuiGraphics guiGraphics) {
-		guiGraphics.blit(RenderType::vignette, VIGNETTE_LOCATION, 0, 0, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
+		guiGraphics.blit(RenderPipelines.VIGNETTE, VIGNETTE_LOCATION, 0, 0, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		if (this.poem) {
-			guiGraphics.fillRenderType(RenderType.endPortal(), 0, 0, this.width, this.height, 0);
+			TextureManager textureManager = Minecraft.getInstance().getTextureManager();
+			TextureSetup textureSetup = TextureSetup.doubleTexture(
+				textureManager.getTexture(TheEndPortalRenderer.END_SKY_LOCATION).getTextureView(),
+				textureManager.getTexture(TheEndPortalRenderer.END_PORTAL_LOCATION).getTextureView()
+			);
+			guiGraphics.fill(RenderPipelines.END_PORTAL, textureSetup, 0, 0, this.width, this.height);
 		} else {
 			super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
 		}

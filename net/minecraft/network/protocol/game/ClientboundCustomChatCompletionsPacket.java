@@ -26,8 +26,11 @@ public record ClientboundCustomChatCompletionsPacket(ClientboundCustomChatComple
 		return GamePacketTypes.CLIENTBOUND_CUSTOM_CHAT_COMPLETIONS;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleCustomChatCompletions(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleCustomChatCompletions(this);
 	}
 
 	public static enum Action {

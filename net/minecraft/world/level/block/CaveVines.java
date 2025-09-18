@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,7 +28,7 @@ public interface CaveVines {
 			level.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, f);
 			BlockState blockState = state.setValue(BERRIES, false);
 			level.setBlock(pos, blockState, 2);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
 			return InteractionResult.SUCCESS;
 		} else {
 			return InteractionResult.PASS;

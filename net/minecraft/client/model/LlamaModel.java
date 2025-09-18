@@ -102,17 +102,17 @@ public class LlamaModel extends EntityModel<LlamaRenderState> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(LlamaRenderState llamaRenderState) {
-		super.setupAnim(llamaRenderState);
-		this.head.xRot = llamaRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = llamaRenderState.yRot * (float) (Math.PI / 180.0);
-		float f = llamaRenderState.walkAnimationSpeed;
-		float g = llamaRenderState.walkAnimationPos;
+	public void setupAnim(LlamaRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		float f = renderState.walkAnimationSpeed;
+		float g = renderState.walkAnimationPos;
 		this.rightHindLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
 		this.leftHindLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.rightFrontLeg.xRot = Mth.cos(g * 0.6662F + (float) Math.PI) * 1.4F * f;
 		this.leftFrontLeg.xRot = Mth.cos(g * 0.6662F) * 1.4F * f;
-		this.rightChest.visible = llamaRenderState.hasChest;
-		this.leftChest.visible = llamaRenderState.hasChest;
+		this.rightChest.visible = renderState.hasChest;
+		this.leftChest.visible = renderState.hasChest;
 	}
 }

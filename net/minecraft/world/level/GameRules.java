@@ -28,6 +28,7 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.waypoints.ServerWaypointManager;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import org.jetbrains.annotations.Nullable;
@@ -219,6 +220,18 @@ public class GameRules {
 	public static final GameRules.Key<GameRules.BooleanValue> RULE_TNT_EXPLODES = register(
 		"tntExplodes", GameRules.Category.MISC, GameRules.BooleanValue.create(true)
 	);
+	public static final GameRules.Key<GameRules.BooleanValue> RULE_LOCATOR_BAR = register(
+		"locatorBar",
+		GameRules.Category.PLAYER,
+		GameRules.BooleanValue.create(true, (minecraftServer, booleanValue) -> minecraftServer.getAllLevels().forEach(serverLevel -> {
+			ServerWaypointManager serverWaypointManager = serverLevel.getWaypointManager();
+			if (booleanValue.get()) {
+				serverLevel.players().forEach(serverWaypointManager::updatePlayer);
+			} else {
+				serverWaypointManager.breakAllConnections();
+			}
+		}))
+	);
 	private final Map<GameRules.Key<?>, GameRules.Value<?>> rules;
 	private final FeatureFlagSet enabledFeatures;
 
@@ -302,7 +315,9 @@ public class GameRules {
 				.collect(
 					ImmutableMap.toImmutableMap(
 						Entry::getKey,
-						entry -> this.rules.containsKey(entry.getKey()) ? (GameRules.Value)this.rules.get(entry.getKey()) : ((GameRules.Type)entry.getValue()).createRule()
+						entry -> this.rules.containsKey(entry.getKey())
+							? ((GameRules.Value)this.rules.get(entry.getKey())).copy()
+							: ((GameRules.Type)entry.getValue()).createRule()
 					)
 				),
 			enabledFeatures
@@ -339,6 +354,19 @@ public class GameRules {
 
 	public static class BooleanValue extends GameRules.Value<GameRules.BooleanValue> {
 		private boolean value;
+
+		private static GameRules.Type<GameRules.BooleanValue> create(
+			boolean defaultValue, BiConsumer<MinecraftServer, GameRules.BooleanValue> changeListener, FeatureFlagSet requiredFeatures
+		) {
+			return new GameRules.Type<>(
+				BoolArgumentType::bool,
+				type -> new GameRules.BooleanValue(type, defaultValue),
+				changeListener,
+				GameRules.GameRuleTypeVisitor::visitBoolean,
+				GameRules.BooleanValue.class,
+				requiredFeatures
+			);
+		}
 
 		static GameRules.Type<GameRules.BooleanValue> create(boolean defaultValue, BiConsumer<MinecraftServer, GameRules.BooleanValue> changeListener) {
 			return new GameRules.Type<>(

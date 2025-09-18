@@ -22,7 +22,7 @@ public class DebugPathCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("debugpath")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("to", BlockPosArgument.blockPos())
 						.executes(commandContext -> fillBlocks(commandContext.getSource(), BlockPosArgument.getLoadedBlockPos(commandContext, "to")))

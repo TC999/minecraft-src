@@ -38,19 +38,24 @@ import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.client.renderer.block.model.Variant;
 import net.minecraft.client.renderer.block.model.VariantMutator;
 import net.minecraft.client.renderer.block.model.multipart.CombinedCondition;
 import net.minecraft.client.renderer.block.model.multipart.Condition;
 import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.special.BannerSpecialRenderer;
 import net.minecraft.client.renderer.special.BedSpecialRenderer;
 import net.minecraft.client.renderer.special.ChestSpecialRenderer;
+import net.minecraft.client.renderer.special.ConduitSpecialRenderer;
+import net.minecraft.client.renderer.special.DecoratedPotSpecialRenderer;
+import net.minecraft.client.renderer.special.PlayerHeadSpecialRenderer;
 import net.minecraft.client.renderer.special.ShulkerBoxSpecialRenderer;
-import net.minecraft.client.renderer.special.SkullSpecialRenderer.Unbaked;
+import net.minecraft.client.renderer.special.SkullSpecialRenderer;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
-import net.minecraft.data.BlockFamily.Variant;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
@@ -62,6 +67,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrafterBlock;
 import net.minecraft.world.level.block.CreakingHeartBlock;
+import net.minecraft.world.level.block.DriedGhastBlock;
 import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LightBlock;
@@ -208,21 +214,21 @@ public class BlockModelGenerators {
 		.put(Blocks.CHISELED_TUFF_BRICKS, TexturedModel.COLUMN_WITH_WALL.get(Blocks.CHISELED_TUFF_BRICKS))
 		.put(Blocks.CHISELED_TUFF, TexturedModel.COLUMN_WITH_WALL.get(Blocks.CHISELED_TUFF))
 		.build();
-	static final Map<Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>> SHAPE_CONSUMERS = ImmutableMap.<Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>>builder()
-		.put(Variant.BUTTON, BlockModelGenerators.BlockFamilyProvider::button)
-		.put(Variant.DOOR, BlockModelGenerators.BlockFamilyProvider::door)
-		.put(Variant.CHISELED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
-		.put(Variant.CRACKED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
-		.put(Variant.CUSTOM_FENCE, BlockModelGenerators.BlockFamilyProvider::customFence)
-		.put(Variant.FENCE, BlockModelGenerators.BlockFamilyProvider::fence)
-		.put(Variant.CUSTOM_FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::customFenceGate)
-		.put(Variant.FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::fenceGate)
-		.put(Variant.SIGN, BlockModelGenerators.BlockFamilyProvider::sign)
-		.put(Variant.SLAB, BlockModelGenerators.BlockFamilyProvider::slab)
-		.put(Variant.STAIRS, BlockModelGenerators.BlockFamilyProvider::stairs)
-		.put(Variant.PRESSURE_PLATE, BlockModelGenerators.BlockFamilyProvider::pressurePlate)
-		.put(Variant.TRAPDOOR, BlockModelGenerators.BlockFamilyProvider::trapdoor)
-		.put(Variant.WALL, BlockModelGenerators.BlockFamilyProvider::wall)
+	static final Map<BlockFamily.Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>> SHAPE_CONSUMERS = ImmutableMap.<BlockFamily.Variant, BiConsumer<BlockModelGenerators.BlockFamilyProvider, Block>>builder()
+		.put(BlockFamily.Variant.BUTTON, BlockModelGenerators.BlockFamilyProvider::button)
+		.put(BlockFamily.Variant.DOOR, BlockModelGenerators.BlockFamilyProvider::door)
+		.put(BlockFamily.Variant.CHISELED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
+		.put(BlockFamily.Variant.CRACKED, BlockModelGenerators.BlockFamilyProvider::fullBlockVariant)
+		.put(BlockFamily.Variant.CUSTOM_FENCE, BlockModelGenerators.BlockFamilyProvider::customFence)
+		.put(BlockFamily.Variant.FENCE, BlockModelGenerators.BlockFamilyProvider::fence)
+		.put(BlockFamily.Variant.CUSTOM_FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::customFenceGate)
+		.put(BlockFamily.Variant.FENCE_GATE, BlockModelGenerators.BlockFamilyProvider::fenceGate)
+		.put(BlockFamily.Variant.SIGN, BlockModelGenerators.BlockFamilyProvider::sign)
+		.put(BlockFamily.Variant.SLAB, BlockModelGenerators.BlockFamilyProvider::slab)
+		.put(BlockFamily.Variant.STAIRS, BlockModelGenerators.BlockFamilyProvider::stairs)
+		.put(BlockFamily.Variant.PRESSURE_PLATE, BlockModelGenerators.BlockFamilyProvider::pressurePlate)
+		.put(BlockFamily.Variant.TRAPDOOR, BlockModelGenerators.BlockFamilyProvider::trapdoor)
+		.put(BlockFamily.Variant.WALL, BlockModelGenerators.BlockFamilyProvider::wall)
 		.build();
 	private static final Map<Direction, VariantMutator> MULTIFACE_GENERATOR = ImmutableMap.of(
 		Direction.NORTH,
@@ -240,15 +246,15 @@ public class BlockModelGenerators {
 	);
 	private static final Map<BlockModelGenerators.BookSlotModelCacheKey, ResourceLocation> CHISELED_BOOKSHELF_SLOT_MODEL_CACHE = new HashMap();
 
-	static net.minecraft.client.renderer.block.model.Variant plainModel(ResourceLocation modelLocation) {
-		return new net.minecraft.client.renderer.block.model.Variant(modelLocation);
+	static Variant plainModel(ResourceLocation modelLocation) {
+		return new Variant(modelLocation);
 	}
 
-	static MultiVariant variant(net.minecraft.client.renderer.block.model.Variant variant) {
+	static MultiVariant variant(Variant variant) {
 		return new MultiVariant(WeightedList.of(variant));
 	}
 
-	private static MultiVariant variants(net.minecraft.client.renderer.block.model.Variant... variants) {
+	private static MultiVariant variants(Variant... variants) {
 		return new MultiVariant(WeightedList.of(Arrays.stream(variants).map(variant -> new Weighted<>(variant, 1)).toList()));
 	}
 
@@ -265,32 +271,23 @@ public class BlockModelGenerators {
 	}
 
 	private static BlockModelDefinitionGenerator createMirroredCubeGenerator(
-		Block block,
-		net.minecraft.client.renderer.block.model.Variant variant,
-		TextureMapping textureMapping,
-		BiConsumer<ResourceLocation, ModelInstance> modelOutput
+		Block block, Variant variant, TextureMapping textureMapping, BiConsumer<ResourceLocation, ModelInstance> modelOutput
 	) {
-		net.minecraft.client.renderer.block.model.Variant variant2 = plainModel(ModelTemplates.CUBE_MIRRORED_ALL.create(block, textureMapping, modelOutput));
+		Variant variant2 = plainModel(ModelTemplates.CUBE_MIRRORED_ALL.create(block, textureMapping, modelOutput));
 		return MultiVariantGenerator.dispatch(block, createRotatedVariants(variant, variant2));
 	}
 
 	private static BlockModelDefinitionGenerator createNorthWestMirroredCubeGenerator(
-		Block block,
-		net.minecraft.client.renderer.block.model.Variant variant,
-		TextureMapping textureMapping,
-		BiConsumer<ResourceLocation, ModelInstance> modelOutput
+		Block block, Variant variant, TextureMapping textureMapping, BiConsumer<ResourceLocation, ModelInstance> modelOutput
 	) {
 		MultiVariant multiVariant = plainVariant(ModelTemplates.CUBE_NORTH_WEST_MIRRORED_ALL.create(block, textureMapping, modelOutput));
 		return createSimpleBlock(block, multiVariant);
 	}
 
 	private static BlockModelDefinitionGenerator createMirroredColumnGenerator(
-		Block block,
-		net.minecraft.client.renderer.block.model.Variant variant,
-		TextureMapping textureMapping,
-		BiConsumer<ResourceLocation, ModelInstance> modelOutput
+		Block block, Variant variant, TextureMapping textureMapping, BiConsumer<ResourceLocation, ModelInstance> modelOutput
 	) {
-		net.minecraft.client.renderer.block.model.Variant variant2 = plainModel(ModelTemplates.CUBE_COLUMN_MIRRORED.create(block, textureMapping, modelOutput));
+		Variant variant2 = plainModel(ModelTemplates.CUBE_COLUMN_MIRRORED.create(block, textureMapping, modelOutput));
 		return MultiVariantGenerator.dispatch(block, createRotatedVariants(variant, variant2)).with(createRotatedPillar());
 	}
 
@@ -360,13 +357,11 @@ public class BlockModelGenerators {
 		}
 	}
 
-	private static MultiVariant createRotatedVariants(net.minecraft.client.renderer.block.model.Variant variant) {
+	private static MultiVariant createRotatedVariants(Variant variant) {
 		return variants(variant, variant.with(Y_ROT_90), variant.with(Y_ROT_180), variant.with(Y_ROT_270));
 	}
 
-	private static MultiVariant createRotatedVariants(
-		net.minecraft.client.renderer.block.model.Variant variant, net.minecraft.client.renderer.block.model.Variant mirroredVariant
-	) {
+	private static MultiVariant createRotatedVariants(Variant variant, Variant mirroredVariant) {
 		return variants(variant, mirroredVariant, variant.with(Y_ROT_180), mirroredVariant.with(Y_ROT_180));
 	}
 
@@ -375,13 +370,13 @@ public class BlockModelGenerators {
 	}
 
 	private void createRotatedMirroredVariantBlock(Block block) {
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(TexturedModel.CUBE.create(block, this.modelOutput));
-		net.minecraft.client.renderer.block.model.Variant variant2 = plainModel(TexturedModel.CUBE_MIRRORED.create(block, this.modelOutput));
+		Variant variant = plainModel(TexturedModel.CUBE.create(block, this.modelOutput));
+		Variant variant2 = plainModel(TexturedModel.CUBE_MIRRORED.create(block, this.modelOutput));
 		this.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, createRotatedVariants(variant, variant2)));
 	}
 
 	private void createRotatedVariantBlock(Block block) {
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(TexturedModel.CUBE.create(block, this.modelOutput));
+		Variant variant = plainModel(TexturedModel.CUBE.create(block, this.modelOutput));
 		this.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, createRotatedVariants(variant)));
 	}
 
@@ -1190,7 +1185,7 @@ public class BlockModelGenerators {
 
 	private void createColoredBlockWithRandomRotations(TexturedModel.Provider modelProvider, Block... coloredBlocks) {
 		for (Block block : coloredBlocks) {
-			net.minecraft.client.renderer.block.model.Variant variant = plainModel(modelProvider.create(block, this.modelOutput));
+			Variant variant = plainModel(modelProvider.create(block, this.modelOutput));
 			this.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, createRotatedVariants(variant)));
 		}
 	}
@@ -1252,7 +1247,7 @@ public class BlockModelGenerators {
 		String string = "_age" + age;
 		return new MultiVariant(
 			WeightedList.of(
-				(List<Weighted<net.minecraft.client.renderer.block.model.Variant>>)IntStream.range(1, 5)
+				(List<Weighted<Variant>>)IntStream.range(1, 5)
 					.mapToObj(i -> new Weighted<>(plainModel(ModelLocationUtils.getModelLocation(Blocks.BAMBOO, i + string)), 1))
 					.collect(Collectors.toList())
 			)
@@ -1807,14 +1802,14 @@ public class BlockModelGenerators {
 
 	private void createChorusPlant() {
 		MultiVariant multiVariant = plainVariant(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_side"));
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside"));
-		net.minecraft.client.renderer.block.model.Variant variant2 = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside1"));
-		net.minecraft.client.renderer.block.model.Variant variant3 = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside2"));
-		net.minecraft.client.renderer.block.model.Variant variant4 = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside3"));
-		net.minecraft.client.renderer.block.model.Variant variant5 = variant.with(UV_LOCK);
-		net.minecraft.client.renderer.block.model.Variant variant6 = variant2.with(UV_LOCK);
-		net.minecraft.client.renderer.block.model.Variant variant7 = variant3.with(UV_LOCK);
-		net.minecraft.client.renderer.block.model.Variant variant8 = variant4.with(UV_LOCK);
+		Variant variant = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside"));
+		Variant variant2 = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside1"));
+		Variant variant3 = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside2"));
+		Variant variant4 = plainModel(ModelLocationUtils.getModelLocation(Blocks.CHORUS_PLANT, "_noside3"));
+		Variant variant5 = variant.with(UV_LOCK);
+		Variant variant6 = variant2.with(UV_LOCK);
+		Variant variant7 = variant3.with(UV_LOCK);
+		Variant variant8 = variant4.with(UV_LOCK);
 		this.blockStateOutput
 			.accept(
 				MultiPartGenerator.multiPart(Blocks.CHORUS_PLANT)
@@ -2191,7 +2186,7 @@ public class BlockModelGenerators {
 	}
 
 	private void createDirtPath() {
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(ModelLocationUtils.getModelLocation(Blocks.DIRT_PATH));
+		Variant variant = plainModel(ModelLocationUtils.getModelLocation(Blocks.DIRT_PATH));
 		this.blockStateOutput.accept(MultiVariantGenerator.dispatch(Blocks.DIRT_PATH, createRotatedVariants(variant)));
 	}
 
@@ -2320,7 +2315,7 @@ public class BlockModelGenerators {
 	private void createLilyPad() {
 		ResourceLocation resourceLocation = this.createFlatItemModelWithBlockTexture(Items.LILY_PAD, Blocks.LILY_PAD);
 		this.registerSimpleTintedItemModel(Blocks.LILY_PAD, resourceLocation, ItemModelUtils.constantTint(-9321636));
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(ModelLocationUtils.getModelLocation(Blocks.LILY_PAD));
+		Variant variant = plainModel(ModelLocationUtils.getModelLocation(Blocks.LILY_PAD));
 		this.blockStateOutput.accept(MultiVariantGenerator.dispatch(Blocks.LILY_PAD, createRotatedVariants(variant)));
 	}
 
@@ -2342,7 +2337,7 @@ public class BlockModelGenerators {
 	}
 
 	private void createNetherrack() {
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(TexturedModel.CUBE.create(Blocks.NETHERRACK, this.modelOutput));
+		Variant variant = plainModel(TexturedModel.CUBE.create(Blocks.NETHERRACK, this.modelOutput));
 		this.blockStateOutput
 			.accept(
 				MultiVariantGenerator.dispatch(
@@ -2792,7 +2787,7 @@ public class BlockModelGenerators {
 			);
 	}
 
-	private net.minecraft.client.renderer.block.model.Variant createTurtleEggModel(int eggs, String variantName, TextureMapping textureMapping) {
+	private Variant createTurtleEggModel(int eggs, String variantName, TextureMapping textureMapping) {
 		return switch (eggs) {
 			case 1 -> plainModel(
 				ModelTemplates.TURTLE_EGG.create(ModelLocationUtils.decorateBlockModelLocation(variantName + "turtle_egg"), textureMapping, this.modelOutput)
@@ -2813,7 +2808,7 @@ public class BlockModelGenerators {
 		};
 	}
 
-	private net.minecraft.client.renderer.block.model.Variant createTurtleEggModel(int eggs, int hatchAmount) {
+	private Variant createTurtleEggModel(int eggs, int hatchAmount) {
 		return switch (hatchAmount) {
 			case 0 -> this.createTurtleEggModel(eggs, "", TextureMapping.cube(TextureMapping.getBlockTexture(Blocks.TURTLE_EGG)));
 			case 1 -> this.createTurtleEggModel(eggs, "slightly_cracked_", TextureMapping.cube(TextureMapping.getBlockTexture(Blocks.TURTLE_EGG, "_slightly_cracked")));
@@ -2831,6 +2826,27 @@ public class BlockModelGenerators {
 						PropertyDispatch.initial(BlockStateProperties.EGGS, BlockStateProperties.HATCH)
 							.generate((integer, integer2) -> createRotatedVariants(this.createTurtleEggModel(integer, integer2)))
 					)
+			);
+	}
+
+	private void createDriedGhastBlock() {
+		ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(Blocks.DRIED_GHAST, "_hydration_0");
+		this.registerSimpleItemModel(Blocks.DRIED_GHAST, resourceLocation);
+		Function<Integer, ResourceLocation> function = integer -> {
+			String string = switch (integer) {
+				case 1 -> "_hydration_1";
+				case 2 -> "_hydration_2";
+				case 3 -> "_hydration_3";
+				default -> "_hydration_0";
+			};
+			TextureMapping textureMapping = TextureMapping.driedGhast(string);
+			return ModelTemplates.DRIED_GHAST.createWithSuffix(Blocks.DRIED_GHAST, string, textureMapping, this.modelOutput);
+		};
+		this.blockStateOutput
+			.accept(
+				MultiVariantGenerator.dispatch(Blocks.DRIED_GHAST)
+					.with(PropertyDispatch.initial(DriedGhastBlock.HYDRATION_LEVEL).generate(integer -> plainVariant((ResourceLocation)function.apply(integer))))
+					.with(ROTATION_HORIZONTAL_FACING)
 			);
 	}
 
@@ -3013,16 +3029,16 @@ public class BlockModelGenerators {
 
 	private void createInfestedStone() {
 		ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(Blocks.STONE);
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(resourceLocation);
-		net.minecraft.client.renderer.block.model.Variant variant2 = plainModel(ModelLocationUtils.getModelLocation(Blocks.STONE, "_mirrored"));
+		Variant variant = plainModel(resourceLocation);
+		Variant variant2 = plainModel(ModelLocationUtils.getModelLocation(Blocks.STONE, "_mirrored"));
 		this.blockStateOutput.accept(MultiVariantGenerator.dispatch(Blocks.INFESTED_STONE, createRotatedVariants(variant, variant2)));
 		this.registerSimpleItemModel(Blocks.INFESTED_STONE, resourceLocation);
 	}
 
 	private void createInfestedDeepslate() {
 		ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(Blocks.DEEPSLATE);
-		net.minecraft.client.renderer.block.model.Variant variant = plainModel(resourceLocation);
-		net.minecraft.client.renderer.block.model.Variant variant2 = plainModel(ModelLocationUtils.getModelLocation(Blocks.DEEPSLATE, "_mirrored"));
+		Variant variant = plainModel(resourceLocation);
+		Variant variant2 = plainModel(ModelLocationUtils.getModelLocation(Blocks.DEEPSLATE, "_mirrored"));
 		this.blockStateOutput.accept(MultiVariantGenerator.dispatch(Blocks.INFESTED_DEEPSLATE, createRotatedVariants(variant, variant2)).with(createRotatedPillar()));
 		this.registerSimpleItemModel(Blocks.INFESTED_DEEPSLATE, resourceLocation);
 	}
@@ -3107,7 +3123,11 @@ public class BlockModelGenerators {
 		MultiVariant multiVariant = plainVariant(ModelLocationUtils.decorateBlockModelLocation("skull"));
 		this.blockStateOutput.accept(createSimpleBlock(headBlock, multiVariant));
 		this.blockStateOutput.accept(createSimpleBlock(wallHeadBlock, multiVariant));
-		this.itemModelOutput.accept(headBlock.asItem(), ItemModelUtils.specialModel(modelLocation, new Unbaked(type)));
+		if (type == SkullBlock.Types.PLAYER) {
+			this.itemModelOutput.accept(headBlock.asItem(), ItemModelUtils.specialModel(modelLocation, new PlayerHeadSpecialRenderer.Unbaked()));
+		} else {
+			this.itemModelOutput.accept(headBlock.asItem(), ItemModelUtils.specialModel(modelLocation, new SkullSpecialRenderer.Unbaked(type)));
+		}
 	}
 
 	private void createHeads() {
@@ -3127,8 +3147,7 @@ public class BlockModelGenerators {
 		this.blockStateOutput.accept(createSimpleBlock(block, multiVariant));
 		this.blockStateOutput.accept(createSimpleBlock(wallBlock, multiVariant));
 		Item item = block.asItem();
-		this.itemModelOutput
-			.accept(item, ItemModelUtils.specialModel(resourceLocation, new net.minecraft.client.renderer.special.BannerSpecialRenderer.Unbaked(color)));
+		this.itemModelOutput.accept(item, ItemModelUtils.specialModel(resourceLocation, new BannerSpecialRenderer.Unbaked(color)));
 	}
 
 	private void createBanners() {
@@ -3197,7 +3216,7 @@ public class BlockModelGenerators {
 		this.createBed(Blocks.BLACK_BED, Blocks.BLACK_WOOL, DyeColor.BLACK);
 	}
 
-	private void generateSimpleSpecialItemModel(Block block, net.minecraft.client.renderer.special.SpecialModelRenderer.Unbaked specialModel) {
+	private void generateSimpleSpecialItemModel(Block block, SpecialModelRenderer.Unbaked specialModel) {
 		Item item = block.asItem();
 		ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(item);
 		this.itemModelOutput.accept(item, ItemModelUtils.specialModel(resourceLocation, specialModel));
@@ -3445,6 +3464,7 @@ public class BlockModelGenerators {
 		this.createTripwireHook();
 		this.createTurtleEgg();
 		this.createSnifferEgg();
+		this.createDriedGhastBlock();
 		this.createVine();
 		this.createMultiface(Blocks.GLOW_LICHEN);
 		this.createMultiface(Blocks.SCULK_VEIN);
@@ -3528,9 +3548,9 @@ public class BlockModelGenerators {
 		this.createShulkerBox(Blocks.RED_SHULKER_BOX, DyeColor.RED);
 		this.createShulkerBox(Blocks.BLACK_SHULKER_BOX, DyeColor.BLACK);
 		this.createParticleOnlyBlock(Blocks.CONDUIT);
-		this.generateSimpleSpecialItemModel(Blocks.CONDUIT, new net.minecraft.client.renderer.special.ConduitSpecialRenderer.Unbaked());
+		this.generateSimpleSpecialItemModel(Blocks.CONDUIT, new ConduitSpecialRenderer.Unbaked());
 		this.createParticleOnlyBlock(Blocks.DECORATED_POT, Blocks.TERRACOTTA);
-		this.generateSimpleSpecialItemModel(Blocks.DECORATED_POT, new net.minecraft.client.renderer.special.DecoratedPotSpecialRenderer.Unbaked());
+		this.generateSimpleSpecialItemModel(Blocks.DECORATED_POT, new DecoratedPotSpecialRenderer.Unbaked());
 		this.createParticleOnlyBlock(Blocks.END_PORTAL, Blocks.OBSIDIAN);
 		this.createParticleOnlyBlock(Blocks.END_GATEWAY, Blocks.OBSIDIAN);
 		this.createTrivialCube(Blocks.AZALEA_LEAVES);
@@ -3899,7 +3919,7 @@ public class BlockModelGenerators {
 		@Nullable
 		private BlockFamily family;
 		@Nullable
-		private net.minecraft.client.renderer.block.model.Variant fullBlock;
+		private Variant fullBlock;
 		private final Set<Block> skipGeneratingModelsFor = new HashSet();
 
 		public BlockFamilyProvider(final TextureMapping mapping) {
@@ -4045,7 +4065,7 @@ public class BlockModelGenerators {
 			if (this.family == null) {
 				throw new IllegalStateException("Family not defined");
 			} else {
-				Block block = (Block)this.family.getVariants().get(Variant.WALL_SIGN);
+				Block block = (Block)this.family.getVariants().get(BlockFamily.Variant.WALL_SIGN);
 				MultiVariant multiVariant = BlockModelGenerators.plainVariant(
 					ModelTemplates.PARTICLE_ONLY.create(signBlock, this.mapping, BlockModelGenerators.this.modelOutput)
 				);
@@ -4129,12 +4149,7 @@ public class BlockModelGenerators {
 	@FunctionalInterface
 	@Environment(EnvType.CLIENT)
 	interface BlockStateGeneratorSupplier {
-		BlockModelDefinitionGenerator create(
-			Block block,
-			net.minecraft.client.renderer.block.model.Variant variant,
-			TextureMapping textureMapping,
-			BiConsumer<ResourceLocation, ModelInstance> biConsumer
-		);
+		BlockModelDefinitionGenerator create(Block block, Variant variant, TextureMapping textureMapping, BiConsumer<ResourceLocation, ModelInstance> biConsumer);
 	}
 
 	@Environment(EnvType.CLIENT)

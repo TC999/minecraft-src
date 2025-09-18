@@ -116,8 +116,8 @@ public abstract class ProjectileWeaponItem extends Item {
 		}
 	}
 
-	protected static ItemStack useAmmo(ItemStack weapon, ItemStack ammo, LivingEntity shooter, boolean intangable) {
-		int i = !intangable && !shooter.hasInfiniteMaterials() && shooter.level() instanceof ServerLevel serverLevel
+	protected static ItemStack useAmmo(ItemStack weapon, ItemStack ammo, LivingEntity shooter, boolean intangible) {
+		int i = !intangible && !shooter.hasInfiniteMaterials() && shooter.level() instanceof ServerLevel serverLevel
 			? EnchantmentHelper.processAmmoUse(serverLevel, weapon, ammo, 1)
 			: 0;
 		if (i > ammo.getCount()) {

@@ -38,7 +38,7 @@ public class ScheduleCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("schedule")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.literal("function")
 						.then(

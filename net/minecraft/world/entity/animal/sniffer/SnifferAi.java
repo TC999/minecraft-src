@@ -37,7 +37,6 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.sniffer.Sniffer.State;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -89,7 +88,7 @@ public class SnifferAi {
 	static Sniffer resetSniffing(Sniffer sniffer) {
 		sniffer.getBrain().eraseMemory(MemoryModuleType.SNIFFER_DIGGING);
 		sniffer.getBrain().eraseMemory(MemoryModuleType.SNIFFER_SNIFFING_TARGET);
-		return sniffer.transitionTo(State.IDLING);
+		return sniffer.transitionTo(Sniffer.State.IDLING);
 	}
 
 	private static void initCoreActivity(Brain<Sniffer> brain) {
@@ -138,9 +137,9 @@ public class SnifferAi {
 				}),
 				Pair.of(1, new FollowTemptation(livingEntity -> 1.25F, livingEntity -> livingEntity.isBaby() ? 2.5 : 3.5) {
 					@Override
-					protected void start(ServerLevel serverLevel, PathfinderMob pathfinderMob, long l) {
-						SnifferAi.resetSniffing((Sniffer)pathfinderMob);
-						super.start(serverLevel, pathfinderMob, l);
+					protected void start(ServerLevel level, PathfinderMob entity, long gameTime) {
+						SnifferAi.resetSniffing((Sniffer)entity);
+						super.start(level, entity, gameTime);
 					}
 				}),
 				Pair.of(2, new LookAtTargetSink(45, 90)),
@@ -185,24 +184,24 @@ public class SnifferAi {
 			);
 		}
 
-		protected boolean checkExtraStartConditions(ServerLevel serverLevel, Sniffer sniffer) {
-			return sniffer.canSniff();
+		protected boolean checkExtraStartConditions(ServerLevel level, Sniffer owner) {
+			return owner.canSniff();
 		}
 
-		protected boolean canStillUse(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			return sniffer.getBrain().getMemory(MemoryModuleType.SNIFFER_DIGGING).isPresent() && sniffer.canDig() && !sniffer.isInLove();
+		protected boolean canStillUse(ServerLevel level, Sniffer entity, long gameTime) {
+			return entity.getBrain().getMemory(MemoryModuleType.SNIFFER_DIGGING).isPresent() && entity.canDig() && !entity.isInLove();
 		}
 
-		protected void start(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.DIGGING);
+		protected void start(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.DIGGING);
 		}
 
-		protected void stop(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			boolean bl = this.timedOut(l);
+		protected void stop(ServerLevel level, Sniffer entity, long gameTime) {
+			boolean bl = this.timedOut(gameTime);
 			if (bl) {
-				sniffer.getBrain().setMemoryWithExpiry(MemoryModuleType.SNIFF_COOLDOWN, Unit.INSTANCE, 9600L);
+				entity.getBrain().setMemoryWithExpiry(MemoryModuleType.SNIFF_COOLDOWN, Unit.INSTANCE, 9600L);
 			} else {
-				SnifferAi.resetSniffing(sniffer);
+				SnifferAi.resetSniffing(entity);
 			}
 		}
 	}
@@ -212,17 +211,17 @@ public class SnifferAi {
 			super(Map.of(MemoryModuleType.SNIFFER_HAPPY, MemoryStatus.VALUE_PRESENT), minDuration, maxDuration);
 		}
 
-		protected boolean canStillUse(ServerLevel serverLevel, Sniffer sniffer, long l) {
+		protected boolean canStillUse(ServerLevel level, Sniffer entity, long gameTime) {
 			return true;
 		}
 
-		protected void start(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.FEELING_HAPPY);
+		protected void start(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.FEELING_HAPPY);
 		}
 
-		protected void stop(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.IDLING);
-			sniffer.getBrain().eraseMemory(MemoryModuleType.SNIFFER_HAPPY);
+		protected void stop(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.IDLING);
+			entity.getBrain().eraseMemory(MemoryModuleType.SNIFFER_HAPPY);
 		}
 	}
 
@@ -244,23 +243,23 @@ public class SnifferAi {
 			);
 		}
 
-		protected boolean checkExtraStartConditions(ServerLevel serverLevel, Sniffer sniffer) {
+		protected boolean checkExtraStartConditions(ServerLevel level, Sniffer owner) {
 			return true;
 		}
 
-		protected boolean canStillUse(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			return sniffer.getBrain().getMemory(MemoryModuleType.SNIFFER_DIGGING).isPresent();
+		protected boolean canStillUse(ServerLevel level, Sniffer entity, long gameTime) {
+			return entity.getBrain().getMemory(MemoryModuleType.SNIFFER_DIGGING).isPresent();
 		}
 
-		protected void start(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.RISING);
+		protected void start(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.RISING);
 		}
 
-		protected void stop(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			boolean bl = this.timedOut(l);
-			sniffer.transitionTo(State.IDLING).onDiggingComplete(bl);
-			sniffer.getBrain().eraseMemory(MemoryModuleType.SNIFFER_DIGGING);
-			sniffer.getBrain().setMemory(MemoryModuleType.SNIFFER_HAPPY, true);
+		protected void stop(ServerLevel level, Sniffer entity, long gameTime) {
+			boolean bl = this.timedOut(gameTime);
+			entity.transitionTo(Sniffer.State.IDLING).onDiggingComplete(bl);
+			entity.getBrain().eraseMemory(MemoryModuleType.SNIFFER_DIGGING);
+			entity.getBrain().setMemory(MemoryModuleType.SNIFFER_HAPPY, true);
 		}
 	}
 
@@ -284,20 +283,20 @@ public class SnifferAi {
 			);
 		}
 
-		protected boolean checkExtraStartConditions(ServerLevel serverLevel, Sniffer sniffer) {
-			return !sniffer.isTempted();
+		protected boolean checkExtraStartConditions(ServerLevel level, Sniffer owner) {
+			return !owner.isTempted();
 		}
 
-		protected boolean canStillUse(ServerLevel serverLevel, Sniffer sniffer, long l) {
+		protected boolean canStillUse(ServerLevel level, Sniffer entity, long gameTime) {
 			return true;
 		}
 
-		protected void start(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.SCENTING);
+		protected void start(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.SCENTING);
 		}
 
-		protected void stop(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.IDLING);
+		protected void stop(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.IDLING);
 		}
 	}
 
@@ -322,7 +321,7 @@ public class SnifferAi {
 
 		protected boolean canStillUse(ServerLevel serverLevel, Sniffer sniffer, long l) {
 			if (!sniffer.canSniff()) {
-				sniffer.transitionTo(State.IDLING);
+				sniffer.transitionTo(Sniffer.State.IDLING);
 				return false;
 			} else {
 				Optional<BlockPos> optional = sniffer.getBrain()
@@ -335,7 +334,7 @@ public class SnifferAi {
 		}
 
 		protected void start(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.SEARCHING);
+			sniffer.transitionTo(Sniffer.State.SEARCHING);
 		}
 
 		protected void stop(ServerLevel serverLevel, Sniffer sniffer, long l) {
@@ -364,25 +363,25 @@ public class SnifferAi {
 			);
 		}
 
-		protected boolean checkExtraStartConditions(ServerLevel serverLevel, Sniffer sniffer) {
-			return !sniffer.isBaby() && sniffer.canSniff();
+		protected boolean checkExtraStartConditions(ServerLevel level, Sniffer owner) {
+			return !owner.isBaby() && owner.canSniff();
 		}
 
-		protected boolean canStillUse(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			return sniffer.canSniff();
+		protected boolean canStillUse(ServerLevel level, Sniffer entity, long gameTime) {
+			return entity.canSniff();
 		}
 
-		protected void start(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			sniffer.transitionTo(State.SNIFFING);
+		protected void start(ServerLevel level, Sniffer entity, long gameTime) {
+			entity.transitionTo(Sniffer.State.SNIFFING);
 		}
 
-		protected void stop(ServerLevel serverLevel, Sniffer sniffer, long l) {
-			boolean bl = this.timedOut(l);
-			sniffer.transitionTo(State.IDLING);
+		protected void stop(ServerLevel level, Sniffer entity, long gameTime) {
+			boolean bl = this.timedOut(gameTime);
+			entity.transitionTo(Sniffer.State.IDLING);
 			if (bl) {
-				sniffer.calculateDigPosition().ifPresent(blockPos -> {
-					sniffer.getBrain().setMemory(MemoryModuleType.SNIFFER_SNIFFING_TARGET, blockPos);
-					sniffer.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(blockPos, 1.25F, 0));
+				entity.calculateDigPosition().ifPresent(blockPos -> {
+					entity.getBrain().setMemory(MemoryModuleType.SNIFFER_SNIFFING_TARGET, blockPos);
+					entity.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(blockPos, 1.25F, 0));
 				});
 			}
 		}

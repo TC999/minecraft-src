@@ -6,7 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
@@ -14,9 +14,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.Empty;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -75,11 +72,11 @@ public class ShapedRecipe implements CraftingRecipe {
 		return this.showNotification;
 	}
 
-	public boolean matches(CraftingInput craftingInput, Level level) {
-		return this.pattern.matches(craftingInput);
+	public boolean matches(CraftingInput input, Level level) {
+		return this.pattern.matches(input);
 	}
 
-	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
 		return this.result.copy();
 	}
 
@@ -97,9 +94,9 @@ public class ShapedRecipe implements CraftingRecipe {
 			new ShapedCraftingRecipeDisplay(
 				this.pattern.width(),
 				this.pattern.height(),
-				this.pattern.ingredients().stream().map(optional -> (SlotDisplay)optional.map(Ingredient::display).orElse(Empty.INSTANCE)).toList(),
-				new ItemStackSlotDisplay(this.result),
-				new ItemSlotDisplay(Items.CRAFTING_TABLE)
+				this.pattern.ingredients().stream().map(optional -> (SlotDisplay)optional.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE)).toList(),
+				new SlotDisplay.ItemStackSlotDisplay(this.result),
+				new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)
 			)
 		);
 	}

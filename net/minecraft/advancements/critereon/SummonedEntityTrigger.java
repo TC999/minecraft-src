@@ -41,7 +41,7 @@ public class SummonedEntityTrigger extends SimpleCriterionTrigger<SummonedEntity
 		@Override
 		public void validate(CriterionValidator validator) {
 			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
-			validator.validateEntity(this.entity, ".entity");
+			validator.validateEntity(this.entity, "entity");
 		}
 	}
 }

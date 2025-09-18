@@ -3,7 +3,6 @@ package net.minecraft.world.entity.ai.goal;
 import java.util.EnumSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +24,7 @@ public class BegGoal extends Goal {
 		this.level = getServerLevel(wolf);
 		this.lookDistance = lookDistance;
 		this.begTargeting = TargetingConditions.forNonCombat().range(lookDistance);
-		this.setFlags(EnumSet.of(Flag.LOOK));
+		this.setFlags(EnumSet.of(Goal.Flag.LOOK));
 	}
 
 	@Override

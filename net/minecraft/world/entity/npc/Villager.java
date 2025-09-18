@@ -20,7 +20,6 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -35,7 +34,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SpawnUtil;
-import net.minecraft.util.SpawnUtil.Strategy;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.Difficulty;
@@ -58,8 +56,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ReputationEventHandler;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.behavior.VillagerGoalPackages;
 import net.minecraft.world.entity.ai.gossip.GossipContainer;
 import net.minecraft.world.entity.ai.gossip.GossipType;
@@ -88,6 +86,8 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -260,7 +260,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		}
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5);
 	}
 
@@ -489,7 +489,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VILLAGER_DATA, createDefaultVillagerData());
 	}
@@ -501,36 +501,36 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("VillagerData", VillagerData.CODEC, this.getVillagerData());
-		tag.putByte("FoodLevel", (byte)this.foodLevel);
-		tag.store("Gossips", GossipContainer.CODEC, this.gossips);
-		tag.putInt("Xp", this.villagerXp);
-		tag.putLong("LastRestock", this.lastRestockGameTime);
-		tag.putLong("LastGossipDecay", this.lastGossipDecayTime);
-		tag.putInt("RestocksToday", this.numberOfRestocksToday);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("VillagerData", VillagerData.CODEC, this.getVillagerData());
+		output.putByte("FoodLevel", (byte)this.foodLevel);
+		output.store("Gossips", GossipContainer.CODEC, this.gossips);
+		output.putInt("Xp", this.villagerXp);
+		output.putLong("LastRestock", this.lastRestockGameTime);
+		output.putLong("LastGossipDecay", this.lastGossipDecayTime);
+		output.putInt("RestocksToday", this.numberOfRestocksToday);
 		if (this.assignProfessionWhenSpawned) {
-			tag.putBoolean("AssignProfessionWhenSpawned", true);
+			output.putBoolean("AssignProfessionWhenSpawned", true);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.entityData.set(DATA_VILLAGER_DATA, (VillagerData)tag.read("VillagerData", VillagerData.CODEC).orElseGet(Villager::createDefaultVillagerData));
-		this.foodLevel = tag.getByteOr("FoodLevel", (byte)0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.entityData.set(DATA_VILLAGER_DATA, (VillagerData)input.read("VillagerData", VillagerData.CODEC).orElseGet(Villager::createDefaultVillagerData));
+		this.foodLevel = input.getByteOr("FoodLevel", (byte)0);
 		this.gossips.clear();
-		tag.read("Gossips", GossipContainer.CODEC).ifPresent(this.gossips::putAll);
-		this.villagerXp = tag.getIntOr("Xp", 0);
-		this.lastRestockGameTime = tag.getLongOr("LastRestock", 0L);
-		this.lastGossipDecayTime = tag.getLongOr("LastGossipDecay", 0L);
+		input.read("Gossips", GossipContainer.CODEC).ifPresent(this.gossips::putAll);
+		this.villagerXp = input.getIntOr("Xp", 0);
+		this.lastRestockGameTime = input.getLongOr("LastRestock", 0L);
+		this.lastGossipDecayTime = input.getLongOr("LastGossipDecay", 0L);
 		if (this.level() instanceof ServerLevel) {
 			this.refreshBrain((ServerLevel)this.level());
 		}
 
-		this.numberOfRestocksToday = tag.getIntOr("RestocksToday", 0);
-		this.assignProfessionWhenSpawned = tag.getBooleanOr("AssignProfessionWhenSpawned", false);
+		this.numberOfRestocksToday = input.getIntOr("RestocksToday", 0);
+		this.assignProfessionWhenSpawned = input.getBooleanOr("AssignProfessionWhenSpawned", false);
 	}
 
 	@Override
@@ -755,19 +755,19 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Nullable
-	public Villager getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+	public Villager getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
 		double d = this.random.nextDouble();
 		Holder<VillagerType> holder;
 		if (d < 0.5) {
-			holder = serverLevel.registryAccess().getOrThrow(VillagerType.byBiome(serverLevel.getBiome(this.blockPosition())));
+			holder = level.registryAccess().getOrThrow(VillagerType.byBiome(level.getBiome(this.blockPosition())));
 		} else if (d < 0.75) {
 			holder = this.getVillagerData().type();
 		} else {
-			holder = ((Villager)ageableMob).getVillagerData().type();
+			holder = ((Villager)otherParent).getVillagerData().type();
 		}
 
-		Villager villager = new Villager(EntityType.VILLAGER, serverLevel, holder);
-		villager.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(villager.blockPosition()), EntitySpawnReason.BREEDING, null);
+		Villager villager = new Villager(EntityType.VILLAGER, level, holder);
+		villager.finalizeSpawn(level, level.getCurrentDifficultyAt(villager.blockPosition()), EntitySpawnReason.BREEDING, null);
 		return villager;
 	}
 
@@ -877,7 +877,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			List<Villager> list2 = list.stream().filter(villager -> villager.wantsToSpawnGolem(gameTime)).limit(5L).toList();
 			if (list2.size() >= minVillagerAmount) {
 				if (!SpawnUtil.trySpawnMob(
-						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, Strategy.LEGACY_IRON_GOLEM, false
+						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, SpawnUtil.Strategy.LEGACY_IRON_GOLEM, false
 					)
 					.isEmpty()) {
 					list.forEach(GolemSensor::golemDetected);

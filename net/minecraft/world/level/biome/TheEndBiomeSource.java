@@ -8,7 +8,6 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.world.level.biome.Climate.Sampler;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 public class TheEndBiomeSource extends BiomeSource {
@@ -57,7 +56,7 @@ public class TheEndBiomeSource extends BiomeSource {
 	}
 
 	@Override
-	public Holder<Biome> getNoiseBiome(int i, int j, int k, Sampler sampler) {
+	public Holder<Biome> getNoiseBiome(int i, int j, int k, Climate.Sampler sampler) {
 		int l = QuartPos.toBlock(i);
 		int m = QuartPos.toBlock(j);
 		int n = QuartPos.toBlock(k);

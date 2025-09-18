@@ -4,13 +4,13 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
 public class WaterDropParticle extends TextureSheetParticle {
-	protected WaterDropParticle(ClientLevel clientLevel, double d, double e, double f) {
-		super(clientLevel, d, e, f, 0.0, 0.0, 0.0);
+	protected WaterDropParticle(ClientLevel level, double x, double y, double z) {
+		super(level, x, y, z, 0.0, 0.0, 0.0);
 		this.xd *= 0.3F;
 		this.yd = Math.random() * 0.2F + 0.1F;
 		this.zd *= 0.3F;
@@ -48,7 +48,7 @@ public class WaterDropParticle extends TextureSheetParticle {
 
 			BlockPos blockPos = BlockPos.containing(this.x, this.y, this.z);
 			double d = Math.max(
-				this.level.getBlockState(blockPos).getCollisionShape(this.level, blockPos).max(Axis.Y, this.x - blockPos.getX(), this.z - blockPos.getZ()),
+				this.level.getBlockState(blockPos).getCollisionShape(this.level, blockPos).max(Direction.Axis.Y, this.x - blockPos.getX(), this.z - blockPos.getZ()),
 				this.level.getFluidState(blockPos).getHeight(this.level, blockPos)
 			);
 			if (d > 0.0 && this.y < blockPos.getY() + d) {

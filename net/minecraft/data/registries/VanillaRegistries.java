@@ -2,13 +2,12 @@ package net.minecraft.data.registries;
 
 import java.util.List;
 import net.minecraft.Util;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySetBuilder;
-import net.minecraft.core.Holder.Reference;
-import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.Carvers;
@@ -25,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestEnvironments;
 import net.minecraft.gametest.framework.GameTestInstances;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.dialog.Dialogs;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.animal.CatVariants;
 import net.minecraft.world.entity.animal.ChickenVariants;
@@ -87,7 +87,8 @@ public class VanillaRegistries {
 		.add(Registries.TEST_ENVIRONMENT, GameTestEnvironments::bootstrap)
 		.add(Registries.TEST_INSTANCE, GameTestInstances::bootstrap)
 		.add(Registries.FROG_VARIANT, FrogVariants::bootstrap)
-		.add(Registries.CAT_VARIANT, CatVariants::bootstrap);
+		.add(Registries.CAT_VARIANT, CatVariants::bootstrap)
+		.add(Registries.DIALOG, Dialogs::bootstrap);
 
 	private static void validateThatAllBiomeFeaturesHaveBiomeFilter(HolderLookup.Provider provider) {
 		validateThatAllBiomeFeaturesHaveBiomeFilter(provider.lookupOrThrow(Registries.PLACED_FEATURE), provider.lookupOrThrow(Registries.BIOME));
@@ -98,7 +99,7 @@ public class VanillaRegistries {
 			ResourceLocation resourceLocation = reference.key().location();
 			List<HolderSet<PlacedFeature>> list = ((Biome)reference.value()).getGenerationSettings().features();
 			list.stream().flatMap(HolderSet::stream).forEach(holder -> holder.unwrap().ifLeft(resourceKey -> {
-				Reference<PlacedFeature> referencexx = features.getOrThrow(resourceKey);
+				Holder.Reference<PlacedFeature> referencexx = features.getOrThrow(resourceKey);
 				if (!validatePlacedFeature(referencexx.value())) {
 					Util.logAndPauseIfInIde("Placed feature " + resourceKey.location() + " in biome " + resourceLocation + " is missing BiomeFilter.biome()");
 				}
@@ -115,7 +116,7 @@ public class VanillaRegistries {
 	}
 
 	public static HolderLookup.Provider createLookup() {
-		Frozen frozen = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+		RegistryAccess.Frozen frozen = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 		HolderLookup.Provider provider = BUILDER.build(frozen);
 		validateThatAllBiomeFeaturesHaveBiomeFilter(provider);
 		return provider;

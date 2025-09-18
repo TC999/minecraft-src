@@ -3,16 +3,14 @@ package net.minecraft.world.entity.vehicle;
 import com.google.common.collect.Lists;
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.BlockUtil.FoundRectangle;
+import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -42,6 +40,8 @@ import net.minecraft.world.level.block.WaterlilyBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -100,7 +100,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_PADDLE_LEFT, false);
 		builder.define(DATA_ID_PADDLE_RIGHT, false);
@@ -113,11 +113,11 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	}
 
 	public static boolean canVehicleCollide(Entity first, Entity second) {
-		return (second.canBeCollidedWith() || second.isPushable()) && !first.isPassengerOfSameVehicle(second);
+		return (second.canBeCollidedWith(first) || second.isPushable()) && !first.isPassengerOfSameVehicle(second);
 	}
 
 	@Override
-	public boolean canBeCollidedWith() {
+	public boolean canBeCollidedWith(@Nullable Entity entity) {
 		return true;
 	}
 
@@ -127,7 +127,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	}
 
 	@Override
-	public Vec3 getRelativePortalPosition(Direction.Axis axis, FoundRectangle portal) {
+	public Vec3 getRelativePortalPosition(Direction.Axis axis, BlockUtil.FoundRectangle portal) {
 		return LivingEntity.resetForwardDirectionOfRelativePortalPosition(super.getRelativePortalPosition(axis, portal));
 	}
 
@@ -360,15 +360,17 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 
 	@Override
 	public Vec3 getLeashOffset() {
-		return new Vec3(0.0, 0.88F * this.getEyeHeight(), this.getBbWidth() * 0.64F);
+		return new Vec3(0.0, 0.88F * this.getBbHeight(), 0.64F * this.getBbWidth());
 	}
 
 	@Override
-	public void elasticRangeLeashBehaviour(Entity leashHolder, float distance) {
-		Vec3 vec3 = leashHolder.position().subtract(this.position()).normalize().scale(distance - 6.0);
-		Vec3 vec32 = this.getDeltaMovement();
-		boolean bl = vec32.dot(vec3) > 0.0;
-		this.setDeltaMovement(vec32.add(vec3.scale(bl ? 0.15F : 0.2F)));
+	public boolean supportQuadLeash() {
+		return true;
+	}
+
+	@Override
+	public Vec3[] getQuadLeashOffsets() {
+		return Leashable.createQuadLeashOffsets(this, 0.0, 0.64, 0.382, 0.88);
 	}
 
 	private AbstractBoat.Status getStatus() {
@@ -671,13 +673,13 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		this.writeLeashData(tag, this.leashData);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		this.writeLeashData(output, this.leashData);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.readLeashData(tag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.readLeashData(input);
 	}
 
 	@Override

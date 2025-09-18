@@ -50,9 +50,9 @@ public class TropicalFishModelB extends EntityModel<TropicalFishRenderState> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(TropicalFishRenderState tropicalFishRenderState) {
-		super.setupAnim(tropicalFishRenderState);
-		float f = tropicalFishRenderState.isInWater ? 1.0F : 1.5F;
-		this.tail.yRot = -f * 0.45F * Mth.sin(0.6F * tropicalFishRenderState.ageInTicks);
+	public void setupAnim(TropicalFishRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.isInWater ? 1.0F : 1.5F;
+		this.tail.yRot = -f * 0.45F * Mth.sin(0.6F * renderState.ageInTicks);
 	}
 }

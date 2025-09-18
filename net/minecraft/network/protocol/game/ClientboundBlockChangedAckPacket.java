@@ -23,7 +23,10 @@ public record ClientboundBlockChangedAckPacket(int sequence) implements Packet<C
 		return GamePacketTypes.CLIENTBOUND_BLOCK_CHANGED_ACK;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleBlockChangedAck(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleBlockChangedAck(this);
 	}
 }

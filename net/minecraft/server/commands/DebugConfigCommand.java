@@ -5,22 +5,28 @@ import com.mojang.brigadier.CommandDispatcher;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceOrIdArgument;
 import net.minecraft.commands.arguments.UuidArgument;
+import net.minecraft.core.Holder;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
+import org.jetbrains.annotations.Nullable;
 
 public class DebugConfigCommand {
-	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			Commands.literal("debugconfig")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(3))
+				.requires(Commands.hasPermission(3))
 				.then(
 					Commands.literal("config")
 						.then(
@@ -36,6 +42,25 @@ public class DebugConfigCommand {
 									(commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggest(getUuidsInConfig(commandContext.getSource().getServer()), suggestionsBuilder)
 								)
 								.executes(commandContext -> unconfig(commandContext.getSource(), UuidArgument.getUuid(commandContext, "target")))
+						)
+				)
+				.then(
+					Commands.literal("dialog")
+						.then(
+							Commands.argument("target", UuidArgument.uuid())
+								.suggests(
+									(commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggest(getUuidsInConfig(commandContext.getSource().getServer()), suggestionsBuilder)
+								)
+								.then(
+									Commands.argument("dialog", ResourceOrIdArgument.dialog(context))
+										.executes(
+											commandContext -> showDialog(
+												(CommandSourceStack)commandContext.getSource(),
+												UuidArgument.getUuid(commandContext, "target"),
+												ResourceOrIdArgument.getDialog(commandContext, "dialog")
+											)
+										)
+								)
 						)
 				)
 		);
@@ -60,15 +85,37 @@ public class DebugConfigCommand {
 		return 1;
 	}
 
-	private static int unconfig(CommandSourceStack source, UUID target) {
-		for (Connection connection : source.getServer().getConnection().getConnections()) {
+	@Nullable
+	private static ServerConfigurationPacketListenerImpl findConfigPlayer(MinecraftServer server, UUID target) {
+		for (Connection connection : server.getConnection().getConnections()) {
 			if (connection.getPacketListener() instanceof ServerConfigurationPacketListenerImpl serverConfigurationPacketListenerImpl
 				&& serverConfigurationPacketListenerImpl.getOwner().getId().equals(target)) {
-				serverConfigurationPacketListenerImpl.returnToWorld();
+				return serverConfigurationPacketListenerImpl;
 			}
 		}
 
-		source.sendFailure(Component.literal("Can't find player to unconfig"));
-		return 0;
+		return null;
+	}
+
+	private static int unconfig(CommandSourceStack source, UUID target) {
+		ServerConfigurationPacketListenerImpl serverConfigurationPacketListenerImpl = findConfigPlayer(source.getServer(), target);
+		if (serverConfigurationPacketListenerImpl != null) {
+			serverConfigurationPacketListenerImpl.returnToWorld();
+			return 1;
+		} else {
+			source.sendFailure(Component.literal("Can't find player to unconfig"));
+			return 0;
+		}
+	}
+
+	private static int showDialog(CommandSourceStack source, UUID target, Holder<Dialog> dialog) {
+		ServerConfigurationPacketListenerImpl serverConfigurationPacketListenerImpl = findConfigPlayer(source.getServer(), target);
+		if (serverConfigurationPacketListenerImpl != null) {
+			serverConfigurationPacketListenerImpl.send(new ClientboundShowDialogPacket(dialog));
+			return 1;
+		} else {
+			source.sendFailure(Component.literal("Can't find player to talk to"));
+			return 0;
+		}
 	}
 }

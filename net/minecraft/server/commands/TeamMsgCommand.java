@@ -14,7 +14,6 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.OutgoingChatMessage;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
@@ -62,13 +61,13 @@ public class TeamMsgCommand {
 
 	private static void sendMessage(CommandSourceStack source, Entity sender, PlayerTeam team, List<ServerPlayer> teamMembers, PlayerChatMessage chatMessage) {
 		Component component = team.getFormattedDisplayName().withStyle(SUGGEST_STYLE);
-		Bound bound = ChatType.bind(ChatType.TEAM_MSG_COMMAND_INCOMING, source).withTargetName(component);
-		Bound bound2 = ChatType.bind(ChatType.TEAM_MSG_COMMAND_OUTGOING, source).withTargetName(component);
+		ChatType.Bound bound = ChatType.bind(ChatType.TEAM_MSG_COMMAND_INCOMING, source).withTargetName(component);
+		ChatType.Bound bound2 = ChatType.bind(ChatType.TEAM_MSG_COMMAND_OUTGOING, source).withTargetName(component);
 		OutgoingChatMessage outgoingChatMessage = OutgoingChatMessage.create(chatMessage);
 		boolean bl = false;
 
 		for (ServerPlayer serverPlayer : teamMembers) {
-			Bound bound3 = serverPlayer == sender ? bound2 : bound;
+			ChatType.Bound bound3 = serverPlayer == sender ? bound2 : bound;
 			boolean bl2 = source.shouldFilterMessageTo(serverPlayer);
 			serverPlayer.sendChatMessage(outgoingChatMessage, bl2, bound3);
 			bl |= bl2 && chatMessage.isFullyFiltered();

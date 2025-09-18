@@ -10,10 +10,10 @@ public class ContinuousProfiler {
 	private final BooleanSupplier suppressWarnings;
 	private ProfileCollector profiler = InactiveProfiler.INSTANCE;
 
-	public ContinuousProfiler(LongSupplier realTime, IntSupplier tickTime, BooleanSupplier supressWarnings) {
+	public ContinuousProfiler(LongSupplier realTime, IntSupplier tickTime, BooleanSupplier suppressWarnings) {
 		this.realTime = realTime;
 		this.tickCount = tickTime;
-		this.suppressWarnings = supressWarnings;
+		this.suppressWarnings = suppressWarnings;
 	}
 
 	public boolean isEnabled() {

@@ -10,15 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -40,16 +35,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -136,7 +129,7 @@ public abstract class AbstractArrow extends Projectile {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(ID_FLAGS, (byte)0);
 		builder.define(PIERCE_LEVEL, (byte)0);
 		builder.define(IN_GROUND, false);
@@ -190,7 +183,7 @@ public abstract class AbstractArrow extends Projectile {
 			this.shakeTime--;
 		}
 
-		if (this.isInWaterOrRain() || blockState.is(Blocks.POWDER_SNOW)) {
+		if (this.isInWaterOrRain()) {
 			this.clearFire();
 		}
 
@@ -237,7 +230,8 @@ public abstract class AbstractArrow extends Projectile {
 			this.setXRot(lerpRotation(this.getXRot(), g));
 			this.setYRot(lerpRotation(this.getYRot(), f));
 			if (bl) {
-				BlockHitResult blockHitResult = this.level().clipIncludingBorder(new ClipContext(vec33, vec33.add(vec3), Block.COLLIDER, Fluid.NONE, this));
+				BlockHitResult blockHitResult = this.level()
+					.clipIncludingBorder(new ClipContext(vec33, vec33.add(vec3), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 				this.stepMoveAndHit(blockHitResult);
 			} else {
 				this.setPos(vec33.add(vec3));
@@ -268,7 +262,7 @@ public abstract class AbstractArrow extends Projectile {
 			}
 
 			if (entityHitResult == null) {
-				if (this.isAlive() && hitResult.getType() != Type.MISS) {
+				if (this.isAlive() && hitResult.getType() != HitResult.Type.MISS) {
 					this.hitTargetOrDeflectSelf(hitResult);
 					this.hasImpulse = true;
 				}
@@ -284,9 +278,9 @@ public abstract class AbstractArrow extends Projectile {
 		}
 	}
 
-	private void applyInertia(float intertia) {
+	private void applyInertia(float inertia) {
 		Vec3 vec3 = this.getDeltaMovement();
-		this.setDeltaMovement(vec3.scale(intertia));
+		this.setDeltaMovement(vec3.scale(inertia));
 	}
 
 	private void addBubbleParticles(Vec3 pos) {
@@ -561,37 +555,35 @@ public abstract class AbstractArrow extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		tag.putShort("life", (short)this.life);
-		tag.storeNullable("inBlockState", BlockState.CODEC, registryOps, this.lastState);
-		tag.putByte("shake", (byte)this.shakeTime);
-		tag.putBoolean("inGround", this.isInGround());
-		tag.store("pickup", AbstractArrow.Pickup.LEGACY_CODEC, this.pickup);
-		tag.putDouble("damage", this.baseDamage);
-		tag.putBoolean("crit", this.isCritArrow());
-		tag.putByte("PierceLevel", this.getPierceLevel());
-		tag.store("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec(), this.soundEvent);
-		tag.store("item", ItemStack.CODEC, registryOps, this.pickupItemStack);
-		tag.storeNullable("weapon", ItemStack.CODEC, registryOps, this.firedFromWeapon);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putShort("life", (short)this.life);
+		output.storeNullable("inBlockState", BlockState.CODEC, this.lastState);
+		output.putByte("shake", (byte)this.shakeTime);
+		output.putBoolean("inGround", this.isInGround());
+		output.store("pickup", AbstractArrow.Pickup.LEGACY_CODEC, this.pickup);
+		output.putDouble("damage", this.baseDamage);
+		output.putBoolean("crit", this.isCritArrow());
+		output.putByte("PierceLevel", this.getPierceLevel());
+		output.store("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec(), this.soundEvent);
+		output.store("item", ItemStack.CODEC, this.pickupItemStack);
+		output.storeNullable("weapon", ItemStack.CODEC, this.firedFromWeapon);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.life = tag.getShortOr("life", (short)0);
-		this.lastState = (BlockState)tag.read("inBlockState", BlockState.CODEC, registryOps).orElse(null);
-		this.shakeTime = tag.getByteOr("shake", (byte)0) & 255;
-		this.setInGround(tag.getBooleanOr("inGround", false));
-		this.baseDamage = tag.getDoubleOr("damage", 2.0);
-		this.pickup = (AbstractArrow.Pickup)tag.read("pickup", AbstractArrow.Pickup.LEGACY_CODEC).orElse(AbstractArrow.Pickup.DISALLOWED);
-		this.setCritArrow(tag.getBooleanOr("crit", false));
-		this.setPierceLevel(tag.getByteOr("PierceLevel", (byte)0));
-		this.soundEvent = (SoundEvent)tag.read("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec()).orElse(this.getDefaultHitGroundSoundEvent());
-		this.setPickupItemStack((ItemStack)tag.read("item", ItemStack.CODEC, registryOps).orElse(this.getDefaultPickupItem()));
-		this.firedFromWeapon = (ItemStack)tag.read("weapon", ItemStack.CODEC, registryOps).orElse(null);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.life = input.getShortOr("life", (short)0);
+		this.lastState = (BlockState)input.read("inBlockState", BlockState.CODEC).orElse(null);
+		this.shakeTime = input.getByteOr("shake", (byte)0) & 255;
+		this.setInGround(input.getBooleanOr("inGround", false));
+		this.baseDamage = input.getDoubleOr("damage", 2.0);
+		this.pickup = (AbstractArrow.Pickup)input.read("pickup", AbstractArrow.Pickup.LEGACY_CODEC).orElse(AbstractArrow.Pickup.DISALLOWED);
+		this.setCritArrow(input.getBooleanOr("crit", false));
+		this.setPierceLevel(input.getByteOr("PierceLevel", (byte)0));
+		this.soundEvent = (SoundEvent)input.read("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec()).orElse(this.getDefaultHitGroundSoundEvent());
+		this.setPickupItemStack((ItemStack)input.read("item", ItemStack.CODEC).orElse(this.getDefaultPickupItem()));
+		this.firedFromWeapon = (ItemStack)input.read("weapon", ItemStack.CODEC).orElse(null);
 	}
 
 	@Override

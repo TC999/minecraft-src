@@ -7,9 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.state.MapRenderState;
-import net.minecraft.client.renderer.state.MapRenderState.MapDecorationRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.MapDecorationTextureManager;
 import net.minecraft.client.resources.MapTextureManager;
@@ -24,8 +22,8 @@ import org.joml.Matrix4f;
 public class MapRenderer {
 	private static final float MAP_Z_OFFSET = -0.01F;
 	private static final float DECORATION_Z_OFFSET = -0.001F;
-	private static final int WIDTH = 128;
-	private static final int HEIGHT = 128;
+	public static final int WIDTH = 128;
+	public static final int HEIGHT = 128;
 	private final MapTextureManager mapTextureManager;
 	private final MapDecorationTextureManager decorationTextures;
 
@@ -43,7 +41,7 @@ public class MapRenderer {
 		vertexConsumer.addVertex(matrix4f, 0.0F, 0.0F, -0.01F).setColor(-1).setUv(0.0F, 0.0F).setLight(packedLight);
 		int i = 0;
 
-		for (MapDecorationRenderState mapDecorationRenderState : renderState.decorations) {
+		for (MapRenderState.MapDecorationRenderState mapDecorationRenderState : renderState.decorations) {
 			if (!active || mapDecorationRenderState.renderOnFrame) {
 				poseStack.pushPose();
 				poseStack.translate(mapDecorationRenderState.x / 2.0F + 64.0F, mapDecorationRenderState.y / 2.0F + 64.0F, -0.02F);
@@ -79,10 +77,10 @@ public class MapRenderer {
 					float g = Mth.clamp(25.0F / f, 0.0F, 6.0F / 9.0F);
 					poseStack.pushPose();
 					poseStack.translate(mapDecorationRenderState.x / 2.0F + 64.0F - f * g / 2.0F, mapDecorationRenderState.y / 2.0F + 64.0F + 4.0F, -0.025F);
-					poseStack.scale(g, g, 1.0F);
-					poseStack.translate(0.0F, 0.0F, -0.1F);
+					poseStack.scale(g, g, -1.0F);
+					poseStack.translate(0.0F, 0.0F, 0.1F);
 					font.drawInBatch(
-						mapDecorationRenderState.name, 0.0F, 0.0F, -1, false, poseStack.last().pose(), bufferSource, DisplayMode.NORMAL, Integer.MIN_VALUE, packedLight, false
+						mapDecorationRenderState.name, 0.0F, 0.0F, -1, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.NORMAL, Integer.MIN_VALUE, packedLight
 					);
 					poseStack.popPose();
 				}
@@ -101,8 +99,8 @@ public class MapRenderer {
 		}
 	}
 
-	private MapDecorationRenderState extractDecorationRenderState(MapDecoration decoration) {
-		MapDecorationRenderState mapDecorationRenderState = new MapDecorationRenderState();
+	private MapRenderState.MapDecorationRenderState extractDecorationRenderState(MapDecoration decoration) {
+		MapRenderState.MapDecorationRenderState mapDecorationRenderState = new MapRenderState.MapDecorationRenderState();
 		mapDecorationRenderState.atlasSprite = this.decorationTextures.get(decoration);
 		mapDecorationRenderState.x = decoration.x();
 		mapDecorationRenderState.y = decoration.y();

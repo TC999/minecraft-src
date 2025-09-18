@@ -2,7 +2,6 @@ package net.minecraft.world.entity.npc;
 
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,7 +24,6 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.goal.UseItemGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.monster.Illusioner;
 import net.minecraft.world.entity.monster.Pillager;
@@ -38,15 +36,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.component.Consumable.OverrideConsumeSound;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 
-public class WanderingTrader extends AbstractVillager implements OverrideConsumeSound {
+public class WanderingTrader extends AbstractVillager implements Consumable.OverrideConsumeSound {
 	private static final int DEFAULT_DESPAWN_DELAY = 0;
 	@Nullable
 	private BlockPos wanderTarget;
@@ -141,17 +141,17 @@ public class WanderingTrader extends AbstractVillager implements OverrideConsume
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("DespawnDelay", this.despawnDelay);
-		tag.storeNullable("wander_target", BlockPos.CODEC, this.wanderTarget);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("DespawnDelay", this.despawnDelay);
+		output.storeNullable("wander_target", BlockPos.CODEC, this.wanderTarget);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.despawnDelay = tag.getIntOr("DespawnDelay", 0);
-		this.wanderTarget = (BlockPos)tag.read("wander_target", BlockPos.CODEC).orElse(null);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.despawnDelay = input.getIntOr("DespawnDelay", 0);
+		this.wanderTarget = (BlockPos)input.read("wander_target", BlockPos.CODEC).orElse(null);
 		this.setAge(Math.max(0, this.getAge()));
 	}
 
@@ -238,7 +238,7 @@ public class WanderingTrader extends AbstractVillager implements OverrideConsume
 			this.trader = trader;
 			this.stopDistance = stopDistance;
 			this.speedModifier = speedModifier;
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override

@@ -28,7 +28,6 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
-import net.minecraft.tags.TagLoader.EntryWithSource;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -72,7 +71,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 	public CompletableFuture<Void> reload(
 		PreparableReloadListener.PreparationBarrier preparationBarrier, ResourceManager resourceManager, Executor executor, Executor executor2
 	) {
-		CompletableFuture<Map<ResourceLocation, List<EntryWithSource>>> completableFuture = CompletableFuture.supplyAsync(
+		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> completableFuture = CompletableFuture.supplyAsync(
 			() -> this.tagsLoader.load(resourceManager), executor
 		);
 		CompletableFuture<Map<ResourceLocation, CompletableFuture<CommandFunction<CommandSourceStack>>>> completableFuture2 = CompletableFuture.supplyAsync(
@@ -114,7 +113,7 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
 						return null;
 					}).join());
 					this.functions = builder.build();
-					this.tags = this.tagsLoader.build((Map<ResourceLocation, List<EntryWithSource>>)pair.getFirst());
+					this.tags = this.tagsLoader.build((Map<ResourceLocation, List<TagLoader.EntryWithSource>>)pair.getFirst());
 				},
 				executor2
 			);

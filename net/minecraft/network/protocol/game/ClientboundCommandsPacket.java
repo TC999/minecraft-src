@@ -1,11 +1,7 @@
 package net.minecraft.network.protocol.game;
 
-import com.google.common.collect.Queues;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -17,14 +13,13 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
 import java.util.function.BiPredicate;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.commands.synchronization.ArgumentTypeInfos;
-import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -41,15 +36,16 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 	private static final byte FLAG_EXECUTABLE = 4;
 	private static final byte FLAG_REDIRECT = 8;
 	private static final byte FLAG_CUSTOM_SUGGESTIONS = 16;
+	private static final byte FLAG_RESTRICTED = 32;
 	private static final byte TYPE_ROOT = 0;
 	private static final byte TYPE_LITERAL = 1;
 	private static final byte TYPE_ARGUMENT = 2;
 	private final int rootIndex;
 	private final List<ClientboundCommandsPacket.Entry> entries;
 
-	public ClientboundCommandsPacket(RootCommandNode<SharedSuggestionProvider> root) {
-		Object2IntMap<CommandNode<SharedSuggestionProvider>> object2IntMap = enumerateNodes(root);
-		this.entries = createEntries(object2IntMap);
+	public <S> ClientboundCommandsPacket(RootCommandNode<S> root, ClientboundCommandsPacket.NodeInspector<S> nodeInspector) {
+		Object2IntMap<CommandNode<S>> object2IntMap = enumerateNodes(root);
+		this.entries = createEntries(object2IntMap, nodeInspector);
 		this.rootIndex = object2IntMap.getInt(root);
 	}
 
@@ -83,13 +79,13 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		validateEntries(entries, ClientboundCommandsPacket.Entry::canResolve);
 	}
 
-	private static Object2IntMap<CommandNode<SharedSuggestionProvider>> enumerateNodes(RootCommandNode<SharedSuggestionProvider> rootNode) {
-		Object2IntMap<CommandNode<SharedSuggestionProvider>> object2IntMap = new Object2IntOpenHashMap<>();
-		Queue<CommandNode<SharedSuggestionProvider>> queue = Queues.<CommandNode<SharedSuggestionProvider>>newArrayDeque();
+	private static <S> Object2IntMap<CommandNode<S>> enumerateNodes(RootCommandNode<S> rootNode) {
+		Object2IntMap<CommandNode<S>> object2IntMap = new Object2IntOpenHashMap<>();
+		Queue<CommandNode<S>> queue = new ArrayDeque();
 		queue.add(rootNode);
 
-		CommandNode<SharedSuggestionProvider> commandNode;
-		while ((commandNode = (CommandNode<SharedSuggestionProvider>)queue.poll()) != null) {
+		CommandNode<S> commandNode;
+		while ((commandNode = (CommandNode<S>)queue.poll()) != null) {
 			if (!object2IntMap.containsKey(commandNode)) {
 				int i = object2IntMap.size();
 				object2IntMap.put(commandNode, i);
@@ -103,12 +99,14 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		return object2IntMap;
 	}
 
-	private static List<ClientboundCommandsPacket.Entry> createEntries(Object2IntMap<CommandNode<SharedSuggestionProvider>> nodes) {
+	private static <S> List<ClientboundCommandsPacket.Entry> createEntries(
+		Object2IntMap<CommandNode<S>> nodes, ClientboundCommandsPacket.NodeInspector<S> nodeInspector
+	) {
 		ObjectArrayList<ClientboundCommandsPacket.Entry> objectArrayList = new ObjectArrayList<>(nodes.size());
 		objectArrayList.size(nodes.size());
 
-		for (Object2IntMap.Entry<CommandNode<SharedSuggestionProvider>> entry : Object2IntMaps.fastIterable(nodes)) {
-			objectArrayList.set(entry.getIntValue(), createEntry((CommandNode<SharedSuggestionProvider>)entry.getKey(), nodes));
+		for (Object2IntMap.Entry<CommandNode<S>> entry : Object2IntMaps.fastIterable(nodes)) {
+			objectArrayList.set(entry.getIntValue(), createEntry((CommandNode<S>)entry.getKey(), nodeInspector, nodes));
 		}
 
 		return objectArrayList;
@@ -144,8 +142,8 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		}
 	}
 
-	private static ClientboundCommandsPacket.Entry createEntry(
-		CommandNode<SharedSuggestionProvider> node, Object2IntMap<CommandNode<SharedSuggestionProvider>> nodes
+	private static <S> ClientboundCommandsPacket.Entry createEntry(
+		CommandNode<S> node, ClientboundCommandsPacket.NodeInspector<S> nodeInspector, Object2IntMap<CommandNode<S>> nodes
 	) {
 		int i = 0;
 		int j;
@@ -156,27 +154,36 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 			j = 0;
 		}
 
-		if (node.getCommand() != null) {
+		if (nodeInspector.isExecutable(node)) {
 			i |= 4;
 		}
 
-		ClientboundCommandsPacket.NodeStub nodeStub;
-		if (node instanceof RootCommandNode) {
-			i |= 0;
-			nodeStub = null;
-		} else if (node instanceof ArgumentCommandNode<SharedSuggestionProvider, ?> argumentCommandNode) {
-			nodeStub = new ClientboundCommandsPacket.ArgumentNodeStub(argumentCommandNode);
-			i |= 2;
-			if (argumentCommandNode.getCustomSuggestions() != null) {
-				i |= 16;
-			}
-		} else {
-			if (!(node instanceof LiteralCommandNode literalCommandNode)) {
-				throw new UnsupportedOperationException("Unknown node type " + node);
-			}
+		if (nodeInspector.isRestricted(node)) {
+			i |= 32;
+		}
 
-			nodeStub = new ClientboundCommandsPacket.LiteralNodeStub(literalCommandNode.getLiteral());
-			i |= 1;
+		ClientboundCommandsPacket.NodeStub nodeStub;
+		switch (node) {
+			case RootCommandNode<S> rootCommandNode:
+				i |= 0;
+				nodeStub = null;
+				break;
+			case ArgumentCommandNode<S, ?> argumentCommandNode:
+				ResourceLocation resourceLocation = nodeInspector.suggestionId(argumentCommandNode);
+				nodeStub = new ClientboundCommandsPacket.ArgumentNodeStub(
+					argumentCommandNode.getName(), ArgumentTypeInfos.unpack(argumentCommandNode.getType()), resourceLocation
+				);
+				i |= 2;
+				if (resourceLocation != null) {
+					i |= 16;
+				}
+				break;
+			case LiteralCommandNode<S> literalCommandNode:
+				nodeStub = new ClientboundCommandsPacket.LiteralNodeStub(literalCommandNode.getLiteral());
+				i |= 1;
+				break;
+			default:
+				throw new UnsupportedOperationException("Unknown node type " + node);
 		}
 
 		int[] is = node.getChildren().stream().mapToInt(nodes::getInt).toArray();
@@ -195,40 +202,16 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		handler.handleCommands(this);
 	}
 
-	public RootCommandNode<SharedSuggestionProvider> getRoot(CommandBuildContext context) {
-		return (RootCommandNode<SharedSuggestionProvider>)new ClientboundCommandsPacket.NodeResolver(context, this.entries).resolve(this.rootIndex);
+	public <S> RootCommandNode<S> getRoot(CommandBuildContext context, ClientboundCommandsPacket.NodeBuilder<S> nodeBuilder) {
+		return (RootCommandNode<S>)new ClientboundCommandsPacket.NodeResolver<>(context, nodeBuilder, this.entries).resolve(this.rootIndex);
 	}
 
-	static class ArgumentNodeStub implements ClientboundCommandsPacket.NodeStub {
-		private final String id;
-		private final ArgumentTypeInfo.Template<?> argumentType;
-		@Nullable
-		private final ResourceLocation suggestionId;
-
-		@Nullable
-		private static ResourceLocation getSuggestionId(@Nullable SuggestionProvider<SharedSuggestionProvider> provider) {
-			return provider != null ? SuggestionProviders.getName(provider) : null;
-		}
-
-		ArgumentNodeStub(String id, ArgumentTypeInfo.Template<?> argumentType, @Nullable ResourceLocation suggestionId) {
-			this.id = id;
-			this.argumentType = argumentType;
-			this.suggestionId = suggestionId;
-		}
-
-		public ArgumentNodeStub(ArgumentCommandNode<SharedSuggestionProvider, ?> argumentNode) {
-			this(argumentNode.getName(), ArgumentTypeInfos.unpack(argumentNode.getType()), getSuggestionId(argumentNode.getCustomSuggestions()));
-		}
-
+	record ArgumentNodeStub(String id, ArgumentTypeInfo.Template<?> argumentType, @Nullable ResourceLocation suggestionId)
+		implements ClientboundCommandsPacket.NodeStub {
 		@Override
-		public ArgumentBuilder<SharedSuggestionProvider, ?> build(CommandBuildContext context) {
+		public <S> ArgumentBuilder<S, ?> build(CommandBuildContext context, ClientboundCommandsPacket.NodeBuilder<S> nodeBuilder) {
 			ArgumentType<?> argumentType = this.argumentType.instantiate(context);
-			RequiredArgumentBuilder<SharedSuggestionProvider, ?> requiredArgumentBuilder = RequiredArgumentBuilder.argument(this.id, argumentType);
-			if (this.suggestionId != null) {
-				requiredArgumentBuilder.suggests(SuggestionProviders.getProvider(this.suggestionId));
-			}
-
-			return requiredArgumentBuilder;
+			return nodeBuilder.createArgument(this.id, argumentType, this.suggestionId);
 		}
 
 		@Override
@@ -252,19 +235,7 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		}
 	}
 
-	static class Entry {
-		@Nullable
-		final ClientboundCommandsPacket.NodeStub stub;
-		final int flags;
-		final int redirect;
-		final int[] children;
-
-		Entry(@Nullable ClientboundCommandsPacket.NodeStub stub, int flags, int redirect, int[] children) {
-			this.stub = stub;
-			this.flags = flags;
-			this.redirect = redirect;
-			this.children = children;
-		}
+	record Entry(@Nullable ClientboundCommandsPacket.NodeStub stub, int flags, int redirect, int[] children) {
 
 		public void write(FriendlyByteBuf buffer) {
 			buffer.writeByte(this.flags);
@@ -293,16 +264,10 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		}
 	}
 
-	static class LiteralNodeStub implements ClientboundCommandsPacket.NodeStub {
-		private final String id;
-
-		LiteralNodeStub(String id) {
-			this.id = id;
-		}
-
+	record LiteralNodeStub(String id) implements ClientboundCommandsPacket.NodeStub {
 		@Override
-		public ArgumentBuilder<SharedSuggestionProvider, ?> build(CommandBuildContext context) {
-			return LiteralArgumentBuilder.literal(this.id);
+		public <S> ArgumentBuilder<S, ?> build(CommandBuildContext context, ClientboundCommandsPacket.NodeBuilder<S> nodeBuilder) {
+			return nodeBuilder.createLiteral(this.id);
 		}
 
 		@Override
@@ -311,45 +276,62 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 		}
 	}
 
-	static class NodeResolver {
-		private final CommandBuildContext context;
-		private final List<ClientboundCommandsPacket.Entry> entries;
-		private final List<CommandNode<SharedSuggestionProvider>> nodes;
+	public interface NodeBuilder<S> {
+		ArgumentBuilder<S, ?> createLiteral(String id);
 
-		NodeResolver(CommandBuildContext context, List<ClientboundCommandsPacket.Entry> entries) {
+		ArgumentBuilder<S, ?> createArgument(String id, ArgumentType<?> type, @Nullable ResourceLocation suggestionId);
+
+		ArgumentBuilder<S, ?> configure(ArgumentBuilder<S, ?> argumentBuilder, boolean executable, boolean restricted);
+	}
+
+	public interface NodeInspector<S> {
+		@Nullable
+		ResourceLocation suggestionId(ArgumentCommandNode<S, ?> node);
+
+		boolean isExecutable(CommandNode<S> node);
+
+		boolean isRestricted(CommandNode<S> node);
+	}
+
+	static class NodeResolver<S> {
+		private final CommandBuildContext context;
+		private final ClientboundCommandsPacket.NodeBuilder<S> builder;
+		private final List<ClientboundCommandsPacket.Entry> entries;
+		private final List<CommandNode<S>> nodes;
+
+		NodeResolver(CommandBuildContext context, ClientboundCommandsPacket.NodeBuilder<S> builder, List<ClientboundCommandsPacket.Entry> entries) {
 			this.context = context;
+			this.builder = builder;
 			this.entries = entries;
-			ObjectArrayList<CommandNode<SharedSuggestionProvider>> objectArrayList = new ObjectArrayList<>();
+			ObjectArrayList<CommandNode<S>> objectArrayList = new ObjectArrayList<>();
 			objectArrayList.size(entries.size());
 			this.nodes = objectArrayList;
 		}
 
-		public CommandNode<SharedSuggestionProvider> resolve(int index) {
-			CommandNode<SharedSuggestionProvider> commandNode = (CommandNode<SharedSuggestionProvider>)this.nodes.get(index);
+		public CommandNode<S> resolve(int index) {
+			CommandNode<S> commandNode = (CommandNode<S>)this.nodes.get(index);
 			if (commandNode != null) {
 				return commandNode;
 			} else {
 				ClientboundCommandsPacket.Entry entry = (ClientboundCommandsPacket.Entry)this.entries.get(index);
-				CommandNode<SharedSuggestionProvider> commandNode2;
+				CommandNode<S> commandNode2;
 				if (entry.stub == null) {
 					commandNode2 = new RootCommandNode<>();
 				} else {
-					ArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = entry.stub.build(this.context);
+					ArgumentBuilder<S, ?> argumentBuilder = entry.stub.build(this.context, this.builder);
 					if ((entry.flags & 8) != 0) {
 						argumentBuilder.redirect(this.resolve(entry.redirect));
 					}
 
-					if ((entry.flags & 4) != 0) {
-						argumentBuilder.executes(commandContext -> 0);
-					}
-
-					commandNode2 = argumentBuilder.build();
+					boolean bl = (entry.flags & 4) != 0;
+					boolean bl2 = (entry.flags & 32) != 0;
+					commandNode2 = this.builder.configure(argumentBuilder, bl, bl2).build();
 				}
 
 				this.nodes.set(index, commandNode2);
 
 				for (int i : entry.children) {
-					CommandNode<SharedSuggestionProvider> commandNode3 = this.resolve(i);
+					CommandNode<S> commandNode3 = this.resolve(i);
 					if (!(commandNode3 instanceof RootCommandNode)) {
 						commandNode2.addChild(commandNode3);
 					}
@@ -361,7 +343,7 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 	}
 
 	interface NodeStub {
-		ArgumentBuilder<SharedSuggestionProvider, ?> build(CommandBuildContext context);
+		<S> ArgumentBuilder<S, ?> build(CommandBuildContext context, ClientboundCommandsPacket.NodeBuilder<S> nodeBuilder);
 
 		void write(FriendlyByteBuf buffer);
 	}

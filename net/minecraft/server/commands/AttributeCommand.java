@@ -24,7 +24,6 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 
 public class AttributeCommand {
 	private static final DynamicCommandExceptionType ERROR_NOT_LIVING_ENTITY = new DynamicCommandExceptionType(
@@ -43,7 +42,7 @@ public class AttributeCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			Commands.literal("attribute")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("target", EntityArgument.entity())
 						.then(
@@ -128,7 +127,7 @@ public class AttributeCommand {
 																				ResourceArgument.getAttribute(commandContext, "attribute"),
 																				ResourceLocationArgument.getId(commandContext, "id"),
 																				DoubleArgumentType.getDouble(commandContext, "value"),
-																				Operation.ADD_VALUE
+																				AttributeModifier.Operation.ADD_VALUE
 																			)
 																		)
 																)
@@ -141,7 +140,7 @@ public class AttributeCommand {
 																				ResourceArgument.getAttribute(commandContext, "attribute"),
 																				ResourceLocationArgument.getId(commandContext, "id"),
 																				DoubleArgumentType.getDouble(commandContext, "value"),
-																				Operation.ADD_MULTIPLIED_BASE
+																				AttributeModifier.Operation.ADD_MULTIPLIED_BASE
 																			)
 																		)
 																)
@@ -154,7 +153,7 @@ public class AttributeCommand {
 																				ResourceArgument.getAttribute(commandContext, "attribute"),
 																				ResourceLocationArgument.getId(commandContext, "id"),
 																				DoubleArgumentType.getDouble(commandContext, "value"),
-																				Operation.ADD_MULTIPLIED_TOTAL
+																				AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
 																			)
 																		)
 																)
@@ -306,7 +305,9 @@ public class AttributeCommand {
 		}
 	}
 
-	private static int addModifier(CommandSourceStack source, Entity entity, Holder<Attribute> attribute, ResourceLocation id, double amount, Operation operation) throws CommandSyntaxException {
+	private static int addModifier(
+		CommandSourceStack source, Entity entity, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation
+	) throws CommandSyntaxException {
 		AttributeInstance attributeInstance = getAttributeInstance(entity, attribute);
 		AttributeModifier attributeModifier = new AttributeModifier(id, amount, operation);
 		if (attributeInstance.hasModifier(id)) {

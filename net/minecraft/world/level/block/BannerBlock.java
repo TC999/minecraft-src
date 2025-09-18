@@ -14,7 +14,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
@@ -34,10 +34,10 @@ public class BannerBlock extends AbstractBannerBlock {
 		return CODEC;
 	}
 
-	public BannerBlock(DyeColor dyeColor, BlockBehaviour.Properties properties) {
-		super(dyeColor, properties);
+	public BannerBlock(DyeColor color, BlockBehaviour.Properties properties) {
+		super(color, properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(ROTATION, 0));
-		BY_COLOR.put(dyeColor, this);
+		BY_COLOR.put(color, this);
 	}
 
 	@Override
@@ -82,7 +82,7 @@ public class BannerBlock extends AbstractBannerBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(ROTATION);
 	}
 

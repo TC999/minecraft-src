@@ -30,7 +30,7 @@ public class QuadrupedModel<T extends LivingEntityRenderState> extends EntityMod
 		this.leftFrontLeg = root.getChild("left_front_leg");
 	}
 
-	public static MeshDefinition createBodyMesh(int yOffset, CubeDeformation cubeDeformation) {
+	public static MeshDefinition createBodyMesh(int yOffset, boolean mirrorRight, boolean mirrorLeft, CubeDeformation cubeDeformation) {
 		MeshDefinition meshDefinition = new MeshDefinition();
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		partDefinition.addOrReplaceChild(
@@ -41,20 +41,31 @@ public class QuadrupedModel<T extends LivingEntityRenderState> extends EntityMod
 			CubeListBuilder.create().texOffs(28, 8).addBox(-5.0F, -10.0F, -7.0F, 10.0F, 16.0F, 8.0F, cubeDeformation),
 			PartPose.offsetAndRotation(0.0F, 17 - yOffset, 2.0F, (float) (Math.PI / 2), 0.0F, 0.0F)
 		);
-		CubeListBuilder cubeListBuilder = CubeListBuilder.create().texOffs(0, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, (float)yOffset, 4.0F, cubeDeformation);
-		partDefinition.addOrReplaceChild("right_hind_leg", cubeListBuilder, PartPose.offset(-3.0F, 24 - yOffset, 7.0F));
-		partDefinition.addOrReplaceChild("left_hind_leg", cubeListBuilder, PartPose.offset(3.0F, 24 - yOffset, 7.0F));
-		partDefinition.addOrReplaceChild("right_front_leg", cubeListBuilder, PartPose.offset(-3.0F, 24 - yOffset, -5.0F));
-		partDefinition.addOrReplaceChild("left_front_leg", cubeListBuilder, PartPose.offset(3.0F, 24 - yOffset, -5.0F));
+		createLegs(partDefinition, mirrorRight, mirrorLeft, yOffset, cubeDeformation);
 		return meshDefinition;
 	}
 
-	public void setupAnim(T livingEntityRenderState) {
-		super.setupAnim(livingEntityRenderState);
-		this.head.xRot = livingEntityRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = livingEntityRenderState.yRot * (float) (Math.PI / 180.0);
-		float f = livingEntityRenderState.walkAnimationPos;
-		float g = livingEntityRenderState.walkAnimationSpeed;
+	static void createLegs(PartDefinition part, boolean mirrorRight, boolean mirrorLeft, int yOffset, CubeDeformation cubeDeformation) {
+		CubeListBuilder cubeListBuilder = CubeListBuilder.create()
+			.mirror(mirrorLeft)
+			.texOffs(0, 16)
+			.addBox(-2.0F, 0.0F, -2.0F, 4.0F, (float)yOffset, 4.0F, cubeDeformation);
+		CubeListBuilder cubeListBuilder2 = CubeListBuilder.create()
+			.mirror(mirrorRight)
+			.texOffs(0, 16)
+			.addBox(-2.0F, 0.0F, -2.0F, 4.0F, (float)yOffset, 4.0F, cubeDeformation);
+		part.addOrReplaceChild("right_hind_leg", cubeListBuilder, PartPose.offset(-3.0F, 24 - yOffset, 7.0F));
+		part.addOrReplaceChild("left_hind_leg", cubeListBuilder2, PartPose.offset(3.0F, 24 - yOffset, 7.0F));
+		part.addOrReplaceChild("right_front_leg", cubeListBuilder, PartPose.offset(-3.0F, 24 - yOffset, -5.0F));
+		part.addOrReplaceChild("left_front_leg", cubeListBuilder2, PartPose.offset(3.0F, 24 - yOffset, -5.0F));
+	}
+
+	public void setupAnim(T renderState) {
+		super.setupAnim(renderState);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		float f = renderState.walkAnimationPos;
+		float g = renderState.walkAnimationSpeed;
 		this.rightHindLeg.xRot = Mth.cos(f * 0.6662F) * 1.4F * g;
 		this.leftHindLeg.xRot = Mth.cos(f * 0.6662F + (float) Math.PI) * 1.4F * g;
 		this.rightFrontLeg.xRot = Mth.cos(f * 0.6662F + (float) Math.PI) * 1.4F * g;

@@ -4,7 +4,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.StriderModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.StriderRenderState;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
@@ -18,7 +17,7 @@ public class StriderRenderer extends AgeableMobRenderer<Strider, StriderRenderSt
 	private static final ResourceLocation COLD_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/strider/strider_cold.png");
 	private static final float SHADOW_RADIUS = 0.5F;
 
-	public StriderRenderer(Context context) {
+	public StriderRenderer(EntityRendererProvider.Context context) {
 		super(context, new StriderModel(context.bakeLayer(ModelLayers.STRIDER)), new StriderModel(context.bakeLayer(ModelLayers.STRIDER_BABY)), 0.5F);
 		this.addLayer(
 			new SimpleEquipmentLayer<>(

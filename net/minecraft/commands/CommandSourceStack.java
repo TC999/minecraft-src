@@ -11,6 +11,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BinaryOperator;
@@ -18,16 +19,17 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.commands.execution.TraceCallbacks;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.OutgoingChatMessage;
-import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -45,7 +47,7 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, SharedSuggestionProvider {
+public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, PermissionSource, SharedSuggestionProvider {
 	public static final SimpleCommandExceptionType ERROR_NOT_PLAYER = new SimpleCommandExceptionType(Component.translatable("permissions.requires.player"));
 	public static final SimpleCommandExceptionType ERROR_NOT_ENTITY = new SimpleCommandExceptionType(Component.translatable("permissions.requires.entity"));
 	private final CommandSource source;
@@ -59,7 +61,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 	@Nullable
 	private final Entity entity;
 	private final CommandResultCallback resultCallback;
-	private final Anchor anchor;
+	private final EntityAnchorArgument.Anchor anchor;
 	private final Vec2 rotation;
 	private final CommandSigningContext signingContext;
 	private final TaskChainer chatMessageChainer;
@@ -87,7 +89,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 			entity,
 			false,
 			CommandResultCallback.EMPTY,
-			Anchor.FEET,
+			EntityAnchorArgument.Anchor.FEET,
 			CommandSigningContext.ANONYMOUS,
 			TaskChainer.immediate(server)
 		);
@@ -105,7 +107,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		@Nullable Entity entity,
 		boolean silent,
 		CommandResultCallback resultCallback,
-		Anchor anchor,
+		EntityAnchorArgument.Anchor anchor,
 		CommandSigningContext signingContext,
 		TaskChainer chatMessageChainer
 	) {
@@ -209,8 +211,8 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 			);
 	}
 
-	public CommandSourceStack withCallback(CommandResultCallback commandResultCallback) {
-		return Objects.equals(this.resultCallback, commandResultCallback)
+	public CommandSourceStack withCallback(CommandResultCallback callback) {
+		return Objects.equals(this.resultCallback, callback)
 			? this
 			: new CommandSourceStack(
 				this.source,
@@ -223,7 +225,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 				this.server,
 				this.entity,
 				this.silent,
-				commandResultCallback,
+				callback,
 				this.anchor,
 				this.signingContext,
 				this.chatMessageChainer
@@ -298,7 +300,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 			);
 	}
 
-	public CommandSourceStack withAnchor(Anchor anchor) {
+	public CommandSourceStack withAnchor(EntityAnchorArgument.Anchor anchor) {
 		return anchor == this.anchor
 			? this
 			: new CommandSourceStack(
@@ -344,7 +346,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		}
 	}
 
-	public CommandSourceStack facing(Entity entity, Anchor anchor) {
+	public CommandSourceStack facing(Entity entity, EntityAnchorArgument.Anchor anchor) {
 		return this.facing(anchor.apply(entity));
 	}
 
@@ -389,8 +391,8 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 	}
 
 	@Override
-	public boolean hasPermission(int permissionLevel) {
-		return this.permissionLevel >= permissionLevel;
+	public boolean hasPermission(int level) {
+		return this.permissionLevel >= level;
 	}
 
 	public Vec3 getPosition() {
@@ -439,7 +441,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		return this.server;
 	}
 
-	public Anchor getAnchor() {
+	public EntityAnchorArgument.Anchor getAnchor() {
 		return this.anchor;
 	}
 
@@ -456,7 +458,7 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 		return receiver == serverPlayer ? false : serverPlayer != null && serverPlayer.isTextFilteringEnabled() || receiver.isTextFilteringEnabled();
 	}
 
-	public void sendChatMessage(OutgoingChatMessage message, boolean shouldFilter, Bound boundChatType) {
+	public void sendChatMessage(OutgoingChatMessage message, boolean shouldFilter, ChatType.Bound boundChatType) {
 		if (!this.silent) {
 			ServerPlayer serverPlayer = this.getPlayer();
 			if (serverPlayer != null) {
@@ -541,24 +543,26 @@ public class CommandSourceStack implements ExecutionCommandSource<CommandSourceS
 
 	@Override
 	public CompletableFuture<Suggestions> suggestRegistryElements(
-		ResourceKey<? extends Registry<?>> resourceKey,
-		SharedSuggestionProvider.ElementSuggestionType registryKey,
-		SuggestionsBuilder builder,
-		CommandContext<?> context
+		ResourceKey<? extends Registry<?>> registryKey, SharedSuggestionProvider.ElementSuggestionType type, SuggestionsBuilder builder, CommandContext<?> context
 	) {
-		if (resourceKey == Registries.RECIPE) {
+		if (registryKey == Registries.RECIPE) {
 			return SharedSuggestionProvider.suggestResource(
 				this.server.getRecipeManager().getRecipes().stream().map(recipeHolder -> recipeHolder.id().location()), builder
 			);
-		} else if (resourceKey == Registries.ADVANCEMENT) {
+		} else if (registryKey == Registries.ADVANCEMENT) {
 			Collection<AdvancementHolder> collection = this.server.getAdvancements().getAllAdvancements();
 			return SharedSuggestionProvider.suggestResource(collection.stream().map(AdvancementHolder::id), builder);
 		} else {
-			return (CompletableFuture<Suggestions>)this.registryAccess().lookup(resourceKey).map(registry -> {
-				this.suggestRegistryElements(registry, registryKey, builder);
+			return (CompletableFuture<Suggestions>)this.getLookup(registryKey).map(holderLookup -> {
+				this.suggestRegistryElements(holderLookup, type, builder);
 				return builder.buildFuture();
 			}).orElseGet(Suggestions::empty);
 		}
+	}
+
+	private Optional<? extends HolderLookup<?>> getLookup(ResourceKey<? extends Registry<?>> registryKey) {
+		Optional<? extends Registry<?>> optional = this.registryAccess().lookup(registryKey);
+		return optional.isPresent() ? optional : this.server.reloadableRegistries().lookup().lookup(registryKey);
 	}
 
 	@Override

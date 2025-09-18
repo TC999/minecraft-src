@@ -41,7 +41,7 @@ public class LightDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 					SectionPos.sectionToBlockCoord(SectionPos.x(l), 8),
 					SectionPos.sectionToBlockCoord(SectionPos.y(l), 8),
 					SectionPos.sectionToBlockCoord(SectionPos.z(l), 8),
-					16711680,
+					-65536,
 					0.3F
 				);
 			}

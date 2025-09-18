@@ -2,7 +2,6 @@ package net.minecraft.world.entity.ai.goal;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,8 +53,7 @@ public abstract class DoorInteractGoal extends Goal {
 		} else if (!this.mob.horizontalCollision) {
 			return false;
 		} else {
-			GroundPathNavigation groundPathNavigation = (GroundPathNavigation)this.mob.getNavigation();
-			Path path = groundPathNavigation.getPath();
+			Path path = this.mob.getNavigation().getPath();
 			if (path != null && !path.isDone()) {
 				for (int i = 0; i < Math.min(path.getNextNodeIndex() + 2, path.getNodeCount()); i++) {
 					Node node = path.getNode(i);

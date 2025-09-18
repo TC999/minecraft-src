@@ -3,13 +3,19 @@ package net.minecraft.data.advancements.packs;
 import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementType;
-import net.minecraft.advancements.AdvancementRequirements.Strategy;
+import net.minecraft.advancements.critereon.ChangeDimensionTrigger;
+import net.minecraft.advancements.critereon.CuredZombieVillagerTrigger;
+import net.minecraft.advancements.critereon.DamagePredicate;
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
+import net.minecraft.advancements.critereon.EnchantedItemTrigger;
+import net.minecraft.advancements.critereon.EntityHurtPlayerTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.critereon.LocationPredicate;
+import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.advancements.critereon.TagPredicate;
-import net.minecraft.advancements.critereon.DamagePredicate.Builder;
-import net.minecraft.advancements.critereon.EnchantedItemTrigger.TriggerInstance;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -137,7 +143,7 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.requirements(Strategy.OR)
+			.requirements(AdvancementRequirements.Strategy.OR)
 			.addCriterion("iron_helmet", InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_HELMET))
 			.addCriterion("iron_chestplate", InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_CHESTPLATE))
 			.addCriterion("iron_leggings", InventoryChangeTrigger.TriggerInstance.hasItems(Items.IRON_LEGGINGS))
@@ -155,7 +161,7 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("enchanted_item", TriggerInstance.enchantedItem())
+			.addCriterion("enchanted_item", EnchantedItemTrigger.TriggerInstance.enchantedItem())
 			.save(writer, "story/enchant_item");
 		AdvancementHolder advancementHolder9 = Advancement.Builder.advancement()
 			.parent(advancementHolder7)
@@ -185,10 +191,8 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"deflected_projectile",
-				net.minecraft.advancements.critereon.EntityHurtPlayerTrigger.TriggerInstance.entityHurtPlayer(
-					Builder.damageInstance()
-						.type(net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE)))
-						.blocked(true)
+				EntityHurtPlayerTrigger.TriggerInstance.entityHurtPlayer(
+					DamagePredicate.Builder.damageInstance().type(DamageSourcePredicate.Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE))).blocked(true)
 				)
 			)
 			.save(writer, "story/deflect_arrow");
@@ -204,7 +208,7 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.requirements(Strategy.OR)
+			.requirements(AdvancementRequirements.Strategy.OR)
 			.addCriterion("diamond_helmet", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIAMOND_HELMET))
 			.addCriterion("diamond_chestplate", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIAMOND_CHESTPLATE))
 			.addCriterion("diamond_leggings", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIAMOND_LEGGINGS))
@@ -222,7 +226,7 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("entered_nether", net.minecraft.advancements.critereon.ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Level.NETHER))
+			.addCriterion("entered_nether", ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Level.NETHER))
 			.save(writer, "story/enter_the_nether");
 		Advancement.Builder.advancement()
 			.parent(advancementHolder10)
@@ -236,7 +240,7 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("cured_zombie", net.minecraft.advancements.critereon.CuredZombieVillagerTrigger.TriggerInstance.curedZombieVillager())
+			.addCriterion("cured_zombie", CuredZombieVillagerTrigger.TriggerInstance.curedZombieVillager())
 			.save(writer, "story/cure_zombie_villager");
 		AdvancementHolder advancementHolder11 = Advancement.Builder.advancement()
 			.parent(advancementHolder10)
@@ -252,10 +256,8 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"in_stronghold",
-				net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance.located(
-					net.minecraft.advancements.critereon.LocationPredicate.Builder.inStructure(
-						registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.STRONGHOLD)
-					)
+				PlayerTrigger.TriggerInstance.located(
+					LocationPredicate.Builder.inStructure(registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.STRONGHOLD))
 				)
 			)
 			.save(writer, "story/follow_ender_eye");
@@ -271,7 +273,7 @@ public class VanillaStoryAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("entered_end", net.minecraft.advancements.critereon.ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Level.END))
+			.addCriterion("entered_end", ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Level.END))
 			.save(writer, "story/enter_the_end");
 	}
 }

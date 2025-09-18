@@ -27,7 +27,6 @@ import net.minecraft.util.profiling.jfr.stats.PacketIdentification;
 import net.minecraft.util.profiling.jfr.stats.StructureGenStat;
 import net.minecraft.util.profiling.jfr.stats.ThreadAllocationStat;
 import net.minecraft.util.profiling.jfr.stats.TickTimeStat;
-import net.minecraft.util.profiling.jfr.stats.IoSummary.CountAndSize;
 import org.jetbrains.annotations.Nullable;
 
 public class JfrStatsParser {
@@ -193,7 +192,7 @@ public class JfrStatsParser {
 	}
 
 	private static <T> IoSummary<T> collectIoStats(Duration recordingDuration, Map<T, JfrStatsParser.MutableCountAndSize> entries) {
-		List<Pair<T, CountAndSize>> list = entries.entrySet()
+		List<Pair<T, IoSummary.CountAndSize>> list = entries.entrySet()
 			.stream()
 			.map(entry -> Pair.of(entry.getKey(), ((JfrStatsParser.MutableCountAndSize)entry.getValue()).toCountAndSize()))
 			.toList();
@@ -209,8 +208,8 @@ public class JfrStatsParser {
 			this.count++;
 		}
 
-		public CountAndSize toCountAndSize() {
-			return new CountAndSize(this.count, this.totalSize);
+		public IoSummary.CountAndSize toCountAndSize() {
+			return new IoSummary.CountAndSize(this.count, this.totalSize);
 		}
 	}
 }

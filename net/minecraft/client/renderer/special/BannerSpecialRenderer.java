@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Objects;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class BannerSpecialRenderer implements SpecialModelRenderer<BannerPatternLayers> {
@@ -27,23 +29,28 @@ public class BannerSpecialRenderer implements SpecialModelRenderer<BannerPattern
 	}
 
 	@Nullable
-	public BannerPatternLayers extractArgument(ItemStack itemStack) {
-		return itemStack.get(DataComponents.BANNER_PATTERNS);
+	public BannerPatternLayers extractArgument(ItemStack stack) {
+		return stack.get(DataComponents.BANNER_PATTERNS);
 	}
 
 	public void render(
-		@Nullable BannerPatternLayers bannerPatternLayers,
-		ItemDisplayContext itemDisplayContext,
+		@Nullable BannerPatternLayers patterns,
+		ItemDisplayContext displayContext,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		boolean bl
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		boolean hasFoilType
 	) {
 		this.bannerRenderer
 			.renderInHand(
-				poseStack, multiBufferSource, i, j, this.baseColor, (BannerPatternLayers)Objects.requireNonNullElse(bannerPatternLayers, BannerPatternLayers.EMPTY)
+				poseStack, bufferSource, packedLight, packedOverlay, this.baseColor, (BannerPatternLayers)Objects.requireNonNullElse(patterns, BannerPatternLayers.EMPTY)
 			);
+	}
+
+	@Override
+	public void getExtents(Set<Vector3f> output) {
+		this.bannerRenderer.getExtents(output);
 	}
 
 	@Environment(EnvType.CLIENT)

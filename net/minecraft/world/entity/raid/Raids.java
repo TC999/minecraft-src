@@ -17,8 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
-import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -112,7 +112,7 @@ public class Raids extends SavedData {
 		if (player.isSpectator()) {
 			return null;
 		} else {
-			ServerLevel serverLevel = player.serverLevel();
+			ServerLevel serverLevel = player.level();
 			if (serverLevel.getGameRules().getBoolean(GameRules.RULE_DISABLE_RAIDS)) {
 				return null;
 			} else {
@@ -120,7 +120,9 @@ public class Raids extends SavedData {
 				if (!dimensionType.hasRaids()) {
 					return null;
 				} else {
-					List<PoiRecord> list = serverLevel.getPoiManager().getInRange(holder -> holder.is(PoiTypeTags.VILLAGE), pos, 64, Occupancy.IS_OCCUPIED).toList();
+					List<PoiRecord> list = serverLevel.getPoiManager()
+						.getInRange(holder -> holder.is(PoiTypeTags.VILLAGE), pos, 64, PoiManager.Occupancy.IS_OCCUPIED)
+						.toList();
 					int i = 0;
 					Vec3 vec3 = Vec3.ZERO;
 

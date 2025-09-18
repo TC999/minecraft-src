@@ -78,10 +78,53 @@ public class GameConfig {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record QuickPlayData(@Nullable String path, @Nullable String singleplayer, @Nullable String multiplayer, @Nullable String realms) {
+	public record QuickPlayData(@Nullable String logPath, GameConfig.QuickPlayVariant variant) {
 		public boolean isEnabled() {
-			return !StringUtil.isBlank(this.singleplayer) || !StringUtil.isBlank(this.multiplayer) || !StringUtil.isBlank(this.realms);
+			return this.variant.isEnabled();
 		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public record QuickPlayDisabled() implements GameConfig.QuickPlayVariant {
+		@Override
+		public boolean isEnabled() {
+			return false;
+		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public record QuickPlayMultiplayerData(String serverAddress) implements GameConfig.QuickPlayVariant {
+		@Override
+		public boolean isEnabled() {
+			return !StringUtil.isBlank(this.serverAddress);
+		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public record QuickPlayRealmsData(String realmId) implements GameConfig.QuickPlayVariant {
+		@Override
+		public boolean isEnabled() {
+			return !StringUtil.isBlank(this.realmId);
+		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public record QuickPlaySinglePlayerData(@Nullable String worldId) implements GameConfig.QuickPlayVariant {
+		@Override
+		public boolean isEnabled() {
+			return true;
+		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public sealed interface QuickPlayVariant
+		permits GameConfig.QuickPlaySinglePlayerData,
+		GameConfig.QuickPlayMultiplayerData,
+		GameConfig.QuickPlayRealmsData,
+		GameConfig.QuickPlayDisabled {
+		GameConfig.QuickPlayVariant DISABLED = new GameConfig.QuickPlayDisabled();
+
+		boolean isEnabled();
 	}
 
 	@Environment(EnvType.CLIENT)

@@ -123,6 +123,7 @@ public class BlockStateProperties {
 	public static final int MIN_RESPAWN_ANCHOR_CHARGES = 0;
 	public static final int MAX_RESPAWN_ANCHOR_CHARGES = 4;
 	public static final IntegerProperty RESPAWN_ANCHOR_CHARGES = IntegerProperty.create("charges", 0, 4);
+	public static final IntegerProperty DRIED_GHAST_HYDRATION_LEVELS = IntegerProperty.create("hydration", 0, 3);
 	public static final IntegerProperty ROTATION_16 = IntegerProperty.create("rotation", 0, RotationSegment.getMaxSegmentIndex());
 	public static final EnumProperty<BedPart> BED_PART = EnumProperty.create("part", BedPart.class);
 	public static final EnumProperty<ChestType> CHEST_TYPE = EnumProperty.create("type", ChestType.class);

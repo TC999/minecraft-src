@@ -8,7 +8,7 @@ import java.util.Collection;
 import java.util.List;
 
 public interface CustomModifierExecutor<T> {
-	void apply(T originalSource, List<T> soruces, ContextChain<T> contextChain, ChainModifiers chainModifiers, ExecutionControl<T> executionControl);
+	void apply(T originalSource, List<T> sources, ContextChain<T> contextChain, ChainModifiers chainModifiers, ExecutionControl<T> executionControl);
 
 	public interface ModifierAdapter<T> extends RedirectModifier<T>, CustomModifierExecutor<T> {
 		@Override

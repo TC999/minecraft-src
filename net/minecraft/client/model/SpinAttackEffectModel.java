@@ -16,11 +16,11 @@ public class SpinAttackEffectModel extends EntityModel<PlayerRenderState> {
 	private static final int BOX_COUNT = 2;
 	private final ModelPart[] boxes = new ModelPart[2];
 
-	public SpinAttackEffectModel(ModelPart modelPart) {
-		super(modelPart);
+	public SpinAttackEffectModel(ModelPart root) {
+		super(root);
 
 		for (int i = 0; i < 2; i++) {
-			this.boxes[i] = modelPart.getChild(boxName(i));
+			this.boxes[i] = root.getChild(boxName(i));
 		}
 	}
 
@@ -43,11 +43,11 @@ public class SpinAttackEffectModel extends EntityModel<PlayerRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(PlayerRenderState playerRenderState) {
-		super.setupAnim(playerRenderState);
+	public void setupAnim(PlayerRenderState renderState) {
+		super.setupAnim(renderState);
 
 		for (int i = 0; i < this.boxes.length; i++) {
-			float f = playerRenderState.ageInTicks * -(45 + (i + 1) * 5);
+			float f = renderState.ageInTicks * -(45 + (i + 1) * 5);
 			this.boxes[i].yRot = Mth.wrapDegrees(f) * (float) (Math.PI / 180.0);
 		}
 	}

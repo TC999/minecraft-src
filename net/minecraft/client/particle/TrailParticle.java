@@ -56,10 +56,10 @@ public class TrailParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(TrailParticleOption trailParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			TrailParticle trailParticle = new TrailParticle(clientLevel, d, e, f, g, h, i, trailParticleOption.target(), trailParticleOption.color());
+		public Particle createParticle(TrailParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			TrailParticle trailParticle = new TrailParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, type.target(), type.color());
 			trailParticle.pickSprite(this.sprite);
-			trailParticle.setLifetime(trailParticleOption.duration());
+			trailParticle.setLifetime(type.duration());
 			return trailParticle;
 		}
 	}

@@ -8,7 +8,7 @@ import net.minecraft.tags.PaintingVariantTags;
 import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.entity.decoration.PaintingVariants;
 
-public class PaintingVariantTagsProvider extends TagsProvider<PaintingVariant> {
+public class PaintingVariantTagsProvider extends KeyTagProvider<PaintingVariant> {
 	public PaintingVariantTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
 		super(output, Registries.PAINTING_VARIANT, provider);
 	}

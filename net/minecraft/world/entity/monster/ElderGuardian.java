@@ -11,8 +11,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.level.Level;
 
 public class ElderGuardian extends Guardian {
@@ -31,7 +31,7 @@ public class ElderGuardian extends Guardian {
 		}
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Guardian.createAttributes().add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.MAX_HEALTH, 80.0);
 	}
 
@@ -72,8 +72,8 @@ public class ElderGuardian extends Guardian {
 			);
 		}
 
-		if (!this.hasRestriction()) {
-			this.restrictTo(this.blockPosition(), 16);
+		if (!this.hasHome()) {
+			this.setHomeTo(this.blockPosition(), 16);
 		}
 	}
 }

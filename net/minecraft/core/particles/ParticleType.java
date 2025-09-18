@@ -7,8 +7,8 @@ import net.minecraft.network.codec.StreamCodec;
 public abstract class ParticleType<T extends ParticleOptions> {
 	private final boolean overrideLimiter;
 
-	protected ParticleType(boolean overrideLimitter) {
-		this.overrideLimiter = overrideLimitter;
+	protected ParticleType(boolean overrideLimiter) {
+		this.overrideLimiter = overrideLimiter;
 	}
 
 	public boolean getOverrideLimiter() {

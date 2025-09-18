@@ -1,7 +1,6 @@
 package net.minecraft.client.multiplayer;
 
 import com.google.common.base.Strings;
-import com.google.gson.JsonParser;
 import com.mojang.authlib.exceptions.MinecraftClientException;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.authlib.minecraft.InsecurePublicKeyException.MissingException;
@@ -28,6 +27,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.util.Crypt;
 import net.minecraft.util.CryptException;
+import net.minecraft.util.StrictJsonParser;
 import net.minecraft.world.entity.player.ProfileKeyPair;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import org.jetbrains.annotations.Nullable;
@@ -93,7 +93,7 @@ public class AccountProfileKeyPairManager implements ProfileKeyPairManager {
 
 				Optional var2;
 				try {
-					var2 = ProfileKeyPair.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(bufferedReader)).result();
+					var2 = ProfileKeyPair.CODEC.parse(JsonOps.INSTANCE, StrictJsonParser.parse(bufferedReader)).result();
 				} catch (Throwable var5) {
 					if (bufferedReader != null) {
 						try {

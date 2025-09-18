@@ -3,7 +3,6 @@ package net.minecraft.world.entity.ai.control;
 import java.util.Optional;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,14 +30,14 @@ public class LookControl implements Control {
 	 * Sets the controlling mob's look vector to the provided entity's location
 	 */
 	public void setLookAt(Entity entity) {
-		this.setLookAt(entity.getX(), getWantedY(entity), entity.getZ());
+		this.setLookAt(entity.getX(), entity.getEyeY(), entity.getZ());
 	}
 
 	/**
 	 * Sets position to look at using entity
 	 */
 	public void setLookAt(Entity entity, float deltaYaw, float deltaPitch) {
-		this.setLookAt(entity.getX(), getWantedY(entity), entity.getZ(), deltaYaw, deltaPitch);
+		this.setLookAt(entity.getX(), entity.getEyeY(), entity.getZ(), deltaYaw, deltaPitch);
 	}
 
 	public void setLookAt(double x, double y, double z) {
@@ -114,9 +113,5 @@ public class LookControl implements Control {
 		double d = this.wantedX - this.mob.getX();
 		double e = this.wantedZ - this.mob.getZ();
 		return !(Math.abs(e) > 1.0E-5F) && !(Math.abs(d) > 1.0E-5F) ? Optional.empty() : Optional.of((float)(Mth.atan2(e, d) * 180.0F / (float)Math.PI) - 90.0F);
-	}
-
-	private static double getWantedY(Entity entity) {
-		return entity instanceof LivingEntity ? entity.getEyeY() : (entity.getBoundingBox().minY + entity.getBoundingBox().maxY) / 2.0;
 	}
 }

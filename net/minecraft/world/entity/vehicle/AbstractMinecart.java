@@ -6,19 +6,15 @@ import com.google.common.collect.Maps;
 import com.mojang.datafixers.util.Pair;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.BlockUtil;
 import net.minecraft.Util;
-import net.minecraft.BlockUtil.FoundRectangle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -41,6 +37,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -146,7 +144,7 @@ public abstract class AbstractMinecart extends VehicleEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_CUSTOM_DISPLAY_BLOCK, Optional.empty());
 		builder.define(DATA_ID_DISPLAY_OFFSET, this.getDefaultDisplayOffset());
@@ -163,7 +161,7 @@ public abstract class AbstractMinecart extends VehicleEntity {
 	}
 
 	@Override
-	public Vec3 getRelativePortalPosition(Direction.Axis axis, FoundRectangle portal) {
+	public Vec3 getRelativePortalPosition(Direction.Axis axis, BlockUtil.FoundRectangle portal) {
 		return LivingEntity.resetForwardDirectionOfRelativePortalPosition(super.getRelativePortalPosition(axis, portal));
 	}
 
@@ -340,6 +338,13 @@ public abstract class AbstractMinecart extends VehicleEntity {
 	}
 
 	@Override
+	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+		super.recreateFromPacket(packet);
+		Vec3 vec3 = this.getDeltaMovement();
+		this.behavior.lerpMotion(vec3.x, vec3.y, vec3.z);
+	}
+
+	@Override
 	public void lerpMotion(double x, double y, double z) {
 		this.behavior.lerpMotion(x, y, z);
 	}
@@ -387,10 +392,11 @@ public abstract class AbstractMinecart extends VehicleEntity {
 
 	@Override
 	public void applyEffectsFromBlocks() {
-		if (!useExperimentalMovement(this.level())) {
-			this.applyEffectsFromBlocks(this.position(), this.position());
-		} else {
+		if (useExperimentalMovement(this.level())) {
 			super.applyEffectsFromBlocks();
+		} else {
+			this.applyEffectsFromBlocks(this.position(), this.position());
+			this.clearMovementThisTick();
 		}
 	}
 
@@ -454,27 +460,23 @@ public abstract class AbstractMinecart extends VehicleEntity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.setCustomDisplayBlockState(tag.read("DisplayState", BlockState.CODEC, registryOps));
-		this.setDisplayOffset(tag.getIntOr("DisplayOffset", this.getDefaultDisplayOffset()));
-		this.flipped = tag.getBooleanOr("FlippedRotation", false);
-		this.firstTick = tag.getBooleanOr("HasTicked", false);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setCustomDisplayBlockState(input.read("DisplayState", BlockState.CODEC));
+		this.setDisplayOffset(input.getIntOr("DisplayOffset", this.getDefaultDisplayOffset()));
+		this.flipped = input.getBooleanOr("FlippedRotation", false);
+		this.firstTick = input.getBooleanOr("HasTicked", false);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		this.getCustomDisplayBlockState().ifPresent(blockState -> {
-			RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-			tag.store("DisplayState", BlockState.CODEC, registryOps, blockState);
-		});
+	protected void addAdditionalSaveData(ValueOutput output) {
+		this.getCustomDisplayBlockState().ifPresent(blockState -> output.store("DisplayState", BlockState.CODEC, blockState));
 		int i = this.getDisplayOffset();
 		if (i != this.getDefaultDisplayOffset()) {
-			tag.putInt("DisplayOffset", i);
+			output.putInt("DisplayOffset", i);
 		}
 
-		tag.putBoolean("FlippedRotation", this.flipped);
-		tag.putBoolean("HasTicked", this.firstTick);
+		output.putBoolean("FlippedRotation", this.flipped);
+		output.putBoolean("HasTicked", this.firstTick);
 	}
 
 	@Override

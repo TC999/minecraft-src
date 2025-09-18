@@ -4,7 +4,6 @@ import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.level.Level;
@@ -20,6 +18,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,19 +42,19 @@ public abstract class PatrollingMonster extends Monster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.storeNullable("patrol_target", BlockPos.CODEC, this.patrolTarget);
-		tag.putBoolean("PatrolLeader", this.patrolLeader);
-		tag.putBoolean("Patrolling", this.patrolling);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.storeNullable("patrol_target", BlockPos.CODEC, this.patrolTarget);
+		output.putBoolean("PatrolLeader", this.patrolLeader);
+		output.putBoolean("Patrolling", this.patrolling);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.patrolTarget = (BlockPos)tag.read("patrol_target", BlockPos.CODEC).orElse(null);
-		this.patrolLeader = tag.getBooleanOr("PatrolLeader", false);
-		this.patrolling = tag.getBooleanOr("Patrolling", false);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.patrolTarget = (BlockPos)input.read("patrol_target", BlockPos.CODEC).orElse(null);
+		this.patrolLeader = input.getBooleanOr("PatrolLeader", false);
+		this.patrolling = input.getBooleanOr("Patrolling", false);
 	}
 
 	public boolean canBeLeader() {
@@ -148,7 +148,7 @@ public abstract class PatrollingMonster extends Monster {
 			this.speedModifier = speedModifier;
 			this.leaderSpeedModifier = leaderSpeedModifier;
 			this.cooldownUntil = -1L;
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override

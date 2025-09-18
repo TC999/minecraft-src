@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -27,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public abstract class AbstractCauldronBlock extends Block {
 	protected static final int FLOOR_LEVEL = 4;
 	private static final VoxelShape SHAPE_INSIDE = Block.column(12.0, 4.0, 16.0);
-	private static final VoxelShape SHAPE = Util.make(
+	protected static final VoxelShape SHAPE = Util.make(
 		() -> {
 			int i = 4;
 			int j = 3;
@@ -51,10 +50,6 @@ public abstract class AbstractCauldronBlock extends Block {
 
 	protected double getContentHeight(BlockState state) {
 		return 0.0;
-	}
-
-	protected boolean isEntityInsideContent(BlockState state, BlockPos pos, Entity entity) {
-		return entity.getY() < pos.getY() + this.getContentHeight(state) && entity.getBoundingBox().maxY > pos.getY() + 0.25;
 	}
 
 	@Override

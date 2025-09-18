@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
 import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
 import net.minecraft.world.level.storage.loot.functions.ExplorationMapFunction;
+import net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetInstrumentFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemDamageFunction;
@@ -32,7 +33,6 @@ import net.minecraft.world.level.storage.loot.functions.SetNameFunction;
 import net.minecraft.world.level.storage.loot.functions.SetOminousBottleAmplifierFunction;
 import net.minecraft.world.level.storage.loot.functions.SetPotionFunction;
 import net.minecraft.world.level.storage.loot.functions.SetStewEffectFunction;
-import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction.Builder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
@@ -182,7 +182,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 				.withPool(
 					LootPool.lootPool()
 						.setRolls(UniformGenerator.between(1.0F, 3.0F))
-						.add(LootItem.lootTableItem(Items.SADDLE).setWeight(20))
+						.add(LootItem.lootTableItem(Items.LEATHER).setWeight(20).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
 						.add(LootItem.lootTableItem(Items.GOLDEN_APPLE).setWeight(15))
 						.add(LootItem.lootTableItem(Items.ENCHANTED_GOLDEN_APPLE).setWeight(2))
 						.add(LootItem.lootTableItem(Items.MUSIC_DISC_OTHERSIDE).setWeight(2))
@@ -968,7 +968,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
 								.apply(
-									new Builder()
+									new EnchantRandomlyFunction.Builder()
 										.withOneOf(
 											HolderSet.direct(
 												registryLookup.getOrThrow(Enchantments.SHARPNESS),
@@ -985,7 +985,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
 								.apply(
-									new Builder()
+									new EnchantRandomlyFunction.Builder()
 										.withOneOf(
 											HolderSet.direct(
 												registryLookup.getOrThrow(Enchantments.RIPTIDE),
@@ -1096,7 +1096,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
 								.apply(
-									new Builder()
+									new EnchantRandomlyFunction.Builder()
 										.withOneOf(
 											HolderSet.direct(
 												registryLookup.getOrThrow(Enchantments.KNOCKBACK),
@@ -1111,15 +1111,15 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 						.add(
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
-								.apply(new Builder().withOneOf(HolderSet.direct(registryLookup.getOrThrow(Enchantments.BREACH), registryLookup.getOrThrow(Enchantments.DENSITY))))
+								.apply(
+									new EnchantRandomlyFunction.Builder()
+										.withOneOf(HolderSet.direct(registryLookup.getOrThrow(Enchantments.BREACH), registryLookup.getOrThrow(Enchantments.DENSITY)))
+								)
 						)
 						.add(
 							LootItem.lootTableItem(Items.BOOK)
 								.setWeight(2)
-								.apply(
-									new net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction.Builder()
-										.withEnchantment(registryLookup.getOrThrow(Enchantments.WIND_BURST), ConstantValue.exactly(1.0F))
-								)
+								.apply(new SetEnchantmentsFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.WIND_BURST), ConstantValue.exactly(1.0F)))
 						)
 						.add(LootItem.lootTableItem(Items.DIAMOND_BLOCK).setWeight(1))
 				)
@@ -1721,7 +1721,11 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(LootItem.lootTableItem(Items.MUSIC_DISC_PIGSTEP).setWeight(5).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
 					.add(LootItem.lootTableItem(Items.GOLDEN_CARROT).setWeight(12).apply(SetItemCountFunction.setCount(UniformGenerator.between(6.0F, 17.0F))))
 					.add(LootItem.lootTableItem(Items.GOLDEN_APPLE).setWeight(9).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
-					.add(LootItem.lootTableItem(Items.BOOK).setWeight(10).apply(new Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED))))
+					.add(
+						LootItem.lootTableItem(Items.BOOK)
+							.setWeight(10)
+							.apply(new EnchantRandomlyFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED)))
+					)
 			)
 			.withPool(
 				LootPool.lootPool()
@@ -1737,7 +1741,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(
 						LootItem.lootTableItem(Items.GOLDEN_BOOTS)
 							.apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
-							.apply(new Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED)))
+							.apply(new EnchantRandomlyFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SOUL_SPEED)))
 					)
 					.add(
 						LootItem.lootTableItem(Items.GOLDEN_AXE)
@@ -1863,7 +1867,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(LootItem.lootTableItem(Items.IRON_LEGGINGS).setWeight(5))
 					.add(LootItem.lootTableItem(Items.IRON_BOOTS).setWeight(5))
 					.add(LootItem.lootTableItem(Items.GOLDEN_APPLE))
-					.add(LootItem.lootTableItem(Items.SADDLE))
+					.add(LootItem.lootTableItem(Items.LEATHER).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
 					.add(LootItem.lootTableItem(Items.IRON_HORSE_ARMOR))
 					.add(LootItem.lootTableItem(Items.GOLDEN_HORSE_ARMOR))
 					.add(LootItem.lootTableItem(Items.DIAMOND_HORSE_ARMOR))
@@ -1898,7 +1902,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					)
 					.add(LootItem.lootTableItem(Items.LEAD).setWeight(2).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
 					.add(LootItem.lootTableItem(Items.DIAMOND_HORSE_ARMOR).setWeight(2).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
-					.add(LootItem.lootTableItem(Items.SADDLE).setWeight(2).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F))))
+					.add(LootItem.lootTableItem(Items.LEATHER).setWeight(2).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
 					.add(LootItem.lootTableItem(Items.MUSIC_DISC_13).setWeight(2))
 					.add(LootItem.lootTableItem(Items.MUSIC_DISC_CAT).setWeight(2))
 					.add(
@@ -1906,7 +1910,11 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 							.setWeight(2)
 							.apply(EnchantWithLevelsFunction.enchantWithLevels(this.registries, UniformGenerator.between(30.0F, 50.0F)))
 					)
-					.add(LootItem.lootTableItem(Items.BOOK).setWeight(3).apply(new Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SWIFT_SNEAK))))
+					.add(
+						LootItem.lootTableItem(Items.BOOK)
+							.setWeight(3)
+							.apply(new EnchantRandomlyFunction.Builder().withEnchantment(registryLookup.getOrThrow(Enchantments.SWIFT_SNEAK)))
+					)
 					.add(LootItem.lootTableItem(Items.SCULK).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(4.0F, 10.0F))))
 					.add(LootItem.lootTableItem(Items.SCULK_SENSOR).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
 					.add(LootItem.lootTableItem(Items.CANDLE).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4.0F))))
@@ -1953,7 +1961,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(LootItem.lootTableItem(Items.EMERALD).setWeight(2).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
 					.add(LootItem.lootTableItem(Items.BONE).setWeight(20).apply(SetItemCountFunction.setCount(UniformGenerator.between(4.0F, 6.0F))))
 					.add(LootItem.lootTableItem(Items.ROTTEN_FLESH).setWeight(16).apply(SetItemCountFunction.setCount(UniformGenerator.between(3.0F, 7.0F))))
-					.add(LootItem.lootTableItem(Items.SADDLE).setWeight(3))
+					.add(LootItem.lootTableItem(Items.LEATHER).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
 					.add(LootItem.lootTableItem(Items.IRON_HORSE_ARMOR))
 					.add(LootItem.lootTableItem(Items.GOLDEN_HORSE_ARMOR))
 					.add(LootItem.lootTableItem(Items.DIAMOND_HORSE_ARMOR))
@@ -2044,7 +2052,7 @@ public record VanillaChestLoot(HolderLookup.Provider registries) implements Loot
 					.add(LootItem.lootTableItem(Items.BONE).setWeight(25).apply(SetItemCountFunction.setCount(UniformGenerator.between(4.0F, 6.0F))))
 					.add(LootItem.lootTableItem(Items.SPIDER_EYE).setWeight(25).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
 					.add(LootItem.lootTableItem(Items.ROTTEN_FLESH).setWeight(25).apply(SetItemCountFunction.setCount(UniformGenerator.between(3.0F, 7.0F))))
-					.add(LootItem.lootTableItem(Items.SADDLE).setWeight(20))
+					.add(LootItem.lootTableItem(Items.LEATHER).setWeight(20).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
 					.add(LootItem.lootTableItem(Items.IRON_HORSE_ARMOR).setWeight(15))
 					.add(LootItem.lootTableItem(Items.GOLDEN_HORSE_ARMOR).setWeight(10))
 					.add(LootItem.lootTableItem(Items.DIAMOND_HORSE_ARMOR).setWeight(5))

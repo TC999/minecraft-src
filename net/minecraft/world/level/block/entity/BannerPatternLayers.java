@@ -10,7 +10,6 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -48,7 +47,7 @@ public record BannerPatternLayers(List<BannerPatternLayers.Layer> layers) implem
 
 		@Deprecated
 		public BannerPatternLayers.Builder addIfRegistered(HolderGetter<BannerPattern> patterns, ResourceKey<BannerPattern> patternKey, DyeColor color) {
-			Optional<Reference<BannerPattern>> optional = patterns.get(patternKey);
+			Optional<Holder.Reference<BannerPattern>> optional = patterns.get(patternKey);
 			if (optional.isEmpty()) {
 				BannerPatternLayers.LOGGER.warn("Unable to find banner pattern with id: '{}'", patternKey.location());
 				return this;

@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.Vec3;
 
 public class MinecartItem extends Item {
@@ -59,7 +58,7 @@ public class MinecartItem extends Item {
 
 				if (level instanceof ServerLevel serverLevel) {
 					serverLevel.addFreshEntity(abstractMinecart);
-					serverLevel.gameEvent(GameEvent.ENTITY_PLACE, blockPos, Context.of(context.getPlayer(), serverLevel.getBlockState(blockPos.below())));
+					serverLevel.gameEvent(GameEvent.ENTITY_PLACE, blockPos, GameEvent.Context.of(context.getPlayer(), serverLevel.getBlockState(blockPos.below())));
 				}
 
 				itemStack.shrink(1);

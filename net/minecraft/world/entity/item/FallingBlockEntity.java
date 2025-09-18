@@ -5,9 +5,8 @@ import java.util.function.Predicate;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -16,14 +15,13 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -34,7 +32,6 @@ import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -46,9 +43,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -129,7 +130,7 @@ public class FallingBlockEntity extends Entity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_START_POS, BlockPos.ZERO);
 	}
 
@@ -161,10 +162,8 @@ public class FallingBlockEntity extends Entity {
 				double d = this.getDeltaMovement().lengthSqr();
 				if (bl && d > 1.0) {
 					BlockHitResult blockHitResult = this.level()
-						.clip(
-							new ClipContext(new Vec3(this.xo, this.yo, this.zo), this.position(), net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.SOURCE_ONLY, this)
-						);
-					if (blockHitResult.getType() != Type.MISS && this.level().getFluidState(blockHitResult.getBlockPos()).is(FluidTags.WATER)) {
+						.clip(new ClipContext(new Vec3(this.xo, this.yo, this.zo), this.position(), ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, this));
+					if (blockHitResult.getType() != HitResult.Type.MISS && this.level().getFluidState(blockHitResult.getBlockPos()).is(FluidTags.WATER)) {
 						blockPos = blockHitResult.getBlockPos();
 						bl2 = true;
 					}
@@ -204,13 +203,15 @@ public class FallingBlockEntity extends Entity {
 									if (this.blockData != null && this.blockState.hasBlockEntity()) {
 										BlockEntity blockEntity = this.level().getBlockEntity(blockPos);
 										if (blockEntity != null) {
-											CompoundTag compoundTag = blockEntity.saveWithoutMetadata(this.level().registryAccess());
-											this.blockData.forEach((string, tag) -> compoundTag.put(string, tag.copy()));
-
-											try {
-												blockEntity.loadWithComponents(compoundTag, this.level().registryAccess());
-											} catch (Exception var15) {
-												LOGGER.error("Failed to load block entity from falling block", (Throwable)var15);
+											try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(blockEntity.problemPath(), LOGGER)) {
+												RegistryAccess registryAccess = this.level().registryAccess();
+												TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector, registryAccess);
+												blockEntity.saveWithoutMetadata(tagValueOutput);
+												CompoundTag compoundTag = tagValueOutput.buildResult();
+												this.blockData.forEach((string, tag) -> compoundTag.put(string, tag.copy()));
+												blockEntity.loadWithComponents(TagValueInput.create(scopedCollector, registryAccess, compoundTag));
+											} catch (Exception var19) {
+												LOGGER.error("Failed to load block entity from falling block", (Throwable)var19);
 											}
 
 											blockEntity.setChanged();
@@ -277,33 +278,31 @@ public class FallingBlockEntity extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		tag.store("BlockState", BlockState.CODEC, registryOps, this.blockState);
-		tag.putInt("Time", this.time);
-		tag.putBoolean("DropItem", this.dropItem);
-		tag.putBoolean("HurtEntities", this.hurtEntities);
-		tag.putFloat("FallHurtAmount", this.fallDamagePerDistance);
-		tag.putInt("FallHurtMax", this.fallDamageMax);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.store("BlockState", BlockState.CODEC, this.blockState);
+		output.putInt("Time", this.time);
+		output.putBoolean("DropItem", this.dropItem);
+		output.putBoolean("HurtEntities", this.hurtEntities);
+		output.putFloat("FallHurtAmount", this.fallDamagePerDistance);
+		output.putInt("FallHurtMax", this.fallDamageMax);
 		if (this.blockData != null) {
-			tag.put("TileEntityData", this.blockData);
+			output.store("TileEntityData", CompoundTag.CODEC, this.blockData);
 		}
 
-		tag.putBoolean("CancelDrop", this.cancelDrop);
+		output.putBoolean("CancelDrop", this.cancelDrop);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.blockState = (BlockState)tag.read("BlockState", BlockState.CODEC, registryOps).orElse(DEFAULT_BLOCK_STATE);
-		this.time = tag.getIntOr("Time", 0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.blockState = (BlockState)input.read("BlockState", BlockState.CODEC).orElse(DEFAULT_BLOCK_STATE);
+		this.time = input.getIntOr("Time", 0);
 		boolean bl = this.blockState.is(BlockTags.ANVIL);
-		this.hurtEntities = tag.getBooleanOr("HurtEntities", bl);
-		this.fallDamagePerDistance = tag.getFloatOr("FallHurtAmount", 0.0F);
-		this.fallDamageMax = tag.getIntOr("FallHurtMax", 40);
-		this.dropItem = tag.getBooleanOr("DropItem", true);
-		this.blockData = (CompoundTag)tag.getCompound("TileEntityData").map(CompoundTag::copy).orElse(null);
-		this.cancelDrop = tag.getBooleanOr("CancelDrop", false);
+		this.hurtEntities = input.getBooleanOr("HurtEntities", bl);
+		this.fallDamagePerDistance = input.getFloatOr("FallHurtAmount", 0.0F);
+		this.fallDamageMax = input.getIntOr("FallHurtMax", 40);
+		this.dropItem = input.getBooleanOr("DropItem", true);
+		this.blockData = (CompoundTag)input.read("TileEntityData", CompoundTag.CODEC).orElse(null);
+		this.cancelDrop = input.getBooleanOr("CancelDrop", false);
 	}
 
 	public void setHurtsEntities(float fallDamagePerDistance, int fallDamageMax) {

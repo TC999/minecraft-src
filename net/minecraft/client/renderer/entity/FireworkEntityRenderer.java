@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.FireworkRocketRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -16,7 +15,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 public class FireworkEntityRenderer extends EntityRenderer<FireworkRocketEntity, FireworkRocketRenderState> {
 	private final ItemModelResolver itemModelResolver;
 
-	public FireworkEntityRenderer(Context context) {
+	public FireworkEntityRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.itemModelResolver = context.getItemModelResolver();
 	}

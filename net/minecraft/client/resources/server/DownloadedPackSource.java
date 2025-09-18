@@ -30,12 +30,7 @@ import net.minecraft.WorldVersion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.client.main.GameConfig.UserData;
-import net.minecraft.client.resources.server.PackLoadFeedback.FinalResult;
-import net.minecraft.client.resources.server.PackLoadFeedback.Update;
-import net.minecraft.client.resources.server.PackReloadConfig.Callbacks;
-import net.minecraft.client.resources.server.PackReloadConfig.IdAndPath;
-import net.minecraft.client.resources.server.ServerPackManager.PackPromptStatus;
+import net.minecraft.client.main.GameConfig;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
@@ -44,13 +39,10 @@ import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.DownloadQueue.BatchConfig;
-import net.minecraft.server.packs.DownloadQueue.BatchResult;
-import net.minecraft.server.packs.DownloadQueue.DownloadRequest;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
-import net.minecraft.util.HttpUtil.DownloadProgressListener;
+import net.minecraft.util.HttpUtil;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -63,26 +55,26 @@ public class DownloadedPackSource implements AutoCloseable {
 	private static final PackSelectionConfig DOWNLOADED_PACK_SELECTION = new PackSelectionConfig(true, Pack.Position.TOP, true);
 	private static final PackLoadFeedback LOG_ONLY_FEEDBACK = new PackLoadFeedback() {
 		@Override
-		public void reportUpdate(UUID id, Update update) {
+		public void reportUpdate(UUID id, PackLoadFeedback.Update update) {
 			DownloadedPackSource.LOGGER.debug("Downloaded pack {} changed state to {}", id, update);
 		}
 
 		@Override
-		public void reportFinalResult(UUID id, FinalResult result) {
+		public void reportFinalResult(UUID id, PackLoadFeedback.FinalResult result) {
 			DownloadedPackSource.LOGGER.debug("Downloaded pack {} finished with state {}", id, result);
 		}
 	};
 	final Minecraft minecraft;
 	private RepositorySource packSource = EMPTY_SOURCE;
 	@Nullable
-	private Callbacks pendingReload;
+	private PackReloadConfig.Callbacks pendingReload;
 	final ServerPackManager manager;
 	private final DownloadQueue downloadQueue;
 	private PackSource packType = PackSource.SERVER;
 	PackLoadFeedback packFeedback = LOG_ONLY_FEEDBACK;
 	private int packIdSerialNumber;
 
-	public DownloadedPackSource(Minecraft minecraft, Path directory, UserData userData) {
+	public DownloadedPackSource(Minecraft minecraft, Path directory, GameConfig.UserData userData) {
 		this.minecraft = minecraft;
 
 		try {
@@ -94,19 +86,19 @@ public class DownloadedPackSource implements AutoCloseable {
 		Executor executor = minecraft::schedule;
 		this.manager = new ServerPackManager(this.createDownloader(this.downloadQueue, executor, userData.user, userData.proxy), new PackLoadFeedback() {
 			@Override
-			public void reportUpdate(UUID id, Update update) {
+			public void reportUpdate(UUID id, PackLoadFeedback.Update update) {
 				DownloadedPackSource.this.packFeedback.reportUpdate(id, update);
 			}
 
 			@Override
-			public void reportFinalResult(UUID id, FinalResult result) {
+			public void reportFinalResult(UUID id, PackLoadFeedback.FinalResult result) {
 				DownloadedPackSource.this.packFeedback.reportFinalResult(id, result);
 			}
-		}, this.createReloadConfig(), this.createUpdateScheduler(executor), PackPromptStatus.PENDING);
+		}, this.createReloadConfig(), this.createUpdateScheduler(executor), ServerPackManager.PackPromptStatus.PENDING);
 	}
 
-	DownloadProgressListener createDownloadNotifier(int packCount) {
-		return new DownloadProgressListener() {
+	HttpUtil.DownloadProgressListener createDownloadNotifier(int packCount) {
+		return new HttpUtil.DownloadProgressListener() {
 			private final SystemToast.SystemToastId toastId = new SystemToast.SystemToastId();
 			private Component title = Component.empty();
 			@Nullable
@@ -186,20 +178,22 @@ public class DownloadedPackSource implements AutoCloseable {
 					"X-Minecraft-UUID",
 					UndashedUuid.toString(user.getProfileId()),
 					"X-Minecraft-Version",
-					worldVersion.getName(),
+					worldVersion.name(),
 					"X-Minecraft-Version-ID",
-					worldVersion.getId(),
+					worldVersion.id(),
 					"X-Minecraft-Pack-Format",
-					String.valueOf(worldVersion.getPackVersion(PackType.CLIENT_RESOURCES)),
+					String.valueOf(worldVersion.packVersion(PackType.CLIENT_RESOURCES)),
 					"User-Agent",
-					"Minecraft Java/" + worldVersion.getName()
+					"Minecraft Java/" + worldVersion.name()
 				);
 			}
 
 			@Override
-			public void download(Map<UUID, DownloadRequest> packs, Consumer<BatchResult> resultConsumer) {
+			public void download(Map<UUID, DownloadQueue.DownloadRequest> packs, Consumer<DownloadQueue.BatchResult> resultConsumer) {
 				downloadQueue.downloadBatch(
-						new BatchConfig(CACHE_HASHING_FUNCTION, 262144000, this.createDownloadHeaders(), proxy, DownloadedPackSource.this.createDownloadNotifier(packs.size())),
+						new DownloadQueue.BatchConfig(
+							CACHE_HASHING_FUNCTION, 262144000, this.createDownloadHeaders(), proxy, DownloadedPackSource.this.createDownloadNotifier(packs.size())
+						),
 						packs
 					)
 					.thenAcceptAsync(resultConsumer, executor);
@@ -236,15 +230,15 @@ public class DownloadedPackSource implements AutoCloseable {
 	}
 
 	@Nullable
-	private List<Pack> loadRequestedPacks(List<IdAndPath> packs) {
+	private List<Pack> loadRequestedPacks(List<PackReloadConfig.IdAndPath> packs) {
 		List<Pack> list = new ArrayList(packs.size());
 
-		for (IdAndPath idAndPath : Lists.reverse(packs)) {
+		for (PackReloadConfig.IdAndPath idAndPath : Lists.reverse(packs)) {
 			String string = String.format(Locale.ROOT, "server/%08X/%s", this.packIdSerialNumber++, idAndPath.id());
 			Path path = idAndPath.path();
 			PackLocationInfo packLocationInfo = new PackLocationInfo(string, SERVER_NAME, this.packType, Optional.empty());
 			Pack.ResourcesSupplier resourcesSupplier = new FilePackResources.FileResourcesSupplier(path);
-			int i = SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES);
+			int i = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
 			Pack.Metadata metadata = Pack.readPackMetadata(packLocationInfo, resourcesSupplier, i);
 			if (metadata == null) {
 				LOGGER.warn("Invalid pack metadata in {}, ignoring all", path);
@@ -265,13 +259,13 @@ public class DownloadedPackSource implements AutoCloseable {
 		return packs.isEmpty() ? EMPTY_SOURCE : packs::forEach;
 	}
 
-	private void startReload(Callbacks callbacks) {
+	private void startReload(PackReloadConfig.Callbacks callbacks) {
 		this.pendingReload = callbacks;
-		List<IdAndPath> list = callbacks.packsToLoad();
+		List<PackReloadConfig.IdAndPath> list = callbacks.packsToLoad();
 		List<Pack> list2 = this.loadRequestedPacks(list);
 		if (list2 == null) {
 			callbacks.onFailure(false);
-			List<IdAndPath> list3 = callbacks.packsToLoad();
+			List<PackReloadConfig.IdAndPath> list3 = callbacks.packsToLoad();
 			list2 = this.loadRequestedPacks(list3);
 			if (list2 == null) {
 				LOGGER.warn("Double failure in loading server packs");
@@ -336,7 +330,7 @@ public class DownloadedPackSource implements AutoCloseable {
 	private static PackLoadFeedback createPackResponseSender(Connection connection) {
 		return new PackLoadFeedback() {
 			@Override
-			public void reportUpdate(UUID id, Update update) {
+			public void reportUpdate(UUID id, PackLoadFeedback.Update update) {
 				DownloadedPackSource.LOGGER.debug("Pack {} changed status to {}", id, update);
 
 				ServerboundResourcePackPacket.Action action = switch (update) {
@@ -347,7 +341,7 @@ public class DownloadedPackSource implements AutoCloseable {
 			}
 
 			@Override
-			public void reportFinalResult(UUID id, FinalResult result) {
+			public void reportFinalResult(UUID id, PackLoadFeedback.FinalResult result) {
 				DownloadedPackSource.LOGGER.debug("Pack {} changed status to {}", id, result);
 
 				ServerboundResourcePackPacket.Action action = switch (result) {
@@ -362,7 +356,7 @@ public class DownloadedPackSource implements AutoCloseable {
 		};
 	}
 
-	public void configureForServerControl(Connection connection, PackPromptStatus packPromptStatus) {
+	public void configureForServerControl(Connection connection, ServerPackManager.PackPromptStatus packPromptStatus) {
 		this.packType = PackSource.SERVER;
 		this.packFeedback = createPackResponseSender(connection);
 		switch (packPromptStatus) {
@@ -396,15 +390,15 @@ public class DownloadedPackSource implements AutoCloseable {
 		final PackLoadFeedback packLoadFeedback = this.packFeedback;
 		this.packFeedback = new PackLoadFeedback() {
 			@Override
-			public void reportUpdate(UUID id, Update update) {
+			public void reportUpdate(UUID id, PackLoadFeedback.Update update) {
 				packLoadFeedback.reportUpdate(id, update);
 			}
 
 			@Override
-			public void reportFinalResult(UUID id, FinalResult result) {
+			public void reportFinalResult(UUID id, PackLoadFeedback.FinalResult result) {
 				if (uuid.equals(id)) {
 					DownloadedPackSource.this.packFeedback = packLoadFeedback;
-					if (result == FinalResult.APPLIED) {
+					if (result == PackLoadFeedback.FinalResult.APPLIED) {
 						completableFuture.complete(null);
 					} else {
 						completableFuture.completeExceptionally(new IllegalStateException("Failed to apply pack " + id + ", reason: " + result));

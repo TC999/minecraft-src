@@ -9,14 +9,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -37,6 +35,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -67,8 +66,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarrotBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -176,7 +176,7 @@ public class Rabbit extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_TYPE_ID, Rabbit.Variant.DEFAULT.id);
 	}
@@ -272,22 +272,22 @@ public class Rabbit extends Animal {
 		}
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 3.0).add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 3.0);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("RabbitType", Rabbit.Variant.LEGACY_CODEC, this.getVariant());
-		tag.putInt("MoreCarrotTicks", this.moreCarrotTicks);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("RabbitType", Rabbit.Variant.LEGACY_CODEC, this.getVariant());
+		output.putInt("MoreCarrotTicks", this.moreCarrotTicks);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setVariant((Rabbit.Variant)tag.read("RabbitType", Rabbit.Variant.LEGACY_CODEC).orElse(Rabbit.Variant.DEFAULT));
-		this.moreCarrotTicks = tag.getIntOr("MoreCarrotTicks", 0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setVariant((Rabbit.Variant)input.read("RabbitType", Rabbit.Variant.LEGACY_CODEC).orElse(Rabbit.Variant.DEFAULT));
+		this.moreCarrotTicks = input.getIntOr("MoreCarrotTicks", 0);
 	}
 
 	protected SoundEvent getJumpSound() {
@@ -322,12 +322,12 @@ public class Rabbit extends Animal {
 	}
 
 	@Nullable
-	public Rabbit getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Rabbit rabbit = EntityType.RABBIT.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Rabbit getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Rabbit rabbit = EntityType.RABBIT.create(level, EntitySpawnReason.BREEDING);
 		if (rabbit != null) {
-			Rabbit.Variant variant = getRandomRabbitVariant(serverLevel, this.blockPosition());
+			Rabbit.Variant variant = getRandomRabbitVariant(level, this.blockPosition());
 			if (this.random.nextInt(20) != 0) {
-				if (ageableMob instanceof Rabbit rabbit2 && this.random.nextBoolean()) {
+				if (otherParent instanceof Rabbit rabbit2 && this.random.nextBoolean()) {
 					variant = rabbit2.getVariant();
 				} else {
 					variant = this.getVariant();
@@ -595,7 +595,7 @@ public class Rabbit extends Animal {
 						level.destroyBlock(blockPos, true, this.rabbit);
 					} else {
 						level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, i - 1), 2);
-						level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(this.rabbit));
+						level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(this.rabbit));
 						level.levelEvent(2001, blockPos, Block.getId(blockState));
 					}
 

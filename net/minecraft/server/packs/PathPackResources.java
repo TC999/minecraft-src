@@ -12,16 +12,19 @@ import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.FileUtil;
+import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.resources.IoSupplier;
+import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -82,7 +85,7 @@ public class PathPackResources extends AbstractPackResources {
 		Path path = FileUtil.resolvePath(namespacePath, decomposedPath);
 
 		try {
-			Stream<Path> stream = Files.find(path, Integer.MAX_VALUE, (pathx, basicFileAttributes) -> basicFileAttributes.isRegularFile(), new FileVisitOption[0]);
+			Stream<Path> stream = Files.find(path, Integer.MAX_VALUE, PathPackResources::isRegularFile, new FileVisitOption[0]);
 
 			try {
 				stream.forEach(path2 -> {
@@ -113,6 +116,12 @@ public class PathPackResources extends AbstractPackResources {
 		} catch (IOException var11) {
 			LOGGER.error("Failed to list path {}", path, var11);
 		}
+	}
+
+	private static boolean isRegularFile(Path path, BasicFileAttributes attributes) {
+		return !SharedConstants.IS_RUNNING_IN_IDE
+			? attributes.isRegularFile()
+			: attributes.isRegularFile() && !StringUtils.equalsIgnoreCase(path.getFileName().toString(), ".ds_store");
 	}
 
 	@Override

@@ -11,10 +11,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SelectableRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
-import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputEntry;
-import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputSet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
@@ -31,7 +30,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 	 */
 	final DataSlot selectedRecipeIndex = DataSlot.standalone();
 	private final Level level;
-	private SingleInputSet<StonecutterRecipe> recipesForInput = SingleInputSet.empty();
+	private SelectableRecipe.SingleInputSet<StonecutterRecipe> recipesForInput = SelectableRecipe.SingleInputSet.empty();
 	/**
 	 * The {@linkplain net.minecraft.world.item.ItemStack} set in the input slot by the player.
 	 */
@@ -108,7 +107,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 		return this.selectedRecipeIndex.get();
 	}
 
-	public SingleInputSet<StonecutterRecipe> getVisibleRecipes() {
+	public SelectableRecipe.SingleInputSet<StonecutterRecipe> getVisibleRecipes() {
 		return this.recipesForInput;
 	}
 
@@ -158,14 +157,16 @@ public class StonecutterMenu extends AbstractContainerMenu {
 		if (!stack.isEmpty()) {
 			this.recipesForInput = this.level.recipeAccess().stonecutterRecipes().selectByInput(stack);
 		} else {
-			this.recipesForInput = SingleInputSet.empty();
+			this.recipesForInput = SelectableRecipe.SingleInputSet.empty();
 		}
 	}
 
 	void setupResultSlot(int id) {
 		Optional<RecipeHolder<StonecutterRecipe>> optional;
 		if (!this.recipesForInput.isEmpty() && this.isValidRecipeIndex(id)) {
-			SingleInputEntry<StonecutterRecipe> singleInputEntry = (SingleInputEntry<StonecutterRecipe>)this.recipesForInput.entries().get(id);
+			SelectableRecipe.SingleInputEntry<StonecutterRecipe> singleInputEntry = (SelectableRecipe.SingleInputEntry<StonecutterRecipe>)this.recipesForInput
+				.entries()
+				.get(id);
 			optional = singleInputEntry.recipe().recipe();
 		} else {
 			optional = Optional.empty();

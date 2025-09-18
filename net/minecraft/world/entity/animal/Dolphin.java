@@ -7,11 +7,9 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -34,6 +32,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
@@ -47,7 +46,6 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
@@ -60,6 +58,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -94,8 +94,8 @@ public class Dolphin extends AgeableWaterCreature {
 	}
 
 	@Nullable
-	public Dolphin getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		return EntityType.DOLPHIN.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Dolphin getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		return EntityType.DOLPHIN.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
@@ -124,24 +124,24 @@ public class Dolphin extends AgeableWaterCreature {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(GOT_FISH, false);
 		builder.define(MOISTNESS_LEVEL, 2400);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("GotFish", this.gotFish());
-		tag.putInt("Moistness", this.getMoistnessLevel());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("GotFish", this.gotFish());
+		output.putInt("Moistness", this.getMoistnessLevel());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setGotFish(tag.getBooleanOr("GotFish", false));
-		this.setMoisntessLevel(tag.getIntOr("Moistness", 2400));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setGotFish(input.getBooleanOr("GotFish", false));
+		this.setMoisntessLevel(input.getIntOr("Moistness", 2400));
 	}
 
 	@Override
@@ -161,7 +161,7 @@ public class Dolphin extends AgeableWaterCreature {
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this, Guardian.class).setAlertOthers());
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 1.2F).add(Attributes.ATTACK_DAMAGE, 3.0);
 	}
 
@@ -357,7 +357,7 @@ public class Dolphin extends AgeableWaterCreature {
 
 		DolphinSwimToTreasureGoal(Dolphin dolphin) {
 			this.dolphin = dolphin;
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		}
 
 		@Override
@@ -449,7 +449,7 @@ public class Dolphin extends AgeableWaterCreature {
 		DolphinSwimWithPlayerGoal(Dolphin dolphin, double speedModifier) {
 			this.dolphin = dolphin;
 			this.speedModifier = speedModifier;
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		}
 
 		@Override

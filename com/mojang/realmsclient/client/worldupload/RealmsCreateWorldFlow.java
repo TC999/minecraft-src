@@ -3,13 +3,16 @@ package com.mojang.realmsclient.client.worldupload;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.dto.RealmsServer;
+import com.mojang.realmsclient.dto.RealmsSetting;
+import com.mojang.realmsclient.dto.RealmsSlot;
 import com.mojang.realmsclient.dto.RealmsWorldOptions;
-import com.mojang.realmsclient.gui.screens.RealmsConfigureWorldScreen;
 import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen;
+import com.mojang.realmsclient.gui.screens.configuration.RealmsConfigureWorldScreen;
 import com.mojang.realmsclient.util.task.RealmCreationTask;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletionException;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -42,18 +45,17 @@ public class RealmsCreateWorldFlow {
 				Path path2;
 				try {
 					path2 = createTemporaryWorldFolder(layeredRegistryAccess, primaryLevelData, path);
-				} catch (IOException var13) {
+				} catch (IOException var14) {
 					LOGGER.warn("Failed to create temporary world folder.");
 					minecraft.setScreen(new RealmsGenericErrorScreen(Component.translatable("mco.create.world.failed"), resetWorldScreen));
 					return true;
 				}
 
 				RealmsWorldOptions realmsWorldOptions = RealmsWorldOptions.createFromSettings(
-					primaryLevelData.getLevelSettings(), primaryLevelData.getLevelSettings().allowCommands(), SharedConstants.getCurrentVersion().getName()
+					primaryLevelData.getLevelSettings(), primaryLevelData.getLevelSettings().allowCommands(), SharedConstants.getCurrentVersion().name()
 				);
-				RealmsWorldUpload realmsWorldUpload = new RealmsWorldUpload(
-					path2, realmsWorldOptions, minecraft.getUser(), server.id, slot, RealmsWorldUploadStatusTracker.noOp()
-				);
+				RealmsSlot realmsSlot = new RealmsSlot(slot, realmsWorldOptions, List.of(RealmsSetting.hardcoreSetting(primaryLevelData.getLevelSettings().hardcore())));
+				RealmsWorldUpload realmsWorldUpload = new RealmsWorldUpload(path2, realmsSlot, minecraft.getUser(), server.id, RealmsWorldUploadStatusTracker.noOp());
 				minecraft.forceSetScreen(
 					new AlertScreen(realmsWorldUpload::cancel, Component.translatable("mco.create.world.reset.title"), Component.empty(), CommonComponents.GUI_CANCEL, false)
 				);

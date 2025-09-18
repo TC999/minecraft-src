@@ -26,7 +26,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
-import net.minecraft.world.level.levelgen.structure.StructureSet.StructureSelectionEntry;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import org.jetbrains.annotations.Nullable;
@@ -68,12 +67,12 @@ public class ChunkGeneratorStructureState {
 	}
 
 	private ChunkGeneratorStructureState(
-		RandomState randomState, BiomeSource biomeSource, long levelSeed, long cocentricRingsSeed, List<Holder<StructureSet>> possibleStructureSets
+		RandomState randomState, BiomeSource biomeSource, long levelSeed, long concentricRingsSeed, List<Holder<StructureSet>> possibleStructureSets
 	) {
 		this.randomState = randomState;
 		this.levelSeed = levelSeed;
 		this.biomeSource = biomeSource;
-		this.concentricRingsSeed = cocentricRingsSeed;
+		this.concentricRingsSeed = concentricRingsSeed;
 		this.possibleStructureSets = possibleStructureSets;
 	}
 
@@ -87,7 +86,7 @@ public class ChunkGeneratorStructureState {
 			StructureSet structureSet = (StructureSet)holder.value();
 			boolean bl = false;
 
-			for (StructureSelectionEntry structureSelectionEntry : structureSet.structures()) {
+			for (StructureSet.StructureSelectionEntry structureSelectionEntry : structureSet.structures()) {
 				Structure structure = structureSelectionEntry.structure().value();
 				if (structure.biomes().stream().anyMatch(set::contains)) {
 					((List)this.placementsForStructure.computeIfAbsent(structure, structurex -> new ArrayList())).add(structureSet.placement());

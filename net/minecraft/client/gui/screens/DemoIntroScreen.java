@@ -7,7 +7,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineLabel;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.CommonLinks;
@@ -57,7 +57,7 @@ public class DemoIntroScreen extends Screen {
 		super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
 		int i = (this.width - 248) / 2;
 		int j = (this.height - 166) / 2;
-		guiGraphics.blit(RenderType::guiTextured, DEMO_BACKGROUND_LOCATION, i, j, 0.0F, 0.0F, 248, 166, 256, 256);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, DEMO_BACKGROUND_LOCATION, i, j, 0.0F, 0.0F, 248, 166, 256, 256);
 	}
 
 	@Override
@@ -65,8 +65,8 @@ public class DemoIntroScreen extends Screen {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		int i = (this.width - 248) / 2 + 10;
 		int j = (this.height - 166) / 2 + 8;
-		guiGraphics.drawString(this.font, this.title, i, j, 2039583, false);
-		j = this.movementMessage.renderLeftAlignedNoShadow(guiGraphics, i, j + 12, 12, 5197647);
-		this.durationMessage.renderLeftAlignedNoShadow(guiGraphics, i, j + 20, 9, 2039583);
+		guiGraphics.drawString(this.font, this.title, i, j, -14737633, false);
+		j = this.movementMessage.renderLeftAlignedNoShadow(guiGraphics, i, j + 12, 12, -11579569);
+		this.durationMessage.renderLeftAlignedNoShadow(guiGraphics, i, j + 20, 9, -14737633);
 	}
 }

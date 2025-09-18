@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.LogicOp;
 import com.mojang.blaze3d.platform.PolygonMode;
 import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -16,6 +17,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 @DontObfuscate
@@ -38,6 +40,8 @@ public class RenderPipeline {
 	private final VertexFormat.Mode vertexFormatMode;
 	private final float depthBiasScaleFactor;
 	private final float depthBiasConstant;
+	private final int sortKey;
+	private static int sortKeySeed;
 
 	protected RenderPipeline(
 		ResourceLocation resourceLocation,
@@ -57,7 +61,8 @@ public class RenderPipeline {
 		VertexFormat vertexFormat,
 		VertexFormat.Mode mode,
 		float f,
-		float g
+		float g,
+		int i
 	) {
 		this.location = resourceLocation;
 		this.vertexShader = resourceLocation2;
@@ -77,6 +82,15 @@ public class RenderPipeline {
 		this.vertexFormatMode = mode;
 		this.depthBiasScaleFactor = f;
 		this.depthBiasConstant = g;
+		this.sortKey = i;
+	}
+
+	public int getSortKey() {
+		return this.sortKey;
+	}
+
+	public static void updateSortKeySeed() {
+		sortKeySeed = Math.round(100000.0F * (float)Math.random());
 	}
 
 	public String toString() {
@@ -172,6 +186,7 @@ public class RenderPipeline {
 	@Environment(EnvType.CLIENT)
 	@DontObfuscate
 	public static class Builder {
+		private static int nextPipelineSortKey;
 		private Optional<ResourceLocation> location = Optional.empty();
 		private Optional<ResourceLocation> fragmentShader = Optional.empty();
 		private Optional<ResourceLocation> vertexShader = Optional.empty();
@@ -265,8 +280,25 @@ public class RenderPipeline {
 				this.uniforms = Optional.of(new ArrayList());
 			}
 
-			((List)this.uniforms.get()).add(new RenderPipeline.UniformDescription(string, uniformType));
-			return this;
+			if (uniformType == UniformType.TEXEL_BUFFER) {
+				throw new IllegalArgumentException("Cannot use texel buffer without specifying texture format");
+			} else {
+				((List)this.uniforms.get()).add(new RenderPipeline.UniformDescription(string, uniformType));
+				return this;
+			}
+		}
+
+		public RenderPipeline.Builder withUniform(String string, UniformType uniformType, TextureFormat textureFormat) {
+			if (this.uniforms.isEmpty()) {
+				this.uniforms = Optional.of(new ArrayList());
+			}
+
+			if (uniformType != UniformType.TEXEL_BUFFER) {
+				throw new IllegalArgumentException("Only texel buffer can specify texture format");
+			} else {
+				((List)this.uniforms.get()).add(new RenderPipeline.UniformDescription(string, textureFormat));
+				return this;
+			}
 		}
 
 		public RenderPipeline.Builder withDepthTestFunction(DepthTestFunction depthTestFunction) {
@@ -454,7 +486,8 @@ public class RenderPipeline {
 					(VertexFormat)this.vertexFormat.get(),
 					(VertexFormat.Mode)this.vertexFormatMode.get(),
 					this.depthBiasScaleFactor,
-					this.depthBiasConstant
+					this.depthBiasConstant,
+					nextPipelineSortKey++
 				);
 			}
 		}
@@ -483,6 +516,16 @@ public class RenderPipeline {
 
 	@Environment(EnvType.CLIENT)
 	@DontObfuscate
-	public record UniformDescription(String name, UniformType type) {
+	public record UniformDescription(String name, UniformType type, @Nullable TextureFormat textureFormat) {
+		public UniformDescription(String string, UniformType uniformType) {
+			this(string, uniformType, null);
+			if (uniformType == UniformType.TEXEL_BUFFER) {
+				throw new IllegalArgumentException("Texel buffer needs a texture format");
+			}
+		}
+
+		public UniformDescription(String string, TextureFormat textureFormat) {
+			this(string, UniformType.TEXEL_BUFFER, textureFormat);
+		}
 	}
 }

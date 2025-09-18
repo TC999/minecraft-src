@@ -187,7 +187,7 @@ public class FilledProfileResults implements ProfileResults {
 	protected String getProfilerResults(long timeSpan, int tickSpan) {
 		StringBuilder stringBuilder = new StringBuilder();
 		ReportType.PROFILE.appendHeader(stringBuilder, List.of());
-		stringBuilder.append("Version: ").append(SharedConstants.getCurrentVersion().getId()).append('\n');
+		stringBuilder.append("Version: ").append(SharedConstants.getCurrentVersion().id()).append('\n');
 		stringBuilder.append("Time span: ").append(timeSpan / 1000000L).append(" ms\n");
 		stringBuilder.append("Tick span: ").append(tickSpan).append(" ticks\n");
 		stringBuilder.append("// This is approximately ")

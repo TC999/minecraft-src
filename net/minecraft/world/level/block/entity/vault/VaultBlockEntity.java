@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block.entity.vault;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.mojang.serialization.DynamicOps;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -13,11 +12,9 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -33,9 +30,10 @@ import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -66,21 +64,19 @@ public class VaultBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		tag.store("config", VaultConfig.CODEC, registryOps, this.config);
-		tag.store("shared_data", VaultSharedData.CODEC, registryOps, this.sharedData);
-		tag.store("server_data", VaultServerData.CODEC, registryOps, this.serverData);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.store("config", VaultConfig.CODEC, this.config);
+		output.store("shared_data", VaultSharedData.CODEC, this.sharedData);
+		output.store("server_data", VaultServerData.CODEC, this.serverData);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		tag.read("server_data", VaultServerData.CODEC, dynamicOps).ifPresent(this.serverData::set);
-		this.config = (VaultConfig)tag.read("config", VaultConfig.CODEC, dynamicOps).orElse(VaultConfig.DEFAULT);
-		tag.read("shared_data", VaultSharedData.CODEC, dynamicOps).ifPresent(this.sharedData::set);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		input.read("server_data", VaultServerData.CODEC).ifPresent(this.serverData::set);
+		this.config = (VaultConfig)input.read("config", VaultConfig.CODEC).orElse(VaultConfig.DEFAULT);
+		input.read("shared_data", VaultSharedData.CODEC).ifPresent(this.sharedData::set);
 	}
 
 	@Nullable
@@ -286,7 +282,7 @@ public class VaultBlockEntity extends BlockEntity {
 
 		private static ItemStack getRandomDisplayItemFromLootTable(ServerLevel level, BlockPos pos, ResourceKey<LootTable> lootTable) {
 			LootTable lootTable2 = level.getServer().reloadableRegistries().getLootTable(lootTable);
-			LootParams lootParams = new Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.VAULT);
+			LootParams lootParams = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.VAULT);
 			List<ItemStack> list = lootTable2.getRandomItems(lootParams, level.getRandom());
 			return list.isEmpty() ? ItemStack.EMPTY : Util.getRandom(list, level.getRandom());
 		}
@@ -302,7 +298,7 @@ public class VaultBlockEntity extends BlockEntity {
 
 		private static List<ItemStack> resolveItemsToEject(ServerLevel level, VaultConfig config, BlockPos pos, Player player, ItemStack key) {
 			LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(config.lootTable());
-			LootParams lootParams = new Builder(level)
+			LootParams lootParams = new LootParams.Builder(level)
 				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 				.withLuck(player.getLuck())
 				.withParameter(LootContextParams.THIS_ENTITY, player)

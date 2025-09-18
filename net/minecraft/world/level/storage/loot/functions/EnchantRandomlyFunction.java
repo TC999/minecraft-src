@@ -42,8 +42,8 @@ public class EnchantRandomlyFunction extends LootItemConditionalFunction {
 	private final Optional<HolderSet<Enchantment>> options;
 	private final boolean onlyCompatible;
 
-	EnchantRandomlyFunction(List<LootItemCondition> conditons, Optional<HolderSet<Enchantment>> options, boolean onlyCompatible) {
-		super(conditons);
+	EnchantRandomlyFunction(List<LootItemCondition> conditions, Optional<HolderSet<Enchantment>> options, boolean onlyCompatible) {
+		super(conditions);
 		this.options = options;
 		this.onlyCompatible = onlyCompatible;
 	}

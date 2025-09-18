@@ -29,7 +29,7 @@ public class RaidCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			Commands.literal("raid")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(3))
+				.requires(Commands.hasPermission(3))
 				.then(
 					Commands.literal("start")
 						.then(
@@ -116,11 +116,11 @@ public class RaidCommand {
 	private static int start(CommandSourceStack source, int badOmenLevel) throws CommandSyntaxException {
 		ServerPlayer serverPlayer = source.getPlayerOrException();
 		BlockPos blockPos = serverPlayer.blockPosition();
-		if (serverPlayer.serverLevel().isRaided(blockPos)) {
+		if (serverPlayer.level().isRaided(blockPos)) {
 			source.sendFailure(Component.literal("Raid already started close by"));
 			return -1;
 		} else {
-			Raids raids = serverPlayer.serverLevel().getRaids();
+			Raids raids = serverPlayer.level().getRaids();
 			Raid raid = raids.createOrExtendRaid(serverPlayer, serverPlayer.blockPosition());
 			if (raid != null) {
 				raid.setRaidOmenLevel(badOmenLevel);
@@ -137,7 +137,7 @@ public class RaidCommand {
 	private static int stop(CommandSourceStack source) throws CommandSyntaxException {
 		ServerPlayer serverPlayer = source.getPlayerOrException();
 		BlockPos blockPos = serverPlayer.blockPosition();
-		Raid raid = serverPlayer.serverLevel().getRaidAt(blockPos);
+		Raid raid = serverPlayer.level().getRaidAt(blockPos);
 		if (raid != null) {
 			raid.stop();
 			source.sendSuccess(() -> Component.literal("Stopped raid"), false);
@@ -175,6 +175,6 @@ public class RaidCommand {
 
 	@Nullable
 	private static Raid getRaid(ServerPlayer player) {
-		return player.serverLevel().getRaidAt(player.blockPosition());
+		return player.level().getRaidAt(player.blockPosition());
 	}
 }

@@ -14,8 +14,6 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.block.ModelBlockRenderer.Cache.1;
-import net.minecraft.client.renderer.block.ModelBlockRenderer.Cache.2;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
@@ -222,7 +220,7 @@ public class ModelBlockRenderer {
 	}
 
 	private static void calculateShape(
-		BlockAndTintGetter level, BlockState state, BlockPos pos, int[] verticies, Direction direction, ModelBlockRenderer.CommonRenderStorage renderStorage
+		BlockAndTintGetter level, BlockState state, BlockPos pos, int[] vertices, Direction direction, ModelBlockRenderer.CommonRenderStorage renderStorage
 	) {
 		float f = 32.0F;
 		float g = 32.0F;
@@ -232,9 +230,9 @@ public class ModelBlockRenderer {
 		float k = -32.0F;
 
 		for (int l = 0; l < 4; l++) {
-			float m = Float.intBitsToFloat(verticies[l * 8]);
-			float n = Float.intBitsToFloat(verticies[l * 8 + 1]);
-			float o = Float.intBitsToFloat(verticies[l * 8 + 2]);
+			float m = Float.intBitsToFloat(vertices[l * 8]);
+			float n = Float.intBitsToFloat(vertices[l * 8 + 1]);
+			float o = Float.intBitsToFloat(vertices[l * 8 + 2]);
 			f = Math.min(f, m);
 			g = Math.min(g, n);
 			h = Math.min(h, o);
@@ -885,12 +883,20 @@ public class ModelBlockRenderer {
 	static class Cache {
 		private boolean enabled;
 		private final Long2IntLinkedOpenHashMap colorCache = Util.make(() -> {
-			Long2IntLinkedOpenHashMap long2IntLinkedOpenHashMap = new 1(this, 100, 0.25F);
+			Long2IntLinkedOpenHashMap long2IntLinkedOpenHashMap = new Long2IntLinkedOpenHashMap(100, 0.25F) {
+				@Override
+				protected void rehash(int i) {
+				}
+			};
 			long2IntLinkedOpenHashMap.defaultReturnValue(Integer.MAX_VALUE);
 			return long2IntLinkedOpenHashMap;
 		});
 		private final Long2FloatLinkedOpenHashMap brightnessCache = Util.make(() -> {
-			Long2FloatLinkedOpenHashMap long2FloatLinkedOpenHashMap = new 2(this, 100, 0.25F);
+			Long2FloatLinkedOpenHashMap long2FloatLinkedOpenHashMap = new Long2FloatLinkedOpenHashMap(100, 0.25F) {
+				@Override
+				protected void rehash(int i) {
+				}
+			};
 			long2FloatLinkedOpenHashMap.defaultReturnValue(Float.NaN);
 			return long2FloatLinkedOpenHashMap;
 		});

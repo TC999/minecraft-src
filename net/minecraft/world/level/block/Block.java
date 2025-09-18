@@ -19,8 +19,8 @@ import java.util.stream.IntStream;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -55,10 +55,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.StateHolder;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -70,7 +69,7 @@ import org.slf4j.Logger;
 public class Block extends BlockBehaviour implements ItemLike {
 	public static final MapCodec<Block> CODEC = simpleCodec(Block::new);
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final Reference<Block> builtInRegistryHolder = BuiltInRegistries.BLOCK.createIntrusiveHolder(this);
+	private final Holder.Reference<Block> builtInRegistryHolder = BuiltInRegistries.BLOCK.createIntrusiveHolder(this);
 	public static final IdMapper<BlockState> BLOCK_STATE_REGISTRY = new IdMapper<>();
 	private static final LoadingCache<VoxelShape, Boolean> SHAPE_FULL_BLOCK_CACHE = CacheBuilder.newBuilder()
 		.maximumSize(512L)
@@ -227,7 +226,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 
 	public Block(BlockBehaviour.Properties properties) {
 		super(properties);
-		Builder<Block, BlockState> builder = new Builder<>(this);
+		StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(this);
 		this.createBlockStateDefinition(builder);
 		this.stateDefinition = builder.create(Block::defaultBlockState, BlockState::new);
 		this.registerDefaultState(this.stateDefinition.any());
@@ -322,7 +321,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 	}
 
 	public static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity) {
-		net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+		LootParams.Builder builder = new LootParams.Builder(level)
 			.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 			.withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
 			.withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockEntity);
@@ -332,7 +331,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 	public static List<ItemStack> getDrops(
 		BlockState state, ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity, @Nullable Entity entity, ItemStack tool
 	) {
-		net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+		LootParams.Builder builder = new LootParams.Builder(level)
 			.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 			.withParameter(LootContextParams.TOOL, tool)
 			.withOptionalParameter(LootContextParams.THIS_ENTITY, entity)
@@ -475,7 +474,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 			PiglinAi.angerNearbyPiglins(serverLevel, player, false);
 		}
 
-		level.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(player, state));
+		level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(player, state));
 		return state;
 	}
 
@@ -489,7 +488,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 		return true;
 	}
 
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 	}
 
 	public StateDefinition<Block, BlockState> getStateDefinition() {
@@ -571,7 +570,7 @@ public class Block extends BlockBehaviour implements ItemLike {
 	}
 
 	@Deprecated
-	public Reference<Block> builtInRegistryHolder() {
+	public Holder.Reference<Block> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 

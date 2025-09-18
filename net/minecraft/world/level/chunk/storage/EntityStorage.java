@@ -1,6 +1,5 @@
 package net.minecraft.world.level.chunk.storage;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -14,13 +13,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.thread.ConsecutiveExecutor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.entity.ChunkEntities;
 import net.minecraft.world.level.entity.EntityPersistentStorage;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import org.slf4j.Logger;
 
 public class EntityStorage implements EntityPersistentStorage<Entity> {
@@ -56,22 +60,29 @@ public class EntityStorage implements EntityPersistentStorage<Entity> {
 							LOGGER.error("Chunk file at {} is in the wrong location. (Expected {}, got {})", pos, pos, chunkPos2);
 							this.level.getServer().reportMisplacedChunk(chunkPos2, pos, this.simpleRegionStorage.storageInfo());
 						}
-					} catch (Exception var6) {
-						LOGGER.warn("Failed to parse chunk {} position info", pos, var6);
-						this.level.getServer().reportChunkLoadFailure(var6, this.simpleRegionStorage.storageInfo(), pos);
+					} catch (Exception var11) {
+						LOGGER.warn("Failed to parse chunk {} position info", pos, var11);
+						this.level.getServer().reportChunkLoadFailure(var11, this.simpleRegionStorage.storageInfo(), pos);
 					}
 
 					CompoundTag compoundTag = this.simpleRegionStorage.upgradeChunkTag((CompoundTag)optional.get(), -1);
-					ListTag listTag = compoundTag.getListOrEmpty("Entities");
-					List<Entity> list = (List<Entity>)EntityType.loadEntitiesRecursive(listTag, this.level, EntitySpawnReason.LOAD).collect(ImmutableList.toImmutableList());
-					return new ChunkEntities(pos, list);
+
+					ChunkEntities var8;
+					try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(ChunkAccess.problemPath(pos), LOGGER)) {
+						ValueInput valueInput = TagValueInput.create(scopedCollector, this.level.registryAccess(), compoundTag);
+						ValueInput.ValueInputList valueInputList = valueInput.childrenListOrEmpty("Entities");
+						List<Entity> list = EntityType.loadEntitiesRecursive(valueInputList, this.level, EntitySpawnReason.LOAD).toList();
+						var8 = new ChunkEntities(pos, list);
+					}
+
+					return var8;
 				}
 			}, this.entityDeserializerQueue::schedule);
 		}
 	}
 
 	private static ChunkEntities<Entity> emptyChunk(ChunkPos pos) {
-		return new ChunkEntities<>(pos, ImmutableList.of());
+		return new ChunkEntities<>(pos, List.of());
 	}
 
 	@Override
@@ -82,18 +93,21 @@ public class EntityStorage implements EntityPersistentStorage<Entity> {
 				this.reportSaveFailureIfPresent(this.simpleRegionStorage.write(chunkPos, null), chunkPos);
 			}
 		} else {
-			ListTag listTag = new ListTag();
-			entities.getEntities().forEach(entity -> {
-				CompoundTag compoundTagx = new CompoundTag();
-				if (entity.save(compoundTagx)) {
-					listTag.add(compoundTagx);
-				}
-			});
-			CompoundTag compoundTag = NbtUtils.addCurrentDataVersion(new CompoundTag());
-			compoundTag.put("Entities", listTag);
-			compoundTag.store("Position", ChunkPos.CODEC, chunkPos);
-			this.reportSaveFailureIfPresent(this.simpleRegionStorage.write(chunkPos, compoundTag), chunkPos);
-			this.emptyChunks.remove(chunkPos.toLong());
+			try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(ChunkAccess.problemPath(chunkPos), LOGGER)) {
+				ListTag listTag = new ListTag();
+				entities.getEntities().forEach(entity -> {
+					TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector.forChild(entity.problemPath()), entity.registryAccess());
+					if (entity.save(tagValueOutput)) {
+						CompoundTag compoundTagx = tagValueOutput.buildResult();
+						listTag.add(compoundTagx);
+					}
+				});
+				CompoundTag compoundTag = NbtUtils.addCurrentDataVersion(new CompoundTag());
+				compoundTag.put("Entities", listTag);
+				compoundTag.store("Position", ChunkPos.CODEC, chunkPos);
+				this.reportSaveFailureIfPresent(this.simpleRegionStorage.write(chunkPos, compoundTag), chunkPos);
+				this.emptyChunks.remove(chunkPos.toLong());
+			}
 		}
 	}
 

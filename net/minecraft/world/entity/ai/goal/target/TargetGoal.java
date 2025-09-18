@@ -98,7 +98,7 @@ public abstract class TargetGoal extends Goal {
 			return false;
 		} else if (!targetPredicate.test(getServerLevel(this.mob), this.mob, potentialTarget)) {
 			return false;
-		} else if (!this.mob.isWithinRestriction(potentialTarget.blockPosition())) {
+		} else if (!this.mob.isWithinHome(potentialTarget.blockPosition())) {
 			return false;
 		} else {
 			if (this.mustReach) {

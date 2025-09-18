@@ -25,8 +25,11 @@ public record ServerboundResourcePackPacket(UUID id, ServerboundResourcePackPack
 		return CommonPacketTypes.SERVERBOUND_RESOURCE_PACK;
 	}
 
-	public void handle(ServerCommonPacketListener serverCommonPacketListener) {
-		serverCommonPacketListener.handleResourcePackResponse(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerCommonPacketListener handler) {
+		handler.handleResourcePackResponse(this);
 	}
 
 	public static enum Action {

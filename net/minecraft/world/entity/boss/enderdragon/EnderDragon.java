@@ -5,7 +5,6 @@ import com.mojang.logging.LogUtils;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -26,11 +25,10 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.boss.EnderDragonPart;
-import net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory.Sample;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager;
@@ -47,6 +45,8 @@ import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.level.pathfinder.BinaryHeap;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -117,8 +117,8 @@ public class EnderDragon extends Mob implements Enemy {
 		return this.fightOrigin;
 	}
 
-	public static Builder createAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 200.0);
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 200.0).add(Attributes.CAMERA_DISTANCE, 16.0);
 	}
 
 	@Override
@@ -139,7 +139,7 @@ public class EnderDragon extends Mob implements Enemy {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_PHASE, EnderDragonPhase.HOVERING.getId());
 	}
@@ -280,7 +280,7 @@ public class EnderDragon extends Mob implements Enemy {
 				float z = this.getHeadYOffset();
 				this.tickPart(this.head, x * 6.5F * s, z + t * 6.5F, -y * 6.5F * s);
 				this.tickPart(this.neck, x * 5.5F * s, z + t * 5.5F, -y * 5.5F * s);
-				Sample sample = this.flightHistory.get(5);
+				DragonFlightHistory.Sample sample = this.flightHistory.get(5);
 
 				for (int aa = 0; aa < 3; aa++) {
 					EnderDragonPart enderDragonPart = null;
@@ -296,7 +296,7 @@ public class EnderDragon extends Mob implements Enemy {
 						enderDragonPart = this.tail3;
 					}
 
-					Sample sample2 = this.flightHistory.get(12 + aa * 2);
+					DragonFlightHistory.Sample sample2 = this.flightHistory.get(12 + aa * 2);
 					float ab = this.getYRot() * (float) (Math.PI / 180.0) + this.rotWrap(sample2.yRot() - sample.yRot()) * (float) (Math.PI / 180.0);
 					float ac = Mth.sin(ab);
 					float mx = Mth.cos(ab);
@@ -334,14 +334,14 @@ public class EnderDragon extends Mob implements Enemy {
 		if (this.phaseManager.getCurrentPhase().isSitting()) {
 			return -1.0F;
 		} else {
-			Sample sample = this.flightHistory.get(5);
-			Sample sample2 = this.flightHistory.get(0);
+			DragonFlightHistory.Sample sample = this.flightHistory.get(5);
+			DragonFlightHistory.Sample sample2 = this.flightHistory.get(0);
 			return (float)(sample.y() - sample2.y());
 		}
 	}
 
 	/**
-	 * Updates the state of the dragon's current endercrystal.
+	 * Updates the state of the dragon's current end crystal.
 	 */
 	private void checkCrystals() {
 		if (this.nearestCrystal != null) {
@@ -730,17 +730,17 @@ public class EnderDragon extends Mob implements Enemy {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("DragonPhase", this.phaseManager.getCurrentPhase().getPhase().getId());
-		tag.putInt("DragonDeathTime", this.dragonDeathTime);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("DragonPhase", this.phaseManager.getCurrentPhase().getPhase().getId());
+		output.putInt("DragonDeathTime", this.dragonDeathTime);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		tag.getInt("DragonPhase").ifPresent(integer -> this.phaseManager.setPhase(EnderDragonPhase.getById(integer)));
-		this.dragonDeathTime = tag.getIntOr("DragonDeathTime", 0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		input.getInt("DragonPhase").ifPresent(integer -> this.phaseManager.setPhase(EnderDragonPhase.getById(integer)));
+		this.dragonDeathTime = input.getIntOr("DragonDeathTime", 0);
 	}
 
 	@Override

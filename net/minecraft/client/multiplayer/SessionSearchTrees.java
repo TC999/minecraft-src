@@ -24,7 +24,6 @@ import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.TooltipFlag.Default;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.Level;
 
@@ -64,7 +63,7 @@ public class SessionSearchTrees {
 				Registry<Item> registry = registryAccess.lookupOrThrow(Registries.ITEM);
 				Item.TooltipContext tooltipContext = Item.TooltipContext.of(registryAccess);
 				ContextMap contextMap = SlotDisplayContext.fromLevel(level);
-				TooltipFlag tooltipFlag = Default.NORMAL;
+				TooltipFlag tooltipFlag = TooltipFlag.Default.NORMAL;
 				CompletableFuture<?> completableFuture = this.recipeSearch;
 				this.recipeSearch = CompletableFuture.supplyAsync(
 					() -> new FullTextSearchTree(
@@ -110,7 +109,7 @@ public class SessionSearchTrees {
 			CREATIVE_NAMES,
 			() -> {
 				Item.TooltipContext tooltipContext = Item.TooltipContext.of(registries);
-				TooltipFlag tooltipFlag = Default.NORMAL.asCreative();
+				TooltipFlag tooltipFlag = TooltipFlag.Default.NORMAL.asCreative();
 				CompletableFuture<?> completableFuture = this.creativeByNameSearch;
 				this.creativeByNameSearch = CompletableFuture.supplyAsync(
 					() -> new FullTextSearchTree(

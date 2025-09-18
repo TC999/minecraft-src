@@ -13,8 +13,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceKeyArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -75,7 +75,7 @@ public class SpawnArmorTrimsCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("spawn_armor_trims")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.literal("*_lag_my_game")
 						.executes(commandContext -> spawnAllArmorTrims(commandContext.getSource(), commandContext.getSource().getPlayerOrException()))
@@ -99,31 +99,31 @@ public class SpawnArmorTrimsCommand {
 
 	private static int spawnArmorTrim(CommandSourceStack source, Player player, ResourceKey<TrimPattern> pattern) {
 		return spawnArmorTrims(
-			source, player, Stream.of((Reference)source.getServer().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).get(pattern).orElseThrow())
+			source, player, Stream.of((Holder.Reference)source.getServer().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).get(pattern).orElseThrow())
 		);
 	}
 
-	private static int spawnArmorTrims(CommandSourceStack source, Player player, Stream<Reference<TrimPattern>> patterns) {
+	private static int spawnArmorTrims(CommandSourceStack source, Player player, Stream<Holder.Reference<TrimPattern>> patterns) {
 		ServerLevel serverLevel = source.getLevel();
-		List<Reference<TrimPattern>> list = patterns.sorted(Comparator.comparing(referencex -> TRIM_PATTERN_ORDER.applyAsInt(referencex.key()))).toList();
-		List<Reference<TrimMaterial>> list2 = serverLevel.registryAccess()
+		List<Holder.Reference<TrimPattern>> list = patterns.sorted(Comparator.comparing(referencex -> TRIM_PATTERN_ORDER.applyAsInt(referencex.key()))).toList();
+		List<Holder.Reference<TrimMaterial>> list2 = serverLevel.registryAccess()
 			.lookupOrThrow(Registries.TRIM_MATERIAL)
 			.listElements()
 			.sorted(Comparator.comparing(referencex -> TRIM_MATERIAL_ORDER.applyAsInt(referencex.key())))
 			.toList();
-		List<Reference<Item>> list3 = findEquippableItemsWithAssets(serverLevel.registryAccess().lookupOrThrow(Registries.ITEM));
+		List<Holder.Reference<Item>> list3 = findEquippableItemsWithAssets(serverLevel.registryAccess().lookupOrThrow(Registries.ITEM));
 		BlockPos blockPos = player.blockPosition().relative(player.getDirection(), 5);
 		double d = 3.0;
 
 		for (int i = 0; i < list2.size(); i++) {
-			Reference<TrimMaterial> reference = (Reference<TrimMaterial>)list2.get(i);
+			Holder.Reference<TrimMaterial> reference = (Holder.Reference<TrimMaterial>)list2.get(i);
 
 			for (int j = 0; j < list.size(); j++) {
-				Reference<TrimPattern> reference2 = (Reference<TrimPattern>)list.get(j);
+				Holder.Reference<TrimPattern> reference2 = (Holder.Reference<TrimPattern>)list.get(j);
 				ArmorTrim armorTrim = new ArmorTrim(reference, reference2);
 
 				for (int k = 0; k < list3.size(); k++) {
-					Reference<Item> reference3 = (Reference<Item>)list3.get(k);
+					Holder.Reference<Item> reference3 = (Holder.Reference<Item>)list3.get(k);
 					double e = blockPos.getX() + 0.5 - k * 3.0;
 					double f = blockPos.getY() + 0.5 + i * 3.0;
 					double g = blockPos.getZ() + 0.5 + j * 10;
@@ -152,8 +152,8 @@ public class SpawnArmorTrimsCommand {
 		return 1;
 	}
 
-	private static List<Reference<Item>> findEquippableItemsWithAssets(HolderLookup<Item> itemRegistry) {
-		List<Reference<Item>> list = new ArrayList();
+	private static List<Holder.Reference<Item>> findEquippableItemsWithAssets(HolderLookup<Item> itemRegistry) {
+		List<Holder.Reference<Item>> list = new ArrayList();
 		itemRegistry.listElements().forEach(reference -> {
 			Equippable equippable = ((Item)reference.value()).components().get(DataComponents.EQUIPPABLE);
 			if (equippable != null && equippable.slot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR && equippable.assetId().isPresent()) {

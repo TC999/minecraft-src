@@ -123,8 +123,8 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 	}
 
 	static class FuelSlot extends Slot {
-		public FuelSlot(Container container, int i, int j, int k) {
-			super(container, i, j, k);
+		public FuelSlot(Container container, int slot, int x, int y) {
+			super(container, slot, x, y);
 		}
 
 		@Override
@@ -160,8 +160,8 @@ public class BrewingStandMenu extends AbstractContainerMenu {
 	}
 
 	static class PotionSlot extends Slot {
-		public PotionSlot(Container container, int i, int j, int k) {
-			super(container, i, j, k);
+		public PotionSlot(Container container, int slot, int x, int y) {
+			super(container, slot, x, y);
 		}
 
 		@Override

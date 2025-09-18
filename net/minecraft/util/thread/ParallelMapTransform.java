@@ -43,15 +43,15 @@ public class ParallelMapTransform {
 		private final int batchSize;
 		private final int firstUndersizedBatchIndex;
 
-		BatchedTaskSplitter(BiFunction<K, U, V> biFunction, int i, int j) {
-			super(biFunction, i, j);
-			this.result = new HashMap(i);
-			this.batchSize = Mth.positiveCeilDiv(i, j);
-			int k = this.batchSize * j;
-			int l = k - i;
-			this.firstUndersizedBatchIndex = j - l;
+		BatchedTaskSplitter(BiFunction<K, U, V> operation, int containerSize, int numBatches) {
+			super(operation, containerSize, numBatches);
+			this.result = new HashMap(containerSize);
+			this.batchSize = Mth.positiveCeilDiv(containerSize, numBatches);
+			int i = this.batchSize * numBatches;
+			int j = i - containerSize;
+			this.firstUndersizedBatchIndex = numBatches - j;
 
-			assert this.firstUndersizedBatchIndex > 0 && this.firstUndersizedBatchIndex <= j;
+			assert this.firstUndersizedBatchIndex > 0 && this.firstUndersizedBatchIndex <= numBatches;
 		}
 
 		@Override

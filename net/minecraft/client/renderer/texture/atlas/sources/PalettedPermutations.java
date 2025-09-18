@@ -107,8 +107,8 @@ public record PalettedPermutations(List<ResourceLocation> textures, ResourceLoca
 		}
 	}
 
-	private static int[] loadPaletteEntryFromImage(ResourceManager resourceMananger, ResourceLocation palette) {
-		Optional<Resource> optional = resourceMananger.getResource(TEXTURE_ID_CONVERTER.idToFile(palette));
+	private static int[] loadPaletteEntryFromImage(ResourceManager resourceManager, ResourceLocation palette) {
+		Optional<Resource> optional = resourceManager.getResource(TEXTURE_ID_CONVERTER.idToFile(palette));
 		if (optional.isEmpty()) {
 			LOGGER.error("Failed to load palette image {}", palette);
 			throw new IllegalArgumentException();

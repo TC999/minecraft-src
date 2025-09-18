@@ -69,8 +69,8 @@ public class ShriekParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(ShriekParticleOption shriekParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			ShriekParticle shriekParticle = new ShriekParticle(clientLevel, d, e, f, shriekParticleOption.getDelay());
+		public Particle createParticle(ShriekParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			ShriekParticle shriekParticle = new ShriekParticle(level, x, y, z, type.getDelay());
 			shriekParticle.pickSprite(this.sprite);
 			shriekParticle.setAlpha(1.0F);
 			return shriekParticle;

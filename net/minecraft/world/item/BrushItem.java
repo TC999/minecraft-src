@@ -25,7 +25,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 
 public class BrushItem extends Item {
 	public static final int ANIMATION_DURATION = 10;
@@ -38,7 +37,7 @@ public class BrushItem extends Item {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
-		if (player != null && this.calculateHitResult(player).getType() == Type.BLOCK) {
+		if (player != null && this.calculateHitResult(player).getType() == HitResult.Type.BLOCK) {
 			player.startUsingItem(context.getHand());
 		}
 
@@ -59,7 +58,7 @@ public class BrushItem extends Item {
 	public void onUseTick(Level level, LivingEntity livingEntity, ItemStack stack, int remainingUseDuration) {
 		if (remainingUseDuration >= 0 && livingEntity instanceof Player player) {
 			HitResult hitResult = this.calculateHitResult(player);
-			if (hitResult instanceof BlockHitResult blockHitResult && hitResult.getType() == Type.BLOCK) {
+			if (hitResult instanceof BlockHitResult blockHitResult && hitResult.getType() == HitResult.Type.BLOCK) {
 				int i = this.getUseDuration(stack, livingEntity) - remainingUseDuration + 1;
 				boolean bl = i % 10 == 5;
 				if (bl) {

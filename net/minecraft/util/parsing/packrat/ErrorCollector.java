@@ -3,7 +3,6 @@ package net.minecraft.util.parsing.packrat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;
-import net.minecraft.util.parsing.packrat.ErrorCollector.LongestOnly.MutableErrorEntry;
 
 public interface ErrorCollector<S> {
 	void store(int cursor, SuggestionSupplier<S> suggestions, Object reason);
@@ -15,7 +14,7 @@ public interface ErrorCollector<S> {
 	void finish(int cursor);
 
 	public static class LongestOnly<S> implements ErrorCollector<S> {
-		private MutableErrorEntry<S>[] entries = new MutableErrorEntry[16];
+		private ErrorCollector.LongestOnly.MutableErrorEntry<S>[] entries = new ErrorCollector.LongestOnly.MutableErrorEntry[16];
 		private int nextErrorEntry;
 		private int lastCursor = -1;
 
@@ -43,15 +42,15 @@ public interface ErrorCollector<S> {
 			int i = this.entries.length;
 			if (this.nextErrorEntry >= i) {
 				int j = Util.growByHalf(i, this.nextErrorEntry + 1);
-				MutableErrorEntry<S>[] mutableErrorEntrys = new MutableErrorEntry[j];
+				ErrorCollector.LongestOnly.MutableErrorEntry<S>[] mutableErrorEntrys = new ErrorCollector.LongestOnly.MutableErrorEntry[j];
 				System.arraycopy(this.entries, 0, mutableErrorEntrys, 0, i);
 				this.entries = mutableErrorEntrys;
 			}
 
 			int j = this.nextErrorEntry++;
-			MutableErrorEntry<S> mutableErrorEntry = this.entries[j];
+			ErrorCollector.LongestOnly.MutableErrorEntry<S> mutableErrorEntry = this.entries[j];
 			if (mutableErrorEntry == null) {
-				mutableErrorEntry = new MutableErrorEntry();
+				mutableErrorEntry = new ErrorCollector.LongestOnly.MutableErrorEntry<>();
 				this.entries[j] = mutableErrorEntry;
 			}
 
@@ -67,8 +66,8 @@ public interface ErrorCollector<S> {
 				List<ErrorEntry<S>> list = new ArrayList(i);
 
 				for (int j = 0; j < i; j++) {
-					MutableErrorEntry<S> mutableErrorEntry = this.entries[j];
-					list.add(new ErrorEntry(this.lastCursor, mutableErrorEntry.suggestions, mutableErrorEntry.reason));
+					ErrorCollector.LongestOnly.MutableErrorEntry<S> mutableErrorEntry = this.entries[j];
+					list.add(new ErrorEntry<>(this.lastCursor, mutableErrorEntry.suggestions, mutableErrorEntry.reason));
 				}
 
 				return list;
@@ -77,6 +76,11 @@ public interface ErrorCollector<S> {
 
 		public int cursor() {
 			return this.lastCursor;
+		}
+
+		static class MutableErrorEntry<S> {
+			SuggestionSupplier<S> suggestions = SuggestionSupplier.empty();
+			Object reason = "empty";
 		}
 	}
 

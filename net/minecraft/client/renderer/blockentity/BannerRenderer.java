@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.blockentity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.BannerFlagModel;
@@ -12,7 +13,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
@@ -35,7 +36,7 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 	private final BannerFlagModel standingFlagModel;
 	private final BannerFlagModel wallFlagModel;
 
-	public BannerRenderer(Context context) {
+	public BannerRenderer(BlockEntityRendererProvider.Context context) {
 		this(context.getModelSet());
 	}
 
@@ -46,25 +47,27 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 		this.wallFlagModel = new BannerFlagModel(modelSet.bakeLayer(ModelLayers.WALL_BANNER_FLAG));
 	}
 
-	public void render(BannerBlockEntity bannerBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
-		BlockState blockState = bannerBlockEntity.getBlockState();
+	public void render(
+		BannerBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos
+	) {
+		BlockState blockState = blockEntity.getBlockState();
 		BannerModel bannerModel;
 		BannerFlagModel bannerFlagModel;
-		float g;
+		float f;
 		if (blockState.getBlock() instanceof BannerBlock) {
-			g = -RotationSegment.convertToDegrees((Integer)blockState.getValue(BannerBlock.ROTATION));
+			f = -RotationSegment.convertToDegrees((Integer)blockState.getValue(BannerBlock.ROTATION));
 			bannerModel = this.standingModel;
 			bannerFlagModel = this.standingFlagModel;
 		} else {
-			g = -((Direction)blockState.getValue(WallBannerBlock.FACING)).toYRot();
+			f = -((Direction)blockState.getValue(WallBannerBlock.FACING)).toYRot();
 			bannerModel = this.wallModel;
 			bannerFlagModel = this.wallFlagModel;
 		}
 
-		long l = bannerBlockEntity.getLevel().getGameTime();
-		BlockPos blockPos = bannerBlockEntity.getBlockPos();
-		float h = ((float)Math.floorMod(blockPos.getX() * 7 + blockPos.getY() * 9 + blockPos.getZ() * 13 + l, 100L) + f) / 100.0F;
-		renderBanner(poseStack, multiBufferSource, i, j, g, bannerModel, bannerFlagModel, h, bannerBlockEntity.getBaseColor(), bannerBlockEntity.getPatterns());
+		long l = blockEntity.getLevel().getGameTime();
+		BlockPos blockPos = blockEntity.getBlockPos();
+		float g = ((float)Math.floorMod(blockPos.getX() * 7 + blockPos.getY() * 9 + blockPos.getZ() * 13 + l, 100L) + partialTick) / 100.0F;
+		renderBanner(poseStack, bufferSource, packedLight, packedOverlay, f, bannerModel, bannerFlagModel, g, blockEntity.getBaseColor(), blockEntity.getPatterns());
 	}
 
 	public void renderInHand(
@@ -140,5 +143,14 @@ public class BannerRenderer implements BlockEntityRenderer<BannerBlockEntity> {
 	) {
 		int i = color.getTextureDiffuseColor();
 		flagPart.render(poseStack, material.buffer(buffer, RenderType::entityNoOutline), packedLight, packedOverlay, i);
+	}
+
+	public void getExtents(Set<Vector3f> output) {
+		PoseStack poseStack = new PoseStack();
+		poseStack.translate(0.5F, 0.0F, 0.5F);
+		poseStack.scale(0.6666667F, -0.6666667F, -0.6666667F);
+		this.standingModel.root().getExtentsForGui(poseStack, output);
+		this.standingFlagModel.setupAnim(0.0F);
+		this.standingFlagModel.root().getExtentsForGui(poseStack, output);
 	}
 }

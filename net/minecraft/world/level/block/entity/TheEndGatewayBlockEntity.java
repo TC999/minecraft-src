@@ -21,6 +21,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.EndGatewayConfiguration;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -40,26 +42,26 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
 	private BlockPos exitPortal;
 	private boolean exactTeleport = false;
 
-	public TheEndGatewayBlockEntity(BlockPos blockPos, BlockState blockState) {
-		super(BlockEntityType.END_GATEWAY, blockPos, blockState);
+	public TheEndGatewayBlockEntity(BlockPos pos, BlockState blockState) {
+		super(BlockEntityType.END_GATEWAY, pos, blockState);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putLong("Age", this.age);
-		tag.storeNullable("exit_portal", BlockPos.CODEC, this.exitPortal);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putLong("Age", this.age);
+		output.storeNullable("exit_portal", BlockPos.CODEC, this.exitPortal);
 		if (this.exactTeleport) {
-			tag.putBoolean("ExactTeleport", true);
+			output.putBoolean("ExactTeleport", true);
 		}
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.age = tag.getLongOr("Age", 0L);
-		this.exitPortal = (BlockPos)tag.read("exit_portal", BlockPos.CODEC).filter(Level::isInSpawnableBounds).orElse(null);
-		this.exactTeleport = tag.getBooleanOr("ExactTeleport", false);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.age = input.getLongOr("Age", 0L);
+		this.exitPortal = (BlockPos)input.read("exit_portal", BlockPos.CODEC).filter(Level::isInSpawnableBounds).orElse(null);
+		this.exactTeleport = input.getBooleanOr("ExactTeleport", false);
 	}
 
 	public static void beamAnimationTick(Level level, BlockPos pos, BlockState state, TheEndGatewayBlockEntity blockEntity) {

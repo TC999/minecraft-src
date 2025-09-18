@@ -40,6 +40,7 @@ public class PoiTypes {
 	public static final ResourceKey<PoiType> NETHER_PORTAL = createKey("nether_portal");
 	public static final ResourceKey<PoiType> LODESTONE = createKey("lodestone");
 	public static final ResourceKey<PoiType> LIGHTNING_ROD = createKey("lightning_rod");
+	public static final ResourceKey<PoiType> TEST_INSTANCE = createKey("test_instance");
 	private static final Set<BlockState> BEDS = (Set<BlockState>)ImmutableList.of(
 			Blocks.RED_BED,
 			Blocks.BLACK_BED,
@@ -122,6 +123,7 @@ public class PoiTypes {
 		register(registry, BEE_NEST, getBlockStates(Blocks.BEE_NEST), 0, 1);
 		register(registry, NETHER_PORTAL, getBlockStates(Blocks.NETHER_PORTAL), 0, 1);
 		register(registry, LODESTONE, getBlockStates(Blocks.LODESTONE), 0, 1);
+		register(registry, TEST_INSTANCE, getBlockStates(Blocks.TEST_INSTANCE_BLOCK), 0, 1);
 		return register(registry, LIGHTNING_ROD, getBlockStates(Blocks.LIGHTNING_ROD), 0, 1);
 	}
 }

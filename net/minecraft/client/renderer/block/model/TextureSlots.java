@@ -10,13 +10,13 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.block.model.TextureSlots.Data.Builder;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelDebugName;
 import net.minecraft.resources.ResourceLocation;
@@ -47,7 +47,7 @@ public class TextureSlots {
 	}
 
 	public static TextureSlots.Data parseTextureMap(JsonObject json, ResourceLocation atlas) {
-		Builder builder = new Builder();
+		TextureSlots.Data.Builder builder = new TextureSlots.Data.Builder();
 
 		for (Entry<String, JsonElement> entry : json.entrySet()) {
 			parseEntry(atlas, (String)entry.getKey(), ((JsonElement)entry.getValue()).getAsString(), builder);
@@ -56,7 +56,7 @@ public class TextureSlots {
 		return builder.build();
 	}
 
-	private static void parseEntry(ResourceLocation atlas, String name, String material, Builder builder) {
+	private static void parseEntry(ResourceLocation atlas, String name, String material, TextureSlots.Data.Builder builder) {
 		if (isTextureReference(material)) {
 			builder.addReference(name, material.substring(1));
 		} else {
@@ -72,6 +72,25 @@ public class TextureSlots {
 	@Environment(EnvType.CLIENT)
 	public record Data(Map<String, TextureSlots.SlotContents> values) {
 		public static final TextureSlots.Data EMPTY = new TextureSlots.Data(Map.of());
+
+		@Environment(EnvType.CLIENT)
+		public static class Builder {
+			private final Map<String, TextureSlots.SlotContents> textureMap = new HashMap();
+
+			public TextureSlots.Data.Builder addReference(String name, String material) {
+				this.textureMap.put(name, new TextureSlots.Reference(material));
+				return this;
+			}
+
+			public TextureSlots.Data.Builder addTexture(String name, Material material) {
+				this.textureMap.put(name, new TextureSlots.Value(material));
+				return this;
+			}
+
+			public TextureSlots.Data build() {
+				return this.textureMap.isEmpty() ? TextureSlots.Data.EMPTY : new TextureSlots.Data(Map.copyOf(this.textureMap));
+			}
+		}
 	}
 
 	@Environment(EnvType.CLIENT)

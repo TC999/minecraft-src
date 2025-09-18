@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.logging.LogUtils;
 import java.util.Locale;
 import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
@@ -15,10 +16,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.slf4j.Logger;
 
 public class BlockDataAccessor implements DataAccessor {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	static final SimpleCommandExceptionType ERROR_NOT_A_BLOCK_ENTITY = new SimpleCommandExceptionType(Component.translatable("commands.data.block.invalid"));
 	public static final Function<String, DataCommands.DataProvider> PROVIDER = string -> new DataCommands.DataProvider() {
 		@Override
@@ -52,9 +57,12 @@ public class BlockDataAccessor implements DataAccessor {
 	@Override
 	public void setData(CompoundTag other) {
 		BlockState blockState = this.entity.getLevel().getBlockState(this.pos);
-		this.entity.loadWithComponents(other, this.entity.getLevel().registryAccess());
-		this.entity.setChanged();
-		this.entity.getLevel().sendBlockUpdated(this.pos, blockState, blockState, 3);
+
+		try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(this.entity.problemPath(), LOGGER)) {
+			this.entity.loadWithComponents(TagValueInput.create(scopedCollector, this.entity.getLevel().registryAccess(), other));
+			this.entity.setChanged();
+			this.entity.getLevel().sendBlockUpdated(this.pos, blockState, blockState, 3);
+		}
 	}
 
 	@Override

@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.SquidModel;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.SquidRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -15,11 +14,11 @@ import net.minecraft.world.entity.animal.Squid;
 public class SquidRenderer<T extends Squid> extends AgeableMobRenderer<T, SquidRenderState, SquidModel> {
 	private static final ResourceLocation SQUID_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/squid/squid.png");
 
-	public SquidRenderer(Context context, SquidModel adultModel, SquidModel babyModel) {
+	public SquidRenderer(EntityRendererProvider.Context context, SquidModel adultModel, SquidModel babyModel) {
 		super(context, adultModel, babyModel, 0.7F);
 	}
 
-	public ResourceLocation getTextureLocation(SquidRenderState squidRenderState) {
+	public ResourceLocation getTextureLocation(SquidRenderState renderState) {
 		return SQUID_LOCATION;
 	}
 
@@ -27,18 +26,18 @@ public class SquidRenderer<T extends Squid> extends AgeableMobRenderer<T, SquidR
 		return new SquidRenderState();
 	}
 
-	public void extractRenderState(T squid, SquidRenderState squidRenderState, float f) {
-		super.extractRenderState(squid, squidRenderState, f);
-		squidRenderState.tentacleAngle = Mth.lerp(f, squid.oldTentacleAngle, squid.tentacleAngle);
-		squidRenderState.xBodyRot = Mth.lerp(f, squid.xBodyRotO, squid.xBodyRot);
-		squidRenderState.zBodyRot = Mth.lerp(f, squid.zBodyRotO, squid.zBodyRot);
+	public void extractRenderState(T entity, SquidRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.tentacleAngle = Mth.lerp(partialTick, entity.oldTentacleAngle, entity.tentacleAngle);
+		reusedState.xBodyRot = Mth.lerp(partialTick, entity.xBodyRotO, entity.xBodyRot);
+		reusedState.zBodyRot = Mth.lerp(partialTick, entity.zBodyRotO, entity.zBodyRot);
 	}
 
-	protected void setupRotations(SquidRenderState squidRenderState, PoseStack poseStack, float f, float g) {
-		poseStack.translate(0.0F, squidRenderState.isBaby ? 0.25F : 0.5F, 0.0F);
-		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - f));
-		poseStack.mulPose(Axis.XP.rotationDegrees(squidRenderState.xBodyRot));
-		poseStack.mulPose(Axis.YP.rotationDegrees(squidRenderState.zBodyRot));
-		poseStack.translate(0.0F, squidRenderState.isBaby ? -0.6F : -1.2F, 0.0F);
+	protected void setupRotations(SquidRenderState renderState, PoseStack poseStack, float bodyRot, float scale) {
+		poseStack.translate(0.0F, renderState.isBaby ? 0.25F : 0.5F, 0.0F);
+		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyRot));
+		poseStack.mulPose(Axis.XP.rotationDegrees(renderState.xBodyRot));
+		poseStack.mulPose(Axis.YP.rotationDegrees(renderState.zBodyRot));
+		poseStack.translate(0.0F, renderState.isBaby ? -0.6F : -1.2F, 0.0F);
 	}
 }

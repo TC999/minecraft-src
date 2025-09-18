@@ -35,12 +35,23 @@ public class BlockModelWrapper implements ItemModel {
 	private final List<BakedQuad> quads;
 	private final Supplier<Vector3f[]> extents;
 	private final ModelRenderProperties properties;
+	private final boolean animated;
 
 	public BlockModelWrapper(List<ItemTintSource> tints, List<BakedQuad> quads, ModelRenderProperties properties) {
 		this.tints = tints;
 		this.quads = quads;
 		this.properties = properties;
 		this.extents = Suppliers.memoize(() -> computeExtents(this.quads));
+		boolean bl = false;
+
+		for (BakedQuad bakedQuad : quads) {
+			if (bakedQuad.sprite().isAnimated()) {
+				bl = true;
+				break;
+			}
+		}
+
+		this.animated = bl;
 	}
 
 	public static Vector3f[] computeExtents(List<BakedQuad> quads) {
@@ -63,22 +74,31 @@ public class BlockModelWrapper implements ItemModel {
 		@Nullable LivingEntity entity,
 		int seed
 	) {
+		renderState.appendModelIdentityElement(this);
 		ItemStackRenderState.LayerRenderState layerRenderState = renderState.newLayer();
 		if (stack.hasFoil()) {
-			layerRenderState.setFoilType(hasSpecialAnimatedTexture(stack) ? ItemStackRenderState.FoilType.SPECIAL : ItemStackRenderState.FoilType.STANDARD);
+			ItemStackRenderState.FoilType foilType = hasSpecialAnimatedTexture(stack) ? ItemStackRenderState.FoilType.SPECIAL : ItemStackRenderState.FoilType.STANDARD;
+			layerRenderState.setFoilType(foilType);
+			renderState.setAnimated();
+			renderState.appendModelIdentityElement(foilType);
 		}
 
 		int i = this.tints.size();
 		int[] is = layerRenderState.prepareTintLayers(i);
 
 		for (int j = 0; j < i; j++) {
-			is[j] = ((ItemTintSource)this.tints.get(j)).calculate(stack, level, entity);
+			int k = ((ItemTintSource)this.tints.get(j)).calculate(stack, level, entity);
+			is[j] = k;
+			renderState.appendModelIdentityElement(k);
 		}
 
 		layerRenderState.setExtents(this.extents);
 		layerRenderState.setRenderType(ItemBlockRenderTypes.getRenderType(stack));
 		this.properties.applyToLayer(layerRenderState, displayContext);
 		layerRenderState.prepareQuadList().addAll(this.quads);
+		if (this.animated) {
+			renderState.setAnimated();
+		}
 	}
 
 	private static boolean hasSpecialAnimatedTexture(ItemStack stack) {

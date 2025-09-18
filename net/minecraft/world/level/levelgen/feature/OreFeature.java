@@ -13,7 +13,6 @@ import net.minecraft.world.level.chunk.BulkSectionAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration.TargetBlockState;
 
 public class OreFeature extends Feature<OreConfiguration> {
 	public OreFeature(Codec<OreConfiguration> codec) {
@@ -143,7 +142,7 @@ public class OreFeature extends Feature<OreConfiguration> {
 														int af = SectionPos.sectionRelative(aa);
 														BlockState blockState = levelChunkSection.getBlockState(ad, ae, af);
 
-														for (TargetBlockState targetBlockState : config.targetStates) {
+														for (OreConfiguration.TargetBlockState targetBlockState : config.targetStates) {
 															if (canPlaceOre(blockState, bulkSectionAccess::getBlockState, random, config, targetBlockState, mutableBlockPos)) {
 																levelChunkSection.setBlockState(ad, ae, af, targetBlockState.state, false);
 																i++;
@@ -171,7 +170,7 @@ public class OreFeature extends Feature<OreConfiguration> {
 		Function<BlockPos, BlockState> adjacentStateAccessor,
 		RandomSource random,
 		OreConfiguration config,
-		TargetBlockState targetState,
+		OreConfiguration.TargetBlockState targetState,
 		BlockPos.MutableBlockPos mutablePos
 	) {
 		if (!targetState.target.test(state, random)) {

@@ -2,12 +2,10 @@ package net.minecraft.world.entity.monster.piglin;
 
 import com.google.common.annotations.VisibleForTesting;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -19,6 +17,8 @@ import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractPiglin extends Monster {
@@ -27,6 +27,7 @@ public abstract class AbstractPiglin extends Monster {
 	);
 	public static final int CONVERSION_TIME = 300;
 	private static final boolean DEFAULT_IMMUNE_TO_ZOMBIFICATION = false;
+	private static final boolean DEFAULT_PICK_UP_LOOT = true;
 	private static final int DEFAULT_TIME_IN_OVERWORLD = 0;
 	protected int timeInOverworld = 0;
 
@@ -55,27 +56,24 @@ public abstract class AbstractPiglin extends Monster {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IMMUNE_TO_ZOMBIFICATION, false);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("IsImmuneToZombification", this.isImmuneToZombification());
-		tag.putInt("TimeInOverworld", this.timeInOverworld);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsImmuneToZombification", this.isImmuneToZombification());
+		output.putInt("TimeInOverworld", this.timeInOverworld);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		if (!tag.contains("CanPickUpLoot")) {
-			this.setCanPickUpLoot(true);
-		}
-
-		this.setImmuneToZombification(tag.getBooleanOr("IsImmuneToZombification", false));
-		this.timeInOverworld = tag.getIntOr("TimeInOverworld", 0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setCanPickUpLoot(input.getBooleanOr("CanPickUpLoot", true));
+		this.setImmuneToZombification(input.getBooleanOr("IsImmuneToZombification", false));
+		this.timeInOverworld = input.getIntOr("TimeInOverworld", 0);
 	}
 
 	@Override

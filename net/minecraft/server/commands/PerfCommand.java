@@ -33,7 +33,7 @@ public class PerfCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("perf")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(4))
+				.requires(Commands.hasPermission(4))
 				.then(Commands.literal("start").executes(commandContext -> startProfilingDedicatedServer(commandContext.getSource())))
 				.then(Commands.literal("stop").executes(commandContext -> stopProfilingDedicatedServer(commandContext.getSource())))
 		);
@@ -64,7 +64,7 @@ public class PerfCommand {
 
 	private static void saveResults(CommandSourceStack source, Path path, MinecraftServer server) {
 		String string = String.format(
-			Locale.ROOT, "%s-%s-%s", Util.getFilenameFormattedDateTime(), server.getWorldData().getLevelName(), SharedConstants.getCurrentVersion().getId()
+			Locale.ROOT, "%s-%s-%s", Util.getFilenameFormattedDateTime(), server.getWorldData().getLevelName(), SharedConstants.getCurrentVersion().id()
 		);
 
 		String string2;

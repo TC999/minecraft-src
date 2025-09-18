@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import org.jetbrains.annotations.Nullable;
 
 public class AxeItem extends Item {
@@ -75,7 +74,7 @@ public class AxeItem extends Item {
 				}
 
 				level.setBlock(blockPos, (BlockState)optional.get(), 11);
-				level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(player, (BlockState)optional.get()));
+				level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(player, (BlockState)optional.get()));
 				if (player != null) {
 					itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 				}

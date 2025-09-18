@@ -27,7 +27,10 @@ public record ServerboundSelectBundleItemPacket(int slotId, int selectedItemInde
 		return GamePacketTypes.SERVERBOUND_BUNDLE_ITEM_SELECTED;
 	}
 
-	public void handle(ServerGamePacketListener serverGamePacketListener) {
-		serverGamePacketListener.handleBundleItemSelectedPacket(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerGamePacketListener handler) {
+		handler.handleBundleItemSelectedPacket(this);
 	}
 }

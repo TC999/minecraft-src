@@ -3,6 +3,7 @@ package net.minecraft.server;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.network.protocol.Packet;
@@ -11,6 +12,7 @@ import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -105,6 +107,7 @@ public class ServerScoreboard extends Scoreboard {
 	public boolean addPlayerToTeam(String playerName, PlayerTeam team) {
 		if (super.addPlayerToTeam(playerName, team)) {
 			this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createPlayerPacket(team, playerName, ClientboundSetPlayerTeamPacket.Action.ADD));
+			this.updatePlayerWaypoint(playerName);
 			this.setDirty();
 			return true;
 		} else {
@@ -118,6 +121,7 @@ public class ServerScoreboard extends Scoreboard {
 		this.server
 			.getPlayerList()
 			.broadcastAll(ClientboundSetPlayerTeamPacket.createPlayerPacket(playerTeam, username, ClientboundSetPlayerTeamPacket.Action.REMOVE));
+		this.updatePlayerWaypoint(username);
 		this.setDirty();
 	}
 
@@ -158,6 +162,7 @@ public class ServerScoreboard extends Scoreboard {
 	public void onTeamChanged(PlayerTeam playerTeam) {
 		super.onTeamChanged(playerTeam);
 		this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(playerTeam, false));
+		this.updateTeamWaypoints(playerTeam);
 		this.setDirty();
 	}
 
@@ -165,6 +170,7 @@ public class ServerScoreboard extends Scoreboard {
 	public void onTeamRemoved(PlayerTeam playerTeam) {
 		super.onTeamRemoved(playerTeam);
 		this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createRemovePacket(playerTeam));
+		this.updateTeamWaypoints(playerTeam);
 		this.setDirty();
 	}
 
@@ -264,8 +270,23 @@ public class ServerScoreboard extends Scoreboard {
 		return scoreboardSaveData;
 	}
 
-	public static enum Method {
-		CHANGE,
-		REMOVE;
+	private void updatePlayerWaypoint(String playerName) {
+		ServerPlayer serverPlayer = this.server.getPlayerList().getPlayerByName(playerName);
+		if (serverPlayer != null) {
+			ServerLevel var4 = serverPlayer.level();
+			if (var4 instanceof ServerLevel) {
+				var4.getWaypointManager().remakeConnections(serverPlayer);
+			}
+		}
+	}
+
+	private void updateTeamWaypoints(PlayerTeam team) {
+		for (ServerLevel serverLevel : this.server.getAllLevels()) {
+			team.getPlayers()
+				.stream()
+				.map(string -> this.server.getPlayerList().getPlayerByName(string))
+				.filter(Objects::nonNull)
+				.forEach(serverPlayer -> serverLevel.getWaypointManager().remakeConnections(serverPlayer));
+		}
 	}
 }

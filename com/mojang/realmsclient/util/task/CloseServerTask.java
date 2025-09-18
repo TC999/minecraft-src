@@ -3,9 +3,8 @@ package com.mojang.realmsclient.util.task;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.RealmsServer;
-import com.mojang.realmsclient.dto.RealmsServer.State;
 import com.mojang.realmsclient.exception.RetryCallException;
-import com.mojang.realmsclient.gui.screens.RealmsConfigureWorldScreen;
+import com.mojang.realmsclient.gui.screens.configuration.RealmsConfigureWorldScreen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -35,7 +34,7 @@ public class CloseServerTask extends LongRunningTask {
 				boolean bl = realmsClient.close(this.serverData.id);
 				if (bl) {
 					this.configureScreen.stateChanged();
-					this.serverData.state = State.CLOSED;
+					this.serverData.state = RealmsServer.State.CLOSED;
 					setScreen(this.configureScreen);
 					break;
 				}

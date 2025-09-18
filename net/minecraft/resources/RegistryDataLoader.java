@@ -1,7 +1,6 @@
 package net.minecraft.resources;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -31,22 +30,23 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistrySynchronization;
 import net.minecraft.core.WritableRegistry;
-import net.minecraft.core.RegistryAccess.Frozen;
-import net.minecraft.core.RegistryAccess.ImmutableRegistryAccess;
-import net.minecraft.core.RegistrySynchronization.PackedRegistryEntry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatType;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.tags.TagLoader;
-import net.minecraft.tags.TagNetworkSerialization.NetworkPayload;
+import net.minecraft.tags.TagNetworkSerialization;
+import net.minecraft.util.StrictJsonParser;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.animal.CatVariant;
 import net.minecraft.world.entity.animal.ChickenVariant;
@@ -79,7 +79,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
-import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.slf4j.Logger;
 
 public class RegistryDataLoader {
@@ -104,7 +104,7 @@ public class RegistryDataLoader {
 		new RegistryDataLoader.RegistryData<>(Registries.PROCESSOR_LIST, StructureProcessorType.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.TEMPLATE_POOL, StructureTemplatePool.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.NOISE_SETTINGS, NoiseGeneratorSettings.DIRECT_CODEC),
-		new RegistryDataLoader.RegistryData<>(Registries.NOISE, NoiseParameters.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.NOISE, NormalNoise.NoiseParameters.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.DENSITY_FUNCTION, DensityFunction.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.WORLD_PRESET, WorldPreset.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.FLAT_LEVEL_GENERATOR_PRESET, FlatLevelGeneratorPreset.DIRECT_CODEC),
@@ -127,7 +127,8 @@ public class RegistryDataLoader {
 		new RegistryDataLoader.RegistryData<>(Registries.JUKEBOX_SONG, JukeboxSong.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.INSTRUMENT, Instrument.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.TEST_ENVIRONMENT, TestEnvironmentDefinition.DIRECT_CODEC),
-		new RegistryDataLoader.RegistryData<>(Registries.TEST_INSTANCE, GameTestInstance.DIRECT_CODEC)
+		new RegistryDataLoader.RegistryData<>(Registries.TEST_INSTANCE, GameTestInstance.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.DIALOG, Dialog.DIRECT_CODEC)
 	);
 	public static final List<RegistryDataLoader.RegistryData<?>> DIMENSION_REGISTRIES = List.of(
 		new RegistryDataLoader.RegistryData<>(Registries.LEVEL_STEM, LevelStem.CODEC)
@@ -152,16 +153,17 @@ public class RegistryDataLoader {
 		new RegistryDataLoader.RegistryData<>(Registries.JUKEBOX_SONG, JukeboxSong.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.INSTRUMENT, Instrument.DIRECT_CODEC),
 		new RegistryDataLoader.RegistryData<>(Registries.TEST_ENVIRONMENT, TestEnvironmentDefinition.DIRECT_CODEC),
-		new RegistryDataLoader.RegistryData<>(Registries.TEST_INSTANCE, GameTestInstance.DIRECT_CODEC)
+		new RegistryDataLoader.RegistryData<>(Registries.TEST_INSTANCE, GameTestInstance.DIRECT_CODEC),
+		new RegistryDataLoader.RegistryData<>(Registries.DIALOG, Dialog.DIRECT_CODEC)
 	);
 
-	public static Frozen load(
+	public static RegistryAccess.Frozen load(
 		ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> registryLookups, List<RegistryDataLoader.RegistryData<?>> registryData
 	) {
 		return load((loader, registryInfoLookup) -> loader.loadFromResources(resourceManager, registryInfoLookup), registryLookups, registryData);
 	}
 
-	public static Frozen load(
+	public static RegistryAccess.Frozen load(
 		Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> elements,
 		ResourceProvider resourceProvider,
 		List<HolderLookup.RegistryLookup<?>> registryLookups,
@@ -170,7 +172,7 @@ public class RegistryDataLoader {
 		return load((loader, registryInfoLookup) -> loader.loadFromNetwork(elements, resourceProvider, registryInfoLookup), registryLookups, registryData);
 	}
 
-	private static Frozen load(
+	private static RegistryAccess.Frozen load(
 		RegistryDataLoader.LoadingFunction loadingFunction,
 		List<HolderLookup.RegistryLookup<?>> registryLookups,
 		List<RegistryDataLoader.RegistryData<?>> registryData
@@ -197,7 +199,7 @@ public class RegistryDataLoader {
 		if (!map.isEmpty()) {
 			throw logErrors(map);
 		} else {
-			return new ImmutableRegistryAccess(list.stream().map(RegistryDataLoader.Loader::registry).toList()).freeze();
+			return new RegistryAccess.ImmutableRegistryAccess(list.stream().map(RegistryDataLoader.Loader::registry).toList()).freeze();
 		}
 	}
 
@@ -282,7 +284,7 @@ public class RegistryDataLoader {
 		Reader reader = resource.openAsReader();
 
 		try {
-			JsonElement jsonElement = JsonParser.parseReader(reader);
+			JsonElement jsonElement = StrictJsonParser.parse(reader);
 			DataResult<E> dataResult = codec.parse(ops, jsonElement);
 			E object = dataResult.getOrThrow();
 			registry.register(resourceKey, object, registrationInfo);
@@ -345,7 +347,7 @@ public class RegistryDataLoader {
 			RegistryOps<JsonElement> registryOps2 = RegistryOps.create(JsonOps.INSTANCE, registryInfoLookup);
 			FileToIdConverter fileToIdConverter = FileToIdConverter.registry(registry.key());
 
-			for (PackedRegistryEntry packedRegistryEntry : networkedRegistryData.elements) {
+			for (RegistrySynchronization.PackedRegistryEntry packedRegistryEntry : networkedRegistryData.elements) {
 				ResourceKey<E> resourceKey = ResourceKey.create(registry.key(), packedRegistryEntry.id());
 				Optional<Tag> optional = packedRegistryEntry.data();
 				if (optional.isPresent()) {
@@ -374,8 +376,8 @@ public class RegistryDataLoader {
 
 	record Loader<T>(RegistryDataLoader.RegistryData<T> data, WritableRegistry<T> registry, Map<ResourceKey<?>, Exception> loadingErrors) {
 
-		public void loadFromResources(ResourceManager resouceManager, RegistryOps.RegistryInfoLookup registryInfoLookup) {
-			RegistryDataLoader.loadContentsFromManager(resouceManager, registryInfoLookup, this.registry, this.data.elementCodec, this.loadingErrors);
+		public void loadFromResources(ResourceManager resourceManager, RegistryOps.RegistryInfoLookup registryInfoLookup) {
+			RegistryDataLoader.loadContentsFromManager(resourceManager, registryInfoLookup, this.registry, this.data.elementCodec, this.loadingErrors);
 		}
 
 		public void loadFromNetwork(
@@ -392,7 +394,7 @@ public class RegistryDataLoader {
 		void apply(RegistryDataLoader.Loader<?> loader, RegistryOps.RegistryInfoLookup registryInfoLookup);
 	}
 
-	public record NetworkedRegistryData(List<PackedRegistryEntry> elements, NetworkPayload tags) {
+	public record NetworkedRegistryData(List<RegistrySynchronization.PackedRegistryEntry> elements, TagNetworkSerialization.NetworkPayload tags) {
 	}
 
 	public record RegistryData<T>(ResourceKey<? extends Registry<T>> key, Codec<T> elementCodec, boolean requiredNonEmpty) {

@@ -1,5 +1,6 @@
 package net.minecraft.world.level.storage.loot.functions;
 
+import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
@@ -11,6 +12,7 @@ import java.util.function.Supplier;
 import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.context.ContextKey;
@@ -139,9 +141,38 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
 	}
 
 	public static enum MergeStrategy implements StringRepresentable {
-		REPLACE("REPLACE", 0, "replace"),
-		APPEND("APPEND", 1, "append"),
-		MERGE("MERGE", 2, "merge");
+		REPLACE("replace") {
+			@Override
+			public void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException {
+				path.set(tag, Iterables.getLast(currentData));
+			}
+		},
+		APPEND("append") {
+			@Override
+			public void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException {
+				List<Tag> list = path.getOrCreate(tag, ListTag::new);
+				list.forEach(tagx -> {
+					if (tagx instanceof ListTag) {
+						currentData.forEach(tag2 -> ((ListTag)tagx).add(tag2.copy()));
+					}
+				});
+			}
+		},
+		MERGE("merge") {
+			@Override
+			public void merge(Tag tag, NbtPathArgument.NbtPath path, List<Tag> currentData) throws CommandSyntaxException {
+				List<Tag> list = path.getOrCreate(tag, CompoundTag::new);
+				list.forEach(tagx -> {
+					if (tagx instanceof CompoundTag) {
+						currentData.forEach(tag2 -> {
+							if (tag2 instanceof CompoundTag) {
+								((CompoundTag)tagx).merge((CompoundTag)tag2);
+							}
+						});
+					}
+				});
+			}
+		};
 
 		public static final Codec<CopyCustomDataFunction.MergeStrategy> CODEC = StringRepresentable.fromEnum(CopyCustomDataFunction.MergeStrategy::values);
 		private final String name;

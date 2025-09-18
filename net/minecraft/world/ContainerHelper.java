@@ -2,11 +2,10 @@ package net.minecraft.world;
 
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class ContainerHelper {
 	public static final String TAG_ITEMS = "Items";
@@ -21,37 +20,29 @@ public class ContainerHelper {
 		return index >= 0 && index < stacks.size() ? (ItemStack)stacks.set(index, ItemStack.EMPTY) : ItemStack.EMPTY;
 	}
 
-	public static CompoundTag saveAllItems(CompoundTag tag, NonNullList<ItemStack> items, HolderLookup.Provider levelRegistry) {
-		return saveAllItems(tag, items, true, levelRegistry);
+	public static void saveAllItems(ValueOutput output, NonNullList<ItemStack> items) {
+		saveAllItems(output, items, true);
 	}
 
-	public static CompoundTag saveAllItems(CompoundTag tag, NonNullList<ItemStack> items, boolean alwaysPutTag, HolderLookup.Provider levelRegistry) {
-		ListTag listTag = new ListTag();
+	public static void saveAllItems(ValueOutput output, NonNullList<ItemStack> items, boolean allowEmpty) {
+		ValueOutput.TypedOutputList<ItemStackWithSlot> typedOutputList = output.list("Items", ItemStackWithSlot.CODEC);
 
 		for (int i = 0; i < items.size(); i++) {
 			ItemStack itemStack = items.get(i);
 			if (!itemStack.isEmpty()) {
-				CompoundTag compoundTag = new CompoundTag();
-				compoundTag.putByte("Slot", (byte)i);
-				listTag.add(itemStack.save(levelRegistry, compoundTag));
+				typedOutputList.add(new ItemStackWithSlot(i, itemStack));
 			}
 		}
 
-		if (!listTag.isEmpty() || alwaysPutTag) {
-			tag.put("Items", listTag);
+		if (typedOutputList.isEmpty() && !allowEmpty) {
+			output.discard("Items");
 		}
-
-		return tag;
 	}
 
-	public static void loadAllItems(CompoundTag tag, NonNullList<ItemStack> items, HolderLookup.Provider levelRegistry) {
-		ListTag listTag = tag.getListOrEmpty("Items");
-
-		for (int i = 0; i < listTag.size(); i++) {
-			CompoundTag compoundTag = listTag.getCompoundOrEmpty(i);
-			int j = compoundTag.getByteOr("Slot", (byte)0) & 255;
-			if (j >= 0 && j < items.size()) {
-				items.set(j, (ItemStack)ItemStack.parse(levelRegistry, compoundTag).orElse(ItemStack.EMPTY));
+	public static void loadAllItems(ValueInput input, NonNullList<ItemStack> items) {
+		for (ItemStackWithSlot itemStackWithSlot : input.listOrEmpty("Items", ItemStackWithSlot.CODEC)) {
+			if (itemStackWithSlot.isValidInContainer(items.size())) {
+				items.set(itemStackWithSlot.slot(), itemStackWithSlot.stack());
 			}
 		}
 	}

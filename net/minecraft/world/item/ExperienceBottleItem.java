@@ -11,7 +11,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownExperienceBottle;
-import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.level.Level;
 
 public class ExperienceBottleItem extends Item implements ProjectileItem {
@@ -47,7 +46,10 @@ public class ExperienceBottleItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public DispenseConfig createDispenseConfig() {
-		return DispenseConfig.builder().uncertainty(DispenseConfig.DEFAULT.uncertainty() * 0.5F).power(DispenseConfig.DEFAULT.power() * 1.25F).build();
+	public ProjectileItem.DispenseConfig createDispenseConfig() {
+		return ProjectileItem.DispenseConfig.builder()
+			.uncertainty(ProjectileItem.DispenseConfig.DEFAULT.uncertainty() * 0.5F)
+			.power(ProjectileItem.DispenseConfig.DEFAULT.power() * 1.25F)
+			.build();
 	}
 }

@@ -28,12 +28,11 @@ import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
-import net.minecraft.world.level.block.DoubleBlockCombiner.BlockType;
 import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -220,9 +219,9 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 		return state.getValue(PART) == BedPart.HEAD ? direction.getOpposite() : direction;
 	}
 
-	public static BlockType getBlockType(BlockState state) {
+	public static DoubleBlockCombiner.BlockType getBlockType(BlockState state) {
 		BedPart bedPart = state.getValue(PART);
-		return bedPart == BedPart.HEAD ? BlockType.FIRST : BlockType.SECOND;
+		return bedPart == BedPart.HEAD ? DoubleBlockCombiner.BlockType.FIRST : DoubleBlockCombiner.BlockType.SECOND;
 	}
 
 	private static boolean isBunkBed(BlockGetter level, BlockPos pos) {
@@ -288,7 +287,7 @@ public class BedBlock extends HorizontalDirectionalBlock implements EntityBlock 
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, PART, OCCUPIED);
 	}
 

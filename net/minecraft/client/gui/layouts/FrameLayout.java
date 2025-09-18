@@ -6,7 +6,6 @@ import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
-import net.minecraft.client.gui.layouts.AbstractLayout.AbstractChildWrapper;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.util.Mth;
 
@@ -25,9 +24,9 @@ public class FrameLayout extends AbstractLayout {
 		this(0, 0, width, height);
 	}
 
-	public FrameLayout(int i, int j, int k, int l) {
-		super(i, j, k, l);
-		this.setMinDimensions(k, l);
+	public FrameLayout(int x, int y, int width, int height) {
+		super(x, y, width, height);
+		this.setMinDimensions(width, height);
 	}
 
 	public FrameLayout setMinDimensions(int minWidth, int minHeight) {
@@ -113,7 +112,7 @@ public class FrameLayout extends AbstractLayout {
 	}
 
 	@Environment(EnvType.CLIENT)
-	static class ChildContainer extends AbstractChildWrapper {
+	static class ChildContainer extends AbstractLayout.AbstractChildWrapper {
 		protected ChildContainer(LayoutElement layoutElement, LayoutSettings layoutSettings) {
 			super(layoutElement, layoutSettings);
 		}

@@ -14,8 +14,8 @@ import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class DrownedModel extends ZombieModel<ZombieRenderState> {
-	public DrownedModel(ModelPart modelPart) {
-		super(modelPart);
+	public DrownedModel(ModelPart root) {
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer(CubeDeformation cubeDeformation) {

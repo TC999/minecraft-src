@@ -17,11 +17,13 @@ import java.net.Authenticator;
 import java.net.InetSocketAddress;
 import java.net.PasswordAuthentication;
 import java.net.Proxy;
+import java.net.Proxy.Type;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 import joptsimple.ArgumentAcceptingOptionSpec;
 import joptsimple.OptionParser;
 import joptsimple.OptionSet;
@@ -31,12 +33,12 @@ import net.fabricmc.api.Environment;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.DefaultUncaughtExceptionHandler;
+import net.minecraft.Optionull;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.client.ClientBootstrap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
-import net.minecraft.client.User.Type;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.telemetry.TelemetryProperty;
 import net.minecraft.client.telemetry.events.GameLoadTimesEvent;
@@ -68,7 +70,7 @@ public class Main {
 		OptionSpec<Void> optionSpec3 = optionParser.accepts("tracy");
 		OptionSpec<Void> optionSpec4 = optionParser.accepts("tracyNoImages");
 		OptionSpec<String> optionSpec5 = optionParser.accepts("quickPlayPath").withRequiredArg();
-		OptionSpec<String> optionSpec6 = optionParser.accepts("quickPlaySingleplayer").withRequiredArg();
+		OptionSpec<String> optionSpec6 = optionParser.accepts("quickPlaySingleplayer").withOptionalArg();
 		OptionSpec<String> optionSpec7 = optionParser.accepts("quickPlayMultiplayer").withRequiredArg();
 		OptionSpec<String> optionSpec8 = optionParser.accepts("quickPlayRealms").withRequiredArg();
 		OptionSpec<File> optionSpec9 = optionParser.accepts("gameDir").withRequiredArg().<File>ofType(File.class).defaultsTo(new File("."));
@@ -115,7 +117,7 @@ public class Main {
 			GameLoadTimesEvent.INSTANCE.beginStep(TelemetryProperty.LOAD_TIME_TOTAL_TIME_MS, stopwatch);
 			GameLoadTimesEvent.INSTANCE.beginStep(TelemetryProperty.LOAD_TIME_PRE_WINDOW_MS, stopwatch2);
 			SharedConstants.tryDetectVersion();
-			TracyClient.reportAppInfo("Minecraft Java Edition " + SharedConstants.getCurrentVersion().getName());
+			TracyClient.reportAppInfo("Minecraft Java Edition " + SharedConstants.getCurrentVersion().name());
 			CompletableFuture<?> completableFuture = DataFixers.optimize(DataFixTypes.TYPES_FOR_LEVEL_LIST);
 			CrashReport.preload();
 			logger = LogUtils.getLogger();
@@ -131,7 +133,7 @@ public class Main {
 			}
 
 			String string3 = optionSpec29.value(optionSet);
-			Type type = Type.byName(string3);
+			User.Type type = User.Type.byName(string3);
 			if (type == null) {
 				logger.warn("Unrecognized user type: {}", string3);
 			}
@@ -140,8 +142,8 @@ public class Main {
 			Proxy proxy = Proxy.NO_PROXY;
 			if (string4 != null) {
 				try {
-					proxy = new Proxy(java.net.Proxy.Type.SOCKS, new InetSocketAddress(string4, parseArgument(optionSet, optionSpec13)));
-				} catch (Exception var83) {
+					proxy = new Proxy(Type.SOCKS, new InetSocketAddress(string4, parseArgument(optionSet, optionSpec13)));
+				} catch (Exception var81) {
 				}
 			}
 
@@ -178,9 +180,7 @@ public class Main {
 			String string9 = optionSet.valueOf(optionSpec18);
 			String string10 = optionSet.valueOf(optionSpec19);
 			String string11 = parseArgument(optionSet, optionSpec5);
-			String string12 = unescapeJavaArgument(parseArgument(optionSet, optionSpec6));
-			String string13 = unescapeJavaArgument(parseArgument(optionSet, optionSpec7));
-			String string14 = unescapeJavaArgument(parseArgument(optionSet, optionSpec8));
+			GameConfig.QuickPlayVariant quickPlayVariant = getQuickPlayVariant(optionSet, optionSpec6, optionSpec7, optionSpec8);
 			User user = new User(
 				optionSpec16.value(optionSet), uUID, optionSpec20.value(optionSet), emptyStringToEmptyOptional(string9), emptyStringToEmptyOptional(string10), type
 			);
@@ -189,12 +189,12 @@ public class Main {
 				new DisplayData(i, j, optionalInt, optionalInt2, bl),
 				new GameConfig.FolderData(file, file3, file2, string8),
 				new GameConfig.GameData(bl2, string, string7, bl3, bl4, bl5, bl6),
-				new GameConfig.QuickPlayData(string11, string12, string13, string14)
+				new GameConfig.QuickPlayData(string11, quickPlayVariant)
 			);
 			Util.startTimerHackThread();
 			completableFuture.join();
-		} catch (Throwable var84) {
-			CrashReport crashReport = CrashReport.forThrowable(var84, string2);
+		} catch (Throwable var82) {
+			CrashReport crashReport = CrashReport.forThrowable(var82, string2);
 			CrashReportCategory crashReportCategory = crashReport.addCategory("Initialization");
 			NativeModuleLister.addCrashSection(crashReportCategory);
 			Minecraft.fillReport(null, null, string, null, crashReport);
@@ -221,12 +221,12 @@ public class Main {
 			Thread.currentThread().setName("Render thread");
 			RenderSystem.initRenderThread();
 			minecraft = new Minecraft(gameConfig);
-		} catch (SilentInitException var81) {
+		} catch (SilentInitException var79) {
 			Util.shutdownExecutors();
-			logger.warn("Failed to create window: ", (Throwable)var81);
+			logger.warn("Failed to create window: ", (Throwable)var79);
 			return;
-		} catch (Throwable var82) {
-			CrashReport crashReport2 = CrashReport.forThrowable(var82, "Initializing game");
+		} catch (Throwable var80) {
+			CrashReport crashReport2 = CrashReport.forThrowable(var80, "Initializing game");
 			CrashReportCategory crashReportCategory2 = crashReport2.addCategory("Initialization");
 			NativeModuleLister.addCrashSection(crashReportCategory2);
 			Minecraft.fillReport(minecraft, null, gameConfig.game.launchVersion, null, crashReport2);
@@ -241,6 +241,28 @@ public class Main {
 			minecraft2.stop();
 		} finally {
 			minecraft.destroy();
+		}
+	}
+
+	private static GameConfig.QuickPlayVariant getQuickPlayVariant(
+		OptionSet options, OptionSpec<String> singleplayer, OptionSpec<String> multiplayer, OptionSpec<String> realms
+	) {
+		long l = Stream.of(singleplayer, multiplayer, realms).filter(options::has).count();
+		if (l == 0L) {
+			return GameConfig.QuickPlayVariant.DISABLED;
+		} else if (l > 1L) {
+			throw new IllegalArgumentException("Only one quick play option can be specified");
+		} else if (options.has(singleplayer)) {
+			String string = unescapeJavaArgument(parseArgument(options, singleplayer));
+			return new GameConfig.QuickPlaySinglePlayerData(string);
+		} else if (options.has(multiplayer)) {
+			String string = unescapeJavaArgument(parseArgument(options, multiplayer));
+			return Optionull.mapOrDefault(string, GameConfig.QuickPlayMultiplayerData::new, GameConfig.QuickPlayVariant.DISABLED);
+		} else if (options.has(realms)) {
+			String string = unescapeJavaArgument(parseArgument(options, realms));
+			return Optionull.mapOrDefault(string, GameConfig.QuickPlayRealmsData::new, GameConfig.QuickPlayVariant.DISABLED);
+		} else {
+			return GameConfig.QuickPlayVariant.DISABLED;
 		}
 	}
 

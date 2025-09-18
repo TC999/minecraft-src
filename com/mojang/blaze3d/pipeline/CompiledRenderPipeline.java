@@ -7,7 +7,5 @@ import net.fabricmc.api.Environment;
 @Environment(EnvType.CLIENT)
 @DontObfuscate
 public interface CompiledRenderPipeline {
-	boolean containsUniform(String string);
-
 	boolean isValid();
 }

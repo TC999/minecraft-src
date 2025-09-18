@@ -21,13 +21,11 @@ import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.renderer.block.model.BlockModelDefinition;
 import net.minecraft.client.renderer.item.ClientItem;
 import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.PathProvider;
-import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -35,14 +33,14 @@ import net.minecraft.world.level.block.Block;
 
 @Environment(EnvType.CLIENT)
 public class ModelProvider implements DataProvider {
-	private final PathProvider blockStatePathProvider;
-	private final PathProvider itemInfoPathProvider;
-	private final PathProvider modelPathProvider;
+	private final PackOutput.PathProvider blockStatePathProvider;
+	private final PackOutput.PathProvider itemInfoPathProvider;
+	private final PackOutput.PathProvider modelPathProvider;
 
 	public ModelProvider(PackOutput output) {
-		this.blockStatePathProvider = output.createPathProvider(Target.RESOURCE_PACK, "blockstates");
-		this.itemInfoPathProvider = output.createPathProvider(Target.RESOURCE_PACK, "items");
-		this.modelPathProvider = output.createPathProvider(Target.RESOURCE_PACK, "models");
+		this.blockStatePathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "blockstates");
+		this.itemInfoPathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "items");
+		this.modelPathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "models");
 	}
 
 	@Override
@@ -70,16 +68,16 @@ public class ModelProvider implements DataProvider {
 	static class BlockStateGeneratorCollector implements Consumer<BlockModelDefinitionGenerator> {
 		private final Map<Block, BlockModelDefinitionGenerator> generators = new HashMap();
 
-		public void accept(BlockModelDefinitionGenerator blockModelDefinitionGenerator) {
-			Block block = blockModelDefinitionGenerator.block();
-			BlockModelDefinitionGenerator blockModelDefinitionGenerator2 = (BlockModelDefinitionGenerator)this.generators.put(block, blockModelDefinitionGenerator);
-			if (blockModelDefinitionGenerator2 != null) {
+		public void accept(BlockModelDefinitionGenerator generator) {
+			Block block = generator.block();
+			BlockModelDefinitionGenerator blockModelDefinitionGenerator = (BlockModelDefinitionGenerator)this.generators.put(block, generator);
+			if (blockModelDefinitionGenerator != null) {
 				throw new IllegalStateException("Duplicate blockstate definition for " + block);
 			}
 		}
 
 		public void validate() {
-			Stream<Reference<Block>> stream = BuiltInRegistries.BLOCK.listElements().filter(reference -> true);
+			Stream<Holder.Reference<Block>> stream = BuiltInRegistries.BLOCK.listElements().filter(reference -> true);
 			List<ResourceLocation> list = stream.filter(reference -> !this.generators.containsKey(reference.value()))
 				.map(reference -> reference.key().location())
 				.toList();
@@ -88,7 +86,7 @@ public class ModelProvider implements DataProvider {
 			}
 		}
 
-		public CompletableFuture<?> save(CachedOutput output, PathProvider pathProvider) {
+		public CompletableFuture<?> save(CachedOutput output, PackOutput.PathProvider pathProvider) {
 			Map<Block, BlockModelDefinition> map = Maps.transformValues(this.generators, BlockModelDefinitionGenerator::create);
 			Function<Block, Path> function = block -> pathProvider.json(block.builtInRegistryHolder().key().location());
 			return DataProvider.saveAll(output, BlockModelDefinition.CODEC, function, map);
@@ -144,7 +142,7 @@ public class ModelProvider implements DataProvider {
 			}
 		}
 
-		public CompletableFuture<?> save(CachedOutput output, PathProvider pathProvider) {
+		public CompletableFuture<?> save(CachedOutput output, PackOutput.PathProvider pathProvider) {
 			return DataProvider.saveAll(output, ClientItem.CODEC, item -> pathProvider.json(item.builtInRegistryHolder().key().location()), this.itemInfos);
 		}
 	}
@@ -153,14 +151,14 @@ public class ModelProvider implements DataProvider {
 	static class SimpleModelCollector implements BiConsumer<ResourceLocation, ModelInstance> {
 		private final Map<ResourceLocation, ModelInstance> models = new HashMap();
 
-		public void accept(ResourceLocation resourceLocation, ModelInstance modelInstance) {
-			Supplier<JsonElement> supplier = (Supplier<JsonElement>)this.models.put(resourceLocation, modelInstance);
+		public void accept(ResourceLocation location, ModelInstance model) {
+			Supplier<JsonElement> supplier = (Supplier<JsonElement>)this.models.put(location, model);
 			if (supplier != null) {
-				throw new IllegalStateException("Duplicate model definition for " + resourceLocation);
+				throw new IllegalStateException("Duplicate model definition for " + location);
 			}
 		}
 
-		public CompletableFuture<?> save(CachedOutput output, PathProvider pathProvider) {
+		public CompletableFuture<?> save(CachedOutput output, PackOutput.PathProvider pathProvider) {
 			return DataProvider.saveAll(output, Supplier::get, pathProvider::json, this.models);
 		}
 	}

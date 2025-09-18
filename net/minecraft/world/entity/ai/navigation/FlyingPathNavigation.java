@@ -67,12 +67,13 @@ public class FlyingPathNavigation extends PathNavigation {
 		}
 	}
 
-	public void setCanOpenDoors(boolean canOpenDoors) {
-		this.nodeEvaluator.setCanOpenDoors(canOpenDoors);
-	}
-
 	@Override
 	public boolean isStableDestination(BlockPos pos) {
 		return this.level.getBlockState(pos).entityCanStandOn(this.level, pos, this.mob);
+	}
+
+	@Override
+	public boolean canNavigateGround() {
+		return false;
 	}
 }

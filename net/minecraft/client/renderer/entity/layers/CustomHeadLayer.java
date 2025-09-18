@@ -35,24 +35,24 @@ public class CustomHeadLayer<S extends LivingEntityRenderState, M extends Entity
 		this.skullModels = Util.memoize((Function<SkullBlock.Type, SkullModelBase>)(type -> SkullBlockRenderer.createModel(modelSet, type)));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
-		if (!livingEntityRenderState.headItem.isEmpty() || livingEntityRenderState.wornHeadType != null) {
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		if (!renderState.headItem.isEmpty() || renderState.wornHeadType != null) {
 			poseStack.pushPose();
 			poseStack.scale(this.transforms.horizontalScale(), 1.0F, this.transforms.horizontalScale());
 			M entityModel = this.getParentModel();
 			entityModel.root().translateAndRotate(poseStack);
 			entityModel.getHead().translateAndRotate(poseStack);
-			if (livingEntityRenderState.wornHeadType != null) {
+			if (renderState.wornHeadType != null) {
 				poseStack.translate(0.0F, this.transforms.skullYOffset(), 0.0F);
 				poseStack.scale(1.1875F, -1.1875F, -1.1875F);
 				poseStack.translate(-0.5, 0.0, -0.5);
-				SkullBlock.Type type = livingEntityRenderState.wornHeadType;
+				SkullBlock.Type type = renderState.wornHeadType;
 				SkullModelBase skullModelBase = (SkullModelBase)this.skullModels.apply(type);
-				RenderType renderType = SkullBlockRenderer.getRenderType(type, livingEntityRenderState.wornHeadProfile);
-				SkullBlockRenderer.renderSkull(null, 180.0F, livingEntityRenderState.wornHeadAnimationPos, poseStack, multiBufferSource, i, skullModelBase, renderType);
+				RenderType renderType = SkullBlockRenderer.getRenderType(type, renderState.wornHeadProfile);
+				SkullBlockRenderer.renderSkull(null, 180.0F, renderState.wornHeadAnimationPos, poseStack, bufferSource, packedLight, skullModelBase, renderType);
 			} else {
 				translateToHead(poseStack, this.transforms);
-				livingEntityRenderState.headItem.render(poseStack, multiBufferSource, i, OverlayTexture.NO_OVERLAY);
+				renderState.headItem.render(poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
 			}
 
 			poseStack.popPose();

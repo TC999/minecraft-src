@@ -708,9 +708,9 @@ public class MineshaftPieces {
 			this.type = type;
 		}
 
-		public MineShaftPiece(StructurePieceType structurePieceType, CompoundTag compoundTag) {
-			super(structurePieceType, compoundTag);
-			this.type = MineshaftStructure.Type.byId(compoundTag.getIntOr("MST", 0));
+		public MineShaftPiece(StructurePieceType type, CompoundTag tag) {
+			super(type, tag);
+			this.type = MineshaftStructure.Type.byId(tag.getIntOr("MST", 0));
 		}
 
 		@Override

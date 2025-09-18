@@ -88,20 +88,20 @@ public class PlayerModel extends HumanoidModel<PlayerRenderState> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(PlayerRenderState playerRenderState) {
-		boolean bl = !playerRenderState.isSpectator;
+	public void setupAnim(PlayerRenderState renderState) {
+		boolean bl = !renderState.isSpectator;
 		this.body.visible = bl;
 		this.rightArm.visible = bl;
 		this.leftArm.visible = bl;
 		this.rightLeg.visible = bl;
 		this.leftLeg.visible = bl;
-		this.hat.visible = playerRenderState.showHat;
-		this.jacket.visible = playerRenderState.showJacket;
-		this.leftPants.visible = playerRenderState.showLeftPants;
-		this.rightPants.visible = playerRenderState.showRightPants;
-		this.leftSleeve.visible = playerRenderState.showLeftSleeve;
-		this.rightSleeve.visible = playerRenderState.showRightSleeve;
-		super.setupAnim(playerRenderState);
+		this.hat.visible = renderState.showHat;
+		this.jacket.visible = renderState.showJacket;
+		this.leftPants.visible = renderState.showLeftPants;
+		this.rightPants.visible = renderState.showRightPants;
+		this.leftSleeve.visible = renderState.showLeftSleeve;
+		this.rightSleeve.visible = renderState.showRightSleeve;
+		super.setupAnim(renderState);
 	}
 
 	@Override

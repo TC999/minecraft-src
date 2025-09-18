@@ -29,7 +29,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.InteractionHand;
@@ -40,10 +39,11 @@ import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.animal.Animal;
@@ -55,7 +55,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -78,7 +77,7 @@ public class Sniffer extends Animal {
 	public final AnimationState diggingAnimationState = new AnimationState();
 	public final AnimationState risingAnimationState = new AnimationState();
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MOVEMENT_SPEED, 0.1F).add(Attributes.MAX_HEALTH, 14.0);
 	}
 
@@ -91,7 +90,7 @@ public class Sniffer extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_STATE, Sniffer.State.IDLING);
 		builder.define(DATA_DROP_SEED_AT_TICK, 0);
@@ -138,6 +137,16 @@ public class Sniffer extends Animal {
 
 	private Vec3 getHeadPosition() {
 		return this.position().add(this.getForward().scale(2.25));
+	}
+
+	@Override
+	public boolean supportQuadLeash() {
+		return true;
+	}
+
+	@Override
+	public Vec3[] getQuadLeashOffsets() {
+		return Leashable.createQuadLeashOffsets(this, -0.01, 0.63, 0.38, 1.15);
 	}
 
 	private Sniffer.State getState() {
@@ -293,7 +302,7 @@ public class Sniffer extends Animal {
 		}
 
 		if (this.tickCount % 10 == 0) {
-			this.level().gameEvent(GameEvent.ENTITY_ACTION, this.getHeadBlock(), Context.of(this));
+			this.level().gameEvent(GameEvent.ENTITY_ACTION, this.getHeadBlock(), GameEvent.Context.of(this));
 		}
 
 		return this;
@@ -465,7 +474,7 @@ public class Sniffer extends Animal {
 		DIGGING(5),
 		RISING(6);
 
-		public static final IntFunction<Sniffer.State> BY_ID = ByIdMap.continuous(Sniffer.State::id, values(), OutOfBoundsStrategy.ZERO);
+		public static final IntFunction<Sniffer.State> BY_ID = ByIdMap.continuous(Sniffer.State::id, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 		public static final StreamCodec<ByteBuf, Sniffer.State> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Sniffer.State::id);
 		private final int id;
 

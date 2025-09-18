@@ -2,6 +2,7 @@ package net.minecraft.server.network;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import io.netty.channel.ChannelFutureListener;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
@@ -16,11 +17,11 @@ import net.minecraft.network.protocol.PacketUtils;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerCommonPacketListener;
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundPongPacket;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
-import net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action;
 import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -95,9 +96,15 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 	}
 
 	@Override
+	public void handleCustomClickAction(ServerboundCustomClickActionPacket packet) {
+		PacketUtils.ensureRunningOnSameThread(packet, this, this.server);
+		this.server.handleCustomClickAction(packet.id(), packet.payload());
+	}
+
+	@Override
 	public void handleResourcePackResponse(ServerboundResourcePackPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.server);
-		if (packet.action() == Action.DECLINED && this.server.isResourcePackRequired()) {
+		if (packet.action() == ServerboundResourcePackPacket.Action.DECLINED && this.server.isResourcePackRequired()) {
 			LOGGER.info("Disconnecting {} due to resource pack {} rejection", this.playerProfile().getName(), packet.id());
 			this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"));
 		}
@@ -150,7 +157,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 		this.send(packet, null);
 	}
 
-	public void send(Packet<?> packet, @Nullable PacketSendListener listener) {
+	public void send(Packet<?> packet, @Nullable ChannelFutureListener sendListener) {
 		if (packet.isTerminal()) {
 			this.close();
 		}
@@ -158,7 +165,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
 		boolean bl = !this.suspendFlushingOnServerThread || !this.server.isSameThread();
 
 		try {
-			this.connection.send(packet, listener, bl);
+			this.connection.send(packet, sendListener, bl);
 		} catch (Throwable var7) {
 			CrashReport crashReport = CrashReport.forThrowable(var7, "Sending packet");
 			CrashReportCategory crashReportCategory = crashReport.addCategory("Packet being sent");

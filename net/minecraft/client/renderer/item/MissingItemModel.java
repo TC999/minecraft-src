@@ -36,6 +36,7 @@ public class MissingItemModel implements ItemModel {
 		@Nullable LivingEntity entity,
 		int seed
 	) {
+		renderState.appendModelIdentityElement(this);
 		ItemStackRenderState.LayerRenderState layerRenderState = renderState.newLayer();
 		layerRenderState.setRenderType(Sheets.cutoutBlockSheet());
 		this.properties.applyToLayer(layerRenderState, displayContext);

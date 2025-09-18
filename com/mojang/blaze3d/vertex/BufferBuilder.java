@@ -1,7 +1,5 @@
 package com.mojang.blaze3d.vertex;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder.Result;
-import com.mojang.blaze3d.vertex.MeshData.DrawState;
 import java.nio.ByteOrder;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
@@ -13,6 +11,7 @@ import org.lwjgl.system.MemoryUtil;
 
 @Environment(EnvType.CLIENT)
 public class BufferBuilder implements VertexConsumer {
+	private static final int MAX_VERTEX_COUNT = 16777215;
 	private static final long NOT_BUILDING = -1L;
 	private static final long UNKNOWN_ELEMENT = -1L;
 	private static final boolean IS_LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
@@ -76,13 +75,13 @@ public class BufferBuilder implements VertexConsumer {
 		if (this.vertices == 0) {
 			return null;
 		} else {
-			Result result = this.buffer.build();
+			ByteBufferBuilder.Result result = this.buffer.build();
 			if (result == null) {
 				return null;
 			} else {
 				int i = this.mode.indexCount(this.vertices);
 				VertexFormat.IndexType indexType = VertexFormat.IndexType.least(this.vertices);
-				return new MeshData(result, new DrawState(this.format, this.vertices, i, this.mode, indexType));
+				return new MeshData(result, new MeshData.DrawState(this.format, this.vertices, i, this.mode, indexType));
 			}
 		}
 	}
@@ -90,10 +89,14 @@ public class BufferBuilder implements VertexConsumer {
 	private long beginVertex() {
 		this.ensureBuilding();
 		this.endLastVertex();
-		this.vertices++;
-		long l = this.buffer.reserve(this.vertexSize);
-		this.vertexPointer = l;
-		return l;
+		if (this.vertices >= 16777215) {
+			throw new IllegalStateException("Trying to write too many vertices (>16777215) into BufferBuilder");
+		} else {
+			this.vertices++;
+			long l = this.buffer.reserve(this.vertexSize);
+			this.vertexPointer = l;
+			return l;
+		}
 	}
 
 	private long beginElement(VertexFormatElement element) {

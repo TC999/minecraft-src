@@ -12,7 +12,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.FluidState;
@@ -35,8 +35,8 @@ public class WallSignBlock extends SignBlock {
 		return CODEC;
 	}
 
-	public WallSignBlock(WoodType woodType, BlockBehaviour.Properties properties) {
-		super(woodType, properties.sound(woodType.soundType()));
+	public WallSignBlock(WoodType type, BlockBehaviour.Properties properties) {
+		super(type, properties.sound(type.soundType()));
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
 	}
 
@@ -109,7 +109,7 @@ public class WallSignBlock extends SignBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, WATERLOGGED);
 	}
 }

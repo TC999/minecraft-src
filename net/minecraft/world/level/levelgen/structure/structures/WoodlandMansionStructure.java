@@ -17,13 +17,12 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
-import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces.WoodlandMansionPiece;
 
 public class WoodlandMansionStructure extends Structure {
 	public static final MapCodec<WoodlandMansionStructure> CODEC = simpleCodec(WoodlandMansionStructure::new);
 
-	public WoodlandMansionStructure(Structure.StructureSettings structureSettings) {
-		super(structureSettings);
+	public WoodlandMansionStructure(Structure.StructureSettings settings) {
+		super(settings);
 	}
 
 	@Override
@@ -36,7 +35,7 @@ public class WoodlandMansionStructure extends Structure {
 	}
 
 	private void generatePieces(StructurePiecesBuilder builder, Structure.GenerationContext context, BlockPos pos, Rotation rotation) {
-		List<WoodlandMansionPiece> list = Lists.<WoodlandMansionPiece>newLinkedList();
+		List<WoodlandMansionPieces.WoodlandMansionPiece> list = Lists.<WoodlandMansionPieces.WoodlandMansionPiece>newLinkedList();
 		WoodlandMansionPieces.generateMansion(context.structureTemplateManager(), pos, rotation, list, context.random());
 		list.forEach(builder::addPiece);
 	}

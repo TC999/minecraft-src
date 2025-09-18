@@ -20,12 +20,12 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.chunk.CarvingMask.Mask;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.DensityFunction.FunctionContext;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.material.FluidState;
 import org.apache.commons.lang3.mutable.MutableDouble;
@@ -40,7 +40,7 @@ public class Blender {
 		}
 
 		@Override
-		public double blendDensity(FunctionContext context, double density) {
+		public double blendDensity(DensityFunction.FunctionContext context, double density) {
 			return density;
 		}
 
@@ -148,7 +148,7 @@ public class Blender {
 		return 1.0 * (32.0 * (e - 128.0) - 3.0 * (e - 120.0) * f + 3.0 * f * f) / (128.0 * (32.0 - 3.0 * f));
 	}
 
-	public double blendDensity(FunctionContext context, double density) {
+	public double blendDensity(DensityFunction.FunctionContext context, double density) {
 		int i = QuartPos.fromBlock(context.blockX());
 		int j = context.blockY() / 8;
 		int k = QuartPos.fromBlock(context.blockZ());
@@ -319,7 +319,7 @@ public class Blender {
 		ImmutableMap<Direction8, BlendingData> immutableMap = builder.build();
 		if (chunk.isOldNoiseGeneration() || !immutableMap.isEmpty()) {
 			Blender.DistanceGetter distanceGetter = makeOldChunkDistanceGetter(chunk.getBlendingData(), immutableMap);
-			Mask mask = (ix, jx, k) -> {
+			CarvingMask.Mask mask = (ix, jx, k) -> {
 				double d = ix + 0.5 + SHIFT_NOISE.getValue(ix, jx, k) * 4.0;
 				double e = jx + 0.5 + SHIFT_NOISE.getValue(jx, k, ix) * 4.0;
 				double f = k + 0.5 + SHIFT_NOISE.getValue(k, ix, jx) * 4.0;

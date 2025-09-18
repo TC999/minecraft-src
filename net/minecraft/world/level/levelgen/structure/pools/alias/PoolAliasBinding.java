@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public interface PoolAliasBinding {
 	Codec<PoolAliasBinding> CODEC = BuiltInRegistries.POOL_ALIAS_BINDING_TYPE.byNameCodec().dispatch(PoolAliasBinding::codec, Function.identity());
 
-	void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> stucturePoolKey);
+	void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> structurePoolKey);
 
 	Stream<ResourceKey<StructureTemplatePool>> allTargets();
 

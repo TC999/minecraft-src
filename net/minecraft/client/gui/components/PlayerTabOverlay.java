@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.StyledFormat;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +35,7 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType;
+import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -64,7 +66,7 @@ public class PlayerTabOverlay {
 	@Nullable
 	private Component header;
 	/**
-	 * Weither or not the playerlist is currently being rendered
+	 * Whether or not the playerlist is currently being rendered
 	 */
 	private boolean visible;
 	private final Map<UUID, PlayerTabOverlay.HealthState> healthStates = new Object2ObjectOpenHashMap<>();
@@ -93,7 +95,7 @@ public class PlayerTabOverlay {
 			this.visible = visible;
 			if (visible) {
 				Component component = ComponentUtils.formatList(this.getPlayerInfos(), Component.literal(", "), this::getNameForDisplay);
-				this.minecraft.getNarrator().sayNow(Component.translatable("multiplayer.player.list.narration", component));
+				this.minecraft.getNarrator().saySystemNow(Component.translatable("multiplayer.player.list.narration", component));
 			}
 		}
 	}
@@ -122,7 +124,7 @@ public class PlayerTabOverlay {
 					l = readOnlyScoreInfo.value();
 				}
 
-				if (objective.getRenderType() != RenderType.HEARTS) {
+				if (objective.getRenderType() != ObjectiveCriteria.RenderType.HEARTS) {
 					NumberFormat numberFormat = objective.numberFormatOrDefault(StyledFormat.PLAYER_LIST_DEFAULT);
 					component2 = ReadOnlyScoreInfo.safeFormatValue(readOnlyScoreInfo, numberFormat);
 					m = this.minecraft.font.width(component2);
@@ -149,7 +151,7 @@ public class PlayerTabOverlay {
 		boolean bl = this.minecraft.isLocalServer() || this.minecraft.getConnection().getConnection().isEncrypted();
 		int q;
 		if (objective != null) {
-			if (objective.getRenderType() == RenderType.HEARTS) {
+			if (objective.getRenderType() == ObjectiveCriteria.RenderType.HEARTS) {
 				q = 90;
 			} else {
 				q = k;
@@ -253,19 +255,16 @@ public class PlayerTabOverlay {
 			resourceLocation = PING_1_SPRITE;
 		}
 
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
-		guiGraphics.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, resourceLocation, x + width - 11, y, 10, 8);
-		guiGraphics.pose().popPose();
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, x + width - 11, y, 10, 8);
 	}
 
 	private void renderTablistScore(
 		Objective objective, int y, PlayerTabOverlay.ScoreDisplayEntry displayEntry, int minX, int maxX, UUID playerUuid, GuiGraphics guiGraphics
 	) {
-		if (objective.getRenderType() == RenderType.HEARTS) {
+		if (objective.getRenderType() == ObjectiveCriteria.RenderType.HEARTS) {
 			this.renderTablistHearts(y, minX, maxX, playerUuid, guiGraphics, displayEntry.score);
 		} else if (displayEntry.formattedScore != null) {
-			guiGraphics.drawString(this.minecraft.font, displayEntry.formattedScore, maxX - displayEntry.scoreWidth, y, 16777215);
+			guiGraphics.drawString(this.minecraft.font, displayEntry.formattedScore, maxX - displayEntry.scoreWidth, y, -1);
 		}
 	}
 
@@ -290,36 +289,32 @@ public class PlayerTabOverlay {
 					component2 = Component.literal(Float.toString(g));
 				}
 
-				guiGraphics.drawString(this.minecraft.font, component2, (maxX + minX - this.minecraft.font.width(component2)) / 2, y, l);
+				guiGraphics.drawString(this.minecraft.font, component2, (maxX + minX - this.minecraft.font.width(component2)) / 2, y, ARGB.opaque(l));
 			} else {
 				ResourceLocation resourceLocation = bl ? HEART_CONTAINER_BLINKING_SPRITE : HEART_CONTAINER_SPRITE;
 
 				for (int l = i; l < j; l++) {
-					guiGraphics.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, resourceLocation, minX + l * k, y, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, minX + l * k, y, 9, 9);
 				}
 
 				for (int l = 0; l < i; l++) {
-					guiGraphics.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, resourceLocation, minX + l * k, y, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, minX + l * k, y, 9, 9);
 					if (bl) {
 						if (l * 2 + 1 < healthState.displayedValue()) {
-							guiGraphics.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, HEART_FULL_BLINKING_SPRITE, minX + l * k, y, 9, 9);
+							guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL_BLINKING_SPRITE, minX + l * k, y, 9, 9);
 						}
 
 						if (l * 2 + 1 == healthState.displayedValue()) {
-							guiGraphics.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, HEART_HALF_BLINKING_SPRITE, minX + l * k, y, 9, 9);
+							guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_HALF_BLINKING_SPRITE, minX + l * k, y, 9, 9);
 						}
 					}
 
 					if (l * 2 + 1 < health) {
-						guiGraphics.blitSprite(
-							net.minecraft.client.renderer.RenderType::guiTextured, l >= 10 ? HEART_ABSORBING_FULL_BLINKING_SPRITE : HEART_FULL_SPRITE, minX + l * k, y, 9, 9
-						);
+						guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, l >= 10 ? HEART_ABSORBING_FULL_BLINKING_SPRITE : HEART_FULL_SPRITE, minX + l * k, y, 9, 9);
 					}
 
 					if (l * 2 + 1 == health) {
-						guiGraphics.blitSprite(
-							net.minecraft.client.renderer.RenderType::guiTextured, l >= 10 ? HEART_ABSORBING_HALF_BLINKING_SPRITE : HEART_HALF_SPRITE, minX + l * k, y, 9, 9
-						);
+						guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, l >= 10 ? HEART_ABSORBING_HALF_BLINKING_SPRITE : HEART_HALF_SPRITE, minX + l * k, y, 9, 9);
 					}
 				}
 			}

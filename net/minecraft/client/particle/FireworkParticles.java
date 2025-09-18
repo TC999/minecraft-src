@@ -18,7 +18,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.component.FireworkExplosion.Shape;
 
 @Environment(EnvType.CLIENT)
 public class FireworkParticles {
@@ -39,8 +38,8 @@ public class FireworkParticles {
 
 	@Environment(EnvType.CLIENT)
 	public static class OverlayParticle extends TextureSheetParticle {
-		OverlayParticle(ClientLevel clientLevel, double d, double e, double f) {
-			super(clientLevel, d, e, f);
+		OverlayParticle(ClientLevel level, double x, double y, double z) {
+			super(level, x, y, z);
 			this.lifetime = 4;
 		}
 
@@ -186,7 +185,7 @@ public class FireworkParticles {
 					bl2 = true;
 				} else {
 					for (FireworkExplosion fireworkExplosion : this.explosions) {
-						if (fireworkExplosion.shape() == Shape.LARGE_BALL) {
+						if (fireworkExplosion.shape() == FireworkExplosion.Shape.LARGE_BALL) {
 							bl2 = true;
 							break;
 						}

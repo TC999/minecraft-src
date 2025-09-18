@@ -75,19 +75,19 @@ public class VillagerModel extends EntityModel<VillagerRenderState> implements H
 		return meshDefinition;
 	}
 
-	public void setupAnim(VillagerRenderState villagerRenderState) {
-		super.setupAnim(villagerRenderState);
-		this.head.yRot = villagerRenderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = villagerRenderState.xRot * (float) (Math.PI / 180.0);
-		if (villagerRenderState.isUnhappy) {
-			this.head.zRot = 0.3F * Mth.sin(0.45F * villagerRenderState.ageInTicks);
+	public void setupAnim(VillagerRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		if (renderState.isUnhappy) {
+			this.head.zRot = 0.3F * Mth.sin(0.45F * renderState.ageInTicks);
 			this.head.xRot = 0.4F;
 		} else {
 			this.head.zRot = 0.0F;
 		}
 
-		this.rightLeg.xRot = Mth.cos(villagerRenderState.walkAnimationPos * 0.6662F) * 1.4F * villagerRenderState.walkAnimationSpeed * 0.5F;
-		this.leftLeg.xRot = Mth.cos(villagerRenderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * villagerRenderState.walkAnimationSpeed * 0.5F;
+		this.rightLeg.xRot = Mth.cos(renderState.walkAnimationPos * 0.6662F) * 1.4F * renderState.walkAnimationSpeed * 0.5F;
+		this.leftLeg.xRot = Mth.cos(renderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * renderState.walkAnimationSpeed * 0.5F;
 		this.rightLeg.yRot = 0.0F;
 		this.leftLeg.yRot = 0.0F;
 	}

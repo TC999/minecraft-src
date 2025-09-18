@@ -9,7 +9,6 @@ import net.minecraft.client.model.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
@@ -25,37 +24,43 @@ public class EnchantTableRenderer implements BlockEntityRenderer<EnchantingTable
 	public static final Material BOOK_LOCATION = new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("entity/enchanting_table_book"));
 	private final BookModel bookModel;
 
-	public EnchantTableRenderer(Context context) {
+	public EnchantTableRenderer(BlockEntityRendererProvider.Context context) {
 		this.bookModel = new BookModel(context.bakeLayer(ModelLayers.BOOK));
 	}
 
 	public void render(
-		EnchantingTableBlockEntity enchantingTableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3
+		EnchantingTableBlockEntity blockEntity,
+		float partialTick,
+		PoseStack poseStack,
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		Vec3 cameraPos
 	) {
 		poseStack.pushPose();
 		poseStack.translate(0.5F, 0.75F, 0.5F);
-		float g = enchantingTableBlockEntity.time + f;
-		poseStack.translate(0.0F, 0.1F + Mth.sin(g * 0.1F) * 0.01F, 0.0F);
-		float h = enchantingTableBlockEntity.rot - enchantingTableBlockEntity.oRot;
+		float f = blockEntity.time + partialTick;
+		poseStack.translate(0.0F, 0.1F + Mth.sin(f * 0.1F) * 0.01F, 0.0F);
+		float g = blockEntity.rot - blockEntity.oRot;
 
-		while (h >= (float) Math.PI) {
-			h -= (float) (Math.PI * 2);
+		while (g >= (float) Math.PI) {
+			g -= (float) (Math.PI * 2);
 		}
 
-		while (h < (float) -Math.PI) {
-			h += (float) (Math.PI * 2);
+		while (g < (float) -Math.PI) {
+			g += (float) (Math.PI * 2);
 		}
 
-		float k = enchantingTableBlockEntity.oRot + h * f;
-		poseStack.mulPose(Axis.YP.rotation(-k));
+		float h = blockEntity.oRot + g * partialTick;
+		poseStack.mulPose(Axis.YP.rotation(-h));
 		poseStack.mulPose(Axis.ZP.rotationDegrees(80.0F));
-		float l = Mth.lerp(f, enchantingTableBlockEntity.oFlip, enchantingTableBlockEntity.flip);
-		float m = Mth.frac(l + 0.25F) * 1.6F - 0.3F;
-		float n = Mth.frac(l + 0.75F) * 1.6F - 0.3F;
-		float o = Mth.lerp(f, enchantingTableBlockEntity.oOpen, enchantingTableBlockEntity.open);
-		this.bookModel.setupAnim(g, Mth.clamp(m, 0.0F, 1.0F), Mth.clamp(n, 0.0F, 1.0F), o);
-		VertexConsumer vertexConsumer = BOOK_LOCATION.buffer(multiBufferSource, RenderType::entitySolid);
-		this.bookModel.renderToBuffer(poseStack, vertexConsumer, i, j);
+		float i = Mth.lerp(partialTick, blockEntity.oFlip, blockEntity.flip);
+		float j = Mth.frac(i + 0.25F) * 1.6F - 0.3F;
+		float k = Mth.frac(i + 0.75F) * 1.6F - 0.3F;
+		float l = Mth.lerp(partialTick, blockEntity.oOpen, blockEntity.open);
+		this.bookModel.setupAnim(f, Mth.clamp(j, 0.0F, 1.0F), Mth.clamp(k, 0.0F, 1.0F), l);
+		VertexConsumer vertexConsumer = BOOK_LOCATION.buffer(bufferSource, RenderType::entitySolid);
+		this.bookModel.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 		poseStack.popPose();
 	}
 }

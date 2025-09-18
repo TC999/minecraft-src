@@ -56,6 +56,7 @@ import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.PotDecorations;
 import net.minecraft.world.level.block.state.properties.TestBlockMode;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.waypoints.Waypoint;
 
 public class Items {
 	public static final Item AIR = registerBlock(Blocks.AIR, AirItem::new);
@@ -417,10 +418,11 @@ public class Items {
 	public static final Item PUMPKIN = registerBlock(Blocks.PUMPKIN);
 	public static final Item CARVED_PUMPKIN = registerBlock(
 		Blocks.CARVED_PUMPKIN,
-		(UnaryOperator<Item.Properties>)(properties -> properties.component(
-			DataComponents.EQUIPPABLE,
-			Equippable.builder(EquipmentSlot.HEAD).setSwappable(false).setCameraOverlay(ResourceLocation.withDefaultNamespace("misc/pumpkinblur")).build()
-		))
+		(UnaryOperator<Item.Properties>)(properties -> Waypoint.addHideAttribute(properties)
+			.component(
+				DataComponents.EQUIPPABLE,
+				Equippable.builder(EquipmentSlot.HEAD).setSwappable(false).setCameraOverlay(ResourceLocation.withDefaultNamespace("misc/pumpkinblur")).build()
+			))
 	);
 	public static final Item JACK_O_LANTERN = registerBlock(Blocks.JACK_O_LANTERN);
 	public static final Item NETHERRACK = registerBlock(Blocks.NETHERRACK);
@@ -773,6 +775,7 @@ public class Items {
 	public static final Item BLACK_CONCRETE_POWDER = registerBlock(Blocks.BLACK_CONCRETE_POWDER);
 	public static final Item TURTLE_EGG = registerBlock(Blocks.TURTLE_EGG);
 	public static final Item SNIFFER_EGG = registerBlock(Blocks.SNIFFER_EGG, (UnaryOperator<Item.Properties>)(properties -> properties.rarity(Rarity.UNCOMMON)));
+	public static final Item DRIED_GHAST = registerBlock(Blocks.DRIED_GHAST);
 	public static final Item DEAD_TUBE_CORAL_BLOCK = registerBlock(Blocks.DEAD_TUBE_CORAL_BLOCK);
 	public static final Item DEAD_BRAIN_CORAL_BLOCK = registerBlock(Blocks.DEAD_BRAIN_CORAL_BLOCK);
 	public static final Item DEAD_BUBBLE_CORAL_BLOCK = registerBlock(Blocks.DEAD_BUBBLE_CORAL_BLOCK);
@@ -1010,6 +1013,54 @@ public class Items {
 	public static final Item RAIL = registerBlock(Blocks.RAIL);
 	public static final Item ACTIVATOR_RAIL = registerBlock(Blocks.ACTIVATOR_RAIL);
 	public static final Item SADDLE = registerItem("saddle", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.saddle()));
+	public static final Item WHITE_HARNESS = registerItem(
+		"white_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.WHITE))
+	);
+	public static final Item ORANGE_HARNESS = registerItem(
+		"orange_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.ORANGE))
+	);
+	public static final Item MAGENTA_HARNESS = registerItem(
+		"magenta_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.MAGENTA))
+	);
+	public static final Item LIGHT_BLUE_HARNESS = registerItem(
+		"light_blue_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.LIGHT_BLUE))
+	);
+	public static final Item YELLOW_HARNESS = registerItem(
+		"yellow_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.YELLOW))
+	);
+	public static final Item LIME_HARNESS = registerItem(
+		"lime_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.LIME))
+	);
+	public static final Item PINK_HARNESS = registerItem(
+		"pink_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.PINK))
+	);
+	public static final Item GRAY_HARNESS = registerItem(
+		"gray_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.GRAY))
+	);
+	public static final Item LIGHT_GRAY_HARNESS = registerItem(
+		"light_gray_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.LIGHT_GRAY))
+	);
+	public static final Item CYAN_HARNESS = registerItem(
+		"cyan_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.CYAN))
+	);
+	public static final Item PURPLE_HARNESS = registerItem(
+		"purple_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.PURPLE))
+	);
+	public static final Item BLUE_HARNESS = registerItem(
+		"blue_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.BLUE))
+	);
+	public static final Item BROWN_HARNESS = registerItem(
+		"brown_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.BROWN))
+	);
+	public static final Item GREEN_HARNESS = registerItem(
+		"green_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.GREEN))
+	);
+	public static final Item RED_HARNESS = registerItem(
+		"red_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.RED))
+	);
+	public static final Item BLACK_HARNESS = registerItem(
+		"black_harness", new Item.Properties().stacksTo(1).component(DataComponents.EQUIPPABLE, Equippable.harness(DyeColor.BLACK))
+	);
 	public static final Item MINECART = registerItem(
 		"minecart", properties -> new MinecartItem(EntityType.MINECART, properties), new Item.Properties().stacksTo(1)
 	);
@@ -1566,6 +1617,7 @@ public class Items {
 	public static final Item FOX_SPAWN_EGG = registerItem("fox_spawn_egg", properties -> new SpawnEggItem(EntityType.FOX, properties));
 	public static final Item FROG_SPAWN_EGG = registerItem("frog_spawn_egg", properties -> new SpawnEggItem(EntityType.FROG, properties));
 	public static final Item GHAST_SPAWN_EGG = registerItem("ghast_spawn_egg", properties -> new SpawnEggItem(EntityType.GHAST, properties));
+	public static final Item HAPPY_GHAST_SPAWN_EGG = registerItem("happy_ghast_spawn_egg", properties -> new SpawnEggItem(EntityType.HAPPY_GHAST, properties));
 	public static final Item GLOW_SQUID_SPAWN_EGG = registerItem("glow_squid_spawn_egg", properties -> new SpawnEggItem(EntityType.GLOW_SQUID, properties));
 	public static final Item GOAT_SPAWN_EGG = registerItem("goat_spawn_egg", properties -> new SpawnEggItem(EntityType.GOAT, properties));
 	public static final Item GUARDIAN_SPAWN_EGG = registerItem("guardian_spawn_egg", properties -> new SpawnEggItem(EntityType.GUARDIAN, properties));
@@ -1668,37 +1720,37 @@ public class Items {
 	public static final Item GOLDEN_CARROT = registerItem("golden_carrot", new Item.Properties().food(Foods.GOLDEN_CARROT));
 	public static final Item SKELETON_SKULL = registerBlock(
 		Blocks.SKELETON_SKULL,
-		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.SKELETON_WALL_SKULL, Direction.DOWN, properties),
+		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.SKELETON_WALL_SKULL, Direction.DOWN, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.UNCOMMON).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item WITHER_SKELETON_SKULL = registerBlock(
 		Blocks.WITHER_SKELETON_SKULL,
-		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.WITHER_SKELETON_WALL_SKULL, Direction.DOWN, properties),
+		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.WITHER_SKELETON_WALL_SKULL, Direction.DOWN, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.RARE).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item PLAYER_HEAD = registerBlock(
 		Blocks.PLAYER_HEAD,
-		(block, properties) -> new PlayerHeadItem(block, Blocks.PLAYER_WALL_HEAD, properties),
+		(block, properties) -> new PlayerHeadItem(block, Blocks.PLAYER_WALL_HEAD, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.UNCOMMON).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item ZOMBIE_HEAD = registerBlock(
 		Blocks.ZOMBIE_HEAD,
-		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.ZOMBIE_WALL_HEAD, Direction.DOWN, properties),
+		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.ZOMBIE_WALL_HEAD, Direction.DOWN, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.UNCOMMON).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item CREEPER_HEAD = registerBlock(
 		Blocks.CREEPER_HEAD,
-		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.CREEPER_WALL_HEAD, Direction.DOWN, properties),
+		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.CREEPER_WALL_HEAD, Direction.DOWN, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.UNCOMMON).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item DRAGON_HEAD = registerBlock(
 		Blocks.DRAGON_HEAD,
-		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.DRAGON_WALL_HEAD, Direction.DOWN, properties),
+		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.DRAGON_WALL_HEAD, Direction.DOWN, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.EPIC).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item PIGLIN_HEAD = registerBlock(
 		Blocks.PIGLIN_HEAD,
-		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.PIGLIN_WALL_HEAD, Direction.DOWN, properties),
+		(block, properties) -> new StandingAndWallBlockItem(block, Blocks.PIGLIN_WALL_HEAD, Direction.DOWN, Waypoint.addHideAttribute(properties)),
 		new Item.Properties().rarity(Rarity.UNCOMMON).equippableUnswappable(EquipmentSlot.HEAD)
 	);
 	public static final Item NETHER_STAR = registerItem(
@@ -1946,6 +1998,9 @@ public class Items {
 	);
 	public static final Item MUSIC_DISC_PRECIPICE = registerItem(
 		"music_disc_precipice", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).jukeboxPlayable(JukeboxSongs.PRECIPICE)
+	);
+	public static final Item MUSIC_DISC_TEARS = registerItem(
+		"music_disc_tears", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).jukeboxPlayable(JukeboxSongs.TEARS)
 	);
 	public static final Item DISC_FRAGMENT_5 = registerItem("disc_fragment_5", DiscFragmentItem::new, new Item.Properties().rarity(Rarity.UNCOMMON));
 	public static final Item TRIDENT = registerItem(

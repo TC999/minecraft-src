@@ -130,8 +130,8 @@ public class SpriteLoader {
 		return Util.sequence(list).thenApply(listx -> listx.stream().filter(Objects::nonNull).toList());
 	}
 
-	public CompletableFuture<SpriteLoader.Preparations> loadAndStitch(ResourceManager resouceManager, ResourceLocation location, int mipLevel, Executor executor) {
-		return this.loadAndStitch(resouceManager, location, mipLevel, executor, DEFAULT_METADATA_SECTIONS);
+	public CompletableFuture<SpriteLoader.Preparations> loadAndStitch(ResourceManager resourceManager, ResourceLocation location, int mipLevel, Executor executor) {
+		return this.loadAndStitch(resourceManager, location, mipLevel, executor, DEFAULT_METADATA_SECTIONS);
 	}
 
 	public CompletableFuture<SpriteLoader.Preparations> loadAndStitch(

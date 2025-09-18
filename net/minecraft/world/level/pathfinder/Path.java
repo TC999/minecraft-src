@@ -119,15 +119,15 @@ public class Path {
 	/**
 	 * Returns {@code true} if the EntityPath are the same. Non instance related equals.
 	 */
-	public boolean sameAs(@Nullable Path pathentity) {
-		if (pathentity == null) {
+	public boolean sameAs(@Nullable Path pathEntity) {
+		if (pathEntity == null) {
 			return false;
-		} else if (pathentity.nodes.size() != this.nodes.size()) {
+		} else if (pathEntity.nodes.size() != this.nodes.size()) {
 			return false;
 		} else {
 			for (int i = 0; i < this.nodes.size(); i++) {
 				Node node = (Node)this.nodes.get(i);
-				Node node2 = (Node)pathentity.nodes.get(i);
+				Node node2 = (Node)pathEntity.nodes.get(i);
 				if (node.x != node2.x || node.y != node2.y || node.z != node2.z) {
 					return false;
 				}

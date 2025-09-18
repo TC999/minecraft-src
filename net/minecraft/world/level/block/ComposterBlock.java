@@ -28,11 +28,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -298,7 +297,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	static BlockState empty(@Nullable Entity entity, BlockState state, LevelAccessor level, BlockPos pos) {
 		BlockState blockState = state.setValue(LEVEL, 0);
 		level.setBlock(pos, blockState, 3);
-		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
 		return blockState;
 	}
 
@@ -311,7 +310,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 			int j = i + 1;
 			BlockState blockState = state.setValue(LEVEL, j);
 			level.setBlock(pos, blockState, 3);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
 			if (j == 7) {
 				level.scheduleTick(pos, state.getBlock(), 20);
 			}
@@ -339,7 +338,7 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(LEVEL);
 	}
 

@@ -1,19 +1,26 @@
 package net.minecraft.commands.arguments.blocks;
 
+import com.mojang.logging.LogUtils;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 public class BlockInput implements Predicate<BlockInWorld> {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private final BlockState state;
 	private final Set<Property<?>> properties;
 	@Nullable
@@ -72,13 +79,21 @@ public class BlockInput implements Predicate<BlockInWorld> {
 		if (this.tag != null) {
 			BlockEntity blockEntity = level.getBlockEntity(pos);
 			if (blockEntity != null) {
-				CompoundTag compoundTag = blockEntity.saveWithoutMetadata(level.registryAccess());
-				blockEntity.loadWithComponents(this.tag, level.registryAccess());
-				CompoundTag compoundTag2 = blockEntity.saveWithoutMetadata(level.registryAccess());
-				if (!compoundTag2.equals(compoundTag)) {
-					bl = true;
-					blockEntity.setChanged();
-					level.getChunkSource().blockChanged(pos);
+				try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(LOGGER)) {
+					HolderLookup.Provider provider = level.registryAccess();
+					ProblemReporter problemReporter = scopedCollector.forChild(blockEntity.problemPath());
+					TagValueOutput tagValueOutput = TagValueOutput.createWithContext(problemReporter.forChild(() -> "(before)"), provider);
+					blockEntity.saveWithoutMetadata(tagValueOutput);
+					CompoundTag compoundTag = tagValueOutput.buildResult();
+					blockEntity.loadWithComponents(TagValueInput.create(scopedCollector, provider, this.tag));
+					TagValueOutput tagValueOutput2 = TagValueOutput.createWithContext(problemReporter.forChild(() -> "(after)"), provider);
+					blockEntity.saveWithoutMetadata(tagValueOutput2);
+					CompoundTag compoundTag2 = tagValueOutput2.buildResult();
+					if (!compoundTag2.equals(compoundTag)) {
+						bl = true;
+						blockEntity.setChanged();
+						level.getChunkSource().blockChanged(pos);
+					}
 				}
 			}
 		}

@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -59,7 +58,7 @@ public class SwimNodeEvaluator extends NodeEvaluator {
 			}
 		}
 
-		for (Direction direction2 : Plane.HORIZONTAL) {
+		for (Direction direction2 : Direction.Plane.HORIZONTAL) {
 			Direction direction3 = direction2.getClockWise();
 			if (hasMalus((Node)map.get(direction2)) && hasMalus((Node)map.get(direction3))) {
 				Node node3 = this.findAcceptedNode(node.x + direction2.getStepX() + direction3.getStepX(), node.y, node.z + direction2.getStepZ() + direction3.getStepZ());

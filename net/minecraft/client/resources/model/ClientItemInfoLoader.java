@@ -1,7 +1,6 @@
 package net.minecraft.client.resources.model;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
@@ -17,11 +16,12 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.client.renderer.item.ClientItem;
-import net.minecraft.core.RegistryAccess.Frozen;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.PlaceholderLookupProvider;
+import net.minecraft.util.StrictJsonParser;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -31,7 +31,7 @@ public class ClientItemInfoLoader {
 	private static final FileToIdConverter LISTER = FileToIdConverter.json("items");
 
 	public static CompletableFuture<ClientItemInfoLoader.LoadedClientInfos> scheduleLoad(ResourceManager resourceManager, Executor executor) {
-		Frozen frozen = ClientRegistryLayer.createRegistryAccess().compositeAccess();
+		RegistryAccess.Frozen frozen = ClientRegistryLayer.createRegistryAccess().compositeAccess();
 		return CompletableFuture.supplyAsync(() -> LISTER.listMatchingResources(resourceManager), executor)
 			.thenCompose(
 				map -> {
@@ -50,7 +50,7 @@ public class ClientItemInfoLoader {
 											PlaceholderLookupProvider placeholderLookupProvider = new PlaceholderLookupProvider(frozen);
 											DynamicOps<JsonElement> dynamicOps = placeholderLookupProvider.createSerializationContext(JsonOps.INSTANCE);
 											ClientItem clientItem = (ClientItem)ClientItem.CODEC
-												.parse(dynamicOps, JsonParser.parseReader(reader))
+												.parse(dynamicOps, StrictJsonParser.parse(reader))
 												.ifError(error -> LOGGER.error("Couldn't parse item model '{}' from pack '{}': {}", resourceLocation2, resource.sourcePackId(), error.message()))
 												.result()
 												.map(

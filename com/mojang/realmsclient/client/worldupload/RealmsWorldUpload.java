@@ -3,7 +3,7 @@ package com.mojang.realmsclient.client.worldupload;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.client.FileUpload;
 import com.mojang.realmsclient.client.RealmsClient;
-import com.mojang.realmsclient.dto.RealmsWorldOptions;
+import com.mojang.realmsclient.dto.RealmsSlot;
 import com.mojang.realmsclient.dto.UploadInfo;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.exception.RetryCallException;
@@ -28,21 +28,19 @@ public class RealmsWorldUpload {
 	public static final int UPLOAD_RETRIES = 20;
 	private final RealmsClient client = RealmsClient.getOrCreate();
 	private final Path worldFolder;
-	private final RealmsWorldOptions worldOptions;
+	private final RealmsSlot realmsSlot;
 	private final User user;
 	private final long realmId;
-	private final int slotId;
 	private final RealmsWorldUploadStatusTracker statusCallback;
 	private volatile boolean cancelled;
 	@Nullable
 	private FileUpload uploadTask;
 
-	public RealmsWorldUpload(Path worldFolder, RealmsWorldOptions worldOptions, User user, long realmId, int slotId, RealmsWorldUploadStatusTracker statusCallback) {
+	public RealmsWorldUpload(Path worldFolder, RealmsSlot realmsSlot, User user, long realmId, RealmsWorldUploadStatusTracker statusCallback) {
 		this.worldFolder = worldFolder;
-		this.worldOptions = worldOptions;
+		this.realmsSlot = realmsSlot;
 		this.user = user;
 		this.realmId = realmId;
-		this.slotId = slotId;
 		this.statusCallback = statusCallback;
 	}
 
@@ -58,11 +56,11 @@ public class RealmsWorldUpload {
 					FileUpload fileUpload = new FileUpload(
 						file,
 						this.realmId,
-						this.slotId,
+						this.realmsSlot.slotId,
 						uploadInfo,
 						this.user,
-						SharedConstants.getCurrentVersion().getName(),
-						this.worldOptions.version,
+						SharedConstants.getCurrentVersion().name(),
+						this.realmsSlot.options.version,
 						this.statusCallback.getUploadStatus()
 					);
 					this.uploadTask = fileUpload;
@@ -73,7 +71,7 @@ public class RealmsWorldUpload {
 					}
 
 					UploadTokenCache.invalidate(this.realmId);
-					this.client.updateSlot(this.realmId, this.slotId, this.worldOptions);
+					this.client.updateSlot(this.realmId, this.realmsSlot.slotId, this.realmsSlot.options, this.realmsSlot.settings);
 				} catch (IOException var11) {
 					throw new RealmsUploadFailedException(var11.getMessage());
 				} catch (RealmsServiceException var12) {

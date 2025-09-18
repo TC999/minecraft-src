@@ -62,7 +62,6 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.WorldData;
-import net.minecraft.world.level.storage.LevelSummary.BackupStatus;
 import net.minecraft.world.level.validation.ContentValidationException;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -303,7 +302,7 @@ public class WorldOpenFlows {
 					)
 				);
 		} else {
-			BackupStatus backupStatus = levelSummary.backupStatus();
+			LevelSummary.BackupStatus backupStatus = levelSummary.backupStatus();
 			if (backupStatus.shouldBackup()) {
 				String string = "selectWorld.backupQuestion." + backupStatus.getTranslationKey();
 				String string2 = "selectWorld.backupWarning." + backupStatus.getTranslationKey();
@@ -312,7 +311,7 @@ public class WorldOpenFlows {
 					mutableComponent.withColor(-2142128);
 				}
 
-				Component component = Component.translatable(string2, levelSummary.getWorldVersionName(), SharedConstants.getCurrentVersion().getName());
+				Component component = Component.translatable(string2, levelSummary.getWorldVersionName(), SharedConstants.getCurrentVersion().name());
 				this.minecraft.setScreen(new BackupConfirmScreen(() -> {
 					levelStorage.safeClose();
 					onFail.run();

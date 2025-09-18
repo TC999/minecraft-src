@@ -21,7 +21,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
-import net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction.Builder;
+import net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
@@ -59,11 +59,11 @@ public record VanillaEquipmentLoot(HolderLookup.Provider registries) implements 
 						.add(LootItem.lootTableItem(Items.IRON_SWORD).setWeight(4))
 						.add(
 							LootItem.lootTableItem(Items.IRON_SWORD)
-								.apply(new Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.SHARPNESS), ConstantValue.exactly(1.0F)))
+								.apply(new SetEnchantmentsFunction.Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.SHARPNESS), ConstantValue.exactly(1.0F)))
 						)
 						.add(
 							LootItem.lootTableItem(Items.IRON_SWORD)
-								.apply(new Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.KNOCKBACK), ConstantValue.exactly(1.0F)))
+								.apply(new SetEnchantmentsFunction.Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.KNOCKBACK), ConstantValue.exactly(1.0F)))
 						)
 						.add(LootItem.lootTableItem(Items.DIAMOND_SWORD))
 				)
@@ -76,8 +76,14 @@ public record VanillaEquipmentLoot(HolderLookup.Provider registries) implements 
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(LootItem.lootTableItem(Items.BOW).setWeight(2))
-						.add(LootItem.lootTableItem(Items.BOW).apply(new Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.POWER), ConstantValue.exactly(1.0F))))
-						.add(LootItem.lootTableItem(Items.BOW).apply(new Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.PUNCH), ConstantValue.exactly(1.0F))))
+						.add(
+							LootItem.lootTableItem(Items.BOW)
+								.apply(new SetEnchantmentsFunction.Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.POWER), ConstantValue.exactly(1.0F)))
+						)
+						.add(
+							LootItem.lootTableItem(Items.BOW)
+								.apply(new SetEnchantmentsFunction.Builder().withEnchantment(registryLookup3.getOrThrow(Enchantments.PUNCH), ConstantValue.exactly(1.0F)))
+						)
 				)
 		);
 	}
@@ -94,7 +100,7 @@ public record VanillaEquipmentLoot(HolderLookup.Provider registries) implements 
 						LootItem.lootTableItem(helmetItem)
 							.apply(SetComponentsFunction.setComponent(DataComponents.TRIM, trim))
 							.apply(
-								new Builder()
+								new SetEnchantmentsFunction.Builder()
 									.withEnchantment(enchantmentRegistry.getOrThrow(Enchantments.PROTECTION), ConstantValue.exactly(4.0F))
 									.withEnchantment(enchantmentRegistry.getOrThrow(Enchantments.PROJECTILE_PROTECTION), ConstantValue.exactly(4.0F))
 									.withEnchantment(enchantmentRegistry.getOrThrow(Enchantments.FIRE_PROTECTION), ConstantValue.exactly(4.0F))
@@ -109,7 +115,7 @@ public record VanillaEquipmentLoot(HolderLookup.Provider registries) implements 
 						LootItem.lootTableItem(chestplateItem)
 							.apply(SetComponentsFunction.setComponent(DataComponents.TRIM, trim))
 							.apply(
-								new Builder()
+								new SetEnchantmentsFunction.Builder()
 									.withEnchantment(enchantmentRegistry.getOrThrow(Enchantments.PROTECTION), ConstantValue.exactly(4.0F))
 									.withEnchantment(enchantmentRegistry.getOrThrow(Enchantments.PROJECTILE_PROTECTION), ConstantValue.exactly(4.0F))
 									.withEnchantment(enchantmentRegistry.getOrThrow(Enchantments.FIRE_PROTECTION), ConstantValue.exactly(4.0F))

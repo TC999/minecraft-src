@@ -38,7 +38,7 @@ public class DataGenerator {
 		Stopwatch stopwatch2 = Stopwatch.createUnstarted();
 		this.providersToRun.forEach((string, dataProvider) -> {
 			if (!this.alwaysGenerate && !hashCache.shouldRunInThisVersion(string)) {
-				LOGGER.debug("Generator {} already run for version {}", string, this.version.getName());
+				LOGGER.debug("Generator {} already run for version {}", string, this.version.name());
 			} else {
 				LOGGER.info("Starting provider: {}", string);
 				stopwatch2.start();

@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 public class NoiseThresholdProvider extends NoiseBasedStateProvider {
 	public static final MapCodec<NoiseThresholdProvider> CODEC = RecordCodecBuilder.mapCodec(
@@ -33,7 +33,7 @@ public class NoiseThresholdProvider extends NoiseBasedStateProvider {
 
 	public NoiseThresholdProvider(
 		long seed,
-		NoiseParameters parameters,
+		NormalNoise.NoiseParameters parameters,
 		float scale,
 		float threshold,
 		float highChance,

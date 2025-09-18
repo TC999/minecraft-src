@@ -1,7 +1,6 @@
 package net.minecraft.client.gui.screens.options.controls;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.InputConstants.Type;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
@@ -61,7 +60,7 @@ public class KeyBindsScreen extends OptionsSubScreen {
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (this.selectedKey != null) {
-			this.selectedKey.setKey(Type.MOUSE.getOrCreate(button));
+			this.selectedKey.setKey(InputConstants.Type.MOUSE.getOrCreate(button));
 			this.selectedKey = null;
 			this.keyBindsList.resetMappingAndUpdateButtons();
 			return true;

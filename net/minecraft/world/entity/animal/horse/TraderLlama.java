@@ -1,7 +1,6 @@
 package net.minecraft.world.entity.animal.horse;
 
 import java.util.EnumSet;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -9,8 +8,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
@@ -20,6 +19,8 @@ import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class TraderLlama extends Llama {
@@ -42,15 +43,15 @@ public class TraderLlama extends Llama {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("DespawnDelay", this.despawnDelay);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("DespawnDelay", this.despawnDelay);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.despawnDelay = tag.getIntOr("DespawnDelay", 47999);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.despawnDelay = input.getIntOr("DespawnDelay", 47999);
 	}
 
 	@Override
@@ -129,7 +130,7 @@ public class TraderLlama extends Llama {
 		public TraderLlamaDefendWanderingTraderGoal(Llama llama) {
 			super(llama, false);
 			this.llama = llama;
-			this.setFlags(EnumSet.of(Flag.TARGET));
+			this.setFlags(EnumSet.of(Goal.Flag.TARGET));
 		}
 
 		@Override

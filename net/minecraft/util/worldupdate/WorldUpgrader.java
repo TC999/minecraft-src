@@ -302,11 +302,11 @@ public class WorldUpgrader implements AutoCloseable {
 			}
 		}
 
-		private boolean processOnePosition(ResourceKey<Level> dimesion, T storage, ChunkPos chunkPos) {
+		private boolean processOnePosition(ResourceKey<Level> dimension, T storage, ChunkPos chunkPos) {
 			boolean bl = false;
 
 			try {
-				bl = this.tryProcessOnePosition(storage, chunkPos, dimesion);
+				bl = this.tryProcessOnePosition(storage, chunkPos, dimension);
 			} catch (CompletionException | ReportedException var7) {
 				Throwable throwable = var7.getCause();
 				if (!(throwable instanceof IOException)) {
@@ -369,7 +369,7 @@ public class WorldUpgrader implements AutoCloseable {
 					WorldUpgrader.LOGGER.warn("Chunk {} has invalid position {}", chunkPos, chunkPos2);
 				}
 
-				boolean bl = i < SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+				boolean bl = i < SharedConstants.getCurrentVersion().dataVersion().version();
 				if (WorldUpgrader.this.eraseCache) {
 					bl = bl || compoundTag2.contains("Heightmaps");
 					compoundTag2.remove("Heightmaps");
@@ -463,18 +463,18 @@ public class WorldUpgrader implements AutoCloseable {
 				: new SimpleRegionStorage(regionStorageInfo, path, WorldUpgrader.this.dataFixer, true, this.dataFixType));
 		}
 
-		protected boolean tryProcessOnePosition(SimpleRegionStorage simpleRegionStorage, ChunkPos chunkPos, ResourceKey<Level> resourceKey) {
-			CompoundTag compoundTag = (CompoundTag)((Optional)simpleRegionStorage.read(chunkPos).join()).orElse(null);
+		protected boolean tryProcessOnePosition(SimpleRegionStorage chunkStorage, ChunkPos chunkPos, ResourceKey<Level> dimension) {
+			CompoundTag compoundTag = (CompoundTag)((Optional)chunkStorage.read(chunkPos).join()).orElse(null);
 			if (compoundTag != null) {
 				int i = ChunkStorage.getVersion(compoundTag);
-				CompoundTag compoundTag2 = this.upgradeTag(simpleRegionStorage, compoundTag);
-				boolean bl = i < SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+				CompoundTag compoundTag2 = this.upgradeTag(chunkStorage, compoundTag);
+				boolean bl = i < SharedConstants.getCurrentVersion().dataVersion().version();
 				if (bl || WorldUpgrader.this.recreateRegionFiles) {
 					if (this.previousWriteFuture != null) {
 						this.previousWriteFuture.join();
 					}
 
-					this.previousWriteFuture = simpleRegionStorage.write(chunkPos, compoundTag2);
+					this.previousWriteFuture = chunkStorage.write(chunkPos, compoundTag2);
 					return true;
 				}
 			}

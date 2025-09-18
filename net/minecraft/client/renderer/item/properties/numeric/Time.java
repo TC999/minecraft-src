@@ -6,7 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.properties.numeric.NeedleDirectionHelper.Wobbler;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +21,7 @@ public class Time extends NeedleDirectionHelper implements RangeSelectItemModelP
 	);
 	private final Time.TimeSource source;
 	private final RandomSource randomSource = RandomSource.create();
-	private final Wobbler wobbler;
+	private final NeedleDirectionHelper.Wobbler wobbler;
 
 	public Time(boolean wobble, Time.TimeSource source) {
 		super(wobble);
@@ -48,9 +47,24 @@ public class Time extends NeedleDirectionHelper implements RangeSelectItemModelP
 
 	@Environment(EnvType.CLIENT)
 	public static enum TimeSource implements StringRepresentable {
-		RANDOM("RANDOM", 0, "random"),
-		DAYTIME("DAYTIME", 1, "daytime"),
-		MOON_PHASE("MOON_PHASE", 2, "moon_phase");
+		RANDOM("random") {
+			@Override
+			public float get(ClientLevel level, ItemStack stack, Entity entity, RandomSource random) {
+				return random.nextFloat();
+			}
+		},
+		DAYTIME("daytime") {
+			@Override
+			public float get(ClientLevel level, ItemStack stack, Entity entity, RandomSource random) {
+				return level.getTimeOfDay(1.0F);
+			}
+		},
+		MOON_PHASE("moon_phase") {
+			@Override
+			public float get(ClientLevel level, ItemStack stack, Entity entity, RandomSource random) {
+				return level.getMoonPhase() / 8.0F;
+			}
+		};
 
 		public static final Codec<Time.TimeSource> CODEC = StringRepresentable.fromEnum(Time.TimeSource::values);
 		private final String name;

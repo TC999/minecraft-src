@@ -37,8 +37,11 @@ public class ClientboundSetBorderLerpSizePacket implements Packet<ClientGamePack
 		return GamePacketTypes.CLIENTBOUND_SET_BORDER_LERP_SIZE;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleSetBorderLerpSize(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleSetBorderLerpSize(this);
 	}
 
 	public double getOldSize() {

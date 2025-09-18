@@ -13,26 +13,23 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.VisibleForDebug;
-import net.minecraft.world.level.biome.Climate.ParameterList;
-import net.minecraft.world.level.biome.Climate.Sampler;
-import net.minecraft.world.level.biome.Climate.TargetPoint;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
 
 public class MultiNoiseBiomeSource extends BiomeSource {
 	private static final MapCodec<Holder<Biome>> ENTRY_CODEC = Biome.CODEC.fieldOf("biome");
-	public static final MapCodec<ParameterList<Holder<Biome>>> DIRECT_CODEC = ParameterList.codec(ENTRY_CODEC).fieldOf("biomes");
+	public static final MapCodec<Climate.ParameterList<Holder<Biome>>> DIRECT_CODEC = Climate.ParameterList.codec(ENTRY_CODEC).fieldOf("biomes");
 	private static final MapCodec<Holder<MultiNoiseBiomeSourceParameterList>> PRESET_CODEC = MultiNoiseBiomeSourceParameterList.CODEC
 		.fieldOf("preset")
 		.withLifecycle(Lifecycle.stable());
 	public static final MapCodec<MultiNoiseBiomeSource> CODEC = Codec.mapEither(DIRECT_CODEC, PRESET_CODEC)
 		.xmap(MultiNoiseBiomeSource::new, multiNoiseBiomeSource -> multiNoiseBiomeSource.parameters);
-	private final Either<ParameterList<Holder<Biome>>, Holder<MultiNoiseBiomeSourceParameterList>> parameters;
+	private final Either<Climate.ParameterList<Holder<Biome>>, Holder<MultiNoiseBiomeSourceParameterList>> parameters;
 
-	private MultiNoiseBiomeSource(Either<ParameterList<Holder<Biome>>, Holder<MultiNoiseBiomeSourceParameterList>> parameters) {
+	private MultiNoiseBiomeSource(Either<Climate.ParameterList<Holder<Biome>>, Holder<MultiNoiseBiomeSourceParameterList>> parameters) {
 		this.parameters = parameters;
 	}
 
-	public static MultiNoiseBiomeSource createFromList(ParameterList<Holder<Biome>> parameters) {
+	public static MultiNoiseBiomeSource createFromList(Climate.ParameterList<Holder<Biome>> parameters) {
 		return new MultiNoiseBiomeSource(Either.left(parameters));
 	}
 
@@ -40,7 +37,7 @@ public class MultiNoiseBiomeSource extends BiomeSource {
 		return new MultiNoiseBiomeSource(Either.right(parameters));
 	}
 
-	private ParameterList<Holder<Biome>> parameters() {
+	private Climate.ParameterList<Holder<Biome>> parameters() {
 		return this.parameters.map(parameterList -> parameterList, holder -> ((MultiNoiseBiomeSourceParameterList)holder.value()).parameters());
 	}
 
@@ -60,21 +57,21 @@ public class MultiNoiseBiomeSource extends BiomeSource {
 	}
 
 	@Override
-	public Holder<Biome> getNoiseBiome(int i, int j, int k, Sampler sampler) {
+	public Holder<Biome> getNoiseBiome(int i, int j, int k, Climate.Sampler sampler) {
 		return this.getNoiseBiome(sampler.sample(i, j, k));
 	}
 
 	@VisibleForDebug
-	public Holder<Biome> getNoiseBiome(TargetPoint targetPoint) {
+	public Holder<Biome> getNoiseBiome(Climate.TargetPoint targetPoint) {
 		return this.parameters().findValue(targetPoint);
 	}
 
 	@Override
-	public void addDebugInfo(List<String> info, BlockPos pos, Sampler sampler) {
+	public void addDebugInfo(List<String> info, BlockPos pos, Climate.Sampler sampler) {
 		int i = QuartPos.fromBlock(pos.getX());
 		int j = QuartPos.fromBlock(pos.getY());
 		int k = QuartPos.fromBlock(pos.getZ());
-		TargetPoint targetPoint = sampler.sample(i, j, k);
+		Climate.TargetPoint targetPoint = sampler.sample(i, j, k);
 		float f = Climate.unquantizeCoord(targetPoint.continentalness());
 		float g = Climate.unquantizeCoord(targetPoint.erosion());
 		float h = Climate.unquantizeCoord(targetPoint.temperature());

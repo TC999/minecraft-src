@@ -8,7 +8,10 @@ import com.mojang.realmsclient.client.UploadStatus;
 import com.mojang.realmsclient.client.worldupload.RealmsUploadException;
 import com.mojang.realmsclient.client.worldupload.RealmsWorldUpload;
 import com.mojang.realmsclient.client.worldupload.RealmsWorldUploadStatusTracker;
+import com.mojang.realmsclient.dto.RealmsSetting;
+import com.mojang.realmsclient.dto.RealmsSlot;
 import com.mojang.realmsclient.dto.RealmsWorldOptions;
+import com.mojang.realmsclient.gui.screens.configuration.RealmsConfigureWorldScreen;
 import com.mojang.realmsclient.util.task.LongRunningTask;
 import com.mojang.realmsclient.util.task.RealmCreationTask;
 import com.mojang.realmsclient.util.task.SwitchSlotTask;
@@ -203,7 +206,7 @@ public class RealmsUploadScreen extends RealmsScreen implements RealmsWorldUploa
 		this.uploadStatus.refreshBytesPerSecond();
 		if (this.narrationRateLimiter.tryAcquire(1)) {
 			Component component = this.createProgressNarrationMessage();
-			this.minecraft.getNarrator().sayNow(component);
+			this.minecraft.getNarrator().saySystemNow(component);
 		}
 	}
 
@@ -227,7 +230,8 @@ public class RealmsUploadScreen extends RealmsScreen implements RealmsWorldUploa
 		RealmsWorldOptions realmsWorldOptions = RealmsWorldOptions.createFromSettings(
 			this.selectedLevel.getSettings(), true, this.selectedLevel.levelVersion().minecraftVersionName()
 		);
-		RealmsWorldUpload realmsWorldUpload = new RealmsWorldUpload(path, realmsWorldOptions, this.minecraft.getUser(), this.realmId, this.slotId, this);
+		RealmsSlot realmsSlot = new RealmsSlot(this.slotId, realmsWorldOptions, List.of(RealmsSetting.hardcoreSetting(this.selectedLevel.getSettings().hardcore())));
+		RealmsWorldUpload realmsWorldUpload = new RealmsWorldUpload(path, realmsSlot, this.minecraft.getUser(), this.realmId, this);
 		if (!this.currentUpload.compareAndSet(null, realmsWorldUpload)) {
 			throw new IllegalStateException("Tried to start uploading but was already uploading");
 		} else {

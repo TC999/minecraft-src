@@ -1,12 +1,10 @@
 package com.mojang.realmsclient.client;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.client.worldupload.RealmsUploadCanceledException;
 import com.mojang.realmsclient.dto.UploadInfo;
 import com.mojang.realmsclient.gui.screens.UploadResult;
-import com.mojang.realmsclient.gui.screens.UploadResult.Builder;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -22,6 +20,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.User;
+import net.minecraft.util.LenientJsonParser;
 import org.apache.http.HttpResponse;
 import org.apache.http.NameValuePair;
 import org.apache.http.client.config.RequestConfig;
@@ -56,26 +55,26 @@ public class FileUpload {
 		.setConnectTimeout((int)TimeUnit.SECONDS.toMillis(15L))
 		.build();
 
-	public FileUpload(File file, long realmId, int slotId, UploadInfo uploadInfo, User user, String clientVersiob, String worldVersion, UploadStatus uploadStatus) {
+	public FileUpload(File file, long realmId, int slotId, UploadInfo uploadInfo, User user, String clientVersion, String worldVersion, UploadStatus uploadStatus) {
 		this.file = file;
 		this.realmId = realmId;
 		this.slotId = slotId;
 		this.uploadInfo = uploadInfo;
 		this.sessionId = user.getSessionId();
 		this.username = user.getName();
-		this.clientVersion = clientVersiob;
+		this.clientVersion = clientVersion;
 		this.worldVersion = worldVersion;
 		this.uploadStatus = uploadStatus;
 	}
 
 	public UploadResult upload() {
 		if (this.uploadTask != null) {
-			return new Builder().build();
+			return new UploadResult.Builder().build();
 		} else {
 			this.uploadTask = CompletableFuture.supplyAsync(() -> this.requestUpload(0), Util.backgroundExecutor());
 			if (this.cancelled.get()) {
 				this.cancel();
-				return new Builder().build();
+				return new UploadResult.Builder().build();
 			} else {
 				return (UploadResult)this.uploadTask.join();
 			}
@@ -90,7 +89,7 @@ public class FileUpload {
 	 * @param retries The number of times this upload has already been attempted
 	 */
 	private UploadResult requestUpload(int retries) {
-		Builder builder = new Builder();
+		UploadResult.Builder builder = new UploadResult.Builder();
 		if (this.cancelled.get()) {
 			return builder.build();
 		} else {
@@ -156,7 +155,7 @@ public class FileUpload {
 		post.setEntity(customInputStreamEntity);
 	}
 
-	private void handleResponse(HttpResponse response, Builder uploadResult) throws IOException {
+	private void handleResponse(HttpResponse response, UploadResult.Builder uploadResult) throws IOException {
 		int i = response.getStatusLine().getStatusCode();
 		if (i == 401) {
 			LOGGER.debug("Realms server returned 401: {}", response.getFirstHeader("WWW-Authenticate"));
@@ -167,11 +166,10 @@ public class FileUpload {
 			String string = EntityUtils.toString(response.getEntity(), "UTF-8");
 			if (string != null) {
 				try {
-					JsonParser jsonParser = new JsonParser();
-					JsonElement jsonElement = jsonParser.parse(string).getAsJsonObject().get("errorMsg");
+					JsonElement jsonElement = LenientJsonParser.parse(string).getAsJsonObject().get("errorMsg");
 					Optional<String> optional = Optional.ofNullable(jsonElement).map(JsonElement::getAsString);
 					uploadResult.withErrorMessage((String)optional.orElse(null));
-				} catch (Exception var8) {
+				} catch (Exception var7) {
 				}
 			}
 		}

@@ -9,31 +9,30 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.biome.Climate.Sampler;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
-import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
 
 public final class RandomState {
 	final PositionalRandomFactory random;
-	private final HolderGetter<NoiseParameters> noises;
+	private final HolderGetter<NormalNoise.NoiseParameters> noises;
 	private final NoiseRouter router;
-	private final Sampler sampler;
+	private final Climate.Sampler sampler;
 	private final SurfaceSystem surfaceSystem;
 	private final PositionalRandomFactory aquiferRandom;
 	private final PositionalRandomFactory oreRandom;
-	private final Map<ResourceKey<NoiseParameters>, NormalNoise> noiseIntances;
+	private final Map<ResourceKey<NormalNoise.NoiseParameters>, NormalNoise> noiseIntances;
 	private final Map<ResourceLocation, PositionalRandomFactory> positionalRandoms;
 
 	public static RandomState create(HolderGetter.Provider registries, ResourceKey<NoiseGeneratorSettings> settingsKey, long levelSeed) {
 		return create(registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(settingsKey).value(), registries.lookupOrThrow(Registries.NOISE), levelSeed);
 	}
 
-	public static RandomState create(NoiseGeneratorSettings settings, HolderGetter<NoiseParameters> noiseParametersGetter, long levelSeed) {
+	public static RandomState create(NoiseGeneratorSettings settings, HolderGetter<NormalNoise.NoiseParameters> noiseParametersGetter, long levelSeed) {
 		return new RandomState(settings, noiseParametersGetter, levelSeed);
 	}
 
-	private RandomState(NoiseGeneratorSettings settings, HolderGetter<NoiseParameters> noiseParametersGetter, long levelSeed) {
+	private RandomState(NoiseGeneratorSettings settings, HolderGetter<NormalNoise.NoiseParameters> noiseParametersGetter, long levelSeed) {
 		this.random = settings.getRandomSource().newInstance(levelSeed).forkPositional();
 		this.noises = noiseParametersGetter;
 		this.aquiferRandom = this.random.fromHashOf(ResourceLocation.withDefaultNamespace("aquifer")).forkPositional();
@@ -52,25 +51,25 @@ public final class RandomState {
 
 			@Override
 			public DensityFunction.NoiseHolder visitNoise(DensityFunction.NoiseHolder noiseHolder) {
-				Holder<NoiseParameters> holder = noiseHolder.noiseData();
+				Holder<NormalNoise.NoiseParameters> holder = noiseHolder.noiseData();
 				if (bl) {
 					if (holder.is(Noises.TEMPERATURE)) {
-						NormalNoise normalNoise = NormalNoise.createLegacyNetherBiome(this.newLegacyInstance(0L), new NoiseParameters(-7, 1.0, 1.0));
+						NormalNoise normalNoise = NormalNoise.createLegacyNetherBiome(this.newLegacyInstance(0L), new NormalNoise.NoiseParameters(-7, 1.0, 1.0));
 						return new DensityFunction.NoiseHolder(holder, normalNoise);
 					}
 
 					if (holder.is(Noises.VEGETATION)) {
-						NormalNoise normalNoise = NormalNoise.createLegacyNetherBiome(this.newLegacyInstance(1L), new NoiseParameters(-7, 1.0, 1.0));
+						NormalNoise normalNoise = NormalNoise.createLegacyNetherBiome(this.newLegacyInstance(1L), new NormalNoise.NoiseParameters(-7, 1.0, 1.0));
 						return new DensityFunction.NoiseHolder(holder, normalNoise);
 					}
 
 					if (holder.is(Noises.SHIFT)) {
-						NormalNoise normalNoise = NormalNoise.create(RandomState.this.random.fromHashOf(Noises.SHIFT.location()), new NoiseParameters(0, 0.0));
+						NormalNoise normalNoise = NormalNoise.create(RandomState.this.random.fromHashOf(Noises.SHIFT.location()), new NormalNoise.NoiseParameters(0, 0.0));
 						return new DensityFunction.NoiseHolder(holder, normalNoise);
 					}
 				}
 
-				NormalNoise normalNoise = RandomState.this.getOrCreateNoise((ResourceKey<NoiseParameters>)holder.unwrapKey().orElseThrow());
+				NormalNoise normalNoise = RandomState.this.getOrCreateNoise((ResourceKey<NormalNoise.NoiseParameters>)holder.unwrapKey().orElseThrow());
 				return new DensityFunction.NoiseHolder(holder, normalNoise);
 			}
 
@@ -108,7 +107,7 @@ public final class RandomState {
 				return (DensityFunction)this.wrapped.computeIfAbsent(densityFunction, this::wrapNew);
 			}
 		};
-		this.sampler = new Sampler(
+		this.sampler = new Climate.Sampler(
 			this.router.temperature().mapAll(visitor),
 			this.router.vegetation().mapAll(visitor),
 			this.router.continents().mapAll(visitor),
@@ -119,7 +118,7 @@ public final class RandomState {
 		);
 	}
 
-	public NormalNoise getOrCreateNoise(ResourceKey<NoiseParameters> resourceKey) {
+	public NormalNoise getOrCreateNoise(ResourceKey<NormalNoise.NoiseParameters> resourceKey) {
 		return (NormalNoise)this.noiseIntances.computeIfAbsent(resourceKey, resourceKey2 -> Noises.instantiate(this.noises, this.random, resourceKey));
 	}
 
@@ -131,7 +130,7 @@ public final class RandomState {
 		return this.router;
 	}
 
-	public Sampler sampler() {
+	public Climate.Sampler sampler() {
 		return this.sampler;
 	}
 

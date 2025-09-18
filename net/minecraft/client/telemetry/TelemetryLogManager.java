@@ -11,7 +11,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.util.eventlog.EventLogDirectory;
-import net.minecraft.util.eventlog.EventLogDirectory.RawFile;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -45,7 +44,7 @@ public class TelemetryLogManager implements AutoCloseable {
 		if (this.sessionLog == null) {
 			this.sessionLog = CompletableFuture.supplyAsync(() -> {
 				try {
-					RawFile rawFile = this.directory.createNewFile(LocalDate.now());
+					EventLogDirectory.RawFile rawFile = this.directory.createNewFile(LocalDate.now());
 					FileChannel fileChannel = rawFile.openChannel();
 					return Optional.of(new TelemetryEventLog(fileChannel, Util.backgroundExecutor()));
 				} catch (IOException var3) {

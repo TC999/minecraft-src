@@ -1,13 +1,10 @@
 package net.minecraft.client.renderer;
 
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,22 +29,6 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 	);
 
 	@Environment(EnvType.CLIENT)
-	public record FixedSizedTarget(int width, int height) implements PostChainConfig.InternalTarget {
-		public static final Codec<PostChainConfig.FixedSizedTarget> CODEC = RecordCodecBuilder.create(
-			instance -> instance.group(
-					ExtraCodecs.POSITIVE_INT.fieldOf("width").forGetter(PostChainConfig.FixedSizedTarget::width),
-					ExtraCodecs.POSITIVE_INT.fieldOf("height").forGetter(PostChainConfig.FixedSizedTarget::height)
-				)
-				.apply(instance, PostChainConfig.FixedSizedTarget::new)
-		);
-	}
-
-	@Environment(EnvType.CLIENT)
-	public record FullScreenTarget() implements PostChainConfig.InternalTarget {
-		public static final Codec<PostChainConfig.FullScreenTarget> CODEC = Codec.unit(PostChainConfig.FullScreenTarget::new);
-	}
-
-	@Environment(EnvType.CLIENT)
 	public sealed interface Input permits PostChainConfig.TextureInput, PostChainConfig.TargetInput {
 		Codec<PostChainConfig.Input> CODEC = Codec.xor(PostChainConfig.TextureInput.CODEC, PostChainConfig.TargetInput.CODEC)
 			.xmap(either -> either.map(Function.identity(), Function.identity()), input -> {
@@ -64,15 +45,16 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 	}
 
 	@Environment(EnvType.CLIENT)
-	public sealed interface InternalTarget permits PostChainConfig.FullScreenTarget, PostChainConfig.FixedSizedTarget {
-		Codec<PostChainConfig.InternalTarget> CODEC = Codec.either(PostChainConfig.FixedSizedTarget.CODEC, PostChainConfig.FullScreenTarget.CODEC)
-			.xmap(either -> either.map(Function.identity(), Function.identity()), internalTarget -> {
-				return switch (internalTarget) {
-					case PostChainConfig.FixedSizedTarget fixedSizedTarget -> Either.left(fixedSizedTarget);
-					case PostChainConfig.FullScreenTarget fullScreenTarget -> Either.right(fullScreenTarget);
-					default -> throw new MatchException(null, null);
-				};
-			});
+	public record InternalTarget(Optional<Integer> width, Optional<Integer> height, boolean persistent, int clearColor) {
+		public static final Codec<PostChainConfig.InternalTarget> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					ExtraCodecs.POSITIVE_INT.optionalFieldOf("width").forGetter(PostChainConfig.InternalTarget::width),
+					ExtraCodecs.POSITIVE_INT.optionalFieldOf("height").forGetter(PostChainConfig.InternalTarget::height),
+					Codec.BOOL.optionalFieldOf("persistent", false).forGetter(PostChainConfig.InternalTarget::persistent),
+					ExtraCodecs.ARGB_COLOR_CODEC.optionalFieldOf("clear_color", 0).forGetter(PostChainConfig.InternalTarget::clearColor)
+				)
+				.apply(instance, PostChainConfig.InternalTarget::new)
+		);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -81,7 +63,7 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 		ResourceLocation fragmentShaderId,
 		List<PostChainConfig.Input> inputs,
 		ResourceLocation outputTarget,
-		List<PostChainConfig.Uniform> uniforms
+		Map<String, List<UniformValue>> uniforms
 	) {
 		private static final Codec<List<PostChainConfig.Input>> INPUTS_CODEC = PostChainConfig.Input.CODEC.listOf().validate(list -> {
 			Set<String> set = new ObjectArraySet<>(list.size());
@@ -94,13 +76,14 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 
 			return DataResult.success(list);
 		});
+		private static final Codec<Map<String, List<UniformValue>>> UNIFORM_BLOCKS_CODEC = Codec.unboundedMap(Codec.STRING, UniformValue.CODEC.listOf());
 		public static final Codec<PostChainConfig.Pass> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
 					ResourceLocation.CODEC.fieldOf("vertex_shader").forGetter(PostChainConfig.Pass::vertexShaderId),
 					ResourceLocation.CODEC.fieldOf("fragment_shader").forGetter(PostChainConfig.Pass::fragmentShaderId),
 					INPUTS_CODEC.optionalFieldOf("inputs", List.of()).forGetter(PostChainConfig.Pass::inputs),
 					ResourceLocation.CODEC.fieldOf("output").forGetter(PostChainConfig.Pass::outputTarget),
-					PostChainConfig.Uniform.CODEC.listOf().optionalFieldOf("uniforms", List.of()).forGetter(PostChainConfig.Pass::uniforms)
+					UNIFORM_BLOCKS_CODEC.optionalFieldOf("uniforms", Map.of()).forGetter(PostChainConfig.Pass::uniforms)
 				)
 				.apply(instance, PostChainConfig.Pass::new)
 		);
@@ -145,39 +128,6 @@ public record PostChainConfig(Map<ResourceLocation, PostChainConfig.InternalTarg
 		@Override
 		public Set<ResourceLocation> referencedTargets() {
 			return Set.of();
-		}
-	}
-
-	@Environment(EnvType.CLIENT)
-	public record Uniform(String name, String type, Optional<List<Float>> values) {
-		public static final Codec<PostChainConfig.Uniform> CODEC = RecordCodecBuilder.create(
-			instance -> instance.group(
-					Codec.STRING.fieldOf("name").forGetter(PostChainConfig.Uniform::name),
-					Codec.STRING.fieldOf("type").forGetter(PostChainConfig.Uniform::type),
-					Codec.FLOAT.sizeLimitedListOf(4).optionalFieldOf("values").forGetter(PostChainConfig.Uniform::values)
-				)
-				.apply(instance, PostChainConfig.Uniform::new)
-		);
-
-		public void setOnRenderPass(RenderPass renderPass) {
-			UniformType uniformType = (UniformType)UniformType.CODEC.byName(this.type);
-			if (!this.values.isEmpty() && uniformType != null && !((List)this.values.get()).isEmpty()) {
-				List<Float> list = (List<Float>)this.values.get();
-				if (uniformType.isIntStorage()) {
-					renderPass.setUniform(this.name, (int)((Float)list.getFirst()).floatValue());
-				} else {
-					float[] fs = new float[uniformType.getCount()];
-					if (list.size() == 1) {
-						Arrays.fill(fs, (Float)list.getFirst());
-					} else {
-						for (int i = 0; i < Math.min(list.size(), uniformType.getCount()); i++) {
-							fs[i] = (Float)list.get(i);
-						}
-					}
-
-					renderPass.setUniform(this.name, fs);
-				}
-			}
 		}
 	}
 }

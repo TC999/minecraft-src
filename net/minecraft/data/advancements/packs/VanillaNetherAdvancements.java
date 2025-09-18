@@ -4,21 +4,36 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.AdvancementType;
-import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.BlockPredicate;
+import net.minecraft.advancements.critereon.BrewedPotionTrigger;
+import net.minecraft.advancements.critereon.ChangeDimensionTrigger;
+import net.minecraft.advancements.critereon.ConstructBeaconTrigger;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
 import net.minecraft.advancements.critereon.DistancePredicate;
+import net.minecraft.advancements.critereon.DistanceTrigger;
+import net.minecraft.advancements.critereon.EffectsChangedTrigger;
 import net.minecraft.advancements.critereon.EntityEquipmentPredicate;
+import net.minecraft.advancements.critereon.EntityFlagsPredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.critereon.ItemDurabilityTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
+import net.minecraft.advancements.critereon.KilledTrigger;
+import net.minecraft.advancements.critereon.LocationPredicate;
 import net.minecraft.advancements.critereon.LootTableTrigger;
 import net.minecraft.advancements.critereon.MinMaxBounds;
+import net.minecraft.advancements.critereon.MobEffectsPredicate;
+import net.minecraft.advancements.critereon.PickedUpItemTrigger;
+import net.minecraft.advancements.critereon.PlayerInteractTrigger;
+import net.minecraft.advancements.critereon.PlayerTrigger;
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
+import net.minecraft.advancements.critereon.SummonedEntityTrigger;
 import net.minecraft.advancements.critereon.TagPredicate;
-import net.minecraft.advancements.critereon.ChangeDimensionTrigger.TriggerInstance;
-import net.minecraft.advancements.critereon.DamageSourcePredicate.Builder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -33,7 +48,7 @@ import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
@@ -59,7 +74,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				false,
 				false
 			)
-			.addCriterion("entered_nether", TriggerInstance.changedDimensionTo(Level.NETHER))
+			.addCriterion("entered_nether", ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Level.NETHER))
 			.save(writer, "nether/root");
 		AdvancementHolder advancementHolder2 = Advancement.Builder.advancement()
 			.parent(advancementHolder)
@@ -76,9 +91,11 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			.rewards(AdvancementRewards.Builder.experience(50))
 			.addCriterion(
 				"killed_ghast",
-				net.minecraft.advancements.critereon.KilledTrigger.TriggerInstance.playerKilledEntity(
+				KilledTrigger.TriggerInstance.playerKilledEntity(
 					EntityPredicate.Builder.entity().of(holderGetter, EntityType.GHAST),
-					Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE)).direct(EntityPredicate.Builder.entity().of(holderGetter, EntityType.FIREBALL))
+					DamageSourcePredicate.Builder.damageType()
+						.tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE))
+						.direct(EntityPredicate.Builder.entity().of(holderGetter, EntityType.FIREBALL))
 				)
 			)
 			.save(writer, "nether/return_to_sender");
@@ -96,10 +113,8 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"fortress",
-				net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance.located(
-					net.minecraft.advancements.critereon.LocationPredicate.Builder.inStructure(
-						registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.FORTRESS)
-					)
+				PlayerTrigger.TriggerInstance.located(
+					LocationPredicate.Builder.inStructure(registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.FORTRESS))
 				)
 			)
 			.save(writer, "nether/find_fortress");
@@ -116,12 +131,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				false
 			)
 			.rewards(AdvancementRewards.Builder.experience(100))
-			.addCriterion(
-				"travelled",
-				net.minecraft.advancements.critereon.DistanceTrigger.TriggerInstance.travelledThroughNether(
-					DistancePredicate.horizontal(MinMaxBounds.Doubles.atLeast(7000.0))
-				)
-			)
+			.addCriterion("travelled", DistanceTrigger.TriggerInstance.travelledThroughNether(DistancePredicate.horizontal(MinMaxBounds.Doubles.atLeast(7000.0))))
 			.save(writer, "nether/fast_travel");
 		Advancement.Builder.advancement()
 			.parent(advancementHolder2)
@@ -138,10 +148,8 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			.rewards(AdvancementRewards.Builder.experience(100))
 			.addCriterion(
 				"killed_ghast",
-				net.minecraft.advancements.critereon.KilledTrigger.TriggerInstance.playerKilledEntity(
-					EntityPredicate.Builder.entity()
-						.of(holderGetter, EntityType.GHAST)
-						.located(net.minecraft.advancements.critereon.LocationPredicate.Builder.inDimension(Level.OVERWORLD))
+				KilledTrigger.TriggerInstance.playerKilledEntity(
+					EntityPredicate.Builder.entity().of(holderGetter, EntityType.GHAST).located(LocationPredicate.Builder.inDimension(Level.OVERWORLD))
 				)
 			)
 			.save(writer, "nether/uneasy_alliance");
@@ -171,12 +179,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion(
-				"summoned",
-				net.minecraft.advancements.critereon.SummonedEntityTrigger.TriggerInstance.summonedEntity(
-					EntityPredicate.Builder.entity().of(holderGetter, EntityType.WITHER)
-				)
-			)
+			.addCriterion("summoned", SummonedEntityTrigger.TriggerInstance.summonedEntity(EntityPredicate.Builder.entity().of(holderGetter, EntityType.WITHER)))
 			.save(writer, "nether/summon_wither");
 		AdvancementHolder advancementHolder6 = Advancement.Builder.advancement()
 			.parent(advancementHolder3)
@@ -204,7 +207,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("beacon", net.minecraft.advancements.critereon.ConstructBeaconTrigger.TriggerInstance.constructedBeacon(MinMaxBounds.Ints.atLeast(1)))
+			.addCriterion("beacon", ConstructBeaconTrigger.TriggerInstance.constructedBeacon(MinMaxBounds.Ints.atLeast(1)))
 			.save(writer, "nether/create_beacon");
 		Advancement.Builder.advancement()
 			.parent(advancementHolder7)
@@ -218,7 +221,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("beacon", net.minecraft.advancements.critereon.ConstructBeaconTrigger.TriggerInstance.constructedBeacon(MinMaxBounds.Ints.exactly(4)))
+			.addCriterion("beacon", ConstructBeaconTrigger.TriggerInstance.constructedBeacon(MinMaxBounds.Ints.exactly(4)))
 			.save(writer, "nether/create_full_beacon");
 		AdvancementHolder advancementHolder8 = Advancement.Builder.advancement()
 			.parent(advancementHolder6)
@@ -232,7 +235,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.addCriterion("potion", net.minecraft.advancements.critereon.BrewedPotionTrigger.TriggerInstance.brewedPotion())
+			.addCriterion("potion", BrewedPotionTrigger.TriggerInstance.brewedPotion())
 			.save(writer, "nether/brew_potion");
 		AdvancementHolder advancementHolder9 = Advancement.Builder.advancement()
 			.parent(advancementHolder8)
@@ -249,8 +252,8 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			.rewards(AdvancementRewards.Builder.experience(100))
 			.addCriterion(
 				"all_effects",
-				net.minecraft.advancements.critereon.EffectsChangedTrigger.TriggerInstance.hasEffects(
-					net.minecraft.advancements.critereon.MobEffectsPredicate.Builder.effects()
+				EffectsChangedTrigger.TriggerInstance.hasEffects(
+					MobEffectsPredicate.Builder.effects()
 						.and(MobEffects.SPEED)
 						.and(MobEffects.SLOWNESS)
 						.and(MobEffects.STRENGTH)
@@ -286,8 +289,8 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			.rewards(AdvancementRewards.Builder.experience(1000))
 			.addCriterion(
 				"all_effects",
-				net.minecraft.advancements.critereon.EffectsChangedTrigger.TriggerInstance.hasEffects(
-					net.minecraft.advancements.critereon.MobEffectsPredicate.Builder.effects()
+				EffectsChangedTrigger.TriggerInstance.hasEffects(
+					MobEffectsPredicate.Builder.effects()
 						.and(MobEffects.SPEED)
 						.and(MobEffects.SLOWNESS)
 						.and(MobEffects.STRENGTH)
@@ -384,12 +387,12 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"charge_respawn_anchor",
-				net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
-					net.minecraft.advancements.critereon.LocationPredicate.Builder.location()
+				ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+					LocationPredicate.Builder.location()
 						.setBlock(
 							BlockPredicate.Builder.block()
 								.of(holderGetter3, Blocks.RESPAWN_ANCHOR)
-								.setProperties(net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder.properties().hasProperty(RespawnAnchorBlock.CHARGE, 4))
+								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(RespawnAnchorBlock.CHARGE, 4))
 						),
 					ItemPredicate.Builder.item().of(holderGetter2, Blocks.GLOWSTONE)
 				)
@@ -409,7 +412,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"used_warped_fungus_on_a_stick",
-				net.minecraft.advancements.critereon.ItemDurabilityTrigger.TriggerInstance.changedDurability(
+				ItemDurabilityTrigger.TriggerInstance.changedDurability(
 					Optional.of(EntityPredicate.wrap(EntityPredicate.Builder.entity().vehicle(EntityPredicate.Builder.entity().of(holderGetter, EntityType.STRIDER)))),
 					Optional.of(ItemPredicate.Builder.item().of(holderGetter2, Items.WARPED_FUNGUS_ON_A_STICK).build()),
 					MinMaxBounds.Ints.ANY
@@ -430,15 +433,15 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"ride_entity_distance",
-				net.minecraft.advancements.critereon.DistanceTrigger.TriggerInstance.rideEntityInLava(
+				DistanceTrigger.TriggerInstance.rideEntityInLava(
 					EntityPredicate.Builder.entity()
-						.located(net.minecraft.advancements.critereon.LocationPredicate.Builder.inDimension(Level.OVERWORLD))
+						.located(LocationPredicate.Builder.inDimension(Level.OVERWORLD))
 						.vehicle(EntityPredicate.Builder.entity().of(holderGetter, EntityType.STRIDER)),
 					DistancePredicate.horizontal(MinMaxBounds.Doubles.atLeast(50.0))
 				)
 			)
 			.save(writer, "nether/ride_strider_in_overworld_lava");
-		VanillaAdventureAdvancements.addBiomes(Advancement.Builder.advancement(), registries, Preset.NETHER.usedBiomes().toList())
+		VanillaAdventureAdvancements.addBiomes(Advancement.Builder.advancement(), registries, MultiNoiseBiomeSourceParameterList.Preset.NETHER.usedBiomes().toList())
 			.parent(advancementHolder12)
 			.display(
 				Items.NETHERITE_BOOTS,
@@ -466,10 +469,8 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"bastion",
-				net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance.located(
-					net.minecraft.advancements.critereon.LocationPredicate.Builder.inStructure(
-						registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.BASTION_REMNANT)
-					)
+				PlayerTrigger.TriggerInstance.located(
+					LocationPredicate.Builder.inStructure(registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.BASTION_REMNANT))
 				)
 			)
 			.save(writer, "nether/find_bastion");
@@ -485,7 +486,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 				true,
 				false
 			)
-			.requirements(Strategy.OR)
+			.requirements(AdvancementRequirements.Strategy.OR)
 			.addCriterion("loot_bastion_other", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.BASTION_OTHER))
 			.addCriterion("loot_bastion_treasure", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.BASTION_TREASURE))
 			.addCriterion("loot_bastion_hoglin_stable", LootTableTrigger.TriggerInstance.lootTableUsed(BuiltInLootTables.BASTION_HOGLIN_STABLE))
@@ -523,7 +524,7 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 		);
 		Advancement.Builder.advancement()
 			.parent(advancementHolder)
-			.requirements(Strategy.OR)
+			.requirements(AdvancementRequirements.Strategy.OR)
 			.display(
 				Items.GOLD_INGOT,
 				Component.translatable("advancements.nether.distract_piglin.title"),
@@ -536,29 +537,21 @@ public class VanillaNetherAdvancements implements AdvancementSubProvider {
 			)
 			.addCriterion(
 				"distract_piglin",
-				net.minecraft.advancements.critereon.PickedUpItemTrigger.TriggerInstance.thrownItemPickedUpByEntity(
+				PickedUpItemTrigger.TriggerInstance.thrownItemPickedUpByEntity(
 					contextAwarePredicate,
 					Optional.of(ItemPredicate.Builder.item().of(holderGetter2, ItemTags.PIGLIN_LOVED).build()),
 					Optional.of(
-						EntityPredicate.wrap(
-							EntityPredicate.Builder.entity()
-								.of(holderGetter, EntityType.PIGLIN)
-								.flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setIsBaby(false))
-						)
+						EntityPredicate.wrap(EntityPredicate.Builder.entity().of(holderGetter, EntityType.PIGLIN).flags(EntityFlagsPredicate.Builder.flags().setIsBaby(false)))
 					)
 				)
 			)
 			.addCriterion(
 				"distract_piglin_directly",
-				net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
+				PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
 					Optional.of(contextAwarePredicate),
 					ItemPredicate.Builder.item().of(holderGetter2, PiglinAi.BARTERING_ITEM),
 					Optional.of(
-						EntityPredicate.wrap(
-							EntityPredicate.Builder.entity()
-								.of(holderGetter, EntityType.PIGLIN)
-								.flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setIsBaby(false))
-						)
+						EntityPredicate.wrap(EntityPredicate.Builder.entity().of(holderGetter, EntityType.PIGLIN).flags(EntityFlagsPredicate.Builder.flags().setIsBaby(false)))
 					)
 				)
 			)

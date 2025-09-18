@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -13,6 +14,12 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  * The actual functionality is provided by composing the children into one composed container (see {@link #compose}).
  */
 public abstract class CompositeEntryBase extends LootPoolEntryContainer {
+	public static final ProblemReporter.Problem NO_CHILDREN_PROBLEM = new ProblemReporter.Problem() {
+		@Override
+		public String description() {
+			return "Empty children list";
+		}
+	};
 	protected final List<LootPoolEntryContainer> children;
 	private final ComposableEntryContainer composedChildren;
 
@@ -26,11 +33,11 @@ public abstract class CompositeEntryBase extends LootPoolEntryContainer {
 	public void validate(ValidationContext validationContext) {
 		super.validate(validationContext);
 		if (this.children.isEmpty()) {
-			validationContext.reportProblem("Empty children list");
+			validationContext.reportProblem(NO_CHILDREN_PROBLEM);
 		}
 
 		for (int i = 0; i < this.children.size(); i++) {
-			((LootPoolEntryContainer)this.children.get(i)).validate(validationContext.forChild(".entry[" + i + "]"));
+			((LootPoolEntryContainer)this.children.get(i)).validate(validationContext.forChild(new ProblemReporter.IndexedFieldPathElement("children", i)));
 		}
 	}
 

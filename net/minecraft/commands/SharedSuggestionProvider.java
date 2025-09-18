@@ -17,10 +17,12 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.Level;
 
@@ -57,24 +59,27 @@ public interface SharedSuggestionProvider {
 
 	FeatureFlagSet enabledFeatures();
 
-	default void suggestRegistryElements(Registry<?> registry, SharedSuggestionProvider.ElementSuggestionType type, SuggestionsBuilder builder) {
+	default void suggestRegistryElements(HolderLookup<?> lookup, SharedSuggestionProvider.ElementSuggestionType type, SuggestionsBuilder builder) {
 		if (type.shouldSuggestTags()) {
-			suggestResource(registry.getTags().map(named -> named.key().location()), builder, "#");
+			suggestResource(lookup.listTagIds().map(TagKey::location), builder, "#");
 		}
 
 		if (type.shouldSuggestElements()) {
-			suggestResource(registry.keySet(), builder);
+			suggestResource(lookup.listElementIds().map(ResourceKey::location), builder);
 		}
 	}
 
-	CompletableFuture<Suggestions> suggestRegistryElements(
-		ResourceKey<? extends Registry<?>> resourceKey,
-		SharedSuggestionProvider.ElementSuggestionType registryKey,
-		SuggestionsBuilder builder,
-		CommandContext<?> context
-	);
+	static <S> CompletableFuture<Suggestions> listSuggestions(
+		CommandContext<S> context, SuggestionsBuilder builder, ResourceKey<? extends Registry<?>> registryKey, SharedSuggestionProvider.ElementSuggestionType type
+	) {
+		return context.getSource() instanceof SharedSuggestionProvider sharedSuggestionProvider
+			? sharedSuggestionProvider.suggestRegistryElements(registryKey, type, builder, context)
+			: builder.buildFuture();
+	}
 
-	boolean hasPermission(int permissionLevel);
+	CompletableFuture<Suggestions> suggestRegistryElements(
+		ResourceKey<? extends Registry<?>> registryKey, SharedSuggestionProvider.ElementSuggestionType type, SuggestionsBuilder builder, CommandContext<?> context
+	);
 
 	static <T> void filterResources(Iterable<T> resources, String input, Function<T, ResourceLocation> locationFunction, Consumer<T> resourceConsumer) {
 		boolean bl = input.indexOf(58) > -1;

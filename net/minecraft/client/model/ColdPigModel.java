@@ -12,8 +12,8 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 
 @Environment(EnvType.CLIENT)
 public class ColdPigModel extends PigModel {
-	public ColdPigModel(ModelPart modelPart) {
-		super(modelPart);
+	public ColdPigModel(ModelPart root) {
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer(CubeDeformation cubeDeformation) {

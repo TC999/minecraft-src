@@ -18,7 +18,6 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -29,6 +28,8 @@ import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class SkullBlockEntity extends BlockEntity {
@@ -112,19 +113,19 @@ public class SkullBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.storeNullable("profile", ResolvableProfile.CODEC, this.owner);
-		tag.storeNullable("note_block_sound", ResourceLocation.CODEC, this.noteBlockSound);
-		tag.storeNullable("custom_name", ComponentSerialization.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.customName);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.storeNullable("profile", ResolvableProfile.CODEC, this.owner);
+		output.storeNullable("note_block_sound", ResourceLocation.CODEC, this.noteBlockSound);
+		output.storeNullable("custom_name", ComponentSerialization.CODEC, this.customName);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.setOwner((ResolvableProfile)tag.read("profile", ResolvableProfile.CODEC).orElse(null));
-		this.noteBlockSound = (ResourceLocation)tag.read("note_block_sound", ResourceLocation.CODEC).orElse(null);
-		this.customName = parseCustomNameSafe(tag.get("custom_name"), registries);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.setOwner((ResolvableProfile)input.read("profile", ResolvableProfile.CODEC).orElse(null));
+		this.noteBlockSound = (ResourceLocation)input.read("note_block_sound", ResourceLocation.CODEC).orElse(null);
+		this.customName = parseCustomNameSafe(input, "custom_name");
 	}
 
 	public static void animation(Level level, BlockPos pos, BlockState state, SkullBlockEntity blockEntity) {
@@ -207,10 +208,10 @@ public class SkullBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
-		super.removeComponentsFromTag(tag);
-		tag.remove("profile");
-		tag.remove("note_block_sound");
-		tag.remove("custom_name");
+	public void removeComponentsFromTag(ValueOutput output) {
+		super.removeComponentsFromTag(output);
+		output.discard("profile");
+		output.discard("note_block_sound");
+		output.discard("custom_name");
 	}
 }

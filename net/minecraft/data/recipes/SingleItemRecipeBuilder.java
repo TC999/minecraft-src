@@ -3,9 +3,10 @@ package net.minecraft.data.recipes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRequirements;
+import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.Advancement.Builder;
-import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
@@ -43,13 +44,13 @@ public class SingleItemRecipeBuilder implements RecipeBuilder {
 		return new SingleItemRecipeBuilder(category, StonecutterRecipe::new, ingredient, result, count);
 	}
 
-	public SingleItemRecipeBuilder unlockedBy(String string, Criterion<?> criterion) {
-		this.criteria.put(string, criterion);
+	public SingleItemRecipeBuilder unlockedBy(String name, Criterion<?> criterion) {
+		this.criteria.put(name, criterion);
 		return this;
 	}
 
-	public SingleItemRecipeBuilder group(@Nullable String string) {
-		this.group = string;
+	public SingleItemRecipeBuilder group(@Nullable String groupName) {
+		this.group = groupName;
 		return this;
 	}
 
@@ -61,10 +62,10 @@ public class SingleItemRecipeBuilder implements RecipeBuilder {
 	@Override
 	public void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey) {
 		this.ensureValid(resourceKey);
-		Builder builder = output.advancement()
+		Advancement.Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
-			.rewards(net.minecraft.advancements.AdvancementRewards.Builder.recipe(resourceKey))
-			.requirements(Strategy.OR);
+			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
+			.requirements(AdvancementRequirements.Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		SingleItemRecipe singleItemRecipe = this.factory
 			.create((String)Objects.requireNonNullElse(this.group, ""), this.ingredient, new ItemStack(this.result, this.count));

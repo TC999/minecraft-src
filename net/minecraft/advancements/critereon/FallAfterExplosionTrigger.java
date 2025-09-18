@@ -21,7 +21,7 @@ public class FallAfterExplosionTrigger extends SimpleCriterionTrigger<FallAfterE
 	public void trigger(ServerPlayer player, Vec3 pos, @Nullable Entity entity) {
 		Vec3 vec3 = player.position();
 		LootContext lootContext = entity != null ? EntityPredicate.createContext(player, entity) : null;
-		this.trigger(player, triggerInstance -> triggerInstance.matches(player.serverLevel(), pos, vec3, lootContext));
+		this.trigger(player, triggerInstance -> triggerInstance.matches(player.level(), pos, vec3, lootContext));
 	}
 
 	public record TriggerInstance(
@@ -50,7 +50,7 @@ public class FallAfterExplosionTrigger extends SimpleCriterionTrigger<FallAfterE
 		@Override
 		public void validate(CriterionValidator validator) {
 			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
-			validator.validateEntity(this.cause(), ".cause");
+			validator.validateEntity(this.cause(), "cause");
 		}
 
 		public boolean matches(ServerLevel level, Vec3 startPosition, Vec3 endPosition, @Nullable LootContext context) {

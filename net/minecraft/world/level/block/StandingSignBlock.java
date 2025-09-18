@@ -10,7 +10,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
@@ -29,8 +29,8 @@ public class StandingSignBlock extends SignBlock {
 		return CODEC;
 	}
 
-	public StandingSignBlock(WoodType woodType, BlockBehaviour.Properties properties) {
-		super(woodType, properties.sound(woodType.soundType()));
+	public StandingSignBlock(WoodType type, BlockBehaviour.Properties properties) {
+		super(type, properties.sound(type.soundType()));
 		this.registerDefaultState(this.stateDefinition.any().setValue(ROTATION, 0).setValue(WATERLOGGED, false));
 	}
 
@@ -79,7 +79,7 @@ public class StandingSignBlock extends SignBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(ROTATION, WATERLOGGED);
 	}
 }

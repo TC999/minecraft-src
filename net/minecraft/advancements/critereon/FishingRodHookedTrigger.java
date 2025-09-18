@@ -6,7 +6,6 @@ import java.util.Collection;
 import java.util.Optional;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger.SimpleInstance;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -28,7 +27,7 @@ public class FishingRodHookedTrigger extends SimpleCriterionTrigger<FishingRodHo
 
 	public record TriggerInstance(
 		Optional<ContextAwarePredicate> player, Optional<ItemPredicate> rod, Optional<ContextAwarePredicate> entity, Optional<ItemPredicate> item
-	) implements SimpleInstance {
+	) implements SimpleCriterionTrigger.SimpleInstance {
 		public static final Codec<FishingRodHookedTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
 					EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(FishingRodHookedTrigger.TriggerInstance::player),
@@ -77,8 +76,8 @@ public class FishingRodHookedTrigger extends SimpleCriterionTrigger<FishingRodHo
 
 		@Override
 		public void validate(CriterionValidator validator) {
-			SimpleInstance.super.validate(validator);
-			validator.validateEntity(this.entity, ".entity");
+			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
+			validator.validateEntity(this.entity, "entity");
 		}
 	}
 }

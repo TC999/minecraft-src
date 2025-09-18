@@ -1,11 +1,11 @@
 package com.mojang.realmsclient.dto;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.util.JsonUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.util.LenientJsonParser;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -19,7 +19,7 @@ public class RealmsNews extends ValueObject {
 		RealmsNews realmsNews = new RealmsNews();
 
 		try {
-			JsonObject jsonObject = JsonParser.parseString(json).getAsJsonObject();
+			JsonObject jsonObject = LenientJsonParser.parse(json).getAsJsonObject();
 			realmsNews.newsLink = JsonUtils.getStringOr("newsLink", jsonObject, null);
 		} catch (Exception var3) {
 			LOGGER.error("Could not parse RealmsNews: {}", var3.getMessage());

@@ -57,6 +57,8 @@ import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.commons.lang3.mutable.MutableObject;
@@ -64,17 +66,31 @@ import org.joml.AxisAngle4f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
+import org.joml.Vector3i;
 import org.joml.Vector4f;
 
 public class ExtraCodecs {
 	public static final Codec<JsonElement> JSON = converter(JsonOps.INSTANCE);
 	public static final Codec<Object> JAVA = converter(JavaOps.INSTANCE);
+	public static final Codec<Tag> NBT = converter(NbtOps.INSTANCE);
+	public static final Codec<Vector2f> VECTOR2F = Codec.FLOAT
+		.listOf()
+		.comapFlatMap(
+			list -> Util.fixedSize(list, 2).map(listx -> new Vector2f((Float)listx.get(0), (Float)listx.get(1))), vector2f -> List.of(vector2f.x(), vector2f.y())
+		);
 	public static final Codec<Vector3f> VECTOR3F = Codec.FLOAT
 		.listOf()
 		.comapFlatMap(
 			list -> Util.fixedSize(list, 3).map(listx -> new Vector3f((Float)listx.get(0), (Float)listx.get(1), (Float)listx.get(2))),
 			vector3f -> List.of(vector3f.x(), vector3f.y(), vector3f.z())
+		);
+	public static final Codec<Vector3i> VECTOR3I = Codec.INT
+		.listOf()
+		.comapFlatMap(
+			list -> Util.fixedSize(list, 3).map(listx -> new Vector3i((Integer)listx.get(0), (Integer)listx.get(1), (Integer)listx.get(2))),
+			vector3i -> List.of(vector3i.x(), vector3i.y(), vector3i.z())
 		);
 	public static final Codec<Vector4f> VECTOR4F = Codec.FLOAT
 		.listOf()

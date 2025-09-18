@@ -3,6 +3,7 @@ package net.minecraft.world.phys.shapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,11 +30,22 @@ public interface CollisionContext {
 		return new EntityCollisionContext(entity, canStandOnFluid, false);
 	}
 
-	static CollisionContext placementContext(@Nullable Entity entity) {
+	static CollisionContext placementContext(@Nullable Player player) {
+		return new EntityCollisionContext(
+			player != null ? player.isDescending() : false,
+			true,
+			player != null ? player.getY() : -Double.MAX_VALUE,
+			player instanceof LivingEntity ? player.getMainHandItem() : ItemStack.EMPTY,
+			player instanceof LivingEntity ? fluidState -> player.canStandOnFluid(fluidState) : fluidState -> false,
+			player
+		);
+	}
+
+	static CollisionContext withPosition(@Nullable Entity entity, double bottom) {
 		return new EntityCollisionContext(
 			entity != null ? entity.isDescending() : false,
 			true,
-			entity != null ? entity.getY() : -Double.MAX_VALUE,
+			entity != null ? bottom : -Double.MAX_VALUE,
 			entity instanceof LivingEntity livingEntityx ? livingEntityx.getMainHandItem() : ItemStack.EMPTY,
 			entity instanceof LivingEntity livingEntity ? fluidState -> livingEntity.canStandOnFluid(fluidState) : fluidState -> false,
 			entity

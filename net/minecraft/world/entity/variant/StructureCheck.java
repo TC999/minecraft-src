@@ -13,8 +13,8 @@ public record StructureCheck(HolderSet<Structure> requiredStructures) implements
 			.apply(instance, StructureCheck::new)
 	);
 
-	public boolean test(SpawnContext spawnContext) {
-		return spawnContext.level().getLevel().structureManager().getStructureWithPieceAt(spawnContext.pos(), this.requiredStructures).isValid();
+	public boolean test(SpawnContext context) {
+		return context.level().getLevel().structureManager().getStructureWithPieceAt(context.pos(), this.requiredStructures).isValid();
 	}
 
 	@Override

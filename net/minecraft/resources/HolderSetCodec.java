@@ -13,7 +13,6 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Direct;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 
@@ -83,10 +82,10 @@ public class HolderSetCodec<E> implements Codec<HolderSet<E>> {
 
 	private <T> DataResult<Pair<HolderSet<E>, T>> decodeWithoutRegistry(DynamicOps<T> ops, T input) {
 		return this.elementCodec.listOf().decode(ops, input).flatMap(pair -> {
-			List<Direct<E>> list = new ArrayList();
+			List<Holder.Direct<E>> list = new ArrayList();
 
 			for (Holder<E> holder : (List)pair.getFirst()) {
-				if (!(holder instanceof Direct<E> direct)) {
+				if (!(holder instanceof Holder.Direct<E> direct)) {
 					return DataResult.error(() -> "Can't decode element " + holder + " without registry");
 				}
 

@@ -3,14 +3,13 @@ package net.minecraft.server.level;
 import java.util.function.IntFunction;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.OptionEnum;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum ParticleStatus implements OptionEnum {
 	ALL(0, "options.particles.all"),
 	DECREASED(1, "options.particles.decreased"),
 	MINIMAL(2, "options.particles.minimal");
 
-	private static final IntFunction<ParticleStatus> BY_ID = ByIdMap.continuous(ParticleStatus::getId, values(), OutOfBoundsStrategy.WRAP);
+	private static final IntFunction<ParticleStatus> BY_ID = ByIdMap.continuous(ParticleStatus::getId, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
 	private final int id;
 	private final String key;
 

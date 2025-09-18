@@ -10,12 +10,12 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementTree;
 import net.minecraft.advancements.TreeNodePosition;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.util.ProblemReporter.Collector;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -24,9 +24,9 @@ public class ServerAdvancementManager extends SimpleJsonResourceReloadListener<A
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private Map<ResourceLocation, AdvancementHolder> advancements = Map.of();
 	private AdvancementTree tree = new AdvancementTree();
-	private final Provider registries;
+	private final HolderLookup.Provider registries;
 
-	public ServerAdvancementManager(Provider registries) {
+	public ServerAdvancementManager(HolderLookup.Provider registries) {
 		super(registries, Advancement.CODEC, Registries.ADVANCEMENT);
 		this.registries = registries;
 	}
@@ -51,9 +51,11 @@ public class ServerAdvancementManager extends SimpleJsonResourceReloadListener<A
 	}
 
 	private void validate(ResourceLocation location, Advancement advancement) {
-		Collector collector = new Collector();
+		ProblemReporter.Collector collector = new ProblemReporter.Collector();
 		advancement.validate(collector, this.registries);
-		collector.getReport().ifPresent(string -> LOGGER.warn("Found validation problems in advancement {}: \n{}", location, string));
+		if (!collector.isEmpty()) {
+			LOGGER.warn("Found validation problems in advancement {}: \n{}", location, collector.getReport());
+		}
 	}
 
 	@Nullable

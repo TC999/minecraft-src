@@ -4,13 +4,8 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
@@ -27,6 +22,8 @@ import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -213,21 +210,19 @@ public class LecternBlockEntity extends BlockEntity implements Clearable, MenuPr
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		this.book = (ItemStack)tag.read("Book", ItemStack.CODEC, registryOps).map(itemStack -> this.resolveBook(itemStack, null)).orElse(ItemStack.EMPTY);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.book = (ItemStack)input.read("Book", ItemStack.CODEC).map(itemStack -> this.resolveBook(itemStack, null)).orElse(ItemStack.EMPTY);
 		this.pageCount = getPageCount(this.book);
-		this.page = Mth.clamp(tag.getIntOr("Page", 0), 0, this.pageCount - 1);
+		this.page = Mth.clamp(input.getIntOr("Page", 0), 0, this.pageCount - 1);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		if (!this.getBook().isEmpty()) {
-			RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-			tag.store("Book", ItemStack.CODEC, registryOps, this.getBook());
-			tag.putInt("Page", this.page);
+			output.store("Book", ItemStack.CODEC, this.getBook());
+			output.putInt("Page", this.page);
 		}
 	}
 

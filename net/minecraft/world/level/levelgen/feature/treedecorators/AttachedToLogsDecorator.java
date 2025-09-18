@@ -10,7 +10,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
-import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 
 public class AttachedToLogsDecorator extends TreeDecorator {
 	public static final MapCodec<AttachedToLogsDecorator> CODEC = RecordCodecBuilder.mapCodec(
@@ -32,7 +31,7 @@ public class AttachedToLogsDecorator extends TreeDecorator {
 	}
 
 	@Override
-	public void place(Context context) {
+	public void place(TreeDecorator.Context context) {
 		RandomSource randomSource = context.random();
 
 		for (BlockPos blockPos : Util.shuffledCopy(context.logs(), randomSource)) {

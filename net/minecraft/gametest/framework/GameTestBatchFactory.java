@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Rotation;
 
@@ -20,7 +19,7 @@ public class GameTestBatchFactory {
 	);
 
 	public static List<GameTestBatch> divideIntoBatches(
-		Collection<Reference<GameTestInstance>> instances, GameTestBatchFactory.TestDecorator decorator, ServerLevel level
+		Collection<Holder.Reference<GameTestInstance>> instances, GameTestBatchFactory.TestDecorator decorator, ServerLevel level
 	) {
 		Map<Holder<TestEnvironmentDefinition>, List<GameTestInfo>> map = (Map<Holder<TestEnvironmentDefinition>, List<GameTestInfo>>)instances.stream()
 			.flatMap(reference -> decorator.decorate(reference, level))
@@ -55,6 +54,6 @@ public class GameTestBatchFactory {
 
 	@FunctionalInterface
 	public interface TestDecorator {
-		Stream<GameTestInfo> decorate(Reference<GameTestInstance> reference, ServerLevel serverLevel);
+		Stream<GameTestInfo> decorate(Holder.Reference<GameTestInstance> reference, ServerLevel serverLevel);
 	}
 }

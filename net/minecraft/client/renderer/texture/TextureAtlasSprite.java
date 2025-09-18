@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.SpriteCoordinateExpander;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 public class TextureAtlasSprite {
 	private final ResourceLocation atlasLocation;
 	private final SpriteContents contents;
+	private final boolean animated;
 	final int x;
 	final int y;
 	private final float u0;
@@ -22,6 +24,7 @@ public class TextureAtlasSprite {
 	protected TextureAtlasSprite(ResourceLocation atlasLocation, SpriteContents contents, int originX, int originY, int x, int y) {
 		this.atlasLocation = atlasLocation;
 		this.contents = contents;
+		this.animated = contents.metadata().getSection(AnimationMetadataSection.TYPE).isPresent();
 		this.x = x;
 		this.y = y;
 		this.u0 = (float)x / originX;
@@ -54,6 +57,10 @@ public class TextureAtlasSprite {
 
 	public SpriteContents contents() {
 		return this.contents;
+	}
+
+	public boolean isAnimated() {
+		return this.animated;
 	}
 
 	@Nullable

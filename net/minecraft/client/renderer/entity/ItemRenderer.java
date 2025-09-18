@@ -27,12 +27,9 @@ import org.jetbrains.annotations.Nullable;
 public class ItemRenderer {
 	public static final ResourceLocation ENCHANTED_GLINT_ARMOR = ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_armor.png");
 	public static final ResourceLocation ENCHANTED_GLINT_ITEM = ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_item.png");
-	public static final int GUI_SLOT_CENTER_X = 8;
-	public static final int GUI_SLOT_CENTER_Y = 8;
-	public static final int ITEM_DECORATION_BLIT_OFFSET = 200;
-	public static final float COMPASS_FOIL_UI_SCALE = 0.5F;
-	public static final float COMPASS_FOIL_FIRST_PERSON_SCALE = 0.75F;
-	public static final float COMPASS_FOIL_TEXTURE_SCALE = 0.0078125F;
+	public static final float SPECIAL_FOIL_UI_SCALE = 0.5F;
+	public static final float SPECIAL_FOIL_FIRST_PERSON_SCALE = 0.75F;
+	public static final float SPECIAL_FOIL_TEXTURE_SCALE = 0.0078125F;
 	public static final int NO_TINT = -1;
 	private final ItemModelResolver resolver;
 	private final ItemStackRenderState scratchItemStackRenderState = new ItemStackRenderState();
@@ -61,7 +58,7 @@ public class ItemRenderer {
 				MatrixUtil.mulComponentWise(pose.pose(), 0.75F);
 			}
 
-			vertexConsumer = getCompassFoilBuffer(bufferSource, renderType, pose);
+			vertexConsumer = getSpecialFoilBuffer(bufferSource, renderType, pose);
 		} else {
 			vertexConsumer = getFoilBuffer(bufferSource, renderType, true, foilType != ItemStackRenderState.FoilType.NONE);
 		}
@@ -75,20 +72,27 @@ public class ItemRenderer {
 			: bufferSource.getBuffer(renderType);
 	}
 
-	private static VertexConsumer getCompassFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, PoseStack.Pose pose) {
+	private static VertexConsumer getSpecialFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, PoseStack.Pose pose) {
 		return VertexMultiConsumer.create(
-			new SheetedDecalTextureGenerator(bufferSource.getBuffer(RenderType.glint()), pose, 0.0078125F), bufferSource.getBuffer(renderType)
+			new SheetedDecalTextureGenerator(
+				bufferSource.getBuffer(useTransparentGlint(renderType) ? RenderType.glintTranslucent() : RenderType.glint()), pose, 0.0078125F
+			),
+			bufferSource.getBuffer(renderType)
 		);
 	}
 
 	public static VertexConsumer getFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, boolean isItem, boolean glint) {
 		if (glint) {
-			return Minecraft.useShaderTransparency() && renderType == Sheets.translucentItemSheet()
+			return useTransparentGlint(renderType)
 				? VertexMultiConsumer.create(bufferSource.getBuffer(RenderType.glintTranslucent()), bufferSource.getBuffer(renderType))
 				: VertexMultiConsumer.create(bufferSource.getBuffer(isItem ? RenderType.glint() : RenderType.entityGlint()), bufferSource.getBuffer(renderType));
 		} else {
 			return bufferSource.getBuffer(renderType);
 		}
+	}
+
+	private static boolean useTransparentGlint(RenderType renderType) {
+		return Minecraft.useShaderTransparency() && renderType == Sheets.translucentItemSheet();
 	}
 
 	private static int getLayerColorSafe(int[] tintLayers, int index) {
@@ -146,5 +150,6 @@ public class ItemRenderer {
 	) {
 		this.resolver.updateForTopItem(this.scratchItemStackRenderState, stack, displayContext, level, entity, seed);
 		this.scratchItemStackRenderState.render(poseStack, bufferSource, packedLight, packedOverlay);
+		this.scratchItemStackRenderState.clearModelIdentity();
 	}
 }

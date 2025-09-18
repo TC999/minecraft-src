@@ -11,8 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.MinMaxBounds.Ints;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger.SimpleInstance;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -42,13 +40,13 @@ public class KilledByArrowTrigger extends SimpleCriterionTrigger<KilledByArrowTr
 	}
 
 	public record TriggerInstance(
-		Optional<ContextAwarePredicate> player, List<ContextAwarePredicate> victims, Ints uniqueEntityTypes, Optional<ItemPredicate> firedFromWeapon
-	) implements SimpleInstance {
+		Optional<ContextAwarePredicate> player, List<ContextAwarePredicate> victims, MinMaxBounds.Ints uniqueEntityTypes, Optional<ItemPredicate> firedFromWeapon
+	) implements SimpleCriterionTrigger.SimpleInstance {
 		public static final Codec<KilledByArrowTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
 					EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(KilledByArrowTrigger.TriggerInstance::player),
 					EntityPredicate.ADVANCEMENT_CODEC.listOf().optionalFieldOf("victims", List.of()).forGetter(KilledByArrowTrigger.TriggerInstance::victims),
-					Ints.CODEC.optionalFieldOf("unique_entity_types", Ints.ANY).forGetter(KilledByArrowTrigger.TriggerInstance::uniqueEntityTypes),
+					MinMaxBounds.Ints.CODEC.optionalFieldOf("unique_entity_types", MinMaxBounds.Ints.ANY).forGetter(KilledByArrowTrigger.TriggerInstance::uniqueEntityTypes),
 					ItemPredicate.CODEC.optionalFieldOf("fired_from_weapon").forGetter(KilledByArrowTrigger.TriggerInstance::firedFromWeapon)
 				)
 				.apply(instance, KilledByArrowTrigger.TriggerInstance::new)
@@ -58,12 +56,15 @@ public class KilledByArrowTrigger extends SimpleCriterionTrigger<KilledByArrowTr
 			return CriteriaTriggers.KILLED_BY_ARROW
 				.createCriterion(
 					new KilledByArrowTrigger.TriggerInstance(
-						Optional.empty(), EntityPredicate.wrap(victims), Ints.ANY, Optional.of(ItemPredicate.Builder.item().of(itemRegistry, Items.CROSSBOW).build())
+						Optional.empty(),
+						EntityPredicate.wrap(victims),
+						MinMaxBounds.Ints.ANY,
+						Optional.of(ItemPredicate.Builder.item().of(itemRegistry, Items.CROSSBOW).build())
 					)
 				);
 		}
 
-		public static Criterion<KilledByArrowTrigger.TriggerInstance> crossbowKilled(HolderGetter<Item> itemRegistry, Ints uniqueEntityTypes) {
+		public static Criterion<KilledByArrowTrigger.TriggerInstance> crossbowKilled(HolderGetter<Item> itemRegistry, MinMaxBounds.Ints uniqueEntityTypes) {
 			return CriteriaTriggers.KILLED_BY_ARROW
 				.createCriterion(
 					new KilledByArrowTrigger.TriggerInstance(
@@ -104,8 +105,8 @@ public class KilledByArrowTrigger extends SimpleCriterionTrigger<KilledByArrowTr
 
 		@Override
 		public void validate(CriterionValidator validator) {
-			SimpleInstance.super.validate(validator);
-			validator.validateEntities(this.victims, ".victims");
+			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
+			validator.validateEntities(this.victims, "victims");
 		}
 	}
 }

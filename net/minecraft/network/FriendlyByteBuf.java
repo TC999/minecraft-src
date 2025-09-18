@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
@@ -57,7 +58,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Crypt;
 import net.minecraft.util.CryptException;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.util.LenientJsonParser;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -99,10 +100,10 @@ public class FriendlyByteBuf extends ByteBuf {
 		return this;
 	}
 
-	public <T> T readJsonWithCodec(Codec<T> codec) {
-		JsonElement jsonElement = GsonHelper.fromJson(GSON, this.readUtf(), JsonElement.class);
+	public <T> T readLenientJsonWithCodec(Codec<T> codec) {
+		JsonElement jsonElement = LenientJsonParser.parse(this.readUtf());
 		DataResult<T> dataResult = codec.parse(JsonOps.INSTANCE, jsonElement);
-		return dataResult.getOrThrow(string -> new DecoderException("Failed to decode json: " + string));
+		return dataResult.getOrThrow(string -> new DecoderException("Failed to decode JSON: " + string));
 	}
 
 	public <T> void writeJsonWithCodec(Codec<T> codec, T value) {
@@ -243,6 +244,22 @@ public class FriendlyByteBuf extends ByteBuf {
 
 	public <T> Optional<T> readOptional(StreamDecoder<? super FriendlyByteBuf, T> reader) {
 		return this.readBoolean() ? Optional.of(reader.decode(this)) : Optional.empty();
+	}
+
+	public <L, R> void writeEither(
+		Either<L, R> either, StreamEncoder<? super FriendlyByteBuf, L> leftWriter, StreamEncoder<? super FriendlyByteBuf, R> rightWriter
+	) {
+		either.ifLeft(object -> {
+			this.writeBoolean(true);
+			leftWriter.encode(this, (L)object);
+		}).ifRight(object -> {
+			this.writeBoolean(false);
+			rightWriter.encode(this, (R)object);
+		});
+	}
+
+	public <L, R> Either<L, R> readEither(StreamDecoder<? super FriendlyByteBuf, L> leftReader, StreamDecoder<? super FriendlyByteBuf, R> rightReader) {
+		return this.readBoolean() ? Either.left(leftReader.decode(this)) : Either.right(rightReader.decode(this));
 	}
 
 	@Nullable
@@ -557,9 +574,9 @@ public class FriendlyByteBuf extends ByteBuf {
 		return this.writeVarInt(value.ordinal());
 	}
 
-	public <T> T readById(IntFunction<T> idLookuo) {
+	public <T> T readById(IntFunction<T> idLookup) {
 		int i = this.readVarInt();
-		return (T)idLookuo.apply(i);
+		return (T)idLookup.apply(i);
 	}
 
 	public <T> FriendlyByteBuf writeById(ToIntFunction<T> idGetter, T value) {

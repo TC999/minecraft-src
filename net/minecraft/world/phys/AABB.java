@@ -330,6 +330,10 @@ public class AABB {
 		);
 	}
 
+	public boolean intersects(BlockPos pos) {
+		return this.intersects(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+	}
+
 	/**
 	 * Returns if the supplied Vec3D is completely inside the bounding box
 	 */
@@ -509,6 +513,13 @@ public class AABB {
 		double d = Math.max(Math.max(this.minX - vec.x, vec.x - this.maxX), 0.0);
 		double e = Math.max(Math.max(this.minY - vec.y, vec.y - this.maxY), 0.0);
 		double f = Math.max(Math.max(this.minZ - vec.z, vec.z - this.maxZ), 0.0);
+		return Mth.lengthSquared(d, e, f);
+	}
+
+	public double distanceToSqr(AABB box) {
+		double d = Math.max(Math.max(this.minX - box.maxX, box.minX - this.maxX), 0.0);
+		double e = Math.max(Math.max(this.minY - box.maxY, box.minY - this.maxY), 0.0);
+		double f = Math.max(Math.max(this.minZ - box.maxZ, box.minZ - this.maxZ), 0.0);
 		return Mth.lengthSquared(d, e, f);
 	}
 

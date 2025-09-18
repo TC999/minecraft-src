@@ -123,6 +123,7 @@ public class RecipeBookPage {
 
 		this.backButton.render(guiGraphics, mouseX, mouseY, partialTick);
 		this.forwardButton.render(guiGraphics, mouseX, mouseY, partialTick);
+		guiGraphics.nextStratum();
 		this.overlay.render(guiGraphics, mouseX, mouseY, partialTick);
 	}
 
@@ -130,7 +131,7 @@ public class RecipeBookPage {
 		if (this.minecraft.screen != null && this.hoveredButton != null && !this.overlay.isVisible()) {
 			ItemStack itemStack = this.hoveredButton.getDisplayStack();
 			ResourceLocation resourceLocation = itemStack.get(DataComponents.TOOLTIP_STYLE);
-			guiGraphics.renderComponentTooltip(this.minecraft.font, this.hoveredButton.getTooltipText(itemStack), x, y, resourceLocation);
+			guiGraphics.setComponentTooltipForNextFrame(this.minecraft.font, this.hoveredButton.getTooltipText(itemStack), x, y, resourceLocation);
 		}
 	}
 

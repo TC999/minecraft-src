@@ -3,16 +3,17 @@ package net.minecraft.client.renderer.texture;
 import com.mojang.blaze3d.textures.AddressMode;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.util.TriState;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public abstract class AbstractTexture implements AutoCloseable {
 	@Nullable
 	protected GpuTexture texture;
-	protected boolean defaultBlur;
+	@Nullable
+	protected GpuTextureView textureView;
 
 	public void setClamp(boolean clamp) {
 		if (this.texture == null) {
@@ -20,10 +21,6 @@ public abstract class AbstractTexture implements AutoCloseable {
 		} else {
 			this.texture.setAddressMode(clamp ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT);
 		}
-	}
-
-	public void setFilter(TriState blur, boolean mipmap) {
-		this.setFilter(blur.toBoolean(this.defaultBlur), mipmap);
 	}
 
 	/**
@@ -37,10 +34,23 @@ public abstract class AbstractTexture implements AutoCloseable {
 		}
 	}
 
+	public void setUseMipmaps(boolean useMipmaps) {
+		if (this.texture == null) {
+			throw new IllegalStateException("Texture does not exist, can't get change its filter before something initializes it");
+		} else {
+			this.texture.setUseMipmaps(useMipmaps);
+		}
+	}
+
 	public void close() {
 		if (this.texture != null) {
 			this.texture.close();
 			this.texture = null;
+		}
+
+		if (this.textureView != null) {
+			this.textureView.close();
+			this.textureView = null;
 		}
 	}
 
@@ -49,6 +59,14 @@ public abstract class AbstractTexture implements AutoCloseable {
 			throw new IllegalStateException("Texture does not exist, can't get it before something initializes it");
 		} else {
 			return this.texture;
+		}
+	}
+
+	public GpuTextureView getTextureView() {
+		if (this.textureView == null) {
+			throw new IllegalStateException("Texture view does not exist, can't get it before something initializes it");
+		} else {
+			return this.textureView;
 		}
 	}
 }

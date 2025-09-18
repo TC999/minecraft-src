@@ -186,9 +186,9 @@ public class RealmsSelectFileToUploadScreen extends RealmsScreen {
 			this.addEntry(RealmsSelectFileToUploadScreen.this.new Entry(levelSummary));
 		}
 
-		public void setSelected(@Nullable RealmsSelectFileToUploadScreen.Entry entry) {
-			super.setSelected(entry);
-			RealmsSelectFileToUploadScreen.this.selectedWorld = this.children().indexOf(entry);
+		public void setSelected(@Nullable RealmsSelectFileToUploadScreen.Entry selected) {
+			super.setSelected(selected);
+			RealmsSelectFileToUploadScreen.this.selectedWorld = this.children().indexOf(selected);
 			RealmsSelectFileToUploadScreen.this.uploadButton.active = RealmsSelectFileToUploadScreen.this.selectedWorld >= 0
 				&& RealmsSelectFileToUploadScreen.this.selectedWorld < this.getItemCount();
 		}

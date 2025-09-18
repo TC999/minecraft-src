@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.protocol.common.custom.BreezeDebugPayload.BreezeInfo;
+import net.minecraft.network.protocol.common.custom.BreezeDebugPayload;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
@@ -28,7 +28,7 @@ public class BreezeDebugRenderer {
 	private static final int CIRCLE_VERTICES = 20;
 	private static final float SEGMENT_SIZE_RADIANS = (float) (Math.PI / 10);
 	private final Minecraft minecraft;
-	private final Map<Integer, BreezeInfo> perEntity = new HashMap();
+	private final Map<Integer, BreezeDebugPayload.BreezeInfo> perEntity = new HashMap();
 
 	public BreezeDebugRenderer(Minecraft minecraft) {
 		this.minecraft = minecraft;
@@ -40,8 +40,8 @@ public class BreezeDebugRenderer {
 			.getEntities(EntityType.BREEZE, localPlayer.getBoundingBox().inflate(100.0), breeze -> true)
 			.forEach(
 				breeze -> {
-					Optional<BreezeInfo> optional = Optional.ofNullable((BreezeInfo)this.perEntity.get(breeze.getId()));
-					optional.map(BreezeInfo::attackTarget)
+					Optional<BreezeDebugPayload.BreezeInfo> optional = Optional.ofNullable((BreezeDebugPayload.BreezeInfo)this.perEntity.get(breeze.getId()));
+					optional.map(BreezeDebugPayload.BreezeInfo::attackTarget)
 						.map(integer -> localPlayer.level().getEntity(integer))
 						.map(entity -> entity.getPosition(this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true)))
 						.ifPresent(vec3 -> {
@@ -51,7 +51,7 @@ public class BreezeDebugRenderer {
 							drawCircle(poseStack.last().pose(), xOffset, yOffset, zOffset, buffer.getBuffer(RenderType.debugLineStrip(2.0)), vec32, 8.0F, MIDDLE_CIRCLE_COLOR);
 							drawCircle(poseStack.last().pose(), xOffset, yOffset, zOffset, buffer.getBuffer(RenderType.debugLineStrip(2.0)), vec32, 24.0F, OUTER_CIRCLE_COLOR);
 						});
-					optional.map(BreezeInfo::jumpTarget)
+					optional.map(BreezeDebugPayload.BreezeInfo::jumpTarget)
 						.ifPresent(
 							blockPos -> {
 								drawLine(poseStack, buffer, xOffset, yOffset, zOffset, breeze.position(), blockPos.getCenter(), JUMP_TARGET_LINE_COLOR);
@@ -92,7 +92,7 @@ public class BreezeDebugRenderer {
 		this.perEntity.clear();
 	}
 
-	public void add(BreezeInfo breeze) {
+	public void add(BreezeDebugPayload.BreezeInfo breeze) {
 		this.perEntity.put(breeze.id(), breeze);
 	}
 }

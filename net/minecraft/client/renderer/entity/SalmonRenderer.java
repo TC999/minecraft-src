@@ -7,7 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.SalmonModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.SalmonRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -20,7 +19,7 @@ public class SalmonRenderer extends MobRenderer<Salmon, SalmonRenderState, Salmo
 	private final SalmonModel mediumSalmonModel;
 	private final SalmonModel largeSalmonModel;
 
-	public SalmonRenderer(Context context) {
+	public SalmonRenderer(EntityRendererProvider.Context context) {
 		super(context, new SalmonModel(context.bakeLayer(ModelLayers.SALMON)), 0.4F);
 		this.smallSalmonModel = new SalmonModel(context.bakeLayer(ModelLayers.SALMON_SMALL));
 		this.mediumSalmonModel = new SalmonModel(context.bakeLayer(ModelLayers.SALMON));

@@ -13,7 +13,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -426,8 +425,8 @@ public class LevelEventHandler {
 				this.level.playLocalSound(pos, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 64.0F, 0.8F + this.level.random.nextFloat() * 0.3F, false);
 				break;
 			case 3002:
-				if (data >= 0 && data < Axis.VALUES.length) {
-					ParticleUtils.spawnParticlesAlongAxis(Axis.VALUES[data], this.level, pos, 0.125, ParticleTypes.ELECTRIC_SPARK, UniformInt.of(10, 19));
+				if (data >= 0 && data < Direction.Axis.VALUES.length) {
+					ParticleUtils.spawnParticlesAlongAxis(Direction.Axis.VALUES[data], this.level, pos, 0.125, ParticleTypes.ELECTRIC_SPARK, UniformInt.of(10, 19));
 				} else {
 					ParticleUtils.spawnParticlesOnBlockFaces(this.level, pos, ParticleTypes.ELECTRIC_SPARK, UniformInt.of(3, 5));
 				}
@@ -460,7 +459,7 @@ public class LevelEventHandler {
 					if (b == 0) {
 						for (Direction direction : Direction.values()) {
 							float y = direction == Direction.DOWN ? (float) Math.PI : 0.0F;
-							double p = direction.getAxis() == Axis.Y ? 0.65 : 0.57;
+							double p = direction.getAxis() == Direction.Axis.Y ? 0.65 : 0.57;
 							ParticleUtils.spawnParticlesOnBlockFace(this.level, pos, new SculkChargeParticleOptions(y), intProvider, direction, supplier, p);
 						}
 					} else {

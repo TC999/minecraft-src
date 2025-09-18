@@ -21,8 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
@@ -37,7 +37,7 @@ public class FillCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
 		dispatcher.register(
 			Commands.literal("fill")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("from", BlockPosArgument.blockPos())
 						.then(
@@ -173,7 +173,10 @@ public class FillCommand {
 		if (i > j) {
 			throw ERROR_AREA_TOO_LARGE.create(j, i);
 		} else {
-			List<BlockPos> list = Lists.<BlockPos>newArrayList();
+			record UpdatedPosition(BlockPos pos, BlockState oldState) {
+			}
+
+			List<UpdatedPosition> list = Lists.<UpdatedPosition>newArrayList();
 			ServerLevel serverLevel = source.getLevel();
 			if (serverLevel.isDebug()) {
 				throw ERROR_FAILED.create();
@@ -182,6 +185,7 @@ public class FillCommand {
 
 				for (BlockPos blockPos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
 					if (filter == null || filter.test(new BlockInWorld(serverLevel, blockPos, true))) {
+						BlockState blockState = serverLevel.getBlockState(blockPos);
 						boolean bl = false;
 						if (mode.affector.affect(serverLevel, blockPos)) {
 							bl = true;
@@ -198,7 +202,7 @@ public class FillCommand {
 							}
 						} else {
 							if (!strict) {
-								list.add(blockPos.immutable());
+								list.add(new UpdatedPosition(blockPos.immutable(), blockState));
 							}
 
 							k++;
@@ -206,9 +210,8 @@ public class FillCommand {
 					}
 				}
 
-				for (BlockPos blockPosx : list) {
-					Block block2 = serverLevel.getBlockState(blockPosx).getBlock();
-					serverLevel.updateNeighborsAt(blockPosx, block2);
+				for (UpdatedPosition lv : list) {
+					serverLevel.updateNeighboursOnBlockSet(lv.pos, lv.oldState);
 				}
 
 				if (k == 0) {

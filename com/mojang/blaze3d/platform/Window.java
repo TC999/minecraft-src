@@ -56,7 +56,7 @@ public final class Window implements AutoCloseable {
 	private int framebufferHeight;
 	private int guiScaledWidth;
 	private int guiScaledHeight;
-	private double guiScale;
+	private int guiScale;
 	private String errorSection = "";
 	private boolean dirty;
 	private boolean vsync;
@@ -405,12 +405,13 @@ public final class Window implements AutoCloseable {
 		return i;
 	}
 
-	public void setGuiScale(double scaleFactor) {
-		this.guiScale = scaleFactor;
-		int i = (int)(this.framebufferWidth / scaleFactor);
-		this.guiScaledWidth = this.framebufferWidth / scaleFactor > i ? i + 1 : i;
-		int j = (int)(this.framebufferHeight / scaleFactor);
-		this.guiScaledHeight = this.framebufferHeight / scaleFactor > j ? j + 1 : j;
+	public void setGuiScale(int guiScale) {
+		this.guiScale = guiScale;
+		double d = guiScale;
+		int i = (int)(this.framebufferWidth / d);
+		this.guiScaledWidth = this.framebufferWidth / d > i ? i + 1 : i;
+		int j = (int)(this.framebufferHeight / d);
+		this.guiScaledHeight = this.framebufferHeight / d > j ? j + 1 : j;
 	}
 
 	public void setTitle(String title) {
@@ -472,7 +473,7 @@ public final class Window implements AutoCloseable {
 		return this.y;
 	}
 
-	public double getGuiScale() {
+	public int getGuiScale() {
 		return this.guiScale;
 	}
 

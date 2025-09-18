@@ -1,6 +1,5 @@
 package net.minecraft.commands.synchronization;
 
-import com.google.common.collect.Sets;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.CommandDispatcher;
@@ -10,9 +9,12 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import com.mojang.logging.LogUtils;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.commands.PermissionCheck;
 import org.slf4j.Logger;
 
 public class ArgumentUtils {
@@ -41,47 +43,48 @@ public class ArgumentUtils {
 		return (number & 2) != 0;
 	}
 
-	private static <A extends ArgumentType<?>> void serializeCap(JsonObject json, ArgumentTypeInfo.Template<A> template) {
-		serializeCap(json, template.type(), template);
-	}
-
-	private static <A extends ArgumentType<?>, T extends ArgumentTypeInfo.Template<A>> void serializeCap(
-		JsonObject json, ArgumentTypeInfo<A, T> argumentTypeInfo, ArgumentTypeInfo.Template<A> template
+	private static <A extends ArgumentType<?>, T extends ArgumentTypeInfo.Template<A>> void serializeArgumentCap(
+		JsonObject json, ArgumentTypeInfo<A, T> type, ArgumentTypeInfo.Template<A> template
 	) {
-		argumentTypeInfo.serializeToJson((T)template, json);
+		type.serializeToJson((T)template, json);
 	}
 
 	private static <T extends ArgumentType<?>> void serializeArgumentToJson(JsonObject json, T type) {
 		ArgumentTypeInfo.Template<T> template = ArgumentTypeInfos.unpack(type);
 		json.addProperty("type", "argument");
-		json.addProperty("parser", BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getKey(template.type()).toString());
+		json.addProperty("parser", String.valueOf(BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getKey(template.type())));
 		JsonObject jsonObject = new JsonObject();
-		serializeCap(jsonObject, template);
-		if (jsonObject.size() > 0) {
+		serializeArgumentCap(jsonObject, template.type(), template);
+		if (!jsonObject.isEmpty()) {
 			json.add("properties", jsonObject);
 		}
 	}
 
 	public static <S> JsonObject serializeNodeToJson(CommandDispatcher<S> dispatcher, CommandNode<S> node) {
 		JsonObject jsonObject = new JsonObject();
-		if (node instanceof RootCommandNode) {
-			jsonObject.addProperty("type", "root");
-		} else if (node instanceof LiteralCommandNode) {
-			jsonObject.addProperty("type", "literal");
-		} else if (node instanceof ArgumentCommandNode<?, ?> argumentCommandNode) {
-			serializeArgumentToJson(jsonObject, argumentCommandNode.getType());
-		} else {
-			LOGGER.error("Could not serialize node {} ({})!", node, node.getClass());
-			jsonObject.addProperty("type", "unknown");
+		switch (node) {
+			case RootCommandNode<S> rootCommandNode:
+				jsonObject.addProperty("type", "root");
+				break;
+			case LiteralCommandNode<S> literalCommandNode:
+				jsonObject.addProperty("type", "literal");
+				break;
+			case ArgumentCommandNode<S, ?> argumentCommandNode:
+				serializeArgumentToJson(jsonObject, argumentCommandNode.getType());
+				break;
+			default:
+				LOGGER.error("Could not serialize node {} ({})!", node, node.getClass());
+				jsonObject.addProperty("type", "unknown");
 		}
 
-		JsonObject jsonObject2 = new JsonObject();
+		Collection<CommandNode<S>> collection = node.getChildren();
+		if (!collection.isEmpty()) {
+			JsonObject jsonObject2 = new JsonObject();
 
-		for (CommandNode<S> commandNode : node.getChildren()) {
-			jsonObject2.add(commandNode.getName(), serializeNodeToJson(dispatcher, commandNode));
-		}
+			for (CommandNode<S> commandNode : collection) {
+				jsonObject2.add(commandNode.getName(), serializeNodeToJson(dispatcher, commandNode));
+			}
 
-		if (jsonObject2.size() > 0) {
 			jsonObject.add("children", jsonObject2);
 		}
 
@@ -89,12 +92,16 @@ public class ArgumentUtils {
 			jsonObject.addProperty("executable", true);
 		}
 
+		if (node.getRequirement() instanceof PermissionCheck<?> permissionCheck) {
+			jsonObject.addProperty("required_level", permissionCheck.requiredLevel());
+		}
+
 		if (node.getRedirect() != null) {
-			Collection<String> collection = dispatcher.getPath(node.getRedirect());
-			if (!collection.isEmpty()) {
+			Collection<String> collection2 = dispatcher.getPath(node.getRedirect());
+			if (!collection2.isEmpty()) {
 				JsonArray jsonArray = new JsonArray();
 
-				for (String string : collection) {
+				for (String string : collection2) {
 					jsonArray.add(string);
 				}
 
@@ -106,15 +113,15 @@ public class ArgumentUtils {
 	}
 
 	public static <T> Set<ArgumentType<?>> findUsedArgumentTypes(CommandNode<T> node) {
-		Set<CommandNode<T>> set = Sets.newIdentityHashSet();
-		Set<ArgumentType<?>> set2 = Sets.<ArgumentType<?>>newHashSet();
+		Set<CommandNode<T>> set = new ReferenceOpenHashSet<>();
+		Set<ArgumentType<?>> set2 = new HashSet();
 		findUsedArgumentTypes(node, set2, set);
 		return set2;
 	}
 
 	private static <T> void findUsedArgumentTypes(CommandNode<T> node, Set<ArgumentType<?>> types, Set<CommandNode<T>> nodes) {
 		if (nodes.add(node)) {
-			if (node instanceof ArgumentCommandNode<?, ?> argumentCommandNode) {
+			if (node instanceof ArgumentCommandNode<T, ?> argumentCommandNode) {
 				types.add(argumentCommandNode.getType());
 			}
 

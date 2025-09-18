@@ -21,9 +21,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
-import net.minecraft.core.HolderSet.Named;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -72,7 +71,7 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
 				reader.skip();
 				ResourceLocation resourceLocation = ResourceLocation.read(reader);
 				TagKey<T> tagKey = TagKey.create(this.registryKey, resourceLocation);
-				Named<T> named = (Named<T>)this.registryLookup
+				HolderSet.Named<T> named = (HolderSet.Named<T>)this.registryLookup
 					.get(tagKey)
 					.orElseThrow(() -> ERROR_UNKNOWN_TAG.createWithContext(reader, resourceLocation, this.registryKey.location()));
 				return new ResourceOrTagArgument.TagResult<>(named);
@@ -83,7 +82,7 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
 		} else {
 			ResourceLocation resourceLocation2 = ResourceLocation.read(reader);
 			ResourceKey<T> resourceKey = ResourceKey.create(this.registryKey, resourceLocation2);
-			Reference<T> reference = (Reference<T>)this.registryLookup
+			Holder.Reference<T> reference = (Holder.Reference<T>)this.registryLookup
 				.get(resourceKey)
 				.orElseThrow(() -> ResourceArgument.ERROR_UNKNOWN_RESOURCE.createWithContext(reader, resourceLocation2, this.registryKey.location()));
 			return new ResourceOrTagArgument.ResourceResult<>(reference);
@@ -92,8 +91,7 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
 
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-		SharedSuggestionProvider.suggestResource(this.registryLookup.listTagIds().map(TagKey::location), suggestionsBuilder, "#");
-		return SharedSuggestionProvider.suggestResource(this.registryLookup.listElementIds().map(ResourceKey::location), suggestionsBuilder);
+		return SharedSuggestionProvider.listSuggestions(commandContext, suggestionsBuilder, this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ALL);
 	}
 
 	@Override
@@ -102,26 +100,43 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
 	}
 
 	public static class Info<T> implements ArgumentTypeInfo<ResourceOrTagArgument<T>, ResourceOrTagArgument.Info<T>.Template> {
-		public void serializeToNetwork(ResourceOrTagArgument.Info<T>.Template template, FriendlyByteBuf friendlyByteBuf) {
-			friendlyByteBuf.writeResourceKey(template.registryKey);
+		public void serializeToNetwork(ResourceOrTagArgument.Info<T>.Template template, FriendlyByteBuf buffer) {
+			buffer.writeResourceKey(template.registryKey);
 		}
 
-		public ResourceOrTagArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
-			return new net.minecraft.commands.arguments.ResourceOrTagArgument.Info.Template(this, friendlyByteBuf.readRegistryKey());
+		public ResourceOrTagArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
+			return new ResourceOrTagArgument.Info.Template(buffer.readRegistryKey());
 		}
 
-		public void serializeToJson(ResourceOrTagArgument.Info<T>.Template template, JsonObject jsonObject) {
-			jsonObject.addProperty("registry", template.registryKey.location().toString());
+		public void serializeToJson(ResourceOrTagArgument.Info<T>.Template template, JsonObject json) {
+			json.addProperty("registry", template.registryKey.location().toString());
 		}
 
-		public ResourceOrTagArgument.Info<T>.Template unpack(ResourceOrTagArgument<T> resourceOrTagArgument) {
-			return new net.minecraft.commands.arguments.ResourceOrTagArgument.Info.Template(this, resourceOrTagArgument.registryKey);
+		public ResourceOrTagArgument.Info<T>.Template unpack(ResourceOrTagArgument<T> argument) {
+			return new ResourceOrTagArgument.Info.Template(argument.registryKey);
+		}
+
+		public final class Template implements ArgumentTypeInfo.Template<ResourceOrTagArgument<T>> {
+			final ResourceKey<? extends Registry<T>> registryKey;
+
+			Template(final ResourceKey<? extends Registry<T>> registryKey) {
+				this.registryKey = registryKey;
+			}
+
+			public ResourceOrTagArgument<T> instantiate(CommandBuildContext context) {
+				return new ResourceOrTagArgument<>(context, this.registryKey);
+			}
+
+			@Override
+			public ArgumentTypeInfo<ResourceOrTagArgument<T>, ?> type() {
+				return Info.this;
+			}
 		}
 	}
 
-	record ResourceResult<T>(Reference<T> value) implements ResourceOrTagArgument.Result<T> {
+	record ResourceResult<T>(Holder.Reference<T> value) implements ResourceOrTagArgument.Result<T> {
 		@Override
-		public Either<Reference<T>, Named<T>> unwrap() {
+		public Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap() {
 			return Either.left(this.value);
 		}
 
@@ -141,16 +156,16 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
 	}
 
 	public interface Result<T> extends Predicate<Holder<T>> {
-		Either<Reference<T>, Named<T>> unwrap();
+		Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap();
 
 		<E> Optional<ResourceOrTagArgument.Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
 
 		String asPrintable();
 	}
 
-	record TagResult<T>(Named<T> tag) implements ResourceOrTagArgument.Result<T> {
+	record TagResult<T>(HolderSet.Named<T> tag) implements ResourceOrTagArgument.Result<T> {
 		@Override
-		public Either<Reference<T>, Named<T>> unwrap() {
+		public Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap() {
 			return Either.right(this.tag);
 		}
 

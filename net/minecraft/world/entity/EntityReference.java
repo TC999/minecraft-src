@@ -6,15 +6,16 @@ import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.players.OldUsersConverter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.UUIDLookup;
 import net.minecraft.world.level.entity.UniquelyIdentifyable;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
-public class EntityReference<StoredEntityType extends UniquelyIdentifyable> {
+public final class EntityReference<StoredEntityType extends UniquelyIdentifyable> {
 	private static final Codec<? extends EntityReference<?>> CODEC = UUIDUtil.CODEC.xmap(EntityReference::new, EntityReference::getUUID);
 	private static final StreamCodec<ByteBuf, ? extends EntityReference<?>> STREAM_CODEC = UUIDUtil.STREAM_CODEC
 		.map(EntityReference::new, EntityReference::getUUID);
@@ -73,8 +74,14 @@ public class EntityReference<StoredEntityType extends UniquelyIdentifyable> {
 		return this.getUUID().equals(entity.getUUID());
 	}
 
-	public void store(CompoundTag tag, String key) {
-		tag.store(key, UUIDUtil.CODEC, this.getUUID());
+	public void store(ValueOutput output, String key) {
+		output.store(key, UUIDUtil.CODEC, this.getUUID());
+	}
+
+	public static void store(@Nullable EntityReference<?> key, ValueOutput output, String uuid) {
+		if (key != null) {
+			key.store(output, uuid);
+		}
 	}
 
 	@Nullable
@@ -85,20 +92,28 @@ public class EntityReference<StoredEntityType extends UniquelyIdentifyable> {
 	}
 
 	@Nullable
-	public static <StoredEntityType extends UniquelyIdentifyable> EntityReference<StoredEntityType> read(CompoundTag tag, String key) {
-		return (EntityReference<StoredEntityType>)tag.read(key, codec()).orElse(null);
+	public static <StoredEntityType extends UniquelyIdentifyable> EntityReference<StoredEntityType> read(ValueInput input, String key) {
+		return (EntityReference<StoredEntityType>)input.read(key, codec()).orElse(null);
 	}
 
 	@Nullable
 	public static <StoredEntityType extends UniquelyIdentifyable> EntityReference<StoredEntityType> readWithOldOwnerConversion(
-		CompoundTag tag, String key, Level level
+		ValueInput input, String key, Level level
 	) {
-		Optional<UUID> optional = tag.read(key, UUIDUtil.CODEC);
+		Optional<UUID> optional = input.read(key, UUIDUtil.CODEC);
 		return optional.isPresent()
 			? new EntityReference<>((UUID)optional.get())
-			: (EntityReference)tag.getString(key)
+			: (EntityReference)input.getString(key)
 				.map(string -> OldUsersConverter.convertMobOwnerIfNecessary(level.getServer(), string))
 				.map(EntityReference::new)
 				.orElse(null);
+	}
+
+	public boolean equals(Object object) {
+		return object == this ? true : object instanceof EntityReference<?> entityReference && this.getUUID().equals(entityReference.getUUID());
+	}
+
+	public int hashCode() {
+		return this.getUUID().hashCode();
 	}
 }

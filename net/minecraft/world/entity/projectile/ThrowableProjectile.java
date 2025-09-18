@@ -9,7 +9,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 
 public abstract class ThrowableProjectile extends Projectile {
 	private static final float MIN_CAMERA_DISTANCE_SQUARED = 12.25F;
@@ -50,7 +49,7 @@ public abstract class ThrowableProjectile extends Projectile {
 		this.applyInertia();
 		HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
 		Vec3 vec3;
-		if (hitResult.getType() != Type.MISS) {
+		if (hitResult.getType() != HitResult.Type.MISS) {
 			vec3 = hitResult.getLocation();
 		} else {
 			vec3 = this.position().add(this.getDeltaMovement());
@@ -60,7 +59,7 @@ public abstract class ThrowableProjectile extends Projectile {
 		this.updateRotation();
 		this.applyEffectsFromBlocks();
 		super.tick();
-		if (hitResult.getType() != Type.MISS && this.isAlive()) {
+		if (hitResult.getType() != HitResult.Type.MISS && this.isAlive()) {
 			this.hitTargetOrDeflectSelf(hitResult);
 		}
 	}

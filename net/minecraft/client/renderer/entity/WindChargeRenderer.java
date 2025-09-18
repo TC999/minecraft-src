@@ -8,7 +8,6 @@ import net.minecraft.client.model.WindChargeModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +18,7 @@ public class WindChargeRenderer extends EntityRenderer<AbstractWindCharge, Entit
 	private static final ResourceLocation TEXTURE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/wind_charge.png");
 	private final WindChargeModel model;
 
-	public WindChargeRenderer(Context context) {
+	public WindChargeRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.model = new WindChargeModel(context.bakeLayer(ModelLayers.WIND_CHARGE));
 	}

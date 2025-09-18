@@ -52,36 +52,36 @@ public class ShootTongue extends Behavior<Frog> {
 		this.eatSound = eatSound;
 	}
 
-	protected boolean checkExtraStartConditions(ServerLevel serverLevel, Frog frog) {
-		LivingEntity livingEntity = (LivingEntity)frog.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get();
-		boolean bl = this.canPathfindToTarget(frog, livingEntity);
+	protected boolean checkExtraStartConditions(ServerLevel level, Frog owner) {
+		LivingEntity livingEntity = (LivingEntity)owner.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get();
+		boolean bl = this.canPathfindToTarget(owner, livingEntity);
 		if (!bl) {
-			frog.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-			this.addUnreachableTargetToMemory(frog, livingEntity);
+			owner.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+			this.addUnreachableTargetToMemory(owner, livingEntity);
 		}
 
-		return bl && frog.getPose() != Pose.CROAKING && Frog.canEat(livingEntity);
+		return bl && owner.getPose() != Pose.CROAKING && Frog.canEat(livingEntity);
 	}
 
-	protected boolean canStillUse(ServerLevel serverLevel, Frog frog, long l) {
-		return frog.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
+	protected boolean canStillUse(ServerLevel level, Frog entity, long gameTime) {
+		return entity.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
 			&& this.state != ShootTongue.State.DONE
-			&& !frog.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+			&& !entity.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
 	}
 
-	protected void start(ServerLevel serverLevel, Frog frog, long l) {
-		LivingEntity livingEntity = (LivingEntity)frog.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get();
-		BehaviorUtils.lookAtEntity(frog, livingEntity);
-		frog.setTongueTarget(livingEntity);
-		frog.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(livingEntity.position(), 2.0F, 0));
+	protected void start(ServerLevel level, Frog entity, long gameTime) {
+		LivingEntity livingEntity = (LivingEntity)entity.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get();
+		BehaviorUtils.lookAtEntity(entity, livingEntity);
+		entity.setTongueTarget(livingEntity);
+		entity.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(livingEntity.position(), 2.0F, 0));
 		this.calculatePathCounter = 10;
 		this.state = ShootTongue.State.MOVE_TO_TARGET;
 	}
 
-	protected void stop(ServerLevel serverLevel, Frog frog, long l) {
-		frog.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-		frog.eraseTongueTarget();
-		frog.setPose(Pose.STANDING);
+	protected void stop(ServerLevel level, Frog entity, long gameTime) {
+		entity.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+		entity.eraseTongueTarget();
+		entity.setPose(Pose.STANDING);
 	}
 
 	private void eatEntity(ServerLevel level, Frog frog) {
@@ -98,20 +98,20 @@ public class ShootTongue extends Behavior<Frog> {
 		}
 	}
 
-	protected void tick(ServerLevel serverLevel, Frog frog, long l) {
-		LivingEntity livingEntity = (LivingEntity)frog.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get();
-		frog.setTongueTarget(livingEntity);
+	protected void tick(ServerLevel level, Frog owner, long gameTime) {
+		LivingEntity livingEntity = (LivingEntity)owner.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).get();
+		owner.setTongueTarget(livingEntity);
 		switch (this.state) {
 			case MOVE_TO_TARGET:
-				if (livingEntity.distanceTo(frog) < 1.75F) {
-					serverLevel.playSound(null, frog, this.tongueSound, SoundSource.NEUTRAL, 2.0F, 1.0F);
-					frog.setPose(Pose.USING_TONGUE);
-					livingEntity.setDeltaMovement(livingEntity.position().vectorTo(frog.position()).normalize().scale(0.75));
+				if (livingEntity.distanceTo(owner) < 1.75F) {
+					level.playSound(null, owner, this.tongueSound, SoundSource.NEUTRAL, 2.0F, 1.0F);
+					owner.setPose(Pose.USING_TONGUE);
+					livingEntity.setDeltaMovement(livingEntity.position().vectorTo(owner.position()).normalize().scale(0.75));
 					this.itemSpawnPos = livingEntity.position();
 					this.eatAnimationTimer = 0;
 					this.state = ShootTongue.State.CATCH_ANIMATION;
 				} else if (this.calculatePathCounter <= 0) {
-					frog.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(livingEntity.position(), 2.0F, 0));
+					owner.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(livingEntity.position(), 2.0F, 0));
 					this.calculatePathCounter = 10;
 				} else {
 					this.calculatePathCounter--;
@@ -120,7 +120,7 @@ public class ShootTongue extends Behavior<Frog> {
 			case CATCH_ANIMATION:
 				if (this.eatAnimationTimer++ >= 6) {
 					this.state = ShootTongue.State.EAT_ANIMATION;
-					this.eatEntity(serverLevel, frog);
+					this.eatEntity(level, owner);
 				}
 				break;
 			case EAT_ANIMATION:

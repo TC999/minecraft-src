@@ -32,9 +32,9 @@ public class OldMinecartBehavior extends MinecartBehavior {
 	private final InterpolationHandler interpolation;
 	private Vec3 targetDeltaMovement = Vec3.ZERO;
 
-	public OldMinecartBehavior(AbstractMinecart abstractMinecart) {
-		super(abstractMinecart);
-		this.interpolation = new InterpolationHandler(abstractMinecart, this::onInterpolation);
+	public OldMinecartBehavior(AbstractMinecart minecart) {
+		super(minecart);
+		this.interpolation = new InterpolationHandler(minecart, this::onInterpolation);
 	}
 
 	@Override

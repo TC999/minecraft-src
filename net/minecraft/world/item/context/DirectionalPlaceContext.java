@@ -2,7 +2,6 @@ package net.minecraft.world.item.context;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -58,7 +57,7 @@ public class DirectionalPlaceContext extends BlockPlaceContext {
 
 	@Override
 	public Direction getHorizontalDirection() {
-		return this.direction.getAxis() == Axis.Y ? Direction.NORTH : this.direction;
+		return this.direction.getAxis() == Direction.Axis.Y ? Direction.NORTH : this.direction;
 	}
 
 	@Override

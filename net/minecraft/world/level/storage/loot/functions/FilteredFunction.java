@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
@@ -42,6 +43,6 @@ public class FilteredFunction extends LootItemConditionalFunction {
 	@Override
 	public void validate(ValidationContext context) {
 		super.validate(context);
-		this.modifier.validate(context.forChild(".modifier"));
+		this.modifier.validate(context.forChild(new ProblemReporter.FieldPathElement("modifier")));
 	}
 }

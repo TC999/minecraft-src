@@ -10,15 +10,15 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageAttachment;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 
 public class StraightTrunkPlacer extends TrunkPlacer {
 	public static final MapCodec<StraightTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> trunkPlacerParts(instance).apply(instance, StraightTrunkPlacer::new)
 	);
 
-	public StraightTrunkPlacer(int i, int j, int k) {
-		super(i, j, k);
+	public StraightTrunkPlacer(int baseHeight, int heightRandA, int heightRandB) {
+		super(baseHeight, heightRandA, heightRandB);
 	}
 
 	@Override
@@ -27,7 +27,7 @@ public class StraightTrunkPlacer extends TrunkPlacer {
 	}
 
 	@Override
-	public List<FoliageAttachment> placeTrunk(
+	public List<FoliagePlacer.FoliageAttachment> placeTrunk(
 		LevelSimulatedReader level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random, int freeTreeHeight, BlockPos pos, TreeConfiguration config
 	) {
 		setDirtAt(level, blockSetter, random, pos.below(), config);
@@ -36,6 +36,6 @@ public class StraightTrunkPlacer extends TrunkPlacer {
 			this.placeLog(level, blockSetter, random, pos.above(i), config);
 		}
 
-		return ImmutableList.of(new FoliageAttachment(pos.above(freeTreeHeight), 0, false));
+		return ImmutableList.of(new FoliagePlacer.FoliageAttachment(pos.above(freeTreeHeight), 0, false));
 	}
 }

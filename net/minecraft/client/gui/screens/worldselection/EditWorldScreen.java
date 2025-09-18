@@ -168,6 +168,6 @@ public class EditWorldScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 15, -1);
 	}
 }

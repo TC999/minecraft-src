@@ -19,12 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.Composite;
-import net.minecraft.world.item.crafting.display.SlotDisplay.Empty;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.TagSlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.WithRemainder;
 import net.minecraft.world.level.ItemLike;
 
 public final class Ingredient implements StackedContents.IngredientInfo<Holder<Item>>, Predicate<ItemStack> {
@@ -67,8 +61,8 @@ public final class Ingredient implements StackedContents.IngredientInfo<Holder<I
 		return stack.is(this.values);
 	}
 
-	public boolean acceptsItem(Holder<Item> holder) {
-		return this.values.contains(holder);
+	public boolean acceptsItem(Holder<Item> item) {
+		return this.values.contains(item);
 	}
 
 	public boolean equals(Object object) {
@@ -92,19 +86,21 @@ public final class Ingredient implements StackedContents.IngredientInfo<Holder<I
 	}
 
 	public SlotDisplay display() {
-		return this.values.unwrap().map(TagSlotDisplay::new, list -> new Composite(list.stream().map(Ingredient::displayForSingleItem).toList()));
+		return this.values
+			.unwrap()
+			.map(SlotDisplay.TagSlotDisplay::new, list -> new SlotDisplay.Composite(list.stream().map(Ingredient::displayForSingleItem).toList()));
 	}
 
 	public static SlotDisplay optionalIngredientToDisplay(Optional<Ingredient> ingredient) {
-		return (SlotDisplay)ingredient.map(Ingredient::display).orElse(Empty.INSTANCE);
+		return (SlotDisplay)ingredient.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE);
 	}
 
 	private static SlotDisplay displayForSingleItem(Holder<Item> item) {
-		SlotDisplay slotDisplay = new ItemSlotDisplay(item);
+		SlotDisplay slotDisplay = new SlotDisplay.ItemSlotDisplay(item);
 		ItemStack itemStack = item.value().getCraftingRemainder();
 		if (!itemStack.isEmpty()) {
-			SlotDisplay slotDisplay2 = new ItemStackSlotDisplay(itemStack);
-			return new WithRemainder(slotDisplay, slotDisplay2);
+			SlotDisplay slotDisplay2 = new SlotDisplay.ItemStackSlotDisplay(itemStack);
+			return new SlotDisplay.WithRemainder(slotDisplay, slotDisplay2);
 		} else {
 			return slotDisplay;
 		}

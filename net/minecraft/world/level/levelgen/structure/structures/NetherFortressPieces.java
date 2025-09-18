@@ -98,8 +98,8 @@ public class NetherFortressPieces {
 			this.setOrientation(orientation);
 		}
 
-		protected BridgeCrossing(StructurePieceType structurePieceType, CompoundTag compoundTag) {
-			super(structurePieceType, compoundTag);
+		protected BridgeCrossing(StructurePieceType type, CompoundTag tag) {
+			super(type, tag);
 		}
 
 		public BridgeCrossing(CompoundTag tag) {
@@ -988,12 +988,12 @@ public class NetherFortressPieces {
 	}
 
 	abstract static class NetherBridgePiece extends StructurePiece {
-		protected NetherBridgePiece(StructurePieceType structurePieceType, int i, BoundingBox boundingBox) {
-			super(structurePieceType, i, boundingBox);
+		protected NetherBridgePiece(StructurePieceType type, int genDepth, BoundingBox boundingBox) {
+			super(type, genDepth, boundingBox);
 		}
 
-		public NetherBridgePiece(StructurePieceType structurePieceType, CompoundTag compoundTag) {
-			super(structurePieceType, compoundTag);
+		public NetherBridgePiece(StructurePieceType type, CompoundTag tag) {
+			super(type, tag);
 		}
 
 		@Override
@@ -1448,8 +1448,8 @@ public class NetherFortressPieces {
 			}
 		}
 
-		public StartPiece(CompoundTag compoundTag) {
-			super(StructurePieceType.NETHER_FORTRESS_START, compoundTag);
+		public StartPiece(CompoundTag tag) {
+			super(StructurePieceType.NETHER_FORTRESS_START, tag);
 		}
 	}
 }

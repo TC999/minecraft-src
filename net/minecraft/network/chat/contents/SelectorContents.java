@@ -10,10 +10,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.FormattedText.ContentConsumer;
-import net.minecraft.network.chat.FormattedText.StyledContentConsumer;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,12 +42,12 @@ public record SelectorContents(SelectorPattern selector, Optional<Component> sep
 	}
 
 	@Override
-	public <T> Optional<T> visit(StyledContentConsumer<T> styledContentConsumer, Style style) {
+	public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> styledContentConsumer, Style style) {
 		return styledContentConsumer.accept(style, this.selector.pattern());
 	}
 
 	@Override
-	public <T> Optional<T> visit(ContentConsumer<T> contentConsumer) {
+	public <T> Optional<T> visit(FormattedText.ContentConsumer<T> contentConsumer) {
 		return contentConsumer.accept(this.selector.pattern());
 	}
 

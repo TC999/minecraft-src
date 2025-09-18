@@ -4,12 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.ticks.ContainerSingleItem;
 
@@ -45,7 +41,7 @@ public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleIt
 	private void notifyItemChangedInJukebox(boolean hasRecord) {
 		if (this.level != null && this.level.getBlockState(this.getBlockPos()) == this.getBlockState()) {
 			this.level.setBlock(this.getBlockPos(), this.getBlockState().setValue(JukeboxBlock.HAS_RECORD, hasRecord), 2);
-			this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(), Context.of(this.getBlockState()));
+			this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(), GameEvent.Context.of(this.getBlockState()));
 		}
 	}
 
@@ -73,29 +69,27 @@ public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleIt
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		ItemStack itemStack = (ItemStack)tag.read("RecordItem", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		ItemStack itemStack = (ItemStack)input.read("RecordItem", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		if (!this.item.isEmpty() && !ItemStack.isSameItemSameComponents(itemStack, this.item)) {
 			this.jukeboxSongPlayer.stop(this.level, this.getBlockState());
 		}
 
 		this.item = itemStack;
-		tag.getLong("ticks_since_song_started")
-			.ifPresent(long_ -> JukeboxSong.fromStack(registries, this.item).ifPresent(holder -> this.jukeboxSongPlayer.setSongWithoutPlaying(holder, long_)));
+		input.getLong("ticks_since_song_started")
+			.ifPresent(long_ -> JukeboxSong.fromStack(input.lookup(), this.item).ifPresent(holder -> this.jukeboxSongPlayer.setSongWithoutPlaying(holder, long_)));
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		if (!this.getTheItem().isEmpty()) {
-			RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-			tag.store("RecordItem", ItemStack.CODEC, registryOps, this.getTheItem());
+			output.store("RecordItem", ItemStack.CODEC, this.getTheItem());
 		}
 
 		if (this.jukeboxSongPlayer.getSong() != null) {
-			tag.putLong("ticks_since_song_started", this.jukeboxSongPlayer.getTicksSinceSongStarted());
+			output.putLong("ticks_since_song_started", this.jukeboxSongPlayer.getTicksSinceSongStarted());
 		}
 	}
 

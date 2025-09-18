@@ -8,8 +8,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.CustomSpawner;
@@ -49,7 +49,7 @@ public class CatSpawner implements CustomSpawner {
 
 	private void spawnInVillage(ServerLevel level, BlockPos pos) {
 		int i = 48;
-		if (level.getPoiManager().getCountInRange(holder -> holder.is(PoiTypes.HOME), pos, 48, Occupancy.IS_OCCUPIED) > 4L) {
+		if (level.getPoiManager().getCountInRange(holder -> holder.is(PoiTypes.HOME), pos, 48, PoiManager.Occupancy.IS_OCCUPIED) > 4L) {
 			List<Cat> list = level.getEntitiesOfClass(Cat.class, new AABB(pos).inflate(48.0, 8.0, 48.0));
 			if (list.size() < 5) {
 				this.spawnCat(pos, level, false);

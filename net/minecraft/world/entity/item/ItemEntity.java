@@ -4,15 +4,10 @@ import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -21,6 +16,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -34,6 +30,8 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,9 +49,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	private int pickupDelay = 0;
 	private int health = 5;
 	@Nullable
-	private UUID thrower;
-	@Nullable
-	private Entity cachedThrower;
+	private EntityReference<Entity> thrower;
 	@Nullable
 	private UUID target;
 	public final float bobOffs;
@@ -91,21 +87,14 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	@Nullable
 	@Override
 	public Entity getOwner() {
-		if (this.cachedThrower != null && !this.cachedThrower.isRemoved()) {
-			return this.cachedThrower;
-		} else if (this.thrower != null && this.level() instanceof ServerLevel serverLevel) {
-			this.cachedThrower = serverLevel.getEntity(this.thrower);
-			return this.cachedThrower;
-		} else {
-			return null;
-		}
+		return EntityReference.get(this.thrower, this.level(), Entity.class);
 	}
 
 	@Override
 	public void restoreFrom(Entity entity) {
 		super.restoreFrom(entity);
 		if (entity instanceof ItemEntity itemEntity) {
-			this.cachedThrower = itemEntity.cachedThrower;
+			this.thrower = itemEntity.thrower;
 		}
 	}
 
@@ -115,7 +104,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_ITEM, ItemStack.EMPTY);
 	}
 
@@ -317,28 +306,25 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		tag.putShort("Health", (short)this.health);
-		tag.putShort("Age", (short)this.age);
-		tag.putShort("PickupDelay", (short)this.pickupDelay);
-		tag.storeNullable("Thrower", UUIDUtil.CODEC, this.thrower);
-		tag.storeNullable("Owner", UUIDUtil.CODEC, this.target);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putShort("Health", (short)this.health);
+		output.putShort("Age", (short)this.age);
+		output.putShort("PickupDelay", (short)this.pickupDelay);
+		EntityReference.store(this.thrower, output, "Thrower");
+		output.storeNullable("Owner", UUIDUtil.CODEC, this.target);
 		if (!this.getItem().isEmpty()) {
-			RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-			tag.store("Item", ItemStack.CODEC, registryOps, this.getItem());
+			output.store("Item", ItemStack.CODEC, this.getItem());
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		this.health = tag.getShortOr("Health", (short)5);
-		this.age = tag.getShortOr("Age", (short)0);
-		this.pickupDelay = tag.getShortOr("PickupDelay", (short)0);
-		this.target = (UUID)tag.read("Owner", UUIDUtil.CODEC).orElse(null);
-		this.thrower = (UUID)tag.read("Thrower", UUIDUtil.CODEC).orElse(null);
-		this.cachedThrower = null;
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.setItem((ItemStack)tag.read("Item", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.health = input.getShortOr("Health", (short)5);
+		this.age = input.getShortOr("Age", (short)0);
+		this.pickupDelay = input.getShortOr("PickupDelay", (short)0);
+		this.target = (UUID)input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		this.thrower = EntityReference.read(input, "Thrower");
+		this.setItem((ItemStack)input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
 		if (this.getItem().isEmpty()) {
 			this.discard();
 		}
@@ -412,8 +398,7 @@ public class ItemEntity extends Entity implements TraceableEntity {
 	}
 
 	public void setThrower(Entity thrower) {
-		this.thrower = thrower.getUUID();
-		this.cachedThrower = thrower;
+		this.thrower = new EntityReference<>(thrower);
 	}
 
 	public int getAge() {

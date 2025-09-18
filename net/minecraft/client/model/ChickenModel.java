@@ -63,13 +63,13 @@ public class ChickenModel extends EntityModel<ChickenRenderState> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(ChickenRenderState chickenRenderState) {
-		super.setupAnim(chickenRenderState);
-		float f = (Mth.sin(chickenRenderState.flap) + 1.0F) * chickenRenderState.flapSpeed;
-		this.head.xRot = chickenRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = chickenRenderState.yRot * (float) (Math.PI / 180.0);
-		float g = chickenRenderState.walkAnimationSpeed;
-		float h = chickenRenderState.walkAnimationPos;
+	public void setupAnim(ChickenRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = (Mth.sin(renderState.flap) + 1.0F) * renderState.flapSpeed;
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		float g = renderState.walkAnimationSpeed;
+		float h = renderState.walkAnimationPos;
 		this.rightLeg.xRot = Mth.cos(h * 0.6662F) * 1.4F * g;
 		this.leftLeg.xRot = Mth.cos(h * 0.6662F + (float) Math.PI) * 1.4F * g;
 		this.rightWing.zRot = f;

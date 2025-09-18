@@ -28,8 +28,11 @@ public class ClientboundKeepAlivePacket implements Packet<ClientCommonPacketList
 		return CommonPacketTypes.CLIENTBOUND_KEEP_ALIVE;
 	}
 
-	public void handle(ClientCommonPacketListener clientCommonPacketListener) {
-		clientCommonPacketListener.handleKeepAlive(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientCommonPacketListener handler) {
+		handler.handleKeepAlive(this);
 	}
 
 	public long getId() {

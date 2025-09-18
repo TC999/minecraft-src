@@ -9,8 +9,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -85,7 +85,7 @@ public class WeatherEffectRenderer {
 
 		for (int l = k - radius; l <= k + radius; l++) {
 			for (int m = i - radius; m <= i + radius; m++) {
-				int n = level.getHeight(Types.MOTION_BLOCKING, m, l);
+				int n = level.getHeight(Heightmap.Types.MOTION_BLOCKING, m, l);
 				int o = Math.max(j - radius, n);
 				int p = Math.max(j + radius, n);
 				if (p - o != 0) {
@@ -187,7 +187,7 @@ public class WeatherEffectRenderer {
 			for (int j = 0; j < i; j++) {
 				int k = randomSource.nextInt(21) - 10;
 				int l = randomSource.nextInt(21) - 10;
-				BlockPos blockPos3 = level.getHeightmapPos(Types.MOTION_BLOCKING, blockPos.offset(k, 0, l));
+				BlockPos blockPos3 = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos.offset(k, 0, l));
 				if (blockPos3.getY() > level.getMinY()
 					&& blockPos3.getY() <= blockPos.getY() + 10
 					&& blockPos3.getY() >= blockPos.getY() - 10
@@ -202,7 +202,7 @@ public class WeatherEffectRenderer {
 					BlockState blockState = level.getBlockState(blockPos2);
 					FluidState fluidState = level.getFluidState(blockPos2);
 					VoxelShape voxelShape = blockState.getCollisionShape(level, blockPos2);
-					double g = voxelShape.max(Axis.Y, d, e);
+					double g = voxelShape.max(Direction.Axis.Y, d, e);
 					double h = fluidState.getHeight(level, blockPos2);
 					double m = Math.max(g, h);
 					ParticleOptions particleOptions = !fluidState.is(FluidTags.LAVA) && !blockState.is(Blocks.MAGMA_BLOCK) && !CampfireBlock.isLitCampfire(blockState)
@@ -214,7 +214,7 @@ public class WeatherEffectRenderer {
 
 			if (blockPos2 != null && randomSource.nextInt(3) < this.rainSoundTime++) {
 				this.rainSoundTime = 0;
-				if (blockPos2.getY() > blockPos.getY() + 1 && level.getHeightmapPos(Types.MOTION_BLOCKING, blockPos).getY() > Mth.floor((float)blockPos.getY())) {
+				if (blockPos2.getY() > blockPos.getY() + 1 && level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos).getY() > Mth.floor((float)blockPos.getY())) {
 					level.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 0.1F, 0.5F, false);
 				} else {
 					level.playLocalSound(blockPos2, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, 0.2F, 1.0F, false);

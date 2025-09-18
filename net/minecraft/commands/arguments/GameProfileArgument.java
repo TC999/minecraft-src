@@ -34,8 +34,8 @@ public class GameProfileArgument implements ArgumentType<GameProfileArgument.Res
 		return new GameProfileArgument();
 	}
 
-	public <S> GameProfileArgument.Result parse(StringReader stringReader, S object) throws CommandSyntaxException {
-		return parse(stringReader, EntitySelectorParser.allowSelectors(object));
+	public <S> GameProfileArgument.Result parse(StringReader reader, S suggestionProvider) throws CommandSyntaxException {
+		return parse(reader, EntitySelectorParser.allowSelectors(suggestionProvider));
 	}
 
 	public GameProfileArgument.Result parse(StringReader reader) throws CommandSyntaxException {

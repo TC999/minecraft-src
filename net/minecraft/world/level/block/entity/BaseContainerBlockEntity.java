@@ -1,13 +1,10 @@
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.sounds.SoundEvents;
@@ -23,6 +20,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class BaseContainerBlockEntity extends BlockEntity implements Container, MenuProvider, Nameable {
@@ -30,24 +29,22 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
 	@Nullable
 	private Component name;
 
-	protected BaseContainerBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
-		super(blockEntityType, blockPos, blockState);
+	protected BaseContainerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
+		super(type, pos, blockState);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.lockKey = LockCode.fromTag(tag, registries);
-		this.name = parseCustomNameSafe(tag.get("CustomName"), registries);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.lockKey = LockCode.fromTag(input);
+		this.name = parseCustomNameSafe(input, "CustomName");
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		this.lockKey.addToTag(tag, registries);
-		if (this.name != null) {
-			tag.put("CustomName", ComponentSerialization.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this.name).getOrThrow());
-		}
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		this.lockKey.addToTag(output);
+		output.storeNullable("CustomName", ComponentSerialization.CODEC, this.name);
 	}
 
 	@Override
@@ -162,9 +159,9 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
-		tag.remove("CustomName");
-		tag.remove("lock");
-		tag.remove("Items");
+	public void removeComponentsFromTag(ValueOutput output) {
+		output.discard("CustomName");
+		output.discard("lock");
+		output.discard("Items");
 	}
 }

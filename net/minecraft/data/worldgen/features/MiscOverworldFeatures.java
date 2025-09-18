@@ -17,7 +17,6 @@ import net.minecraft.world.level.levelgen.feature.configurations.DiskConfigurati
 import net.minecraft.world.level.levelgen.feature.configurations.SpringConfiguration;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedBlockStateProvider;
-import net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedBlockStateProvider.Rule;
 import net.minecraft.world.level.material.Fluids;
 
 public class MiscOverworldFeatures {
@@ -86,7 +85,9 @@ public class MiscOverworldFeatures {
 			new DiskConfiguration(
 				new RuleBasedBlockStateProvider(
 					BlockStateProvider.simple(Blocks.SAND),
-					List.of(new Rule(BlockPredicate.matchesBlocks(Direction.DOWN.getUnitVec3i(), Blocks.AIR), BlockStateProvider.simple(Blocks.SANDSTONE)))
+					List.of(
+						new RuleBasedBlockStateProvider.Rule(BlockPredicate.matchesBlocks(Direction.DOWN.getUnitVec3i(), Blocks.AIR), BlockStateProvider.simple(Blocks.SANDSTONE))
+					)
 				),
 				BlockPredicate.matchesBlocks(List.of(Blocks.DIRT, Blocks.GRASS_BLOCK)),
 				UniformInt.of(2, 6),
@@ -102,7 +103,7 @@ public class MiscOverworldFeatures {
 				new RuleBasedBlockStateProvider(
 					BlockStateProvider.simple(Blocks.DIRT),
 					List.of(
-						new Rule(
+						new RuleBasedBlockStateProvider.Rule(
 							BlockPredicate.not(
 								BlockPredicate.anyOf(BlockPredicate.solid(Direction.UP.getUnitVec3i()), BlockPredicate.matchesFluids(Direction.UP.getUnitVec3i(), Fluids.WATER))
 							),

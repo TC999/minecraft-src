@@ -29,7 +29,10 @@ public record ClientboundHurtAnimationPacket(int id, float yaw) implements Packe
 		return GamePacketTypes.CLIENTBOUND_HURT_ANIMATION;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleHurtAnimation(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleHurtAnimation(this);
 	}
 }

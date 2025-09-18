@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import org.jetbrains.annotations.Nullable;
 
 public class HarvestFarmland extends Behavior<Villager> {
@@ -119,7 +118,7 @@ public class HarvestFarmland extends Behavior<Villager> {
 						if (!itemStack.isEmpty() && itemStack.is(ItemTags.VILLAGER_PLANTABLE_SEEDS) && itemStack.getItem() instanceof BlockItem blockItem) {
 							BlockState blockState2 = blockItem.getBlock().defaultBlockState();
 							level.setBlockAndUpdate(this.aboveFarmlandPos, blockState2);
-							level.gameEvent(GameEvent.BLOCK_PLACE, this.aboveFarmlandPos, Context.of(owner, blockState2));
+							level.gameEvent(GameEvent.BLOCK_PLACE, this.aboveFarmlandPos, GameEvent.Context.of(owner, blockState2));
 							bl = true;
 						}
 

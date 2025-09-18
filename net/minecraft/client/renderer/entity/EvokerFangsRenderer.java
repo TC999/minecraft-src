@@ -8,7 +8,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EvokerFangsModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EvokerFangsRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +18,7 @@ public class EvokerFangsRenderer extends EntityRenderer<EvokerFangs, EvokerFangs
 	private static final ResourceLocation TEXTURE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/illager/evoker_fangs.png");
 	private final EvokerFangsModel model;
 
-	public EvokerFangsRenderer(Context context) {
+	public EvokerFangsRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.model = new EvokerFangsModel(context.bakeLayer(ModelLayers.EVOKER_FANGS));
 	}

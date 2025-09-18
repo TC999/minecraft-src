@@ -20,9 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BlockColumn;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.levelgen.SurfaceRules.Context;
-import net.minecraft.world.level.levelgen.SurfaceRules.RuleSource;
-import net.minecraft.world.level.levelgen.SurfaceRules.SurfaceRule;
 import net.minecraft.world.level.levelgen.carver.CarvingContext;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
@@ -74,7 +71,7 @@ public class SurfaceSystem {
 		WorldGenerationContext context,
 		ChunkAccess chunk,
 		NoiseChunk noiseChunk,
-		RuleSource ruleSource
+		SurfaceRules.RuleSource ruleSource
 	) {
 		final BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
 		final ChunkPos chunkPos = chunk.getPos();
@@ -101,8 +98,8 @@ public class SurfaceSystem {
 				return "ChunkBlockColumn " + chunkPos;
 			}
 		};
-		Context context2 = new Context(this, randomState, chunk, noiseChunk, biomeManager::getBiome, biomes, context);
-		SurfaceRule surfaceRule = (SurfaceRule)ruleSource.apply(context2);
+		SurfaceRules.Context context2 = new SurfaceRules.Context(this, randomState, chunk, noiseChunk, biomeManager::getBiome, biomes, context);
+		SurfaceRules.SurfaceRule surfaceRule = (SurfaceRules.SurfaceRule)ruleSource.apply(context2);
 		BlockPos.MutableBlockPos mutableBlockPos2 = new BlockPos.MutableBlockPos();
 
 		for (int k = 0; k < 16; k++) {
@@ -183,7 +180,7 @@ public class SurfaceSystem {
 
 	@Deprecated
 	public Optional<BlockState> topMaterial(
-		RuleSource rule,
+		SurfaceRules.RuleSource rule,
 		CarvingContext context,
 		Function<BlockPos, Holder<Biome>> biomeGetter,
 		ChunkAccess chunk,
@@ -191,8 +188,10 @@ public class SurfaceSystem {
 		BlockPos pos,
 		boolean hasFluid
 	) {
-		Context context2 = new Context(this, context.randomState(), chunk, noiseChunk, biomeGetter, context.registryAccess().lookupOrThrow(Registries.BIOME), context);
-		SurfaceRule surfaceRule = (SurfaceRule)rule.apply(context2);
+		SurfaceRules.Context context2 = new SurfaceRules.Context(
+			this, context.randomState(), chunk, noiseChunk, biomeGetter, context.registryAccess().lookupOrThrow(Registries.BIOME), context
+		);
+		SurfaceRules.SurfaceRule surfaceRule = (SurfaceRules.SurfaceRule)rule.apply(context2);
 		int i = pos.getX();
 		int j = pos.getY();
 		int k = pos.getZ();

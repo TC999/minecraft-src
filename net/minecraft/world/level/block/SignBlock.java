@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
@@ -31,7 +32,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -93,13 +93,13 @@ public abstract class SignBlock extends BaseEntityBlock implements SimpleWaterlo
 		if (level.getBlockEntity(pos) instanceof SignBlockEntity signBlockEntity) {
 			SignApplicator signApplicator2 = stack.getItem() instanceof SignApplicator signApplicator ? signApplicator : null;
 			boolean bl = signApplicator2 != null && player.mayBuild();
-			if (!level.isClientSide) {
+			if (level instanceof ServerLevel serverLevel) {
 				if (bl && !signBlockEntity.isWaxed() && !this.otherPlayerIsEditingSign(player, signBlockEntity)) {
 					boolean bl2 = signBlockEntity.isFacingFrontText(player);
-					if (signApplicator2.canApplyToSign(signBlockEntity.getText(bl2), player) && signApplicator2.tryApplyToSign(level, signBlockEntity, bl2, player)) {
-						signBlockEntity.executeClickCommandsIfPresent(player, level, pos, bl2);
+					if (signApplicator2.canApplyToSign(signBlockEntity.getText(bl2), player) && signApplicator2.tryApplyToSign(serverLevel, signBlockEntity, bl2, player)) {
+						signBlockEntity.executeClickCommandsIfPresent(serverLevel, player, pos, bl2);
 						player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
-						level.gameEvent(GameEvent.BLOCK_CHANGE, signBlockEntity.getBlockPos(), Context.of(player, signBlockEntity.getBlockState()));
+						serverLevel.gameEvent(GameEvent.BLOCK_CHANGE, signBlockEntity.getBlockPos(), GameEvent.Context.of(player, signBlockEntity.getBlockState()));
 						stack.consume(1, player);
 						return InteractionResult.SUCCESS;
 					} else {
@@ -119,22 +119,23 @@ public abstract class SignBlock extends BaseEntityBlock implements SimpleWaterlo
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if (level.getBlockEntity(pos) instanceof SignBlockEntity signBlockEntity) {
-			if (level.isClientSide) {
-				Util.pauseInIde(new IllegalStateException("Expected to only call this on server"));
-			}
-
-			boolean bl = signBlockEntity.isFacingFrontText(player);
-			boolean bl2 = signBlockEntity.executeClickCommandsIfPresent(player, level, pos, bl);
-			if (signBlockEntity.isWaxed()) {
-				level.playSound(null, signBlockEntity.getBlockPos(), signBlockEntity.getSignInteractionFailedSoundEvent(), SoundSource.BLOCKS);
-				return InteractionResult.SUCCESS_SERVER;
-			} else if (bl2) {
-				return InteractionResult.SUCCESS_SERVER;
-			} else if (!this.otherPlayerIsEditingSign(player, signBlockEntity) && player.mayBuild() && this.hasEditableText(player, signBlockEntity, bl)) {
-				this.openTextEdit(player, signBlockEntity, bl);
-				return InteractionResult.SUCCESS_SERVER;
+			if (level instanceof ServerLevel serverLevel) {
+				boolean bl = signBlockEntity.isFacingFrontText(player);
+				boolean bl2 = signBlockEntity.executeClickCommandsIfPresent(serverLevel, player, pos, bl);
+				if (signBlockEntity.isWaxed()) {
+					serverLevel.playSound(null, signBlockEntity.getBlockPos(), signBlockEntity.getSignInteractionFailedSoundEvent(), SoundSource.BLOCKS);
+					return InteractionResult.SUCCESS_SERVER;
+				} else if (bl2) {
+					return InteractionResult.SUCCESS_SERVER;
+				} else if (!this.otherPlayerIsEditingSign(player, signBlockEntity) && player.mayBuild() && this.hasEditableText(player, signBlockEntity, bl)) {
+					this.openTextEdit(player, signBlockEntity, bl);
+					return InteractionResult.SUCCESS_SERVER;
+				} else {
+					return InteractionResult.PASS;
+				}
 			} else {
-				return InteractionResult.PASS;
+				Util.pauseInIde(new IllegalStateException("Expected to only call this on server"));
+				return InteractionResult.CONSUME;
 			}
 		} else {
 			return InteractionResult.PASS;

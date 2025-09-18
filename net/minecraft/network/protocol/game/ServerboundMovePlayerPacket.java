@@ -105,8 +105,8 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
 			ServerboundMovePlayerPacket.Pos::write, ServerboundMovePlayerPacket.Pos::read
 		);
 
-		public Pos(Vec3 pos, boolean onGround, boolean horizonralCollision) {
-			super(pos.x, pos.y, pos.z, 0.0F, 0.0F, onGround, horizonralCollision, true, false);
+		public Pos(Vec3 pos, boolean onGround, boolean horizontalCollision) {
+			super(pos.x, pos.y, pos.z, 0.0F, 0.0F, onGround, horizontalCollision, true, false);
 		}
 
 		public Pos(double x, double y, double z, boolean onGround, boolean horizontalCollision) {

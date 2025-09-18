@@ -2,7 +2,7 @@ package net.minecraft.world.level.portal;
 
 import java.util.Optional;
 import java.util.function.Predicate;
-import net.minecraft.BlockUtil.FoundRectangle;
+import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -183,7 +183,7 @@ public class PortalShape {
 		return this.isValid() && this.numPortalBlocks == this.width * this.height;
 	}
 
-	public static Vec3 getRelativePosition(FoundRectangle foundRectangle, Direction.Axis axis, Vec3 pos, EntityDimensions entityDimensions) {
+	public static Vec3 getRelativePosition(BlockUtil.FoundRectangle foundRectangle, Direction.Axis axis, Vec3 pos, EntityDimensions entityDimensions) {
 		double d = (double)foundRectangle.axis1Size - entityDimensions.width();
 		double e = (double)foundRectangle.axis2Size - entityDimensions.height();
 		BlockPos blockPos = foundRectangle.minCorner;

@@ -23,11 +23,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -83,7 +82,7 @@ public class TurtleEggBlock extends Block {
 			level.destroyBlock(pos, false);
 		} else {
 			level.setBlock(pos, state.setValue(EGGS, i - 1), 2);
-			level.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(state));
+			level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
 			level.levelEvent(2001, pos, Block.getId(state));
 		}
 	}
@@ -95,11 +94,11 @@ public class TurtleEggBlock extends Block {
 			if (i < 2) {
 				level.playSound(null, pos, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
 				level.setBlock(pos, state.setValue(HATCH, i + 1), 2);
-				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(state));
+				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(state));
 			} else {
 				level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
 				level.removeBlock(pos, false);
-				level.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(state));
+				level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
 
 				for (int j = 0; j < state.getValue(EGGS); j++) {
 					level.levelEvent(2001, pos, Block.getId(state));
@@ -161,7 +160,7 @@ public class TurtleEggBlock extends Block {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(HATCH, EGGS);
 	}
 

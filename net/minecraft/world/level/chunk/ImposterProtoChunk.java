@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.biome.Climate.Sampler;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -279,7 +279,7 @@ public class ImposterProtoChunk extends ProtoChunk {
 	}
 
 	@Override
-	public void fillBiomesFromNoise(BiomeResolver resolver, Sampler sampler) {
+	public void fillBiomesFromNoise(BiomeResolver resolver, Climate.Sampler sampler) {
 		if (this.allowWrites) {
 			this.wrapped.fillBiomesFromNoise(resolver, sampler);
 		}

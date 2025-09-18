@@ -2,7 +2,6 @@ package net.minecraft.client.renderer.entity;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ArrowRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.projectile.SpectralArrow;
@@ -11,7 +10,7 @@ import net.minecraft.world.entity.projectile.SpectralArrow;
 public class SpectralArrowRenderer extends ArrowRenderer<SpectralArrow, ArrowRenderState> {
 	public static final ResourceLocation SPECTRAL_ARROW_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/spectral_arrow.png");
 
-	public SpectralArrowRenderer(Context context) {
+	public SpectralArrowRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
 

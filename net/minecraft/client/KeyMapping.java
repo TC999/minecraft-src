@@ -3,8 +3,6 @@ package net.minecraft.client;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.InputConstants.Key;
-import com.mojang.blaze3d.platform.InputConstants.Type;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -18,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 @Environment(EnvType.CLIENT)
 public class KeyMapping implements Comparable<KeyMapping> {
 	private static final Map<String, KeyMapping> ALL = Maps.<String, KeyMapping>newHashMap();
-	private static final Map<Key, KeyMapping> MAP = Maps.<Key, KeyMapping>newHashMap();
+	private static final Map<InputConstants.Key, KeyMapping> MAP = Maps.<InputConstants.Key, KeyMapping>newHashMap();
 	private static final Set<String> CATEGORIES = Sets.<String>newHashSet();
 	public static final String CATEGORY_MOVEMENT = "key.categories.movement";
 	public static final String CATEGORY_MISC = "key.categories.misc";
@@ -37,20 +35,20 @@ public class KeyMapping implements Comparable<KeyMapping> {
 		hashMap.put("key.categories.misc", 7);
 	});
 	private final String name;
-	private final Key defaultKey;
+	private final InputConstants.Key defaultKey;
 	private final String category;
-	private Key key;
+	private InputConstants.Key key;
 	private boolean isDown;
 	private int clickCount;
 
-	public static void click(Key key) {
+	public static void click(InputConstants.Key key) {
 		KeyMapping keyMapping = (KeyMapping)MAP.get(key);
 		if (keyMapping != null) {
 			keyMapping.clickCount++;
 		}
 	}
 
-	public static void set(Key key, boolean held) {
+	public static void set(InputConstants.Key key, boolean held) {
 		KeyMapping keyMapping = (KeyMapping)MAP.get(key);
 		if (keyMapping != null) {
 			keyMapping.setDown(held);
@@ -62,7 +60,7 @@ public class KeyMapping implements Comparable<KeyMapping> {
 	 */
 	public static void setAll() {
 		for (KeyMapping keyMapping : ALL.values()) {
-			if (keyMapping.key.getType() == Type.KEYSYM && keyMapping.key.getValue() != InputConstants.UNKNOWN.getValue()) {
+			if (keyMapping.key.getType() == InputConstants.Type.KEYSYM && keyMapping.key.getValue() != InputConstants.UNKNOWN.getValue()) {
 				keyMapping.setDown(InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), keyMapping.key.getValue()));
 			}
 		}
@@ -91,10 +89,10 @@ public class KeyMapping implements Comparable<KeyMapping> {
 	}
 
 	public KeyMapping(String name, int keyCode, String category) {
-		this(name, Type.KEYSYM, keyCode, category);
+		this(name, InputConstants.Type.KEYSYM, keyCode, category);
 	}
 
-	public KeyMapping(String name, Type type, int keyCode, String category) {
+	public KeyMapping(String name, InputConstants.Type type, int keyCode, String category) {
 		this.name = name;
 		this.key = type.getOrCreate(keyCode);
 		this.defaultKey = this.key;
@@ -136,21 +134,21 @@ public class KeyMapping implements Comparable<KeyMapping> {
 		return this.name;
 	}
 
-	public Key getDefaultKey() {
+	public InputConstants.Key getDefaultKey() {
 		return this.defaultKey;
 	}
 
 	/**
 	 * Binds a new KeyCode to this
 	 */
-	public void setKey(Key key) {
+	public void setKey(InputConstants.Key key) {
 		this.key = key;
 	}
 
-	public int compareTo(KeyMapping keyMapping) {
-		return this.category.equals(keyMapping.category)
-			? I18n.get(this.name).compareTo(I18n.get(keyMapping.name))
-			: ((Integer)CATEGORY_SORT_ORDER.get(this.category)).compareTo((Integer)CATEGORY_SORT_ORDER.get(keyMapping.category));
+	public int compareTo(KeyMapping other) {
+		return this.category.equals(other.category)
+			? I18n.get(this.name).compareTo(I18n.get(other.name))
+			: ((Integer)CATEGORY_SORT_ORDER.get(this.category)).compareTo((Integer)CATEGORY_SORT_ORDER.get(other.category));
 	}
 
 	/**
@@ -174,15 +172,15 @@ public class KeyMapping implements Comparable<KeyMapping> {
 
 	public boolean matches(int keysym, int scancode) {
 		return keysym == InputConstants.UNKNOWN.getValue()
-			? this.key.getType() == Type.SCANCODE && this.key.getValue() == scancode
-			: this.key.getType() == Type.KEYSYM && this.key.getValue() == keysym;
+			? this.key.getType() == InputConstants.Type.SCANCODE && this.key.getValue() == scancode
+			: this.key.getType() == InputConstants.Type.KEYSYM && this.key.getValue() == keysym;
 	}
 
 	/**
 	 * Returns {@code true} if the {@code KeyMapping} is set to a mouse key and the key matches.
 	 */
 	public boolean matchesMouse(int key) {
-		return this.key.getType() == Type.MOUSE && this.key.getValue() == key;
+		return this.key.getType() == InputConstants.Type.MOUSE && this.key.getValue() == key;
 	}
 
 	public Component getTranslatedKeyMessage() {

@@ -3,7 +3,6 @@ package net.minecraft.world.entity;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -13,15 +12,13 @@ import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.DependantName;
 import net.minecraft.resources.ResourceKey;
@@ -30,6 +27,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.Bee;
@@ -39,6 +37,7 @@ import net.minecraft.world.entity.animal.Cod;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Dolphin;
 import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.HappyGhast;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.animal.Ocelot;
@@ -170,6 +169,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -180,7 +181,7 @@ import org.slf4j.Logger;
 
 public class EntityType<T extends Entity> implements FeatureElement, EntityTypeTest<Entity, T> {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final Reference<EntityType<?>> builtInRegistryHolder = BuiltInRegistries.ENTITY_TYPE.createIntrusiveHolder(this);
+	private final Holder.Reference<EntityType<?>> builtInRegistryHolder = BuiltInRegistries.ENTITY_TYPE.createIntrusiveHolder(this);
 	public static final Codec<EntityType<?>> CODEC = BuiltInRegistries.ENTITY_TYPE.byNameCodec();
 	private static final float MAGIC_HORSE_WIDTH = 1.3964844F;
 	private static final int DISPLAY_TRACKING_RANGE = 10;
@@ -460,6 +461,15 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 			.sized(4.0F, 4.0F)
 			.eyeHeight(2.6F)
 			.passengerAttachments(4.0625F)
+			.ridingOffset(0.5F)
+			.clientTrackingRange(10)
+	);
+	public static final EntityType<HappyGhast> HAPPY_GHAST = register(
+		"happy_ghast",
+		EntityType.Builder.of(HappyGhast::new, MobCategory.CREATURE)
+			.sized(4.0F, 4.0F)
+			.eyeHeight(2.6F)
+			.passengerAttachments(new Vec3(0.0, 4.0, 1.7), new Vec3(-1.7, 4.0, 0.0), new Vec3(0.0, 4.0, -1.7), new Vec3(1.7, 4.0, 0.0))
 			.ridingOffset(0.5F)
 			.clientTrackingRange(10)
 	);
@@ -1116,13 +1126,13 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	}
 
 	@Nullable
-	public T create(ServerLevel level, @Nullable Consumer<T> consumer, BlockPos pos, EntitySpawnReason reason, boolean shoulOffsetY, boolean shouldOffsetYMore) {
+	public T create(ServerLevel level, @Nullable Consumer<T> consumer, BlockPos pos, EntitySpawnReason reason, boolean shouldOffsetY, boolean shouldOffsetYMore) {
 		T entity = this.create(level, reason);
 		if (entity == null) {
 			return null;
 		} else {
 			double d;
-			if (shoulOffsetY) {
+			if (shouldOffsetY) {
 				entity.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
 				d = getYOffset(level, pos, shouldOffsetYMore, entity.getBoundingBox());
 			} else {
@@ -1231,11 +1241,11 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		return !this.isEnabled(level.enabledFeatures()) ? null : this.factory.create(this, level);
 	}
 
-	public static Optional<Entity> create(CompoundTag tag, Level level, EntitySpawnReason spawnReason) {
+	public static Optional<Entity> create(ValueInput input, Level level, EntitySpawnReason spawnReason) {
 		return Util.ifElse(
-			by(tag).map(entityType -> entityType.create(level, spawnReason)),
-			entity -> entity.load(tag),
-			() -> LOGGER.warn("Skipping Entity with id {}", tag.getStringOr("id", "[invalid]"))
+			by(input).map(entityType -> entityType.create(level, spawnReason)),
+			entity -> entity.load(input),
+			() -> LOGGER.warn("Skipping Entity with id {}", input.getStringOr("id", "[invalid]"))
 		);
 	}
 
@@ -1259,17 +1269,25 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		return this.dimensions;
 	}
 
-	public static Optional<EntityType<?>> by(CompoundTag tag) {
-		return tag.read("id", CODEC);
+	public static Optional<EntityType<?>> by(ValueInput input) {
+		return input.read("id", CODEC);
 	}
 
 	@Nullable
 	public static Entity loadEntityRecursive(CompoundTag entityTag, Level level, EntitySpawnReason spawnReason, Function<Entity, Entity> adapter) {
-		return (Entity)loadStaticEntity(entityTag, level, spawnReason).map(adapter).map(entity -> {
-			ListTag listTag = entityTag.getListOrEmpty("Passengers");
+		Entity var5;
+		try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(LOGGER)) {
+			var5 = loadEntityRecursive(TagValueInput.create(scopedCollector, level.registryAccess(), entityTag), level, spawnReason, adapter);
+		}
 
-			for (int i = 0; i < listTag.size(); i++) {
-				Entity entity2 = loadEntityRecursive(listTag.getCompoundOrEmpty(i), level, spawnReason, adapter);
+		return var5;
+	}
+
+	@Nullable
+	public static Entity loadEntityRecursive(ValueInput input, Level level, EntitySpawnReason spawnReason, Function<Entity, Entity> adapter) {
+		return (Entity)loadStaticEntity(input, level, spawnReason).map(adapter).map(entity -> {
+			for (ValueInput valueInput2 : input.childrenListOrEmpty("Passengers")) {
+				Entity entity2 = loadEntityRecursive(valueInput2, level, spawnReason, adapter);
 				if (entity2 != null) {
 					entity2.startRiding(entity, true);
 				}
@@ -1279,18 +1297,16 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 		}).orElse(null);
 	}
 
-	public static Stream<Entity> loadEntitiesRecursive(List<? extends Tag> entityTags, Level level, EntitySpawnReason spawnReason) {
-		return entityTags.stream()
-			.flatMap(tag -> tag.asCompound().stream())
-			.mapMulti((compoundTag, consumer) -> loadEntityRecursive(compoundTag, level, spawnReason, entity -> {
-				consumer.accept(entity);
-				return entity;
-			}));
+	public static Stream<Entity> loadEntitiesRecursive(ValueInput.ValueInputList input, Level level, EntitySpawnReason spawnReason) {
+		return input.stream().mapMulti((valueInput, consumer) -> loadEntityRecursive(valueInput, level, spawnReason, entity -> {
+			consumer.accept(entity);
+			return entity;
+		}));
 	}
 
-	private static Optional<Entity> loadStaticEntity(CompoundTag entityTag, Level level, EntitySpawnReason spawnReason) {
+	private static Optional<Entity> loadStaticEntity(ValueInput input, Level level, EntitySpawnReason spawnReason) {
 		try {
-			return create(entityTag, level, spawnReason);
+			return create(input, level, spawnReason);
 		} catch (RuntimeException var4) {
 			LOGGER.warn("Exception loading entity: ", (Throwable)var4);
 			return Optional.empty();
@@ -1340,7 +1356,7 @@ public class EntityType<T extends Entity> implements FeatureElement, EntityTypeT
 	}
 
 	@Deprecated
-	public Reference<EntityType<?>> builtInRegistryHolder() {
+	public Holder.Reference<EntityType<?>> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 

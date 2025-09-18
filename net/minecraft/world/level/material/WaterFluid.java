@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class WaterFluid extends FlowingFluid {
@@ -131,7 +131,7 @@ public abstract class WaterFluid extends FlowingFluid {
 
 	public static class Flowing extends WaterFluid {
 		@Override
-		protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
+		protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
 			super.createFluidStateDefinition(builder);
 			builder.add(LEVEL);
 		}

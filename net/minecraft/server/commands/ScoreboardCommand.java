@@ -29,7 +29,6 @@ import net.minecraft.commands.arguments.OperationArgument;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
 import net.minecraft.commands.arguments.StyleArgument;
-import net.minecraft.commands.arguments.OperationArgument.Operation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Style;
@@ -69,7 +68,7 @@ public class ScoreboardCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			Commands.literal("scoreboard")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.literal("objectives")
 						.then(Commands.literal("list").executes(commandContext -> listObjectives(commandContext.getSource())))
@@ -457,7 +456,7 @@ public class ScoreboardCommand {
 		CommandSourceStack source,
 		Collection<ScoreHolder> targets,
 		Objective targetObjectives,
-		Operation operation,
+		OperationArgument.Operation operation,
 		Collection<ScoreHolder> sourceEntities,
 		Objective sourceObjective
 	) throws CommandSyntaxException {

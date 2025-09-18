@@ -24,13 +24,14 @@ import net.minecraft.util.profiling.jfr.parse.JfrStatsResult;
 import net.minecraft.util.profiling.jfr.stats.ChunkGenStat;
 import net.minecraft.util.profiling.jfr.stats.ChunkIdentification;
 import net.minecraft.util.profiling.jfr.stats.CpuLoadStat;
+import net.minecraft.util.profiling.jfr.stats.FileIOStat;
+import net.minecraft.util.profiling.jfr.stats.GcHeapStat;
 import net.minecraft.util.profiling.jfr.stats.IoSummary;
 import net.minecraft.util.profiling.jfr.stats.PacketIdentification;
 import net.minecraft.util.profiling.jfr.stats.StructureGenStat;
+import net.minecraft.util.profiling.jfr.stats.ThreadAllocationStat;
 import net.minecraft.util.profiling.jfr.stats.TickTimeStat;
 import net.minecraft.util.profiling.jfr.stats.TimedStatSummary;
-import net.minecraft.util.profiling.jfr.stats.GcHeapStat.Summary;
-import net.minecraft.util.profiling.jfr.stats.IoSummary.CountAndSize;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 public class JfrResultJsonSerializer {
@@ -46,11 +47,11 @@ public class JfrResultJsonSerializer {
 		json.addProperty("packetId", packetIdentification.packetId());
 	}
 
-	private static void serializeChunkId(ChunkIdentification chunkIndentification, JsonObject json) {
-		json.addProperty("level", chunkIndentification.level());
-		json.addProperty("dimension", chunkIndentification.dimension());
-		json.addProperty("x", chunkIndentification.x());
-		json.addProperty("z", chunkIndentification.z());
+	private static void serializeChunkId(ChunkIdentification chunkIdentification, JsonObject json) {
+		json.addProperty("level", chunkIdentification.level());
+		json.addProperty("dimension", chunkIdentification.dimension());
+		json.addProperty("x", chunkIdentification.x());
+		json.addProperty("z", chunkIdentification.z());
 	}
 
 	public String format(JfrStatsResult result) {
@@ -74,7 +75,7 @@ public class JfrResultJsonSerializer {
 		return this.gson.toJson((JsonElement)jsonObject);
 	}
 
-	private JsonElement heap(Summary summary) {
+	private JsonElement heap(GcHeapStat.Summary summary) {
 		JsonObject jsonObject = new JsonObject();
 		jsonObject.addProperty("allocationRateBytesPerSecond", summary.allocationRateBytesPerSecond());
 		jsonObject.addProperty("gcCount", summary.totalGCs());
@@ -156,7 +157,7 @@ public class JfrResultJsonSerializer {
 		return jsonObject;
 	}
 
-	private JsonElement threadAllocations(net.minecraft.util.profiling.jfr.stats.ThreadAllocationStat.Summary summary) {
+	private JsonElement threadAllocations(ThreadAllocationStat.Summary summary) {
 		JsonArray jsonArray = new JsonArray();
 		summary.allocationsPerSecondByThread().forEach((string, double_) -> jsonArray.add(Util.make(new JsonObject(), jsonObject -> {
 			jsonObject.addProperty("thread", string);
@@ -190,7 +191,7 @@ public class JfrResultJsonSerializer {
 		return jsonObject;
 	}
 
-	private JsonElement fileIoSummary(net.minecraft.util.profiling.jfr.stats.FileIOStat.Summary summary) {
+	private JsonElement fileIoSummary(FileIOStat.Summary summary) {
 		JsonObject jsonObject = new JsonObject();
 		jsonObject.addProperty("totalBytes", summary.totalBytes());
 		jsonObject.addProperty("count", summary.counts());
@@ -226,7 +227,7 @@ public class JfrResultJsonSerializer {
 			JsonObject jsonObjectx = new JsonObject();
 			jsonArray.add(jsonObjectx);
 			T object = (T)pair.getFirst();
-			CountAndSize countAndSize = (CountAndSize)pair.getSecond();
+			IoSummary.CountAndSize countAndSize = (IoSummary.CountAndSize)pair.getSecond();
 			serializer.accept(object, jsonObjectx);
 			jsonObjectx.addProperty("totalBytes", countAndSize.totalSize());
 			jsonObjectx.addProperty("count", countAndSize.totalCount());

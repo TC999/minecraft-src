@@ -10,7 +10,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum EquipmentSlotGroup implements StringRepresentable, Iterable<EquipmentSlot> {
 	ANY(0, "any", equipmentSlot -> true),
@@ -25,7 +24,9 @@ public enum EquipmentSlotGroup implements StringRepresentable, Iterable<Equipmen
 	BODY(9, "body", EquipmentSlot.BODY),
 	SADDLE(10, "saddle", EquipmentSlot.SADDLE);
 
-	public static final IntFunction<EquipmentSlotGroup> BY_ID = ByIdMap.continuous(equipmentSlotGroup -> equipmentSlotGroup.id, values(), OutOfBoundsStrategy.ZERO);
+	public static final IntFunction<EquipmentSlotGroup> BY_ID = ByIdMap.continuous(
+		equipmentSlotGroup -> equipmentSlotGroup.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
+	);
 	public static final Codec<EquipmentSlotGroup> CODEC = StringRepresentable.fromEnum(EquipmentSlotGroup::values);
 	public static final StreamCodec<ByteBuf, EquipmentSlotGroup> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, equipmentSlotGroup -> equipmentSlotGroup.id);
 	private final int id;

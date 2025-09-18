@@ -104,7 +104,7 @@ public class EntitySelector {
 	}
 
 	private void checkPermissions(CommandSourceStack source) throws CommandSyntaxException {
-		if (this.usesSelector && !source.hasPermission(2)) {
+		if (this.usesSelector && !source.allowsSelectors()) {
 			throw EntityArgument.ERROR_SELECTORS_NOT_ALLOWED.create();
 		}
 	}

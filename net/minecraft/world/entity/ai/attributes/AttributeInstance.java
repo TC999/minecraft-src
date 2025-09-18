@@ -4,6 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Maps;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Collection;
@@ -13,15 +14,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 public class AttributeInstance {
-	private static final String BASE_FIELD = "base";
-	private static final String MODIFIERS_FIELD = "modifiers";
-	public static final String ID_FIELD = "id";
-	public static final Codec<Holder<Attribute>> TYPE_CODEC = BuiltInRegistries.ATTRIBUTE.holderByNameCodec();
 	/**
 	 * The Attribute this is an instance of
 	 */
@@ -189,26 +185,31 @@ public class AttributeInstance {
 		this.setDirty();
 	}
 
-	public CompoundTag save() {
-		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.store("id", TYPE_CODEC, this.attribute);
-		compoundTag.putDouble("base", this.baseValue);
-		if (!this.permanentModifiers.isEmpty()) {
-			compoundTag.store("modifiers", AttributeModifier.CODEC.listOf(), List.copyOf(this.permanentModifiers.values()));
-		}
-
-		return compoundTag;
+	public AttributeInstance.Packed pack() {
+		return new AttributeInstance.Packed(this.attribute, this.baseValue, List.copyOf(this.permanentModifiers.values()));
 	}
 
-	public void load(CompoundTag nbt) {
-		this.baseValue = nbt.getDoubleOr("base", 0.0);
+	public void apply(AttributeInstance.Packed instance) {
+		this.baseValue = instance.baseValue;
 
-		for (AttributeModifier attributeModifier : (List)nbt.read("modifiers", AttributeModifier.CODEC.listOf()).orElse(List.of())) {
+		for (AttributeModifier attributeModifier : instance.modifiers) {
 			this.modifierById.put(attributeModifier.id(), attributeModifier);
 			this.getModifiers(attributeModifier.operation()).put(attributeModifier.id(), attributeModifier);
 			this.permanentModifiers.put(attributeModifier.id(), attributeModifier);
 		}
 
 		this.setDirty();
+	}
+
+	public record Packed(Holder<Attribute> attribute, double baseValue, List<AttributeModifier> modifiers) {
+		public static final Codec<AttributeInstance.Packed> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					BuiltInRegistries.ATTRIBUTE.holderByNameCodec().fieldOf("id").forGetter(AttributeInstance.Packed::attribute),
+					Codec.DOUBLE.fieldOf("base").orElse(0.0).forGetter(AttributeInstance.Packed::baseValue),
+					AttributeModifier.CODEC.listOf().optionalFieldOf("modifiers", List.of()).forGetter(AttributeInstance.Packed::modifiers)
+				)
+				.apply(instance, AttributeInstance.Packed::new)
+		);
+		public static final Codec<List<AttributeInstance.Packed>> LIST_CODEC = CODEC.listOf();
 	}
 }

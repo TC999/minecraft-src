@@ -7,7 +7,6 @@ import net.minecraft.client.model.EquineSaddleModel;
 import net.minecraft.client.model.HorseModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.EquineRenderState;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
@@ -18,7 +17,7 @@ import net.minecraft.world.entity.animal.horse.AbstractHorse;
 public class UndeadHorseRenderer extends AbstractHorseRenderer<AbstractHorse, EquineRenderState, AbstractEquineModel<EquineRenderState>> {
 	private final ResourceLocation texture;
 
-	public UndeadHorseRenderer(Context context, UndeadHorseRenderer.Type type) {
+	public UndeadHorseRenderer(EntityRendererProvider.Context context, UndeadHorseRenderer.Type type) {
 		super(context, new HorseModel(context.bakeLayer(type.model)), new HorseModel(context.bakeLayer(type.babyModel)));
 		this.texture = type.texture;
 		this.addLayer(
@@ -33,7 +32,7 @@ public class UndeadHorseRenderer extends AbstractHorseRenderer<AbstractHorse, Eq
 		);
 	}
 
-	public ResourceLocation getTextureLocation(EquineRenderState equineRenderState) {
+	public ResourceLocation getTextureLocation(EquineRenderState renderState) {
 		return this.texture;
 	}
 

@@ -1,7 +1,5 @@
 package com.mojang.realmsclient.gui.screens;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Collection;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -14,7 +12,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.realms.RealmsScreen;
 import net.minecraft.resources.ResourceLocation;
@@ -31,11 +29,9 @@ public class AddRealmPopupScreen extends RealmsScreen {
 	private static final WidgetSprites CROSS_BUTTON_SPRITES = new WidgetSprites(
 		ResourceLocation.withDefaultNamespace("widget/cross_button"), ResourceLocation.withDefaultNamespace("widget/cross_button_highlighted")
 	);
-	private static final int BG_TEXTURE_WIDTH = 236;
-	private static final int BG_TEXTURE_HEIGHT = 34;
-	private static final int BG_BORDER_SIZE = 6;
 	private static final int IMAGE_WIDTH = 195;
 	private static final int IMAGE_HEIGHT = 152;
+	private static final int BG_BORDER_SIZE = 6;
 	private static final int BUTTON_SPACING = 4;
 	private static final int PADDING = 10;
 	private static final int WIDTH = 320;
@@ -115,26 +111,22 @@ public class AddRealmPopupScreen extends RealmsScreen {
 
 	public static void renderDiamond(GuiGraphics guiGraphics, Button button) {
 		int i = 8;
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, 110.0F);
 		guiGraphics.blitSprite(
-			RenderType::guiTextured, TRIAL_AVAILABLE_SPRITE, button.getX() + button.getWidth() - 8 - 4, button.getY() + button.getHeight() / 2 - 4, 8, 8
+			RenderPipelines.GUI_TEXTURED, TRIAL_AVAILABLE_SPRITE, button.getX() + button.getWidth() - 8 - 4, button.getY() + button.getHeight() / 2 - 4, 8, 8
 		);
-		guiGraphics.pose().popPose();
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+		this.backgroundScreen.renderBackground(guiGraphics, -1, -1, partialTick);
+		guiGraphics.nextStratum();
 		this.backgroundScreen.render(guiGraphics, -1, -1, partialTick);
-		guiGraphics.flush();
-		RenderTarget renderTarget = this.minecraft.getMainRenderTarget();
-		RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), 1.0);
-		this.clearTooltipForNextRenderPass();
+		guiGraphics.nextStratum();
 		this.renderTransparentBackground(guiGraphics);
-		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, this.left(), this.top(), 320, 172);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, this.left(), this.top(), 320, 172);
 		if (!carouselImages.isEmpty()) {
 			guiGraphics.blit(
-				RenderType::guiTextured, (ResourceLocation)carouselImages.get(this.carouselIndex), this.left() + 10, this.top() + 10, 0.0F, 0.0F, 195, 152, 195, 152
+				RenderPipelines.GUI_TEXTURED, (ResourceLocation)carouselImages.get(this.carouselIndex), this.left() + 10, this.top() + 10, 0.0F, 0.0F, 195, 152, 195, 152
 			);
 		}
 	}

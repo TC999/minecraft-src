@@ -1,21 +1,14 @@
 package net.minecraft.world.entity.animal;
 
-import java.util.Optional;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.variant.BiomeCheck;
 import net.minecraft.world.entity.variant.ModelAndTexture;
-import net.minecraft.world.entity.variant.PriorityProvider;
-import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
 import net.minecraft.world.level.biome.Biome;
 
@@ -47,9 +40,5 @@ public class CowVariants {
 	) {
 		ResourceLocation resourceLocation = ResourceLocation.withDefaultNamespace("entity/cow/" + assetId);
 		context.register(key, new CowVariant(new ModelAndTexture<>(modelType, resourceLocation), spawnConditions));
-	}
-
-	public static Optional<Reference<CowVariant>> selectVariantToSpawn(RandomSource random, RegistryAccess registryAccess, SpawnContext context) {
-		return PriorityProvider.pick(registryAccess.lookupOrThrow(Registries.COW_VARIANT).listElements(), Holder::value, random, context);
 	}
 }

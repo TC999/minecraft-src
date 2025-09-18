@@ -89,10 +89,10 @@ public class SpellParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(ColorParticleOption colorParticleOption, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			Particle particle = new SpellParticle(clientLevel, d, e, f, g, h, i, this.sprite);
-			particle.setColor(colorParticleOption.getRed(), colorParticleOption.getGreen(), colorParticleOption.getBlue());
-			particle.setAlpha(colorParticleOption.getAlpha());
+		public Particle createParticle(ColorParticleOption type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			Particle particle = new SpellParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, this.sprite);
+			particle.setColor(type.getRed(), type.getGreen(), type.getBlue());
+			particle.setAlpha(type.getAlpha());
 			return particle;
 		}
 	}

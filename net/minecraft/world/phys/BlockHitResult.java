@@ -2,7 +2,6 @@ package net.minecraft.world.phys;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.phys.HitResult.Type;
 
 public class BlockHitResult extends HitResult {
 	private final Direction direction;
@@ -62,8 +61,8 @@ public class BlockHitResult extends HitResult {
 	}
 
 	@Override
-	public Type getType() {
-		return this.miss ? Type.MISS : Type.BLOCK;
+	public HitResult.Type getType() {
+		return this.miss ? HitResult.Type.MISS : HitResult.Type.BLOCK;
 	}
 
 	/**

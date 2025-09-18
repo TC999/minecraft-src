@@ -4,7 +4,6 @@ import com.google.common.collect.Maps;
 import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.BlockFamily.Builder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -458,8 +457,8 @@ public class BlockFamilies {
 		.cracked(Blocks.CRACKED_DEEPSLATE_TILES)
 		.getFamily();
 
-	private static Builder familyBuilder(Block baseBlock) {
-		Builder builder = new Builder(baseBlock);
+	private static BlockFamily.Builder familyBuilder(Block baseBlock) {
+		BlockFamily.Builder builder = new BlockFamily.Builder(baseBlock);
 		BlockFamily blockFamily = (BlockFamily)MAP.put(baseBlock, builder.getFamily());
 		if (blockFamily != null) {
 			throw new IllegalStateException("Duplicate family definition for " + BuiltInRegistries.BLOCK.getKey(baseBlock));

@@ -21,8 +21,8 @@ public abstract class AgeableMobRenderer<T extends Mob, S extends LivingEntityRe
 	}
 
 	@Override
-	public void render(S livingEntityRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		this.model = livingEntityRenderState.isBaby ? this.babyModel : this.adultModel;
-		super.render(livingEntityRenderState, poseStack, multiBufferSource, i);
+	public void render(S renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		this.model = renderState.isBaby ? this.babyModel : this.adultModel;
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 }

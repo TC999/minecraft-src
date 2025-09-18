@@ -1,9 +1,9 @@
 package net.minecraft.gametest.framework;
 
 import java.util.stream.Stream;
-import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.Holder;
 
 @FunctionalInterface
 public interface TestInstanceFinder {
-	Stream<Reference<GameTestInstance>> findTests();
+	Stream<Holder.Reference<GameTestInstance>> findTests();
 }

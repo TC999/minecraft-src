@@ -28,8 +28,11 @@ public class ServerboundKeepAlivePacket implements Packet<ServerCommonPacketList
 		return CommonPacketTypes.SERVERBOUND_KEEP_ALIVE;
 	}
 
-	public void handle(ServerCommonPacketListener serverCommonPacketListener) {
-		serverCommonPacketListener.handleKeepAlive(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerCommonPacketListener handler) {
+		handler.handleKeepAlive(this);
 	}
 
 	public long getId() {

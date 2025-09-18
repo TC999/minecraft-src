@@ -30,6 +30,7 @@ public interface JukeboxSongs {
 	ResourceKey<JukeboxSong> PRECIPICE = create("precipice");
 	ResourceKey<JukeboxSong> CREATOR = create("creator");
 	ResourceKey<JukeboxSong> CREATOR_MUSIC_BOX = create("creator_music_box");
+	ResourceKey<JukeboxSong> TEARS = create("tears");
 
 	private static ResourceKey<JukeboxSong> create(String name) {
 		return ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.withDefaultNamespace(name));
@@ -63,5 +64,6 @@ public interface JukeboxSongs {
 		register(context, PRECIPICE, SoundEvents.MUSIC_DISC_PRECIPICE, 299, 13);
 		register(context, CREATOR, SoundEvents.MUSIC_DISC_CREATOR, 176, 12);
 		register(context, CREATOR_MUSIC_BOX, SoundEvents.MUSIC_DISC_CREATOR_MUSIC_BOX, 73, 11);
+		register(context, TEARS, SoundEvents.MUSIC_DISC_TEARS, 175, 10);
 	}
 }

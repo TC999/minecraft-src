@@ -24,8 +24,8 @@ public class EquipmentAssetManager extends SimpleJsonResourceReloadListener<Equi
 		super(EquipmentClientInfo.CODEC, ASSET_LISTER);
 	}
 
-	protected void apply(Map<ResourceLocation, EquipmentClientInfo> map, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-		this.equipmentAssets = (Map<ResourceKey<EquipmentAsset>, EquipmentClientInfo>)map.entrySet()
+	protected void apply(Map<ResourceLocation, EquipmentClientInfo> object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		this.equipmentAssets = (Map<ResourceKey<EquipmentAsset>, EquipmentClientInfo>)object.entrySet()
 			.stream()
 			.collect(Collectors.toUnmodifiableMap(entry -> ResourceKey.create(EquipmentAssets.ROOT_ID, (ResourceLocation)entry.getKey()), Entry::getValue));
 	}

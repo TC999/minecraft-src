@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -19,7 +20,6 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotPatterns;
 import net.minecraft.world.level.block.entity.PotDecorations;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlockEntity> {
@@ -47,7 +48,7 @@ public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlo
 	private final ModelPart bottom;
 	private static final float WOBBLE_AMPLITUDE = 0.125F;
 
-	public DecoratedPotRenderer(Context context) {
+	public DecoratedPotRenderer(BlockEntityRendererProvider.Context context) {
 		this(context.getModelSet());
 	}
 
@@ -105,32 +106,40 @@ public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlo
 		return Sheets.DECORATED_POT_SIDE;
 	}
 
-	public void render(DecoratedPotBlockEntity decoratedPotBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
+	public void render(
+		DecoratedPotBlockEntity blockEntity,
+		float partialTick,
+		PoseStack poseStack,
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		Vec3 cameraPos
+	) {
 		poseStack.pushPose();
-		Direction direction = decoratedPotBlockEntity.getDirection();
+		Direction direction = blockEntity.getDirection();
 		poseStack.translate(0.5, 0.0, 0.5);
 		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - direction.toYRot()));
 		poseStack.translate(-0.5, 0.0, -0.5);
-		DecoratedPotBlockEntity.WobbleStyle wobbleStyle = decoratedPotBlockEntity.lastWobbleStyle;
-		if (wobbleStyle != null && decoratedPotBlockEntity.getLevel() != null) {
-			float g = ((float)(decoratedPotBlockEntity.getLevel().getGameTime() - decoratedPotBlockEntity.wobbleStartedAtTick) + f) / wobbleStyle.duration;
-			if (g >= 0.0F && g <= 1.0F) {
+		DecoratedPotBlockEntity.WobbleStyle wobbleStyle = blockEntity.lastWobbleStyle;
+		if (wobbleStyle != null && blockEntity.getLevel() != null) {
+			float f = ((float)(blockEntity.getLevel().getGameTime() - blockEntity.wobbleStartedAtTick) + partialTick) / wobbleStyle.duration;
+			if (f >= 0.0F && f <= 1.0F) {
 				if (wobbleStyle == DecoratedPotBlockEntity.WobbleStyle.POSITIVE) {
-					float h = 0.015625F;
-					float k = g * (float) (Math.PI * 2);
-					float l = -1.5F * (Mth.cos(k) + 0.5F) * Mth.sin(k / 2.0F);
-					poseStack.rotateAround(Axis.XP.rotation(l * 0.015625F), 0.5F, 0.0F, 0.5F);
-					float m = Mth.sin(k);
-					poseStack.rotateAround(Axis.ZP.rotation(m * 0.015625F), 0.5F, 0.0F, 0.5F);
+					float g = 0.015625F;
+					float h = f * (float) (Math.PI * 2);
+					float i = -1.5F * (Mth.cos(h) + 0.5F) * Mth.sin(h / 2.0F);
+					poseStack.rotateAround(Axis.XP.rotation(i * 0.015625F), 0.5F, 0.0F, 0.5F);
+					float j = Mth.sin(h);
+					poseStack.rotateAround(Axis.ZP.rotation(j * 0.015625F), 0.5F, 0.0F, 0.5F);
 				} else {
-					float h = Mth.sin(-g * 3.0F * (float) Math.PI) * 0.125F;
-					float k = 1.0F - g;
-					poseStack.rotateAround(Axis.YP.rotation(h * k), 0.5F, 0.0F, 0.5F);
+					float g = Mth.sin(-f * 3.0F * (float) Math.PI) * 0.125F;
+					float h = 1.0F - f;
+					poseStack.rotateAround(Axis.YP.rotation(g * h), 0.5F, 0.0F, 0.5F);
 				}
 			}
 		}
 
-		this.render(poseStack, multiBufferSource, i, j, decoratedPotBlockEntity.getDecorations());
+		this.render(poseStack, bufferSource, packedLight, packedOverlay, blockEntity.getDecorations());
 		poseStack.popPose();
 	}
 
@@ -151,5 +160,12 @@ public class DecoratedPotRenderer implements BlockEntityRenderer<DecoratedPotBlo
 
 	private void renderSide(ModelPart modelPart, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay, Material material) {
 		modelPart.render(poseStack, material.buffer(buffer, RenderType::entitySolid), packedLight, packedOverlay);
+	}
+
+	public void getExtents(Set<Vector3f> output) {
+		PoseStack poseStack = new PoseStack();
+		this.neck.getExtentsForGui(poseStack, output);
+		this.top.getExtentsForGui(poseStack, output);
+		this.bottom.getExtentsForGui(poseStack, output);
 	}
 }

@@ -1,12 +1,13 @@
 package net.minecraft.world.entity.decoration;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Rotations;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,8 +27,8 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -85,12 +88,6 @@ public class ArmorStand extends LivingEntity {
 	 */
 	public long lastHit;
 	private int disabledSlots = 0;
-	private Rotations headPose = DEFAULT_HEAD_POSE;
-	private Rotations bodyPose = DEFAULT_BODY_POSE;
-	private Rotations leftArmPose = DEFAULT_LEFT_ARM_POSE;
-	private Rotations rightArmPose = DEFAULT_RIGHT_ARM_POSE;
-	private Rotations leftLegPose = DEFAULT_LEFT_LEG_POSE;
-	private Rotations rightLegPose = DEFAULT_RIGHT_LEG_POSE;
 
 	public ArmorStand(EntityType<? extends ArmorStand> entityType, Level level) {
 		super(entityType, level);
@@ -101,7 +98,7 @@ public class ArmorStand extends LivingEntity {
 		this.setPos(x, y, z);
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return createLivingAttributes().add(Attributes.STEP_HEIGHT, 0.0);
 	}
 
@@ -124,7 +121,7 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_CLIENT_FLAGS, (byte)0);
 		builder.define(DATA_HEAD_POSE, DEFAULT_HEAD_POSE);
@@ -141,69 +138,31 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("Invisible", this.isInvisible());
-		tag.putBoolean("Small", this.isSmall());
-		tag.putBoolean("ShowArms", this.showArms());
-		tag.putInt("DisabledSlots", this.disabledSlots);
-		tag.putBoolean("NoBasePlate", !this.showBasePlate());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("Invisible", this.isInvisible());
+		output.putBoolean("Small", this.isSmall());
+		output.putBoolean("ShowArms", this.showArms());
+		output.putInt("DisabledSlots", this.disabledSlots);
+		output.putBoolean("NoBasePlate", !this.showBasePlate());
 		if (this.isMarker()) {
-			tag.putBoolean("Marker", this.isMarker());
+			output.putBoolean("Marker", this.isMarker());
 		}
 
-		tag.put("Pose", this.writePose());
+		output.store("Pose", ArmorStand.ArmorStandPose.CODEC, this.getArmorStandPose());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setInvisible(tag.getBooleanOr("Invisible", false));
-		this.setSmall(tag.getBooleanOr("Small", false));
-		this.setShowArms(tag.getBooleanOr("ShowArms", false));
-		this.disabledSlots = tag.getIntOr("DisabledSlots", 0);
-		this.setNoBasePlate(tag.getBooleanOr("NoBasePlate", false));
-		this.setMarker(tag.getBooleanOr("Marker", false));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setInvisible(input.getBooleanOr("Invisible", false));
+		this.setSmall(input.getBooleanOr("Small", false));
+		this.setShowArms(input.getBooleanOr("ShowArms", false));
+		this.disabledSlots = input.getIntOr("DisabledSlots", 0);
+		this.setNoBasePlate(input.getBooleanOr("NoBasePlate", false));
+		this.setMarker(input.getBooleanOr("Marker", false));
 		this.noPhysics = !this.hasPhysics();
-		this.readPose(tag.getCompoundOrEmpty("Pose"));
-	}
-
-	private void readPose(CompoundTag compound) {
-		this.setHeadPose((Rotations)compound.read("Head", Rotations.CODEC).orElse(DEFAULT_HEAD_POSE));
-		this.setBodyPose((Rotations)compound.read("Body", Rotations.CODEC).orElse(DEFAULT_BODY_POSE));
-		this.setLeftArmPose((Rotations)compound.read("LeftArm", Rotations.CODEC).orElse(DEFAULT_LEFT_ARM_POSE));
-		this.setRightArmPose((Rotations)compound.read("RightArm", Rotations.CODEC).orElse(DEFAULT_RIGHT_ARM_POSE));
-		this.setLeftLegPose((Rotations)compound.read("LeftLeg", Rotations.CODEC).orElse(DEFAULT_LEFT_LEG_POSE));
-		this.setRightLegPose((Rotations)compound.read("RightLeg", Rotations.CODEC).orElse(DEFAULT_RIGHT_LEG_POSE));
-	}
-
-	private CompoundTag writePose() {
-		CompoundTag compoundTag = new CompoundTag();
-		if (!DEFAULT_HEAD_POSE.equals(this.headPose)) {
-			compoundTag.store("Head", Rotations.CODEC, this.headPose);
-		}
-
-		if (!DEFAULT_BODY_POSE.equals(this.bodyPose)) {
-			compoundTag.store("Body", Rotations.CODEC, this.bodyPose);
-		}
-
-		if (!DEFAULT_LEFT_ARM_POSE.equals(this.leftArmPose)) {
-			compoundTag.store("LeftArm", Rotations.CODEC, this.leftArmPose);
-		}
-
-		if (!DEFAULT_RIGHT_ARM_POSE.equals(this.rightArmPose)) {
-			compoundTag.store("RightArm", Rotations.CODEC, this.rightArmPose);
-		}
-
-		if (!DEFAULT_LEFT_LEG_POSE.equals(this.leftLegPose)) {
-			compoundTag.store("LeftLeg", Rotations.CODEC, this.leftLegPose);
-		}
-
-		if (!DEFAULT_RIGHT_LEG_POSE.equals(this.rightLegPose)) {
-			compoundTag.store("RightLeg", Rotations.CODEC, this.rightLegPose);
-		}
-
-		return compoundTag;
+		input.read("Pose", ArmorStand.ArmorStandPose.CODEC).ifPresent(this::setArmorStandPose);
 	}
 
 	@Override
@@ -460,40 +419,6 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
-		Rotations rotations = this.entityData.get(DATA_HEAD_POSE);
-		if (!this.headPose.equals(rotations)) {
-			this.setHeadPose(rotations);
-		}
-
-		Rotations rotations2 = this.entityData.get(DATA_BODY_POSE);
-		if (!this.bodyPose.equals(rotations2)) {
-			this.setBodyPose(rotations2);
-		}
-
-		Rotations rotations3 = this.entityData.get(DATA_LEFT_ARM_POSE);
-		if (!this.leftArmPose.equals(rotations3)) {
-			this.setLeftArmPose(rotations3);
-		}
-
-		Rotations rotations4 = this.entityData.get(DATA_RIGHT_ARM_POSE);
-		if (!this.rightArmPose.equals(rotations4)) {
-			this.setRightArmPose(rotations4);
-		}
-
-		Rotations rotations5 = this.entityData.get(DATA_LEFT_LEG_POSE);
-		if (!this.leftLegPose.equals(rotations5)) {
-			this.setLeftLegPose(rotations5);
-		}
-
-		Rotations rotations6 = this.entityData.get(DATA_RIGHT_LEG_POSE);
-		if (!this.rightLegPose.equals(rotations6)) {
-			this.setRightLegPose(rotations6);
-		}
-	}
-
-	@Override
 	protected void updateInvisibilityStatus() {
 		this.setInvisible(this.invisible);
 	}
@@ -579,57 +504,51 @@ public class ArmorStand extends LivingEntity {
 	}
 
 	public void setHeadPose(Rotations headPose) {
-		this.headPose = headPose;
 		this.entityData.set(DATA_HEAD_POSE, headPose);
 	}
 
 	public void setBodyPose(Rotations bodyPose) {
-		this.bodyPose = bodyPose;
 		this.entityData.set(DATA_BODY_POSE, bodyPose);
 	}
 
 	public void setLeftArmPose(Rotations leftArmPose) {
-		this.leftArmPose = leftArmPose;
 		this.entityData.set(DATA_LEFT_ARM_POSE, leftArmPose);
 	}
 
 	public void setRightArmPose(Rotations rightArmPose) {
-		this.rightArmPose = rightArmPose;
 		this.entityData.set(DATA_RIGHT_ARM_POSE, rightArmPose);
 	}
 
 	public void setLeftLegPose(Rotations leftLegPose) {
-		this.leftLegPose = leftLegPose;
 		this.entityData.set(DATA_LEFT_LEG_POSE, leftLegPose);
 	}
 
 	public void setRightLegPose(Rotations rightLegPose) {
-		this.rightLegPose = rightLegPose;
 		this.entityData.set(DATA_RIGHT_LEG_POSE, rightLegPose);
 	}
 
 	public Rotations getHeadPose() {
-		return this.headPose;
+		return this.entityData.get(DATA_HEAD_POSE);
 	}
 
 	public Rotations getBodyPose() {
-		return this.bodyPose;
+		return this.entityData.get(DATA_BODY_POSE);
 	}
 
 	public Rotations getLeftArmPose() {
-		return this.leftArmPose;
+		return this.entityData.get(DATA_LEFT_ARM_POSE);
 	}
 
 	public Rotations getRightArmPose() {
-		return this.rightArmPose;
+		return this.entityData.get(DATA_RIGHT_ARM_POSE);
 	}
 
 	public Rotations getLeftLegPose() {
-		return this.leftLegPose;
+		return this.entityData.get(DATA_LEFT_LEG_POSE);
 	}
 
 	public Rotations getRightLegPose() {
-		return this.rightLegPose;
+		return this.entityData.get(DATA_RIGHT_LEG_POSE);
 	}
 
 	@Override
@@ -734,5 +653,42 @@ public class ArmorStand extends LivingEntity {
 	@Override
 	public boolean canBeSeenByAnyone() {
 		return !this.isInvisible() && !this.isMarker();
+	}
+
+	public void setArmorStandPose(ArmorStand.ArmorStandPose armorStandPose) {
+		this.setHeadPose(armorStandPose.head());
+		this.setBodyPose(armorStandPose.body());
+		this.setLeftArmPose(armorStandPose.leftArm());
+		this.setRightArmPose(armorStandPose.rightArm());
+		this.setLeftLegPose(armorStandPose.leftLeg());
+		this.setRightLegPose(armorStandPose.rightLeg());
+	}
+
+	public ArmorStand.ArmorStandPose getArmorStandPose() {
+		return new ArmorStand.ArmorStandPose(
+			this.getHeadPose(), this.getBodyPose(), this.getLeftArmPose(), this.getRightArmPose(), this.getLeftLegPose(), this.getRightLegPose()
+		);
+	}
+
+	public record ArmorStandPose(Rotations head, Rotations body, Rotations leftArm, Rotations rightArm, Rotations leftLeg, Rotations rightLeg) {
+		public static final ArmorStand.ArmorStandPose DEFAULT = new ArmorStand.ArmorStandPose(
+			ArmorStand.DEFAULT_HEAD_POSE,
+			ArmorStand.DEFAULT_BODY_POSE,
+			ArmorStand.DEFAULT_LEFT_ARM_POSE,
+			ArmorStand.DEFAULT_RIGHT_ARM_POSE,
+			ArmorStand.DEFAULT_LEFT_LEG_POSE,
+			ArmorStand.DEFAULT_RIGHT_LEG_POSE
+		);
+		public static final Codec<ArmorStand.ArmorStandPose> CODEC = RecordCodecBuilder.create(
+			instance -> instance.group(
+					Rotations.CODEC.optionalFieldOf("Head", ArmorStand.DEFAULT_HEAD_POSE).forGetter(ArmorStand.ArmorStandPose::head),
+					Rotations.CODEC.optionalFieldOf("Body", ArmorStand.DEFAULT_BODY_POSE).forGetter(ArmorStand.ArmorStandPose::body),
+					Rotations.CODEC.optionalFieldOf("LeftArm", ArmorStand.DEFAULT_LEFT_ARM_POSE).forGetter(ArmorStand.ArmorStandPose::leftArm),
+					Rotations.CODEC.optionalFieldOf("RightArm", ArmorStand.DEFAULT_RIGHT_ARM_POSE).forGetter(ArmorStand.ArmorStandPose::rightArm),
+					Rotations.CODEC.optionalFieldOf("LeftLeg", ArmorStand.DEFAULT_LEFT_LEG_POSE).forGetter(ArmorStand.ArmorStandPose::leftLeg),
+					Rotations.CODEC.optionalFieldOf("RightLeg", ArmorStand.DEFAULT_RIGHT_LEG_POSE).forGetter(ArmorStand.ArmorStandPose::rightLeg)
+				)
+				.apply(instance, ArmorStand.ArmorStandPose::new)
+		);
 	}
 }

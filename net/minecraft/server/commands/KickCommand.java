@@ -20,7 +20,7 @@ public class KickCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("kick")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(3))
+				.requires(Commands.hasPermission(3))
 				.then(
 					Commands.argument("targets", EntityArgument.players())
 						.executes(

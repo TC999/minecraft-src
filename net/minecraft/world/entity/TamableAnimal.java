@@ -5,11 +5,9 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -24,6 +22,8 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,27 +44,24 @@ public abstract class TamableAnimal extends Animal implements OwnableEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_FLAGS_ID, (byte)0);
 		builder.define(DATA_OWNERUUID_ID, Optional.empty());
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
 		EntityReference<LivingEntity> entityReference = this.getOwnerReference();
-		if (entityReference != null) {
-			entityReference.store(tag, "Owner");
-		}
-
-		tag.putBoolean("Sitting", this.orderedToSit);
+		EntityReference.store(entityReference, output, "Owner");
+		output.putBoolean("Sitting", this.orderedToSit);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		EntityReference<LivingEntity> entityReference = EntityReference.readWithOldOwnerConversion(tag, "Owner", this.level());
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		EntityReference<LivingEntity> entityReference = EntityReference.readWithOldOwnerConversion(input, "Owner", this.level());
 		if (entityReference != null) {
 			try {
 				this.entityData.set(DATA_OWNERUUID_ID, Optional.of(entityReference));
@@ -77,26 +74,13 @@ public abstract class TamableAnimal extends Animal implements OwnableEntity {
 			this.setTame(false, true);
 		}
 
-		this.orderedToSit = tag.getBooleanOr("Sitting", false);
+		this.orderedToSit = input.getBooleanOr("Sitting", false);
 		this.setInSittingPose(this.orderedToSit);
 	}
 
 	@Override
 	public boolean canBeLeashed() {
 		return true;
-	}
-
-	@Override
-	public boolean handleLeashAtDistance(Entity leashHolder, float distance) {
-		if (this.isInSittingPose()) {
-			if (distance > 10.0F) {
-				this.dropLeash();
-			}
-
-			return false;
-		} else {
-			return super.handleLeashAtDistance(leashHolder, distance);
-		}
 	}
 
 	/**

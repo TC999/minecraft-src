@@ -13,7 +13,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.commands.arguments.coordinates.RotationArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
@@ -36,7 +35,7 @@ public class TeleportCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		LiteralCommandNode<CommandSourceStack> literalCommandNode = dispatcher.register(
 			Commands.literal("teleport")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("location", Vec3Argument.vec3())
 						.executes(
@@ -100,7 +99,7 @@ public class TeleportCommand {
 																commandContext.getSource().getLevel(),
 																Vec3Argument.getCoordinates(commandContext, "location"),
 																null,
-																new LookAt.LookAtEntity(EntityArgument.getEntity(commandContext, "facingEntity"), Anchor.FEET)
+																new LookAt.LookAtEntity(EntityArgument.getEntity(commandContext, "facingEntity"), EntityAnchorArgument.Anchor.FEET)
 															)
 														)
 														.then(
@@ -145,7 +144,7 @@ public class TeleportCommand {
 						)
 				)
 		);
-		dispatcher.register(Commands.literal("tp").requires(commandSourceStack -> commandSourceStack.hasPermission(2)).redirect(literalCommandNode));
+		dispatcher.register(Commands.literal("tp").requires(Commands.hasPermission(2)).redirect(literalCommandNode));
 	}
 
 	private static int teleportToEntity(CommandSourceStack source, Collection<? extends Entity> targets, Entity destination) throws CommandSyntaxException {

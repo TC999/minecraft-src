@@ -33,8 +33,11 @@ public class ClientboundSetBorderCenterPacket implements Packet<ClientGamePacket
 		return GamePacketTypes.CLIENTBOUND_SET_BORDER_CENTER;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleSetBorderCenter(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleSetBorderCenter(this);
 	}
 
 	public double getNewCenterZ() {

@@ -2,11 +2,9 @@ package net.minecraft.world.entity.boss.enderdragon;
 
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,6 +15,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class EndCrystal extends Entity {
@@ -44,7 +44,7 @@ public class EndCrystal extends Entity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_BEAM_TARGET, Optional.empty());
 		builder.define(DATA_SHOW_BOTTOM, true);
 	}
@@ -63,15 +63,15 @@ public class EndCrystal extends Entity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.storeNullable("beam_target", BlockPos.CODEC, this.getBeamTarget());
-		tag.putBoolean("ShowBottom", this.showsBottom());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.storeNullable("beam_target", BlockPos.CODEC, this.getBeamTarget());
+		output.putBoolean("ShowBottom", this.showsBottom());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.setBeamTarget((BlockPos)tag.read("beam_target", BlockPos.CODEC).orElse(null));
-		this.setShowBottom(tag.getBooleanOr("ShowBottom", true));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setBeamTarget((BlockPos)input.read("beam_target", BlockPos.CODEC).orElse(null));
+		this.setShowBottom(input.getBooleanOr("ShowBottom", true));
 	}
 
 	@Override

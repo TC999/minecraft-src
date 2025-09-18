@@ -11,7 +11,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -27,9 +29,14 @@ public class ToastManager {
 	private final BitSet occupiedSlots = new BitSet(5);
 	private final Deque<Toast> queued = Queues.<Toast>newArrayDeque();
 	private final Set<SoundEvent> playedToastSounds = new HashSet();
+	@Nullable
+	private ToastManager.ToastInstance<NowPlayingToast> nowPlayingToast;
 
-	public ToastManager(Minecraft minecraft) {
+	public ToastManager(Minecraft minecraft, Options options) {
 		this.minecraft = minecraft;
+		if (options.showNowPlayingToast().get()) {
+			this.createNowPlayingToast();
+		}
 	}
 
 	public void update() {
@@ -69,14 +76,26 @@ public class ToastManager {
 		}
 
 		this.playedToastSounds.clear();
+		if (this.nowPlayingToast != null) {
+			this.nowPlayingToast.update();
+		}
 	}
 
 	public void render(GuiGraphics guiGraphics) {
 		if (!this.minecraft.options.hideGui) {
 			int i = guiGraphics.guiWidth();
+			if (!this.visibleToasts.isEmpty()) {
+				guiGraphics.nextStratum();
+			}
 
 			for (ToastManager.ToastInstance<?> toastInstance : this.visibleToasts) {
 				toastInstance.render(guiGraphics, i);
+			}
+
+			if (this.minecraft.options.showNowPlayingToast().get()
+				&& this.nowPlayingToast != null
+				&& (this.minecraft.screen == null || !(this.minecraft.screen instanceof PauseScreen))) {
+				this.nowPlayingToast.render(guiGraphics, i);
 			}
 		}
 	}
@@ -128,6 +147,27 @@ public class ToastManager {
 		this.queued.add(toast);
 	}
 
+	public void showNowPlayingToast() {
+		if (this.nowPlayingToast != null) {
+			this.nowPlayingToast.resetToast();
+			this.nowPlayingToast.getToast().showToast(this.minecraft.options);
+		}
+	}
+
+	public void hideNowPlayingToast() {
+		if (this.nowPlayingToast != null) {
+			this.nowPlayingToast.getToast().setWantedVisibility(Toast.Visibility.HIDE);
+		}
+	}
+
+	public void createNowPlayingToast() {
+		this.nowPlayingToast = new ToastManager.ToastInstance<>(new NowPlayingToast(), 0, 0);
+	}
+
+	public void removeNowPlayingToast() {
+		this.nowPlayingToast = null;
+	}
+
 	public Minecraft getMinecraft() {
 		return this.minecraft;
 	}
@@ -142,21 +182,31 @@ public class ToastManager {
 		private final T toast;
 		final int firstSlotIndex;
 		final int occupiedSlotCount;
-		private long animationStartTime = -1L;
-		private long becameFullyVisibleAt = -1L;
-		Toast.Visibility visibility = Toast.Visibility.HIDE;
+		private long animationStartTime;
+		private long becameFullyVisibleAt;
+		Toast.Visibility visibility;
 		private long fullyVisibleFor;
 		private float visiblePortion;
-		private boolean hasFinishedRendering;
+		protected boolean hasFinishedRendering;
 
 		ToastInstance(final T toast, final int firstSlotIndex, final int occupiedSlotCount) {
 			this.toast = toast;
 			this.firstSlotIndex = firstSlotIndex;
 			this.occupiedSlotCount = occupiedSlotCount;
+			this.resetToast();
 		}
 
 		public T getToast() {
 			return this.toast;
+		}
+
+		public void resetToast() {
+			this.animationStartTime = -1L;
+			this.becameFullyVisibleAt = -1L;
+			this.visibility = Toast.Visibility.HIDE;
+			this.fullyVisibleFor = 0L;
+			this.visiblePortion = 0.0F;
+			this.hasFinishedRendering = false;
 		}
 
 		public boolean hasFinishedRendering() {
@@ -193,14 +243,20 @@ public class ToastManager {
 				this.visibility = visibility;
 			}
 
+			boolean bl = this.hasFinishedRendering;
 			this.hasFinishedRendering = this.visibility == Toast.Visibility.HIDE && l - this.animationStartTime > 600L;
+			if (this.hasFinishedRendering && !bl) {
+				this.toast.onFinishedRendering();
+			}
 		}
 
 		public void render(GuiGraphics guiGraphics, int guiWidth) {
-			guiGraphics.pose().pushPose();
-			guiGraphics.pose().translate(guiWidth - this.toast.width() * this.visiblePortion, (float)(this.firstSlotIndex * 32), 800.0F);
-			this.toast.render(guiGraphics, ToastManager.this.minecraft.font, this.fullyVisibleFor);
-			guiGraphics.pose().popPose();
+			if (!this.hasFinishedRendering) {
+				guiGraphics.pose().pushMatrix();
+				guiGraphics.pose().translate(this.toast.xPos(guiWidth, this.visiblePortion), this.toast.yPos(this.firstSlotIndex));
+				this.toast.render(guiGraphics, ToastManager.this.minecraft.font, this.fullyVisibleFor);
+				guiGraphics.pose().popMatrix();
+			}
 		}
 	}
 }

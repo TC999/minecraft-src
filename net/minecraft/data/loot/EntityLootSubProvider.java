@@ -11,9 +11,11 @@ import java.util.Set;
 import java.util.Map.Entry;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
 import net.minecraft.advancements.critereon.DataComponentMatchers;
 import net.minecraft.advancements.critereon.EnchantmentPredicate;
 import net.minecraft.advancements.critereon.EntityEquipmentPredicate;
+import net.minecraft.advancements.critereon.EntityFlagsPredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
@@ -40,8 +42,8 @@ import net.minecraft.world.level.storage.loot.entries.AlternativesEntry;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
-import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.Builder;
 
 public abstract class EntityLootSubProvider implements LootTableSubProvider {
 	protected final HolderLookup.Provider registries;
@@ -49,12 +51,11 @@ public abstract class EntityLootSubProvider implements LootTableSubProvider {
 	private final FeatureFlagSet required;
 	private final Map<EntityType<?>, Map<ResourceKey<LootTable>, LootTable.Builder>> map = Maps.<EntityType<?>, Map<ResourceKey<LootTable>, LootTable.Builder>>newHashMap();
 
-	protected final Builder shouldSmeltLoot() {
+	protected final AnyOfCondition.Builder shouldSmeltLoot() {
 		HolderLookup.RegistryLookup<Enchantment> registryLookup = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
 		return AnyOfCondition.anyOf(
 			LootItemEntityPropertyCondition.hasProperties(
-				LootContext.EntityTarget.THIS,
-				EntityPredicate.Builder.entity().flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setOnFire(true))
+				LootContext.EntityTarget.THIS, EntityPredicate.Builder.entity().flags(EntityFlagsPredicate.Builder.flags().setOnFire(true))
 			),
 			LootItemEntityPropertyCondition.hasProperties(
 				LootContext.EntityTarget.DIRECT_ATTACKER,
@@ -87,8 +88,8 @@ public abstract class EntityLootSubProvider implements LootTableSubProvider {
 		this.registries = registries;
 	}
 
-	public static net.minecraft.world.level.storage.loot.LootPool.Builder createSheepDispatchPool(Map<DyeColor, ResourceKey<LootTable>> lootTables) {
-		net.minecraft.world.level.storage.loot.entries.AlternativesEntry.Builder builder = AlternativesEntry.alternatives();
+	public static LootPool.Builder createSheepDispatchPool(Map<DyeColor, ResourceKey<LootTable>> lootTables) {
+		AlternativesEntry.Builder builder = AlternativesEntry.alternatives();
 
 		for (Entry<DyeColor, ResourceKey<LootTable>> entry : lootTables.entrySet()) {
 			builder = builder.otherwise(
@@ -158,18 +159,17 @@ public abstract class EntityLootSubProvider implements LootTableSubProvider {
 		}
 	}
 
-	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder killedByFrog(HolderGetter<EntityType<?>> entityTypeRegistry) {
+	protected LootItemCondition.Builder killedByFrog(HolderGetter<EntityType<?>> entityTypeRegistry) {
 		return DamageSourceCondition.hasDamageSource(
-			net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType()
-				.source(EntityPredicate.Builder.entity().of(entityTypeRegistry, EntityType.FROG))
+			DamageSourcePredicate.Builder.damageType().source(EntityPredicate.Builder.entity().of(entityTypeRegistry, EntityType.FROG))
 		);
 	}
 
-	protected net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder killedByFrogVariant(
+	protected LootItemCondition.Builder killedByFrogVariant(
 		HolderGetter<EntityType<?>> entityTypeRegistry, HolderGetter<FrogVariant> variantRegistry, ResourceKey<FrogVariant> variantKey
 	) {
 		return DamageSourceCondition.hasDamageSource(
-			net.minecraft.advancements.critereon.DamageSourcePredicate.Builder.damageType()
+			DamageSourcePredicate.Builder.damageType()
 				.source(
 					EntityPredicate.Builder.entity()
 						.of(entityTypeRegistry, EntityType.FROG)

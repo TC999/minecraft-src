@@ -17,8 +17,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
@@ -26,8 +24,8 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class PathNavigation {
@@ -219,13 +217,13 @@ public abstract class PathNavigation {
 	/**
 	 * Sets a new path. If it's different from the old path. Checks to adjust path for sun avoiding, and stores start coords.
 	 */
-	public boolean moveTo(@Nullable Path pathentity, double speed) {
-		if (pathentity == null) {
+	public boolean moveTo(@Nullable Path pathEntity, double speed) {
+		if (pathEntity == null) {
 			this.path = null;
 			return false;
 		} else {
-			if (!pathentity.sameAs(this.path)) {
-				this.path = pathentity;
+			if (!pathEntity.sameAs(this.path)) {
+				this.path = pathEntity;
 			}
 
 			if (this.isDone()) {
@@ -432,7 +430,10 @@ public abstract class PathNavigation {
 
 	protected static boolean isClearForMovementBetween(Mob mob, Vec3 pos1, Vec3 pos2, boolean allowSwimming) {
 		Vec3 vec3 = new Vec3(pos2.x, pos2.y + mob.getBbHeight() * 0.5, pos2.z);
-		return mob.level().clip(new ClipContext(pos1, vec3, Block.COLLIDER, allowSwimming ? Fluid.ANY : Fluid.NONE, mob)).getType() == Type.MISS;
+		return mob.level()
+				.clip(new ClipContext(pos1, vec3, ClipContext.Block.COLLIDER, allowSwimming ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, mob))
+				.getType()
+			== HitResult.Type.MISS;
 	}
 
 	public boolean isStableDestination(BlockPos pos) {
@@ -470,5 +471,11 @@ public abstract class PathNavigation {
 
 	public boolean isStuck() {
 		return this.isStuck;
+	}
+
+	public abstract boolean canNavigateGround();
+
+	public void setCanOpenDoors(boolean canOpenDoors) {
+		this.nodeEvaluator.setCanOpenDoors(canOpenDoors);
 	}
 }

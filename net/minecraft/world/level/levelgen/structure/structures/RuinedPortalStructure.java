@@ -28,9 +28,6 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
-import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 public class RuinedPortalStructure extends Structure {
@@ -60,17 +57,17 @@ public class RuinedPortalStructure extends Structure {
 			.apply(instance, RuinedPortalStructure::new)
 	);
 
-	public RuinedPortalStructure(StructureSettings settings, List<RuinedPortalStructure.Setup> setups) {
+	public RuinedPortalStructure(Structure.StructureSettings settings, List<RuinedPortalStructure.Setup> setups) {
 		super(settings);
 		this.setups = setups;
 	}
 
-	public RuinedPortalStructure(StructureSettings settings, RuinedPortalStructure.Setup setup) {
+	public RuinedPortalStructure(Structure.StructureSettings settings, RuinedPortalStructure.Setup setup) {
 		this(settings, List.of(setup));
 	}
 
 	@Override
-	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
 		RuinedPortalPiece.Properties properties = new RuinedPortalPiece.Properties();
 		WorldgenRandom worldgenRandom = context.random();
 		RuinedPortalStructure.Setup setup = null;
@@ -129,7 +126,7 @@ public class RuinedPortalStructure extends Structure {
 			);
 			BlockPos blockPos4 = new BlockPos(blockPos2.getX(), j, blockPos2.getZ());
 			return Optional.of(
-				new GenerationStub(
+				new Structure.GenerationStub(
 					blockPos4,
 					structurePiecesBuilder -> {
 						if (setup4.canBeCold()) {

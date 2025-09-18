@@ -15,7 +15,6 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.functions.ListOperation.StandAlone;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
@@ -25,31 +24,35 @@ public class SetCustomModelDataFunction extends LootItemConditionalFunction {
 	private static final Codec<NumberProvider> COLOR_PROVIDER_CODEC = Codec.withAlternative(NumberProviders.CODEC, ExtraCodecs.RGB_COLOR_CODEC, ConstantValue::new);
 	public static final MapCodec<SetCustomModelDataFunction> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> commonFields(instance)
-			.<Optional<StandAlone<NumberProvider>>, Optional<StandAlone<Boolean>>, Optional<StandAlone<String>>, Optional<StandAlone<NumberProvider>>>and(
+			.<Optional<ListOperation.StandAlone<NumberProvider>>, Optional<ListOperation.StandAlone<Boolean>>, Optional<ListOperation.StandAlone<String>>, Optional<ListOperation.StandAlone<NumberProvider>>>and(
 				instance.group(
-					StandAlone.codec(NumberProviders.CODEC, Integer.MAX_VALUE)
+					ListOperation.StandAlone.codec(NumberProviders.CODEC, Integer.MAX_VALUE)
 						.optionalFieldOf("floats")
 						.forGetter(setCustomModelDataFunction -> setCustomModelDataFunction.floats),
-					StandAlone.codec(Codec.BOOL, Integer.MAX_VALUE).optionalFieldOf("flags").forGetter(setCustomModelDataFunction -> setCustomModelDataFunction.flags),
-					StandAlone.codec(Codec.STRING, Integer.MAX_VALUE).optionalFieldOf("strings").forGetter(setCustomModelDataFunction -> setCustomModelDataFunction.strings),
-					StandAlone.codec(COLOR_PROVIDER_CODEC, Integer.MAX_VALUE)
+					ListOperation.StandAlone.codec(Codec.BOOL, Integer.MAX_VALUE)
+						.optionalFieldOf("flags")
+						.forGetter(setCustomModelDataFunction -> setCustomModelDataFunction.flags),
+					ListOperation.StandAlone.codec(Codec.STRING, Integer.MAX_VALUE)
+						.optionalFieldOf("strings")
+						.forGetter(setCustomModelDataFunction -> setCustomModelDataFunction.strings),
+					ListOperation.StandAlone.codec(COLOR_PROVIDER_CODEC, Integer.MAX_VALUE)
 						.optionalFieldOf("colors")
 						.forGetter(setCustomModelDataFunction -> setCustomModelDataFunction.colors)
 				)
 			)
 			.apply(instance, SetCustomModelDataFunction::new)
 	);
-	private final Optional<StandAlone<NumberProvider>> floats;
-	private final Optional<StandAlone<Boolean>> flags;
-	private final Optional<StandAlone<String>> strings;
-	private final Optional<StandAlone<NumberProvider>> colors;
+	private final Optional<ListOperation.StandAlone<NumberProvider>> floats;
+	private final Optional<ListOperation.StandAlone<Boolean>> flags;
+	private final Optional<ListOperation.StandAlone<String>> strings;
+	private final Optional<ListOperation.StandAlone<NumberProvider>> colors;
 
 	public SetCustomModelDataFunction(
 		List<LootItemCondition> conditions,
-		Optional<StandAlone<NumberProvider>> floats,
-		Optional<StandAlone<Boolean>> flags,
-		Optional<StandAlone<String>> strings,
-		Optional<StandAlone<NumberProvider>> colors
+		Optional<ListOperation.StandAlone<NumberProvider>> floats,
+		Optional<ListOperation.StandAlone<Boolean>> flags,
+		Optional<ListOperation.StandAlone<String>> strings,
+		Optional<ListOperation.StandAlone<NumberProvider>> colors
 	) {
 		super(conditions);
 		this.floats = floats;
@@ -71,11 +74,11 @@ public class SetCustomModelDataFunction extends LootItemConditionalFunction {
 		return LootItemFunctions.SET_CUSTOM_MODEL_DATA;
 	}
 
-	private static <T> List<T> apply(Optional<StandAlone<T>> value, List<T> list) {
+	private static <T> List<T> apply(Optional<ListOperation.StandAlone<T>> value, List<T> list) {
 		return (List<T>)value.map(standAlone -> standAlone.apply(list)).orElse(list);
 	}
 
-	private static <T, E> List<E> apply(Optional<StandAlone<T>> value, List<E> list, Function<T, E> converter) {
+	private static <T, E> List<E> apply(Optional<ListOperation.StandAlone<T>> value, List<E> list, Function<T, E> converter) {
 		return (List<E>)value.map(standAlone -> {
 			List<E> list2 = standAlone.value().stream().map(converter).toList();
 			return standAlone.operation().apply((List<T>)list, (List<T>)list2);

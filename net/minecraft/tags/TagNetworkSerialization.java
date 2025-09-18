@@ -12,7 +12,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistrySynchronization;
-import net.minecraft.core.Holder.Kind;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +33,7 @@ public class TagNetworkSerialization {
 			IntList intList = new IntArrayList(named.size());
 
 			for (Holder<T> holder : named) {
-				if (holder.kind() != Kind.REFERENCE) {
+				if (holder.kind() != Holder.Kind.REFERENCE) {
 					throw new IllegalStateException("Can't serialize unregistered value " + holder);
 				}
 

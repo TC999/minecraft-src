@@ -39,9 +39,9 @@ public class PlayerInfo {
 	private SignedMessageValidator messageValidator;
 	private int tabListOrder;
 
-	public PlayerInfo(GameProfile profile, boolean enforeSecureChat) {
+	public PlayerInfo(GameProfile profile, boolean enforceSecureChat) {
 		this.profile = profile;
-		this.messageValidator = fallbackMessageValidator(enforeSecureChat);
+		this.messageValidator = fallbackMessageValidator(enforceSecureChat);
 		Supplier<Supplier<PlayerSkin>> supplier = Suppliers.memoize(() -> createSkinLookup(profile));
 		this.skinLookup = () -> (PlayerSkin)((Supplier)supplier.get()).get();
 	}

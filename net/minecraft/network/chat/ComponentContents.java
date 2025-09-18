@@ -4,18 +4,16 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.FormattedText.ContentConsumer;
-import net.minecraft.network.chat.FormattedText.StyledContentConsumer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 public interface ComponentContents {
-	default <T> Optional<T> visit(StyledContentConsumer<T> styledContentConsumer, Style style) {
+	default <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> styledContentConsumer, Style style) {
 		return Optional.empty();
 	}
 
-	default <T> Optional<T> visit(ContentConsumer<T> contentConsumer) {
+	default <T> Optional<T> visit(FormattedText.ContentConsumer<T> contentConsumer) {
 		return Optional.empty();
 	}
 

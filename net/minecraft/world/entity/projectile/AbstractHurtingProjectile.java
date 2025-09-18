@@ -2,18 +2,18 @@ package net.minecraft.world.entity.projectile;
 
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractHurtingProjectile extends Projectile {
@@ -44,7 +44,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 	}
 
 	@Override
@@ -58,8 +58,8 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 		return distance < d * d;
 	}
 
-	protected Block getClipType() {
-		return Block.COLLIDER;
+	protected ClipContext.Block getClipType() {
+		return ClipContext.Block.COLLIDER;
 	}
 
 	@Override
@@ -69,7 +69,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 		if (this.level().isClientSide || (entity == null || !entity.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
 			HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, this.getClipType());
 			Vec3 vec3;
-			if (hitResult.getType() != Type.MISS) {
+			if (hitResult.getType() != HitResult.Type.MISS) {
 				vec3 = hitResult.getLocation();
 			} else {
 				vec3 = this.position().add(this.getDeltaMovement());
@@ -83,7 +83,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 				this.igniteForSeconds(1.0F);
 			}
 
-			if (hitResult.getType() != Type.MISS && this.isAlive()) {
+			if (hitResult.getType() != HitResult.Type.MISS && this.isAlive()) {
 				this.hitTargetOrDeflectSelf(hitResult);
 			}
 
@@ -150,15 +150,15 @@ public abstract class AbstractHurtingProjectile extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putDouble("acceleration_power", this.accelerationPower);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putDouble("acceleration_power", this.accelerationPower);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.accelerationPower = tag.getDoubleOr("acceleration_power", 0.1);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.accelerationPower = input.getDoubleOr("acceleration_power", 0.1);
 	}
 
 	@Override

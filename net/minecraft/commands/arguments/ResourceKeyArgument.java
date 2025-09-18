@@ -14,12 +14,12 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.SharedSuggestionProvider.ElementSuggestionType;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -71,22 +71,22 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 		return context.getSource().getServer().registryAccess().lookupOrThrow(registryKey);
 	}
 
-	private static <T> Reference<T> resolveKey(
+	private static <T> Holder.Reference<T> resolveKey(
 		CommandContext<CommandSourceStack> context, String argument, ResourceKey<Registry<T>> registryKey, DynamicCommandExceptionType exception
 	) throws CommandSyntaxException {
 		ResourceKey<T> resourceKey = getRegistryKey(context, argument, registryKey, exception);
-		return (Reference<T>)getRegistry(context, registryKey).get(resourceKey).orElseThrow(() -> exception.create(resourceKey.location()));
+		return (Holder.Reference<T>)getRegistry(context, registryKey).get(resourceKey).orElseThrow(() -> exception.create(resourceKey.location()));
 	}
 
-	public static Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return resolveKey(context, argument, Registries.CONFIGURED_FEATURE, ERROR_INVALID_FEATURE);
 	}
 
-	public static Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return resolveKey(context, argument, Registries.STRUCTURE, ERROR_INVALID_STRUCTURE);
 	}
 
-	public static Reference<StructureTemplatePool> getStructureTemplatePool(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<StructureTemplatePool> getStructureTemplatePool(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return resolveKey(context, argument, Registries.TEMPLATE_POOL, ERROR_INVALID_TEMPLATE_POOL);
 	}
 
@@ -113,9 +113,7 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-		return commandContext.getSource() instanceof SharedSuggestionProvider sharedSuggestionProvider
-			? sharedSuggestionProvider.suggestRegistryElements(this.registryKey, ElementSuggestionType.ELEMENTS, suggestionsBuilder, commandContext)
-			: suggestionsBuilder.buildFuture();
+		return SharedSuggestionProvider.listSuggestions(commandContext, suggestionsBuilder, this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS);
 	}
 
 	@Override
@@ -124,20 +122,37 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
 	}
 
 	public static class Info<T> implements ArgumentTypeInfo<ResourceKeyArgument<T>, ResourceKeyArgument.Info<T>.Template> {
-		public void serializeToNetwork(ResourceKeyArgument.Info<T>.Template template, FriendlyByteBuf friendlyByteBuf) {
-			friendlyByteBuf.writeResourceKey(template.registryKey);
+		public void serializeToNetwork(ResourceKeyArgument.Info<T>.Template template, FriendlyByteBuf buffer) {
+			buffer.writeResourceKey(template.registryKey);
 		}
 
-		public ResourceKeyArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
-			return new net.minecraft.commands.arguments.ResourceKeyArgument.Info.Template(this, friendlyByteBuf.readRegistryKey());
+		public ResourceKeyArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
+			return new ResourceKeyArgument.Info.Template(buffer.readRegistryKey());
 		}
 
-		public void serializeToJson(ResourceKeyArgument.Info<T>.Template template, JsonObject jsonObject) {
-			jsonObject.addProperty("registry", template.registryKey.location().toString());
+		public void serializeToJson(ResourceKeyArgument.Info<T>.Template template, JsonObject json) {
+			json.addProperty("registry", template.registryKey.location().toString());
 		}
 
-		public ResourceKeyArgument.Info<T>.Template unpack(ResourceKeyArgument<T> resourceKeyArgument) {
-			return new net.minecraft.commands.arguments.ResourceKeyArgument.Info.Template(this, resourceKeyArgument.registryKey);
+		public ResourceKeyArgument.Info<T>.Template unpack(ResourceKeyArgument<T> argument) {
+			return new ResourceKeyArgument.Info.Template(argument.registryKey);
+		}
+
+		public final class Template implements ArgumentTypeInfo.Template<ResourceKeyArgument<T>> {
+			final ResourceKey<? extends Registry<T>> registryKey;
+
+			Template(final ResourceKey<? extends Registry<T>> registryKey) {
+				this.registryKey = registryKey;
+			}
+
+			public ResourceKeyArgument<T> instantiate(CommandBuildContext context) {
+				return new ResourceKeyArgument<>(this.registryKey);
+			}
+
+			@Override
+			public ArgumentTypeInfo<ResourceKeyArgument<T>, ?> type() {
+				return Info.this;
+			}
 		}
 	}
 }

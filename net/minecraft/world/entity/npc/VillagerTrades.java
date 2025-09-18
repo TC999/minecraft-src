@@ -14,8 +14,8 @@ import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -1348,7 +1348,7 @@ public class VillagerTrades {
 		public MerchantOffer getOffer(Entity trader, RandomSource random) {
 			int i = 5 + random.nextInt(15);
 			RegistryAccess registryAccess = trader.level().registryAccess();
-			Optional<Named<Enchantment>> optional = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.ON_TRADED_EQUIPMENT);
+			Optional<HolderSet.Named<Enchantment>> optional = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.ON_TRADED_EQUIPMENT);
 			ItemStack itemStack = EnchantmentHelper.enchantItem(random, new ItemStack(this.itemStack.getItem()), i, registryAccess, optional);
 			int j = Math.min(this.baseEmeraldCost + i, 64);
 			ItemCost itemCost = new ItemCost(Items.EMERALD, j);

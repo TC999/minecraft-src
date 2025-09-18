@@ -19,6 +19,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * @param requestedItems Defines items villagers of this profession can pick up and use.
+ * @param secondaryPoi World blocks this profession interacts with.
+ */
 public record VillagerProfession(
 	Component name,
 	Predicate<Holder<PoiType>> heldJobSite,

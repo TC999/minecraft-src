@@ -13,6 +13,9 @@ import net.minecraft.world.level.DryFoliageColor;
 public class DryFoliageColorReloadListener extends SimplePreparableReloadListener<int[]> {
 	private static final ResourceLocation LOCATION = ResourceLocation.withDefaultNamespace("textures/colormap/dry_foliage.png");
 
+	/**
+	 * Performs any reloading that can be done off-thread, such as file IO
+	 */
 	protected int[] prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
 		try {
 			return LegacyStuffWrapper.getPixels(resourceManager, LOCATION);
@@ -21,7 +24,7 @@ public class DryFoliageColorReloadListener extends SimplePreparableReloadListene
 		}
 	}
 
-	protected void apply(int[] is, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-		DryFoliageColor.init(is);
+	protected void apply(int[] object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		DryFoliageColor.init(object);
 	}
 }

@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.crafting.CustomRecipe.Serializer.Factory;
 
 public abstract class CustomRecipe implements CraftingRecipe {
 	private final CraftingBookCategory category;
@@ -35,7 +34,7 @@ public abstract class CustomRecipe implements CraftingRecipe {
 		private final MapCodec<T> codec;
 		private final StreamCodec<RegistryFriendlyByteBuf, T> streamCodec;
 
-		public Serializer(Factory<T> factory) {
+		public Serializer(CustomRecipe.Serializer.Factory<T> factory) {
 			this.codec = RecordCodecBuilder.mapCodec(
 				instance -> instance.group(CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(CraftingRecipe::category))
 					.apply(instance, factory::create)
@@ -51,6 +50,11 @@ public abstract class CustomRecipe implements CraftingRecipe {
 		@Override
 		public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
 			return this.streamCodec;
+		}
+
+		@FunctionalInterface
+		public interface Factory<T extends CraftingRecipe> {
+			T create(CraftingBookCategory craftingBookCategory);
 		}
 	}
 }

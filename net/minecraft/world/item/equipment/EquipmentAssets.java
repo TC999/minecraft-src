@@ -21,6 +21,7 @@ public interface EquipmentAssets {
 	ResourceKey<EquipmentAsset> SADDLE = createId("saddle");
 	Map<DyeColor, ResourceKey<EquipmentAsset>> CARPETS = Util.makeEnumMap(DyeColor.class, dyeColor -> createId(dyeColor.getSerializedName() + "_carpet"));
 	ResourceKey<EquipmentAsset> TRADER_LLAMA = createId("trader_llama");
+	Map<DyeColor, ResourceKey<EquipmentAsset>> HARNESSES = Util.makeEnumMap(DyeColor.class, dyeColor -> createId(dyeColor.getSerializedName() + "_harness"));
 
 	static ResourceKey<EquipmentAsset> createId(String name) {
 		return ResourceKey.create(ROOT_ID, ResourceLocation.withDefaultNamespace(name));

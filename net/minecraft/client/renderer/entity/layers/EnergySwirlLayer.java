@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 
 @Environment(EnvType.CLIENT)
 public abstract class EnergySwirlLayer<S extends EntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
-	public EnergySwirlLayer(RenderLayerParent<S, M> renderLayerParent) {
-		super(renderLayerParent);
+	public EnergySwirlLayer(RenderLayerParent<S, M> renderer) {
+		super(renderer);
 	}
 
 	@Override

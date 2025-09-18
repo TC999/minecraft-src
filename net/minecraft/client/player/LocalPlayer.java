@@ -30,12 +30,14 @@ import net.minecraft.client.resources.sounds.AmbientSoundHandler;
 import net.minecraft.client.resources.sounds.BiomeAmbientSoundsHandler;
 import net.minecraft.client.resources.sounds.BubbleColumnAmbientSoundHandler;
 import net.minecraft.client.resources.sounds.ElytraOnPlayerSoundInstance;
+import net.minecraft.client.resources.sounds.RidingHappyGhastSoundInstance;
 import net.minecraft.client.resources.sounds.RidingMinecartSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.UnderwaterAmbientSoundHandler;
-import net.minecraft.client.resources.sounds.UnderwaterAmbientSoundInstances.UnderwaterAmbientSoundInstance;
+import net.minecraft.client.resources.sounds.UnderwaterAmbientSoundInstances;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -49,8 +51,8 @@ import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.network.protocol.game.ServerboundRecipeBookSeenRecipePacket;
 import net.minecraft.network.protocol.game.ServerboundSwingPacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -66,6 +68,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.HappyGhast;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
@@ -76,7 +79,7 @@ import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.level.BaseCommandBlock;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Portal.Transition;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
@@ -129,7 +132,6 @@ public class LocalPlayer extends AbstractClientPlayer {
 	private boolean lastOnGround;
 	private boolean lastHorizontalCollision;
 	private boolean crouching;
-	private boolean wasShiftKeyDown;
 	/**
 	 * the last sprinting state sent to the server
 	 */
@@ -140,9 +142,10 @@ public class LocalPlayer extends AbstractClientPlayer {
 	private int positionReminder;
 	private boolean flashOnSetHealth;
 	public ClientInput input = new ClientInput();
-	private Input lastSentInput = Input.EMPTY;
+	private Input lastSentInput;
 	protected final Minecraft minecraft;
 	protected int sprintTriggerTime;
+	public int experienceDisplayStartTick;
 	public float yBob;
 	public float xBob;
 	public float yBobO;
@@ -164,23 +167,23 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 	public LocalPlayer(
 		Minecraft minecraft,
-		ClientLevel clientLevel,
+		ClientLevel level,
 		ClientPacketListener connection,
 		StatsCounter stats,
 		ClientRecipeBook recipeBook,
-		boolean wasShiftKeyDown,
+		Input lastSentInput,
 		boolean wasSprinting
 	) {
-		super(clientLevel, connection.getLocalGameProfile());
+		super(level, connection.getLocalGameProfile());
 		this.minecraft = minecraft;
 		this.connection = connection;
 		this.stats = stats;
 		this.recipeBook = recipeBook;
-		this.wasShiftKeyDown = wasShiftKeyDown;
+		this.lastSentInput = lastSentInput;
 		this.wasSprinting = wasSprinting;
 		this.ambientSoundHandlers.add(new UnderwaterAmbientSoundHandler(this, minecraft.getSoundManager()));
 		this.ambientSoundHandlers.add(new BubbleColumnAmbientSoundHandler(this));
-		this.ambientSoundHandlers.add(new BiomeAmbientSoundsHandler(this, minecraft.getSoundManager(), clientLevel.getBiomeManager()));
+		this.ambientSoundHandlers.add(new BiomeAmbientSoundsHandler(this, minecraft.getSoundManager(), level.getBiomeManager()));
 	}
 
 	@Override
@@ -195,6 +198,8 @@ public class LocalPlayer extends AbstractClientPlayer {
 			if (vehicle instanceof AbstractMinecart) {
 				this.minecraft.getSoundManager().play(new RidingMinecartSoundInstance(this, (AbstractMinecart)vehicle, true));
 				this.minecraft.getSoundManager().play(new RidingMinecartSoundInstance(this, (AbstractMinecart)vehicle, false));
+			} else if (vehicle instanceof HappyGhast) {
+				this.minecraft.getSoundManager().play(new RidingHappyGhastSoundInstance(this, (HappyGhast)vehicle));
 			}
 
 			return true;
@@ -223,7 +228,6 @@ public class LocalPlayer extends AbstractClientPlayer {
 		if (this.hasClientLoaded()) {
 			this.dropSpamThrottler.tick();
 			super.tick();
-			this.sendShiftKeyState();
 			if (!this.lastSentInput.equals(this.input.keyPresses)) {
 				this.connection.send(new ServerboundPlayerInputPacket(this.input.keyPresses));
 				this.lastSentInput = this.input.keyPresses;
@@ -298,28 +302,21 @@ public class LocalPlayer extends AbstractClientPlayer {
 		}
 	}
 
-	private void sendShiftKeyState() {
-		boolean bl = this.isShiftKeyDown();
-		if (bl != this.wasShiftKeyDown) {
-			Action action = bl ? Action.PRESS_SHIFT_KEY : Action.RELEASE_SHIFT_KEY;
-			this.connection.send(new ServerboundPlayerCommandPacket(this, action));
-			this.wasShiftKeyDown = bl;
-		}
-	}
-
 	private void sendIsSprintingIfNeeded() {
 		boolean bl = this.isSprinting();
 		if (bl != this.wasSprinting) {
-			Action action = bl ? Action.START_SPRINTING : Action.STOP_SPRINTING;
+			ServerboundPlayerCommandPacket.Action action = bl
+				? ServerboundPlayerCommandPacket.Action.START_SPRINTING
+				: ServerboundPlayerCommandPacket.Action.STOP_SPRINTING;
 			this.connection.send(new ServerboundPlayerCommandPacket(this, action));
 			this.wasSprinting = bl;
 		}
 	}
 
 	public boolean drop(boolean fullStack) {
-		net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action action = fullStack
-			? net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS
-			: net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.DROP_ITEM;
+		ServerboundPlayerActionPacket.Action action = fullStack
+			? ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS
+			: ServerboundPlayerActionPacket.Action.DROP_ITEM;
 		ItemStack itemStack = this.getInventory().removeFromSelected(fullStack);
 		this.connection.send(new ServerboundPlayerActionPacket(action, BlockPos.ZERO, Direction.DOWN));
 		return !itemStack.isEmpty();
@@ -333,7 +330,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 	@Override
 	public void respawn() {
-		this.connection.send(new ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+		this.connection.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
 		KeyMapping.resetToggleKeys();
 	}
 
@@ -393,11 +390,12 @@ public class LocalPlayer extends AbstractClientPlayer {
 	}
 
 	protected void sendRidingJump() {
-		this.connection.send(new ServerboundPlayerCommandPacket(this, Action.START_RIDING_JUMP, Mth.floor(this.getJumpRidingScale() * 100.0F)));
+		this.connection
+			.send(new ServerboundPlayerCommandPacket(this, ServerboundPlayerCommandPacket.Action.START_RIDING_JUMP, Mth.floor(this.getJumpRidingScale() * 100.0F)));
 	}
 
 	public void sendOpenInventory() {
-		this.connection.send(new ServerboundPlayerCommandPacket(this, Action.OPEN_INVENTORY));
+		this.connection.send(new ServerboundPlayerCommandPacket(this, ServerboundPlayerCommandPacket.Action.OPEN_INVENTORY));
 	}
 
 	public StatsCounter getStats() {
@@ -471,6 +469,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 		this.experienceProgress = currentXP;
 		this.totalExperience = maxXP;
 		this.experienceLevel = level;
+		this.experienceDisplayStartTick = this.tickCount;
 	}
 
 	@Override
@@ -606,6 +605,11 @@ public class LocalPlayer extends AbstractClientPlayer {
 	}
 
 	@Override
+	public void openDialog(Holder<Dialog> dialog) {
+		this.connection.showDialog(dialog, this.minecraft.screen);
+	}
+
+	@Override
 	public void openItemGui(ItemStack stack, InteractionHand hand) {
 		WritableBookContent writableBookContent = stack.get(DataComponents.WRITABLE_BOOK_CONTENT);
 		if (writableBookContent != null) {
@@ -719,7 +723,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 		}
 
 		if (!(this.minecraft.screen instanceof ReceivingLevelScreen)) {
-			this.handlePortalTransitionEffect(this.getActivePortalLocalTransition() == Transition.CONFUSION);
+			this.handlePortalTransitionEffect(this.getActivePortalLocalTransition() == Portal.Transition.CONFUSION);
 			this.processPortalCooldown();
 		}
 
@@ -801,7 +805,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 		}
 
 		if (this.input.keyPresses.jump() && !bl5 && !bl && !this.onClimbable() && this.tryToStartFallFlying()) {
-			this.connection.send(new ServerboundPlayerCommandPacket(this, Action.START_FALL_FLYING));
+			this.connection.send(new ServerboundPlayerCommandPacket(this, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
 		}
 
 		this.wasFallFlying = this.isFallFlying();
@@ -888,8 +892,8 @@ public class LocalPlayer extends AbstractClientPlayer {
 		return this.hasEffect(MobEffects.BLINDNESS);
 	}
 
-	public Transition getActivePortalLocalTransition() {
-		return this.portalProcess == null ? Transition.NONE : this.portalProcess.getPortalLocalTransition();
+	public Portal.Transition getActivePortalLocalTransition() {
+		return this.portalProcess == null ? Portal.Transition.NONE : this.portalProcess.getPortalLocalTransition();
 	}
 
 	@Override
@@ -1148,7 +1152,7 @@ public class LocalPlayer extends AbstractClientPlayer {
 		} else {
 			if (!bl && bl2) {
 				this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), SoundEvents.AMBIENT_UNDERWATER_ENTER, SoundSource.AMBIENT, 1.0F, 1.0F, false);
-				this.minecraft.getSoundManager().play(new UnderwaterAmbientSoundInstance(this));
+				this.minecraft.getSoundManager().play(new UnderwaterAmbientSoundInstances.UnderwaterAmbientSoundInstance(this));
 			}
 
 			if (bl && !bl2) {
@@ -1194,5 +1198,9 @@ public class LocalPlayer extends AbstractClientPlayer {
 
 	public TickThrottler getDropSpamThrottler() {
 		return this.dropSpamThrottler;
+	}
+
+	public Input getLastSentInput() {
+		return this.lastSentInput;
 	}
 }

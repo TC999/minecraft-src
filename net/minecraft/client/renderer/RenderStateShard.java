@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
@@ -11,13 +12,10 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderStateShard.MultiTextureStateShard.Builder;
-import net.minecraft.client.renderer.RenderStateShard.MultiTextureStateShard.Entry;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.TriState;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
@@ -27,12 +25,8 @@ public abstract class RenderStateShard {
 	protected final String name;
 	private final Runnable setupState;
 	private final Runnable clearState;
-	protected static final RenderStateShard.TextureStateShard BLOCK_SHEET_MIPPED = new RenderStateShard.TextureStateShard(
-		TextureAtlas.LOCATION_BLOCKS, TriState.FALSE, true
-	);
-	protected static final RenderStateShard.TextureStateShard BLOCK_SHEET = new RenderStateShard.TextureStateShard(
-		TextureAtlas.LOCATION_BLOCKS, TriState.FALSE, false
-	);
+	protected static final RenderStateShard.TextureStateShard BLOCK_SHEET_MIPPED = new RenderStateShard.TextureStateShard(TextureAtlas.LOCATION_BLOCKS, true);
+	protected static final RenderStateShard.TextureStateShard BLOCK_SHEET = new RenderStateShard.TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false);
 	protected static final RenderStateShard.EmptyTextureStateShard NO_TEXTURE = new RenderStateShard.EmptyTextureStateShard();
 	protected static final RenderStateShard.TexturingStateShard DEFAULT_TEXTURING = new RenderStateShard.TexturingStateShard(
 		"default_texturing", () -> {}, () -> {}
@@ -208,17 +202,17 @@ public abstract class RenderStateShard {
 	protected static class MultiTextureStateShard extends RenderStateShard.EmptyTextureStateShard {
 		private final Optional<ResourceLocation> cutoutTexture;
 
-		MultiTextureStateShard(List<Entry> entries) {
+		MultiTextureStateShard(List<RenderStateShard.MultiTextureStateShard.Entry> entries) {
 			super(() -> {
 				for (int i = 0; i < entries.size(); i++) {
-					Entry entry = (Entry)entries.get(i);
+					RenderStateShard.MultiTextureStateShard.Entry entry = (RenderStateShard.MultiTextureStateShard.Entry)entries.get(i);
 					TextureManager textureManager = Minecraft.getInstance().getTextureManager();
 					AbstractTexture abstractTexture = textureManager.getTexture(entry.id);
-					abstractTexture.setFilter(entry.blur, entry.mipmap);
-					RenderSystem.setShaderTexture(i, abstractTexture.getTexture());
+					abstractTexture.setUseMipmaps(entry.mipmap);
+					RenderSystem.setShaderTexture(i, abstractTexture.getTextureView());
 				}
 			}, () -> {});
-			this.cutoutTexture = entries.isEmpty() ? Optional.empty() : Optional.of(((Entry)entries.getFirst()).id);
+			this.cutoutTexture = entries.isEmpty() ? Optional.empty() : Optional.of(((RenderStateShard.MultiTextureStateShard.Entry)entries.getFirst()).id);
 		}
 
 		@Override
@@ -226,8 +220,26 @@ public abstract class RenderStateShard {
 			return this.cutoutTexture;
 		}
 
-		public static Builder builder() {
-			return new Builder();
+		public static RenderStateShard.MultiTextureStateShard.Builder builder() {
+			return new RenderStateShard.MultiTextureStateShard.Builder();
+		}
+
+		@Environment(EnvType.CLIENT)
+		public static final class Builder {
+			private final ImmutableList.Builder<RenderStateShard.MultiTextureStateShard.Entry> builder = new ImmutableList.Builder<>();
+
+			public RenderStateShard.MultiTextureStateShard.Builder add(ResourceLocation id, boolean mipmap) {
+				this.builder.add(new RenderStateShard.MultiTextureStateShard.Entry(id, mipmap));
+				return this;
+			}
+
+			public RenderStateShard.MultiTextureStateShard build() {
+				return new RenderStateShard.MultiTextureStateShard(this.builder.build());
+			}
+		}
+
+		@Environment(EnvType.CLIENT)
+		record Entry(ResourceLocation id, boolean mipmap) {
 		}
 	}
 
@@ -270,24 +282,22 @@ public abstract class RenderStateShard {
 	@Environment(EnvType.CLIENT)
 	protected static class TextureStateShard extends RenderStateShard.EmptyTextureStateShard {
 		private final Optional<ResourceLocation> texture;
-		private final TriState blur;
 		private final boolean mipmap;
 
-		public TextureStateShard(ResourceLocation texture, TriState blur, boolean mipmap) {
+		public TextureStateShard(ResourceLocation texture, boolean mipmap) {
 			super(() -> {
 				TextureManager textureManager = Minecraft.getInstance().getTextureManager();
 				AbstractTexture abstractTexture = textureManager.getTexture(texture);
-				abstractTexture.setFilter(blur, mipmap);
-				RenderSystem.setShaderTexture(0, abstractTexture.getTexture());
+				abstractTexture.setUseMipmaps(mipmap);
+				RenderSystem.setShaderTexture(0, abstractTexture.getTextureView());
 			}, () -> {});
 			this.texture = Optional.of(texture);
-			this.blur = blur;
 			this.mipmap = mipmap;
 		}
 
 		@Override
 		public String toString() {
-			return this.name + "[" + this.texture + "(blur=" + this.blur + ", mipmap=" + this.mipmap + ")]";
+			return this.name + "[" + this.texture + "(mipmap=" + this.mipmap + ")]";
 		}
 
 		@Override

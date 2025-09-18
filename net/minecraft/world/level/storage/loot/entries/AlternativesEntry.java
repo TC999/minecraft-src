@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
@@ -14,9 +15,15 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  */
 public class AlternativesEntry extends CompositeEntryBase {
 	public static final MapCodec<AlternativesEntry> CODEC = createCodec(AlternativesEntry::new);
+	public static final ProblemReporter.Problem UNREACHABLE_PROBLEM = new ProblemReporter.Problem() {
+		@Override
+		public String description() {
+			return "Unreachable entry!";
+		}
+	};
 
-	AlternativesEntry(List<LootPoolEntryContainer> list, List<LootItemCondition> list2) {
-		super(list, list2);
+	AlternativesEntry(List<LootPoolEntryContainer> children, List<LootItemCondition> conditions) {
+		super(children, conditions);
 	}
 
 	@Override
@@ -48,7 +55,7 @@ public class AlternativesEntry extends CompositeEntryBase {
 
 		for (int i = 0; i < this.children.size() - 1; i++) {
 			if (((LootPoolEntryContainer)this.children.get(i)).conditions.isEmpty()) {
-				validationContext.reportProblem("Unreachable entry!");
+				validationContext.reportProblem(UNREACHABLE_PROBLEM);
 			}
 		}
 	}

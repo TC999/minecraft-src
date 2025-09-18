@@ -42,8 +42,8 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
 		this.accelerationPower = 0.0;
 	}
 
-	AbstractWindCharge(EntityType<? extends AbstractWindCharge> entityType, double d, double e, double f, Vec3 vec3, Level level) {
-		super(entityType, d, e, f, vec3, level);
+	AbstractWindCharge(EntityType<? extends AbstractWindCharge> entityType, double x, double y, double z, Vec3 movement, Level level) {
+		super(entityType, x, y, z, movement, level);
 		this.accelerationPower = 0.0;
 	}
 

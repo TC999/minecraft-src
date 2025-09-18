@@ -156,8 +156,8 @@ public class BeaconMenu extends AbstractContainerMenu {
 	}
 
 	static class PaymentSlot extends Slot {
-		public PaymentSlot(Container container, int i, int j, int k) {
-			super(container, i, j, k);
+		public PaymentSlot(Container container, int slot, int x, int y) {
+			super(container, slot, x, y);
 		}
 
 		@Override

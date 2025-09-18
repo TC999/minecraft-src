@@ -4,7 +4,7 @@ import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -50,7 +50,7 @@ public class CyclingSlotBackground {
 	}
 
 	private void renderIcon(Slot slot, ResourceLocation icon, float alpha, GuiGraphics guiGraphics, int x, int y) {
-		guiGraphics.blitSprite(RenderType::guiTextured, icon, x + slot.x, y + slot.y, 16, 16, ARGB.white(alpha));
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, icon, x + slot.x, y + slot.y, 16, 16, ARGB.white(alpha));
 	}
 
 	private float getIconTransitionTransparency(float partialTick) {

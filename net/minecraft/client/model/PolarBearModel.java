@@ -53,11 +53,11 @@ public class PolarBearModel extends QuadrupedModel<PolarBearRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 64).apply(isBaby ? BABY_TRANSFORMER : MeshTransformer.IDENTITY).apply(MeshTransformer.scaling(1.2F));
 	}
 
-	public void setupAnim(PolarBearRenderState polarBearRenderState) {
-		super.setupAnim(polarBearRenderState);
-		float f = polarBearRenderState.standScale * polarBearRenderState.standScale;
-		float g = polarBearRenderState.ageScale;
-		float h = polarBearRenderState.isBaby ? 0.44444445F : 1.0F;
+	public void setupAnim(PolarBearRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.standScale * renderState.standScale;
+		float g = renderState.ageScale;
+		float h = renderState.isBaby ? 0.44444445F : 1.0F;
 		this.body.xRot -= f * (float) Math.PI * 0.35F;
 		this.body.y += f * g * 2.0F;
 		this.rightFrontLeg.y -= f * g * 20.0F;

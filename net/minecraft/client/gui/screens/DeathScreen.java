@@ -8,7 +8,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -90,25 +91,25 @@ public class DeathScreen extends Screen {
 
 	private void exitToTitleScreen() {
 		if (this.minecraft.level != null) {
-			this.minecraft.level.disconnect();
+			this.minecraft.level.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE);
 		}
 
-		this.minecraft.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+		this.minecraft.disconnectWithSavingScreen();
 		this.minecraft.setScreen(new TitleScreen());
 	}
 
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().scale(2.0F, 2.0F, 2.0F);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2 / 2, 30, 16777215);
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().pushMatrix();
+		guiGraphics.pose().scale(2.0F, 2.0F);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2 / 2, 30, -1);
+		guiGraphics.pose().popMatrix();
 		if (this.causeOfDeath != null) {
-			guiGraphics.drawCenteredString(this.font, this.causeOfDeath, this.width / 2, 85, 16777215);
+			guiGraphics.drawCenteredString(this.font, this.causeOfDeath, this.width / 2, 85, -1);
 		}
 
-		guiGraphics.drawCenteredString(this.font, this.deathScore, this.width / 2, 100, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.deathScore, this.width / 2, 100, -1);
 		if (this.causeOfDeath != null && mouseY > 85 && mouseY < 85 + 9) {
 			Style style = this.getClickedComponentStyleAt(mouseX);
 			guiGraphics.renderComponentHoverEffect(this.font, style, mouseX, mouseY);
@@ -116,7 +117,7 @@ public class DeathScreen extends Screen {
 
 		if (this.exitToTitleButton != null && this.minecraft.getReportingContext().hasDraftReport()) {
 			guiGraphics.blitSprite(
-				RenderType::guiTextured,
+				RenderPipelines.GUI_TEXTURED,
 				DRAFT_REPORT_SPRITE,
 				this.exitToTitleButton.getX() + this.exitToTitleButton.getWidth() - 17,
 				this.exitToTitleButton.getY() + 3,
@@ -151,9 +152,8 @@ public class DeathScreen extends Screen {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (this.causeOfDeath != null && mouseY > 85.0 && mouseY < 85 + 9) {
 			Style style = this.getClickedComponentStyleAt((int)mouseX);
-			if (style != null && style.getClickEvent() != null && style.getClickEvent().action() == ClickEvent.Action.OPEN_URL) {
-				this.handleComponentClicked(style);
-				return false;
+			if (style != null && style.getClickEvent() instanceof ClickEvent.OpenUrl openUrl) {
+				return clickUrlAction(this.minecraft, this, openUrl.uri());
 			}
 		}
 

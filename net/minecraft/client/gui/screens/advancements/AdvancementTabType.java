@@ -3,7 +3,7 @@ package net.minecraft.client.gui.screens.advancements;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -101,7 +101,7 @@ enum AdvancementTabType {
 			resourceLocation = sprites.middle();
 		}
 
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, offsetX + this.getX(index), offsetY + this.getY(index), this.width, this.height);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, offsetX + this.getX(index), offsetY + this.getY(index), this.width, this.height);
 	}
 
 	public void drawIcon(GuiGraphics guiGraphics, int offsetX, int offsetY, int index, ItemStack stack) {

@@ -20,7 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import net.minecraft.Util;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -58,7 +58,7 @@ public interface DataProvider {
 		}).toArray(CompletableFuture[]::new));
 	}
 
-	static <T> CompletableFuture<?> saveStable(CachedOutput output, Provider registries, Codec<T> codec, T value, Path path) {
+	static <T> CompletableFuture<?> saveStable(CachedOutput output, HolderLookup.Provider registries, Codec<T> codec, T value, Path path) {
 		RegistryOps<JsonElement> registryOps = registries.createSerializationContext(JsonOps.INSTANCE);
 		return saveStable(output, registryOps, codec, value, path);
 	}

@@ -9,8 +9,8 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V4307 extends NamespacedSchema {
-	public V4307(int i, Schema schema) {
-		super(i, schema);
+	public V4307(int versionKey, Schema parent) {
+		super(versionKey, parent);
 	}
 
 	public static SequencedMap<String, Supplier<TypeTemplate>> components(Schema schema) {

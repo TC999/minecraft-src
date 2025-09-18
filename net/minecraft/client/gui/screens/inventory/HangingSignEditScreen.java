@@ -3,11 +3,10 @@ package net.minecraft.client.gui.screens.inventory;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
@@ -23,15 +22,15 @@ public class HangingSignEditScreen extends AbstractSignEditScreen {
 	}
 
 	@Override
-	protected void offsetSign(GuiGraphics guiGraphics, BlockState state) {
-		guiGraphics.pose().translate(this.width / 2.0F, 125.0F, 50.0F);
+	protected float getSignYOffset() {
+		return 125.0F;
 	}
 
 	@Override
 	protected void renderSignBackground(GuiGraphics guiGraphics) {
-		guiGraphics.pose().translate(0.0F, -13.0F, 0.0F);
-		guiGraphics.pose().scale(4.5F, 4.5F, 1.0F);
-		guiGraphics.blit(RenderType::guiTextured, this.texture, -8, -8, 0.0F, 0.0F, 16, 16, 16, 16);
+		guiGraphics.pose().translate(0.0F, -13.0F);
+		guiGraphics.pose().scale(4.5F, 4.5F);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, -8, -8, 0.0F, 0.0F, 16, 16, 16, 16);
 	}
 
 	@Override

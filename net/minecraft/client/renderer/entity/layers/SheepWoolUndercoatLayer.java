@@ -26,12 +26,10 @@ public class SheepWoolUndercoatLayer extends RenderLayer<SheepRenderState, Sheep
 		this.babyModel = new SheepFurModel(modelSet.bakeLayer(ModelLayers.SHEEP_BABY_WOOL_UNDERCOAT));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, SheepRenderState sheepRenderState, float f, float g) {
-		if (!sheepRenderState.isInvisible && (sheepRenderState.isJebSheep() || sheepRenderState.woolColor != DyeColor.WHITE)) {
-			EntityModel<SheepRenderState> entityModel = sheepRenderState.isBaby ? this.babyModel : this.adultModel;
-			coloredCutoutModelCopyLayerRender(
-				entityModel, SHEEP_WOOL_UNDERCOAT_LOCATION, poseStack, multiBufferSource, i, sheepRenderState, sheepRenderState.getWoolColor()
-			);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, SheepRenderState renderState, float yRot, float xRot) {
+		if (!renderState.isInvisible && (renderState.isJebSheep() || renderState.woolColor != DyeColor.WHITE)) {
+			EntityModel<SheepRenderState> entityModel = renderState.isBaby ? this.babyModel : this.adultModel;
+			coloredCutoutModelCopyLayerRender(entityModel, SHEEP_WOOL_UNDERCOAT_LOCATION, poseStack, bufferSource, packedLight, renderState, renderState.getWoolColor());
 		}
 	}
 }

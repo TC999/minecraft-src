@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.Util;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.util.LenientJsonParser;
 import org.jetbrains.annotations.Nullable;
 
 public class LevelDataGeneratorOptionsFix extends DataFix {
@@ -116,8 +116,8 @@ public class LevelDataGeneratorOptionsFix extends DataFix {
 					String string = (String)optional.orElse("");
 					return dynamic.set("generatorOptions", convert(string, dynamic.getOps()));
 				} else if ("buffet".equalsIgnoreCase(dynamic.get("generatorName").asString("")) && optional.isPresent()) {
-					Dynamic<JsonElement> dynamic2 = new Dynamic<>(JsonOps.INSTANCE, GsonHelper.parse((String)optional.get(), true));
-					return dynamic.set("generatorOptions", dynamic2.convert(dynamic.getOps()));
+					JsonElement jsonElement = LenientJsonParser.parse((String)optional.get());
+					return dynamic.set("generatorOptions", new Dynamic<>(JsonOps.INSTANCE, jsonElement).convert(dynamic.getOps()));
 				} else {
 					return dynamic;
 				}

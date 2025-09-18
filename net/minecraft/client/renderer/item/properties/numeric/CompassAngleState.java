@@ -6,15 +6,16 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.properties.numeric.NeedleDirectionHelper.Wobbler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,8 +28,8 @@ public class CompassAngleState extends NeedleDirectionHelper {
 			)
 			.apply(instance, CompassAngleState::new)
 	);
-	private final Wobbler wobbler;
-	private final Wobbler noTargetWobbler;
+	private final NeedleDirectionHelper.Wobbler wobbler;
+	private final NeedleDirectionHelper.Wobbler noTargetWobbler;
 	private final CompassAngleState.CompassTarget compassTarget;
 	private final RandomSource random = RandomSource.create();
 
@@ -97,10 +98,34 @@ public class CompassAngleState extends NeedleDirectionHelper {
 
 	@Environment(EnvType.CLIENT)
 	public static enum CompassTarget implements StringRepresentable {
-		NONE("NONE", 0, "none"),
-		LODESTONE("LODESTONE", 1, "lodestone"),
-		SPAWN("SPAWN", 2, "spawn"),
-		RECOVERY("RECOVERY", 3, "recovery");
+		NONE("none") {
+			@Nullable
+			@Override
+			public GlobalPos get(ClientLevel level, ItemStack stack, Entity entity) {
+				return null;
+			}
+		},
+		LODESTONE("lodestone") {
+			@Nullable
+			@Override
+			public GlobalPos get(ClientLevel level, ItemStack stack, Entity entity) {
+				LodestoneTracker lodestoneTracker = stack.get(DataComponents.LODESTONE_TRACKER);
+				return lodestoneTracker != null ? (GlobalPos)lodestoneTracker.target().orElse(null) : null;
+			}
+		},
+		SPAWN("spawn") {
+			@Override
+			public GlobalPos get(ClientLevel level, ItemStack stack, Entity entity) {
+				return GlobalPos.of(level.dimension(), level.getSharedSpawnPos());
+			}
+		},
+		RECOVERY("recovery") {
+			@Nullable
+			@Override
+			public GlobalPos get(ClientLevel level, ItemStack stack, Entity entity) {
+				return entity instanceof Player player ? (GlobalPos)player.getLastDeathLocation().orElse(null) : null;
+			}
+		};
 
 		public static final Codec<CompassAngleState.CompassTarget> CODEC = StringRepresentable.fromEnum(CompassAngleState.CompassTarget::values);
 		private final String name;

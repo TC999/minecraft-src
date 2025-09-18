@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.state;
 
+import java.util.List;
 import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -30,7 +31,7 @@ public class EntityRenderState {
 	@Nullable
 	public Vec3 nameTagAttachment;
 	@Nullable
-	public EntityRenderState.LeashState leashState;
+	public List<EntityRenderState.LeashState> leashStates;
 	@Nullable
 	public HitboxesRenderState hitboxesRenderState;
 	@Nullable
@@ -50,5 +51,6 @@ public class EntityRenderState {
 		public int endBlockLight = 0;
 		public int startSkyLight = 15;
 		public int endSkyLight = 15;
+		public boolean slack = true;
 	}
 }

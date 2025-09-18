@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +29,7 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 public class GameTestInfo {
-	private final Reference<GameTestInstance> test;
+	private final Holder.Reference<GameTestInstance> test;
 	@Nullable
 	private BlockPos testBlockPos;
 	private final ServerLevel level;
@@ -50,7 +50,7 @@ public class GameTestInfo {
 	@Nullable
 	private TestInstanceBlockEntity testInstanceBlockEntity;
 
-	public GameTestInfo(Reference<GameTestInstance> test, Rotation rotation, ServerLevel level, RetryOptions retryOptions) {
+	public GameTestInfo(Holder.Reference<GameTestInstance> test, Rotation rotation, ServerLevel level, RetryOptions retryOptions) {
 		this.test = test;
 		this.level = level;
 		this.retryOptions = retryOptions;
@@ -269,21 +269,33 @@ public class GameTestInfo {
 		this.listeners.add(listener);
 	}
 
+	@Nullable
 	public GameTestInfo prepareTestStructure() {
-		this.testInstanceBlockEntity = this.createTestInstanceBlock((BlockPos)Objects.requireNonNull(this.testBlockPos), this.extraRotation, this.level);
-		this.placeStructure();
-		return this;
+		TestInstanceBlockEntity testInstanceBlockEntity = this.createTestInstanceBlock(
+			(BlockPos)Objects.requireNonNull(this.testBlockPos), this.extraRotation, this.level
+		);
+		if (testInstanceBlockEntity != null) {
+			this.testInstanceBlockEntity = testInstanceBlockEntity;
+			this.placeStructure();
+			return this;
+		} else {
+			return null;
+		}
 	}
 
+	@Nullable
 	private TestInstanceBlockEntity createTestInstanceBlock(BlockPos pos, Rotation rotation, ServerLevel level) {
 		level.setBlockAndUpdate(pos, Blocks.TEST_INSTANCE_BLOCK.defaultBlockState());
-		TestInstanceBlockEntity testInstanceBlockEntity = (TestInstanceBlockEntity)Objects.requireNonNull((TestInstanceBlockEntity)level.getBlockEntity(pos));
-		ResourceKey<GameTestInstance> resourceKey = this.getTestHolder().key();
-		Vec3i vec3i = (Vec3i)TestInstanceBlockEntity.getStructureSize(level, resourceKey).orElse(new Vec3i(1, 1, 1));
-		testInstanceBlockEntity.set(
-			new TestInstanceBlockEntity.Data(Optional.of(resourceKey), vec3i, rotation, false, TestInstanceBlockEntity.Status.CLEARED, Optional.empty())
-		);
-		return testInstanceBlockEntity;
+		if (level.getBlockEntity(pos) instanceof TestInstanceBlockEntity testInstanceBlockEntity) {
+			ResourceKey<GameTestInstance> resourceKey = this.getTestHolder().key();
+			Vec3i vec3i = (Vec3i)TestInstanceBlockEntity.getStructureSize(level, resourceKey).orElse(new Vec3i(1, 1, 1));
+			testInstanceBlockEntity.set(
+				new TestInstanceBlockEntity.Data(Optional.of(resourceKey), vec3i, rotation, false, TestInstanceBlockEntity.Status.CLEARED, Optional.empty())
+			);
+			return testInstanceBlockEntity;
+		} else {
+			return null;
+		}
 	}
 
 	int getTick() {
@@ -316,7 +328,7 @@ public class GameTestInfo {
 		return this.test.value();
 	}
 
-	public Reference<GameTestInstance> getTestHolder() {
+	public Holder.Reference<GameTestInstance> getTestHolder() {
 		return this.test;
 	}
 

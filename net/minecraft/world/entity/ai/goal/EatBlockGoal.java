@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -31,7 +30,7 @@ public class EatBlockGoal extends Goal {
 	public EatBlockGoal(Mob mob) {
 		this.mob = mob;
 		this.level = mob.level();
-		this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
 	}
 
 	@Override

@@ -3,12 +3,12 @@ package net.minecraft.network.protocol.game;
 import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.FilterMask;
 import net.minecraft.network.chat.MessageSignature;
-import net.minecraft.network.chat.ChatType.Bound;
-import net.minecraft.network.chat.SignedMessageBody.Packed;
+import net.minecraft.network.chat.SignedMessageBody;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
@@ -19,10 +19,10 @@ public record ClientboundPlayerChatPacket(
 	UUID sender,
 	int index,
 	@Nullable MessageSignature signature,
-	Packed body,
+	SignedMessageBody.Packed body,
 	@Nullable Component unsignedContent,
 	FilterMask filterMask,
-	Bound chatType
+	ChatType.Bound chatType
 ) implements Packet<ClientGamePacketListener> {
 	public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPlayerChatPacket> STREAM_CODEC = Packet.codec(
 		ClientboundPlayerChatPacket::write, ClientboundPlayerChatPacket::new
@@ -34,10 +34,10 @@ public record ClientboundPlayerChatPacket(
 			buffer.readUUID(),
 			buffer.readVarInt(),
 			buffer.readNullable(MessageSignature::read),
-			new Packed(buffer),
+			new SignedMessageBody.Packed(buffer),
 			FriendlyByteBuf.readNullable(buffer, ComponentSerialization.TRUSTED_STREAM_CODEC),
 			FilterMask.read(buffer),
-			Bound.STREAM_CODEC.decode(buffer)
+			ChatType.Bound.STREAM_CODEC.decode(buffer)
 		);
 	}
 
@@ -49,7 +49,7 @@ public record ClientboundPlayerChatPacket(
 		this.body.write(buffer);
 		FriendlyByteBuf.writeNullable(buffer, this.unsignedContent, ComponentSerialization.TRUSTED_STREAM_CODEC);
 		FilterMask.write(buffer, this.filterMask);
-		Bound.STREAM_CODEC.encode(buffer, this.chatType);
+		ChatType.Bound.STREAM_CODEC.encode(buffer, this.chatType);
 	}
 
 	@Override
@@ -57,8 +57,11 @@ public record ClientboundPlayerChatPacket(
 		return GamePacketTypes.CLIENTBOUND_PLAYER_CHAT;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handlePlayerChat(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handlePlayerChat(this);
 	}
 
 	@Override

@@ -11,7 +11,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.behavior.AnimalMakeLove;
 import net.minecraft.world.entity.ai.behavior.AnimalPanic;
 import net.minecraft.world.entity.ai.behavior.BabyFollowAdult;
@@ -65,7 +64,7 @@ public class CamelAi {
 	protected static void initMemories(Camel camel, RandomSource random) {
 	}
 
-	public static Provider<Camel> brainProvider() {
+	public static Brain.Provider<Camel> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -152,20 +151,20 @@ public class CamelAi {
 			this.minimalPoseTicks = minimalPoseSeconds * 20;
 		}
 
-		protected boolean checkExtraStartConditions(ServerLevel serverLevel, Camel camel) {
-			return !camel.isInWater()
-				&& camel.getPoseTime() >= this.minimalPoseTicks
-				&& !camel.isLeashed()
-				&& camel.onGround()
-				&& !camel.hasControllingPassenger()
-				&& camel.canCamelChangePose();
+		protected boolean checkExtraStartConditions(ServerLevel level, Camel owner) {
+			return !owner.isInWater()
+				&& owner.getPoseTime() >= this.minimalPoseTicks
+				&& !owner.isLeashed()
+				&& owner.onGround()
+				&& !owner.hasControllingPassenger()
+				&& owner.canCamelChangePose();
 		}
 
-		protected void start(ServerLevel serverLevel, Camel camel, long l) {
-			if (camel.isCamelSitting()) {
-				camel.standUp();
-			} else if (!camel.isPanicking()) {
-				camel.sitDown();
+		protected void start(ServerLevel level, Camel entity, long gameTime) {
+			if (entity.isCamelSitting()) {
+				entity.standUp();
+			} else if (!entity.isPanicking()) {
+				entity.sitDown();
 			}
 		}
 	}

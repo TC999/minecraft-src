@@ -8,7 +8,7 @@ import net.minecraft.tags.BannerPatternTags;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatterns;
 
-public class BannerPatternTagsProvider extends TagsProvider<BannerPattern> {
+public class BannerPatternTagsProvider extends KeyTagProvider<BannerPattern> {
 	public BannerPatternTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
 		super(output, Registries.BANNER_PATTERN, provider);
 	}

@@ -21,22 +21,19 @@ public class PlayerItemInHandLayer<S extends PlayerRenderState, M extends Entity
 	private static final float X_ROT_MIN = (float) (-Math.PI / 6);
 	private static final float X_ROT_MAX = (float) (Math.PI / 2);
 
-	public PlayerItemInHandLayer(RenderLayerParent<S, M> renderLayerParent) {
-		super(renderLayerParent);
+	public PlayerItemInHandLayer(RenderLayerParent<S, M> renderer) {
+		super(renderer);
 	}
 
 	protected void renderArmWithItem(
-		S playerRenderState, ItemStackRenderState itemStackRenderState, HumanoidArm humanoidArm, PoseStack poseStack, MultiBufferSource multiBufferSource, int i
+		S renderState, ItemStackRenderState itemStackRenderState, HumanoidArm arm, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight
 	) {
 		if (!itemStackRenderState.isEmpty()) {
-			InteractionHand interactionHand = humanoidArm == playerRenderState.mainArm ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
-			if (playerRenderState.isUsingItem
-				&& playerRenderState.useItemHand == interactionHand
-				&& playerRenderState.attackTime < 1.0E-5F
-				&& !playerRenderState.heldOnHead.isEmpty()) {
-				this.renderItemHeldToEye(playerRenderState.heldOnHead, humanoidArm, poseStack, multiBufferSource, i);
+			InteractionHand interactionHand = arm == renderState.mainArm ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+			if (renderState.isUsingItem && renderState.useItemHand == interactionHand && renderState.attackTime < 1.0E-5F && !renderState.heldOnHead.isEmpty()) {
+				this.renderItemHeldToEye(renderState.heldOnHead, arm, poseStack, bufferSource, packedLight);
 			} else {
-				super.renderArmWithItem(playerRenderState, itemStackRenderState, humanoidArm, poseStack, multiBufferSource, i);
+				super.renderArmWithItem(renderState, itemStackRenderState, arm, poseStack, bufferSource, packedLight);
 			}
 		}
 	}

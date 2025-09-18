@@ -23,16 +23,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
-import net.minecraft.world.level.Explosion.BlockInteraction;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public class ServerExplosion implements Explosion {
@@ -40,7 +38,7 @@ public class ServerExplosion implements Explosion {
 	private static final int MAX_DROPS_PER_COMBINED_STACK = 16;
 	private static final float LARGE_EXPLOSION_RADIUS = 2.0F;
 	private final boolean fire;
-	private final BlockInteraction blockInteraction;
+	private final Explosion.BlockInteraction blockInteraction;
 	private final ServerLevel level;
 	private final Vec3 center;
 	@Nullable
@@ -58,7 +56,7 @@ public class ServerExplosion implements Explosion {
 		Vec3 center,
 		float radius,
 		boolean fire,
-		BlockInteraction blockInteraction
+		Explosion.BlockInteraction blockInteraction
 	) {
 		this.level = level;
 		this.source = source;
@@ -92,7 +90,8 @@ public class ServerExplosion implements Explosion {
 						double o = Mth.lerp(l, aABB.minY, aABB.maxY);
 						double p = Mth.lerp(m, aABB.minZ, aABB.maxZ);
 						Vec3 vec3 = new Vec3(n + g, o, p + h);
-						if (entity.level().clip(new ClipContext(vec3, explosionVector, Block.COLLIDER, Fluid.NONE, entity)).getType() == Type.MISS) {
+						if (entity.level().clip(new ClipContext(vec3, explosionVector, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getType()
+							== HitResult.Type.MISS) {
 							i++;
 						}
 
@@ -227,7 +226,7 @@ public class ServerExplosion implements Explosion {
 		}
 
 		for (ServerExplosion.StackCollector stackCollector : list) {
-			net.minecraft.world.level.block.Block.popResource(this.level, stackCollector.pos, stackCollector.stack);
+			Block.popResource(this.level, stackCollector.pos, stackCollector.stack);
 		}
 	}
 
@@ -267,7 +266,7 @@ public class ServerExplosion implements Explosion {
 	}
 
 	private boolean interactsWithBlocks() {
-		return this.blockInteraction != BlockInteraction.KEEP;
+		return this.blockInteraction != Explosion.BlockInteraction.KEEP;
 	}
 
 	public Map<Player, Vec3> getHitPlayers() {
@@ -296,13 +295,13 @@ public class ServerExplosion implements Explosion {
 	}
 
 	@Override
-	public BlockInteraction getBlockInteraction() {
+	public Explosion.BlockInteraction getBlockInteraction() {
 		return this.blockInteraction;
 	}
 
 	@Override
 	public boolean canTriggerBlocks() {
-		if (this.blockInteraction != BlockInteraction.TRIGGER_BLOCK) {
+		if (this.blockInteraction != Explosion.BlockInteraction.TRIGGER_BLOCK) {
 			return false;
 		} else {
 			return this.source != null && this.source.getType() == EntityType.BREEZE_WIND_CHARGE
@@ -314,9 +313,8 @@ public class ServerExplosion implements Explosion {
 	@Override
 	public boolean shouldAffectBlocklikeEntities() {
 		boolean bl = this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
-		boolean bl2 = this.source == null || !this.source.isInWater();
-		boolean bl3 = this.source == null || this.source.getType() != EntityType.BREEZE_WIND_CHARGE && this.source.getType() != EntityType.WIND_CHARGE;
-		return bl ? bl2 && bl3 : this.blockInteraction.shouldAffectBlocklikeEntities() && bl2 && bl3;
+		boolean bl2 = this.source == null || this.source.getType() != EntityType.BREEZE_WIND_CHARGE && this.source.getType() != EntityType.WIND_CHARGE;
+		return bl ? bl2 : this.blockInteraction.shouldAffectBlocklikeEntities() && bl2;
 	}
 
 	public boolean isSmall() {

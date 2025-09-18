@@ -14,6 +14,14 @@ public class RealmsPopups {
 	private static final Component INFO = Component.translatable("mco.info").withColor(8226750);
 	private static final Component WARNING = Component.translatable("mco.warning").withColor(-65536);
 
+	public static PopupScreen customPopupScreen(Screen backgroundScreen, Component title, Component message, Consumer<PopupScreen> onContinue) {
+		return new PopupScreen.Builder(backgroundScreen, title)
+			.setMessage(message)
+			.addButton(CommonComponents.GUI_CONTINUE, onContinue)
+			.addButton(CommonComponents.GUI_CANCEL, PopupScreen::onClose)
+			.build();
+	}
+
 	public static PopupScreen infoPopupScreen(Screen backgroundScreen, Component message, Consumer<PopupScreen> onContinue) {
 		return new PopupScreen.Builder(backgroundScreen, INFO)
 			.setMessage(message)

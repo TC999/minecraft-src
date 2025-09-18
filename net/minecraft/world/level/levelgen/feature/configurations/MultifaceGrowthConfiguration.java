@@ -9,7 +9,6 @@ import net.minecraft.Util;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryCodecs;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
@@ -81,7 +80,7 @@ public class MultifaceGrowthConfiguration implements FeatureConfiguration {
 		}
 
 		if (canPlaceOnWall) {
-			Plane.HORIZONTAL.forEach(this.validDirections::add);
+			Direction.Plane.HORIZONTAL.forEach(this.validDirections::add);
 		}
 	}
 

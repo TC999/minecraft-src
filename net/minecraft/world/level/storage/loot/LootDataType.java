@@ -5,6 +5,7 @@ import java.util.stream.Stream;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -28,13 +29,13 @@ public record LootDataType<T>(ResourceKey<Registry<T>> registryKey, Codec<T> cod
 
 	private static <T extends LootContextUser> LootDataType.Validator<T> createSimpleValidator() {
 		return (validationContext, resourceKey, lootContextUser) -> lootContextUser.validate(
-			validationContext.enterElement("{" + resourceKey.registry() + "/" + resourceKey.location() + "}", resourceKey)
+			validationContext.enterElement(new ProblemReporter.RootElementPathElement(resourceKey), resourceKey)
 		);
 	}
 
 	private static LootDataType.Validator<LootTable> createLootTableValidator() {
 		return (validationContext, resourceKey, lootTable) -> lootTable.validate(
-			validationContext.setContextKeySet(lootTable.getParamSet()).enterElement("{" + resourceKey.registry() + "/" + resourceKey.location() + "}", resourceKey)
+			validationContext.setContextKeySet(lootTable.getParamSet()).enterElement(new ProblemReporter.RootElementPathElement(resourceKey), resourceKey)
 		);
 	}
 

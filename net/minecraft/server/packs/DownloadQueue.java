@@ -24,7 +24,6 @@ import net.minecraft.Util;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.HttpUtil;
-import net.minecraft.util.HttpUtil.DownloadProgressListener;
 import net.minecraft.util.eventlog.JsonEventLog;
 import net.minecraft.util.thread.ConsecutiveExecutor;
 import org.jetbrains.annotations.Nullable;
@@ -107,7 +106,7 @@ public class DownloadQueue implements AutoCloseable {
 		this.eventLog.close();
 	}
 
-	public record BatchConfig(HashFunction hashFunction, int maxSize, Map<String, String> headers, Proxy proxy, DownloadProgressListener listener) {
+	public record BatchConfig(HashFunction hashFunction, int maxSize, Map<String, String> headers, Proxy proxy, HttpUtil.DownloadProgressListener listener) {
 	}
 
 	public record BatchResult(Map<UUID, Path> downloaded, Set<UUID> failed) {

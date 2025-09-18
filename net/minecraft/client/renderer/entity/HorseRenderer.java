@@ -7,7 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EquineSaddleModel;
 import net.minecraft.client.model.HorseModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.HorseMarkingLayer;
 import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.HorseRenderState;
@@ -37,7 +36,7 @@ public final class HorseRenderer extends AbstractHorseRenderer<Horse, HorseRende
 		)
 	);
 
-	public HorseRenderer(Context context) {
+	public HorseRenderer(EntityRendererProvider.Context context) {
 		super(context, new HorseModel(context.bakeLayer(ModelLayers.HORSE)), new HorseModel(context.bakeLayer(ModelLayers.HORSE_BABY)));
 		this.addLayer(new HorseMarkingLayer(this));
 		this.addLayer(

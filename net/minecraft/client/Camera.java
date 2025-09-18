@@ -9,24 +9,23 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.entity.vehicle.NewMinecartBehavior;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.waypoints.TrackedWaypoint;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
-public class Camera {
+public class Camera implements TrackedWaypoint.Camera {
 	private static final float DEFAULT_CAMERA_DISTANCE = 4.0F;
 	private static final Vector3f FORWARDS = new Vector3f(0.0F, 0.0F, -1.0F);
 	private static final Vector3f UP = new Vector3f(0.0F, 1.0F, 0.0F);
@@ -78,8 +77,21 @@ public class Camera {
 				this.setRotation(this.yRot + 180.0F, -this.xRot);
 			}
 
-			float f = entity instanceof LivingEntity livingEntity ? livingEntity.getScale() : 1.0F;
-			this.move(-this.getMaxZoom(4.0F * f), 0.0F, 0.0F);
+			float f = 4.0F;
+			float g = 1.0F;
+			if (entity instanceof LivingEntity livingEntity) {
+				g = livingEntity.getScale();
+				f = (float)livingEntity.getAttributeValue(Attributes.CAMERA_DISTANCE);
+			}
+
+			float h = g;
+			float i = f;
+			if (entity.isPassenger() && entity.getVehicle() instanceof LivingEntity livingEntity2) {
+				h = livingEntity2.getScale();
+				i = (float)livingEntity2.getAttributeValue(Attributes.CAMERA_DISTANCE);
+			}
+
+			this.move(-this.getMaxZoom(Math.max(g * f, h * i)), 0.0F, 0.0F);
 		} else if (entity instanceof LivingEntity && ((LivingEntity)entity).isSleeping()) {
 			Direction direction = ((LivingEntity)entity).getBedOrientation();
 			this.setRotation(direction != null ? direction.toYRot() - 180.0F : 0.0F, 0.0F);
@@ -103,8 +115,8 @@ public class Camera {
 			float j = (i >> 2 & 1) * 2 - 1;
 			Vec3 vec3 = this.position.add(g * 0.1F, h * 0.1F, j * 0.1F);
 			Vec3 vec32 = vec3.add(new Vec3(this.forwards).scale(-maxZoom));
-			HitResult hitResult = this.level.clip(new ClipContext(vec3, vec32, Block.VISUAL, Fluid.NONE, this.entity));
-			if (hitResult.getType() != Type.MISS) {
+			HitResult hitResult = this.level.clip(new ClipContext(vec3, vec32, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, this.entity));
+			if (hitResult.getType() != HitResult.Type.MISS) {
 				float k = (float)hitResult.getLocation().distanceToSqr(this.position);
 				if (k < Mth.square(maxZoom)) {
 					maxZoom = Mth.sqrt(k);
@@ -235,6 +247,16 @@ public class Camera {
 
 	public float getPartialTickTime() {
 		return this.partialTickTime;
+	}
+
+	@Override
+	public float yaw() {
+		return Mth.wrapDegrees(this.getYRot());
+	}
+
+	@Override
+	public Vec3 position() {
+		return this.getPosition();
 	}
 
 	@Environment(EnvType.CLIENT)

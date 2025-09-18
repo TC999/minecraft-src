@@ -4,9 +4,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -37,13 +37,13 @@ public class TransmuteRecipeBuilder implements RecipeBuilder {
 		return new TransmuteRecipeBuilder(category, result.builtInRegistryHolder(), input, material);
 	}
 
-	public TransmuteRecipeBuilder unlockedBy(String string, Criterion<?> criterion) {
-		this.criteria.put(string, criterion);
+	public TransmuteRecipeBuilder unlockedBy(String name, Criterion<?> criterion) {
+		this.criteria.put(name, criterion);
 		return this;
 	}
 
-	public TransmuteRecipeBuilder group(@Nullable String string) {
-		this.group = string;
+	public TransmuteRecipeBuilder group(@Nullable String groupName) {
+		this.group = groupName;
 		return this;
 	}
 
@@ -58,7 +58,7 @@ public class TransmuteRecipeBuilder implements RecipeBuilder {
 		Advancement.Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
 			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
-			.requirements(Strategy.OR);
+			.requirements(AdvancementRequirements.Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		TransmuteRecipe transmuteRecipe = new TransmuteRecipe(
 			(String)Objects.requireNonNullElse(this.group, ""),

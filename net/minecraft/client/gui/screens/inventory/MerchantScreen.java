@@ -4,8 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Button.OnPress;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
@@ -98,21 +97,21 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 			Component component = Component.translatable("merchant.title", this.title, Component.translatable("merchant.level." + i));
 			int j = this.font.width(component);
 			int k = 49 + this.imageWidth / 2 - j / 2;
-			guiGraphics.drawString(this.font, component, k, 6, 4210752, false);
+			guiGraphics.drawString(this.font, component, k, 6, -12566464, false);
 		} else {
-			guiGraphics.drawString(this.font, this.title, 49 + this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 4210752, false);
+			guiGraphics.drawString(this.font, this.title, 49 + this.imageWidth / 2 - this.font.width(this.title) / 2, 6, -12566464, false);
 		}
 
-		guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+		guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -12566464, false);
 		int l = this.font.width(TRADES_LABEL);
-		guiGraphics.drawString(this.font, TRADES_LABEL, 5 - l / 2 + 48, 6, 4210752, false);
+		guiGraphics.drawString(this.font, TRADES_LABEL, 5 - l / 2 + 48, 6, -12566464, false);
 	}
 
 	@Override
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		int i = (this.width - this.imageWidth) / 2;
 		int j = (this.height - this.imageHeight) / 2;
-		guiGraphics.blit(RenderType::guiTextured, VILLAGER_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 512, 256);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, VILLAGER_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 512, 256);
 		MerchantOffers merchantOffers = this.menu.getOffers();
 		if (!merchantOffers.isEmpty()) {
 			int k = this.shopItem;
@@ -122,7 +121,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
 			MerchantOffer merchantOffer = (MerchantOffer)merchantOffers.get(k);
 			if (merchantOffer.isOutOfStock()) {
-				guiGraphics.blitSprite(RenderType::guiTextured, OUT_OF_STOCK_SPRITE, this.leftPos + 83 + 99, this.topPos + 35, 28, 21);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, OUT_OF_STOCK_SPRITE, this.leftPos + 83 + 99, this.topPos + 35, 28, 21);
 			}
 		}
 	}
@@ -131,17 +130,17 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 		int i = this.menu.getTraderLevel();
 		int j = this.menu.getTraderXp();
 		if (i < 5) {
-			guiGraphics.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_BACKGROUND_SPRITE, posX + 136, posY + 16, 102, 5);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_BACKGROUND_SPRITE, posX + 136, posY + 16, 102, 5);
 			int k = VillagerData.getMinXpPerLevel(i);
 			if (j >= k && VillagerData.canLevelUp(i)) {
 				int l = 102;
 				float f = 102.0F / (VillagerData.getMaxXpPerLevel(i) - k);
 				int m = Math.min(Mth.floor(f * (j - k)), 102);
-				guiGraphics.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_CURRENT_SPRITE, 102, 5, 0, 0, posX + 136, posY + 16, m, 5);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_CURRENT_SPRITE, 102, 5, 0, 0, posX + 136, posY + 16, m, 5);
 				int n = this.menu.getFutureTraderXp();
 				if (n > 0) {
 					int o = Math.min(Mth.floor(n * f), 102 - m);
-					guiGraphics.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_RESULT_SPRITE, 102, 5, m, 0, posX + 136 + m, posY + 16, o, 5);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_RESULT_SPRITE, 102, 5, m, 0, posX + 136 + m, posY + 16, o, 5);
 				}
 			}
 		}
@@ -158,9 +157,9 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 				m = 113;
 			}
 
-			guiGraphics.blitSprite(RenderType::guiTextured, SCROLLER_SPRITE, posX + 94, posY + 18 + m, 6, 27);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_SPRITE, posX + 94, posY + 18 + m, 6, 27);
 		} else {
-			guiGraphics.blitSprite(RenderType::guiTextured, SCROLLER_DISABLED_SPRITE, posX + 94, posY + 18, 6, 27);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED_SPRITE, posX + 94, posY + 18, 6, 27);
 		}
 	}
 
@@ -182,8 +181,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 					ItemStack itemStack2 = merchantOffer.getCostA();
 					ItemStack itemStack3 = merchantOffer.getCostB();
 					ItemStack itemStack4 = merchantOffer.getResult();
-					guiGraphics.pose().pushPose();
-					guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
 					int n = k + 2;
 					this.renderAndDecorateCostA(guiGraphics, itemStack2, itemStack, l, n);
 					if (!itemStack3.isEmpty()) {
@@ -194,7 +191,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 					this.renderButtonArrows(guiGraphics, merchantOffer, i, n);
 					guiGraphics.renderFakeItem(itemStack4, i + 5 + 68, n);
 					guiGraphics.renderItemDecorations(this.font, itemStack4, i + 5 + 68, n);
-					guiGraphics.pose().popPose();
 					k += 20;
 					m++;
 				} else {
@@ -209,7 +205,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 			}
 
 			if (merchantOfferx.isOutOfStock() && this.isHovering(186, 35, 22, 21, mouseX, mouseY) && this.menu.canRestock()) {
-				guiGraphics.renderTooltip(this.font, DEPRECATED_TOOLTIP, mouseX, mouseY);
+				guiGraphics.setTooltipForNextFrame(this.font, DEPRECATED_TOOLTIP, mouseX, mouseY);
 			}
 
 			for (MerchantScreen.TradeOfferButton tradeOfferButton : this.tradeOfferButtons) {
@@ -226,9 +222,9 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
 	private void renderButtonArrows(GuiGraphics guiGraphics, MerchantOffer merchantOffers, int posX, int posY) {
 		if (merchantOffers.isOutOfStock()) {
-			guiGraphics.blitSprite(RenderType::guiTextured, TRADE_ARROW_OUT_OF_STOCK_SPRITE, posX + 5 + 35 + 20, posY + 3, 10, 9);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, TRADE_ARROW_OUT_OF_STOCK_SPRITE, posX + 5 + 35 + 20, posY + 3, 10, 9);
 		} else {
-			guiGraphics.blitSprite(RenderType::guiTextured, TRADE_ARROW_SPRITE, posX + 5 + 35 + 20, posY + 3, 10, 9);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, TRADE_ARROW_SPRITE, posX + 5 + 35 + 20, posY + 3, 10, 9);
 		}
 	}
 
@@ -239,10 +235,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 		} else {
 			guiGraphics.renderItemDecorations(this.font, baseCost, x, y, baseCost.getCount() == 1 ? "1" : null);
 			guiGraphics.renderItemDecorations(this.font, realCost, x + 14, y, realCost.getCount() == 1 ? "1" : null);
-			guiGraphics.pose().pushPose();
-			guiGraphics.pose().translate(0.0F, 0.0F, 300.0F);
-			guiGraphics.blitSprite(RenderType::guiTextured, DISCOUNT_STRIKETHRUOGH_SPRITE, x + 7, y + 12, 9, 2);
-			guiGraphics.pose().popPose();
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, DISCOUNT_STRIKETHRUOGH_SPRITE, x + 7, y + 12, 9, 2);
 		}
 	}
 
@@ -297,7 +290,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 	class TradeOfferButton extends Button {
 		final int index;
 
-		public TradeOfferButton(final int x, final int y, final int index, final OnPress onPress) {
+		public TradeOfferButton(final int x, final int y, final int index, final Button.OnPress onPress) {
 			super(x, y, 88, 20, CommonComponents.EMPTY, onPress, DEFAULT_NARRATION);
 			this.index = index;
 			this.visible = false;
@@ -311,15 +304,15 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 			if (this.isHovered && MerchantScreen.this.menu.getOffers().size() > this.index + MerchantScreen.this.scrollOff) {
 				if (mouseX < this.getX() + 20) {
 					ItemStack itemStack = ((MerchantOffer)MerchantScreen.this.menu.getOffers().get(this.index + MerchantScreen.this.scrollOff)).getCostA();
-					guiGraphics.renderTooltip(MerchantScreen.this.font, itemStack, mouseX, mouseY);
+					guiGraphics.setTooltipForNextFrame(MerchantScreen.this.font, itemStack, mouseX, mouseY);
 				} else if (mouseX < this.getX() + 50 && mouseX > this.getX() + 30) {
 					ItemStack itemStack = ((MerchantOffer)MerchantScreen.this.menu.getOffers().get(this.index + MerchantScreen.this.scrollOff)).getCostB();
 					if (!itemStack.isEmpty()) {
-						guiGraphics.renderTooltip(MerchantScreen.this.font, itemStack, mouseX, mouseY);
+						guiGraphics.setTooltipForNextFrame(MerchantScreen.this.font, itemStack, mouseX, mouseY);
 					}
 				} else if (mouseX > this.getX() + 65) {
 					ItemStack itemStack = ((MerchantOffer)MerchantScreen.this.menu.getOffers().get(this.index + MerchantScreen.this.scrollOff)).getResult();
-					guiGraphics.renderTooltip(MerchantScreen.this.font, itemStack, mouseX, mouseY);
+					guiGraphics.setTooltipForNextFrame(MerchantScreen.this.font, itemStack, mouseX, mouseY);
 				}
 			}
 		}

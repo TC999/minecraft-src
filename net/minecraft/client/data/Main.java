@@ -13,8 +13,8 @@ import net.minecraft.SuppressForbidden;
 import net.minecraft.client.ClientBootstrap;
 import net.minecraft.client.data.models.EquipmentAssetProvider;
 import net.minecraft.client.data.models.ModelProvider;
+import net.minecraft.client.data.models.WaypointStyleProvider;
 import net.minecraft.data.DataGenerator;
-import net.minecraft.data.DataGenerator.PackGenerator;
 import net.minecraft.obfuscate.DontObfuscate;
 import net.minecraft.server.Bootstrap;
 
@@ -47,9 +47,10 @@ public class Main {
 	}
 
 	public static void addClientProviders(DataGenerator dataGenerator, boolean toRun) {
-		PackGenerator packGenerator = dataGenerator.getVanillaPack(toRun);
+		DataGenerator.PackGenerator packGenerator = dataGenerator.getVanillaPack(toRun);
 		packGenerator.addProvider(ModelProvider::new);
 		packGenerator.addProvider(EquipmentAssetProvider::new);
+		packGenerator.addProvider(WaypointStyleProvider::new);
 		packGenerator.addProvider(AtlasProvider::new);
 	}
 }

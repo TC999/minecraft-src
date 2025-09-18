@@ -3,7 +3,7 @@ package net.minecraft.client.gui.screens.inventory;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -82,7 +82,7 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> {
 	}
 
 	private void renderDisabledSlot(GuiGraphics guiGraphics, CrafterSlot slot) {
-		guiGraphics.blitSprite(RenderType::guiTextured, DISABLED_SLOT_LOCATION_SPRITE, slot.x - 1, slot.y - 1, 18, 18);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, DISABLED_SLOT_LOCATION_SPRITE, slot.x - 1, slot.y - 1, 18, 18);
 	}
 
 	@Override
@@ -95,7 +95,7 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> {
 			&& this.menu.getCarried().isEmpty()
 			&& !this.hoveredSlot.hasItem()
 			&& !this.player.isSpectator()) {
-			guiGraphics.renderTooltip(this.font, DISABLED_SLOT_TOOLTIP, mouseX, mouseY);
+			guiGraphics.setTooltipForNextFrame(this.font, DISABLED_SLOT_TOOLTIP, mouseX, mouseY);
 		}
 	}
 
@@ -109,13 +109,13 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> {
 			resourceLocation = UNPOWERED_REDSTONE_LOCATION_SPRITE;
 		}
 
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, i, j, 16, 16);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, i, j, 16, 16);
 	}
 
 	@Override
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		int i = (this.width - this.imageWidth) / 2;
 		int j = (this.height - this.imageHeight) / 2;
-		guiGraphics.blit(RenderType::guiTextured, CONTAINER_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CONTAINER_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 	}
 }

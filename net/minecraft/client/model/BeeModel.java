@@ -85,12 +85,12 @@ public class BeeModel extends EntityModel<BeeRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(BeeRenderState beeRenderState) {
-		super.setupAnim(beeRenderState);
-		this.rollAmount = beeRenderState.rollAmount;
-		this.stinger.visible = beeRenderState.hasStinger;
-		if (!beeRenderState.isOnGround) {
-			float f = beeRenderState.ageInTicks * 120.32113F * (float) (Math.PI / 180.0);
+	public void setupAnim(BeeRenderState renderState) {
+		super.setupAnim(renderState);
+		this.rollAmount = renderState.rollAmount;
+		this.stinger.visible = renderState.hasStinger;
+		if (!renderState.isOnGround) {
+			float f = renderState.ageInTicks * 120.32113F * (float) (Math.PI / 180.0);
 			this.rightWing.yRot = 0.0F;
 			this.rightWing.zRot = Mth.cos(f) * (float) Math.PI * 0.15F;
 			this.leftWing.xRot = this.rightWing.xRot;
@@ -101,14 +101,14 @@ public class BeeModel extends EntityModel<BeeRenderState> {
 			this.backLeg.xRot = (float) (Math.PI / 4);
 		}
 
-		if (!beeRenderState.isAngry && !beeRenderState.isOnGround) {
-			float f = Mth.cos(beeRenderState.ageInTicks * 0.18F);
+		if (!renderState.isAngry && !renderState.isOnGround) {
+			float f = Mth.cos(renderState.ageInTicks * 0.18F);
 			this.bone.xRot = 0.1F + f * (float) Math.PI * 0.025F;
 			this.leftAntenna.xRot = f * (float) Math.PI * 0.03F;
 			this.rightAntenna.xRot = f * (float) Math.PI * 0.03F;
 			this.frontLeg.xRot = -f * (float) Math.PI * 0.1F + (float) (Math.PI / 8);
 			this.backLeg.xRot = -f * (float) Math.PI * 0.05F + (float) (Math.PI / 4);
-			this.bone.y = this.bone.y - Mth.cos(beeRenderState.ageInTicks * 0.18F) * 0.9F;
+			this.bone.y = this.bone.y - Mth.cos(renderState.ageInTicks * 0.18F) * 0.9F;
 		}
 
 		if (this.rollAmount > 0.0F) {

@@ -6,9 +6,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -24,12 +22,11 @@ import net.minecraft.world.level.gameevent.BlockPositionSource;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.gameevent.GameEventListener.DeliveryMode;
-import net.minecraft.world.level.gameevent.GameEventListener.Provider;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public class SculkCatalystBlockEntity extends BlockEntity implements Provider<SculkCatalystBlockEntity.CatalystListener> {
+public class SculkCatalystBlockEntity extends BlockEntity implements GameEventListener.Provider<SculkCatalystBlockEntity.CatalystListener> {
 	private final SculkCatalystBlockEntity.CatalystListener catalystListener;
 
 	public SculkCatalystBlockEntity(BlockPos pos, BlockState blockState) {
@@ -42,15 +39,15 @@ public class SculkCatalystBlockEntity extends BlockEntity implements Provider<Sc
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.catalystListener.sculkSpreader.load(tag);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.catalystListener.sculkSpreader.load(input);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		this.catalystListener.sculkSpreader.save(tag);
-		super.saveAdditional(tag, registries);
+	protected void saveAdditional(ValueOutput output) {
+		this.catalystListener.sculkSpreader.save(output);
+		super.saveAdditional(output);
 	}
 
 	public SculkCatalystBlockEntity.CatalystListener getListener() {
@@ -80,12 +77,12 @@ public class SculkCatalystBlockEntity extends BlockEntity implements Provider<Sc
 		}
 
 		@Override
-		public DeliveryMode getDeliveryMode() {
-			return DeliveryMode.BY_DISTANCE;
+		public GameEventListener.DeliveryMode getDeliveryMode() {
+			return GameEventListener.DeliveryMode.BY_DISTANCE;
 		}
 
 		@Override
-		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, Context context, Vec3 pos) {
+		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos) {
 			if (gameEvent.is(GameEvent.ENTITY_DIE) && context.sourceEntity() instanceof LivingEntity livingEntity) {
 				if (!livingEntity.wasExperienceConsumed()) {
 					DamageSource damageSource = livingEntity.getLastDamageSource();

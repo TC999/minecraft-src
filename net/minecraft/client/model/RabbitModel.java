@@ -98,11 +98,11 @@ public class RabbitModel extends EntityModel<RabbitRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32).apply(baby ? BABY_TRANSFORMER : ADULT_TRANSFORMER);
 	}
 
-	public void setupAnim(RabbitRenderState rabbitRenderState) {
-		super.setupAnim(rabbitRenderState);
-		this.head.xRot = rabbitRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = rabbitRenderState.yRot * (float) (Math.PI / 180.0);
-		float f = Mth.sin(rabbitRenderState.jumpCompletion * (float) Math.PI);
+	public void setupAnim(RabbitRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		float f = Mth.sin(renderState.jumpCompletion * (float) Math.PI);
 		this.leftHaunch.xRot += f * 50.0F * (float) (Math.PI / 180.0);
 		this.rightHaunch.xRot += f * 50.0F * (float) (Math.PI / 180.0);
 		this.leftFrontLeg.xRot += f * -40.0F * (float) (Math.PI / 180.0);

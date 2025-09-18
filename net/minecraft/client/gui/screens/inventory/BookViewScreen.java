@@ -2,14 +2,15 @@ package net.minecraft.client.gui.screens.inventory;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.CommonComponents;
@@ -31,6 +32,7 @@ public class BookViewScreen extends Screen {
 	public static final int PAGE_TEXT_Y_OFFSET = 30;
 	private static final int BACKGROUND_TEXTURE_WIDTH = 256;
 	private static final int BACKGROUND_TEXTURE_HEIGHT = 256;
+	private static final Component TITLE = Component.translatable("book.view.title");
 	public static final BookViewScreen.BookAccess EMPTY_ACCESS = new BookViewScreen.BookAccess(List.of());
 	public static final ResourceLocation BOOK_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/book.png");
 	protected static final int TEXT_WIDTH = 114;
@@ -61,7 +63,7 @@ public class BookViewScreen extends Screen {
 	}
 
 	private BookViewScreen(BookViewScreen.BookAccess bookAccess, boolean playTurnSound) {
-		super(GameNarrator.NO_TITLE);
+		super(TITLE);
 		this.bookAccess = bookAccess;
 		this.playTurnSound = playTurnSound;
 	}
@@ -99,6 +101,15 @@ public class BookViewScreen extends Screen {
 	protected void init() {
 		this.createMenuControls();
 		this.createPageControlButtons();
+	}
+
+	@Override
+	public Component getNarrationMessage() {
+		return CommonComponents.joinLines(super.getNarrationMessage(), this.getPageNumberMessage(), this.bookAccess.getPage(this.currentPage));
+	}
+
+	private Component getPageNumberMessage() {
+		return Component.translatable("book.pageIndicator", this.currentPage + 1, Math.max(this.getNumPages(), 1));
 	}
 
 	protected void createMenuControls() {
@@ -170,17 +181,17 @@ public class BookViewScreen extends Screen {
 		if (this.cachedPage != this.currentPage) {
 			FormattedText formattedText = this.bookAccess.getPage(this.currentPage);
 			this.cachedPageComponents = this.font.split(formattedText, 114);
-			this.pageMsg = Component.translatable("book.pageIndicator", this.currentPage + 1, Math.max(this.getNumPages(), 1));
+			this.pageMsg = this.getPageNumberMessage();
 		}
 
 		this.cachedPage = this.currentPage;
 		int k = this.font.width(this.pageMsg);
-		guiGraphics.drawString(this.font, this.pageMsg, i - k + 192 - 44, 18, 0, false);
+		guiGraphics.drawString(this.font, this.pageMsg, i - k + 192 - 44, 18, -16777216, false);
 		int l = Math.min(128 / 9, this.cachedPageComponents.size());
 
 		for (int m = 0; m < l; m++) {
 			FormattedCharSequence formattedCharSequence = (FormattedCharSequence)this.cachedPageComponents.get(m);
-			guiGraphics.drawString(this.font, formattedCharSequence, i + 36, 32 + m * 9, 0, false);
+			guiGraphics.drawString(this.font, formattedCharSequence, i + 36, 32 + m * 9, -16777216, false);
 		}
 
 		Style style = this.getClickedComponentStyleAt(mouseX, mouseY);
@@ -192,7 +203,7 @@ public class BookViewScreen extends Screen {
 	@Override
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		this.renderTransparentBackground(guiGraphics);
-		guiGraphics.blit(RenderType::guiTextured, BOOK_LOCATION, (this.width - 192) / 2, 2, 0.0F, 0.0F, 192, 192, 256, 256);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_LOCATION, (this.width - 192) / 2, 2, 0.0F, 0.0F, 192, 192, 256, 256);
 	}
 
 	@Override
@@ -208,24 +219,22 @@ public class BookViewScreen extends Screen {
 	}
 
 	@Override
-	public boolean handleComponentClicked(Style style) {
-		ClickEvent clickEvent = style.getClickEvent();
-		if (clickEvent == null) {
-			return false;
-		} else if (clickEvent instanceof ClickEvent.ChangePage(int var5)) {
-			return this.forcePage(var5 - 1);
-		} else {
-			boolean bl = super.handleComponentClicked(style);
-			if (bl && clickEvent.action() == ClickEvent.Action.RUN_COMMAND) {
-				this.closeScreen();
-			}
-
-			return bl;
+	protected void handleClickEvent(Minecraft minecraft, ClickEvent clickEvent) {
+		LocalPlayer localPlayer = (LocalPlayer)Objects.requireNonNull(minecraft.player, "Player not available");
+		switch (clickEvent) {
+			case ClickEvent.ChangePage(int var13):
+				this.forcePage(var13 - 1);
+				break;
+			case ClickEvent.RunCommand(String var10):
+				this.closeContainerOnServer();
+				clickCommandAction(localPlayer, var10, null);
+				break;
+			default:
+				defaultHandleGameClickEvent(clickEvent, minecraft, this);
 		}
 	}
 
-	protected void closeScreen() {
-		this.minecraft.setScreen(null);
+	protected void closeContainerOnServer() {
 	}
 
 	@Nullable
@@ -263,8 +272,8 @@ public class BookViewScreen extends Screen {
 			return this.pages.size();
 		}
 
-		public FormattedText getPage(int page) {
-			return page >= 0 && page < this.getPageCount() ? (FormattedText)this.pages.get(page) : FormattedText.EMPTY;
+		public Component getPage(int page) {
+			return page >= 0 && page < this.getPageCount() ? (Component)this.pages.get(page) : CommonComponents.EMPTY;
 		}
 
 		@Nullable

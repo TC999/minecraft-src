@@ -1,25 +1,23 @@
 package net.minecraft.world.level.block.entity.trialspawner;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
-import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector.EntitySelector.1;
-import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector.EntitySelector.2;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 public interface PlayerDetector {
@@ -49,12 +47,22 @@ public interface PlayerDetector {
 	List<UUID> detect(ServerLevel serverLevel, PlayerDetector.EntitySelector entitySelector, BlockPos blockPos, double d, boolean bl);
 
 	private static boolean inLineOfSight(Level level, Vec3 pos, Vec3 targetPos) {
-		BlockHitResult blockHitResult = level.clip(new ClipContext(targetPos, pos, Block.VISUAL, Fluid.NONE, CollisionContext.empty()));
-		return blockHitResult.getBlockPos().equals(BlockPos.containing(pos)) || blockHitResult.getType() == Type.MISS;
+		BlockHitResult blockHitResult = level.clip(new ClipContext(targetPos, pos, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+		return blockHitResult.getBlockPos().equals(BlockPos.containing(pos)) || blockHitResult.getType() == HitResult.Type.MISS;
 	}
 
 	public interface EntitySelector {
-		PlayerDetector.EntitySelector SELECT_FROM_LEVEL = new 1();
+		PlayerDetector.EntitySelector SELECT_FROM_LEVEL = new PlayerDetector.EntitySelector() {
+			@Override
+			public List<ServerPlayer> getPlayers(ServerLevel level, Predicate<? super Player> predicate) {
+				return level.getPlayers(predicate);
+			}
+
+			@Override
+			public <T extends Entity> List<T> getEntities(ServerLevel level, EntityTypeTest<Entity, T> typeTest, AABB boundingBox, Predicate<? super T> predicate) {
+				return level.getEntities(typeTest, boundingBox, predicate);
+			}
+		};
 
 		List<? extends Player> getPlayers(ServerLevel level, Predicate<? super Player> predicate);
 
@@ -65,7 +73,17 @@ public interface PlayerDetector {
 		}
 
 		static PlayerDetector.EntitySelector onlySelectPlayers(List<Player> players) {
-			return new 2(players);
+			return new PlayerDetector.EntitySelector() {
+				@Override
+				public List<Player> getPlayers(ServerLevel level, Predicate<? super Player> predicate) {
+					return players.stream().filter(predicate).toList();
+				}
+
+				@Override
+				public <T extends Entity> List<T> getEntities(ServerLevel level, EntityTypeTest<Entity, T> typeTest, AABB boundingBox, Predicate<? super T> predicate) {
+					return players.stream().map(typeTest::tryCast).filter(Objects::nonNull).filter(predicate).toList();
+				}
+			};
 		}
 	}
 }

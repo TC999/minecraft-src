@@ -5,7 +5,6 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -26,7 +25,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -80,7 +79,7 @@ public class BlockItem extends Item {
 
 					SoundType soundType = blockState2.getSoundType();
 					level.playSound(player, blockPos, this.getPlaceSound(blockState2), SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
-					level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, Context.of(player, blockState2));
+					level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, GameEvent.Context.of(player, blockState2));
 					itemStack.consume(1, player);
 					return InteractionResult.SUCCESS;
 				}
@@ -207,13 +206,13 @@ public class BlockItem extends Item {
 		}
 	}
 
-	public static void setBlockEntityData(ItemStack stack, BlockEntityType<?> blockEntityType, CompoundTag blockEntityData) {
-		blockEntityData.remove("id");
-		if (blockEntityData.isEmpty()) {
+	public static void setBlockEntityData(ItemStack stack, BlockEntityType<?> blockEntityType, TagValueOutput output) {
+		output.discard("id");
+		if (output.isEmpty()) {
 			stack.remove(DataComponents.BLOCK_ENTITY_DATA);
 		} else {
-			BlockEntity.addEntityType(blockEntityData, blockEntityType);
-			stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(blockEntityData));
+			BlockEntity.addEntityType(output, blockEntityType);
+			stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(output.buildResult()));
 		}
 	}
 

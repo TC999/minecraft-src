@@ -3,6 +3,7 @@ package net.minecraft.client.renderer.special;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import java.util.Objects;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.PotDecorations;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class DecoratedPotSpecialRenderer implements SpecialModelRenderer<PotDecorations> {
@@ -23,20 +25,26 @@ public class DecoratedPotSpecialRenderer implements SpecialModelRenderer<PotDeco
 	}
 
 	@Nullable
-	public PotDecorations extractArgument(ItemStack itemStack) {
-		return itemStack.get(DataComponents.POT_DECORATIONS);
+	public PotDecorations extractArgument(ItemStack stack) {
+		return stack.get(DataComponents.POT_DECORATIONS);
 	}
 
 	public void render(
-		@Nullable PotDecorations potDecorations,
-		ItemDisplayContext itemDisplayContext,
+		@Nullable PotDecorations patterns,
+		ItemDisplayContext displayContext,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		boolean bl
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		boolean hasFoilType
 	) {
-		this.decoratedPotRenderer.renderInHand(poseStack, multiBufferSource, i, j, (PotDecorations)Objects.requireNonNullElse(potDecorations, PotDecorations.EMPTY));
+		this.decoratedPotRenderer
+			.renderInHand(poseStack, bufferSource, packedLight, packedOverlay, (PotDecorations)Objects.requireNonNullElse(patterns, PotDecorations.EMPTY));
+	}
+
+	@Override
+	public void getExtents(Set<Vector3f> output) {
+		this.decoratedPotRenderer.getExtents(output);
 	}
 
 	@Environment(EnvType.CLIENT)

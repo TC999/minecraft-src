@@ -28,12 +28,11 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
@@ -175,7 +174,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 
 			level.setBlock(pos, blockState, 67);
 			level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.25F + 0.6F);
-			level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, GameEvent.Context.of(blockState));
 		} else if (id == 1 || id == 2) {
 			BlockEntity blockEntity = level.getBlockEntity(pos.relative(direction));
 			if (blockEntity instanceof PistonMovingBlockEntity) {
@@ -221,7 +220,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 			}
 
 			level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.15F + 0.6F);
-			level.gameEvent(GameEvent.BLOCK_DEACTIVATE, pos, Context.of(blockState2));
+			level.gameEvent(GameEvent.BLOCK_DEACTIVATE, pos, GameEvent.Context.of(blockState2));
 		}
 
 		return true;
@@ -298,7 +297,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 				}
 
 				level.setBlock(blockPos3, Blocks.AIR.defaultBlockState(), 18);
-				level.gameEvent(GameEvent.BLOCK_DESTROY, blockPos3, Context.of(blockState2));
+				level.gameEvent(GameEvent.BLOCK_DESTROY, blockPos3, GameEvent.Context.of(blockState2));
 				blockStates[i++] = blockState2;
 			}
 
@@ -376,7 +375,7 @@ public class PistonBaseBlock extends DirectionalBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, EXTENDED);
 	}
 

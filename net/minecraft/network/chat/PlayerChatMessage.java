@@ -11,8 +11,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.Util;
+import net.minecraft.util.SignatureUpdater;
 import net.minecraft.util.SignatureValidator;
-import net.minecraft.util.SignatureUpdater.Output;
 import org.jetbrains.annotations.Nullable;
 
 public record PlayerChatMessage(
@@ -70,7 +70,7 @@ public record PlayerChatMessage(
 		return new PlayerChatMessage(signedMessageLink, null, signedMessageBody, this.unsignedContent, this.filterMask);
 	}
 
-	public static void updateSignature(Output output, SignedMessageLink link, SignedMessageBody body) throws SignatureException {
+	public static void updateSignature(SignatureUpdater.Output output, SignedMessageLink link, SignedMessageBody body) throws SignatureException {
 		output.update(Ints.toByteArray(1));
 		link.updateSignature(output);
 		body.updateSignature(output);

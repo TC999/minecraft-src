@@ -6,7 +6,6 @@ import java.time.temporal.ChronoField;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -36,8 +35,8 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal;
@@ -47,8 +46,6 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Turtle;
@@ -64,6 +61,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class Zombie extends Monster {
@@ -123,7 +122,7 @@ public class Zombie extends Monster {
 		this.targetSelector.addGoal(5, new NearestAttackableTargetGoal(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.FOLLOW_RANGE, 35.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.23F)
@@ -133,7 +132,7 @@ public class Zombie extends Monster {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BABY_ID, false);
 		builder.define(DATA_SPECIAL_TYPE_ID, 0);
@@ -152,10 +151,10 @@ public class Zombie extends Monster {
 	 * Sets or removes EntityAIBreakDoor task
 	 */
 	public void setCanBreakDoors(boolean canBreakDoors) {
-		if (GoalUtils.hasGroundPathNavigation(this)) {
+		if (this.navigation.canNavigateGround()) {
 			if (this.canBreakDoors != canBreakDoors) {
 				this.canBreakDoors = canBreakDoors;
-				((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(canBreakDoors);
+				this.navigation.setCanOpenDoors(canBreakDoors);
 				if (canBreakDoors) {
 					this.goalSelector.addGoal(1, this.breakDoorGoal);
 				} else {
@@ -417,21 +416,21 @@ public class Zombie extends Monster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("IsBaby", this.isBaby());
-		tag.putBoolean("CanBreakDoors", this.canBreakDoors());
-		tag.putInt("InWaterTime", this.isInWater() ? this.inWaterTime : -1);
-		tag.putInt("DrownedConversionTime", this.isUnderWaterConverting() ? this.conversionTime : -1);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsBaby", this.isBaby());
+		output.putBoolean("CanBreakDoors", this.canBreakDoors());
+		output.putInt("InWaterTime", this.isInWater() ? this.inWaterTime : -1);
+		output.putInt("DrownedConversionTime", this.isUnderWaterConverting() ? this.conversionTime : -1);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setBaby(tag.getBooleanOr("IsBaby", false));
-		this.setCanBreakDoors(tag.getBooleanOr("CanBreakDoors", false));
-		this.inWaterTime = tag.getIntOr("InWaterTime", 0);
-		int i = tag.getIntOr("DrownedConversionTime", -1);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setBaby(input.getBooleanOr("IsBaby", false));
+		this.setCanBreakDoors(input.getBooleanOr("CanBreakDoors", false));
+		this.inWaterTime = input.getIntOr("InWaterTime", 0);
+		int i = input.getIntOr("DrownedConversionTime", -1);
 		if (i != -1) {
 			this.startUnderWaterConversion(i);
 		} else {

@@ -34,7 +34,7 @@ public final class EntitySelector {
 	/**
 	 * Selects entities which are collidable with and aren't spectators
 	 */
-	public static final Predicate<Entity> CAN_BE_COLLIDED_WITH = NO_SPECTATORS.and(Entity::canBeCollidedWith);
+	public static final Predicate<Entity> CAN_BE_COLLIDED_WITH = NO_SPECTATORS.and(entity -> entity.canBeCollidedWith(null));
 	public static final Predicate<Entity> CAN_BE_PICKED = NO_SPECTATORS.and(Entity::isPickable);
 
 	private EntitySelector() {

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -26,6 +27,11 @@ import org.joml.Vector3fc;
 public class ItemStackRenderState {
 	ItemDisplayContext displayContext = ItemDisplayContext.NONE;
 	private int activeLayerCount;
+	private boolean animated;
+	private boolean oversizedInGui;
+	private final List<Object> modelIdentityElements = new ArrayList();
+	@Nullable
+	private AABB cachedModelBoundingBox;
 	private ItemStackRenderState.LayerRenderState[] layers = new ItemStackRenderState.LayerRenderState[]{new ItemStackRenderState.LayerRenderState()};
 
 	public void ensureCapacity(int expectedSize) {
@@ -53,6 +59,29 @@ public class ItemStackRenderState {
 		}
 
 		this.activeLayerCount = 0;
+		this.animated = false;
+		this.oversizedInGui = false;
+		this.cachedModelBoundingBox = null;
+	}
+
+	public void setAnimated() {
+		this.animated = true;
+	}
+
+	public boolean isAnimated() {
+		return this.animated;
+	}
+
+	public void appendModelIdentityElement(Object modelIdentityElement) {
+		this.modelIdentityElements.add(modelIdentityElement);
+	}
+
+	public Object getModelIdentity() {
+		return this.modelIdentityElements;
+	}
+
+	public void clearModelIdentity() {
+		this.modelIdentityElements.clear();
 	}
 
 	private ItemStackRenderState.LayerRenderState firstLayer() {
@@ -94,6 +123,26 @@ public class ItemStackRenderState {
 		for (int i = 0; i < this.activeLayerCount; i++) {
 			this.layers[i].render(poseStack, bufferSource, packedLight, packedOverlay);
 		}
+	}
+
+	public AABB getModelBoundingBox() {
+		if (this.cachedModelBoundingBox != null) {
+			return this.cachedModelBoundingBox;
+		} else {
+			AABB.Builder builder = new AABB.Builder();
+			this.visitExtents(builder::include);
+			AABB aABB = builder.build();
+			this.cachedModelBoundingBox = aABB;
+			return aABB;
+		}
+	}
+
+	public void setOversizedInGui(boolean oversizedInGui) {
+		this.oversizedInGui = oversizedInGui;
+	}
+
+	public boolean isOversizedInGui() {
+		return this.oversizedInGui;
 	}
 
 	@Environment(EnvType.CLIENT)

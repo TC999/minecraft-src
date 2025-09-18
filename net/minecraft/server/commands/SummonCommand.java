@@ -11,7 +11,7 @@ import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -31,10 +31,10 @@ public class SummonCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			Commands.literal("summon")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("entity", ResourceArgument.resource(context, Registries.ENTITY_TYPE))
-						.suggests(SuggestionProviders.SUMMONABLE_ENTITIES)
+						.suggests(SuggestionProviders.cast(SuggestionProviders.SUMMONABLE_ENTITIES))
 						.executes(
 							commandContext -> spawnEntity(
 								commandContext.getSource(),
@@ -72,7 +72,7 @@ public class SummonCommand {
 		);
 	}
 
-	public static Entity createEntity(CommandSourceStack source, Reference<EntityType<?>> type, Vec3 pos, CompoundTag tag, boolean randomizeProperties) throws CommandSyntaxException {
+	public static Entity createEntity(CommandSourceStack source, Holder.Reference<EntityType<?>> type, Vec3 pos, CompoundTag tag, boolean randomizeProperties) throws CommandSyntaxException {
 		BlockPos blockPos = BlockPos.containing(pos);
 		if (!Level.isInSpawnableBounds(blockPos)) {
 			throw INVALID_POSITION.create();
@@ -100,7 +100,7 @@ public class SummonCommand {
 		}
 	}
 
-	private static int spawnEntity(CommandSourceStack source, Reference<EntityType<?>> type, Vec3 pos, CompoundTag tag, boolean randomizeProperties) throws CommandSyntaxException {
+	private static int spawnEntity(CommandSourceStack source, Holder.Reference<EntityType<?>> type, Vec3 pos, CompoundTag tag, boolean randomizeProperties) throws CommandSyntaxException {
 		Entity entity = createEntity(source, type, pos, tag, randomizeProperties);
 		source.sendSuccess(() -> Component.translatable("commands.summon.success", entity.getDisplayName()), true);
 		return 1;

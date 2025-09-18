@@ -19,7 +19,6 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Contract;
@@ -39,7 +38,7 @@ public enum Direction implements StringRepresentable {
 
 	public static final StringRepresentable.EnumCodec<Direction> CODEC = StringRepresentable.fromEnum(Direction::values);
 	public static final Codec<Direction> VERTICAL_CODEC = CODEC.validate(Direction::verifyVertical);
-	public static final IntFunction<Direction> BY_ID = ByIdMap.continuous(Direction::get3DDataValue, values(), OutOfBoundsStrategy.WRAP);
+	public static final IntFunction<Direction> BY_ID = ByIdMap.continuous(Direction::get3DDataValue, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
 	public static final StreamCodec<ByteBuf, Direction> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Direction::get3DDataValue);
 	@Deprecated
 	public static final Codec<Direction> LEGACY_ID_CODEC = Codec.BYTE.xmap(Direction::from3DDataValue, direction -> (byte)direction.get3DDataValue());
@@ -459,9 +458,84 @@ public enum Direction implements StringRepresentable {
 	}
 
 	public static enum Axis implements StringRepresentable, Predicate<Direction> {
-		X("X", 0, "x"),
-		Y("Y", 1, "y"),
-		Z("Z", 2, "z");
+		X("x") {
+			@Override
+			public int choose(int x, int y, int z) {
+				return x;
+			}
+
+			@Override
+			public boolean choose(boolean x, boolean y, boolean z) {
+				return x;
+			}
+
+			@Override
+			public double choose(double x, double y, double z) {
+				return x;
+			}
+
+			@Override
+			public Direction getPositive() {
+				return Direction.EAST;
+			}
+
+			@Override
+			public Direction getNegative() {
+				return Direction.WEST;
+			}
+		},
+		Y("y") {
+			@Override
+			public int choose(int x, int y, int z) {
+				return y;
+			}
+
+			@Override
+			public double choose(double x, double y, double z) {
+				return y;
+			}
+
+			@Override
+			public boolean choose(boolean x, boolean y, boolean z) {
+				return y;
+			}
+
+			@Override
+			public Direction getPositive() {
+				return Direction.UP;
+			}
+
+			@Override
+			public Direction getNegative() {
+				return Direction.DOWN;
+			}
+		},
+		Z("z") {
+			@Override
+			public int choose(int x, int y, int z) {
+				return z;
+			}
+
+			@Override
+			public double choose(double x, double y, double z) {
+				return z;
+			}
+
+			@Override
+			public boolean choose(boolean x, boolean y, boolean z) {
+				return z;
+			}
+
+			@Override
+			public Direction getPositive() {
+				return Direction.SOUTH;
+			}
+
+			@Override
+			public Direction getNegative() {
+				return Direction.NORTH;
+			}
+		};
 
 		public static final Direction.Axis[] VALUES = values();
 		public static final StringRepresentable.EnumCodec<Direction.Axis> CODEC = StringRepresentable.fromEnum(Direction.Axis::values);

@@ -27,7 +27,7 @@ public class RealmsLongRunningMcoTaskScreen extends RealmsScreen {
 	private static final RepeatedNarrator REPEATED_NARRATOR = new RepeatedNarrator(Duration.ofSeconds(5L));
 	private final List<LongRunningTask> queuedTasks;
 	private final Screen lastScreen;
-	private final LinearLayout layout = LinearLayout.vertical();
+	protected final LinearLayout layout = LinearLayout.vertical();
 	private volatile Component title;
 	@Nullable
 	private LoadingDotsWidget loadingDotsWidget;
@@ -80,8 +80,9 @@ public class RealmsLongRunningMcoTaskScreen extends RealmsScreen {
 	@Override
 	public void init() {
 		this.layout.defaultCellSetting().alignHorizontallyCenter();
+		this.layout.addChild(realmsLogo());
 		this.loadingDotsWidget = new LoadingDotsWidget(this.font, this.title);
-		this.layout.addChild(this.loadingDotsWidget, layoutSettings -> layoutSettings.paddingBottom(30));
+		this.layout.addChild(this.loadingDotsWidget, layoutSettings -> layoutSettings.paddingTop(10).paddingBottom(30));
 		this.layout.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> this.cancel()).build());
 		this.layout.visitWidgets(guiEventListener -> {
 			AbstractWidget var10000 = this.addRenderableWidget(guiEventListener);

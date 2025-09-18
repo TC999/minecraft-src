@@ -20,7 +20,7 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.chat.ChatLog;
-import net.minecraft.client.multiplayer.chat.LoggedChatMessage.Player;
+import net.minecraft.client.multiplayer.chat.LoggedChatMessage;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -101,7 +101,7 @@ public class SocialInteractionsPlayerList extends ContainerObjectSelectionList<P
 		Set<GameProfile> set = new ObjectLinkedOpenHashSet<>();
 
 		for (int i = chatLog.end(); i >= chatLog.start(); i--) {
-			if (chatLog.lookup(i) instanceof Player player && player.message().hasSignature()) {
+			if (chatLog.lookup(i) instanceof LoggedChatMessage.Player player && player.message().hasSignature()) {
 				set.add(player.profile());
 			}
 		}
@@ -184,5 +184,9 @@ public class SocialInteractionsPlayerList extends ContainerObjectSelectionList<P
 				return;
 			}
 		}
+	}
+
+	public void refreshHasDraftReport() {
+		this.players.forEach(playerEntry -> playerEntry.refreshHasDraftReport(this.minecraft.getReportingContext()));
 	}
 }

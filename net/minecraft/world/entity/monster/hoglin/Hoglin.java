@@ -4,7 +4,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -31,8 +30,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -47,6 +46,8 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class Hoglin extends Animal implements Enemy, HoglinBase {
@@ -105,7 +106,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 		return true;
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.MAX_HEALTH, 40.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.3F)
@@ -278,25 +279,25 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IMMUNE_TO_ZOMBIFICATION, false);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("IsImmuneToZombification", this.isImmuneToZombification());
-		tag.putInt("TimeInOverworld", this.timeInOverworld);
-		tag.putBoolean("CannotBeHunted", this.cannotBeHunted);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsImmuneToZombification", this.isImmuneToZombification());
+		output.putInt("TimeInOverworld", this.timeInOverworld);
+		output.putBoolean("CannotBeHunted", this.cannotBeHunted);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setImmuneToZombification(tag.getBooleanOr("IsImmuneToZombification", false));
-		this.timeInOverworld = tag.getIntOr("TimeInOverworld", 0);
-		this.setCannotBeHunted(tag.getBooleanOr("CannotBeHunted", false));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setImmuneToZombification(input.getBooleanOr("IsImmuneToZombification", false));
+		this.timeInOverworld = input.getIntOr("TimeInOverworld", 0);
+		this.setCannotBeHunted(input.getBooleanOr("CannotBeHunted", false));
 	}
 
 	public void setImmuneToZombification(boolean immuneToZombification) {

@@ -151,8 +151,8 @@ public record WrittenBookContent(Filterable<String> title, String author, int ge
 		return Lists.transform(this.pages, filterable -> (Component)filterable.get(filtered));
 	}
 
-	public WrittenBookContent withReplacedPages(List<Filterable<Component>> list) {
-		return new WrittenBookContent(this.title, this.author, this.generation, list, false);
+	public WrittenBookContent withReplacedPages(List<Filterable<Component>> newPages) {
+		return new WrittenBookContent(this.title, this.author, this.generation, newPages, false);
 	}
 
 	@Override

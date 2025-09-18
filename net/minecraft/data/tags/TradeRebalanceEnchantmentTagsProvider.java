@@ -8,7 +8,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 
-public class TradeRebalanceEnchantmentTagsProvider extends TagsProvider<Enchantment> {
+public class TradeRebalanceEnchantmentTagsProvider extends KeyTagProvider<Enchantment> {
 	public TradeRebalanceEnchantmentTagsProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> provider) {
 		super(packOutput, Registries.ENCHANTMENT, provider);
 	}

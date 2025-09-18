@@ -2,6 +2,7 @@ package net.minecraft.client.gui.components;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
@@ -12,10 +13,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
+import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class MultilineTextField {
-	public static final int NO_CHARACTER_LIMIT = Integer.MAX_VALUE;
+	private static final Logger LOGGER = LogUtils.getLogger();
+	public static final int NO_LIMIT = Integer.MAX_VALUE;
 	private static final int LINE_SEEK_PIXEL_BIAS = 2;
 	private final Font font;
 	private final List<MultilineTextField.StringView> displayLines = Lists.<MultilineTextField.StringView>newArrayList();
@@ -24,6 +27,7 @@ public class MultilineTextField {
 	private int selectCursor;
 	private boolean selecting;
 	private int characterLimit = Integer.MAX_VALUE;
+	private int lineLimit = Integer.MAX_VALUE;
 	private final int width;
 	private Consumer<String> valueListener = string -> {};
 	private Runnable cursorListener = () -> {};
@@ -46,8 +50,20 @@ public class MultilineTextField {
 		}
 	}
 
+	public void setLineLimit(int lineLimit) {
+		if (lineLimit < 0) {
+			throw new IllegalArgumentException("Character limit cannot be negative");
+		} else {
+			this.lineLimit = lineLimit;
+		}
+	}
+
 	public boolean hasCharacterLimit() {
 		return this.characterLimit != Integer.MAX_VALUE;
+	}
+
+	public boolean hasLineLimit() {
+		return this.lineLimit != Integer.MAX_VALUE;
 	}
 
 	public void setValueListener(Consumer<String> valueListener) {
@@ -58,11 +74,18 @@ public class MultilineTextField {
 		this.cursorListener = cursorListener;
 	}
 
-	public void setValue(String fullText) {
-		this.value = this.truncateFullText(fullText);
-		this.cursor = this.value.length();
-		this.selectCursor = this.cursor;
-		this.onValueChange();
+	public void setValue(String value) {
+		this.setValue(value, false);
+	}
+
+	public void setValue(String value, boolean force) {
+		String string = this.truncateFullText(value);
+		if (force || !this.overflowsLineLimit(string)) {
+			this.value = string;
+			this.cursor = this.value.length();
+			this.selectCursor = this.cursor;
+			this.onValueChange();
+		}
 	}
 
 	public String value() {
@@ -73,10 +96,13 @@ public class MultilineTextField {
 		if (!text.isEmpty() || this.hasSelection()) {
 			String string = this.truncateInsertionText(StringUtil.filterText(text, true));
 			MultilineTextField.StringView stringView = this.getSelected();
-			this.value = new StringBuilder(this.value).replace(stringView.beginIndex, stringView.endIndex, string).toString();
-			this.cursor = stringView.beginIndex + string.length();
-			this.selectCursor = this.cursor;
-			this.onValueChange();
+			String string2 = new StringBuilder(this.value).replace(stringView.beginIndex, stringView.endIndex, string).toString();
+			if (!this.overflowsLineLimit(string2)) {
+				this.value = string2;
+				this.cursor = stringView.beginIndex + string.length();
+				this.selectCursor = this.cursor;
+				this.onValueChange();
+			}
 		}
 	}
 
@@ -274,7 +300,8 @@ public class MultilineTextField {
 	private MultilineTextField.StringView getCursorLineView(int offset) {
 		int i = this.getLineAtCursor();
 		if (i < 0) {
-			throw new IllegalStateException("Cursor is not within text (cursor = " + this.cursor + ", length = " + this.value.length() + ")");
+			LOGGER.error("Cursor is not within text (cursor = {}, length = {})", this.cursor, this.value.length());
+			return (MultilineTextField.StringView)this.displayLines.getLast();
 		} else {
 			return (MultilineTextField.StringView)this.displayLines.get(Mth.clamp(i + offset, 0, this.displayLines.size() - 1));
 		}
@@ -353,12 +380,18 @@ public class MultilineTextField {
 	}
 
 	private String truncateInsertionText(String text) {
+		String string = text;
 		if (this.hasCharacterLimit()) {
 			int i = this.characterLimit - this.value.length();
-			return StringUtil.truncateStringIfNecessary(text, i, false);
-		} else {
-			return text;
+			string = StringUtil.truncateStringIfNecessary(text, i, false);
 		}
+
+		return string;
+	}
+
+	private boolean overflowsLineLimit(String text) {
+		return this.hasLineLimit()
+			&& this.font.getSplitter().splitLines(text, this.width, Style.EMPTY).size() + (StringUtil.endsWithNewLine(text) ? 1 : 0) > this.lineLimit;
 	}
 
 	@Environment(EnvType.CLIENT)

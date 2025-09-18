@@ -66,6 +66,7 @@ public class RangeSelectItemModel implements ItemModel {
 		@Nullable LivingEntity entity,
 		int seed
 	) {
+		renderState.appendModelIdentityElement(this);
 		float f = this.property.get(stack, level, entity, seed) * this.scale;
 		ItemModel itemModel;
 		if (Float.isNaN(f)) {

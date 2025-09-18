@@ -21,7 +21,7 @@ import net.minecraft.nbt.visitors.CollectFields;
 import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.util.Unit;
 import net.minecraft.util.thread.PriorityConsecutiveExecutor;
-import net.minecraft.util.thread.StrictQueue.RunnableWithPriority;
+import net.minecraft.util.thread.StrictQueue;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -219,7 +219,7 @@ public class IOWorker implements ChunkScanAccess, AutoCloseable {
 	}
 
 	private void tellStorePending() {
-		this.consecutiveExecutor.schedule(new RunnableWithPriority(IOWorker.Priority.BACKGROUND.ordinal(), this::storePendingChunk));
+		this.consecutiveExecutor.schedule(new StrictQueue.RunnableWithPriority(IOWorker.Priority.BACKGROUND.ordinal(), this::storePendingChunk));
 	}
 
 	private void runStore(ChunkPos chunkPos, IOWorker.PendingStore pendingStore) {

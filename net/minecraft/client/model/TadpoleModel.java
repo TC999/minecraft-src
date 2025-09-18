@@ -36,9 +36,9 @@ public class TadpoleModel extends EntityModel<LivingEntityRenderState> {
 		return LayerDefinition.create(meshDefinition, 16, 16);
 	}
 
-	public void setupAnim(LivingEntityRenderState livingEntityRenderState) {
-		super.setupAnim(livingEntityRenderState);
-		float f = livingEntityRenderState.isInWater ? 1.0F : 1.5F;
-		this.tail.yRot = -f * 0.25F * Mth.sin(0.3F * livingEntityRenderState.ageInTicks);
+	public void setupAnim(LivingEntityRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.isInWater ? 1.0F : 1.5F;
+		this.tail.yRot = -f * 0.25F * Mth.sin(0.3F * renderState.ageInTicks);
 	}
 }

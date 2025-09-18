@@ -28,7 +28,6 @@ import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.ServerLinks;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ConfigurationTask.Type;
 import net.minecraft.server.network.config.JoinWorldTask;
 import net.minecraft.server.network.config.ServerResourcePackConfigurationTask;
 import net.minecraft.server.network.config.SynchronizeRegistriesTask;
@@ -49,10 +48,10 @@ public class ServerConfigurationPacketListenerImpl extends ServerCommonPacketLis
 	@Nullable
 	private SynchronizeRegistriesTask synchronizeRegistriesTask;
 
-	public ServerConfigurationPacketListenerImpl(MinecraftServer minecraftServer, Connection connection, CommonListenerCookie commonListenerCookie) {
-		super(minecraftServer, connection, commonListenerCookie);
-		this.gameProfile = commonListenerCookie.gameProfile();
-		this.clientInformation = commonListenerCookie.clientInformation();
+	public ServerConfigurationPacketListenerImpl(MinecraftServer server, Connection connection, CommonListenerCookie cookie) {
+		super(server, connection, cookie);
+		this.gameProfile = cookie.gameProfile();
+		this.clientInformation = cookie.clientInformation();
 	}
 
 	@Override
@@ -142,7 +141,7 @@ public class ServerConfigurationPacketListenerImpl extends ServerCommonPacketLis
 				return;
 			}
 
-			ServerPlayer serverPlayer = playerList.getPlayerForLogin(this.gameProfile, this.clientInformation);
+			ServerPlayer serverPlayer = new ServerPlayer(this.server, this.server.overworld(), this.gameProfile, this.clientInformation);
 			playerList.placeNewPlayer(this.connection, serverPlayer, this.createCookie(this.clientInformation));
 		} catch (Exception var5) {
 			LOGGER.error("Couldn't place player in world", (Throwable)var5);
@@ -168,8 +167,8 @@ public class ServerConfigurationPacketListenerImpl extends ServerCommonPacketLis
 		}
 	}
 
-	private void finishCurrentTask(Type taskType) {
-		Type type = this.currentTask != null ? this.currentTask.type() : null;
+	private void finishCurrentTask(ConfigurationTask.Type taskType) {
+		ConfigurationTask.Type type = this.currentTask != null ? this.currentTask.type() : null;
 		if (!taskType.equals(type)) {
 			throw new IllegalStateException("Unexpected request for task finish, current task: " + type + ", requested: " + taskType);
 		} else {

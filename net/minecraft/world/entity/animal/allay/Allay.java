@@ -12,14 +12,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -39,11 +35,10 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -68,8 +63,9 @@ import net.minecraft.world.level.gameevent.EntityPositionSource;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -145,7 +141,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 		return (Brain<Allay>)super.getBrain();
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes()
 			.add(Attributes.MAX_HEALTH, 20.0)
 			.add(Attributes.FLYING_SPEED, 0.1F)
@@ -163,7 +159,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_DANCING, false);
 		builder.define(DATA_CAN_DUPLICATE, true);
@@ -171,19 +167,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
 	@Override
 	public void travel(Vec3 travelVector) {
-		if (this.isInWater()) {
-			this.moveRelative(0.02F, travelVector);
-			this.move(MoverType.SELF, this.getDeltaMovement());
-			this.setDeltaMovement(this.getDeltaMovement().scale(0.8F));
-		} else if (this.isInLava()) {
-			this.moveRelative(0.02F, travelVector);
-			this.move(MoverType.SELF, this.getDeltaMovement());
-			this.setDeltaMovement(this.getDeltaMovement().scale(0.5));
-		} else {
-			this.moveRelative(this.getSpeed(), travelVector);
-			this.move(MoverType.SELF, this.getDeltaMovement());
-			this.setDeltaMovement(this.getDeltaMovement().scale(0.91F));
-		}
+		this.travelFlying(travelVector, this.getSpeed());
 	}
 
 	@Override
@@ -462,21 +446,19 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		this.writeInventoryToTag(tag, this.registryAccess());
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		tag.store("listener", VibrationSystem.Data.CODEC, registryOps, this.vibrationData);
-		tag.putLong("DuplicationCooldown", this.duplicationCooldown);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		this.writeInventoryToTag(output);
+		output.store("listener", VibrationSystem.Data.CODEC, this.vibrationData);
+		output.putLong("DuplicationCooldown", this.duplicationCooldown);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.readInventoryFromTag(tag, this.registryAccess());
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.vibrationData = (VibrationSystem.Data)tag.read("listener", VibrationSystem.Data.CODEC, registryOps).orElseGet(VibrationSystem.Data::new);
-		this.setDuplicationCooldown(tag.getIntOr("DuplicationCooldown", 0));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.readInventoryFromTag(input);
+		this.vibrationData = (VibrationSystem.Data)input.read("listener", VibrationSystem.Data.CODEC).orElseGet(VibrationSystem.Data::new);
+		this.setDuplicationCooldown(input.getIntOr("DuplicationCooldown", 0));
 	}
 
 	@Override
@@ -571,7 +553,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 		}
 
 		@Override
-		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, Context context, Vec3 pos) {
+		public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> gameEvent, GameEvent.Context context, Vec3 pos) {
 			if (gameEvent.is(GameEvent.JUKEBOX_PLAY)) {
 				Allay.this.setJukeboxPlaying(BlockPos.containing(pos), true);
 				return true;
@@ -599,7 +581,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 		}
 
 		@Override
-		public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, Context context) {
+		public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, GameEvent.Context context) {
 			if (Allay.this.isNoAi()) {
 				return false;
 			} else {

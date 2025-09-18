@@ -3,6 +3,7 @@ package net.minecraft.client.gui.screens;
 import com.mojang.text2speech.Narrator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -25,6 +27,7 @@ public class AccessibilityOnboardingScreen extends Screen {
 	private static final Component ONBOARDING_NARRATOR_MESSAGE = Component.translatable("accessibility.onboarding.screen.narrator");
 	private static final int PADDING = 4;
 	private static final int TITLE_PADDING = 16;
+	private static final float FADE_OUT_TIME = 1000.0F;
 	private final LogoRenderer logoRenderer;
 	private final Options options;
 	private final boolean narratorAvailable;
@@ -34,6 +37,9 @@ public class AccessibilityOnboardingScreen extends Screen {
 	@Nullable
 	private FocusableTextWidget textWidget;
 	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, this.initTitleYPos(), 33);
+	private float fadeInStart;
+	private boolean fadingIn = true;
+	private float fadeOutStart;
 
 	public AccessibilityOnboardingScreen(Options options, Runnable onClose) {
 		super(TITLE);
@@ -89,7 +95,7 @@ public class AccessibilityOnboardingScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.close(true, this.onClose);
+		this.fadeOutStart = (float)Util.getMillis();
 	}
 
 	private void closeAndSetScreen(Screen screen) {
@@ -109,12 +115,44 @@ public class AccessibilityOnboardingScreen extends Screen {
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		this.handleInitialNarrationDelay();
+		if (this.fadeInStart == 0.0F && this.fadingIn) {
+			this.fadeInStart = (float)Util.getMillis();
+		}
+
+		if (this.fadeInStart > 0.0F) {
+			float f = ((float)Util.getMillis() - this.fadeInStart) / 2000.0F;
+			float g = 1.0F;
+			if (f >= 1.0F) {
+				this.fadingIn = false;
+				this.fadeInStart = 0.0F;
+			} else {
+				f = Mth.clamp(f, 0.0F, 1.0F);
+				g = Mth.clampedMap(f, 0.5F, 1.0F, 0.0F, 1.0F);
+			}
+
+			this.fadeWidgets(g);
+		}
+
+		if (this.fadeOutStart > 0.0F) {
+			float f = 1.0F - ((float)Util.getMillis() - this.fadeOutStart) / 1000.0F;
+			float g = 0.0F;
+			if (f <= 0.0F) {
+				this.fadeOutStart = 0.0F;
+				this.close(true, this.onClose);
+			} else {
+				f = Mth.clamp(f, 0.0F, 1.0F);
+				g = Mth.clampedMap(f, 0.5F, 1.0F, 0.0F, 1.0F);
+			}
+
+			this.fadeWidgets(g);
+		}
+
 		this.logoRenderer.renderLogo(guiGraphics, this.width, 1.0F);
 	}
 
 	@Override
 	protected void renderPanorama(GuiGraphics guiGraphics, float partialTick) {
-		PANORAMA.render(guiGraphics, this.width, this.height, 1.0F, 0.0F);
+		this.minecraft.gameRenderer.getPanorama().render(guiGraphics, this.width, this.height, false);
 	}
 
 	private void handleInitialNarrationDelay() {

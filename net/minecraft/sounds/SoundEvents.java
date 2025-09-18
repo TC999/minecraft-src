@@ -7,7 +7,6 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
@@ -21,22 +20,22 @@ public class SoundEvents {
 	public static final SoundEvent ALLAY_ITEM_GIVEN = register("entity.allay.item_given");
 	public static final SoundEvent ALLAY_ITEM_TAKEN = register("entity.allay.item_taken");
 	public static final SoundEvent ALLAY_THROW = register("entity.allay.item_thrown");
-	public static final Reference<SoundEvent> AMBIENT_CAVE = registerForHolder("ambient.cave");
-	public static final Reference<SoundEvent> AMBIENT_BASALT_DELTAS_ADDITIONS = registerForHolder("ambient.basalt_deltas.additions");
-	public static final Reference<SoundEvent> AMBIENT_BASALT_DELTAS_LOOP = registerForHolder("ambient.basalt_deltas.loop");
-	public static final Reference<SoundEvent> AMBIENT_BASALT_DELTAS_MOOD = registerForHolder("ambient.basalt_deltas.mood");
-	public static final Reference<SoundEvent> AMBIENT_CRIMSON_FOREST_ADDITIONS = registerForHolder("ambient.crimson_forest.additions");
-	public static final Reference<SoundEvent> AMBIENT_CRIMSON_FOREST_LOOP = registerForHolder("ambient.crimson_forest.loop");
-	public static final Reference<SoundEvent> AMBIENT_CRIMSON_FOREST_MOOD = registerForHolder("ambient.crimson_forest.mood");
-	public static final Reference<SoundEvent> AMBIENT_NETHER_WASTES_ADDITIONS = registerForHolder("ambient.nether_wastes.additions");
-	public static final Reference<SoundEvent> AMBIENT_NETHER_WASTES_LOOP = registerForHolder("ambient.nether_wastes.loop");
-	public static final Reference<SoundEvent> AMBIENT_NETHER_WASTES_MOOD = registerForHolder("ambient.nether_wastes.mood");
-	public static final Reference<SoundEvent> AMBIENT_SOUL_SAND_VALLEY_ADDITIONS = registerForHolder("ambient.soul_sand_valley.additions");
-	public static final Reference<SoundEvent> AMBIENT_SOUL_SAND_VALLEY_LOOP = registerForHolder("ambient.soul_sand_valley.loop");
-	public static final Reference<SoundEvent> AMBIENT_SOUL_SAND_VALLEY_MOOD = registerForHolder("ambient.soul_sand_valley.mood");
-	public static final Reference<SoundEvent> AMBIENT_WARPED_FOREST_ADDITIONS = registerForHolder("ambient.warped_forest.additions");
-	public static final Reference<SoundEvent> AMBIENT_WARPED_FOREST_LOOP = registerForHolder("ambient.warped_forest.loop");
-	public static final Reference<SoundEvent> AMBIENT_WARPED_FOREST_MOOD = registerForHolder("ambient.warped_forest.mood");
+	public static final Holder.Reference<SoundEvent> AMBIENT_CAVE = registerForHolder("ambient.cave");
+	public static final Holder.Reference<SoundEvent> AMBIENT_BASALT_DELTAS_ADDITIONS = registerForHolder("ambient.basalt_deltas.additions");
+	public static final Holder.Reference<SoundEvent> AMBIENT_BASALT_DELTAS_LOOP = registerForHolder("ambient.basalt_deltas.loop");
+	public static final Holder.Reference<SoundEvent> AMBIENT_BASALT_DELTAS_MOOD = registerForHolder("ambient.basalt_deltas.mood");
+	public static final Holder.Reference<SoundEvent> AMBIENT_CRIMSON_FOREST_ADDITIONS = registerForHolder("ambient.crimson_forest.additions");
+	public static final Holder.Reference<SoundEvent> AMBIENT_CRIMSON_FOREST_LOOP = registerForHolder("ambient.crimson_forest.loop");
+	public static final Holder.Reference<SoundEvent> AMBIENT_CRIMSON_FOREST_MOOD = registerForHolder("ambient.crimson_forest.mood");
+	public static final Holder.Reference<SoundEvent> AMBIENT_NETHER_WASTES_ADDITIONS = registerForHolder("ambient.nether_wastes.additions");
+	public static final Holder.Reference<SoundEvent> AMBIENT_NETHER_WASTES_LOOP = registerForHolder("ambient.nether_wastes.loop");
+	public static final Holder.Reference<SoundEvent> AMBIENT_NETHER_WASTES_MOOD = registerForHolder("ambient.nether_wastes.mood");
+	public static final Holder.Reference<SoundEvent> AMBIENT_SOUL_SAND_VALLEY_ADDITIONS = registerForHolder("ambient.soul_sand_valley.additions");
+	public static final Holder.Reference<SoundEvent> AMBIENT_SOUL_SAND_VALLEY_LOOP = registerForHolder("ambient.soul_sand_valley.loop");
+	public static final Holder.Reference<SoundEvent> AMBIENT_SOUL_SAND_VALLEY_MOOD = registerForHolder("ambient.soul_sand_valley.mood");
+	public static final Holder.Reference<SoundEvent> AMBIENT_WARPED_FOREST_ADDITIONS = registerForHolder("ambient.warped_forest.additions");
+	public static final Holder.Reference<SoundEvent> AMBIENT_WARPED_FOREST_LOOP = registerForHolder("ambient.warped_forest.loop");
+	public static final Holder.Reference<SoundEvent> AMBIENT_WARPED_FOREST_MOOD = registerForHolder("ambient.warped_forest.mood");
 	public static final SoundEvent AMBIENT_UNDERWATER_ENTER = register("ambient.underwater.enter");
 	public static final SoundEvent AMBIENT_UNDERWATER_EXIT = register("ambient.underwater.exit");
 	public static final SoundEvent AMBIENT_UNDERWATER_LOOP = register("ambient.underwater.loop");
@@ -212,7 +211,7 @@ public class SoundEvents {
 	public static final SoundEvent BREEZE_DEATH = register("entity.breeze.death");
 	public static final SoundEvent BREEZE_HURT = register("entity.breeze.hurt");
 	public static final SoundEvent BREEZE_WHIRL = register("entity.breeze.whirl");
-	public static final Reference<SoundEvent> BREEZE_WIND_CHARGE_BURST = registerForHolder("entity.breeze.wind_burst");
+	public static final Holder.Reference<SoundEvent> BREEZE_WIND_CHARGE_BURST = registerForHolder("entity.breeze.wind_burst");
 	public static final SoundEvent BREWING_STAND_BREW = register("block.brewing_stand.brew");
 	public static final SoundEvent BRUSH_GENERIC = register("item.brush.brushing.generic");
 	public static final SoundEvent BRUSH_SAND = register("item.brush.brushing.sand");
@@ -255,7 +254,7 @@ public class SoundEvents {
 	public static final SoundEvent CAMEL_DEATH = register("entity.camel.death");
 	public static final SoundEvent CAMEL_EAT = register("entity.camel.eat");
 	public static final SoundEvent CAMEL_HURT = register("entity.camel.hurt");
-	public static final Reference<SoundEvent> CAMEL_SADDLE = registerForHolder("entity.camel.saddle");
+	public static final Holder.Reference<SoundEvent> CAMEL_SADDLE = registerForHolder("entity.camel.saddle");
 	public static final SoundEvent CAMEL_SIT = register("entity.camel.sit");
 	public static final SoundEvent CAMEL_STAND = register("entity.camel.stand");
 	public static final SoundEvent CAMEL_STEP = register("entity.camel.step");
@@ -466,11 +465,20 @@ public class SoundEvents {
 	public static final SoundEvent DONKEY_EAT = register("entity.donkey.eat");
 	public static final SoundEvent DONKEY_HURT = register("entity.donkey.hurt");
 	public static final SoundEvent DONKEY_JUMP = register("entity.donkey.jump");
+	public static final SoundEvent DRIED_GHAST_BREAK = register("block.dried_ghast.break");
+	public static final SoundEvent DRIED_GHAST_STEP = register("block.dried_ghast.step");
+	public static final SoundEvent DRIED_GHAST_FALL = register("block.dried_ghast.fall");
+	public static final SoundEvent DRIED_GHAST_AMBIENT = register("block.dried_ghast.ambient");
+	public static final SoundEvent DRIED_GHAST_AMBIENT_WATER = register("block.dried_ghast.ambient_water");
+	public static final SoundEvent DRIED_GHAST_PLACE = register("block.dried_ghast.place");
+	public static final SoundEvent DRIED_GHAST_PLACE_IN_WATER = register("block.dried_ghast.place_in_water");
+	public static final SoundEvent DRIED_GHAST_TRANSITION = register("block.dried_ghast.transition");
 	public static final SoundEvent DRIPSTONE_BLOCK_BREAK = register("block.dripstone_block.break");
 	public static final SoundEvent DRIPSTONE_BLOCK_STEP = register("block.dripstone_block.step");
 	public static final SoundEvent DRIPSTONE_BLOCK_PLACE = register("block.dripstone_block.place");
 	public static final SoundEvent DRIPSTONE_BLOCK_HIT = register("block.dripstone_block.hit");
 	public static final SoundEvent DRIPSTONE_BLOCK_FALL = register("block.dripstone_block.fall");
+	public static final SoundEvent DRY_GRASS = register("block.dry_grass.ambient");
 	public static final SoundEvent POINTED_DRIPSTONE_BREAK = register("block.pointed_dripstone.break");
 	public static final SoundEvent POINTED_DRIPSTONE_STEP = register("block.pointed_dripstone.step");
 	public static final SoundEvent POINTED_DRIPSTONE_PLACE = register("block.pointed_dripstone.place");
@@ -618,9 +626,9 @@ public class SoundEvents {
 	public static final SoundEvent GENERIC_BIG_FALL = register("entity.generic.big_fall");
 	public static final SoundEvent GENERIC_BURN = register("entity.generic.burn");
 	public static final SoundEvent GENERIC_DEATH = register("entity.generic.death");
-	public static final Reference<SoundEvent> GENERIC_DRINK = registerForHolder("entity.generic.drink");
-	public static final Reference<SoundEvent> GENERIC_EAT = registerForHolder("entity.generic.eat");
-	public static final Reference<SoundEvent> GENERIC_EXPLODE = registerForHolder("entity.generic.explode");
+	public static final Holder.Reference<SoundEvent> GENERIC_DRINK = registerForHolder("entity.generic.drink");
+	public static final Holder.Reference<SoundEvent> GENERIC_EAT = registerForHolder("entity.generic.eat");
+	public static final Holder.Reference<SoundEvent> GENERIC_EXPLODE = registerForHolder("entity.generic.explode");
 	public static final SoundEvent GENERIC_EXTINGUISH_FIRE = register("entity.generic.extinguish_fire");
 	public static final SoundEvent GENERIC_HURT = register("entity.generic.hurt");
 	public static final SoundEvent GENERIC_SMALL_FALL = register("entity.generic.small_fall");
@@ -632,6 +640,10 @@ public class SoundEvents {
 	public static final SoundEvent GHAST_SCREAM = register("entity.ghast.scream");
 	public static final SoundEvent GHAST_SHOOT = register("entity.ghast.shoot");
 	public static final SoundEvent GHAST_WARN = register("entity.ghast.warn");
+	public static final SoundEvent GHASTLING_AMBIENT = register("entity.ghastling.ambient");
+	public static final SoundEvent GHASTLING_DEATH = register("entity.ghastling.death");
+	public static final SoundEvent GHASTLING_HURT = register("entity.ghastling.hurt");
+	public static final SoundEvent GHASTLING_SPAWN = register("entity.ghastling.spawn");
 	public static final SoundEvent GILDED_BLACKSTONE_BREAK = register("block.gilded_blackstone.break");
 	public static final SoundEvent GILDED_BLACKSTONE_FALL = register("block.gilded_blackstone.fall");
 	public static final SoundEvent GILDED_BLACKSTONE_HIT = register("block.gilded_blackstone.hit");
@@ -700,6 +712,10 @@ public class SoundEvents {
 	public static final SoundEvent HANGING_SIGN_FALL = register("block.hanging_sign.fall");
 	public static final SoundEvent HANGING_SIGN_HIT = register("block.hanging_sign.hit");
 	public static final SoundEvent HANGING_SIGN_PLACE = register("block.hanging_sign.place");
+	public static final SoundEvent HAPPY_GHAST_AMBIENT = register("entity.happy_ghast.ambient");
+	public static final SoundEvent HAPPY_GHAST_DEATH = register("entity.happy_ghast.death");
+	public static final SoundEvent HAPPY_GHAST_HURT = register("entity.happy_ghast.hurt");
+	public static final SoundEvent HAPPY_GHAST_RIDING = register("entity.happy_ghast.riding");
 	public static final SoundEvent HEAVY_CORE_BREAK = register("block.heavy_core.break");
 	public static final SoundEvent HEAVY_CORE_FALL = register("block.heavy_core.fall");
 	public static final SoundEvent HEAVY_CORE_HIT = register("block.heavy_core.hit");
@@ -731,6 +747,10 @@ public class SoundEvents {
 	public static final SoundEvent TRIAL_SPAWNER_OPEN_SHUTTER = register("block.trial_spawner.open_shutter");
 	public static final SoundEvent TRIAL_SPAWNER_CLOSE_SHUTTER = register("block.trial_spawner.close_shutter");
 	public static final SoundEvent TRIAL_SPAWNER_EJECT_ITEM = register("block.trial_spawner.eject_item");
+	public static final Holder.Reference<SoundEvent> HARNESS_EQUIP = registerForHolder("entity.happy_ghast.equip");
+	public static final SoundEvent HARNESS_UNEQUIP = register("entity.happy_ghast.unequip");
+	public static final SoundEvent HARNESS_GOGGLES_UP = register("entity.happy_ghast.harness_goggles_up");
+	public static final SoundEvent HARNESS_GOGGLES_DOWN = register("entity.happy_ghast.harness_goggles_down");
 	public static final SoundEvent HOE_TILL = register("item.hoe.till");
 	public static final SoundEvent HOGLIN_AMBIENT = register("entity.hoglin.ambient");
 	public static final SoundEvent HOGLIN_ANGRY = register("entity.hoglin.angry");
@@ -747,12 +767,13 @@ public class SoundEvents {
 	public static final SoundEvent HONEY_BLOCK_SLIDE = register("block.honey_block.slide");
 	public static final SoundEvent HONEY_BLOCK_STEP = register("block.honey_block.step");
 	public static final SoundEvent HONEYCOMB_WAX_ON = register("item.honeycomb.wax_on");
-	public static final Reference<SoundEvent> HONEY_DRINK = registerForHolder("item.honey_bottle.drink");
+	public static final Holder.Reference<SoundEvent> HONEY_DRINK = registerForHolder("item.honey_bottle.drink");
 	public static final int GOAT_HORN_VARIANT_COUNT = 8;
-	public static final ImmutableList<Reference<SoundEvent>> GOAT_HORN_SOUND_VARIANTS = registerGoatHornSoundVariants();
+	public static final ImmutableList<Holder.Reference<SoundEvent>> GOAT_HORN_SOUND_VARIANTS = registerGoatHornSoundVariants();
 	public static final SoundEvent HORSE_AMBIENT = register("entity.horse.ambient");
 	public static final SoundEvent HORSE_ANGRY = register("entity.horse.angry");
-	public static final Reference<SoundEvent> HORSE_ARMOR = registerForHolder("entity.horse.armor");
+	public static final Holder.Reference<SoundEvent> HORSE_ARMOR = registerForHolder("entity.horse.armor");
+	public static final Holder.Reference<SoundEvent> HORSE_ARMOR_UNEQUIP = registerForHolder("item.horse_armor.unequip");
 	public static final SoundEvent HORSE_BREATHE = register("entity.horse.breathe");
 	public static final SoundEvent HORSE_DEATH = register("entity.horse.death");
 	public static final SoundEvent HORSE_EAT = register("entity.horse.eat");
@@ -760,7 +781,7 @@ public class SoundEvents {
 	public static final SoundEvent HORSE_HURT = register("entity.horse.hurt");
 	public static final SoundEvent HORSE_JUMP = register("entity.horse.jump");
 	public static final SoundEvent HORSE_LAND = register("entity.horse.land");
-	public static final Reference<SoundEvent> HORSE_SADDLE = registerForHolder("entity.horse.saddle");
+	public static final Holder.Reference<SoundEvent> HORSE_SADDLE = registerForHolder("entity.horse.saddle");
 	public static final SoundEvent HORSE_STEP = register("entity.horse.step");
 	public static final SoundEvent HORSE_STEP_WOOD = register("entity.horse.step_wood");
 	public static final SoundEvent HOSTILE_BIG_FALL = register("entity.hostile.big_fall");
@@ -802,7 +823,7 @@ public class SoundEvents {
 	public static final SoundEvent ITEM_FRAME_PLACE = register("entity.item_frame.place");
 	public static final SoundEvent ITEM_FRAME_REMOVE_ITEM = register("entity.item_frame.remove_item");
 	public static final SoundEvent ITEM_FRAME_ROTATE_ITEM = register("entity.item_frame.rotate_item");
-	public static final Reference<SoundEvent> ITEM_BREAK = registerForHolder("entity.item.break");
+	public static final Holder.Reference<SoundEvent> ITEM_BREAK = registerForHolder("entity.item.break");
 	public static final SoundEvent ITEM_PICKUP = register("entity.item.pickup");
 	public static final SoundEvent LADDER_BREAK = register("block.ladder.break");
 	public static final SoundEvent LADDER_FALL = register("block.ladder.fall");
@@ -824,8 +845,9 @@ public class SoundEvents {
 	public static final SoundEvent LEAF_LITTER_PLACE = register("block.leaf_litter.place");
 	public static final SoundEvent LEAF_LITTER_HIT = register("block.leaf_litter.hit");
 	public static final SoundEvent LEAF_LITTER_FALL = register("block.leaf_litter.fall");
-	public static final SoundEvent LEASH_KNOT_BREAK = register("entity.leash_knot.break");
-	public static final SoundEvent LEASH_KNOT_PLACE = register("entity.leash_knot.place");
+	public static final SoundEvent LEAD_UNTIED = register("item.lead.untied");
+	public static final SoundEvent LEAD_TIED = register("item.lead.tied");
+	public static final SoundEvent LEAD_BREAK = register("item.lead.break");
 	public static final SoundEvent LEVER_CLICK = register("block.lever.click");
 	public static final SoundEvent LIGHTNING_BOLT_IMPACT = register("entity.lightning_bolt.impact");
 	public static final SoundEvent LIGHTNING_BOLT_THUNDER = register("entity.lightning_bolt.thunder");
@@ -838,7 +860,8 @@ public class SoundEvents {
 	public static final SoundEvent LLAMA_HURT = register("entity.llama.hurt");
 	public static final SoundEvent LLAMA_SPIT = register("entity.llama.spit");
 	public static final SoundEvent LLAMA_STEP = register("entity.llama.step");
-	public static final Reference<SoundEvent> LLAMA_SWAG = registerForHolder("entity.llama.swag");
+	public static final Holder.Reference<SoundEvent> LLAMA_SWAG = registerForHolder("entity.llama.swag");
+	public static final Holder.Reference<SoundEvent> LLAMA_CARPET_UNEQUIP = registerForHolder("item.llama_carpet.unequip");
 	public static final SoundEvent MAGMA_CUBE_DEATH_SMALL = register("entity.magma_cube.death_small");
 	public static final SoundEvent LODESTONE_BREAK = register("block.lodestone.break");
 	public static final SoundEvent LODESTONE_STEP = register("block.lodestone.step");
@@ -914,56 +937,57 @@ public class SoundEvents {
 	public static final SoundEvent MULE_EAT = register("entity.mule.eat");
 	public static final SoundEvent MULE_HURT = register("entity.mule.hurt");
 	public static final SoundEvent MULE_JUMP = register("entity.mule.jump");
-	public static final Reference<SoundEvent> MUSIC_CREATIVE = registerForHolder("music.creative");
-	public static final Reference<SoundEvent> MUSIC_CREDITS = registerForHolder("music.credits");
-	public static final Reference<SoundEvent> MUSIC_DISC_5 = registerForHolder("music_disc.5");
-	public static final Reference<SoundEvent> MUSIC_DISC_11 = registerForHolder("music_disc.11");
-	public static final Reference<SoundEvent> MUSIC_DISC_13 = registerForHolder("music_disc.13");
-	public static final Reference<SoundEvent> MUSIC_DISC_BLOCKS = registerForHolder("music_disc.blocks");
-	public static final Reference<SoundEvent> MUSIC_DISC_CAT = registerForHolder("music_disc.cat");
-	public static final Reference<SoundEvent> MUSIC_DISC_CHIRP = registerForHolder("music_disc.chirp");
-	public static final Reference<SoundEvent> MUSIC_DISC_FAR = registerForHolder("music_disc.far");
-	public static final Reference<SoundEvent> MUSIC_DISC_MALL = registerForHolder("music_disc.mall");
-	public static final Reference<SoundEvent> MUSIC_DISC_MELLOHI = registerForHolder("music_disc.mellohi");
-	public static final Reference<SoundEvent> MUSIC_DISC_PIGSTEP = registerForHolder("music_disc.pigstep");
-	public static final Reference<SoundEvent> MUSIC_DISC_STAL = registerForHolder("music_disc.stal");
-	public static final Reference<SoundEvent> MUSIC_DISC_STRAD = registerForHolder("music_disc.strad");
-	public static final Reference<SoundEvent> MUSIC_DISC_WAIT = registerForHolder("music_disc.wait");
-	public static final Reference<SoundEvent> MUSIC_DISC_WARD = registerForHolder("music_disc.ward");
-	public static final Reference<SoundEvent> MUSIC_DISC_OTHERSIDE = registerForHolder("music_disc.otherside");
-	public static final Reference<SoundEvent> MUSIC_DISC_RELIC = registerForHolder("music_disc.relic");
-	public static final Reference<SoundEvent> MUSIC_DISC_CREATOR = registerForHolder("music_disc.creator");
-	public static final Reference<SoundEvent> MUSIC_DISC_CREATOR_MUSIC_BOX = registerForHolder("music_disc.creator_music_box");
-	public static final Reference<SoundEvent> MUSIC_DISC_PRECIPICE = registerForHolder("music_disc.precipice");
-	public static final Reference<SoundEvent> MUSIC_DRAGON = registerForHolder("music.dragon");
-	public static final Reference<SoundEvent> MUSIC_END = registerForHolder("music.end");
-	public static final Reference<SoundEvent> MUSIC_GAME = registerForHolder("music.game");
-	public static final Reference<SoundEvent> MUSIC_MENU = registerForHolder("music.menu");
-	public static final Reference<SoundEvent> MUSIC_BIOME_BASALT_DELTAS = registerForHolder("music.nether.basalt_deltas");
-	public static final Reference<SoundEvent> MUSIC_BIOME_CRIMSON_FOREST = registerForHolder("music.nether.crimson_forest");
-	public static final Reference<SoundEvent> MUSIC_BIOME_DEEP_DARK = registerForHolder("music.overworld.deep_dark");
-	public static final Reference<SoundEvent> MUSIC_BIOME_DRIPSTONE_CAVES = registerForHolder("music.overworld.dripstone_caves");
-	public static final Reference<SoundEvent> MUSIC_BIOME_GROVE = registerForHolder("music.overworld.grove");
-	public static final Reference<SoundEvent> MUSIC_BIOME_JAGGED_PEAKS = registerForHolder("music.overworld.jagged_peaks");
-	public static final Reference<SoundEvent> MUSIC_BIOME_LUSH_CAVES = registerForHolder("music.overworld.lush_caves");
-	public static final Reference<SoundEvent> MUSIC_BIOME_SWAMP = registerForHolder("music.overworld.swamp");
-	public static final Reference<SoundEvent> MUSIC_BIOME_FOREST = registerForHolder("music.overworld.forest");
-	public static final Reference<SoundEvent> MUSIC_BIOME_OLD_GROWTH_TAIGA = registerForHolder("music.overworld.old_growth_taiga");
-	public static final Reference<SoundEvent> MUSIC_BIOME_MEADOW = registerForHolder("music.overworld.meadow");
-	public static final Reference<SoundEvent> MUSIC_BIOME_CHERRY_GROVE = registerForHolder("music.overworld.cherry_grove");
-	public static final Reference<SoundEvent> MUSIC_BIOME_NETHER_WASTES = registerForHolder("music.nether.nether_wastes");
-	public static final Reference<SoundEvent> MUSIC_BIOME_FROZEN_PEAKS = registerForHolder("music.overworld.frozen_peaks");
-	public static final Reference<SoundEvent> MUSIC_BIOME_SNOWY_SLOPES = registerForHolder("music.overworld.snowy_slopes");
-	public static final Reference<SoundEvent> MUSIC_BIOME_SOUL_SAND_VALLEY = registerForHolder("music.nether.soul_sand_valley");
-	public static final Reference<SoundEvent> MUSIC_BIOME_STONY_PEAKS = registerForHolder("music.overworld.stony_peaks");
-	public static final Reference<SoundEvent> MUSIC_BIOME_WARPED_FOREST = registerForHolder("music.nether.warped_forest");
-	public static final Reference<SoundEvent> MUSIC_BIOME_FLOWER_FOREST = registerForHolder("music.overworld.flower_forest");
-	public static final Reference<SoundEvent> MUSIC_BIOME_DESERT = registerForHolder("music.overworld.desert");
-	public static final Reference<SoundEvent> MUSIC_BIOME_BADLANDS = registerForHolder("music.overworld.badlands");
-	public static final Reference<SoundEvent> MUSIC_BIOME_JUNGLE = registerForHolder("music.overworld.jungle");
-	public static final Reference<SoundEvent> MUSIC_BIOME_SPARSE_JUNGLE = registerForHolder("music.overworld.sparse_jungle");
-	public static final Reference<SoundEvent> MUSIC_BIOME_BAMBOO_JUNGLE = registerForHolder("music.overworld.bamboo_jungle");
-	public static final Reference<SoundEvent> MUSIC_UNDER_WATER = registerForHolder("music.under_water");
+	public static final Holder.Reference<SoundEvent> MUSIC_CREATIVE = registerForHolder("music.creative");
+	public static final Holder.Reference<SoundEvent> MUSIC_CREDITS = registerForHolder("music.credits");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_5 = registerForHolder("music_disc.5");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_11 = registerForHolder("music_disc.11");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_13 = registerForHolder("music_disc.13");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_BLOCKS = registerForHolder("music_disc.blocks");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_CAT = registerForHolder("music_disc.cat");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_CHIRP = registerForHolder("music_disc.chirp");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_FAR = registerForHolder("music_disc.far");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_MALL = registerForHolder("music_disc.mall");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_MELLOHI = registerForHolder("music_disc.mellohi");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_PIGSTEP = registerForHolder("music_disc.pigstep");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_STAL = registerForHolder("music_disc.stal");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_STRAD = registerForHolder("music_disc.strad");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_WAIT = registerForHolder("music_disc.wait");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_WARD = registerForHolder("music_disc.ward");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_OTHERSIDE = registerForHolder("music_disc.otherside");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_RELIC = registerForHolder("music_disc.relic");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_CREATOR = registerForHolder("music_disc.creator");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_CREATOR_MUSIC_BOX = registerForHolder("music_disc.creator_music_box");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_PRECIPICE = registerForHolder("music_disc.precipice");
+	public static final Holder.Reference<SoundEvent> MUSIC_DISC_TEARS = registerForHolder("music_disc.tears");
+	public static final Holder.Reference<SoundEvent> MUSIC_DRAGON = registerForHolder("music.dragon");
+	public static final Holder.Reference<SoundEvent> MUSIC_END = registerForHolder("music.end");
+	public static final Holder.Reference<SoundEvent> MUSIC_GAME = registerForHolder("music.game");
+	public static final Holder.Reference<SoundEvent> MUSIC_MENU = registerForHolder("music.menu");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_BASALT_DELTAS = registerForHolder("music.nether.basalt_deltas");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_CRIMSON_FOREST = registerForHolder("music.nether.crimson_forest");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_DEEP_DARK = registerForHolder("music.overworld.deep_dark");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_DRIPSTONE_CAVES = registerForHolder("music.overworld.dripstone_caves");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_GROVE = registerForHolder("music.overworld.grove");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_JAGGED_PEAKS = registerForHolder("music.overworld.jagged_peaks");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_LUSH_CAVES = registerForHolder("music.overworld.lush_caves");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_SWAMP = registerForHolder("music.overworld.swamp");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_FOREST = registerForHolder("music.overworld.forest");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_OLD_GROWTH_TAIGA = registerForHolder("music.overworld.old_growth_taiga");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_MEADOW = registerForHolder("music.overworld.meadow");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_CHERRY_GROVE = registerForHolder("music.overworld.cherry_grove");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_NETHER_WASTES = registerForHolder("music.nether.nether_wastes");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_FROZEN_PEAKS = registerForHolder("music.overworld.frozen_peaks");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_SNOWY_SLOPES = registerForHolder("music.overworld.snowy_slopes");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_SOUL_SAND_VALLEY = registerForHolder("music.nether.soul_sand_valley");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_STONY_PEAKS = registerForHolder("music.overworld.stony_peaks");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_WARPED_FOREST = registerForHolder("music.nether.warped_forest");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_FLOWER_FOREST = registerForHolder("music.overworld.flower_forest");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_DESERT = registerForHolder("music.overworld.desert");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_BADLANDS = registerForHolder("music.overworld.badlands");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_JUNGLE = registerForHolder("music.overworld.jungle");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_SPARSE_JUNGLE = registerForHolder("music.overworld.sparse_jungle");
+	public static final Holder.Reference<SoundEvent> MUSIC_BIOME_BAMBOO_JUNGLE = registerForHolder("music.overworld.bamboo_jungle");
+	public static final Holder.Reference<SoundEvent> MUSIC_UNDER_WATER = registerForHolder("music.under_water");
 	public static final SoundEvent NETHER_BRICKS_BREAK = register("block.nether_bricks.break");
 	public static final SoundEvent NETHER_BRICKS_STEP = register("block.nether_bricks.step");
 	public static final SoundEvent NETHER_BRICKS_PLACE = register("block.nether_bricks.place");
@@ -1032,32 +1056,32 @@ public class SoundEvents {
 	public static final SoundEvent NETHERRACK_PLACE = register("block.netherrack.place");
 	public static final SoundEvent NETHERRACK_HIT = register("block.netherrack.hit");
 	public static final SoundEvent NETHERRACK_FALL = register("block.netherrack.fall");
-	public static final Reference<SoundEvent> NOTE_BLOCK_BASEDRUM = registerForHolder("block.note_block.basedrum");
-	public static final Reference<SoundEvent> NOTE_BLOCK_BASS = registerForHolder("block.note_block.bass");
-	public static final Reference<SoundEvent> NOTE_BLOCK_BELL = registerForHolder("block.note_block.bell");
-	public static final Reference<SoundEvent> NOTE_BLOCK_CHIME = registerForHolder("block.note_block.chime");
-	public static final Reference<SoundEvent> NOTE_BLOCK_FLUTE = registerForHolder("block.note_block.flute");
-	public static final Reference<SoundEvent> NOTE_BLOCK_GUITAR = registerForHolder("block.note_block.guitar");
-	public static final Reference<SoundEvent> NOTE_BLOCK_HARP = registerForHolder("block.note_block.harp");
-	public static final Reference<SoundEvent> NOTE_BLOCK_HAT = registerForHolder("block.note_block.hat");
-	public static final Reference<SoundEvent> NOTE_BLOCK_PLING = registerForHolder("block.note_block.pling");
-	public static final Reference<SoundEvent> NOTE_BLOCK_SNARE = registerForHolder("block.note_block.snare");
-	public static final Reference<SoundEvent> NOTE_BLOCK_XYLOPHONE = registerForHolder("block.note_block.xylophone");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IRON_XYLOPHONE = registerForHolder("block.note_block.iron_xylophone");
-	public static final Reference<SoundEvent> NOTE_BLOCK_COW_BELL = registerForHolder("block.note_block.cow_bell");
-	public static final Reference<SoundEvent> NOTE_BLOCK_DIDGERIDOO = registerForHolder("block.note_block.didgeridoo");
-	public static final Reference<SoundEvent> NOTE_BLOCK_BIT = registerForHolder("block.note_block.bit");
-	public static final Reference<SoundEvent> NOTE_BLOCK_BANJO = registerForHolder("block.note_block.banjo");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IMITATE_ZOMBIE = registerForHolder("block.note_block.imitate.zombie");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IMITATE_SKELETON = registerForHolder("block.note_block.imitate.skeleton");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IMITATE_CREEPER = registerForHolder("block.note_block.imitate.creeper");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IMITATE_ENDER_DRAGON = registerForHolder("block.note_block.imitate.ender_dragon");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IMITATE_WITHER_SKELETON = registerForHolder("block.note_block.imitate.wither_skeleton");
-	public static final Reference<SoundEvent> NOTE_BLOCK_IMITATE_PIGLIN = registerForHolder("block.note_block.imitate.piglin");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_BASEDRUM = registerForHolder("block.note_block.basedrum");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_BASS = registerForHolder("block.note_block.bass");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_BELL = registerForHolder("block.note_block.bell");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_CHIME = registerForHolder("block.note_block.chime");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_FLUTE = registerForHolder("block.note_block.flute");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_GUITAR = registerForHolder("block.note_block.guitar");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_HARP = registerForHolder("block.note_block.harp");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_HAT = registerForHolder("block.note_block.hat");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_PLING = registerForHolder("block.note_block.pling");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_SNARE = registerForHolder("block.note_block.snare");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_XYLOPHONE = registerForHolder("block.note_block.xylophone");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IRON_XYLOPHONE = registerForHolder("block.note_block.iron_xylophone");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_COW_BELL = registerForHolder("block.note_block.cow_bell");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_DIDGERIDOO = registerForHolder("block.note_block.didgeridoo");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_BIT = registerForHolder("block.note_block.bit");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_BANJO = registerForHolder("block.note_block.banjo");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IMITATE_ZOMBIE = registerForHolder("block.note_block.imitate.zombie");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IMITATE_SKELETON = registerForHolder("block.note_block.imitate.skeleton");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IMITATE_CREEPER = registerForHolder("block.note_block.imitate.creeper");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IMITATE_ENDER_DRAGON = registerForHolder("block.note_block.imitate.ender_dragon");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IMITATE_WITHER_SKELETON = registerForHolder("block.note_block.imitate.wither_skeleton");
+	public static final Holder.Reference<SoundEvent> NOTE_BLOCK_IMITATE_PIGLIN = registerForHolder("block.note_block.imitate.piglin");
 	public static final SoundEvent OCELOT_HURT = register("entity.ocelot.hurt");
 	public static final SoundEvent OCELOT_AMBIENT = register("entity.ocelot.ambient");
 	public static final SoundEvent OCELOT_DEATH = register("entity.ocelot.death");
-	public static final Reference<SoundEvent> OMINOUS_BOTTLE_DISPOSE = registerForHolder("item.ominous_bottle.dispose");
+	public static final Holder.Reference<SoundEvent> OMINOUS_BOTTLE_DISPOSE = registerForHolder("item.ominous_bottle.dispose");
 	public static final SoundEvent PAINTING_BREAK = register("entity.painting.break");
 	public static final SoundEvent PAINTING_PLACE = register("entity.painting.place");
 	public static final SoundEvent PALE_HANGING_MOSS_IDLE = register("block.pale_hanging_moss.idle");
@@ -1123,7 +1147,7 @@ public class SoundEvents {
 	public static final SoundEvent PIG_AMBIENT = register("entity.pig.ambient");
 	public static final SoundEvent PIG_DEATH = register("entity.pig.death");
 	public static final SoundEvent PIG_HURT = register("entity.pig.hurt");
-	public static final Reference<SoundEvent> PIG_SADDLE = registerForHolder("entity.pig.saddle");
+	public static final Holder.Reference<SoundEvent> PIG_SADDLE = registerForHolder("entity.pig.saddle");
 	public static final SoundEvent PIG_STEP = register("entity.pig.step");
 	public static final SoundEvent PIGLIN_ADMIRING_ITEM = register("entity.piglin.admiring_item");
 	public static final SoundEvent PIGLIN_AMBIENT = register("entity.piglin.ambient");
@@ -1187,7 +1211,6 @@ public class SoundEvents {
 	public static final SoundEvent POWDER_SNOW_HIT = register("block.powder_snow.hit");
 	public static final SoundEvent POWDER_SNOW_PLACE = register("block.powder_snow.place");
 	public static final SoundEvent POWDER_SNOW_STEP = register("block.powder_snow.step");
-	public static final SoundEvent PUFFER_FISH_AMBIENT = register("entity.puffer_fish.ambient");
 	public static final SoundEvent PUFFER_FISH_BLOW_OUT = register("entity.puffer_fish.blow_out");
 	public static final SoundEvent PUFFER_FISH_BLOW_UP = register("entity.puffer_fish.blow_up");
 	public static final SoundEvent PUFFER_FISH_DEATH = register("entity.puffer_fish.death");
@@ -1200,7 +1223,7 @@ public class SoundEvents {
 	public static final SoundEvent RABBIT_DEATH = register("entity.rabbit.death");
 	public static final SoundEvent RABBIT_HURT = register("entity.rabbit.hurt");
 	public static final SoundEvent RABBIT_JUMP = register("entity.rabbit.jump");
-	public static final Reference<SoundEvent> RAID_HORN = registerForHolder("event.raid.horn");
+	public static final Holder.Reference<SoundEvent> RAID_HORN = registerForHolder("event.raid.horn");
 	public static final SoundEvent RAVAGER_AMBIENT = register("entity.ravager.ambient");
 	public static final SoundEvent RAVAGER_ATTACK = register("entity.ravager.attack");
 	public static final SoundEvent RAVAGER_CELEBRATE = register("entity.ravager.celebrate");
@@ -1222,7 +1245,7 @@ public class SoundEvents {
 	public static final SoundEvent REDSTONE_TORCH_BURNOUT = register("block.redstone_torch.burnout");
 	public static final SoundEvent RESPAWN_ANCHOR_AMBIENT = register("block.respawn_anchor.ambient");
 	public static final SoundEvent RESPAWN_ANCHOR_CHARGE = register("block.respawn_anchor.charge");
-	public static final Reference<SoundEvent> RESPAWN_ANCHOR_DEPLETE = registerForHolder("block.respawn_anchor.deplete");
+	public static final Holder.Reference<SoundEvent> RESPAWN_ANCHOR_DEPLETE = registerForHolder("block.respawn_anchor.deplete");
 	public static final SoundEvent RESPAWN_ANCHOR_SET_SPAWN = register("block.respawn_anchor.set_spawn");
 	public static final SoundEvent ROOTED_DIRT_BREAK = register("block.rooted_dirt.break");
 	public static final SoundEvent ROOTED_DIRT_FALL = register("block.rooted_dirt.fall");
@@ -1239,7 +1262,6 @@ public class SoundEvents {
 	public static final SoundEvent SAND_PLACE = register("block.sand.place");
 	public static final SoundEvent SAND_STEP = register("block.sand.step");
 	public static final SoundEvent SAND_IDLE = register("block.sand.idle");
-	public static final SoundEvent SAND_WIND = register("block.sand.wind");
 	public static final SoundEvent SCAFFOLDING_BREAK = register("block.scaffolding.break");
 	public static final SoundEvent SCAFFOLDING_FALL = register("block.scaffolding.fall");
 	public static final SoundEvent SCAFFOLDING_HIT = register("block.scaffolding.hit");
@@ -1281,8 +1303,9 @@ public class SoundEvents {
 	public static final SoundEvent SHEEP_HURT = register("entity.sheep.hurt");
 	public static final SoundEvent SHEEP_SHEAR = register("entity.sheep.shear");
 	public static final SoundEvent SHEEP_STEP = register("entity.sheep.step");
-	public static final Reference<SoundEvent> SHIELD_BLOCK = registerForHolder("item.shield.block");
-	public static final Reference<SoundEvent> SHIELD_BREAK = registerForHolder("item.shield.break");
+	public static final SoundEvent SHEARS_SNIP = register("item.shears.snip");
+	public static final Holder.Reference<SoundEvent> SHIELD_BLOCK = registerForHolder("item.shield.block");
+	public static final Holder.Reference<SoundEvent> SHIELD_BREAK = registerForHolder("item.shield.break");
 	public static final SoundEvent SHROOMLIGHT_BREAK = register("block.shroomlight.break");
 	public static final SoundEvent SHROOMLIGHT_STEP = register("block.shroomlight.step");
 	public static final SoundEvent SHROOMLIGHT_PLACE = register("block.shroomlight.place");
@@ -1346,7 +1369,7 @@ public class SoundEvents {
 	public static final SoundEvent SOUL_SOIL_PLACE = register("block.soul_soil.place");
 	public static final SoundEvent SOUL_SOIL_HIT = register("block.soul_soil.hit");
 	public static final SoundEvent SOUL_SOIL_FALL = register("block.soul_soil.fall");
-	public static final Reference<SoundEvent> SOUL_ESCAPE = registerForHolder("particle.soul_escape");
+	public static final Holder.Reference<SoundEvent> SOUL_ESCAPE = registerForHolder("particle.soul_escape");
 	public static final SoundEvent SPAWNER_BREAK = register("block.spawner.break");
 	public static final SoundEvent SPAWNER_FALL = register("block.spawner.fall");
 	public static final SoundEvent SPAWNER_HIT = register("block.spawner.hit");
@@ -1374,7 +1397,7 @@ public class SoundEvents {
 	public static final SoundEvent STRIDER_STEP = register("entity.strider.step");
 	public static final SoundEvent STRIDER_STEP_LAVA = register("entity.strider.step_lava");
 	public static final SoundEvent STRIDER_EAT = register("entity.strider.eat");
-	public static final Reference<SoundEvent> STRIDER_SADDLE = registerForHolder("entity.strider.saddle");
+	public static final Holder.Reference<SoundEvent> STRIDER_SADDLE = registerForHolder("entity.strider.saddle");
 	public static final SoundEvent SLIME_DEATH_SMALL = register("entity.slime.death_small");
 	public static final SoundEvent SLIME_HURT_SMALL = register("entity.slime.hurt_small");
 	public static final SoundEvent SLIME_JUMP_SMALL = register("entity.slime.jump_small");
@@ -1491,7 +1514,7 @@ public class SoundEvents {
 	public static final SoundEvent TURTLE_SHAMBLE = register("entity.turtle.shamble");
 	public static final SoundEvent TURTLE_SHAMBLE_BABY = register("entity.turtle.shamble_baby");
 	public static final SoundEvent TURTLE_SWIM = register("entity.turtle.swim");
-	public static final Reference<SoundEvent> UI_BUTTON_CLICK = registerForHolder("ui.button.click");
+	public static final Holder.Reference<SoundEvent> UI_BUTTON_CLICK = registerForHolder("ui.button.click");
 	public static final SoundEvent UI_LOOM_SELECT_PATTERN = register("ui.loom.select_pattern");
 	public static final SoundEvent UI_LOOM_TAKE_RESULT = register("ui.loom.take_result");
 	public static final SoundEvent UI_CARTOGRAPHY_TABLE_TAKE_RESULT = register("ui.cartography_table.take_result");
@@ -1594,7 +1617,7 @@ public class SoundEvents {
 	public static final SoundEvent WET_SPONGE_HIT = register("block.wet_sponge.hit");
 	public static final SoundEvent WET_SPONGE_PLACE = register("block.wet_sponge.place");
 	public static final SoundEvent WET_SPONGE_STEP = register("block.wet_sponge.step");
-	public static final Reference<SoundEvent> WIND_CHARGE_BURST = registerForHolder("entity.wind_charge.wind_burst");
+	public static final Holder.Reference<SoundEvent> WIND_CHARGE_BURST = registerForHolder("entity.wind_charge.wind_burst");
 	public static final SoundEvent WIND_CHARGE_THROW = register("entity.wind_charge.throw");
 	public static final SoundEvent WITCH_AMBIENT = register("entity.witch.ambient");
 	public static final SoundEvent WITCH_CELEBRATE = register("entity.witch.celebrate");
@@ -1612,7 +1635,7 @@ public class SoundEvents {
 	public static final SoundEvent WITHER_SKELETON_HURT = register("entity.wither_skeleton.hurt");
 	public static final SoundEvent WITHER_SKELETON_STEP = register("entity.wither_skeleton.step");
 	public static final SoundEvent WITHER_SPAWN = register("entity.wither.spawn");
-	public static final Reference<SoundEvent> WOLF_ARMOR_BREAK = registerForHolder("item.wolf_armor.break");
+	public static final Holder.Reference<SoundEvent> WOLF_ARMOR_BREAK = registerForHolder("item.wolf_armor.break");
 	public static final SoundEvent WOLF_ARMOR_CRACK = register("item.wolf_armor.crack");
 	public static final SoundEvent WOLF_ARMOR_DAMAGE = register("item.wolf_armor.damage");
 	public static final SoundEvent WOLF_ARMOR_REPAIR = register("item.wolf_armor.repair");
@@ -1669,6 +1692,7 @@ public class SoundEvents {
 	public static final SoundEvent APPLY_EFFECT_BAD_OMEN = register("event.mob_effect.bad_omen");
 	public static final SoundEvent APPLY_EFFECT_TRIAL_OMEN = register("event.mob_effect.trial_omen");
 	public static final SoundEvent APPLY_EFFECT_RAID_OMEN = register("event.mob_effect.raid_omen");
+	public static final Holder.Reference<SoundEvent> SADDLE_UNEQUIP = registerForHolder("item.saddle.unequip");
 
 	private static Holder<SoundEvent> register(ResourceLocation name, ResourceLocation location, float range) {
 		return Registry.registerForHolder(BuiltInRegistries.SOUND_EVENT, name, SoundEvent.createFixedRangeEvent(location, range));
@@ -1682,11 +1706,11 @@ public class SoundEvents {
 		return register(name, name);
 	}
 
-	private static Reference<SoundEvent> registerForHolder(String name) {
+	private static Holder.Reference<SoundEvent> registerForHolder(String name) {
 		return registerForHolder(ResourceLocation.withDefaultNamespace(name));
 	}
 
-	private static Reference<SoundEvent> registerForHolder(ResourceLocation name) {
+	private static Holder.Reference<SoundEvent> registerForHolder(ResourceLocation name) {
 		return registerForHolder(name, name);
 	}
 
@@ -1694,12 +1718,12 @@ public class SoundEvents {
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, name, SoundEvent.createVariableRangeEvent(location));
 	}
 
-	private static Reference<SoundEvent> registerForHolder(ResourceLocation name, ResourceLocation location) {
+	private static Holder.Reference<SoundEvent> registerForHolder(ResourceLocation name, ResourceLocation location) {
 		return Registry.registerForHolder(BuiltInRegistries.SOUND_EVENT, name, SoundEvent.createVariableRangeEvent(location));
 	}
 
-	private static ImmutableList<Reference<SoundEvent>> registerGoatHornSoundVariants() {
-		return (ImmutableList<Reference<SoundEvent>>)IntStream.range(0, 8)
+	private static ImmutableList<Holder.Reference<SoundEvent>> registerGoatHornSoundVariants() {
+		return (ImmutableList<Holder.Reference<SoundEvent>>)IntStream.range(0, 8)
 			.mapToObj(i -> registerForHolder("item.goat_horn.sound." + i))
 			.collect(ImmutableList.toImmutableList());
 	}

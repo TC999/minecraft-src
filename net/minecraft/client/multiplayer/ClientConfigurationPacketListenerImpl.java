@@ -3,18 +3,25 @@ package net.minecraft.client.multiplayer;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent.State;
-import net.minecraft.core.RegistryAccess.Frozen;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.dialog.DialogConnectionAccess;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.TickablePacketListener;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketUtils;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener;
 import net.minecraft.network.protocol.configuration.ClientboundFinishConfigurationPacket;
@@ -25,6 +32,9 @@ import net.minecraft.network.protocol.configuration.ClientboundUpdateEnabledFeat
 import net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket;
 import net.minecraft.network.protocol.configuration.ServerboundSelectKnownPacks;
 import net.minecraft.network.protocol.game.GameProtocols;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.resources.CloseableResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -35,15 +45,15 @@ import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketListenerImpl implements ClientConfigurationPacketListener, TickablePacketListener {
-	private static final Logger LOGGER = LogUtils.getLogger();
+	static final Logger LOGGER = LogUtils.getLogger();
 	private final GameProfile localGameProfile;
 	private FeatureFlagSet enabledFeatures;
-	private final Frozen receivedRegistries;
+	private final RegistryAccess.Frozen receivedRegistries;
 	private final RegistryDataCollector registryDataCollector = new RegistryDataCollector();
 	@Nullable
 	private KnownPacksManager knownPacks;
 	@Nullable
-	protected State chatState;
+	protected ChatComponent.State chatState;
 
 	public ClientConfigurationPacketListenerImpl(Minecraft minecraft, Connection connection, CommonListenerCookie commonListenerCookie) {
 		super(minecraft, connection, commonListenerCookie);
@@ -116,7 +126,7 @@ public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketLis
 	@Override
 	public void handleConfigurationFinished(ClientboundFinishConfigurationPacket packet) {
 		PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft);
-		Frozen frozen = this.runWithResources(
+		RegistryAccess.Frozen frozen = this.runWithResources(
 			resourceProvider -> this.registryDataCollector.collectGameRegistries(resourceProvider, this.receivedRegistries, this.connection.isMemoryConnection())
 		);
 		this.connection
@@ -136,7 +146,7 @@ public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketLis
 						this.serverCookies,
 						this.chatState,
 						this.customReportDetails,
-						this.serverLinks
+						this.serverLinks()
 					)
 				)
 			);
@@ -158,5 +168,35 @@ public class ClientConfigurationPacketListenerImpl extends ClientCommonPacketLis
 	public void onDisconnect(DisconnectionDetails details) {
 		super.onDisconnect(details);
 		this.minecraft.clearDownloadedResourcePacks();
+	}
+
+	@Override
+	protected DialogConnectionAccess createDialogAccess() {
+		return new DialogConnectionAccess() {
+			@Override
+			public void disconnect(Component message) {
+				ClientConfigurationPacketListenerImpl.this.connection.disconnect(message);
+			}
+
+			@Override
+			public void runCommand(String command, @Nullable Screen previousScreen) {
+				ClientConfigurationPacketListenerImpl.LOGGER.warn("Commands are not supported in configuration phase, trying to run '{}'", command);
+			}
+
+			@Override
+			public void openDialog(Holder<Dialog> dialog, @Nullable Screen previousScreen) {
+				ClientConfigurationPacketListenerImpl.this.showDialog(dialog, this, previousScreen);
+			}
+
+			@Override
+			public void sendCustomAction(ResourceLocation id, Optional<Tag> payload) {
+				ClientConfigurationPacketListenerImpl.this.send(new ServerboundCustomClickActionPacket(id, payload));
+			}
+
+			@Override
+			public ServerLinks serverLinks() {
+				return ClientConfigurationPacketListenerImpl.this.serverLinks();
+			}
+		};
 	}
 }

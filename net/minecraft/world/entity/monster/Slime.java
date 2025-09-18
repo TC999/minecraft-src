@@ -5,11 +5,9 @@ import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -34,7 +32,6 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
@@ -45,6 +42,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
@@ -85,7 +84,7 @@ public class Slime extends Mob implements Enemy {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(ID_SIZE, 1);
 	}
@@ -114,17 +113,17 @@ public class Slime extends Mob implements Enemy {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("Size", this.getSize() - 1);
-		tag.putBoolean("wasOnGround", this.wasOnGround);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("Size", this.getSize() - 1);
+		output.putBoolean("wasOnGround", this.wasOnGround);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		this.setSize(tag.getIntOr("Size", 0) + 1, false);
-		super.readAdditionalSaveData(tag);
-		this.wasOnGround = tag.getBooleanOr("wasOnGround", false);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setSize(input.getIntOr("Size", 0) + 1, false);
+		super.readAdditionalSaveData(input);
+		this.wasOnGround = input.getBooleanOr("wasOnGround", false);
 	}
 
 	public boolean isTiny() {
@@ -373,7 +372,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeAttackGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
 		}
 
 		@Override
@@ -425,7 +424,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeFloatGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.JUMP, Goal.Flag.MOVE));
 			slime.getNavigation().setCanFloat(true);
 		}
 
@@ -456,7 +455,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeKeepOnJumpingGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.JUMP, Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -534,7 +533,7 @@ public class Slime extends Mob implements Enemy {
 
 		public SlimeRandomDirectionGoal(Slime slime) {
 			this.slime = slime;
-			this.setFlags(EnumSet.of(Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
 		}
 
 		@Override

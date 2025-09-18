@@ -10,7 +10,7 @@ import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.network.chat.Component;
@@ -89,8 +89,8 @@ public class AdvancementTab {
 		}
 
 		guiGraphics.enableScissor(x, y, x + 234, y + 113);
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate((float)x, (float)y, 0.0F);
+		guiGraphics.pose().pushMatrix();
+		guiGraphics.pose().translate(x, y);
 		ResourceLocation resourceLocation = (ResourceLocation)this.display
 			.getBackground()
 			.map(ClientAsset::texturePath)
@@ -102,20 +102,18 @@ public class AdvancementTab {
 
 		for (int m = -1; m <= 15; m++) {
 			for (int n = -1; n <= 8; n++) {
-				guiGraphics.blit(RenderType::guiTextured, resourceLocation, k + 16 * m, l + 16 * n, 0.0F, 0.0F, 16, 16, 16, 16);
+				guiGraphics.blit(RenderPipelines.GUI_TEXTURED, resourceLocation, k + 16 * m, l + 16 * n, 0.0F, 0.0F, 16, 16, 16, 16);
 			}
 		}
 
 		this.root.drawConnectivity(guiGraphics, i, j, true);
 		this.root.drawConnectivity(guiGraphics, i, j, false);
 		this.root.draw(guiGraphics, i, j);
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().popMatrix();
 		guiGraphics.disableScissor();
 	}
 
 	public void drawTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY, int width, int height) {
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, -200.0F);
 		guiGraphics.fill(0, 0, 234, 113, Mth.floor(this.fade * 255.0F) << 24);
 		boolean bl = false;
 		int i = Mth.floor(this.scrollX);
@@ -130,7 +128,6 @@ public class AdvancementTab {
 			}
 		}
 
-		guiGraphics.pose().popPose();
 		if (bl) {
 			this.fade = Mth.clamp(this.fade + 0.02F, 0.0F, 0.3F);
 		} else {

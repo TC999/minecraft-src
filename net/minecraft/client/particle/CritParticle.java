@@ -8,20 +8,20 @@ import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class CritParticle extends TextureSheetParticle {
-	CritParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-		super(clientLevel, d, e, f, 0.0, 0.0, 0.0);
+	CritParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		super(level, x, y, z, 0.0, 0.0, 0.0);
 		this.friction = 0.7F;
 		this.gravity = 0.5F;
 		this.xd *= 0.1F;
 		this.yd *= 0.1F;
 		this.zd *= 0.1F;
-		this.xd += g * 0.4;
-		this.yd += h * 0.4;
-		this.zd += i * 0.4;
-		float j = (float)(Math.random() * 0.3F + 0.6F);
-		this.rCol = j;
-		this.gCol = j;
-		this.bCol = j;
+		this.xd += xSpeed * 0.4;
+		this.yd += ySpeed * 0.4;
+		this.zd += zSpeed * 0.4;
+		float f = (float)(Math.random() * 0.3F + 0.6F);
+		this.rCol = f;
+		this.gCol = f;
+		this.bCol = f;
 		this.quadSize *= 0.75F;
 		this.lifetime = Math.max((int)(6.0 / (Math.random() * 0.8 + 0.6)), 1);
 		this.hasPhysics = false;

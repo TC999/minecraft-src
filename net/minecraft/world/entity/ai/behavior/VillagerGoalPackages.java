@@ -13,8 +13,6 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.ai.behavior.GateBehavior.OrderPolicy;
-import net.minecraft.world.entity.ai.behavior.GateBehavior.RunningPolicy;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -173,8 +171,8 @@ public class VillagerGoalPackages {
 				new GateBehavior<>(
 					ImmutableMap.of(),
 					ImmutableSet.of(MemoryModuleType.INTERACTION_TARGET),
-					OrderPolicy.ORDERED,
-					RunningPolicy.RUN_ONE,
+					GateBehavior.OrderPolicy.ORDERED,
+					GateBehavior.RunningPolicy.RUN_ONE,
 					ImmutableList.of(Pair.of(new TradeWithVillager(), 1))
 				)
 			),
@@ -209,8 +207,8 @@ public class VillagerGoalPackages {
 				new GateBehavior<>(
 					ImmutableMap.of(),
 					ImmutableSet.of(MemoryModuleType.INTERACTION_TARGET),
-					OrderPolicy.ORDERED,
-					RunningPolicy.RUN_ONE,
+					GateBehavior.OrderPolicy.ORDERED,
+					GateBehavior.RunningPolicy.RUN_ONE,
 					ImmutableList.of(Pair.of(new TradeWithVillager(), 1))
 				)
 			),
@@ -219,8 +217,8 @@ public class VillagerGoalPackages {
 				new GateBehavior<>(
 					ImmutableMap.of(),
 					ImmutableSet.of(MemoryModuleType.BREED_TARGET),
-					OrderPolicy.ORDERED,
-					RunningPolicy.RUN_ONE,
+					GateBehavior.OrderPolicy.ORDERED,
+					GateBehavior.RunningPolicy.RUN_ONE,
 					ImmutableList.of(Pair.of(new VillagerMakeLove(), 1))
 				)
 			),

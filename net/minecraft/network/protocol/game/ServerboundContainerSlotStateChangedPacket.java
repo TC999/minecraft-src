@@ -25,7 +25,10 @@ public record ServerboundContainerSlotStateChangedPacket(int slotId, int contain
 		return GamePacketTypes.SERVERBOUND_CONTAINER_SLOT_STATE_CHANGED;
 	}
 
-	public void handle(ServerGamePacketListener serverGamePacketListener) {
-		serverGamePacketListener.handleContainerSlotStateChanged(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerGamePacketListener handler) {
+		handler.handleContainerSlotStateChanged(this);
 	}
 }

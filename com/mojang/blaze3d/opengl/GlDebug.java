@@ -120,8 +120,8 @@ public class GlDebug {
 	}
 
 	@Nullable
-	public static GlDebug enableDebugCallback(int vebosity, boolean sychronous, Set<String> enabledExtensions) {
-		if (vebosity <= 0) {
+	public static GlDebug enableDebugCallback(int verbosity, boolean synchronous, Set<String> enabledExtensions) {
+		if (verbosity <= 0) {
 			return null;
 		} else {
 			GLCapabilities gLCapabilities = GL.getCapabilities();
@@ -129,12 +129,12 @@ public class GlDebug {
 				GlDebug glDebug = new GlDebug();
 				enabledExtensions.add("GL_KHR_debug");
 				GL11.glEnable(37600);
-				if (sychronous) {
+				if (synchronous) {
 					GL11.glEnable(33346);
 				}
 
 				for (int i = 0; i < DEBUG_LEVELS.size(); i++) {
-					boolean bl = i < vebosity;
+					boolean bl = i < verbosity;
 					KHRDebug.glDebugMessageControl(4352, 4352, (Integer)DEBUG_LEVELS.get(i), (int[])null, bl);
 				}
 
@@ -143,12 +143,12 @@ public class GlDebug {
 			} else if (gLCapabilities.GL_ARB_debug_output && GlDevice.USE_GL_ARB_debug_output) {
 				GlDebug glDebug = new GlDebug();
 				enabledExtensions.add("GL_ARB_debug_output");
-				if (sychronous) {
+				if (synchronous) {
 					GL11.glEnable(33346);
 				}
 
 				for (int i = 0; i < DEBUG_LEVELS_ARB.size(); i++) {
-					boolean bl = i < vebosity;
+					boolean bl = i < verbosity;
 					ARBDebugOutput.glDebugMessageControlARB(4352, 4352, (Integer)DEBUG_LEVELS_ARB.get(i), (int[])null, bl);
 				}
 

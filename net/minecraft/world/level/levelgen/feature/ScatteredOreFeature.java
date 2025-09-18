@@ -6,7 +6,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration.TargetBlockState;
 
 public class ScatteredOreFeature extends Feature<OreConfiguration> {
 	private static final int MAX_DIST_FROM_ORIGIN = 7;
@@ -28,7 +27,7 @@ public class ScatteredOreFeature extends Feature<OreConfiguration> {
 			this.offsetTargetPos(mutableBlockPos, randomSource, blockPos, Math.min(j, 7));
 			BlockState blockState = worldGenLevel.getBlockState(mutableBlockPos);
 
-			for (TargetBlockState targetBlockState : oreConfiguration.targetStates) {
+			for (OreConfiguration.TargetBlockState targetBlockState : oreConfiguration.targetStates) {
 				if (OreFeature.canPlaceOre(blockState, worldGenLevel::getBlockState, randomSource, oreConfiguration, targetBlockState, mutableBlockPos)) {
 					worldGenLevel.setBlock(mutableBlockPos, targetBlockState.state, 2);
 					break;

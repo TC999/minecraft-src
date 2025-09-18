@@ -9,17 +9,17 @@ import net.minecraft.network.codec.StreamCodec;
 
 public record TypedDataComponent<T>(DataComponentType<T> type, T value) {
 	public static final StreamCodec<RegistryFriendlyByteBuf, TypedDataComponent<?>> STREAM_CODEC = new StreamCodec<RegistryFriendlyByteBuf, TypedDataComponent<?>>() {
-		public TypedDataComponent<?> decode(RegistryFriendlyByteBuf registryFriendlyByteBuf) {
-			DataComponentType<?> dataComponentType = DataComponentType.STREAM_CODEC.decode(registryFriendlyByteBuf);
-			return decodeTyped(registryFriendlyByteBuf, (DataComponentType<T>)dataComponentType);
+		public TypedDataComponent<?> decode(RegistryFriendlyByteBuf buffer) {
+			DataComponentType<?> dataComponentType = DataComponentType.STREAM_CODEC.decode(buffer);
+			return decodeTyped(buffer, (DataComponentType<T>)dataComponentType);
 		}
 
 		private static <T> TypedDataComponent<T> decodeTyped(RegistryFriendlyByteBuf buffer, DataComponentType<T> component) {
 			return new TypedDataComponent<>(component, component.streamCodec().decode(buffer));
 		}
 
-		public void encode(RegistryFriendlyByteBuf registryFriendlyByteBuf, TypedDataComponent<?> typedDataComponent) {
-			encodeCap(registryFriendlyByteBuf, (TypedDataComponent<T>)typedDataComponent);
+		public void encode(RegistryFriendlyByteBuf buffer, TypedDataComponent<?> value) {
+			encodeCap(buffer, (TypedDataComponent<T>)value);
 		}
 
 		private static <T> void encodeCap(RegistryFriendlyByteBuf buffer, TypedDataComponent<T> component) {

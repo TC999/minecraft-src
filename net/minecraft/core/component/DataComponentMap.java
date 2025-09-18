@@ -17,7 +17,6 @@ import java.util.Spliterators;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
-import net.minecraft.core.component.DataComponentMap.Builder.SimpleMap;
 import org.jetbrains.annotations.Nullable;
 
 public interface DataComponentMap extends Iterable<TypedDataComponent<?>>, DataComponentGetter {
@@ -155,7 +154,41 @@ public interface DataComponentMap extends Iterable<TypedDataComponent<?>>, DataC
 			if (map.isEmpty()) {
 				return DataComponentMap.EMPTY;
 			} else {
-				return map.size() < 8 ? new SimpleMap(new Reference2ObjectArrayMap(map)) : new SimpleMap(new Reference2ObjectOpenHashMap(map));
+				return map.size() < 8
+					? new DataComponentMap.Builder.SimpleMap(new Reference2ObjectArrayMap<>(map))
+					: new DataComponentMap.Builder.SimpleMap(new Reference2ObjectOpenHashMap<>(map));
+			}
+		}
+
+		record SimpleMap(Reference2ObjectMap<DataComponentType<?>, Object> map) implements DataComponentMap {
+			@Nullable
+			@Override
+			public <T> T get(DataComponentType<? extends T> component) {
+				return (T)this.map.get(component);
+			}
+
+			@Override
+			public boolean has(DataComponentType<?> component) {
+				return this.map.containsKey(component);
+			}
+
+			@Override
+			public Set<DataComponentType<?>> keySet() {
+				return this.map.keySet();
+			}
+
+			@Override
+			public Iterator<TypedDataComponent<?>> iterator() {
+				return Iterators.transform(Reference2ObjectMaps.fastIterator(this.map), TypedDataComponent::fromEntryUnchecked);
+			}
+
+			@Override
+			public int size() {
+				return this.map.size();
+			}
+
+			public String toString() {
+				return this.map.toString();
 			}
 		}
 	}

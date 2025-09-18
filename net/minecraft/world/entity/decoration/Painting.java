@@ -11,14 +11,12 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -31,6 +29,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -46,12 +46,14 @@ public class Painting extends HangingEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
 		builder.define(DATA_PAINTING_VARIANT_ID, VariantUtils.getAny(this.registryAccess(), Registries.PAINTING_VARIANT));
 	}
 
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> dataAccessor) {
+		super.onSyncedDataUpdated(dataAccessor);
 		if (DATA_PAINTING_VARIANT_ID.equals(dataAccessor)) {
 			this.recalculateBoundingBox();
 		}
@@ -131,18 +133,18 @@ public class Painting extends HangingEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		tag.store("facing", Direction.LEGACY_ID_CODEC_2D, this.direction);
-		super.addAdditionalSaveData(tag);
-		VariantUtils.writeVariant(tag, this.getVariant());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.store("facing", Direction.LEGACY_ID_CODEC_2D, this.getDirection());
+		super.addAdditionalSaveData(output);
+		VariantUtils.writeVariant(output, this.getVariant());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		this.direction = (Direction)tag.read("facing", Direction.LEGACY_ID_CODEC_2D).orElse(Direction.SOUTH);
-		super.readAdditionalSaveData(tag);
-		this.setDirection(this.direction);
-		VariantUtils.readVariant(tag, this.registryAccess(), Registries.PAINTING_VARIANT).ifPresent(this::setVariant);
+	protected void readAdditionalSaveData(ValueInput input) {
+		Direction direction = (Direction)input.read("facing", Direction.LEGACY_ID_CODEC_2D).orElse(Direction.SOUTH);
+		super.readAdditionalSaveData(input);
+		this.setDirection(direction);
+		VariantUtils.readVariant(input, Registries.PAINTING_VARIANT).ifPresent(this::setVariant);
 	}
 
 	@Override
@@ -192,7 +194,7 @@ public class Painting extends HangingEntity {
 
 	@Override
 	public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity entity) {
-		return new ClientboundAddEntityPacket(this, this.direction.get3DDataValue(), this.getPos());
+		return new ClientboundAddEntityPacket(this, this.getDirection().get3DDataValue(), this.getPos());
 	}
 
 	@Override

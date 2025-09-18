@@ -271,7 +271,7 @@ public class SectionStorage<R, P> implements AutoCloseable {
 					ops.createString("Sections"),
 					ops.createMap(map),
 					ops.createString("DataVersion"),
-					ops.createInt(SharedConstants.getCurrentVersion().getDataVersion().getVersion())
+					ops.createInt(SharedConstants.getCurrentVersion().dataVersion().version())
 				)
 			)
 		);
@@ -314,7 +314,7 @@ public class SectionStorage<R, P> implements AutoCloseable {
 		) {
 			Dynamic<Tag> dynamic = new Dynamic<>(ops, value);
 			int i = SectionStorage.getVersion(dynamic);
-			int j = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+			int j = SharedConstants.getCurrentVersion().dataVersion().version();
 			boolean bl = i != j;
 			Dynamic<Tag> dynamic2 = simpleRegionStorage.upgradeChunkTag(dynamic, i);
 			OptionalDynamic<Tag> optionalDynamic = dynamic2.get("Sections");

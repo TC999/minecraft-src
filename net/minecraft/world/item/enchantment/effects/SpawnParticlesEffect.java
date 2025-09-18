@@ -14,7 +14,6 @@ import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.util.valueproviders.FloatProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
-import net.minecraft.world.item.enchantment.effects.SpawnParticlesEffect.PositionSourceType.CoordinateSource;
 import net.minecraft.world.phys.Vec3;
 
 public record SpawnParticlesEffect(
@@ -103,9 +102,9 @@ public record SpawnParticlesEffect(
 
 		public static final Codec<SpawnParticlesEffect.PositionSourceType> CODEC = StringRepresentable.fromEnum(SpawnParticlesEffect.PositionSourceType::values);
 		private final String id;
-		private final CoordinateSource source;
+		private final SpawnParticlesEffect.PositionSourceType.CoordinateSource source;
 
-		private PositionSourceType(final String id, final CoordinateSource source) {
+		private PositionSourceType(final String id, final SpawnParticlesEffect.PositionSourceType.CoordinateSource source) {
 			this.id = id;
 			this.source = source;
 		}
@@ -117,6 +116,11 @@ public record SpawnParticlesEffect(
 		@Override
 		public String getSerializedName() {
 			return this.id;
+		}
+
+		@FunctionalInterface
+		interface CoordinateSource {
+			double getCoordinate(double d, double e, float f, RandomSource randomSource);
 		}
 	}
 

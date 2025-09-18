@@ -22,7 +22,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerNameResolver;
 import net.minecraft.client.quickplay.QuickPlay;
 import net.minecraft.client.quickplay.QuickPlayLog;
-import net.minecraft.client.resources.server.ServerPackManager.PackPromptStatus;
+import net.minecraft.client.resources.server.ServerPackManager;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -75,7 +75,7 @@ public class ConnectScreen extends Screen {
 				connectScreen.updateStatus(Component.translatable("connect.transferring"));
 			}
 
-			minecraft.disconnect();
+			minecraft.disconnectWithProgressScreen();
 			minecraft.prepareForMultiplayer();
 			minecraft.updateReportEnvironment(ReportEnvironment.thirdParty(serverData.ip));
 			minecraft.quickPlayLog().setWorldData(QuickPlayLog.Type.MULTIPLAYER, serverData.ip, serverData.name);
@@ -168,11 +168,11 @@ public class ConnectScreen extends Screen {
 				}
 			}
 
-			private static PackPromptStatus convertPackStatus(ServerData.ServerPackStatus packStatus) {
+			private static ServerPackManager.PackPromptStatus convertPackStatus(ServerData.ServerPackStatus packStatus) {
 				return switch (packStatus) {
-					case ENABLED -> PackPromptStatus.ALLOWED;
-					case DISABLED -> PackPromptStatus.DECLINED;
-					case PROMPT -> PackPromptStatus.PENDING;
+					case ENABLED -> ServerPackManager.PackPromptStatus.ALLOWED;
+					case DISABLED -> ServerPackManager.PackPromptStatus.DECLINED;
+					case PROMPT -> ServerPackManager.PackPromptStatus.PENDING;
 				};
 			}
 		};
@@ -225,9 +225,9 @@ public class ConnectScreen extends Screen {
 		long l = Util.getMillis();
 		if (l - this.lastNarration > 2000L) {
 			this.lastNarration = l;
-			this.minecraft.getNarrator().sayNow(Component.translatable("narrator.joining"));
+			this.minecraft.getNarrator().saySystemNow(Component.translatable("narrator.joining"));
 		}
 
-		guiGraphics.drawCenteredString(this.font, this.status, this.width / 2, this.height / 2 - 50, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.status, this.width / 2, this.height / 2 - 50, -1);
 	}
 }

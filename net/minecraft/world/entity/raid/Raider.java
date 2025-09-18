@@ -9,11 +9,9 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.DifficultyInstance;
@@ -27,11 +25,10 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PathfindToRaidGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.PatrollingMonster;
@@ -39,6 +36,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,7 +68,7 @@ public abstract class Raider extends PatrollingMonster {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(IS_CELEBRATING, false);
 	}
@@ -181,22 +180,22 @@ public abstract class Raider extends PatrollingMonster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("Wave", this.wave);
-		tag.putBoolean("CanJoinRaid", this.canJoinRaid);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("Wave", this.wave);
+		output.putBoolean("CanJoinRaid", this.canJoinRaid);
 		if (this.raid != null && this.level() instanceof ServerLevel serverLevel) {
-			serverLevel.getRaids().getId(this.raid).ifPresent(i -> tag.putInt("RaidId", i));
+			serverLevel.getRaids().getId(this.raid).ifPresent(i -> output.putInt("RaidId", i));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.wave = tag.getIntOr("Wave", 0);
-		this.canJoinRaid = tag.getBooleanOr("CanJoinRaid", false);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.wave = input.getIntOr("Wave", 0);
+		this.canJoinRaid = input.getBooleanOr("CanJoinRaid", false);
 		if (this.level() instanceof ServerLevel serverLevel) {
-			tag.getInt("RaidId").ifPresent(integer -> {
+			input.getInt("RaidId").ifPresent(integer -> {
 				this.raid = serverLevel.getRaids().get(integer);
 				if (this.raid != null) {
 					this.raid.addWaveMob(serverLevel, this.wave, this, false);
@@ -279,7 +278,7 @@ public abstract class Raider extends PatrollingMonster {
 		public HoldGroundAttackGoal(AbstractIllager mob, float radius) {
 			this.mob = mob;
 			this.hostileRadiusSqr = radius * radius;
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		}
 
 		@Override
@@ -351,7 +350,7 @@ public abstract class Raider extends PatrollingMonster {
 
 		public ObtainRaidLeaderBannerGoal(final T mob) {
 			this.mob = mob;
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -437,7 +436,7 @@ public abstract class Raider extends PatrollingMonster {
 
 		RaiderCelebration(final Raider mob) {
 			this.mob = mob;
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -484,7 +483,7 @@ public abstract class Raider extends PatrollingMonster {
 			this.raider = raider;
 			this.speedModifier = speedModifier;
 			this.distanceToPoi = distanceToPoi;
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -501,7 +500,7 @@ public abstract class Raider extends PatrollingMonster {
 			ServerLevel serverLevel = (ServerLevel)this.raider.level();
 			BlockPos blockPos = this.raider.blockPosition();
 			Optional<BlockPos> optional = serverLevel.getPoiManager()
-				.getRandom(holder -> holder.is(PoiTypes.HOME), this::hasNotVisited, Occupancy.ANY, blockPos, 48, this.raider.random);
+				.getRandom(holder -> holder.is(PoiTypes.HOME), this::hasNotVisited, PoiManager.Occupancy.ANY, blockPos, 48, this.raider.random);
 			if (optional.isEmpty()) {
 				return false;
 			} else {

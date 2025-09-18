@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 
 @Environment(EnvType.CLIENT)
 public class ArmorStandArmorModel extends HumanoidModel<ArmorStandRenderState> {
-	public ArmorStandArmorModel(ModelPart modelPart) {
-		super(modelPart);
+	public ArmorStandArmorModel(ModelPart root) {
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer(CubeDeformation cubeDeformation) {
@@ -39,25 +39,25 @@ public class ArmorStandArmorModel extends HumanoidModel<ArmorStandRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(ArmorStandRenderState armorStandRenderState) {
-		super.setupAnim(armorStandRenderState);
-		this.head.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.headPose.x();
-		this.head.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.headPose.y();
-		this.head.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.headPose.z();
-		this.body.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.x();
-		this.body.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.y();
-		this.body.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.z();
-		this.leftArm.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.leftArmPose.x();
-		this.leftArm.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.leftArmPose.y();
-		this.leftArm.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.leftArmPose.z();
-		this.rightArm.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.rightArmPose.x();
-		this.rightArm.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.rightArmPose.y();
-		this.rightArm.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.rightArmPose.z();
-		this.leftLeg.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.leftLegPose.x();
-		this.leftLeg.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.leftLegPose.y();
-		this.leftLeg.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.leftLegPose.z();
-		this.rightLeg.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.rightLegPose.x();
-		this.rightLeg.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.rightLegPose.y();
-		this.rightLeg.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.rightLegPose.z();
+	public void setupAnim(ArmorStandRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.xRot = (float) (Math.PI / 180.0) * renderState.headPose.x();
+		this.head.yRot = (float) (Math.PI / 180.0) * renderState.headPose.y();
+		this.head.zRot = (float) (Math.PI / 180.0) * renderState.headPose.z();
+		this.body.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.x();
+		this.body.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.y();
+		this.body.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.z();
+		this.leftArm.xRot = (float) (Math.PI / 180.0) * renderState.leftArmPose.x();
+		this.leftArm.yRot = (float) (Math.PI / 180.0) * renderState.leftArmPose.y();
+		this.leftArm.zRot = (float) (Math.PI / 180.0) * renderState.leftArmPose.z();
+		this.rightArm.xRot = (float) (Math.PI / 180.0) * renderState.rightArmPose.x();
+		this.rightArm.yRot = (float) (Math.PI / 180.0) * renderState.rightArmPose.y();
+		this.rightArm.zRot = (float) (Math.PI / 180.0) * renderState.rightArmPose.z();
+		this.leftLeg.xRot = (float) (Math.PI / 180.0) * renderState.leftLegPose.x();
+		this.leftLeg.yRot = (float) (Math.PI / 180.0) * renderState.leftLegPose.y();
+		this.leftLeg.zRot = (float) (Math.PI / 180.0) * renderState.leftLegPose.z();
+		this.rightLeg.xRot = (float) (Math.PI / 180.0) * renderState.rightLegPose.x();
+		this.rightLeg.yRot = (float) (Math.PI / 180.0) * renderState.rightLegPose.y();
+		this.rightLeg.zRot = (float) (Math.PI / 180.0) * renderState.rightLegPose.z();
 	}
 }

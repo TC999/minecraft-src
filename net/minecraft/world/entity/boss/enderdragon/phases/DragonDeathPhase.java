@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -14,8 +14,8 @@ public class DragonDeathPhase extends AbstractDragonPhaseInstance {
 	private Vec3 targetLocation;
 	private int time;
 
-	public DragonDeathPhase(EnderDragon enderDragon) {
-		super(enderDragon);
+	public DragonDeathPhase(EnderDragon dragon) {
+		super(dragon);
 	}
 
 	@Override
@@ -34,7 +34,7 @@ public class DragonDeathPhase extends AbstractDragonPhaseInstance {
 	public void doServerTick(ServerLevel level) {
 		this.time++;
 		if (this.targetLocation == null) {
-			BlockPos blockPos = level.getHeightmapPos(Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
+			BlockPos blockPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
 			this.targetLocation = Vec3.atBottomCenterOf(blockPos);
 		}
 

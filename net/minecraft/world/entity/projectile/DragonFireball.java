@@ -13,7 +13,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 
 public class DragonFireball extends AbstractHurtingProjectile {
 	public static final float SPLASH_RANGE = 4.0F;
@@ -29,7 +28,7 @@ public class DragonFireball extends AbstractHurtingProjectile {
 	@Override
 	protected void onHit(HitResult result) {
 		super.onHit(result);
-		if (result.getType() != Type.ENTITY || !this.ownedBy(((EntityHitResult)result).getEntity())) {
+		if (result.getType() != HitResult.Type.ENTITY || !this.ownedBy(((EntityHitResult)result).getEntity())) {
 			if (!this.level().isClientSide) {
 				List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0, 2.0, 4.0));
 				AreaEffectCloud areaEffectCloud = new AreaEffectCloud(this.level(), this.getX(), this.getY(), this.getZ());
@@ -38,7 +37,7 @@ public class DragonFireball extends AbstractHurtingProjectile {
 					areaEffectCloud.setOwner((LivingEntity)entity);
 				}
 
-				areaEffectCloud.setParticle(ParticleTypes.DRAGON_BREATH);
+				areaEffectCloud.setCustomParticle(ParticleTypes.DRAGON_BREATH);
 				areaEffectCloud.setRadius(3.0F);
 				areaEffectCloud.setDuration(600);
 				areaEffectCloud.setRadiusPerTick((7.0F - areaEffectCloud.getRadius()) / areaEffectCloud.getDuration());

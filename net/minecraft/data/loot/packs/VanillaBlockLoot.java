@@ -5,7 +5,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.StatePropertiesPredicate.Builder;
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -44,12 +44,15 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.AlternativesEntry;
 import net.minecraft.world.level.storage.loot.entries.DynamicLoot;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
+import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.LimitCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.BonusLevelTableCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
@@ -875,7 +878,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 							.add(
 								LootItem.lootTableItem(Blocks.TNT)
 									.when(
-										LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.TNT).setProperties(Builder.properties().hasProperty(TntBlock.UNSTABLE, false))
+										LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.TNT)
+											.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(TntBlock.UNSTABLE, false))
 									)
 							)
 					)
@@ -888,12 +892,15 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(
-							(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+							(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 								block,
 								LootItem.lootTableItem(Items.COCOA_BEANS)
 									.apply(
 										SetItemCountFunction.setCount(ConstantValue.exactly(3.0F))
-											.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(CocoaBlock.AGE, 2)))
+											.when(
+												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+													.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CocoaBlock.AGE, 2))
+											)
 									)
 							)
 						)
@@ -906,14 +913,15 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(
-							(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+							(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 								Blocks.SEA_PICKLE,
 								LootItem.lootTableItem(block)
 									.apply(
 										List.of(2, 3, 4),
 										integer -> SetItemCountFunction.setCount(ConstantValue.exactly(integer.intValue()))
 											.when(
-												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(SeaPickleBlock.PICKLES, integer))
+												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+													.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SeaPickleBlock.PICKLES, integer))
 											)
 									)
 							)
@@ -923,18 +931,14 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.add(
 			Blocks.COMPOSTER,
 			block -> LootTable.lootTable()
-				.withPool(
-					LootPool.lootPool()
-						.add(
-							(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
-								block, LootItem.lootTableItem(Items.COMPOSTER)
-							)
-						)
-				)
+				.withPool(LootPool.lootPool().add((LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(block, LootItem.lootTableItem(Items.COMPOSTER))))
 				.withPool(
 					LootPool.lootPool()
 						.add(LootItem.lootTableItem(Items.BONE_MEAL))
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(ComposterBlock.LEVEL, 8)))
+						.when(
+							LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+								.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(ComposterBlock.LEVEL, 8))
+						)
 				)
 		);
 		this.add(Blocks.CAVE_VINES, block -> this.createCaveVinesDrop(block));
@@ -1042,24 +1046,16 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.add(Blocks.CHERRY_LEAVES, block -> this.createLeavesDrops(block, Blocks.CHERRY_SAPLING, NORMAL_LEAVES_SAPLING_CHANCES));
 		this.add(Blocks.AZALEA_LEAVES, block -> this.createLeavesDrops(block, Blocks.AZALEA, NORMAL_LEAVES_SAPLING_CHANCES));
 		this.add(Blocks.FLOWERING_AZALEA_LEAVES, block -> this.createLeavesDrops(block, Blocks.FLOWERING_AZALEA, NORMAL_LEAVES_SAPLING_CHANCES));
-		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-				Blocks.BEETROOTS
-			)
-			.setProperties(Builder.properties().hasProperty(BeetrootBlock.AGE, 3));
+		LootItemCondition.Builder builder = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.BEETROOTS)
+			.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(BeetrootBlock.AGE, 3));
 		this.add(Blocks.BEETROOTS, this.createCropDrops(Blocks.BEETROOTS, Items.BEETROOT, Items.BEETROOT_SEEDS, builder));
-		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder2 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-				Blocks.WHEAT
-			)
-			.setProperties(Builder.properties().hasProperty(CropBlock.AGE, 7));
+		LootItemCondition.Builder builder2 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.WHEAT)
+			.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, 7));
 		this.add(Blocks.WHEAT, this.createCropDrops(Blocks.WHEAT, Items.WHEAT, Items.WHEAT_SEEDS, builder2));
-		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder3 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-				Blocks.CARROTS
-			)
-			.setProperties(Builder.properties().hasProperty(CarrotBlock.AGE, 7));
-		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder4 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-				Blocks.MANGROVE_PROPAGULE
-			)
-			.setProperties(Builder.properties().hasProperty(MangrovePropaguleBlock.AGE, 4));
+		LootItemCondition.Builder builder3 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.CARROTS)
+			.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CarrotBlock.AGE, 7));
+		LootItemCondition.Builder builder4 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.MANGROVE_PROPAGULE)
+			.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(MangrovePropaguleBlock.AGE, 4));
 		this.add(
 			Blocks.MANGROVE_PROPAGULE,
 			this.applyExplosionDecay(
@@ -1071,6 +1067,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			this.applyExplosionDecay(Blocks.TORCHFLOWER_CROP, LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(Items.TORCHFLOWER_SEEDS))))
 		);
 		this.dropSelf(Blocks.SNIFFER_EGG);
+		this.dropSelf(Blocks.DRIED_GHAST);
 		this.add(Blocks.PITCHER_CROP, block -> this.createPitcherCropLoot());
 		this.dropSelf(Blocks.PITCHER_PLANT);
 		this.add(
@@ -1084,7 +1081,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 								LootItem.lootTableItem(Items.PITCHER_PLANT)
 									.when(
 										LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.PITCHER_PLANT)
-											.setProperties(Builder.properties().hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER))
+											.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER))
 									)
 							)
 					)
@@ -1106,10 +1103,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					)
 			)
 		);
-		net.minecraft.world.level.storage.loot.predicates.LootItemCondition.Builder builder5 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-				Blocks.POTATOES
-			)
-			.setProperties(Builder.properties().hasProperty(PotatoBlock.AGE, 7));
+		LootItemCondition.Builder builder5 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.POTATOES)
+			.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(PotatoBlock.AGE, 7));
 		this.add(
 			Blocks.POTATOES,
 			this.applyExplosionDecay(
@@ -1136,7 +1131,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 						LootPool.lootPool()
 							.when(
 								LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.SWEET_BERRY_BUSH)
-									.setProperties(Builder.properties().hasProperty(SweetBerryBushBlock.AGE, 3))
+									.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SweetBerryBushBlock.AGE, 3))
 							)
 							.add(LootItem.lootTableItem(Items.SWEET_BERRIES))
 							.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 3.0F)))
@@ -1146,7 +1141,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 						LootPool.lootPool()
 							.when(
 								LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.SWEET_BERRY_BUSH)
-									.setProperties(Builder.properties().hasProperty(SweetBerryBushBlock.AGE, 2))
+									.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SweetBerryBushBlock.AGE, 2))
 							)
 							.add(LootItem.lootTableItem(Items.SWEET_BERRIES))
 							.apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 2.0F)))
@@ -1173,7 +1168,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.NETHER_GOLD_ORE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.GOLD_NUGGET)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 6.0F)))
@@ -1186,15 +1181,14 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 		this.add(
 			Blocks.COBWEB,
 			block -> this.createSilkTouchOrShearsDispatchTable(
-				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(block, LootItem.lootTableItem(Items.STRING))
+				block, (LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(block, LootItem.lootTableItem(Items.STRING))
 			)
 		);
 		this.add(
 			Blocks.DEAD_BUSH,
 			block -> this.createShearsDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block, LootItem.lootTableItem(Items.STICK).apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 2.0F)))
 				)
 			)
@@ -1224,7 +1218,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(
-							((net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer.Builder)this.applyExplosionCondition(block, LootItem.lootTableItem(block)))
+							((LootPoolSingletonContainer.Builder)this.applyExplosionCondition(block, LootItem.lootTableItem(block)))
 								.when(LootItemEntityPropertyCondition.entityPresent(LootContext.EntityTarget.THIS))
 						)
 				)
@@ -1235,7 +1229,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.GLOWSTONE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.GLOWSTONE_DUST)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F)))
@@ -1248,7 +1242,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.MELON,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.MELON_SLICE)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(3.0F, 7.0F)))
@@ -1263,7 +1257,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.SEA_LANTERN,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.PRISMARINE_CRYSTALS)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 3.0F)))
@@ -1276,7 +1270,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.CREAKING_HEART,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 					block,
 					LootItem.lootTableItem(Items.RESIN_CLUMP)
 						.apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F)))
@@ -1297,11 +1291,17 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 								LootItem.lootTableItem(Items.NETHER_WART)
 									.apply(
 										SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 4.0F))
-											.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(NetherWartBlock.AGE, 3)))
+											.when(
+												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+													.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(NetherWartBlock.AGE, 3))
+											)
 									)
 									.apply(
 										ApplyBonusCount.addUniformBonusCount(registryLookup.getOrThrow(Enchantments.FORTUNE))
-											.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(NetherWartBlock.AGE, 3)))
+											.when(
+												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+													.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(NetherWartBlock.AGE, 3))
+											)
 									)
 							)
 					)
@@ -1319,7 +1319,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 										SnowLayerBlock.LAYERS.getPossibleValues(),
 										integer -> LootItem.lootTableItem(Items.SNOWBALL)
 											.when(
-												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(SnowLayerBlock.LAYERS, integer))
+												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+													.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SnowLayerBlock.LAYERS, integer))
 											)
 											.apply(SetItemCountFunction.setCount(ConstantValue.exactly(integer.intValue())))
 									)
@@ -1331,7 +1332,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 										: LootItem.lootTableItem(Blocks.SNOW)
 											.apply(SetItemCountFunction.setCount(ConstantValue.exactly(integer.intValue())))
 											.when(
-												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(SnowLayerBlock.LAYERS, integer))
+												LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+													.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SnowLayerBlock.LAYERS, integer))
 											)
 								)
 							)
@@ -1354,7 +1356,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.CAMPFIRE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
 					block, LootItem.lootTableItem(Items.CHARCOAL).apply(SetItemCountFunction.setCount(ConstantValue.exactly(2.0F)))
 				)
 			)
@@ -1376,7 +1378,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 			Blocks.SOUL_CAMPFIRE,
 			block -> this.createSilkTouchDispatchTable(
 				block,
-				(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
+				(LootPoolEntryContainer.Builder<?>)this.applyExplosionCondition(
 					block, LootItem.lootTableItem(Items.SOUL_SOIL).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
 				)
 			)
@@ -1390,7 +1392,7 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					.apply(ApplyBonusCount.addOreBonusCount(registryLookup.getOrThrow(Enchantments.FORTUNE)))
 					.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(registryLookup2, ItemTags.CLUSTER_MAX_HARVESTABLES)))
 					.otherwise(
-						(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
+						(LootPoolEntryContainer.Builder<?>)this.applyExplosionDecay(
 							block, LootItem.lootTableItem(Items.AMETHYST_SHARD).apply(SetItemCountFunction.setCount(ConstantValue.exactly(2.0F)))
 						)
 					)
@@ -1508,7 +1510,8 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 					.add(
 						DynamicLoot.dynamicEntry(DecoratedPotBlock.SHERDS_DYNAMIC_DROP_ID)
 							.when(
-								LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(Builder.properties().hasProperty(DecoratedPotBlock.CRACKED, true))
+								LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+									.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(DecoratedPotBlock.CRACKED, true))
 							)
 							.otherwise(
 								LootItem.lootTableItem(block)
@@ -1528,14 +1531,10 @@ public class VanillaBlockLoot extends BlockLootSubProvider {
 							AlternativesEntry.alternatives(
 								PitcherCropBlock.AGE.getPossibleValues(),
 								integer -> {
-									net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition.Builder builder = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-											Blocks.PITCHER_CROP
-										)
-										.setProperties(Builder.properties().hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
-									net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition.Builder builder2 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(
-											Blocks.PITCHER_CROP
-										)
-										.setProperties(Builder.properties().hasProperty(PitcherCropBlock.AGE, integer));
+									LootItemBlockStatePropertyCondition.Builder builder = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.PITCHER_CROP)
+										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+									LootItemBlockStatePropertyCondition.Builder builder2 = LootItemBlockStatePropertyCondition.hasBlockStateProperties(Blocks.PITCHER_CROP)
+										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(PitcherCropBlock.AGE, integer));
 									return integer == 4
 										? LootItem.lootTableItem(Items.PITCHER_PLANT).when(builder2).when(builder).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
 										: LootItem.lootTableItem(Items.PITCHER_POD).when(builder2).when(builder).apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)));

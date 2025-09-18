@@ -23,7 +23,10 @@ public record ServerboundChatAckPacket(int offset) implements Packet<ServerGameP
 		return GamePacketTypes.SERVERBOUND_CHAT_ACK;
 	}
 
-	public void handle(ServerGamePacketListener serverGamePacketListener) {
-		serverGamePacketListener.handleChatAck(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerGamePacketListener handler) {
+		handler.handleChatAck(this);
 	}
 }

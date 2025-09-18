@@ -11,7 +11,6 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PigModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.PigRenderState;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -25,7 +24,7 @@ import net.minecraft.world.entity.animal.PigVariant;
 public class PigRenderer extends MobRenderer<Pig, PigRenderState, PigModel> {
 	private final Map<PigVariant.ModelType, AdultAndBabyModelPair<PigModel>> models;
 
-	public PigRenderer(Context context) {
+	public PigRenderer(EntityRendererProvider.Context context) {
 		super(context, new PigModel(context.bakeLayer(ModelLayers.PIG)), 0.7F);
 		this.models = bakeModels(context);
 		this.addLayer(
@@ -40,7 +39,7 @@ public class PigRenderer extends MobRenderer<Pig, PigRenderState, PigModel> {
 		);
 	}
 
-	private static Map<PigVariant.ModelType, AdultAndBabyModelPair<PigModel>> bakeModels(Context context) {
+	private static Map<PigVariant.ModelType, AdultAndBabyModelPair<PigModel>> bakeModels(EntityRendererProvider.Context context) {
 		return Maps.newEnumMap(
 			Map.of(
 				PigVariant.ModelType.NORMAL,
@@ -51,24 +50,24 @@ public class PigRenderer extends MobRenderer<Pig, PigRenderState, PigModel> {
 		);
 	}
 
-	public void render(PigRenderState pigRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
-		if (pigRenderState.variant != null) {
-			this.model = (EntityModel)((AdultAndBabyModelPair)this.models.get(pigRenderState.variant.modelAndTexture().model())).getModel(pigRenderState.isBaby);
-			super.render(pigRenderState, poseStack, multiBufferSource, i);
+	public void render(PigRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+		if (renderState.variant != null) {
+			this.model = (EntityModel)((AdultAndBabyModelPair)this.models.get(renderState.variant.modelAndTexture().model())).getModel(renderState.isBaby);
+			super.render(renderState, poseStack, bufferSource, packedLight);
 		}
 	}
 
-	public ResourceLocation getTextureLocation(PigRenderState pigRenderState) {
-		return pigRenderState.variant == null ? MissingTextureAtlasSprite.getLocation() : pigRenderState.variant.modelAndTexture().asset().texturePath();
+	public ResourceLocation getTextureLocation(PigRenderState renderState) {
+		return renderState.variant == null ? MissingTextureAtlasSprite.getLocation() : renderState.variant.modelAndTexture().asset().texturePath();
 	}
 
 	public PigRenderState createRenderState() {
 		return new PigRenderState();
 	}
 
-	public void extractRenderState(Pig pig, PigRenderState pigRenderState, float f) {
-		super.extractRenderState(pig, pigRenderState, f);
-		pigRenderState.saddle = pig.getItemBySlot(EquipmentSlot.SADDLE).copy();
-		pigRenderState.variant = pig.getVariant().value();
+	public void extractRenderState(Pig entity, PigRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.saddle = entity.getItemBySlot(EquipmentSlot.SADDLE).copy();
+		reusedState.variant = entity.getVariant().value();
 	}
 }

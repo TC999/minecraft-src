@@ -3,13 +3,13 @@ package com.mojang.realmsclient.dto;
 import com.google.common.collect.ComparisonChain;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.annotations.JsonAdapter;
+import com.google.gson.annotations.SerializedName;
 import com.mojang.logging.LogUtils;
-import com.mojang.realmsclient.util.JsonUtils;
+import com.mojang.util.UUIDTypeAdapter;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,45 +19,76 @@ import java.util.Map.Entry;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.ServerData.Type;
+import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class RealmsServer extends ValueObject {
+public class RealmsServer extends ValueObject implements ReflectionBasedSerialization {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int NO_VALUE = -1;
-	public long id;
+	public static final Component WORLD_CLOSED_COMPONENT = Component.translatable("mco.play.button.realm.closed");
+	@SerializedName("id")
+	public long id = -1L;
 	@Nullable
+	@SerializedName("remoteSubscriptionId")
 	public String remoteSubscriptionId;
 	@Nullable
+	@SerializedName("name")
 	public String name;
-	public String motd;
-	public RealmsServer.State state;
+	@SerializedName("motd")
+	public String motd = "";
+	@SerializedName("state")
+	public RealmsServer.State state = RealmsServer.State.CLOSED;
 	@Nullable
+	@SerializedName("owner")
 	public String owner;
+	@SerializedName("ownerUUID")
+	@JsonAdapter(UUIDTypeAdapter.class)
 	public UUID ownerUUID = Util.NIL_UUID;
-	public List<PlayerInfo> players;
-	public Map<Integer, RealmsWorldOptions> slots;
+	@SerializedName("players")
+	public List<PlayerInfo> players = Lists.<PlayerInfo>newArrayList();
+	@SerializedName("slots")
+	private List<RealmsSlot> slotList = createEmptySlots();
+	@Exclude
+	public Map<Integer, RealmsSlot> slots = new HashMap();
+	@SerializedName("expired")
 	public boolean expired;
-	public boolean expiredTrial;
+	@SerializedName("expiredTrial")
+	public boolean expiredTrial = false;
+	@SerializedName("daysLeft")
 	public int daysLeft;
-	public RealmsServer.WorldType worldType;
-	public boolean isHardcore;
-	public int gameMode;
-	public int activeSlot;
+	@SerializedName("worldType")
+	public RealmsServer.WorldType worldType = RealmsServer.WorldType.NORMAL;
+	@SerializedName("isHardcore")
+	public boolean isHardcore = false;
+	@SerializedName("gameMode")
+	public int gameMode = -1;
+	@SerializedName("activeSlot")
+	public int activeSlot = -1;
 	@Nullable
+	@SerializedName("minigameName")
 	public String minigameName;
-	public int minigameId;
+	@SerializedName("minigameId")
+	public int minigameId = -1;
 	@Nullable
+	@SerializedName("minigameImage")
 	public String minigameImage;
+	@SerializedName("parentWorldId")
 	public long parentRealmId = -1L;
 	@Nullable
+	@SerializedName("parentWorldName")
 	public String parentWorldName;
+	@SerializedName("activeVersion")
 	public String activeVersion = "";
+	@SerializedName("compatibility")
 	public RealmsServer.Compatibility compatibility = RealmsServer.Compatibility.UNVERIFIABLE;
+	@Nullable
+	@SerializedName("regionSelectionPreference")
+	public RegionSelectionPreferenceDto regionSelectionPreference;
 
 	public String getDescription() {
 		return this.motd;
@@ -81,53 +112,57 @@ public class RealmsServer extends ValueObject {
 		this.motd = motd;
 	}
 
-	public static RealmsServer parse(JsonObject json) {
-		RealmsServer realmsServer = new RealmsServer();
-
+	public static RealmsServer parse(GuardedSerializer serializer, String json) {
 		try {
-			realmsServer.id = JsonUtils.getLongOr("id", json, -1L);
-			realmsServer.remoteSubscriptionId = JsonUtils.getStringOr("remoteSubscriptionId", json, null);
-			realmsServer.name = JsonUtils.getStringOr("name", json, null);
-			realmsServer.motd = JsonUtils.getStringOr("motd", json, "");
-			realmsServer.state = getState(JsonUtils.getStringOr("state", json, RealmsServer.State.CLOSED.name()));
-			realmsServer.owner = JsonUtils.getStringOr("owner", json, null);
-			if (json.get("players") != null && json.get("players").isJsonArray()) {
-				realmsServer.players = parseInvited(json.get("players").getAsJsonArray());
-				sortInvited(realmsServer);
+			RealmsServer realmsServer = serializer.fromJson(json, RealmsServer.class);
+			if (realmsServer == null) {
+				LOGGER.error("Could not parse McoServer: {}", json);
+				return new RealmsServer();
 			} else {
-				realmsServer.players = Lists.<PlayerInfo>newArrayList();
+				finalize(realmsServer);
+				return realmsServer;
 			}
-
-			realmsServer.daysLeft = JsonUtils.getIntOr("daysLeft", json, 0);
-			realmsServer.expired = JsonUtils.getBooleanOr("expired", json, false);
-			realmsServer.expiredTrial = JsonUtils.getBooleanOr("expiredTrial", json, false);
-			realmsServer.worldType = getWorldType(JsonUtils.getStringOr("worldType", json, RealmsServer.WorldType.NORMAL.name()));
-			realmsServer.isHardcore = JsonUtils.getBooleanOr("isHardcore", json, false);
-			realmsServer.gameMode = JsonUtils.getIntOr("gameMode", json, -1);
-			realmsServer.ownerUUID = JsonUtils.getUuidOr("ownerUUID", json, Util.NIL_UUID);
-			if (json.get("slots") != null && json.get("slots").isJsonArray()) {
-				realmsServer.slots = parseSlots(json.get("slots").getAsJsonArray());
-			} else {
-				realmsServer.slots = createEmptySlots();
-			}
-
-			realmsServer.minigameName = JsonUtils.getStringOr("minigameName", json, null);
-			realmsServer.activeSlot = JsonUtils.getIntOr("activeSlot", json, -1);
-			realmsServer.minigameId = JsonUtils.getIntOr("minigameId", json, -1);
-			realmsServer.minigameImage = JsonUtils.getStringOr("minigameImage", json, null);
-			realmsServer.parentRealmId = JsonUtils.getLongOr("parentWorldId", json, -1L);
-			realmsServer.parentWorldName = JsonUtils.getStringOr("parentWorldName", json, null);
-			realmsServer.activeVersion = JsonUtils.getStringOr("activeVersion", json, "");
-			realmsServer.compatibility = getCompatibility(JsonUtils.getStringOr("compatibility", json, RealmsServer.Compatibility.UNVERIFIABLE.name()));
 		} catch (Exception var3) {
 			LOGGER.error("Could not parse McoServer: {}", var3.getMessage());
+			return new RealmsServer();
 		}
-
-		return realmsServer;
 	}
 
-	private static void sortInvited(RealmsServer realmsServer) {
-		realmsServer.players
+	public static void finalize(RealmsServer server) {
+		if (server.players == null) {
+			server.players = Lists.<PlayerInfo>newArrayList();
+		}
+
+		if (server.slotList == null) {
+			server.slotList = createEmptySlots();
+		}
+
+		if (server.slots == null) {
+			server.slots = new HashMap();
+		}
+
+		if (server.worldType == null) {
+			server.worldType = RealmsServer.WorldType.NORMAL;
+		}
+
+		if (server.activeVersion == null) {
+			server.activeVersion = "";
+		}
+
+		if (server.compatibility == null) {
+			server.compatibility = RealmsServer.Compatibility.UNVERIFIABLE;
+		}
+
+		if (server.regionSelectionPreference == null) {
+			server.regionSelectionPreference = RegionSelectionPreferenceDto.DEFAULT;
+		}
+
+		sortInvited(server);
+		finalizeSlots(server);
+	}
+
+	private static void sortInvited(RealmsServer server) {
+		server.players
 			.sort(
 				(playerInfo, playerInfo2) -> ComparisonChain.start()
 					.compareFalseFirst(playerInfo2.getAccepted(), playerInfo.getAccepted())
@@ -136,112 +171,22 @@ public class RealmsServer extends ValueObject {
 			);
 	}
 
-	private static List<PlayerInfo> parseInvited(JsonArray jsonArray) {
-		List<PlayerInfo> list = Lists.<PlayerInfo>newArrayList();
+	private static void finalizeSlots(RealmsServer server) {
+		server.slotList.forEach(realmsSlot -> server.slots.put(realmsSlot.slotId, realmsSlot));
 
-		for (JsonElement jsonElement : jsonArray) {
-			try {
-				JsonObject jsonObject = jsonElement.getAsJsonObject();
-				PlayerInfo playerInfo = new PlayerInfo();
-				playerInfo.setName(JsonUtils.getStringOr("name", jsonObject, null));
-				playerInfo.setUuid(JsonUtils.getUuidOr("uuid", jsonObject, Util.NIL_UUID));
-				playerInfo.setOperator(JsonUtils.getBooleanOr("operator", jsonObject, false));
-				playerInfo.setAccepted(JsonUtils.getBooleanOr("accepted", jsonObject, false));
-				playerInfo.setOnline(JsonUtils.getBooleanOr("online", jsonObject, false));
-				list.add(playerInfo);
-			} catch (Exception var6) {
+		for (int i = 1; i <= 3; i++) {
+			if (!server.slots.containsKey(i)) {
+				server.slots.put(i, RealmsSlot.defaults(i));
 			}
 		}
+	}
 
+	private static List<RealmsSlot> createEmptySlots() {
+		List<RealmsSlot> list = new ArrayList();
+		list.add(RealmsSlot.defaults(1));
+		list.add(RealmsSlot.defaults(2));
+		list.add(RealmsSlot.defaults(3));
 		return list;
-	}
-
-	private static Map<Integer, RealmsWorldOptions> parseSlots(JsonArray jsonArray) {
-		Map<Integer, RealmsWorldOptions> map = Maps.<Integer, RealmsWorldOptions>newHashMap();
-
-		for (JsonElement jsonElement : jsonArray) {
-			try {
-				JsonObject jsonObject = jsonElement.getAsJsonObject();
-				JsonElement jsonElement2 = JsonParser.parseString(jsonObject.get("options").getAsString());
-				RealmsSettings realmsSettings = parseSettings(jsonObject.get("settings"));
-				RealmsWorldOptions realmsWorldOptions;
-				if (jsonElement2 == null) {
-					realmsWorldOptions = RealmsWorldOptions.createDefaults();
-				} else {
-					realmsWorldOptions = RealmsWorldOptions.parse(jsonElement2.getAsJsonObject(), realmsSettings);
-				}
-
-				int i = JsonUtils.getIntOr("slotId", jsonObject, -1);
-				map.put(i, realmsWorldOptions);
-			} catch (Exception var9) {
-			}
-		}
-
-		for (int j = 1; j <= 3; j++) {
-			if (!map.containsKey(j)) {
-				map.put(j, RealmsWorldOptions.createEmptyDefaults());
-			}
-		}
-
-		return map;
-	}
-
-	private static RealmsSettings parseSettings(JsonElement json) {
-		boolean bl = false;
-		if (json.isJsonArray()) {
-			for (JsonElement jsonElement : json.getAsJsonArray()) {
-				JsonObject jsonObject = jsonElement.getAsJsonObject();
-				bl = readBoolean(jsonObject, "hardcore", bl);
-			}
-		}
-
-		return new RealmsSettings(bl);
-	}
-
-	private static boolean readBoolean(JsonObject json, String memberName, boolean defaultValue) {
-		String string = JsonUtils.getStringOr("name", json, null);
-		return string != null && string.equals(memberName) ? JsonUtils.getBooleanOr("value", json, defaultValue) : defaultValue;
-	}
-
-	private static Map<Integer, RealmsWorldOptions> createEmptySlots() {
-		Map<Integer, RealmsWorldOptions> map = Maps.<Integer, RealmsWorldOptions>newHashMap();
-		map.put(1, RealmsWorldOptions.createEmptyDefaults());
-		map.put(2, RealmsWorldOptions.createEmptyDefaults());
-		map.put(3, RealmsWorldOptions.createEmptyDefaults());
-		return map;
-	}
-
-	public static RealmsServer parse(String json) {
-		try {
-			return parse(new JsonParser().parse(json).getAsJsonObject());
-		} catch (Exception var2) {
-			LOGGER.error("Could not parse McoServer: {}", var2.getMessage());
-			return new RealmsServer();
-		}
-	}
-
-	private static RealmsServer.State getState(String name) {
-		try {
-			return RealmsServer.State.valueOf(name);
-		} catch (Exception var2) {
-			return RealmsServer.State.CLOSED;
-		}
-	}
-
-	private static RealmsServer.WorldType getWorldType(String name) {
-		try {
-			return RealmsServer.WorldType.valueOf(name);
-		} catch (Exception var2) {
-			return RealmsServer.WorldType.NORMAL;
-		}
-	}
-
-	public static RealmsServer.Compatibility getCompatibility(@Nullable String id) {
-		try {
-			return RealmsServer.Compatibility.valueOf(id);
-		} catch (Exception var2) {
-			return RealmsServer.Compatibility.UNVERIFIABLE;
-		}
 	}
 
 	public boolean isCompatible() {
@@ -254,6 +199,15 @@ public class RealmsServer extends ValueObject {
 
 	public boolean needsDowngrade() {
 		return this.compatibility.needsDowngrade();
+	}
+
+	public boolean shouldPlayButtonBeActive() {
+		boolean bl = !this.expired && this.state == RealmsServer.State.OPEN;
+		return bl && (this.isCompatible() || this.needsUpgrade() || this.isSelfOwnedServer());
+	}
+
+	private boolean isSelfOwnedServer() {
+		return Minecraft.getInstance().isLocalPlayer(this.ownerUUID);
 	}
 
 	public int hashCode() {
@@ -290,6 +244,7 @@ public class RealmsServer extends ValueObject {
 		realmsServer.state = this.state;
 		realmsServer.owner = this.owner;
 		realmsServer.players = this.players;
+		realmsServer.slotList = this.slotList.stream().map(RealmsSlot::clone).toList();
 		realmsServer.slots = this.cloneSlots(this.slots);
 		realmsServer.expired = this.expired;
 		realmsServer.expiredTrial = this.expiredTrial;
@@ -306,14 +261,17 @@ public class RealmsServer extends ValueObject {
 		realmsServer.parentRealmId = this.parentRealmId;
 		realmsServer.activeVersion = this.activeVersion;
 		realmsServer.compatibility = this.compatibility;
+		realmsServer.regionSelectionPreference = this.regionSelectionPreference != null ? this.regionSelectionPreference.clone() : null;
 		return realmsServer;
 	}
 
-	public Map<Integer, RealmsWorldOptions> cloneSlots(Map<Integer, RealmsWorldOptions> slots) {
-		Map<Integer, RealmsWorldOptions> map = Maps.<Integer, RealmsWorldOptions>newHashMap();
+	public Map<Integer, RealmsSlot> cloneSlots(Map<Integer, RealmsSlot> slots) {
+		Map<Integer, RealmsSlot> map = Maps.<Integer, RealmsSlot>newHashMap();
 
-		for (Entry<Integer, RealmsWorldOptions> entry : slots.entrySet()) {
-			map.put((Integer)entry.getKey(), ((RealmsWorldOptions)entry.getValue()).clone());
+		for (Entry<Integer, RealmsSlot> entry : slots.entrySet()) {
+			map.put(
+				(Integer)entry.getKey(), new RealmsSlot((Integer)entry.getKey(), ((RealmsSlot)entry.getValue()).options.clone(), ((RealmsSlot)entry.getValue()).settings)
+			);
 		}
 
 		return map;
@@ -329,12 +287,12 @@ public class RealmsServer extends ValueObject {
 
 	public String getWorldName(int slot) {
 		return this.name == null
-			? ((RealmsWorldOptions)this.slots.get(slot)).getSlotName(slot)
-			: this.name + " (" + ((RealmsWorldOptions)this.slots.get(slot)).getSlotName(slot) + ")";
+			? ((RealmsSlot)this.slots.get(slot)).options.getSlotName(slot)
+			: this.name + " (" + ((RealmsSlot)this.slots.get(slot)).options.getSlotName(slot) + ")";
 	}
 
 	public ServerData toServerData(String ip) {
-		return new ServerData((String)Objects.requireNonNullElse(this.name, "unknown server"), ip, Type.REALM);
+		return new ServerData((String)Objects.requireNonNullElse(this.name, "unknown server"), ip, ServerData.Type.REALM);
 	}
 
 	@Environment(EnvType.CLIENT)

@@ -12,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Optional;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
-import net.minecraft.server.packs.resources.ResourceMetadata.Builder.1;
 import net.minecraft.util.GsonHelper;
 
 public interface ResourceMetadata {
@@ -81,8 +80,13 @@ public interface ResourceMetadata {
 		}
 
 		public ResourceMetadata build() {
-			ImmutableMap<MetadataSectionType<?>, Object> immutableMap = this.map.build();
-			return (ResourceMetadata)(immutableMap.isEmpty() ? ResourceMetadata.EMPTY : new 1(this, immutableMap));
+			final ImmutableMap<MetadataSectionType<?>, Object> immutableMap = this.map.build();
+			return immutableMap.isEmpty() ? ResourceMetadata.EMPTY : new ResourceMetadata() {
+				@Override
+				public <T> Optional<T> getSection(MetadataSectionType<T> type) {
+					return Optional.ofNullable(immutableMap.get(type));
+				}
+			};
 		}
 	}
 }

@@ -128,35 +128,35 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 		return meshDefinition;
 	}
 
-	public void setupAnim(T equineRenderState) {
-		super.setupAnim(equineRenderState);
-		float f = Mth.clamp(equineRenderState.yRot, -20.0F, 20.0F);
-		float g = equineRenderState.xRot * (float) (Math.PI / 180.0);
-		float h = equineRenderState.walkAnimationSpeed;
-		float i = equineRenderState.walkAnimationPos;
+	public void setupAnim(T renderState) {
+		super.setupAnim(renderState);
+		float f = Mth.clamp(renderState.yRot, -20.0F, 20.0F);
+		float g = renderState.xRot * (float) (Math.PI / 180.0);
+		float h = renderState.walkAnimationSpeed;
+		float i = renderState.walkAnimationPos;
 		if (h > 0.2F) {
 			g += Mth.cos(i * 0.8F) * 0.15F * h;
 		}
 
-		float j = equineRenderState.eatAnimation;
-		float k = equineRenderState.standAnimation;
+		float j = renderState.eatAnimation;
+		float k = renderState.standAnimation;
 		float l = 1.0F - k;
-		float m = equineRenderState.feedingAnimation;
-		boolean bl = equineRenderState.animateTail;
+		float m = renderState.feedingAnimation;
+		boolean bl = renderState.animateTail;
 		this.headParts.xRot = (float) (Math.PI / 6) + g;
 		this.headParts.yRot = f * (float) (Math.PI / 180.0);
-		float n = equineRenderState.isInWater ? 0.2F : 1.0F;
+		float n = renderState.isInWater ? 0.2F : 1.0F;
 		float o = Mth.cos(n * i * 0.6662F + (float) Math.PI);
 		float p = o * 0.8F * h;
-		float q = (1.0F - Math.max(k, j)) * ((float) (Math.PI / 6) + g + m * Mth.sin(equineRenderState.ageInTicks) * 0.05F);
-		this.headParts.xRot = k * ((float) (Math.PI / 12) + g) + j * (2.1816616F + Mth.sin(equineRenderState.ageInTicks) * 0.05F) + q;
+		float q = (1.0F - Math.max(k, j)) * ((float) (Math.PI / 6) + g + m * Mth.sin(renderState.ageInTicks) * 0.05F);
+		this.headParts.xRot = k * ((float) (Math.PI / 12) + g) + j * (2.1816616F + Mth.sin(renderState.ageInTicks) * 0.05F) + q;
 		this.headParts.yRot = k * f * (float) (Math.PI / 180.0) + (1.0F - Math.max(k, j)) * this.headParts.yRot;
-		float r = equineRenderState.ageScale;
+		float r = renderState.ageScale;
 		this.headParts.y = this.headParts.y + Mth.lerp(j, Mth.lerp(k, 0.0F, -8.0F * r), 7.0F * r);
 		this.headParts.z = Mth.lerp(k, this.headParts.z, -4.0F * r);
 		this.body.xRot = k * (float) (-Math.PI / 4) + l * this.body.xRot;
 		float s = (float) (Math.PI / 12) * k;
-		float t = Mth.cos(equineRenderState.ageInTicks * 0.6F + (float) Math.PI);
+		float t = Mth.cos(renderState.ageInTicks * 0.6F + (float) Math.PI);
 		this.leftFrontLeg.y -= 12.0F * r * k;
 		this.leftFrontLeg.z += 4.0F * r * k;
 		this.rightFrontLeg.y = this.leftFrontLeg.y;
@@ -171,7 +171,7 @@ public abstract class AbstractEquineModel<T extends EquineRenderState> extends E
 		this.tail.y += h * r;
 		this.tail.z += h * 2.0F * r;
 		if (bl) {
-			this.tail.yRot = Mth.cos(equineRenderState.ageInTicks * 0.7F);
+			this.tail.yRot = Mth.cos(renderState.ageInTicks * 0.7F);
 		} else {
 			this.tail.yRot = 0.0F;
 		}

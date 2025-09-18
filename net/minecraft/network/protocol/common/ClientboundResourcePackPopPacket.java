@@ -26,7 +26,10 @@ public record ClientboundResourcePackPopPacket(Optional<UUID> id) implements Pac
 		return CommonPacketTypes.CLIENTBOUND_RESOURCE_PACK_POP;
 	}
 
-	public void handle(ClientCommonPacketListener clientCommonPacketListener) {
-		clientCommonPacketListener.handleResourcePackPop(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientCommonPacketListener handler) {
+		handler.handleResourcePackPop(this);
 	}
 }

@@ -1,13 +1,10 @@
 package net.minecraft.world.entity.animal.sheep;
 
-import java.util.Map;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -16,7 +13,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -27,8 +23,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.EatBlockGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -49,31 +45,18 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import org.jetbrains.annotations.Nullable;
 
 public class Sheep extends Animal implements Shearable {
 	private static final int EAT_ANIMATION_TICKS = 40;
 	private static final EntityDataAccessor<Byte> DATA_WOOL_ID = SynchedEntityData.defineId(Sheep.class, EntityDataSerializers.BYTE);
-	private static final Map<DyeColor, Integer> COLOR_BY_DYE = Util.makeEnumMap(DyeColor.class, Sheep::createSheepColor);
 	private static final DyeColor DEFAULT_COLOR = DyeColor.WHITE;
 	private static final boolean DEFAULT_SHEARED = false;
 	private int eatAnimationTick;
 	private EatBlockGoal eatBlockGoal;
-
-	private static int createSheepColor(DyeColor color) {
-		if (color == DyeColor.WHITE) {
-			return -1644826;
-		} else {
-			int i = color.getTextureDiffuseColor();
-			float f = 0.75F;
-			return ARGB.color(255, Mth.floor(ARGB.red(i) * 0.75F), Mth.floor(ARGB.green(i) * 0.75F), Mth.floor(ARGB.blue(i) * 0.75F));
-		}
-	}
-
-	public static int getColor(DyeColor color) {
-		return (Integer)COLOR_BY_DYE.get(color);
-	}
 
 	public Sheep(EntityType<? extends Sheep> entityType, Level level) {
 		super(entityType, level);
@@ -113,12 +96,12 @@ public class Sheep extends Animal implements Shearable {
 		super.aiStep();
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8.0).add(Attributes.MOVEMENT_SPEED, 0.23F);
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_WOOL_ID, (byte)0);
 	}
@@ -200,17 +183,17 @@ public class Sheep extends Animal implements Shearable {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("Sheared", this.isSheared());
-		tag.store("Color", DyeColor.LEGACY_ID_CODEC, this.getColor());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("Sheared", this.isSheared());
+		output.store("Color", DyeColor.LEGACY_ID_CODEC, this.getColor());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setSheared(tag.getBooleanOr("Sheared", false));
-		this.setColor((DyeColor)tag.read("Color", DyeColor.LEGACY_ID_CODEC).orElse(DEFAULT_COLOR));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setSheared(input.getBooleanOr("Sheared", false));
+		this.setColor((DyeColor)input.read("Color", DyeColor.LEGACY_ID_CODEC).orElse(DEFAULT_COLOR));
 	}
 
 	@Override
@@ -283,12 +266,12 @@ public class Sheep extends Animal implements Shearable {
 	}
 
 	@Nullable
-	public Sheep getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Sheep sheep = EntityType.SHEEP.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Sheep getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.BREEDING);
 		if (sheep != null) {
 			DyeColor dyeColor = this.getColor();
-			DyeColor dyeColor2 = ((Sheep)ageableMob).getColor();
-			sheep.setColor(DyeColor.getMixedColor(serverLevel, dyeColor, dyeColor2));
+			DyeColor dyeColor2 = ((Sheep)otherParent).getColor();
+			sheep.setColor(DyeColor.getMixedColor(level, dyeColor, dyeColor2));
 		}
 
 		return sheep;

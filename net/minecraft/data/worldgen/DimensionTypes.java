@@ -1,5 +1,6 @@
 package net.minecraft.data.worldgen;
 
+import java.util.Optional;
 import java.util.OptionalLong;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.valueproviders.ConstantInt;
@@ -26,6 +27,7 @@ public class DimensionTypes {
 				BlockTags.INFINIBURN_OVERWORLD,
 				BuiltinDimensionTypes.OVERWORLD_EFFECTS,
 				0.0F,
+				Optional.of(192),
 				new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0)
 			)
 		);
@@ -46,6 +48,7 @@ public class DimensionTypes {
 				BlockTags.INFINIBURN_NETHER,
 				BuiltinDimensionTypes.NETHER_EFFECTS,
 				0.1F,
+				Optional.empty(),
 				new DimensionType.MonsterSettings(true, false, ConstantInt.of(7), 15)
 			)
 		);
@@ -66,6 +69,7 @@ public class DimensionTypes {
 				BlockTags.INFINIBURN_END,
 				BuiltinDimensionTypes.END_EFFECTS,
 				0.0F,
+				Optional.empty(),
 				new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0)
 			)
 		);
@@ -86,6 +90,7 @@ public class DimensionTypes {
 				BlockTags.INFINIBURN_OVERWORLD,
 				BuiltinDimensionTypes.OVERWORLD_EFFECTS,
 				0.0F,
+				Optional.of(192),
 				new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0)
 			)
 		);

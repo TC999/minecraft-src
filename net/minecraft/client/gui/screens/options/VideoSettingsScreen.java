@@ -14,8 +14,6 @@ import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
-import net.minecraft.client.OptionInstance.ClampingLazyMaxIntRange;
-import net.minecraft.client.OptionInstance.IntRange;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
@@ -59,7 +57,8 @@ public class VideoSettingsScreen extends OptionsSubScreen {
 			options.glintSpeed(),
 			options.glintStrength(),
 			options.menuBackgroundBlurriness(),
-			options.bobView()
+			options.bobView(),
+			options.cloudRange()
 		};
 	}
 
@@ -109,7 +108,7 @@ public class VideoSettingsScreen extends OptionsSubScreen {
 					);
 				}
 			},
-			new IntRange(-1, monitor != null ? monitor.getModeCount() - 1 : -1),
+			new OptionInstance.IntRange(-1, monitor != null ? monitor.getModeCount() - 1 : -1),
 			j,
 			integer -> {
 				if (monitor != null) {
@@ -185,7 +184,7 @@ public class VideoSettingsScreen extends OptionsSubScreen {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (Screen.hasControlDown()) {
 			OptionInstance<Integer> optionInstance = this.options.guiScale();
-			if (optionInstance.values() instanceof ClampingLazyMaxIntRange clampingLazyMaxIntRange) {
+			if (optionInstance.values() instanceof OptionInstance.ClampingLazyMaxIntRange clampingLazyMaxIntRange) {
 				int i = optionInstance.get();
 				int j = i == 0 ? clampingLazyMaxIntRange.maxInclusive() + 1 : i;
 				int k = j + (int)Math.signum(scrollY);

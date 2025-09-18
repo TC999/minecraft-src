@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 
-public class Music {
+public record Music(Holder<SoundEvent> event, int minDelay, int maxDelay, boolean replaceCurrentMusic) {
 	public static final Codec<Music> CODEC = RecordCodecBuilder.create(
 		instance -> instance.group(
 				SoundEvent.CODEC.fieldOf("sound").forGetter(music -> music.event),
@@ -14,31 +14,4 @@ public class Music {
 			)
 			.apply(instance, Music::new)
 	);
-	private final Holder<SoundEvent> event;
-	private final int minDelay;
-	private final int maxDelay;
-	private final boolean replaceCurrentMusic;
-
-	public Music(Holder<SoundEvent> event, int minDelay, int maxDelay, boolean replaceCurrentMusic) {
-		this.event = event;
-		this.minDelay = minDelay;
-		this.maxDelay = maxDelay;
-		this.replaceCurrentMusic = replaceCurrentMusic;
-	}
-
-	public Holder<SoundEvent> getEvent() {
-		return this.event;
-	}
-
-	public int getMinDelay() {
-		return this.minDelay;
-	}
-
-	public int getMaxDelay() {
-		return this.maxDelay;
-	}
-
-	public boolean replaceCurrentMusic() {
-		return this.replaceCurrentMusic;
-	}
 }

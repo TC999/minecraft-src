@@ -36,8 +36,11 @@ public class ClientboundSetTitlesAnimationPacket implements Packet<ClientGamePac
 		return GamePacketTypes.CLIENTBOUND_SET_TITLES_ANIMATION;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.setTitlesAnimation(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.setTitlesAnimation(this);
 	}
 
 	public int getFadeIn() {

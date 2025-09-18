@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Column;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.Column.Range;
 import net.minecraft.world.level.levelgen.feature.configurations.LargeDripstoneConfiguration;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -35,8 +34,8 @@ public class LargeDripstoneFeature extends Feature<LargeDripstoneConfiguration> 
 			Optional<Column> optional = Column.scan(
 				worldGenLevel, blockPos, largeDripstoneConfiguration.floorToCeilingSearchRange, DripstoneUtils::isEmptyOrWater, DripstoneUtils::isDripstoneBaseOrLava
 			);
-			if (!optional.isEmpty() && optional.get() instanceof Range) {
-				Range range = (Range)optional.get();
+			if (!optional.isEmpty() && optional.get() instanceof Column.Range) {
+				Column.Range range = (Column.Range)optional.get();
 				if (range.height() < 4) {
 					return false;
 				} else {
@@ -80,7 +79,7 @@ public class LargeDripstoneFeature extends Feature<LargeDripstoneConfiguration> 
 		return new LargeDripstoneFeature.LargeDripstone(root, pointingUp, radius, bluntnessBase.sample(random), scaleBase.sample(random));
 	}
 
-	private void placeDebugMarkers(WorldGenLevel level, BlockPos pos, Range range, LargeDripstoneFeature.WindOffsetter windOffsetter) {
+	private void placeDebugMarkers(WorldGenLevel level, BlockPos pos, Column.Range range, LargeDripstoneFeature.WindOffsetter windOffsetter) {
 		level.setBlock(windOffsetter.offset(pos.atY(range.ceiling() - 1)), Blocks.DIAMOND_BLOCK.defaultBlockState(), 2);
 		level.setBlock(windOffsetter.offset(pos.atY(range.floor() + 1)), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
 

@@ -8,7 +8,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum Rarity implements StringRepresentable {
 	COMMON(0, "common", ChatFormatting.WHITE),
@@ -17,7 +16,7 @@ public enum Rarity implements StringRepresentable {
 	EPIC(3, "epic", ChatFormatting.LIGHT_PURPLE);
 
 	public static final Codec<Rarity> CODEC = StringRepresentable.fromValues(Rarity::values);
-	public static final IntFunction<Rarity> BY_ID = ByIdMap.continuous(rarity -> rarity.id, values(), OutOfBoundsStrategy.ZERO);
+	public static final IntFunction<Rarity> BY_ID = ByIdMap.continuous(rarity -> rarity.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 	public static final StreamCodec<ByteBuf, Rarity> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, rarity -> rarity.id);
 	private final int id;
 	private final String name;

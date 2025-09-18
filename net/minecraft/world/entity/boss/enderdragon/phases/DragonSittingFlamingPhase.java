@@ -20,8 +20,8 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
 	@Nullable
 	private AreaEffectCloud flame;
 
-	public DragonSittingFlamingPhase(EnderDragon enderDragon) {
-		super(enderDragon);
+	public DragonSittingFlamingPhase(EnderDragon dragon) {
+		super(dragon);
 	}
 
 	@Override
@@ -80,7 +80,7 @@ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
 			this.flame.setOwner(this.dragon);
 			this.flame.setRadius(5.0F);
 			this.flame.setDuration(200);
-			this.flame.setParticle(ParticleTypes.DRAGON_BREATH);
+			this.flame.setCustomParticle(ParticleTypes.DRAGON_BREATH);
 			this.flame.setPotionDurationScale(0.25F);
 			this.flame.addEffect(new MobEffectInstance(MobEffects.INSTANT_DAMAGE));
 			level.addFreshEntity(this.flame);

@@ -17,8 +17,6 @@ import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.layouts.LinearLayout;
-import net.minecraft.client.gui.layouts.EqualSpacingLayout.Orientation;
-import net.minecraft.client.gui.layouts.GridLayout.RowHelper;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -71,7 +69,7 @@ public class OptionsScreen extends Screen {
 		linearLayout2.addChild(this.createOnlineButton());
 		GridLayout gridLayout = new GridLayout();
 		gridLayout.defaultCellSetting().paddingHorizontal(4).paddingBottom(4).alignHorizontallyCenter();
-		RowHelper rowHelper = gridLayout.createRowHelper(2);
+		GridLayout.RowHelper rowHelper = gridLayout.createRowHelper(2);
 		rowHelper.addChild(this.openScreenButton(SKIN_CUSTOMIZATION, () -> new SkinCustomizationScreen(this, this.options)));
 		rowHelper.addChild(this.openScreenButton(SOUNDS, () -> new SoundOptionsScreen(this, this.options)));
 		rowHelper.addChild(this.openScreenButton(VIDEO, () -> new VideoSettingsScreen(this, this.minecraft, this.options)));
@@ -137,7 +135,7 @@ public class OptionsScreen extends Screen {
 				this.lockButton.setLocked(this.minecraft.level.getLevelData().isDifficultyLocked());
 				this.lockButton.active = !this.lockButton.isLocked();
 				this.difficultyButton.active = !this.lockButton.isLocked();
-				EqualSpacingLayout equalSpacingLayout = new EqualSpacingLayout(150, 0, Orientation.HORIZONTAL);
+				EqualSpacingLayout equalSpacingLayout = new EqualSpacingLayout(150, 0, EqualSpacingLayout.Orientation.HORIZONTAL);
 				equalSpacingLayout.addChild(this.difficultyButton);
 				equalSpacingLayout.addChild(this.lockButton);
 				return equalSpacingLayout;

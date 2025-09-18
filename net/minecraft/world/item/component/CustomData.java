@@ -23,9 +23,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -96,34 +99,45 @@ public final class CustomData {
 	}
 
 	public void loadInto(Entity entity) {
-		CompoundTag compoundTag = entity.saveWithoutId(new CompoundTag());
-		UUID uUID = entity.getUUID();
-		compoundTag.merge(this.tag);
-		entity.load(compoundTag);
-		entity.setUUID(uUID);
+		try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(entity.problemPath(), LOGGER)) {
+			TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector, entity.registryAccess());
+			entity.saveWithoutId(tagValueOutput);
+			CompoundTag compoundTag = tagValueOutput.buildResult();
+			UUID uUID = entity.getUUID();
+			compoundTag.merge(this.tag);
+			entity.load(TagValueInput.create(scopedCollector, entity.registryAccess(), compoundTag));
+			entity.setUUID(uUID);
+		}
 	}
 
 	public boolean loadInto(BlockEntity blockEntity, HolderLookup.Provider levelRegistry) {
-		CompoundTag compoundTag = blockEntity.saveCustomOnly(levelRegistry);
-		CompoundTag compoundTag2 = compoundTag.copy();
-		compoundTag.merge(this.tag);
-		if (!compoundTag.equals(compoundTag2)) {
-			try {
-				blockEntity.loadCustomOnly(compoundTag, levelRegistry);
-				blockEntity.setChanged();
-				return true;
-			} catch (Exception var8) {
-				LOGGER.warn("Failed to apply custom data to block entity at {}", blockEntity.getBlockPos(), var8);
-
+		boolean exception;
+		try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(blockEntity.problemPath(), LOGGER)) {
+			TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector, levelRegistry);
+			blockEntity.saveCustomOnly(tagValueOutput);
+			CompoundTag compoundTag = tagValueOutput.buildResult();
+			CompoundTag compoundTag2 = compoundTag.copy();
+			compoundTag.merge(this.tag);
+			if (!compoundTag.equals(compoundTag2)) {
 				try {
-					blockEntity.loadCustomOnly(compoundTag2, levelRegistry);
-				} catch (Exception var7) {
-					LOGGER.warn("Failed to rollback block entity at {} after failure", blockEntity.getBlockPos(), var7);
+					blockEntity.loadCustomOnly(TagValueInput.create(scopedCollector, levelRegistry, compoundTag));
+					blockEntity.setChanged();
+					return true;
+				} catch (Exception var11) {
+					LOGGER.warn("Failed to apply custom data to block entity at {}", blockEntity.getBlockPos(), var11);
+
+					try {
+						blockEntity.loadCustomOnly(TagValueInput.create(scopedCollector.forChild(() -> "(rollback)"), levelRegistry, compoundTag2));
+					} catch (Exception var10) {
+						LOGGER.warn("Failed to rollback block entity at {} after failure", blockEntity.getBlockPos(), var10);
+					}
 				}
 			}
+
+			exception = false;
 		}
 
-		return false;
+		return exception;
 	}
 
 	public <T> DataResult<CustomData> update(DynamicOps<Tag> ops, MapEncoder<T> encoder, T value) {

@@ -12,7 +12,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -76,7 +75,7 @@ public class ItemEnchantments implements TooltipProvider {
 
 	private static <T> HolderSet<T> getTagOrEmpty(@Nullable HolderLookup.Provider registries, ResourceKey<Registry<T>> registryKey, TagKey<T> key) {
 		if (registries != null) {
-			Optional<Named<T>> optional = registries.lookupOrThrow(registryKey).get(key);
+			Optional<HolderSet.Named<T>> optional = registries.lookupOrThrow(registryKey).get(key);
 			if (optional.isPresent()) {
 				return (HolderSet<T>)optional.get();
 			}

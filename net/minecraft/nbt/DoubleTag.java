@@ -9,8 +9,8 @@ public record DoubleTag(double value) implements NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 16;
 	public static final DoubleTag ZERO = new DoubleTag(0.0);
 	public static final TagType<DoubleTag> TYPE = new TagType.StaticSize<DoubleTag>() {
-		public DoubleTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
-			return DoubleTag.valueOf(readAccounted(dataInput, nbtAccounter));
+		public DoubleTag load(DataInput input, NbtAccounter accounter) throws IOException {
+			return DoubleTag.valueOf(readAccounted(input, accounter));
 		}
 
 		@Override
@@ -70,6 +70,9 @@ public record DoubleTag(double value) implements NumericTag {
 		return TYPE;
 	}
 
+	/**
+	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
+	 */
 	public DoubleTag copy() {
 		return this;
 	}

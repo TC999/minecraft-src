@@ -30,13 +30,13 @@ public class LlamaDecorLayer extends RenderLayer<LlamaRenderState, LlamaModel> {
 		this.babyModel = new LlamaModel(models.bakeLayer(ModelLayers.LLAMA_BABY_DECOR));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, LlamaRenderState llamaRenderState, float f, float g) {
-		ItemStack itemStack = llamaRenderState.bodyItem;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, LlamaRenderState renderState, float yRot, float xRot) {
+		ItemStack itemStack = renderState.bodyItem;
 		Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
 		if (equippable != null && equippable.assetId().isPresent()) {
-			this.renderEquipment(poseStack, multiBufferSource, llamaRenderState, itemStack, (ResourceKey<EquipmentAsset>)equippable.assetId().get(), i);
-		} else if (llamaRenderState.isTraderLlama) {
-			this.renderEquipment(poseStack, multiBufferSource, llamaRenderState, ItemStack.EMPTY, EquipmentAssets.TRADER_LLAMA, i);
+			this.renderEquipment(poseStack, bufferSource, renderState, itemStack, (ResourceKey<EquipmentAsset>)equippable.assetId().get(), packedLight);
+		} else if (renderState.isTraderLlama) {
+			this.renderEquipment(poseStack, bufferSource, renderState, ItemStack.EMPTY, EquipmentAssets.TRADER_LLAMA, packedLight);
 		}
 	}
 

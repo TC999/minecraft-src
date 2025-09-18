@@ -2,7 +2,6 @@ package net.minecraft.world.level.block.entity;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.DynamicOps;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -11,8 +10,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -27,6 +24,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -47,8 +46,8 @@ public class SignBlockEntity extends BlockEntity {
 		this(BlockEntityType.SIGN, pos, blockState);
 	}
 
-	public SignBlockEntity(BlockEntityType blockEntityType, BlockPos blockPos, BlockState blockState) {
-		super(blockEntityType, blockPos, blockState);
+	public SignBlockEntity(BlockEntityType type, BlockPos pos, BlockState blockState) {
+		super(type, pos, blockState);
 		this.frontText = this.createDefaultSignText();
 		this.backText = this.createDefaultSignText();
 	}
@@ -91,21 +90,19 @@ public class SignBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		tag.store("front_text", SignText.DIRECT_CODEC, dynamicOps, this.frontText);
-		tag.store("back_text", SignText.DIRECT_CODEC, dynamicOps, this.backText);
-		tag.putBoolean("is_waxed", this.isWaxed);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.store("front_text", SignText.DIRECT_CODEC, this.frontText);
+		output.store("back_text", SignText.DIRECT_CODEC, this.backText);
+		output.putBoolean("is_waxed", this.isWaxed);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		DynamicOps<Tag> dynamicOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		this.frontText = (SignText)tag.read("front_text", SignText.DIRECT_CODEC, dynamicOps).map(this::loadLines).orElseGet(SignText::new);
-		this.backText = (SignText)tag.read("back_text", SignText.DIRECT_CODEC, dynamicOps).map(this::loadLines).orElseGet(SignText::new);
-		this.isWaxed = tag.getBooleanOr("is_waxed", false);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.frontText = (SignText)input.read("front_text", SignText.DIRECT_CODEC).map(this::loadLines).orElseGet(SignText::new);
+		this.backText = (SignText)input.read("back_text", SignText.DIRECT_CODEC).map(this::loadLines).orElseGet(SignText::new);
+		this.isWaxed = input.getBooleanOr("is_waxed", false);
 	}
 
 	private SignText loadLines(SignText text) {
@@ -186,24 +183,36 @@ public class SignBlockEntity extends BlockEntity {
 		return this.isWaxed() && this.getText(isFrontText).hasAnyClickCommands(player);
 	}
 
-	public boolean executeClickCommandsIfPresent(Player player, Level level, BlockPos pos, boolean frontText) {
+	public boolean executeClickCommandsIfPresent(ServerLevel level, Player player, BlockPos pos, boolean isFrontText) {
 		boolean bl = false;
 
-		for (Component component : this.getText(frontText).getMessages(player.isTextFilteringEnabled())) {
+		for (Component component : this.getText(isFrontText).getMessages(player.isTextFilteringEnabled())) {
 			Style style = component.getStyle();
-			if (style.getClickEvent() instanceof ClickEvent.RunCommand(String var14)) {
-				player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), var14);
-				bl = true;
+			switch (style.getClickEvent()) {
+				case ClickEvent.RunCommand runCommand:
+					level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), runCommand.command());
+					bl = true;
+					break;
+				case ClickEvent.ShowDialog showDialog:
+					player.openDialog(showDialog.dialog());
+					bl = true;
+					break;
+				case ClickEvent.Custom custom:
+					level.getServer().handleCustomClickAction(custom.id(), custom.payload());
+					bl = true;
+					break;
+				case null:
+				default:
 			}
 		}
 
 		return bl;
 	}
 
-	private static CommandSourceStack createCommandSourceStack(@Nullable Player player, Level level, BlockPos pos) {
+	private static CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel level, BlockPos pos) {
 		String string = player == null ? "Sign" : player.getName().getString();
 		Component component = (Component)(player == null ? Component.literal("Sign") : player.getDisplayName());
-		return new CommandSourceStack(CommandSource.NULL, Vec3.atCenterOf(pos), Vec2.ZERO, (ServerLevel)level, 2, string, component, level.getServer(), player);
+		return new CommandSourceStack(CommandSource.NULL, Vec3.atCenterOf(pos), Vec2.ZERO, level, 2, string, component, level.getServer(), player);
 	}
 
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {

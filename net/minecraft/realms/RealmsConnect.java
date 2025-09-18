@@ -7,12 +7,13 @@ import java.util.Objects;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
 import net.minecraft.client.multiplayer.chat.report.ReportEnvironment;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.quickplay.QuickPlayLog;
-import net.minecraft.client.resources.server.ServerPackManager.PackPromptStatus;
+import net.minecraft.client.resources.server.ServerPackManager;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,7 @@ public class RealmsConnect {
 	public void connect(RealmsServer server, ServerAddress address) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		minecraft.prepareForMultiplayer();
-		minecraft.getNarrator().sayNow(Component.translatable("mco.connect.success"));
+		minecraft.getNarrator().saySystemNow(Component.translatable("mco.connect.success"));
 		final String string = address.getHost();
 		final int i = address.getPort();
 		(new Thread("Realms-connect-task") {
@@ -74,7 +75,7 @@ public class RealmsConnect {
 						RealmsConnect.this.connection.send(new ServerboundHelloPacket(minecraft.getUser().getName(), minecraft.getUser().getProfileId()));
 						minecraft.updateReportEnvironment(ReportEnvironment.realm(server));
 						minecraft.quickPlayLog().setWorldData(QuickPlayLog.Type.REALMS, String.valueOf(server.id), (String)Objects.requireNonNullElse(server.name, "unknown"));
-						minecraft.getDownloadedPackSource().configureForServerControl(RealmsConnect.this.connection, PackPromptStatus.ALLOWED);
+						minecraft.getDownloadedPackSource().configureForServerControl(RealmsConnect.this.connection, ServerPackManager.PackPromptStatus.ALLOWED);
 					} catch (Exception var5) {
 						minecraft.getDownloadedPackSource().cleanupAfterDisconnect();
 						if (RealmsConnect.this.aborted) {
@@ -88,10 +89,13 @@ public class RealmsConnect {
 							stringx = stringx.replaceAll(string2, "");
 						}
 
-						DisconnectedRealmsScreen disconnectedRealmsScreen = new DisconnectedRealmsScreen(
-							RealmsConnect.this.onlineScreen, CommonComponents.CONNECT_FAILED, Component.translatable("disconnect.genericReason", stringx)
+						DisconnectedScreen disconnectedScreen = new DisconnectedScreen(
+							RealmsConnect.this.onlineScreen,
+							Component.translatable("mco.connect.failed"),
+							Component.translatable("disconnect.genericReason", stringx),
+							CommonComponents.GUI_BACK
 						);
-						minecraft.execute(() -> minecraft.setScreen(disconnectedRealmsScreen));
+						minecraft.execute(() -> minecraft.setScreen(disconnectedScreen));
 					}
 				}
 			})

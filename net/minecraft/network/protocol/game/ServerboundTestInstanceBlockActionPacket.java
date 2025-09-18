@@ -13,7 +13,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ByIdMap;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 
@@ -45,8 +44,11 @@ public record ServerboundTestInstanceBlockActionPacket(BlockPos pos, Serverbound
 		return GamePacketTypes.SERVERBOUND_TEST_INSTANCE_BLOCK_ACTION;
 	}
 
-	public void handle(ServerGamePacketListener serverGamePacketListener) {
-		serverGamePacketListener.handleTestInstanceBlockAction(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerGamePacketListener handler) {
+		handler.handleTestInstanceBlockAction(this);
 	}
 
 	public static enum Action {
@@ -59,7 +61,7 @@ public record ServerboundTestInstanceBlockActionPacket(BlockPos pos, Serverbound
 		RUN(6);
 
 		private static final IntFunction<ServerboundTestInstanceBlockActionPacket.Action> BY_ID = ByIdMap.continuous(
-			action -> action.id, values(), OutOfBoundsStrategy.ZERO
+			action -> action.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
 		);
 		public static final StreamCodec<ByteBuf, ServerboundTestInstanceBlockActionPacket.Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, action -> action.id);
 		private final int id;

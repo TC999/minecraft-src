@@ -14,28 +14,27 @@ import net.minecraft.client.multiplayer.chat.report.ReportReason;
 import net.minecraft.client.multiplayer.chat.report.ReportType;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
 import net.minecraft.client.multiplayer.chat.report.SkinReport;
-import net.minecraft.client.multiplayer.chat.report.SkinReport.Builder;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 
 @Environment(EnvType.CLIENT)
-public class SkinReportScreen extends AbstractReportScreen<Builder> {
+public class SkinReportScreen extends AbstractReportScreen<SkinReport.Builder> {
 	private static final int SKIN_WIDTH = 85;
 	private static final int FORM_WIDTH = 178;
 	private static final Component TITLE = Component.translatable("gui.abuseReport.skin.title");
 	private MultiLineEditBox commentBox;
 	private Button selectReasonButton;
 
-	private SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, Builder reportBuilder) {
+	private SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, SkinReport.Builder reportBuilder) {
 		super(TITLE, lastScreen, reportingContext, reportBuilder);
 	}
 
 	public SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, UUID reportId, Supplier<PlayerSkin> skinGetter) {
-		this(lastScreen, reportingContext, new Builder(reportId, skinGetter, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new SkinReport.Builder(reportId, skinGetter, reportingContext.sender().reportLimits()));
 	}
 
 	public SkinReportScreen(Screen lastScreen, ReportingContext reportingContext, SkinReport report) {
-		this(lastScreen, reportingContext, new Builder(report, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new SkinReport.Builder(report, reportingContext.sender().reportLimits()));
 	}
 
 	@Override

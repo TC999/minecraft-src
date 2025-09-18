@@ -8,8 +8,8 @@ import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class HeartParticle extends TextureSheetParticle {
-	HeartParticle(ClientLevel clientLevel, double d, double e, double f) {
-		super(clientLevel, d, e, f, 0.0, 0.0, 0.0);
+	HeartParticle(ClientLevel level, double x, double y, double z) {
+		super(level, x, y, z, 0.0, 0.0, 0.0);
 		this.speedUpWhenYMotionIsBlocked = true;
 		this.friction = 0.86F;
 		this.xd *= 0.01F;

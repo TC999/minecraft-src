@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.function.BiFunction;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
@@ -38,7 +39,7 @@ public class SequenceFunction implements LootItemFunction {
 		LootItemFunction.super.validate(context);
 
 		for (int i = 0; i < this.functions.size(); i++) {
-			((LootItemFunction)this.functions.get(i)).validate(context.forChild(".function[" + i + "]"));
+			((LootItemFunction)this.functions.get(i)).validate(context.forChild(new ProblemReporter.IndexedFieldPathElement("functions", i)));
 		}
 	}
 

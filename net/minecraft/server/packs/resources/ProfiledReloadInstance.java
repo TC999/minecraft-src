@@ -59,14 +59,14 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 	@Override
 	protected CompletableFuture<List<ProfiledReloadInstance.State>> prepareTasks(
 		Executor backgroundExecutor,
-		Executor gameExectutor,
+		Executor gameExecutor,
 		ResourceManager resourceManager,
 		List<PreparableReloadListener> listeners,
 		SimpleReloadInstance.StateFactory<ProfiledReloadInstance.State> stateFactory,
 		CompletableFuture<?> alsoWaitedFor
 	) {
-		return super.prepareTasks(backgroundExecutor, gameExectutor, resourceManager, listeners, stateFactory, alsoWaitedFor)
-			.thenApplyAsync(this::finish, gameExectutor);
+		return super.prepareTasks(backgroundExecutor, gameExecutor, resourceManager, listeners, stateFactory, alsoWaitedFor)
+			.thenApplyAsync(this::finish, gameExecutor);
 	}
 
 	private static Executor profiledExecutor(Executor executor, AtomicLong timeTaken, AtomicLong timesRun, String name) {
@@ -81,12 +81,12 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 		});
 	}
 
-	private List<ProfiledReloadInstance.State> finish(List<ProfiledReloadInstance.State> datapoints) {
+	private List<ProfiledReloadInstance.State> finish(List<ProfiledReloadInstance.State> dataPoints) {
 		this.total.stop();
 		long l = 0L;
 		LOGGER.info("Resource reload finished after {} ms", this.total.elapsed(TimeUnit.MILLISECONDS));
 
-		for (ProfiledReloadInstance.State state : datapoints) {
+		for (ProfiledReloadInstance.State state : dataPoints) {
 			long m = TimeUnit.NANOSECONDS.toMillis(state.preparationNanos.get());
 			long n = state.preparationCount.get();
 			long o = TimeUnit.NANOSECONDS.toMillis(state.reloadNanos.get());
@@ -99,7 +99,7 @@ public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadI
 		}
 
 		LOGGER.info("Total blocking time: {} ms", l);
-		return datapoints;
+		return dataPoints;
 	}
 
 	public record State(String name, AtomicLong preparationNanos, AtomicLong preparationCount, AtomicLong reloadNanos, AtomicLong reloadCount) {

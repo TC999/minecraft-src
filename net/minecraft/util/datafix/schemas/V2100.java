@@ -8,8 +8,8 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V2100 extends NamespacedSchema {
-	public V2100(int i, Schema schema) {
-		super(i, schema);
+	public V2100(int versionKey, Schema parent) {
+		super(versionKey, parent);
 	}
 
 	protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {

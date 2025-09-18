@@ -6,7 +6,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.TntRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -15,7 +14,7 @@ import net.minecraft.world.entity.item.PrimedTnt;
 public class TntRenderer extends EntityRenderer<PrimedTnt, TntRenderState> {
 	private final BlockRenderDispatcher blockRenderer;
 
-	public TntRenderer(Context context) {
+	public TntRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.shadowRadius = 0.5F;
 		this.blockRenderer = context.getBlockRenderDispatcher();

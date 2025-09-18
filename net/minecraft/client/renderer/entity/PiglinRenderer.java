@@ -41,23 +41,23 @@ public class PiglinRenderer extends HumanoidMobRenderer<AbstractPiglin, PiglinRe
 		);
 	}
 
-	public ResourceLocation getTextureLocation(PiglinRenderState piglinRenderState) {
-		return piglinRenderState.isBrute ? PIGLIN_BRUTE_LOCATION : PIGLIN_LOCATION;
+	public ResourceLocation getTextureLocation(PiglinRenderState renderState) {
+		return renderState.isBrute ? PIGLIN_BRUTE_LOCATION : PIGLIN_LOCATION;
 	}
 
 	public PiglinRenderState createRenderState() {
 		return new PiglinRenderState();
 	}
 
-	public void extractRenderState(AbstractPiglin abstractPiglin, PiglinRenderState piglinRenderState, float f) {
-		super.extractRenderState(abstractPiglin, piglinRenderState, f);
-		piglinRenderState.isBrute = abstractPiglin.getType() == EntityType.PIGLIN_BRUTE;
-		piglinRenderState.armPose = abstractPiglin.getArmPose();
-		piglinRenderState.maxCrossbowChageDuration = CrossbowItem.getChargeDuration(abstractPiglin.getUseItem(), abstractPiglin);
-		piglinRenderState.isConverting = abstractPiglin.isConverting();
+	public void extractRenderState(AbstractPiglin entity, PiglinRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isBrute = entity.getType() == EntityType.PIGLIN_BRUTE;
+		reusedState.armPose = entity.getArmPose();
+		reusedState.maxCrossbowChageDuration = CrossbowItem.getChargeDuration(entity.getUseItem(), entity);
+		reusedState.isConverting = entity.isConverting();
 	}
 
-	protected boolean isShaking(PiglinRenderState piglinRenderState) {
-		return super.isShaking(piglinRenderState) || piglinRenderState.isConverting;
+	protected boolean isShaking(PiglinRenderState renderState) {
+		return super.isShaking(renderState) || renderState.isConverting;
 	}
 }

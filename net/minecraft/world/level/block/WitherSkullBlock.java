@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
 import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
-import net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch;
 import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,7 +55,7 @@ public class WitherSkullBlock extends SkullBlock {
 			BlockState blockState = blockEntity.getBlockState();
 			boolean bl = blockState.is(Blocks.WITHER_SKELETON_SKULL) || blockState.is(Blocks.WITHER_SKELETON_WALL_SKULL);
 			if (bl && pos.getY() >= level.getMinY() && level.getDifficulty() != Difficulty.PEACEFUL) {
-				BlockPatternMatch blockPatternMatch = getOrCreateWitherFull().find(level, pos);
+				BlockPattern.BlockPatternMatch blockPatternMatch = getOrCreateWitherFull().find(level, pos);
 				if (blockPatternMatch != null) {
 					WitherBoss witherBoss = EntityType.WITHER.create(level, EntitySpawnReason.TRIGGERED);
 					if (witherBoss != null) {

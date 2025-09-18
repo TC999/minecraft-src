@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -17,14 +17,14 @@ public class DragonTakeoffPhase extends AbstractDragonPhaseInstance {
 	@Nullable
 	private Vec3 targetLocation;
 
-	public DragonTakeoffPhase(EnderDragon enderDragon) {
-		super(enderDragon);
+	public DragonTakeoffPhase(EnderDragon dragon) {
+		super(dragon);
 	}
 
 	@Override
 	public void doServerTick(ServerLevel level) {
 		if (!this.firstTick && this.currentPath != null) {
-			BlockPos blockPos = level.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
+			BlockPos blockPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EndPodiumFeature.getLocation(this.dragon.getFightOrigin()));
 			if (!blockPos.closerToCenterThan(this.dragon.position(), 10.0)) {
 				this.dragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
 			}

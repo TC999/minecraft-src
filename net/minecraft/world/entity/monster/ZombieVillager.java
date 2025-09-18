@@ -1,6 +1,7 @@
 package net.minecraft.world.entity.monster;
 
 import com.google.common.annotations.VisibleForTesting;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -10,12 +11,9 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -37,6 +35,7 @@ import net.minecraft.world.entity.ai.village.ReputationEventType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerDataHolder;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -49,6 +48,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class ZombieVillager extends Zombie implements VillagerDataHolder {
@@ -73,43 +74,42 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
 
 	public ZombieVillager(EntityType<? extends ZombieVillager> entityType, Level level) {
 		super(entityType, level);
-		BuiltInRegistries.VILLAGER_PROFESSION.getRandom(this.random).ifPresent(reference -> this.setVillagerData(this.getVillagerData().withProfession(reference)));
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_CONVERTING_ID, false);
 		builder.define(DATA_VILLAGER_DATA, Villager.createDefaultVillagerData());
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("VillagerData", VillagerData.CODEC, this.getVillagerData());
-		tag.storeNullable("Offers", MerchantOffers.CODEC, this.registryAccess().createSerializationContext(NbtOps.INSTANCE), this.tradeOffers);
-		tag.storeNullable("Gossips", GossipContainer.CODEC, this.gossips);
-		tag.putInt("ConversionTime", this.isConverting() ? this.villagerConversionTime : -1);
-		tag.storeNullable("ConversionPlayer", UUIDUtil.CODEC, this.conversionStarter);
-		tag.putInt("Xp", this.villagerXp);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("VillagerData", VillagerData.CODEC, this.getVillagerData());
+		output.storeNullable("Offers", MerchantOffers.CODEC, this.tradeOffers);
+		output.storeNullable("Gossips", GossipContainer.CODEC, this.gossips);
+		output.putInt("ConversionTime", this.isConverting() ? this.villagerConversionTime : -1);
+		output.storeNullable("ConversionPlayer", UUIDUtil.CODEC, this.conversionStarter);
+		output.putInt("Xp", this.villagerXp);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.entityData.set(DATA_VILLAGER_DATA, (VillagerData)tag.read("VillagerData", VillagerData.CODEC).orElseGet(Villager::createDefaultVillagerData));
-		this.tradeOffers = (MerchantOffers)tag.read("Offers", MerchantOffers.CODEC, this.registryAccess().createSerializationContext(NbtOps.INSTANCE)).orElse(null);
-		this.gossips = (GossipContainer)tag.read("Gossips", GossipContainer.CODEC).orElse(null);
-		int i = tag.getIntOr("ConversionTime", -1);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.entityData.set(DATA_VILLAGER_DATA, (VillagerData)input.read("VillagerData", VillagerData.CODEC).orElseGet(Villager::createDefaultVillagerData));
+		this.tradeOffers = (MerchantOffers)input.read("Offers", MerchantOffers.CODEC).orElse(null);
+		this.gossips = (GossipContainer)input.read("Gossips", GossipContainer.CODEC).orElse(null);
+		int i = input.getIntOr("ConversionTime", -1);
 		if (i != -1) {
-			UUID uUID = (UUID)tag.read("ConversionPlayer", UUIDUtil.CODEC).orElse(null);
+			UUID uUID = (UUID)input.read("ConversionPlayer", UUIDUtil.CODEC).orElse(null);
 			this.startConverting(uUID, i);
 		} else {
 			this.getEntityData().set(DATA_CONVERTING_ID, false);
 			this.villagerConversionTime = -1;
 		}
 
-		this.villagerXp = tag.getIntOr("Xp", 0);
+		this.villagerXp = input.getIntOr("Xp", 0);
 	}
 
 	@Override
@@ -307,7 +307,13 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		this.setVillagerData(this.getVillagerData().withType(level.registryAccess(), VillagerType.byBiome(level.getBiome(this.blockPosition()))));
+		VillagerData villagerData = this.getVillagerData().withType(level.registryAccess(), VillagerType.byBiome(level.getBiome(this.blockPosition())));
+		Optional<Holder.Reference<VillagerProfession>> optional = BuiltInRegistries.VILLAGER_PROFESSION.getRandom(this.random);
+		if (optional.isPresent()) {
+			villagerData = villagerData.withProfession((Holder<VillagerProfession>)optional.get());
+		}
+
+		this.setVillagerData(villagerData);
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 

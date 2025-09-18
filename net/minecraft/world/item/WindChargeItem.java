@@ -12,7 +12,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.windcharge.WindCharge;
-import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.phys.Vec3;
@@ -71,8 +70,8 @@ public class WindChargeItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public DispenseConfig createDispenseConfig() {
-		return DispenseConfig.builder()
+	public ProjectileItem.DispenseConfig createDispenseConfig() {
+		return ProjectileItem.DispenseConfig.builder()
 			.positionFunction((blockSource, direction) -> DispenserBlock.getDispensePosition(blockSource, 1.0, Vec3.ZERO))
 			.uncertainty(6.6666665F)
 			.power(1.0F)

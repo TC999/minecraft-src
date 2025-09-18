@@ -9,7 +9,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.Holder;
 
 public class TestFinder implements TestInstanceFinder, TestPosFinder {
 	static final TestInstanceFinder NO_FUNCTIONS = Stream::empty;
@@ -38,12 +38,12 @@ public class TestFinder implements TestInstanceFinder, TestPosFinder {
 	}
 
 	@Override
-	public Stream<Reference<GameTestInstance>> findTests() {
+	public Stream<Holder.Reference<GameTestInstance>> findTests() {
 		return this.testInstanceFinder.findTests();
 	}
 
 	public static class Builder {
-		private final UnaryOperator<Supplier<Stream<Reference<GameTestInstance>>>> testFinderWrapper;
+		private final UnaryOperator<Supplier<Stream<Holder.Reference<GameTestInstance>>>> testFinderWrapper;
 		private final UnaryOperator<Supplier<Stream<BlockPos>>> structureBlockPosFinderWrapper;
 
 		public Builder() {
@@ -52,7 +52,8 @@ public class TestFinder implements TestInstanceFinder, TestPosFinder {
 		}
 
 		private Builder(
-			UnaryOperator<Supplier<Stream<Reference<GameTestInstance>>>> testFinderWrapper, UnaryOperator<Supplier<Stream<BlockPos>>> structureBlockPosFinderWrapper
+			UnaryOperator<Supplier<Stream<Holder.Reference<GameTestInstance>>>> testFinderWrapper,
+			UnaryOperator<Supplier<Stream<BlockPos>>> structureBlockPosFinderWrapper
 		) {
 			this.testFinderWrapper = testFinderWrapper;
 			this.structureBlockPosFinderWrapper = structureBlockPosFinderWrapper;
@@ -120,7 +121,7 @@ public class TestFinder implements TestInstanceFinder, TestPosFinder {
 			);
 		}
 
-		public TestFinder byResourceSelection(CommandContext<CommandSourceStack> context, Collection<Reference<GameTestInstance>> collection) {
+		public TestFinder byResourceSelection(CommandContext<CommandSourceStack> context, Collection<Holder.Reference<GameTestInstance>> collection) {
 			return this.build(context.getSource(), collection::stream, TestFinder.NO_STRUCTURES);
 		}
 

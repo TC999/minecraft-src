@@ -6,7 +6,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.debugchart.SampleStorage;
 
 @Environment(EnvType.CLIENT)
@@ -22,10 +21,10 @@ public class FpsDebugChart extends AbstractDebugChart {
 	protected void renderAdditionalLinesAndLabels(GuiGraphics guiGraphics, int x, int width, int height) {
 		this.drawStringWithShade(guiGraphics, "30 FPS", x + 1, height - 60 + 1);
 		this.drawStringWithShade(guiGraphics, "60 FPS", x + 1, height - 30 + 1);
-		guiGraphics.hLine(RenderType.guiOverlay(), x, x + width - 1, height - 30, -1);
+		guiGraphics.hLine(x, x + width - 1, height - 30, -1);
 		int i = Minecraft.getInstance().options.framerateLimit().get();
 		if (i > 0 && i <= 250) {
-			guiGraphics.hLine(RenderType.guiOverlay(), x, x + width - 1, height - this.getSampleHeight(1.0E9 / i) - 1, -16711681);
+			guiGraphics.hLine(x, x + width - 1, height - this.getSampleHeight(1.0E9 / i) - 1, -16711681);
 		}
 	}
 

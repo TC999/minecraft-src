@@ -7,7 +7,6 @@ import com.mojang.realmsclient.client.worldupload.RealmsCreateWorldFlow;
 import com.mojang.realmsclient.dto.RealmsServer;
 import com.mojang.realmsclient.dto.WorldTemplate;
 import com.mojang.realmsclient.dto.WorldTemplatePaginatedList;
-import com.mojang.realmsclient.dto.RealmsServer.WorldType;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.util.task.LongRunningTask;
 import com.mojang.realmsclient.util.task.RealmCreationTask;
@@ -22,15 +21,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.layouts.SpacerElement;
-import net.minecraft.client.gui.layouts.GridLayout.RowHelper;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.realms.RealmsScreen;
@@ -148,10 +145,10 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 				RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 				try {
-					WorldTemplatePaginatedList worldTemplatePaginatedList = realmsClient.fetchWorldTemplates(1, 10, WorldType.NORMAL);
-					WorldTemplatePaginatedList worldTemplatePaginatedList2 = realmsClient.fetchWorldTemplates(1, 10, WorldType.ADVENTUREMAP);
-					WorldTemplatePaginatedList worldTemplatePaginatedList3 = realmsClient.fetchWorldTemplates(1, 10, WorldType.EXPERIENCE);
-					WorldTemplatePaginatedList worldTemplatePaginatedList4 = realmsClient.fetchWorldTemplates(1, 10, WorldType.INSPIRATION);
+					WorldTemplatePaginatedList worldTemplatePaginatedList = realmsClient.fetchWorldTemplates(1, 10, RealmsServer.WorldType.NORMAL);
+					WorldTemplatePaginatedList worldTemplatePaginatedList2 = realmsClient.fetchWorldTemplates(1, 10, RealmsServer.WorldType.ADVENTUREMAP);
+					WorldTemplatePaginatedList worldTemplatePaginatedList3 = realmsClient.fetchWorldTemplates(1, 10, RealmsServer.WorldType.EXPERIENCE);
+					WorldTemplatePaginatedList worldTemplatePaginatedList4 = realmsClient.fetchWorldTemplates(1, 10, RealmsServer.WorldType.INSPIRATION);
 					RealmsResetWorldScreen.this.minecraft.execute(() -> {
 						RealmsResetWorldScreen.this.templates = worldTemplatePaginatedList;
 						RealmsResetWorldScreen.this.adventuremaps = worldTemplatePaginatedList2;
@@ -164,7 +161,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 			}
 		}).start();
 		GridLayout gridLayout = this.layout.addToContents(new GridLayout());
-		RowHelper rowHelper = gridLayout.createRowHelper(3);
+		GridLayout.RowHelper rowHelper = gridLayout.createRowHelper(3);
 		rowHelper.defaultCellSetting().paddingHorizontal(16);
 		rowHelper.addChild(
 			new RealmsResetWorldScreen.FrameButton(
@@ -188,7 +185,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 				WORLD_TEMPLATES_TITLE,
 				SURVIVAL_SPAWN_LOCATION,
 				button -> this.minecraft
-					.setScreen(new RealmsSelectWorldTemplateScreen(WORLD_TEMPLATES_TITLE, this::templateSelectionCallback, WorldType.NORMAL, this.templates))
+					.setScreen(new RealmsSelectWorldTemplateScreen(WORLD_TEMPLATES_TITLE, this::templateSelectionCallback, RealmsServer.WorldType.NORMAL, this.templates))
 			)
 		);
 		rowHelper.addChild(SpacerElement.height(16), 3);
@@ -198,7 +195,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 				ADVENTURES_TITLE,
 				ADVENTURE_MAP_LOCATION,
 				button -> this.minecraft
-					.setScreen(new RealmsSelectWorldTemplateScreen(ADVENTURES_TITLE, this::templateSelectionCallback, WorldType.ADVENTUREMAP, this.adventuremaps))
+					.setScreen(new RealmsSelectWorldTemplateScreen(ADVENTURES_TITLE, this::templateSelectionCallback, RealmsServer.WorldType.ADVENTUREMAP, this.adventuremaps))
 			)
 		);
 		rowHelper.addChild(
@@ -207,7 +204,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 				EXPERIENCES_TITLE,
 				EXPERIENCE_LOCATION,
 				button -> this.minecraft
-					.setScreen(new RealmsSelectWorldTemplateScreen(EXPERIENCES_TITLE, this::templateSelectionCallback, WorldType.EXPERIENCE, this.experiences))
+					.setScreen(new RealmsSelectWorldTemplateScreen(EXPERIENCES_TITLE, this::templateSelectionCallback, RealmsServer.WorldType.EXPERIENCE, this.experiences))
 			)
 		);
 		rowHelper.addChild(
@@ -216,7 +213,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 				INSPIRATION_TITLE,
 				INSPIRATION_LOCATION,
 				button -> this.minecraft
-					.setScreen(new RealmsSelectWorldTemplateScreen(INSPIRATION_TITLE, this::templateSelectionCallback, WorldType.INSPIRATION, this.inspirations))
+					.setScreen(new RealmsSelectWorldTemplateScreen(INSPIRATION_TITLE, this::templateSelectionCallback, RealmsServer.WorldType.INSPIRATION, this.inspirations))
 			)
 		);
 		this.layout.addToFooter(Button.builder(CommonComponents.GUI_BACK, button -> this.onClose()).build());
@@ -272,7 +269,7 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 		private static final int IMAGE_SIZE = 56;
 		private final ResourceLocation image;
 
-		FrameButton(final Font font, final Component message, final ResourceLocation image, final OnPress onPress) {
+		FrameButton(final Font font, final Component message, final ResourceLocation image, final Button.OnPress onPress) {
 			super(0, 0, 60, 60 + 9, message, onPress, DEFAULT_NARRATION);
 			this.image = image;
 		}
@@ -287,8 +284,8 @@ public class RealmsResetWorldScreen extends RealmsScreen {
 
 			int j = this.getX();
 			int k = this.getY();
-			guiGraphics.blit(RenderType::guiTextured, this.image, j + 2, k + 2, 0.0F, 0.0F, 56, 56, 56, 56, 56, 56, i);
-			guiGraphics.blitSprite(RenderType::guiTextured, SLOT_FRAME_SPRITE, j, k, 60, 60, i);
+			guiGraphics.blit(RenderPipelines.GUI_TEXTURED, this.image, j + 2, k + 2, 0.0F, 0.0F, 56, 56, 56, 56, 56, 56, i);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_FRAME_SPRITE, j, k, 60, 60, i);
 			int l = bl ? -6250336 : -1;
 			guiGraphics.drawCenteredString(RealmsResetWorldScreen.this.font, this.getMessage(), j + 28, k - 14, l);
 		}

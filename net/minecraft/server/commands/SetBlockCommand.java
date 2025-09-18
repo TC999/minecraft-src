@@ -13,6 +13,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,7 +24,7 @@ public class SetBlockCommand {
 		Predicate<BlockInWorld> predicate = blockInWorld -> blockInWorld.getLevel().isEmptyBlock(blockInWorld.getPos());
 		dispatcher.register(
 			Commands.literal("setblock")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("pos", BlockPosArgument.blockPos())
 						.then(
@@ -112,11 +113,12 @@ public class SetBlockCommand {
 				bl = true;
 			}
 
+			BlockState blockState = serverLevel.getBlockState(pos);
 			if (bl && !block.place(serverLevel, pos, 2 | (strict ? 816 : 256))) {
 				throw ERROR_FAILED.create();
 			} else {
 				if (!strict) {
-					serverLevel.updateNeighborsAt(pos, block.getState().getBlock());
+					serverLevel.updateNeighboursOnBlockSet(pos, blockState);
 				}
 
 				source.sendSuccess(() -> Component.translatable("commands.setblock.success", pos.getX(), pos.getY(), pos.getZ()), true);

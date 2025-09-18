@@ -81,10 +81,10 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(T felineRenderState) {
-		super.setupAnim(felineRenderState);
-		float f = felineRenderState.ageScale;
-		if (felineRenderState.isCrouching) {
+	public void setupAnim(T renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.ageScale;
+		if (renderState.isCrouching) {
 			this.body.y += 1.0F * f;
 			this.head.y += 2.0F * f;
 			this.tail1.y += 1.0F * f;
@@ -92,20 +92,20 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			this.tail2.z += 2.0F * f;
 			this.tail1.xRot = (float) (Math.PI / 2);
 			this.tail2.xRot = (float) (Math.PI / 2);
-		} else if (felineRenderState.isSprinting) {
+		} else if (renderState.isSprinting) {
 			this.tail2.y = this.tail1.y;
 			this.tail2.z += 2.0F * f;
 			this.tail1.xRot = (float) (Math.PI / 2);
 			this.tail2.xRot = (float) (Math.PI / 2);
 		}
 
-		this.head.xRot = felineRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = felineRenderState.yRot * (float) (Math.PI / 180.0);
-		if (!felineRenderState.isSitting) {
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		if (!renderState.isSitting) {
 			this.body.xRot = (float) (Math.PI / 2);
-			float g = felineRenderState.walkAnimationSpeed;
-			float h = felineRenderState.walkAnimationPos;
-			if (felineRenderState.isSprinting) {
+			float g = renderState.walkAnimationSpeed;
+			float h = renderState.walkAnimationPos;
+			if (renderState.isSprinting) {
 				this.leftHindLeg.xRot = Mth.cos(h * 0.6662F) * g;
 				this.rightHindLeg.xRot = Mth.cos(h * 0.6662F + 0.3F) * g;
 				this.leftFrontLeg.xRot = Mth.cos(h * 0.6662F + (float) Math.PI + 0.3F) * g;
@@ -116,7 +116,7 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 				this.rightHindLeg.xRot = Mth.cos(h * 0.6662F + (float) Math.PI) * g;
 				this.leftFrontLeg.xRot = Mth.cos(h * 0.6662F + (float) Math.PI) * g;
 				this.rightFrontLeg.xRot = Mth.cos(h * 0.6662F) * g;
-				if (!felineRenderState.isCrouching) {
+				if (!renderState.isCrouching) {
 					this.tail2.xRot = 1.7278761F + (float) (Math.PI / 4) * Mth.cos(h) * g;
 				} else {
 					this.tail2.xRot = 1.7278761F + 0.47123894F * Mth.cos(h) * g;
@@ -124,7 +124,7 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			}
 		}
 
-		if (felineRenderState.isSitting) {
+		if (renderState.isSitting) {
 			this.body.xRot = (float) (Math.PI / 4);
 			this.body.y += -4.0F * f;
 			this.body.z += 5.0F * f;
@@ -150,9 +150,9 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			this.rightHindLeg.z -= 4.0F * f;
 		}
 
-		if (felineRenderState.lieDownAmount > 0.0F) {
-			this.head.zRot = Mth.rotLerp(felineRenderState.lieDownAmount, this.head.zRot, -1.2707963F);
-			this.head.yRot = Mth.rotLerp(felineRenderState.lieDownAmount, this.head.yRot, 1.2707963F);
+		if (renderState.lieDownAmount > 0.0F) {
+			this.head.zRot = Mth.rotLerp(renderState.lieDownAmount, this.head.zRot, -1.2707963F);
+			this.head.yRot = Mth.rotLerp(renderState.lieDownAmount, this.head.yRot, 1.2707963F);
 			this.leftFrontLeg.xRot = -1.2707963F;
 			this.rightFrontLeg.xRot = -0.47079635F;
 			this.rightFrontLeg.zRot = -0.2F;
@@ -162,12 +162,12 @@ public class FelineModel<T extends FelineRenderState> extends EntityModel<T> {
 			this.rightHindLeg.zRot = -0.5F;
 			this.rightHindLeg.x += 0.8F * f;
 			this.rightHindLeg.y += 2.0F * f;
-			this.tail1.xRot = Mth.rotLerp(felineRenderState.lieDownAmountTail, this.tail1.xRot, 0.8F);
-			this.tail2.xRot = Mth.rotLerp(felineRenderState.lieDownAmountTail, this.tail2.xRot, -0.4F);
+			this.tail1.xRot = Mth.rotLerp(renderState.lieDownAmountTail, this.tail1.xRot, 0.8F);
+			this.tail2.xRot = Mth.rotLerp(renderState.lieDownAmountTail, this.tail2.xRot, -0.4F);
 		}
 
-		if (felineRenderState.relaxStateOneAmount > 0.0F) {
-			this.head.xRot = Mth.rotLerp(felineRenderState.relaxStateOneAmount, this.head.xRot, -0.58177644F);
+		if (renderState.relaxStateOneAmount > 0.0F) {
+			this.head.xRot = Mth.rotLerp(renderState.relaxStateOneAmount, this.head.xRot, -0.58177644F);
 		}
 	}
 }

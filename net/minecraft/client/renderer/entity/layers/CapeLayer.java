@@ -44,20 +44,20 @@ public class CapeLayer extends RenderLayer<PlayerRenderState, PlayerModel> {
 		}
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
-		if (!playerRenderState.isInvisible && playerRenderState.showCape) {
-			PlayerSkin playerSkin = playerRenderState.skin;
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
+		if (!renderState.isInvisible && renderState.showCape) {
+			PlayerSkin playerSkin = renderState.skin;
 			if (playerSkin.capeTexture() != null) {
-				if (!this.hasLayer(playerRenderState.chestEquipment, EquipmentClientInfo.LayerType.WINGS)) {
+				if (!this.hasLayer(renderState.chestEquipment, EquipmentClientInfo.LayerType.WINGS)) {
 					poseStack.pushPose();
-					if (this.hasLayer(playerRenderState.chestEquipment, EquipmentClientInfo.LayerType.HUMANOID)) {
+					if (this.hasLayer(renderState.chestEquipment, EquipmentClientInfo.LayerType.HUMANOID)) {
 						poseStack.translate(0.0F, -0.053125F, 0.06875F);
 					}
 
-					VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entitySolid(playerSkin.capeTexture()));
+					VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entitySolid(playerSkin.capeTexture()));
 					this.getParentModel().copyPropertiesTo(this.model);
-					this.model.setupAnim(playerRenderState);
-					this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+					this.model.setupAnim(renderState);
+					this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 					poseStack.popPose();
 				}
 			}

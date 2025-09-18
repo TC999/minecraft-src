@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.block.model.TextureSlots.Data.Builder;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
@@ -27,7 +26,7 @@ public class ItemModelGenerator implements UnbakedModel {
 	public static final List<String> LAYERS = List.of("layer0", "layer1", "layer2", "layer3", "layer4");
 	private static final float MIN_Z = 7.5F;
 	private static final float MAX_Z = 8.5F;
-	private static final TextureSlots.Data TEXTURE_SLOTS = new Builder().addReference("particle", "layer0").build();
+	private static final TextureSlots.Data TEXTURE_SLOTS = new TextureSlots.Data.Builder().addReference("particle", "layer0").build();
 	private static final BlockElementFace.UVs SOUTH_FACE_UVS = new BlockElementFace.UVs(0.0F, 0.0F, 16.0F, 16.0F);
 	private static final BlockElementFace.UVs NORTH_FACE_UVS = new BlockElementFace.UVs(16.0F, 0.0F, 0.0F, 16.0F);
 

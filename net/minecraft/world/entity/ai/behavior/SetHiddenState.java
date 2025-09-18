@@ -10,7 +10,7 @@ import org.apache.commons.lang3.mutable.MutableInt;
 public class SetHiddenState {
 	private static final int HIDE_TIMEOUT = 300;
 
-	public static BehaviorControl<LivingEntity> create(int stayHiddenSeconds, int closeEnoughdist) {
+	public static BehaviorControl<LivingEntity> create(int stayHiddenSeconds, int closeEnoughDist) {
 		int i = stayHiddenSeconds * 20;
 		MutableInt mutableInt = new MutableInt(0);
 		return BehaviorBuilder.create(
@@ -20,7 +20,7 @@ public class SetHiddenState {
 					boolean bl = m + 300L <= l;
 					if (mutableInt.getValue() <= i && !bl) {
 						BlockPos blockPos = instance.<GlobalPos>get(memoryAccessor).pos();
-						if (blockPos.closerThan(livingEntity.blockPosition(), closeEnoughdist)) {
+						if (blockPos.closerThan(livingEntity.blockPosition(), closeEnoughDist)) {
 							mutableInt.increment();
 						}
 

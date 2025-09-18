@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -39,14 +39,17 @@ public class TabButton extends AbstractWidget {
 
 	@Override
 	public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		guiGraphics.blitSprite(RenderType::guiTextured, SPRITES.get(this.isSelected(), this.isHoveredOrFocused()), this.getX(), this.getY(), this.width, this.height);
+		guiGraphics.blitSprite(
+			RenderPipelines.GUI_TEXTURED, SPRITES.get(this.isSelected(), this.isHoveredOrFocused()), this.getX(), this.getY(), this.width, this.height
+		);
 		Font font = Minecraft.getInstance().font;
 		int i = this.active ? -1 : -6250336;
-		this.renderString(guiGraphics, font, i);
 		if (this.isSelected()) {
 			this.renderMenuBackground(guiGraphics, this.getX() + 2, this.getY() + 2, this.getRight() - 2, this.getBottom());
 			this.renderFocusUnderline(guiGraphics, font, i);
 		}
+
+		this.renderString(guiGraphics, font, i);
 	}
 
 	protected void renderMenuBackground(GuiGraphics guiGraphics, int minX, int minY, int maxX, int maxY) {
@@ -71,6 +74,7 @@ public class TabButton extends AbstractWidget {
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
 		narrationElementOutput.add(NarratedElementType.TITLE, Component.translatable("gui.narrate.tab", this.tab.getTabTitle()));
+		narrationElementOutput.add(NarratedElementType.HINT, this.tab.getTabExtraNarration());
 	}
 
 	@Override

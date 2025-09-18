@@ -11,7 +11,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -94,24 +94,24 @@ public class RecipeButton extends AbstractWidget {
 		boolean bl = this.animationTime > 0.0F;
 		if (bl) {
 			float f = 1.0F + 0.1F * (float)Math.sin(this.animationTime / 15.0F * (float) Math.PI);
-			guiGraphics.pose().pushPose();
-			guiGraphics.pose().translate((float)(this.getX() + 8), (float)(this.getY() + 12), 0.0F);
-			guiGraphics.pose().scale(f, f, 1.0F);
-			guiGraphics.pose().translate((float)(-(this.getX() + 8)), (float)(-(this.getY() + 12)), 0.0F);
+			guiGraphics.pose().pushMatrix();
+			guiGraphics.pose().translate(this.getX() + 8, this.getY() + 12);
+			guiGraphics.pose().scale(f, f);
+			guiGraphics.pose().translate(-(this.getX() + 8), -(this.getY() + 12));
 			this.animationTime -= partialTick;
 		}
 
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, this.getX(), this.getY(), this.width, this.height);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, this.getX(), this.getY(), this.width, this.height);
 		ItemStack itemStack = this.getDisplayStack();
 		int i = 4;
 		if (this.hasMultipleRecipes() && this.allRecipesHaveSameResultDisplay) {
-			guiGraphics.renderItem(itemStack, this.getX() + i + 1, this.getY() + i + 1, 0, 10);
+			guiGraphics.renderItem(itemStack, this.getX() + i + 1, this.getY() + i + 1, 0);
 			i--;
 		}
 
 		guiGraphics.renderFakeItem(itemStack, this.getX() + i, this.getY() + i);
 		if (bl) {
-			guiGraphics.pose().popPose();
+			guiGraphics.pose().popMatrix();
 		}
 	}
 

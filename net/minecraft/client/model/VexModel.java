@@ -67,21 +67,21 @@ public class VexModel extends EntityModel<VexRenderState> implements ArmedModel 
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(VexRenderState vexRenderState) {
-		super.setupAnim(vexRenderState);
-		this.head.yRot = vexRenderState.yRot * (float) (Math.PI / 180.0);
-		this.head.xRot = vexRenderState.xRot * (float) (Math.PI / 180.0);
-		float f = Mth.cos(vexRenderState.ageInTicks * 5.5F * (float) (Math.PI / 180.0)) * 0.1F;
+	public void setupAnim(VexRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		float f = Mth.cos(renderState.ageInTicks * 5.5F * (float) (Math.PI / 180.0)) * 0.1F;
 		this.rightArm.zRot = (float) (Math.PI / 5) + f;
 		this.leftArm.zRot = -((float) (Math.PI / 5) + f);
-		if (vexRenderState.isCharging) {
+		if (renderState.isCharging) {
 			this.body.xRot = 0.0F;
-			this.setArmsCharging(!vexRenderState.rightHandItem.isEmpty(), !vexRenderState.leftHandItem.isEmpty(), f);
+			this.setArmsCharging(!renderState.rightHandItem.isEmpty(), !renderState.leftHandItem.isEmpty(), f);
 		} else {
 			this.body.xRot = (float) (Math.PI / 20);
 		}
 
-		this.leftWing.yRot = 1.0995574F + Mth.cos(vexRenderState.ageInTicks * 45.836624F * (float) (Math.PI / 180.0)) * (float) (Math.PI / 180.0) * 16.2F;
+		this.leftWing.yRot = 1.0995574F + Mth.cos(renderState.ageInTicks * 45.836624F * (float) (Math.PI / 180.0)) * (float) (Math.PI / 180.0) * 16.2F;
 		this.rightWing.yRot = -this.leftWing.yRot;
 		this.leftWing.xRot = 0.47123888F;
 		this.leftWing.zRot = -0.47123888F;

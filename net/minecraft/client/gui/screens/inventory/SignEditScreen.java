@@ -1,17 +1,12 @@
 package net.minecraft.client.gui.screens.inventory;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.SignRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.Material;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -35,24 +30,19 @@ public class SignEditScreen extends AbstractSignEditScreen {
 	}
 
 	@Override
-	protected void offsetSign(GuiGraphics guiGraphics, BlockState state) {
-		super.offsetSign(guiGraphics, state);
-		boolean bl = state.getBlock() instanceof StandingSignBlock;
-		if (!bl) {
-			guiGraphics.pose().translate(0.0F, 35.0F, 0.0F);
-		}
+	protected float getSignYOffset() {
+		return 90.0F;
 	}
 
 	@Override
 	protected void renderSignBackground(GuiGraphics guiGraphics) {
 		if (this.signModel != null) {
-			guiGraphics.pose().translate(0.0F, 31.0F, 0.0F);
-			guiGraphics.pose().scale(62.500004F, 62.500004F, -62.500004F);
-			guiGraphics.drawSpecial(multiBufferSource -> {
-				Material material = Sheets.getSignMaterial(this.woodType);
-				VertexConsumer vertexConsumer = material.buffer(multiBufferSource, this.signModel::renderType);
-				this.signModel.renderToBuffer(guiGraphics.pose(), vertexConsumer, 15728880, OverlayTexture.NO_OVERLAY);
-			});
+			int i = this.width / 2;
+			int j = i - 48;
+			int k = 66;
+			int l = i + 48;
+			int m = 168;
+			guiGraphics.submitSignRenderState(this.signModel, 62.500004F, this.woodType, j, 66, l, 168);
 		}
 	}
 

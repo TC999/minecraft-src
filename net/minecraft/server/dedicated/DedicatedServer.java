@@ -32,7 +32,6 @@ import net.minecraft.server.ServerInterface;
 import net.minecraft.server.ServerLinks;
 import net.minecraft.server.Services;
 import net.minecraft.server.WorldStem;
-import net.minecraft.server.ServerLinks.KnownLinkType;
 import net.minecraft.server.gui.MinecraftServerGui;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -118,7 +117,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
 		thread.setDaemon(true);
 		thread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER));
 		thread.start();
-		LOGGER.info("Starting minecraft server version {}", SharedConstants.getCurrentVersion().getName());
+		LOGGER.info("Starting minecraft server version {}", SharedConstants.getCurrentVersion().name());
 		if (Runtime.getRuntime().maxMemory() / 1024L / 1024L < 512L) {
 			LOGGER.warn("To start the server with more ram, launch it as \"java -Xmx1024M -Xms1024M -jar minecraft_server.jar\"");
 		}
@@ -417,8 +416,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
 	@Override
 	public void setPlayerIdleTimeout(int idleTimeout) {
 		super.setPlayerIdleTimeout(idleTimeout);
-		this.settings
-			.update(dedicatedServerProperties -> (DedicatedServerProperties)dedicatedServerProperties.playerIdleTimeout.update(this.registryAccess(), idleTimeout));
+		this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.playerIdleTimeout.update(this.registryAccess(), idleTimeout));
 	}
 
 	@Override
@@ -540,8 +538,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
 	}
 
 	public void storeUsingWhiteList(boolean isStoreUsingWhiteList) {
-		this.settings
-			.update(dedicatedServerProperties -> (DedicatedServerProperties)dedicatedServerProperties.whiteList.update(this.registryAccess(), isStoreUsingWhiteList));
+		this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.whiteList.update(this.registryAccess(), isStoreUsingWhiteList));
 	}
 
 	@Override
@@ -625,7 +622,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
 
 	private static ServerLinks createServerLinks(DedicatedServerSettings settings) {
 		Optional<URI> optional = parseBugReportLink(settings.getProperties());
-		return (ServerLinks)optional.map(uRI -> new ServerLinks(List.of(KnownLinkType.BUG_REPORT.create(uRI)))).orElse(ServerLinks.EMPTY);
+		return (ServerLinks)optional.map(uRI -> new ServerLinks(List.of(ServerLinks.KnownLinkType.BUG_REPORT.create(uRI)))).orElse(ServerLinks.EMPTY);
 	}
 
 	private static Optional<URI> parseBugReportLink(DedicatedServerProperties properties) {

@@ -22,7 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.Vec3;
 
 public class EyeblossomBlock extends FlowerBlock {
@@ -85,7 +84,7 @@ public class EyeblossomBlock extends FlowerBlock {
 		} else {
 			EyeblossomBlock.Type type = this.type.transform();
 			level.setBlock(pos, type.state(), 3);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(state));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(state));
 			type.spawnTransformParticle(level, pos, random);
 			BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 2, 3)).forEach(blockPos2 -> {
 				BlockState blockState2 = level.getBlockState(blockPos2);

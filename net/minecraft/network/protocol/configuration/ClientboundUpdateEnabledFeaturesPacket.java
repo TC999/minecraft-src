@@ -26,7 +26,10 @@ public record ClientboundUpdateEnabledFeaturesPacket(Set<ResourceLocation> featu
 		return ConfigurationPacketTypes.CLIENTBOUND_UPDATE_ENABLED_FEATURES;
 	}
 
-	public void handle(ClientConfigurationPacketListener clientConfigurationPacketListener) {
-		clientConfigurationPacketListener.handleEnabledFeatures(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientConfigurationPacketListener handler) {
+		handler.handleEnabledFeatures(this);
 	}
 }

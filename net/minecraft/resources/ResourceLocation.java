@@ -78,8 +78,8 @@ public final class ResourceLocation implements Comparable<ResourceLocation> {
 		return isValidNamespace(namespace) && isValidPath(path) ? new ResourceLocation(namespace, path) : null;
 	}
 
-	public static ResourceLocation bySeparator(String location, char seperator) {
-		int i = location.indexOf(seperator);
+	public static ResourceLocation bySeparator(String location, char separator) {
+		int i = location.indexOf(separator);
 		if (i >= 0) {
 			String string = location.substring(i + 1);
 			if (i != 0) {

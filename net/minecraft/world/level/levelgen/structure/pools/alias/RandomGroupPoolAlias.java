@@ -18,8 +18,8 @@ public record RandomGroupPoolAlias(WeightedList<List<PoolAliasBinding>> groups) 
 	);
 
 	@Override
-	public void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> stucturePoolKey) {
-		this.groups.getRandom(random).ifPresent(list -> list.forEach(poolAliasBinding -> poolAliasBinding.forEachResolved(random, stucturePoolKey)));
+	public void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> structurePoolKey) {
+		this.groups.getRandom(random).ifPresent(list -> list.forEach(poolAliasBinding -> poolAliasBinding.forEachResolved(random, structurePoolKey)));
 	}
 
 	@Override

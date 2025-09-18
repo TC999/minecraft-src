@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.MapCodec;
 import java.util.Objects;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ShieldModel;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class ShieldSpecialRenderer implements SpecialModelRenderer<DataComponentMap> {
@@ -31,49 +33,56 @@ public class ShieldSpecialRenderer implements SpecialModelRenderer<DataComponent
 	}
 
 	@Nullable
-	public DataComponentMap extractArgument(ItemStack itemStack) {
-		return itemStack.immutableComponents();
+	public DataComponentMap extractArgument(ItemStack stack) {
+		return stack.immutableComponents();
 	}
 
 	public void render(
-		@Nullable DataComponentMap dataComponentMap,
-		ItemDisplayContext itemDisplayContext,
+		@Nullable DataComponentMap patterns,
+		ItemDisplayContext displayContext,
 		PoseStack poseStack,
-		MultiBufferSource multiBufferSource,
-		int i,
-		int j,
-		boolean bl
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		boolean hasFoilType
 	) {
-		BannerPatternLayers bannerPatternLayers = dataComponentMap != null
-			? dataComponentMap.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)
+		BannerPatternLayers bannerPatternLayers = patterns != null
+			? patterns.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)
 			: BannerPatternLayers.EMPTY;
-		DyeColor dyeColor = dataComponentMap != null ? dataComponentMap.get(DataComponents.BASE_COLOR) : null;
-		boolean bl2 = !bannerPatternLayers.layers().isEmpty() || dyeColor != null;
+		DyeColor dyeColor = patterns != null ? patterns.get(DataComponents.BASE_COLOR) : null;
+		boolean bl = !bannerPatternLayers.layers().isEmpty() || dyeColor != null;
 		poseStack.pushPose();
 		poseStack.scale(1.0F, -1.0F, -1.0F);
-		Material material = bl2 ? ModelBakery.SHIELD_BASE : ModelBakery.NO_PATTERN_SHIELD;
+		Material material = bl ? ModelBakery.SHIELD_BASE : ModelBakery.NO_PATTERN_SHIELD;
 		VertexConsumer vertexConsumer = material.sprite()
-			.wrap(ItemRenderer.getFoilBuffer(multiBufferSource, this.model.renderType(material.atlasLocation()), itemDisplayContext == ItemDisplayContext.GUI, bl));
-		this.model.handle().render(poseStack, vertexConsumer, i, j);
-		if (bl2) {
+			.wrap(ItemRenderer.getFoilBuffer(bufferSource, this.model.renderType(material.atlasLocation()), displayContext == ItemDisplayContext.GUI, hasFoilType));
+		this.model.handle().render(poseStack, vertexConsumer, packedLight, packedOverlay);
+		if (bl) {
 			BannerRenderer.renderPatterns(
 				poseStack,
-				multiBufferSource,
-				i,
-				j,
+				bufferSource,
+				packedLight,
+				packedOverlay,
 				this.model.plate(),
 				material,
 				false,
 				(DyeColor)Objects.requireNonNullElse(dyeColor, DyeColor.WHITE),
 				bannerPatternLayers,
-				bl,
+				hasFoilType,
 				false
 			);
 		} else {
-			this.model.plate().render(poseStack, vertexConsumer, i, j);
+			this.model.plate().render(poseStack, vertexConsumer, packedLight, packedOverlay);
 		}
 
 		poseStack.popPose();
+	}
+
+	@Override
+	public void getExtents(Set<Vector3f> output) {
+		PoseStack poseStack = new PoseStack();
+		poseStack.scale(1.0F, -1.0F, -1.0F);
+		this.model.root().getExtentsForGui(poseStack, output);
 	}
 
 	@Environment(EnvType.CLIENT)

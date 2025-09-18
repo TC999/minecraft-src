@@ -227,10 +227,10 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
 		}
 
 		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.putString("Name", SharedConstants.getCurrentVersion().getName());
-		compoundTag.putInt("Id", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-		compoundTag.putBoolean("Snapshot", !SharedConstants.getCurrentVersion().isStable());
-		compoundTag.putString("Series", SharedConstants.getCurrentVersion().getDataVersion().getSeries());
+		compoundTag.putString("Name", SharedConstants.getCurrentVersion().name());
+		compoundTag.putInt("Id", SharedConstants.getCurrentVersion().dataVersion().version());
+		compoundTag.putBoolean("Snapshot", !SharedConstants.getCurrentVersion().stable());
+		compoundTag.putString("Series", SharedConstants.getCurrentVersion().dataVersion().series());
 		nbt.put("Version", compoundTag);
 		NbtUtils.addCurrentDataVersion(nbt);
 		DynamicOps<Tag> dynamicOps = registry.createSerializationContext(NbtOps.INSTANCE);

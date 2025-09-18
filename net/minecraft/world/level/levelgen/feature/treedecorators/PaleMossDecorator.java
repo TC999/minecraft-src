@@ -13,7 +13,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
-import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 import org.apache.commons.lang3.mutable.Mutable;
 import org.apache.commons.lang3.mutable.MutableObject;
 
@@ -42,7 +41,7 @@ public class PaleMossDecorator extends TreeDecorator {
 	}
 
 	@Override
-	public void place(Context context) {
+	public void place(TreeDecorator.Context context) {
 		RandomSource randomSource = context.random();
 		WorldGenLevel worldGenLevel = (WorldGenLevel)context.level();
 		List<BlockPos> list = Util.shuffledCopy(context.logs(), randomSource);
@@ -83,7 +82,7 @@ public class PaleMossDecorator extends TreeDecorator {
 		}
 	}
 
-	private static void addMossHanger(BlockPos pos, Context context) {
+	private static void addMossHanger(BlockPos pos, TreeDecorator.Context context) {
 		while (context.isAir(pos.below()) && !(context.random().nextFloat() < 0.5)) {
 			context.setBlock(pos, Blocks.PALE_HANGING_MOSS.defaultBlockState().setValue(HangingMossBlock.TIP, false));
 			pos = pos.below();

@@ -12,6 +12,7 @@ import java.util.List;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
+import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.AdvancementTree;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -31,7 +32,7 @@ public class AdvancementCommands {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("advancement")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.literal("grant")
 						.then(
@@ -371,8 +372,46 @@ public class AdvancementCommands {
 	}
 
 	static enum Action {
-		GRANT("GRANT", 0, "grant"),
-		REVOKE("REVOKE", 1, "revoke");
+		GRANT("grant") {
+			@Override
+			protected boolean perform(ServerPlayer player, AdvancementHolder advancement) {
+				AdvancementProgress advancementProgress = player.getAdvancements().getOrStartProgress(advancement);
+				if (advancementProgress.isDone()) {
+					return false;
+				} else {
+					for (String string : advancementProgress.getRemainingCriteria()) {
+						player.getAdvancements().award(advancement, string);
+					}
+
+					return true;
+				}
+			}
+
+			@Override
+			protected boolean performCriterion(ServerPlayer player, AdvancementHolder advancement, String criterionName) {
+				return player.getAdvancements().award(advancement, criterionName);
+			}
+		},
+		REVOKE("revoke") {
+			@Override
+			protected boolean perform(ServerPlayer player, AdvancementHolder advancement) {
+				AdvancementProgress advancementProgress = player.getAdvancements().getOrStartProgress(advancement);
+				if (!advancementProgress.hasProgress()) {
+					return false;
+				} else {
+					for (String string : advancementProgress.getCompletedCriteria()) {
+						player.getAdvancements().revoke(advancement, string);
+					}
+
+					return true;
+				}
+			}
+
+			@Override
+			protected boolean performCriterion(ServerPlayer player, AdvancementHolder advancement, String criterionName) {
+				return player.getAdvancements().revoke(advancement, criterionName);
+			}
+		};
 
 		private final String key;
 

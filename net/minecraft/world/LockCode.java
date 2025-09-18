@@ -2,10 +2,9 @@ package net.minecraft.world;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public record LockCode(ItemPredicate predicate) {
 	public static final LockCode NO_LOCK = new LockCode(ItemPredicate.Builder.item().build());
@@ -16,13 +15,13 @@ public record LockCode(ItemPredicate predicate) {
 		return this.predicate.test(stack);
 	}
 
-	public void addToTag(CompoundTag tag, HolderLookup.Provider registries) {
+	public void addToTag(ValueOutput output) {
 		if (this != NO_LOCK) {
-			tag.store("lock", CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this);
+			output.store("lock", CODEC, this);
 		}
 	}
 
-	public static LockCode fromTag(CompoundTag tag, HolderLookup.Provider registries) {
-		return (LockCode)tag.read("lock", CODEC, registries.createSerializationContext(NbtOps.INSTANCE)).orElse(NO_LOCK);
+	public static LockCode fromTag(ValueInput input) {
+		return (LockCode)input.read("lock", CODEC).orElse(NO_LOCK);
 	}
 }

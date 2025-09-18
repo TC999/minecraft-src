@@ -1,12 +1,10 @@
 package net.minecraft.world.entity.animal;
 
 import java.util.List;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -22,17 +20,18 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class Pufferfish extends AbstractFish {
 	private static final EntityDataAccessor<Integer> PUFF_STATE = SynchedEntityData.defineId(Pufferfish.class, EntityDataSerializers.INT);
 	int inflateCounter;
 	int deflateTimer;
-	private static final Selector SCARY_MOB = (livingEntity, serverLevel) -> livingEntity instanceof Player player && player.isCreative()
+	private static final TargetingConditions.Selector SCARY_MOB = (livingEntity, serverLevel) -> livingEntity instanceof Player player && player.isCreative()
 		? false
 		: !livingEntity.getType().is(EntityTypeTags.NOT_SCARY_FOR_PUFFERFISH);
 	static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forNonCombat().ignoreInvisibilityTesting().ignoreLineOfSight().selector(SCARY_MOB);
@@ -47,7 +46,7 @@ public class Pufferfish extends AbstractFish {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(PUFF_STATE, 0);
 	}
@@ -70,15 +69,15 @@ public class Pufferfish extends AbstractFish {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("PuffState", this.getPuffState());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("PuffState", this.getPuffState());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setPuffState(Math.min(tag.getIntOr("PuffState", 0), 2));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setPuffState(Math.min(input.getIntOr("PuffState", 0), 2));
 	}
 
 	@Override
@@ -144,18 +143,13 @@ public class Pufferfish extends AbstractFish {
 	@Override
 	public void playerTouch(Player player) {
 		int i = this.getPuffState();
-		if (player instanceof ServerPlayer serverPlayer && i > 0 && player.hurtServer(serverPlayer.serverLevel(), this.damageSources().mobAttack(this), 1 + i)) {
+		if (player instanceof ServerPlayer serverPlayer && i > 0 && player.hurtServer(serverPlayer.level(), this.damageSources().mobAttack(this), 1 + i)) {
 			if (!this.isSilent()) {
 				serverPlayer.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.PUFFER_FISH_STING, 0.0F));
 			}
 
 			player.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
 		}
-	}
-
-	@Override
-	protected SoundEvent getAmbientSound() {
-		return SoundEvents.PUFFER_FISH_AMBIENT;
 	}
 
 	@Override

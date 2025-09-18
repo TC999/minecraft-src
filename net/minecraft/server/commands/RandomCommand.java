@@ -40,7 +40,7 @@ public class RandomCommand {
 				.then(drawRandomValueTree("roll", true))
 				.then(
 					Commands.literal("reset")
-						.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+						.requires(Commands.hasPermission(2))
 						.then(
 							Commands.literal("*")
 								.executes(commandContext -> resetAllSequences(commandContext.getSource()))
@@ -126,7 +126,7 @@ public class RandomCommand {
 					.then(
 						Commands.argument("sequence", ResourceLocationArgument.id())
 							.suggests(RandomCommand::suggestRandomSequence)
-							.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+							.requires(Commands.hasPermission(2))
 							.executes(
 								commandContext -> randomSample(
 									commandContext.getSource(),

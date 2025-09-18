@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -34,7 +34,7 @@ public class EditBox extends AbstractWidget {
 	private static final int CURSOR_INSERT_WIDTH = 1;
 	private static final int CURSOR_INSERT_COLOR = -3092272;
 	private static final String CURSOR_APPEND_CHARACTER = "_";
-	public static final int DEFAULT_TEXT_COLOR = 14737632;
+	public static final int DEFAULT_TEXT_COLOR = -2039584;
 	private static final int CURSOR_BLINK_INTERVAL_MS = 300;
 	private final Font font;
 	/**
@@ -51,6 +51,8 @@ public class EditBox extends AbstractWidget {
 	 * If this value is true along with isFocused, keyTyped will process the keys.
 	 */
 	private boolean isEditable = true;
+	private boolean centered = false;
+	private boolean textShadow = true;
 	/**
 	 * The current character index that should be used as start of the rendered text.
 	 */
@@ -60,8 +62,8 @@ public class EditBox extends AbstractWidget {
 	 * other selection position, maybe the same as the cursor
 	 */
 	private int highlightPos;
-	private int textColor = 14737632;
-	private int textColorUneditable = 7368816;
+	private int textColor = -2039584;
+	private int textColorUneditable = -9408400;
 	@Nullable
 	private String suggestion;
 	@Nullable
@@ -74,6 +76,8 @@ public class EditBox extends AbstractWidget {
 	@Nullable
 	private Component hint;
 	private long focusedTime = Util.getMillis();
+	private int textX;
+	private int textY;
 
 	public EditBox(Font font, int width, int height, Component message) {
 		this(font, 0, 0, width, height, message);
@@ -89,6 +93,8 @@ public class EditBox extends AbstractWidget {
 		if (editBox != null) {
 			this.setValue(editBox.getValue());
 		}
+
+		this.updateTextPosition();
 	}
 
 	public void setResponder(Consumer<String> responder) {
@@ -138,6 +144,18 @@ public class EditBox extends AbstractWidget {
 		return this.value.substring(i, j);
 	}
 
+	@Override
+	public void setX(int x) {
+		super.setX(x);
+		this.updateTextPosition();
+	}
+
+	@Override
+	public void setY(int y) {
+		super.setY(y);
+		this.updateTextPosition();
+	}
+
 	public void setFilter(Predicate<String> validator) {
 		this.filter = validator;
 	}
@@ -175,6 +193,8 @@ public class EditBox extends AbstractWidget {
 		if (this.responder != null) {
 			this.responder.accept(newText);
 		}
+
+		this.updateTextPosition();
 	}
 
 	private void deleteText(int count) {
@@ -396,11 +416,7 @@ public class EditBox extends AbstractWidget {
 
 	@Override
 	public void onClick(double mouseX, double mouseY) {
-		int i = Mth.floor(mouseX) - this.getX();
-		if (this.bordered) {
-			i -= 4;
-		}
-
+		int i = Mth.floor(mouseX) - this.textX;
 		String string = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
 		this.moveCursorTo(this.font.plainSubstrByWidth(string, i).length() + this.displayPos, Screen.hasShiftDown());
 	}
@@ -414,7 +430,7 @@ public class EditBox extends AbstractWidget {
 		if (this.isVisible()) {
 			if (this.isBordered()) {
 				ResourceLocation resourceLocation = SPRITES.get(this.isActive(), this.isFocused());
-				guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, this.getX(), this.getY(), this.getWidth(), this.getHeight());
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, this.getX(), this.getY(), this.getWidth(), this.getHeight());
 			}
 
 			int i = this.isEditable ? this.textColor : this.textColorUneditable;
@@ -422,48 +438,56 @@ public class EditBox extends AbstractWidget {
 			String string = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
 			boolean bl = j >= 0 && j <= string.length();
 			boolean bl2 = this.isFocused() && (Util.getMillis() - this.focusedTime) / 300L % 2L == 0L && bl;
-			int k = this.bordered ? this.getX() + 4 : this.getX();
-			int l = this.bordered ? this.getY() + (this.height - 8) / 2 : this.getY();
-			int m = k;
-			int n = Mth.clamp(this.highlightPos - this.displayPos, 0, string.length());
+			int k = this.textX;
+			int l = Mth.clamp(this.highlightPos - this.displayPos, 0, string.length());
 			if (!string.isEmpty()) {
 				String string2 = bl ? string.substring(0, j) : string;
-				m = guiGraphics.drawString(this.font, (FormattedCharSequence)this.formatter.apply(string2, this.displayPos), k, l, i);
+				FormattedCharSequence formattedCharSequence = (FormattedCharSequence)this.formatter.apply(string2, this.displayPos);
+				guiGraphics.drawString(this.font, formattedCharSequence, k, this.textY, i, this.textShadow);
+				k += this.font.width(formattedCharSequence) + 1;
 			}
 
 			boolean bl3 = this.cursorPos < this.value.length() || this.value.length() >= this.getMaxLength();
-			int o = m;
+			int m = k;
 			if (!bl) {
-				o = j > 0 ? k + this.width : k;
+				m = j > 0 ? this.textX + this.width : this.textX;
 			} else if (bl3) {
-				o = m - 1;
-				m--;
+				m = k - 1;
+				k--;
 			}
 
 			if (!string.isEmpty() && bl && j < string.length()) {
-				guiGraphics.drawString(this.font, (FormattedCharSequence)this.formatter.apply(string.substring(j), this.cursorPos), m, l, i);
+				guiGraphics.drawString(this.font, (FormattedCharSequence)this.formatter.apply(string.substring(j), this.cursorPos), k, this.textY, i, this.textShadow);
 			}
 
 			if (this.hint != null && string.isEmpty() && !this.isFocused()) {
-				guiGraphics.drawString(this.font, this.hint, m, l, i);
+				guiGraphics.drawString(this.font, this.hint, k, this.textY, i);
 			}
 
 			if (!bl3 && this.suggestion != null) {
-				guiGraphics.drawString(this.font, this.suggestion, o - 1, l, -8355712);
+				guiGraphics.drawString(this.font, this.suggestion, m - 1, this.textY, -8355712, this.textShadow);
+			}
+
+			if (l != j) {
+				int n = this.textX + this.font.width(string.substring(0, l));
+				this.renderHighlight(guiGraphics, m, this.textY - 1, n - 1, this.textY + 1 + 9);
 			}
 
 			if (bl2) {
 				if (bl3) {
-					guiGraphics.fill(RenderType.guiOverlay(), o, l - 1, o + 1, l + 1 + 9, -3092272);
+					guiGraphics.fill(m, this.textY - 1, m + 1, this.textY + 1 + 9, -3092272);
 				} else {
-					guiGraphics.drawString(this.font, "_", o, l, i);
+					guiGraphics.drawString(this.font, "_", m, this.textY, i, this.textShadow);
 				}
 			}
+		}
+	}
 
-			if (n != j) {
-				int p = k + this.font.width(string.substring(0, n));
-				this.renderHighlight(guiGraphics, o, l - 1, p - 1, l + 1 + 9);
-			}
+	private void updateTextPosition() {
+		if (this.font != null) {
+			String string = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
+			this.textX = this.getX() + (this.isCentered() ? (this.getWidth() - this.font.width(string)) / 2 : (this.bordered ? 4 : 0));
+			this.textY = this.bordered ? this.getY() + (this.height - 8) / 2 : this.getY();
 		}
 	}
 
@@ -488,7 +512,7 @@ public class EditBox extends AbstractWidget {
 			minX = this.getX() + this.width;
 		}
 
-		guiGraphics.fill(RenderType.guiTextHighlight(), minX, minY, maxX, maxY, -16776961);
+		guiGraphics.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, minX, minY, maxX, maxY, -16776961);
 	}
 
 	/**
@@ -528,6 +552,7 @@ public class EditBox extends AbstractWidget {
 	 */
 	public void setBordered(boolean enableBackgroundDrawing) {
 		this.bordered = enableBackgroundDrawing;
+		this.updateTextPosition();
 	}
 
 	/**
@@ -563,6 +588,19 @@ public class EditBox extends AbstractWidget {
 	 */
 	public void setEditable(boolean enabled) {
 		this.isEditable = enabled;
+	}
+
+	private boolean isCentered() {
+		return this.centered;
+	}
+
+	public void setCentered(boolean centered) {
+		this.centered = centered;
+		this.updateTextPosition();
+	}
+
+	public void setTextShadow(boolean textShadow) {
+		this.textShadow = textShadow;
 	}
 
 	/**

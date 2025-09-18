@@ -8,11 +8,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
@@ -33,7 +31,7 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 	private static final int OUTLINE_RENDER_DISTANCE = Mth.square(16);
 	private final Font font;
 
-	public AbstractSignRenderer(Context context) {
+	public AbstractSignRenderer(BlockEntityRendererProvider.Context context) {
 		this.font = context.getFont();
 	}
 
@@ -49,11 +47,13 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 
 	protected abstract void translateSign(PoseStack poseStack, float yRot, BlockState state);
 
-	public void render(SignBlockEntity signBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
-		BlockState blockState = signBlockEntity.getBlockState();
+	public void render(
+		SignBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos
+	) {
+		BlockState blockState = blockEntity.getBlockState();
 		SignBlock signBlock = (SignBlock)blockState.getBlock();
 		Model model = this.getSignModel(blockState, signBlock.type());
-		this.renderSignWithText(signBlockEntity, poseStack, multiBufferSource, i, j, blockState, signBlock, signBlock.type(), model);
+		this.renderSignWithText(blockEntity, poseStack, bufferSource, packedLight, packedOverlay, blockState, signBlock, signBlock.type(), model);
 	}
 
 	private void renderSignWithText(
@@ -134,7 +134,7 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 				this.font.drawInBatch8xOutline(formattedCharSequence, f, m * lineHeight - j, k, i, poseStack.last().pose(), bufferSource, l);
 			} else {
 				this.font
-					.drawInBatch(formattedCharSequence, f, (float)(m * lineHeight - j), k, false, poseStack.last().pose(), bufferSource, DisplayMode.POLYGON_OFFSET, 0, l);
+					.drawInBatch(formattedCharSequence, f, (float)(m * lineHeight - j), k, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.POLYGON_OFFSET, 0, l);
 			}
 		}
 
@@ -168,14 +168,6 @@ public abstract class AbstractSignRenderer implements BlockEntityRenderer<SignBl
 
 	public static int getDarkColor(SignText text) {
 		int i = text.getColor().getTextColor();
-		if (i == DyeColor.BLACK.getTextColor() && text.hasGlowingText()) {
-			return -988212;
-		} else {
-			double d = 0.4;
-			int j = (int)(ARGB.red(i) * 0.4);
-			int k = (int)(ARGB.green(i) * 0.4);
-			int l = (int)(ARGB.blue(i) * 0.4);
-			return ARGB.color(0, j, k, l);
-		}
+		return i == DyeColor.BLACK.getTextColor() && text.hasGlowingText() ? -988212 : ARGB.scaleRGB(i, 0.4F);
 	}
 }

@@ -426,43 +426,43 @@ public class StructureBlockEditScreen extends Screen {
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		StructureMode structureMode = this.structure.getMode();
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, -1);
 		if (structureMode != StructureMode.DATA) {
-			guiGraphics.drawString(this.font, NAME_LABEL, this.width / 2 - 153, 30, 10526880);
+			guiGraphics.drawString(this.font, NAME_LABEL, this.width / 2 - 153, 30, -6250336);
 			this.nameEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 		}
 
 		if (structureMode == StructureMode.LOAD || structureMode == StructureMode.SAVE) {
-			guiGraphics.drawString(this.font, POSITION_LABEL, this.width / 2 - 153, 70, 10526880);
+			guiGraphics.drawString(this.font, POSITION_LABEL, this.width / 2 - 153, 70, -6250336);
 			this.posXEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 			this.posYEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 			this.posZEdit.render(guiGraphics, mouseX, mouseY, partialTick);
-			guiGraphics.drawString(this.font, INCLUDE_ENTITIES_LABEL, this.width / 2 + 154 - this.font.width(INCLUDE_ENTITIES_LABEL), 150, 10526880);
+			guiGraphics.drawString(this.font, INCLUDE_ENTITIES_LABEL, this.width / 2 + 154 - this.font.width(INCLUDE_ENTITIES_LABEL), 150, -6250336);
 		}
 
 		if (structureMode == StructureMode.SAVE) {
-			guiGraphics.drawString(this.font, SIZE_LABEL, this.width / 2 - 153, 110, 10526880);
+			guiGraphics.drawString(this.font, SIZE_LABEL, this.width / 2 - 153, 110, -6250336);
 			this.sizeXEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 			this.sizeYEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 			this.sizeZEdit.render(guiGraphics, mouseX, mouseY, partialTick);
-			guiGraphics.drawString(this.font, DETECT_SIZE_LABEL, this.width / 2 + 154 - this.font.width(DETECT_SIZE_LABEL), 110, 10526880);
-			guiGraphics.drawString(this.font, SHOW_AIR_LABEL, this.width / 2 + 154 - this.font.width(SHOW_AIR_LABEL), 70, 10526880);
+			guiGraphics.drawString(this.font, DETECT_SIZE_LABEL, this.width / 2 + 154 - this.font.width(DETECT_SIZE_LABEL), 110, -6250336);
+			guiGraphics.drawString(this.font, SHOW_AIR_LABEL, this.width / 2 + 154 - this.font.width(SHOW_AIR_LABEL), 70, -6250336);
 		}
 
 		if (structureMode == StructureMode.LOAD) {
-			guiGraphics.drawString(this.font, INTEGRITY_LABEL, this.width / 2 - 153, 110, 10526880);
+			guiGraphics.drawString(this.font, INTEGRITY_LABEL, this.width / 2 - 153, 110, -6250336);
 			this.integrityEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 			this.seedEdit.render(guiGraphics, mouseX, mouseY, partialTick);
-			guiGraphics.drawString(this.font, STRICT_LABEL, this.width / 2 + 154 - this.font.width(STRICT_LABEL), 110, 10526880);
-			guiGraphics.drawString(this.font, SHOW_BOUNDING_BOX_LABEL, this.width / 2 + 154 - this.font.width(SHOW_BOUNDING_BOX_LABEL), 70, 10526880);
+			guiGraphics.drawString(this.font, STRICT_LABEL, this.width / 2 + 154 - this.font.width(STRICT_LABEL), 110, -6250336);
+			guiGraphics.drawString(this.font, SHOW_BOUNDING_BOX_LABEL, this.width / 2 + 154 - this.font.width(SHOW_BOUNDING_BOX_LABEL), 70, -6250336);
 		}
 
 		if (structureMode == StructureMode.DATA) {
-			guiGraphics.drawString(this.font, CUSTOM_DATA_LABEL, this.width / 2 - 153, 110, 10526880);
+			guiGraphics.drawString(this.font, CUSTOM_DATA_LABEL, this.width / 2 - 153, 110, -6250336);
 			this.dataEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 		}
 
-		guiGraphics.drawString(this.font, structureMode.getDisplayName(), this.width / 2 - 153, 174, 10526880);
+		guiGraphics.drawString(this.font, structureMode.getDisplayName(), this.width / 2 - 153, 174, -6250336);
 	}
 
 	@Override

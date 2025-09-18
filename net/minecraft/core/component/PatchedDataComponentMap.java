@@ -23,10 +23,10 @@ public final class PatchedDataComponentMap implements DataComponentMap {
 		this(prototype, Reference2ObjectMaps.emptyMap(), true);
 	}
 
-	private PatchedDataComponentMap(DataComponentMap prototype, Reference2ObjectMap<DataComponentType<?>, Optional<?>> patch, boolean copyOnWtite) {
+	private PatchedDataComponentMap(DataComponentMap prototype, Reference2ObjectMap<DataComponentType<?>, Optional<?>> patch, boolean copyOnWrite) {
 		this.prototype = prototype;
 		this.patch = patch;
-		this.copyOnWrite = copyOnWtite;
+		this.copyOnWrite = copyOnWrite;
 	}
 
 	public static PatchedDataComponentMap fromPatch(DataComponentMap prototype, DataComponentPatch patch) {

@@ -4,7 +4,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition.SlotDefinition;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -46,7 +45,7 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 	}
 
 	private void createInputSlots(ItemCombinerMenuSlotDefinition slotDefinition) {
-		for (final SlotDefinition slotDefinition2 : slotDefinition.getSlots()) {
+		for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition2 : slotDefinition.getSlots()) {
 			this.addSlot(new Slot(this.inputSlots, slotDefinition2.slotIndex(), slotDefinition2.x(), slotDefinition2.y()) {
 				@Override
 				public boolean mayPlace(ItemStack stack) {

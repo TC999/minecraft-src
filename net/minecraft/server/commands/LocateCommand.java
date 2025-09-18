@@ -15,12 +15,10 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
-import net.minecraft.commands.arguments.ResourceOrTagKeyArgument.Result;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.HolderSet.ListBacked;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -28,8 +26,8 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
-import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import org.slf4j.Logger;
@@ -57,7 +55,7 @@ public class LocateCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			Commands.literal("locate")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.literal("structure")
 						.then(
@@ -90,11 +88,13 @@ public class LocateCommand {
 		);
 	}
 
-	private static Optional<? extends ListBacked<Structure>> getHolders(Result<Structure> structure, Registry<Structure> structureRegistry) {
+	private static Optional<? extends HolderSet.ListBacked<Structure>> getHolders(
+		ResourceOrTagKeyArgument.Result<Structure> structure, Registry<Structure> structureRegistry
+	) {
 		return structure.unwrap().map(resourceKey -> structureRegistry.get(resourceKey).map(holder -> HolderSet.direct(holder)), structureRegistry::get);
 	}
 
-	private static int locateStructure(CommandSourceStack source, Result<Structure> structure) throws CommandSyntaxException {
+	private static int locateStructure(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> structure) throws CommandSyntaxException {
 		Registry<Structure> registry = source.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE);
 		HolderSet<Structure> holderSet = (HolderSet<Structure>)getHolders(structure, registry)
 			.orElseThrow(() -> ERROR_STRUCTURE_INVALID.create(structure.asPrintable()));
@@ -110,7 +110,7 @@ public class LocateCommand {
 		}
 	}
 
-	private static int locateBiome(CommandSourceStack source, net.minecraft.commands.arguments.ResourceOrTagArgument.Result<Biome> biome) throws CommandSyntaxException {
+	private static int locateBiome(CommandSourceStack source, ResourceOrTagArgument.Result<Biome> biome) throws CommandSyntaxException {
 		BlockPos blockPos = BlockPos.containing(source.getPosition());
 		Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
 		Pair<BlockPos, Holder<Biome>> pair = source.getLevel().findClosestBiome3d(biome, blockPos, 6400, 32, 64);
@@ -122,11 +122,11 @@ public class LocateCommand {
 		}
 	}
 
-	private static int locatePoi(CommandSourceStack source, net.minecraft.commands.arguments.ResourceOrTagArgument.Result<PoiType> poiType) throws CommandSyntaxException {
+	private static int locatePoi(CommandSourceStack source, ResourceOrTagArgument.Result<PoiType> poiType) throws CommandSyntaxException {
 		BlockPos blockPos = BlockPos.containing(source.getPosition());
 		ServerLevel serverLevel = source.getLevel();
 		Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
-		Optional<Pair<Holder<PoiType>, BlockPos>> optional = serverLevel.getPoiManager().findClosestWithType(poiType, blockPos, 256, Occupancy.ANY);
+		Optional<Pair<Holder<PoiType>, BlockPos>> optional = serverLevel.getPoiManager().findClosestWithType(poiType, blockPos, 256, PoiManager.Occupancy.ANY);
 		stopwatch.stop();
 		if (optional.isEmpty()) {
 			throw ERROR_POI_NOT_FOUND.create(poiType.asPrintable());
@@ -137,7 +137,7 @@ public class LocateCommand {
 
 	public static int showLocateResult(
 		CommandSourceStack source,
-		net.minecraft.commands.arguments.ResourceOrTagArgument.Result<?> result,
+		ResourceOrTagArgument.Result<?> result,
 		BlockPos sourcePosition,
 		Pair<BlockPos, ? extends Holder<?>> resultWithPosition,
 		String translationKey,
@@ -151,7 +151,7 @@ public class LocateCommand {
 
 	public static int showLocateResult(
 		CommandSourceStack source,
-		Result<?> result,
+		ResourceOrTagKeyArgument.Result<?> result,
 		BlockPos sourcePosition,
 		Pair<BlockPos, ? extends Holder<?>> resultWithPosition,
 		String translationKey,

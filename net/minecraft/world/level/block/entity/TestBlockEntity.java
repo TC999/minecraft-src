@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.TestBlockMode;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -28,17 +30,17 @@ public class TestBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		tag.store("mode", TestBlockMode.CODEC, this.mode);
-		tag.putString("message", this.message);
-		tag.putBoolean("powered", this.powered);
+	protected void saveAdditional(ValueOutput output) {
+		output.store("mode", TestBlockMode.CODEC, this.mode);
+		output.putString("message", this.message);
+		output.putBoolean("powered", this.powered);
 	}
 
 	@Override
-	public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		this.mode = (TestBlockMode)tag.read("mode", TestBlockMode.CODEC).orElse(TestBlockMode.FAIL);
-		this.message = tag.getStringOr("message", "");
-		this.powered = tag.getBooleanOr("powered", false);
+	protected void loadAdditional(ValueInput input) {
+		this.mode = (TestBlockMode)input.read("mode", TestBlockMode.CODEC).orElse(TestBlockMode.FAIL);
+		this.message = input.getStringOr("message", "");
+		this.powered = input.getBooleanOr("powered", false);
 	}
 
 	private void updateBlockState() {

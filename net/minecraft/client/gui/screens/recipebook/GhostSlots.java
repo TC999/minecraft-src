@@ -8,7 +8,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.inventory.Slot;
@@ -56,7 +55,7 @@ public class GhostSlots {
 
 			ItemStack itemStack = ghostSlot.getItem(this.slotSelectTime.currentIndex());
 			guiGraphics.renderFakeItem(itemStack, i, j);
-			guiGraphics.fill(RenderType.guiGhostRecipeOverlay(), i, j, i + 16, j + 16, 822083583);
+			guiGraphics.fill(i, j, i + 16, j + 16, 822083583);
 			if (ghostSlot.isResultSlot) {
 				guiGraphics.renderItemDecorations(minecraft.font, itemStack, i, j);
 			}
@@ -68,7 +67,7 @@ public class GhostSlots {
 			GhostSlots.GhostSlot ghostSlot = this.ingredients.get(slot);
 			if (ghostSlot != null) {
 				ItemStack itemStack = ghostSlot.getItem(this.slotSelectTime.currentIndex());
-				guiGraphics.renderComponentTooltip(
+				guiGraphics.setComponentTooltipForNextFrame(
 					minecraft.font, Screen.getTooltipFromItem(minecraft, itemStack), mouseX, mouseY, itemStack.get(DataComponents.TOOLTIP_STYLE)
 				);
 			}

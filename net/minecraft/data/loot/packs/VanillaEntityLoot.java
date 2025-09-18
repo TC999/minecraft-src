@@ -1,11 +1,11 @@
 package net.minecraft.data.loot.packs;
 
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.RaiderPredicate;
 import net.minecraft.advancements.critereon.SlimePredicate;
 import net.minecraft.advancements.critereon.TagPredicate;
-import net.minecraft.advancements.critereon.DamageSourcePredicate.Builder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -334,7 +334,22 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 								.apply(EnchantedCountIncreaseFunction.lootingMultiplier(this.registries, UniformGenerator.between(0.0F, 1.0F)))
 						)
 				)
+				.withPool(
+					LootPool.lootPool()
+						.setRolls(ConstantValue.exactly(1.0F))
+						.add(LootItem.lootTableItem(Items.MUSIC_DISC_TEARS))
+						.apply(SetItemCountFunction.setCount(ConstantValue.exactly(1.0F)))
+						.when(
+							DamageSourceCondition.hasDamageSource(
+								DamageSourcePredicate.Builder.damageType()
+									.tag(TagPredicate.is(DamageTypeTags.IS_PROJECTILE))
+									.direct(EntityPredicate.Builder.entity().of(holderGetter, EntityType.FIREBALL))
+							)
+						)
+						.when(LootItemKilledByPlayerCondition.killedByPlayer())
+				)
 		);
+		this.add(EntityType.HAPPY_GHAST, LootTable.lootTable());
 		this.add(EntityType.GIANT, LootTable.lootTable());
 		this.add(
 			EntityType.GLOW_SQUID,
@@ -906,7 +921,7 @@ public class VanillaEntityLoot extends EntityLootSubProvider {
 					LootPool.lootPool()
 						.setRolls(ConstantValue.exactly(1.0F))
 						.add(LootItem.lootTableItem(Items.BOWL))
-						.when(DamageSourceCondition.hasDamageSource(Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_LIGHTNING))))
+						.when(DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType().tag(TagPredicate.is(DamageTypeTags.IS_LIGHTNING))))
 				)
 		);
 		this.add(EntityType.VEX, LootTable.lootTable());

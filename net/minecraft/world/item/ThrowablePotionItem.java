@@ -10,7 +10,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractThrownPotion;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.level.Level;
 
 public abstract class ThrowablePotionItem extends PotionItem implements ProjectileItem {
@@ -42,7 +41,10 @@ public abstract class ThrowablePotionItem extends PotionItem implements Projecti
 	}
 
 	@Override
-	public DispenseConfig createDispenseConfig() {
-		return DispenseConfig.builder().uncertainty(DispenseConfig.DEFAULT.uncertainty() * 0.5F).power(DispenseConfig.DEFAULT.power() * 1.25F).build();
+	public ProjectileItem.DispenseConfig createDispenseConfig() {
+		return ProjectileItem.DispenseConfig.builder()
+			.uncertainty(ProjectileItem.DispenseConfig.DEFAULT.uncertainty() * 0.5F)
+			.power(ProjectileItem.DispenseConfig.DEFAULT.power() * 1.25F)
+			.build();
 	}
 }

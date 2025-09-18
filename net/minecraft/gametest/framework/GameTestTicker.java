@@ -11,6 +11,7 @@ public class GameTestTicker {
 	@Nullable
 	private GameTestRunner runner;
 	private GameTestTicker.State state = GameTestTicker.State.IDLE;
+	private volatile boolean ticking = false;
 
 	private GameTestTicker() {
 	}
@@ -39,8 +40,12 @@ public class GameTestTicker {
 		this.runner = runner;
 	}
 
+	public void startTicking() {
+		this.ticking = true;
+	}
+
 	public void tick() {
-		if (this.runner != null) {
+		if (this.runner != null && this.ticking) {
 			this.state = GameTestTicker.State.RUNNING;
 			this.testInfos.forEach(gameTestInfo -> gameTestInfo.tick(this.runner));
 			this.testInfos.removeIf(GameTestInfo::isDone);

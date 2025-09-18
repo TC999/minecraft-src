@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.animation.definitions.WardenAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -34,6 +35,12 @@ public class WardenModel extends EntityModel<WardenRenderState> {
 	private final List<ModelPart> heartLayerModelParts;
 	private final List<ModelPart> bioluminescentLayerModelParts;
 	private final List<ModelPart> pulsatingSpotsLayerModelParts;
+	private final KeyframeAnimation attackAnimation;
+	private final KeyframeAnimation sonicBoomAnimation;
+	private final KeyframeAnimation diggingAnimation;
+	private final KeyframeAnimation emergeAnimation;
+	private final KeyframeAnimation roarAnimation;
+	private final KeyframeAnimation sniffAnimation;
 
 	public WardenModel(ModelPart root) {
 		super(root, RenderType::entityCutoutNoCull);
@@ -52,6 +59,12 @@ public class WardenModel extends EntityModel<WardenRenderState> {
 		this.heartLayerModelParts = ImmutableList.of(this.body);
 		this.bioluminescentLayerModelParts = ImmutableList.of(this.head, this.leftArm, this.rightArm, this.leftLeg, this.rightLeg);
 		this.pulsatingSpotsLayerModelParts = ImmutableList.of(this.body, this.head, this.leftArm, this.rightArm, this.leftLeg, this.rightLeg);
+		this.attackAnimation = WardenAnimation.WARDEN_ATTACK.bake(root);
+		this.sonicBoomAnimation = WardenAnimation.WARDEN_SONIC_BOOM.bake(root);
+		this.diggingAnimation = WardenAnimation.WARDEN_DIG.bake(root);
+		this.emergeAnimation = WardenAnimation.WARDEN_EMERGE.bake(root);
+		this.roarAnimation = WardenAnimation.WARDEN_ROAR.bake(root);
+		this.sniffAnimation = WardenAnimation.WARDEN_SNIFF.bake(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -93,18 +106,18 @@ public class WardenModel extends EntityModel<WardenRenderState> {
 		return LayerDefinition.create(meshDefinition, 128, 128);
 	}
 
-	public void setupAnim(WardenRenderState wardenRenderState) {
-		super.setupAnim(wardenRenderState);
-		this.animateHeadLookTarget(wardenRenderState.yRot, wardenRenderState.xRot);
-		this.animateWalk(wardenRenderState.walkAnimationPos, wardenRenderState.walkAnimationSpeed);
-		this.animateIdlePose(wardenRenderState.ageInTicks);
-		this.animateTendrils(wardenRenderState, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.attackAnimationState, WardenAnimation.WARDEN_ATTACK, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.sonicBoomAnimationState, WardenAnimation.WARDEN_SONIC_BOOM, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.diggingAnimationState, WardenAnimation.WARDEN_DIG, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.emergeAnimationState, WardenAnimation.WARDEN_EMERGE, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.roarAnimationState, WardenAnimation.WARDEN_ROAR, wardenRenderState.ageInTicks);
-		this.animate(wardenRenderState.sniffAnimationState, WardenAnimation.WARDEN_SNIFF, wardenRenderState.ageInTicks);
+	public void setupAnim(WardenRenderState renderState) {
+		super.setupAnim(renderState);
+		this.animateHeadLookTarget(renderState.yRot, renderState.xRot);
+		this.animateWalk(renderState.walkAnimationPos, renderState.walkAnimationSpeed);
+		this.animateIdlePose(renderState.ageInTicks);
+		this.animateTendrils(renderState, renderState.ageInTicks);
+		this.attackAnimation.apply(renderState.attackAnimationState, renderState.ageInTicks);
+		this.sonicBoomAnimation.apply(renderState.sonicBoomAnimationState, renderState.ageInTicks);
+		this.diggingAnimation.apply(renderState.diggingAnimationState, renderState.ageInTicks);
+		this.emergeAnimation.apply(renderState.emergeAnimationState, renderState.ageInTicks);
+		this.roarAnimation.apply(renderState.roarAnimationState, renderState.ageInTicks);
+		this.sniffAnimation.apply(renderState.sniffAnimationState, renderState.ageInTicks);
 	}
 
 	private void animateHeadLookTarget(float yaw, float pitch) {

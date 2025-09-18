@@ -2,7 +2,6 @@ package com.mojang.realmsclient.dto;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.util.JsonUtils;
 import java.net.URI;
@@ -11,6 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.util.LenientJsonParser;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -34,8 +34,7 @@ public class UploadInfo extends ValueObject {
 	@Nullable
 	public static UploadInfo parse(String json) {
 		try {
-			JsonParser jsonParser = new JsonParser();
-			JsonObject jsonObject = jsonParser.parse(json).getAsJsonObject();
+			JsonObject jsonObject = LenientJsonParser.parse(json).getAsJsonObject();
 			String string = JsonUtils.getStringOr("uploadEndpoint", jsonObject, null);
 			if (string != null) {
 				int i = JsonUtils.getIntOr("port", jsonObject, -1);
@@ -46,8 +45,8 @@ public class UploadInfo extends ValueObject {
 					return new UploadInfo(bl, string2, uRI);
 				}
 			}
-		} catch (Exception var8) {
-			LOGGER.error("Could not parse UploadInfo: {}", var8.getMessage());
+		} catch (Exception var7) {
+			LOGGER.error("Could not parse UploadInfo: {}", var7.getMessage());
 		}
 
 		return null;

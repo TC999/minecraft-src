@@ -5,11 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.UUID;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -18,6 +16,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -45,29 +45,29 @@ public class Interaction extends Entity implements Attackable, Targeting {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_WIDTH_ID, 1.0F);
 		builder.define(DATA_HEIGHT_ID, 1.0F);
 		builder.define(DATA_RESPONSE_ID, false);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.setWidth(tag.getFloatOr("width", 1.0F));
-		this.setHeight(tag.getFloatOr("height", 1.0F));
-		this.attack = (Interaction.PlayerAction)tag.read("attack", Interaction.PlayerAction.CODEC).orElse(null);
-		this.interaction = (Interaction.PlayerAction)tag.read("interaction", Interaction.PlayerAction.CODEC).orElse(null);
-		this.setResponse(tag.getBooleanOr("response", false));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setWidth(input.getFloatOr("width", 1.0F));
+		this.setHeight(input.getFloatOr("height", 1.0F));
+		this.attack = (Interaction.PlayerAction)input.read("attack", Interaction.PlayerAction.CODEC).orElse(null);
+		this.interaction = (Interaction.PlayerAction)input.read("interaction", Interaction.PlayerAction.CODEC).orElse(null);
+		this.setResponse(input.getBooleanOr("response", false));
 		this.setBoundingBox(this.makeBoundingBox());
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.putFloat("width", this.getWidth());
-		tag.putFloat("height", this.getHeight());
-		tag.storeNullable("attack", Interaction.PlayerAction.CODEC, this.attack);
-		tag.storeNullable("interaction", Interaction.PlayerAction.CODEC, this.interaction);
-		tag.putBoolean("response", this.getResponse());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putFloat("width", this.getWidth());
+		output.putFloat("height", this.getHeight());
+		output.storeNullable("attack", Interaction.PlayerAction.CODEC, this.attack);
+		output.storeNullable("interaction", Interaction.PlayerAction.CODEC, this.interaction);
+		output.putBoolean("response", this.getResponse());
 	}
 
 	@Override

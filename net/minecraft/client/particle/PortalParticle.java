@@ -11,22 +11,22 @@ public class PortalParticle extends TextureSheetParticle {
 	private final double yStart;
 	private final double zStart;
 
-	protected PortalParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-		super(clientLevel, d, e, f);
-		this.xd = g;
-		this.yd = h;
-		this.zd = i;
-		this.x = d;
-		this.y = e;
-		this.z = f;
+	protected PortalParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		super(level, x, y, z);
+		this.xd = xSpeed;
+		this.yd = ySpeed;
+		this.zd = zSpeed;
+		this.x = x;
+		this.y = y;
+		this.z = z;
 		this.xStart = this.x;
 		this.yStart = this.y;
 		this.zStart = this.z;
 		this.quadSize = 0.1F * (this.random.nextFloat() * 0.2F + 0.5F);
-		float j = this.random.nextFloat() * 0.6F + 0.4F;
-		this.rCol = j * 0.9F;
-		this.gCol = j * 0.3F;
-		this.bCol = j;
+		float f = this.random.nextFloat() * 0.6F + 0.4F;
+		this.rCol = f * 0.9F;
+		this.gCol = f * 0.3F;
+		this.bCol = f;
 		this.lifetime = (int)(Math.random() * 10.0) + 40;
 	}
 

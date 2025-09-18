@@ -7,12 +7,12 @@ import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
 public class SuspendedTownParticle extends TextureSheetParticle {
-	SuspendedTownParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-		super(clientLevel, d, e, f, g, h, i);
-		float j = this.random.nextFloat() * 0.1F + 0.2F;
-		this.rCol = j;
-		this.gCol = j;
-		this.bCol = j;
+	SuspendedTownParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+		float f = this.random.nextFloat() * 0.1F + 0.2F;
+		this.rCol = f;
+		this.gCol = f;
+		this.bCol = f;
 		this.setSize(0.02F, 0.02F);
 		this.quadSize = this.quadSize * (this.random.nextFloat() * 0.6F + 0.5F);
 		this.xd *= 0.02F;
@@ -90,8 +90,8 @@ public class SuspendedTownParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			SuspendedTownParticle suspendedTownParticle = new SuspendedTownParticle(clientLevel, d, e, f, g, h, i);
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			SuspendedTownParticle suspendedTownParticle = new SuspendedTownParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
 			suspendedTownParticle.pickSprite(this.sprite);
 			suspendedTownParticle.setColor(1.0F, 1.0F, 1.0F);
 			return suspendedTownParticle;

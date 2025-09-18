@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 
@@ -41,7 +42,7 @@ public abstract class CompositeLootItemCondition implements LootItemCondition {
 		LootItemCondition.super.validate(context);
 
 		for (int i = 0; i < this.terms.size(); i++) {
-			((LootItemCondition)this.terms.get(i)).validate(context.forChild(".term[" + i + "]"));
+			((LootItemCondition)this.terms.get(i)).validate(context.forChild(new ProblemReporter.IndexedFieldPathElement("terms", i)));
 		}
 	}
 

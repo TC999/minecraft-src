@@ -15,11 +15,11 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.HitResult;
 
 public class BottleItem extends Item {
 	public BottleItem(Item.Properties properties) {
@@ -45,11 +45,11 @@ public class BottleItem extends Item {
 
 			return InteractionResult.SUCCESS.heldItemTransformedTo(this.turnBottleIntoItem(itemStack, player, new ItemStack(Items.DRAGON_BREATH)));
 		} else {
-			BlockHitResult blockHitResult = getPlayerPOVHitResult(level, player, Fluid.SOURCE_ONLY);
-			if (blockHitResult.getType() == Type.MISS) {
+			BlockHitResult blockHitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+			if (blockHitResult.getType() == HitResult.Type.MISS) {
 				return InteractionResult.PASS;
 			} else {
-				if (blockHitResult.getType() == Type.BLOCK) {
+				if (blockHitResult.getType() == HitResult.Type.BLOCK) {
 					BlockPos blockPos = blockHitResult.getBlockPos();
 					if (!level.mayInteract(player, blockPos)) {
 						return InteractionResult.PASS;

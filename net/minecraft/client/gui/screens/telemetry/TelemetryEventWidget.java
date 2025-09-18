@@ -94,10 +94,10 @@ public class TelemetryEventWidget extends AbstractTextAreaWidget {
 	protected void renderContents(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		int i = this.getInnerTop();
 		int j = this.getInnerLeft();
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate((double)j, (double)i, 0.0);
+		guiGraphics.pose().pushMatrix();
+		guiGraphics.pose().translate(j, i);
 		this.content.container().visitWidgets(abstractWidget -> abstractWidget.render(guiGraphics, mouseX, mouseY, partialTick));
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().popMatrix();
 	}
 
 	@Override

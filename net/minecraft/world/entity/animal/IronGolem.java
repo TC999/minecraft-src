@@ -2,11 +2,9 @@ package net.minecraft.world.entity.animal;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -21,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.GolemRandomStrollInVillageGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -44,6 +43,8 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,12 +86,12 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_FLAGS_ID, (byte)0);
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes()
 			.add(Attributes.MAX_HEALTH, 100.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.25)
@@ -144,17 +145,17 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("PlayerCreated", this.isPlayerCreated());
-		this.addPersistentAngerSaveData(tag);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("PlayerCreated", this.isPlayerCreated());
+		this.addPersistentAngerSaveData(output);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setPlayerCreated(tag.getBooleanOr("PlayerCreated", false));
-		this.readPersistentAngerSaveData(this.level(), tag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setPlayerCreated(input.getBooleanOr("PlayerCreated", false));
+		this.readPersistentAngerSaveData(this.level(), input);
 	}
 
 	@Override
@@ -208,7 +209,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
-		net.minecraft.world.entity.Crackiness.Level level2 = this.getCrackiness();
+		Crackiness.Level level2 = this.getCrackiness();
 		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl && this.getCrackiness() != level2) {
 			this.playSound(SoundEvents.IRON_GOLEM_DAMAGE, 1.0F, 1.0F);
@@ -217,7 +218,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
 		return bl;
 	}
 
-	public net.minecraft.world.entity.Crackiness.Level getCrackiness() {
+	public Crackiness.Level getCrackiness() {
 		return Crackiness.GOLEM.byFraction(this.getHealth() / this.getMaxHealth());
 	}
 

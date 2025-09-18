@@ -33,7 +33,10 @@ public class ClientboundPlayerCombatEndPacket implements Packet<ClientGamePacket
 		return GamePacketTypes.CLIENTBOUND_PLAYER_COMBAT_END;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handlePlayerCombatEnd(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handlePlayerCombatEnd(this);
 	}
 }

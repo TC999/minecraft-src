@@ -5,13 +5,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonIOException;
 import com.google.gson.JsonParseException;
-import com.google.gson.internal.Streams;
-import com.google.gson.stream.JsonReader;
 import com.mojang.datafixers.DataFixer;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import java.io.IOException;
+import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,7 +33,6 @@ import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.CriterionProgress;
 import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.advancements.CriterionTrigger.Listener;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSelectAdvancementsTabPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket;
@@ -42,6 +40,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.advancements.AdvancementVisibilityEvaluator;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.StrictJsonParser;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.GameRules;
 import org.jetbrains.annotations.Nullable;
@@ -114,24 +113,27 @@ public class PlayerAdvancements {
 	private void load(ServerAdvancementManager manager) {
 		if (Files.isRegularFile(this.playerSavePath, new LinkOption[0])) {
 			try {
-				JsonReader jsonReader = new JsonReader(Files.newBufferedReader(this.playerSavePath, StandardCharsets.UTF_8));
+				Reader reader = Files.newBufferedReader(this.playerSavePath, StandardCharsets.UTF_8);
 
 				try {
-					jsonReader.setLenient(false);
-					JsonElement jsonElement = Streams.parse(jsonReader);
+					JsonElement jsonElement = StrictJsonParser.parse(reader);
 					PlayerAdvancements.Data data = this.codec.parse(JsonOps.INSTANCE, jsonElement).getOrThrow(JsonParseException::new);
 					this.applyFrom(manager, data);
 				} catch (Throwable var6) {
-					try {
-						jsonReader.close();
-					} catch (Throwable var5) {
-						var6.addSuppressed(var5);
+					if (reader != null) {
+						try {
+							reader.close();
+						} catch (Throwable var5) {
+							var6.addSuppressed(var5);
+						}
 					}
 
 					throw var6;
 				}
 
-				jsonReader.close();
+				if (reader != null) {
+					reader.close();
+				}
 			} catch (JsonIOException | IOException var7) {
 				LOGGER.error("Couldn't access player advancements in {}", this.playerSavePath, var7);
 			} catch (JsonParseException var8) {
@@ -206,7 +208,7 @@ public class PlayerAdvancements {
 			if (!bl2 && advancementProgress.isDone()) {
 				advancement.value().rewards().grant(this.player);
 				advancement.value().display().ifPresent(displayInfo -> {
-					if (displayInfo.shouldAnnounceChat() && this.player.serverLevel().getGameRules().getBoolean(GameRules.RULE_ANNOUNCE_ADVANCEMENTS)) {
+					if (displayInfo.shouldAnnounceChat() && this.player.level().getGameRules().getBoolean(GameRules.RULE_ANNOUNCE_ADVANCEMENTS)) {
 						this.playerList.broadcastSystemMessage(displayInfo.getType().createAnnouncement(advancement, this.player), false);
 					}
 				});
@@ -257,7 +259,7 @@ public class PlayerAdvancements {
 	}
 
 	private <T extends CriterionTriggerInstance> void registerListener(AdvancementHolder advancement, String criterionKey, Criterion<T> criterion) {
-		criterion.trigger().addPlayerListener(this, new Listener<>(criterion.triggerInstance(), advancement, criterionKey));
+		criterion.trigger().addPlayerListener(this, new CriterionTrigger.Listener<>(criterion.triggerInstance(), advancement, criterionKey));
 	}
 
 	private void unregisterListeners(AdvancementHolder advancement) {
@@ -272,7 +274,7 @@ public class PlayerAdvancements {
 	}
 
 	private <T extends CriterionTriggerInstance> void removeListener(AdvancementHolder advancement, String criterionKey, Criterion<T> criterion) {
-		criterion.trigger().removePlayerListener(this, new Listener<>(criterion.triggerInstance(), advancement, criterionKey));
+		criterion.trigger().removePlayerListener(this, new CriterionTrigger.Listener<>(criterion.triggerInstance(), advancement, criterionKey));
 	}
 
 	public void flushDirty(ServerPlayer player, boolean showAdvancements) {

@@ -30,8 +30,6 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputEntry;
-import net.minecraft.world.item.crafting.SelectableRecipe.SingleInputSet;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
@@ -63,7 +61,7 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 	private final HolderLookup.Provider registries;
 	private RecipeMap recipes = RecipeMap.EMPTY;
 	private Map<ResourceKey<RecipePropertySet>, RecipePropertySet> propertySets = Map.of();
-	private SingleInputSet<StonecutterRecipe> stonecutterRecipes = SingleInputSet.empty();
+	private SelectableRecipe.SingleInputSet<StonecutterRecipe> stonecutterRecipes = SelectableRecipe.SingleInputSet.empty();
 	private List<RecipeManager.ServerDisplayInfo> allDisplays = List.of();
 	private Map<ResourceKey<Recipe<?>>, List<RecipeManager.ServerDisplayInfo>> recipeToDisplay = Map.of();
 
@@ -71,7 +69,10 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 		this.registries = registries;
 	}
 
-	protected RecipeMap prepare(ResourceManager resourceManager, ProfilerFiller profilerFiller) {
+	/**
+	 * Performs any reloading that can be done off-thread, such as file IO
+	 */
+	protected RecipeMap prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
 		SortedMap<ResourceLocation, Recipe<?>> sortedMap = new TreeMap();
 		SimpleJsonResourceReloadListener.scanDirectory(
 			resourceManager, RECIPE_LISTER, this.registries.createSerializationContext(JsonOps.INSTANCE), Recipe.CODEC, sortedMap
@@ -85,13 +86,13 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 		return RecipeMap.create(list);
 	}
 
-	protected void apply(RecipeMap recipeMap, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-		this.recipes = recipeMap;
-		LOGGER.info("Loaded {} recipes", recipeMap.values().size());
+	protected void apply(RecipeMap object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		this.recipes = object;
+		LOGGER.info("Loaded {} recipes", object.values().size());
 	}
 
 	public void finalizeRecipeLoading(FeatureFlagSet enabledFeatures) {
-		List<SingleInputEntry<StonecutterRecipe>> list = new ArrayList();
+		List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> list = new ArrayList();
 		List<RecipeManager.IngredientCollector> list2 = RECIPE_PROPERTY_SETS.entrySet()
 			.stream()
 			.map(entry -> new RecipeManager.IngredientCollector((ResourceKey<RecipePropertySet>)entry.getKey(), (RecipeManager.IngredientExtractor)entry.getValue()))
@@ -108,7 +109,9 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 						if (recipe instanceof StonecutterRecipe stonecutterRecipe
 							&& isIngredientEnabled(enabledFeatures, stonecutterRecipe.input())
 							&& stonecutterRecipe.resultDisplay().isEnabled(enabledFeatures)) {
-							list.add(new SingleInputEntry(stonecutterRecipe.input(), new SelectableRecipe(stonecutterRecipe.resultDisplay(), Optional.of(recipeHolder))));
+							list.add(
+								new SelectableRecipe.SingleInputEntry(stonecutterRecipe.input(), new SelectableRecipe(stonecutterRecipe.resultDisplay(), Optional.of(recipeHolder)))
+							);
 						}
 					}
 				}
@@ -117,7 +120,7 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 			.collect(
 				Collectors.toUnmodifiableMap(ingredientCollector -> ingredientCollector.key, ingredientCollector -> ingredientCollector.asPropertySet(enabledFeatures))
 			);
-		this.stonecutterRecipes = new SingleInputSet<>(list);
+		this.stonecutterRecipes = new SelectableRecipe.SingleInputSet<>(list);
 		this.allDisplays = unpackRecipeInfo(this.recipes.values(), enabledFeatures);
 		this.recipeToDisplay = (Map<ResourceKey<Recipe<?>>, List<RecipeManager.ServerDisplayInfo>>)this.allDisplays
 			.stream()
@@ -164,7 +167,7 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 		return this.propertySets;
 	}
 
-	public SingleInputSet<StonecutterRecipe> getSynchronizedStonecutterRecipes() {
+	public SelectableRecipe.SingleInputSet<StonecutterRecipe> getSynchronizedStonecutterRecipes() {
 		return this.stonecutterRecipes;
 	}
 
@@ -174,7 +177,7 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 	}
 
 	@Override
-	public SingleInputSet<StonecutterRecipe> stonecutterRecipes() {
+	public SelectableRecipe.SingleInputSet<StonecutterRecipe> stonecutterRecipes() {
 		return this.stonecutterRecipes;
 	}
 
@@ -184,7 +187,8 @@ public class RecipeManager extends SimplePreparableReloadListener<RecipeMap> imp
 
 	@Nullable
 	public RecipeManager.ServerDisplayInfo getRecipeFromDisplay(RecipeDisplayId display) {
-		return (RecipeManager.ServerDisplayInfo)this.allDisplays.get(display.index());
+		int i = display.index();
+		return i >= 0 && i < this.allDisplays.size() ? (RecipeManager.ServerDisplayInfo)this.allDisplays.get(i) : null;
 	}
 
 	public void listDisplaysForRecipe(ResourceKey<Recipe<?>> recipe, Consumer<RecipeDisplayEntry> output) {

@@ -5,8 +5,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.LocationPredicate.Builder;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger.SimpleInstance;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -22,13 +20,13 @@ public class PlayerTrigger extends SimpleCriterionTrigger<PlayerTrigger.TriggerI
 		this.trigger(player, triggerInstance -> true);
 	}
 
-	public record TriggerInstance(Optional<ContextAwarePredicate> player) implements SimpleInstance {
+	public record TriggerInstance(Optional<ContextAwarePredicate> player) implements SimpleCriterionTrigger.SimpleInstance {
 		public static final Codec<PlayerTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(PlayerTrigger.TriggerInstance::player))
 				.apply(instance, PlayerTrigger.TriggerInstance::new)
 		);
 
-		public static Criterion<PlayerTrigger.TriggerInstance> located(Builder location) {
+		public static Criterion<PlayerTrigger.TriggerInstance> located(LocationPredicate.Builder location) {
 			return CriteriaTriggers.LOCATION
 				.createCriterion(new PlayerTrigger.TriggerInstance(Optional.of(EntityPredicate.wrap(EntityPredicate.Builder.entity().located(location)))));
 		}
@@ -63,7 +61,7 @@ public class PlayerTrigger extends SimpleCriterionTrigger<PlayerTrigger.TriggerI
 			return located(
 				EntityPredicate.Builder.entity()
 					.equipment(EntityEquipmentPredicate.Builder.equipment().feet(ItemPredicate.Builder.item().of(itemRegistry, equipment)))
-					.steppingOn(Builder.location().setBlock(BlockPredicate.Builder.block().of(blockRegistry, block)))
+					.steppingOn(LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(blockRegistry, block)))
 			);
 		}
 	}

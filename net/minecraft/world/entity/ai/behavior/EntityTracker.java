@@ -11,10 +11,16 @@ import net.minecraft.world.phys.Vec3;
 public class EntityTracker implements PositionTracker {
 	private final Entity entity;
 	private final boolean trackEyeHeight;
+	private final boolean targetEyeHeight;
 
 	public EntityTracker(Entity entity, boolean trackEyeHeight) {
+		this(entity, trackEyeHeight, false);
+	}
+
+	public EntityTracker(Entity entity, boolean trackEyeHeight, boolean targetEyeHeight) {
 		this.entity = entity;
 		this.trackEyeHeight = trackEyeHeight;
+		this.targetEyeHeight = targetEyeHeight;
 	}
 
 	@Override
@@ -24,7 +30,7 @@ public class EntityTracker implements PositionTracker {
 
 	@Override
 	public BlockPos currentBlockPosition() {
-		return this.entity.blockPosition();
+		return this.targetEyeHeight ? BlockPos.containing(this.entity.getEyePosition()) : this.entity.blockPosition();
 	}
 
 	@Override

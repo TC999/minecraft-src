@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -103,8 +103,8 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
 		}
 	}
 
-	private OptionalInt getHitSlot(BlockHitResult hitReselt, BlockState state) {
-		return (OptionalInt)getRelativeHitCoordinatesForBlockFace(hitReselt, state.getValue(HorizontalDirectionalBlock.FACING)).map(vec2 -> {
+	private OptionalInt getHitSlot(BlockHitResult hitResult, BlockState state) {
+		return (OptionalInt)getRelativeHitCoordinatesForBlockFace(hitResult, state.getValue(HorizontalDirectionalBlock.FACING)).map(vec2 -> {
 			int i = vec2.y >= 0.5F ? 0 : 1;
 			int j = getSection(vec2.x);
 			return OptionalInt.of(j + i * 3);
@@ -172,7 +172,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(HorizontalDirectionalBlock.FACING);
 		SLOT_OCCUPIED_PROPERTIES.forEach(property -> builder.add(property));
 	}

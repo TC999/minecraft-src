@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -66,7 +65,7 @@ public class FindTreeTutorialStepInstance implements TutorialStepInstance {
 
 	@Override
 	public void onLookAt(ClientLevel level, HitResult result) {
-		if (result.getType() == Type.BLOCK) {
+		if (result.getType() == HitResult.Type.BLOCK) {
 			BlockState blockState = level.getBlockState(((BlockHitResult)result).getBlockPos());
 			if (blockState.is(BlockTags.COMPLETES_FIND_TREE_TUTORIAL)) {
 				this.tutorial.setStep(TutorialSteps.PUNCH_TREE);

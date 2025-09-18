@@ -9,7 +9,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
@@ -23,10 +22,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.HitResult.Type;
-import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractThrownPotion extends ThrowableItemProjectile {
 	public static final double SPLASH_RANGE = 4.0;
@@ -79,7 +75,7 @@ public abstract class AbstractThrownPotion extends ThrowableItemProjectile {
 			if (potionContents.is(Potions.WATER)) {
 				this.onHitAsWater(serverLevel);
 			} else if (potionContents.hasEffects()) {
-				this.onHitAsPotion(serverLevel, itemStack, result.getType() == Type.ENTITY ? ((EntityHitResult)result).getEntity() : null);
+				this.onHitAsPotion(serverLevel, itemStack, result);
 			}
 
 			int i = potionContents.potion().isPresent() && ((Potion)((Holder)potionContents.potion().get()).value()).hasInstantEffects() ? 2007 : 2002;
@@ -109,7 +105,7 @@ public abstract class AbstractThrownPotion extends ThrowableItemProjectile {
 		}
 	}
 
-	protected abstract void onHitAsPotion(ServerLevel level, ItemStack stack, @Nullable Entity entity);
+	protected abstract void onHitAsPotion(ServerLevel level, ItemStack stack, HitResult hitResult);
 
 	private void dowseFire(BlockPos pos) {
 		BlockState blockState = this.level().getBlockState(pos);

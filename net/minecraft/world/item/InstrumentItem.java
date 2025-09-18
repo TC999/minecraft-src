@@ -15,7 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.InstrumentComponent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class InstrumentItem extends Item {
 	public InstrumentItem(Item.Properties properties) {
@@ -64,6 +63,6 @@ public class InstrumentItem extends Item {
 		SoundEvent soundEvent = instrument.soundEvent().value();
 		float f = instrument.range() / 16.0F;
 		level.playSound(player, player, soundEvent, SoundSource.RECORDS, f, 1.0F);
-		level.gameEvent(GameEvent.INSTRUMENT_PLAY, player.position(), Context.of(player));
+		level.gameEvent(GameEvent.INSTRUMENT_PLAY, player.position(), GameEvent.Context.of(player));
 	}
 }

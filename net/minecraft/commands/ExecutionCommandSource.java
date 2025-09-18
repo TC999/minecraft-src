@@ -8,9 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.execution.TraceCallbacks;
 import org.jetbrains.annotations.Nullable;
 
-public interface ExecutionCommandSource<T extends ExecutionCommandSource<T>> {
-	boolean hasPermission(int permissionLevel);
-
+public interface ExecutionCommandSource<T extends ExecutionCommandSource<T>> extends PermissionSource {
 	T withCallback(CommandResultCallback callback);
 
 	CommandResultCallback callback();

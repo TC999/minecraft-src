@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class MinecartChest extends AbstractMinecartContainer {
 	public MinecartChest(EntityType<? extends MinecartChest> entityType, Level level) {
@@ -57,7 +56,7 @@ public class MinecartChest extends AbstractMinecartContainer {
 
 	@Override
 	public void stopOpen(Player player) {
-		this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), Context.of(player));
+		this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.Context.of(player));
 	}
 
 	@Override

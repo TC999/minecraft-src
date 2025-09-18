@@ -20,31 +20,40 @@ public class CanyonWorldCarver extends WorldCarver<CanyonCarverConfiguration> {
 		super(codec);
 	}
 
-	public boolean isStartChunk(CanyonCarverConfiguration canyonCarverConfiguration, RandomSource randomSource) {
-		return randomSource.nextFloat() <= canyonCarverConfiguration.probability;
+	public boolean isStartChunk(CanyonCarverConfiguration config, RandomSource random) {
+		return random.nextFloat() <= config.probability;
 	}
 
+	/**
+	 * Carves the given chunk with caves that originate from the given {@code chunkPos}.
+	 * This method is invoked 289 times in order to generate each chunk (once for every position in an 8 chunk radius, or 17x17 chunk area, centered around the target chunk).
+	 * 
+	 * @see net.minecraft.world.level.chunk.ChunkGenerator#applyCarvers
+	 * 
+	 * @param chunk The chunk to be carved
+	 * @param chunkPos The chunk position this carver is being called from
+	 */
 	public boolean carve(
-		CarvingContext carvingContext,
-		CanyonCarverConfiguration canyonCarverConfiguration,
-		ChunkAccess chunkAccess,
-		Function<BlockPos, Holder<Biome>> function,
-		RandomSource randomSource,
+		CarvingContext context,
+		CanyonCarverConfiguration config,
+		ChunkAccess chunk,
+		Function<BlockPos, Holder<Biome>> biomeAccessor,
+		RandomSource random,
 		Aquifer aquifer,
 		ChunkPos chunkPos,
 		CarvingMask carvingMask
 	) {
 		int i = (this.getRange() * 2 - 1) * 16;
-		double d = chunkPos.getBlockX(randomSource.nextInt(16));
-		int j = canyonCarverConfiguration.y.sample(randomSource, carvingContext);
-		double e = chunkPos.getBlockZ(randomSource.nextInt(16));
-		float f = randomSource.nextFloat() * (float) (Math.PI * 2);
-		float g = canyonCarverConfiguration.verticalRotation.sample(randomSource);
-		double h = canyonCarverConfiguration.yScale.sample(randomSource);
-		float k = canyonCarverConfiguration.shape.thickness.sample(randomSource);
-		int l = (int)(i * canyonCarverConfiguration.shape.distanceFactor.sample(randomSource));
+		double d = chunkPos.getBlockX(random.nextInt(16));
+		int j = config.y.sample(random, context);
+		double e = chunkPos.getBlockZ(random.nextInt(16));
+		float f = random.nextFloat() * (float) (Math.PI * 2);
+		float g = config.verticalRotation.sample(random);
+		double h = config.yScale.sample(random);
+		float k = config.shape.thickness.sample(random);
+		int l = (int)(i * config.shape.distanceFactor.sample(random));
 		int m = 0;
-		this.doCarve(carvingContext, canyonCarverConfiguration, chunkAccess, function, randomSource.nextLong(), aquifer, d, j, e, k, f, g, 0, l, h, carvingMask);
+		this.doCarve(context, config, chunk, biomeAccessor, random.nextLong(), aquifer, d, j, e, k, f, g, 0, l, h, carvingMask);
 		return true;
 	}
 

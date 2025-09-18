@@ -45,22 +45,27 @@ public class StructureGridSpawner implements GameTestRunner.StructureSpawner {
 	public Optional<GameTestInfo> spawnStructure(GameTestInfo gameTestInfo) {
 		BlockPos blockPos = new BlockPos(this.nextTestNorthWestCorner);
 		gameTestInfo.setTestBlockPos(blockPos);
-		gameTestInfo.prepareTestStructure().startExecution(1);
-		AABB aABB = gameTestInfo.getTestInstanceBlockEntity().getStructureBounds();
-		this.rowBounds = this.rowBounds.minmax(aABB);
-		this.nextTestNorthWestCorner.move((int)aABB.getXsize() + 5, 0, 0);
-		if (this.nextTestNorthWestCorner.getX() > this.maxX) {
-			this.maxX = this.nextTestNorthWestCorner.getX();
-		}
+		GameTestInfo gameTestInfo2 = gameTestInfo.prepareTestStructure();
+		if (gameTestInfo2 == null) {
+			return Optional.empty();
+		} else {
+			gameTestInfo2.startExecution(1);
+			AABB aABB = gameTestInfo.getTestInstanceBlockEntity().getStructureBounds();
+			this.rowBounds = this.rowBounds.minmax(aABB);
+			this.nextTestNorthWestCorner.move((int)aABB.getXsize() + 5, 0, 0);
+			if (this.nextTestNorthWestCorner.getX() > this.maxX) {
+				this.maxX = this.nextTestNorthWestCorner.getX();
+			}
 
-		if (++this.currentRowCount >= this.testsPerRow) {
-			this.currentRowCount = 0;
-			this.nextTestNorthWestCorner.move(0, 0, (int)this.rowBounds.getZsize() + 6);
-			this.nextTestNorthWestCorner.setX(this.firstTestNorthWestCorner.getX());
-			this.rowBounds = new AABB(this.nextTestNorthWestCorner);
-		}
+			if (++this.currentRowCount >= this.testsPerRow) {
+				this.currentRowCount = 0;
+				this.nextTestNorthWestCorner.move(0, 0, (int)this.rowBounds.getZsize() + 6);
+				this.nextTestNorthWestCorner.setX(this.firstTestNorthWestCorner.getX());
+				this.rowBounds = new AABB(this.nextTestNorthWestCorner);
+			}
 
-		this.testInLastBatch.add(gameTestInfo);
-		return Optional.of(gameTestInfo);
+			this.testInLastBatch.add(gameTestInfo);
+			return Optional.of(gameTestInfo);
+		}
 	}
 }

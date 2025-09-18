@@ -285,6 +285,10 @@ public class Vec3 implements Position {
 		return new Vec3(d, e, h);
 	}
 
+	public Vec3 rotateClockwise90() {
+		return new Vec3(-this.z, this.y, this.x);
+	}
+
 	/**
 	 * Returns a {@link net.minecraft.world.phys.Vec3} from the given pitch and yaw degrees as {@link net.minecraft.world.phys.Vec2}.
 	 */

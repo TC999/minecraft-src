@@ -8,7 +8,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class ThrownExperienceBottle extends ThrowableItemProjectile {
 	public ThrownExperienceBottle(EntityType<? extends ThrownExperienceBottle> entityType, Level level) {
@@ -36,10 +38,16 @@ public class ThrownExperienceBottle extends ThrowableItemProjectile {
 	@Override
 	protected void onHit(HitResult result) {
 		super.onHit(result);
-		if (this.level() instanceof ServerLevel) {
-			this.level().levelEvent(2002, this.blockPosition(), -13083194);
-			int i = 3 + this.level().random.nextInt(5) + this.level().random.nextInt(5);
-			ExperienceOrb.award((ServerLevel)this.level(), result.getLocation(), i);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			serverLevel.levelEvent(2002, this.blockPosition(), -13083194);
+			int i = 3 + serverLevel.random.nextInt(5) + serverLevel.random.nextInt(5);
+			if (result instanceof BlockHitResult blockHitResult) {
+				Vec3 vec3 = blockHitResult.getDirection().getUnitVec3();
+				ExperienceOrb.awardWithDirection(serverLevel, result.getLocation(), vec3, i);
+			} else {
+				ExperienceOrb.awardWithDirection(serverLevel, result.getLocation(), this.getDeltaMovement().scale(-1.0), i);
+			}
+
 			this.discard();
 		}
 	}

@@ -8,7 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.CraftingInput.Positioned;
 import net.minecraft.world.level.Level;
 
 public class ResultSlot extends Slot {
@@ -82,7 +81,7 @@ public class ResultSlot extends Slot {
 	@Override
 	public void onTake(Player player, ItemStack stack) {
 		this.checkTakeAchievements(stack);
-		Positioned positioned = this.craftSlots.asPositionedCraftInput();
+		CraftingInput.Positioned positioned = this.craftSlots.asPositionedCraftInput();
 		CraftingInput craftingInput = positioned.input();
 		int i = positioned.left();
 		int j = positioned.top();

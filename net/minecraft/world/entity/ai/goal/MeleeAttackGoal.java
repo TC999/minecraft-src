@@ -5,7 +5,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.Path;
 
@@ -27,7 +26,7 @@ public class MeleeAttackGoal extends Goal {
 		this.mob = mob;
 		this.speedModifier = speedModifier;
 		this.followingTargetEvenIfNotSeen = followingTargetEvenIfNotSeen;
-		this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 	}
 
 	@Override
@@ -59,7 +58,7 @@ public class MeleeAttackGoal extends Goal {
 		} else if (!this.followingTargetEvenIfNotSeen) {
 			return !this.mob.getNavigation().isDone();
 		} else {
-			return !this.mob.isWithinRestriction(livingEntity.blockPosition())
+			return !this.mob.isWithinHome(livingEntity.blockPosition())
 				? false
 				: !(livingEntity instanceof Player player && (player.isSpectator() || player.isCreative()));
 		}

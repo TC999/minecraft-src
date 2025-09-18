@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.enchantment.Enchantment;
 
-public abstract class EnchantmentTagsProvider extends TagsProvider<Enchantment> {
+public abstract class EnchantmentTagsProvider extends KeyTagProvider<Enchantment> {
 	public EnchantmentTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
 		super(output, Registries.ENCHANTMENT, lookupProvider);
 	}

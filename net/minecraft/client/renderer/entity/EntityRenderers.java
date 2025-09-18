@@ -10,9 +10,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.SquidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.resources.PlayerSkin.Model;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -23,10 +22,10 @@ import org.slf4j.Logger;
 public class EntityRenderers {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<EntityType<?>, EntityRendererProvider<?>> PROVIDERS = new Object2ObjectOpenHashMap<>();
-	private static final Map<Model, EntityRendererProvider<AbstractClientPlayer>> PLAYER_PROVIDERS = Map.of(
-		Model.WIDE,
+	private static final Map<PlayerSkin.Model, EntityRendererProvider<AbstractClientPlayer>> PLAYER_PROVIDERS = Map.of(
+		PlayerSkin.Model.WIDE,
 		(EntityRendererProvider<>)context -> new PlayerRenderer(context, false),
-		Model.SLIM,
+		PlayerSkin.Model.SLIM,
 		(EntityRendererProvider<>)context -> new PlayerRenderer(context, true)
 	);
 
@@ -34,7 +33,7 @@ public class EntityRenderers {
 		PROVIDERS.put(entityType, provider);
 	}
 
-	public static Map<EntityType<?>, EntityRenderer<?, ?>> createEntityRenderers(Context context) {
+	public static Map<EntityType<?>, EntityRenderer<?, ?>> createEntityRenderers(EntityRendererProvider.Context context) {
 		Builder<EntityType<?>, EntityRenderer<?, ?>> builder = ImmutableMap.builder();
 		PROVIDERS.forEach((entityType, entityRendererProvider) -> {
 			try {
@@ -46,8 +45,8 @@ public class EntityRenderers {
 		return builder.build();
 	}
 
-	public static Map<Model, EntityRenderer<? extends Player, ?>> createPlayerRenderers(Context context) {
-		Builder<Model, EntityRenderer<? extends Player, ?>> builder = ImmutableMap.builder();
+	public static Map<PlayerSkin.Model, EntityRenderer<? extends Player, ?>> createPlayerRenderers(EntityRendererProvider.Context context) {
+		Builder<PlayerSkin.Model, EntityRenderer<? extends Player, ?>> builder = ImmutableMap.builder();
 		PLAYER_PROVIDERS.forEach((model, entityRendererProvider) -> {
 			try {
 				builder.put(model, entityRendererProvider.create(context));
@@ -129,6 +128,7 @@ public class EntityRenderers {
 		register(EntityType.FROG, FrogRenderer::new);
 		register(EntityType.FURNACE_MINECART, context -> new MinecartRenderer(context, ModelLayers.FURNACE_MINECART));
 		register(EntityType.GHAST, GhastRenderer::new);
+		register(EntityType.HAPPY_GHAST, HappyGhastRenderer::new);
 		register(EntityType.GIANT, context -> new GiantMobRenderer(context, 6.0F));
 		register(EntityType.GLOW_ITEM_FRAME, ItemFrameRenderer::new);
 		register(

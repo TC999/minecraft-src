@@ -9,6 +9,7 @@ import net.minecraft.commands.CacheableFunction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -34,26 +35,27 @@ public record AdvancementRewards(int experience, List<ResourceKey<LootTable>> lo
 
 	public void grant(ServerPlayer player) {
 		player.giveExperiencePoints(this.experience);
-		LootParams lootParams = new LootParams.Builder(player.serverLevel())
+		ServerLevel serverLevel = player.level();
+		MinecraftServer minecraftServer = serverLevel.getServer();
+		LootParams lootParams = new LootParams.Builder(serverLevel)
 			.withParameter(LootContextParams.THIS_ENTITY, player)
 			.withParameter(LootContextParams.ORIGIN, player.position())
 			.create(LootContextParamSets.ADVANCEMENT_REWARD);
 		boolean bl = false;
 
 		for (ResourceKey<LootTable> resourceKey : this.loot) {
-			for (ItemStack itemStack : player.server.reloadableRegistries().getLootTable(resourceKey).getRandomItems(lootParams)) {
+			for (ItemStack itemStack : minecraftServer.reloadableRegistries().getLootTable(resourceKey).getRandomItems(lootParams)) {
 				if (player.addItem(itemStack)) {
-					player.level()
-						.playSound(
-							null,
-							player.getX(),
-							player.getY(),
-							player.getZ(),
-							SoundEvents.ITEM_PICKUP,
-							SoundSource.PLAYERS,
-							0.2F,
-							((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F
-						);
+					serverLevel.playSound(
+						null,
+						player.getX(),
+						player.getY(),
+						player.getZ(),
+						SoundEvents.ITEM_PICKUP,
+						SoundSource.PLAYERS,
+						0.2F,
+						((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F
+					);
 					bl = true;
 				} else {
 					ItemEntity itemEntity = player.drop(itemStack, false);
@@ -73,7 +75,6 @@ public record AdvancementRewards(int experience, List<ResourceKey<LootTable>> lo
 			player.awardRecipesByKey(this.recipes);
 		}
 
-		MinecraftServer minecraftServer = player.server;
 		this.function
 			.flatMap(cacheableFunction -> cacheableFunction.get(minecraftServer.getFunctions()))
 			.ifPresent(

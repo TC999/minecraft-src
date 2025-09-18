@@ -52,19 +52,19 @@ public interface MinMaxBounds<T extends Number> {
 			private static final int MIN_FLAG = 1;
 			public static final int MAX_FLAG = 2;
 
-			public R decode(B byteBuf) {
-				byte b = byteBuf.readByte();
-				Optional<T> optional = (b & 1) != 0 ? Optional.of(streamCodec.decode(byteBuf)) : Optional.empty();
-				Optional<T> optional2 = (b & 2) != 0 ? Optional.of(streamCodec.decode(byteBuf)) : Optional.empty();
+			public R decode(B buffer) {
+				byte b = buffer.readByte();
+				Optional<T> optional = (b & 1) != 0 ? Optional.of(streamCodec.decode(buffer)) : Optional.empty();
+				Optional<T> optional2 = (b & 2) != 0 ? Optional.of(streamCodec.decode(buffer)) : Optional.empty();
 				return boundsFactory.create(optional, optional2);
 			}
 
-			public void encode(B byteBuf, R minMaxBounds) {
-				Optional<T> optional = minMaxBounds.min();
-				Optional<T> optional2 = minMaxBounds.max();
-				byteBuf.writeByte((optional.isPresent() ? 1 : 0) | (optional2.isPresent() ? 2 : 0));
-				optional.ifPresent(number -> streamCodec.encode(byteBuf, (T)number));
-				optional2.ifPresent(number -> streamCodec.encode(byteBuf, (T)number));
+			public void encode(B buffer, R value) {
+				Optional<T> optional = value.min();
+				Optional<T> optional2 = value.max();
+				buffer.writeByte((optional.isPresent() ? 1 : 0) | (optional2.isPresent() ? 2 : 0));
+				optional.ifPresent(number -> streamCodec.encode(buffer, (T)number));
+				optional2.ifPresent(number -> streamCodec.encode(buffer, (T)number));
 			}
 		};
 	}

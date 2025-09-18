@@ -60,7 +60,7 @@ public class ChanneledLightningTrigger extends SimpleCriterionTrigger<ChanneledL
 		@Override
 		public void validate(CriterionValidator validator) {
 			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
-			validator.validateEntities(this.victims, ".victims");
+			validator.validateEntities(this.victims, "victims");
 		}
 	}
 }

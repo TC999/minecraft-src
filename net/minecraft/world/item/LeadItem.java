@@ -1,11 +1,9 @@
 package net.minecraft.world.item;
 
 import java.util.List;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,8 +11,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class LeadItem extends Item {
 	public LeadItem(Item.Properties properties) {
@@ -38,7 +35,8 @@ public class LeadItem extends Item {
 
 	public static InteractionResult bindPlayerMobs(Player player, Level level, BlockPos pos) {
 		LeashFenceKnotEntity leashFenceKnotEntity = null;
-		List<Leashable> list = leashableInArea(level, pos, leashablex -> leashablex.getLeashHolder() == player);
+		List<Leashable> list = Leashable.leashableInArea(level, Vec3.atCenterOf(pos), leashablex -> leashablex.getLeashHolder() == player);
+		boolean bl = false;
 
 		for (Leashable leashable : list) {
 			if (leashFenceKnotEntity == null) {
@@ -46,26 +44,17 @@ public class LeadItem extends Item {
 				leashFenceKnotEntity.playPlacementSound();
 			}
 
-			leashable.setLeashedTo(leashFenceKnotEntity, true);
+			if (leashable.canHaveALeashAttachedTo(leashFenceKnotEntity)) {
+				leashable.setLeashedTo(leashFenceKnotEntity, true);
+				bl = true;
+			}
 		}
 
-		if (!list.isEmpty()) {
-			level.gameEvent(GameEvent.BLOCK_ATTACH, pos, Context.of(player));
+		if (bl) {
+			level.gameEvent(GameEvent.BLOCK_ATTACH, pos, GameEvent.Context.of(player));
 			return InteractionResult.SUCCESS_SERVER;
 		} else {
 			return InteractionResult.PASS;
 		}
-	}
-
-	public static List<Leashable> leashableInArea(Level level, BlockPos pos, Predicate<Leashable> predicate) {
-		double d = 7.0;
-		int i = pos.getX();
-		int j = pos.getY();
-		int k = pos.getZ();
-		AABB aABB = new AABB(i - 7.0, j - 7.0, k - 7.0, i + 7.0, j + 7.0, k + 7.0);
-		return level.getEntitiesOfClass(Entity.class, aABB, entity -> entity instanceof Leashable leashable && predicate.test(leashable))
-			.stream()
-			.map(Leashable.class::cast)
-			.toList();
 	}
 }

@@ -177,9 +177,9 @@ public class EnchantmentHelper {
 		return mutableFloat.floatValue();
 	}
 
-	public static float modifyFallBasedDamage(ServerLevel level, ItemStack tool, Entity enity, DamageSource damageSource, float fallBasedDamage) {
+	public static float modifyFallBasedDamage(ServerLevel level, ItemStack tool, Entity entity, DamageSource damageSource, float fallBasedDamage) {
 		MutableFloat mutableFloat = new MutableFloat(fallBasedDamage);
-		runIterationOnItem(tool, (holder, i) -> holder.value().modifyFallBasedDamage(level, i, tool, enity, damageSource, mutableFloat));
+		runIterationOnItem(tool, (holder, i) -> holder.value().modifyFallBasedDamage(level, i, tool, entity, damageSource, mutableFloat));
 		return mutableFloat.floatValue();
 	}
 
@@ -303,8 +303,8 @@ public class EnchantmentHelper {
 		runIterationOnItem(stack, (holder, i) -> holder.value().onHitBlock(level, i, enchantedItemInUse, entity, pos, state));
 	}
 
-	public static int modifyDurabilityToRepairFromXp(ServerLevel level, ItemStack stack, int duabilityToRepairFromXp) {
-		MutableFloat mutableFloat = new MutableFloat(duabilityToRepairFromXp);
+	public static int modifyDurabilityToRepairFromXp(ServerLevel level, ItemStack stack, int durabilityToRepairFromXp) {
+		MutableFloat mutableFloat = new MutableFloat(durabilityToRepairFromXp);
 		runIterationOnItem(stack, (holder, i) -> holder.value().modifyDurabilityToRepairFromXp(level, i, stack, mutableFloat));
 		return Math.max(0, mutableFloat.intValue());
 	}

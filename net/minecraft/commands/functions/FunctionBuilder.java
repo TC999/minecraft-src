@@ -45,7 +45,13 @@ class FunctionBuilder<T extends ExecutionCommandSource<T>> {
 	}
 
 	public void addMacro(String name, int lineNumber, T compilationContext) {
-		StringTemplate stringTemplate = StringTemplate.fromString(name, lineNumber);
+		StringTemplate stringTemplate;
+		try {
+			stringTemplate = StringTemplate.fromString(name);
+		} catch (Exception var7) {
+			throw new IllegalArgumentException("Can't parse function line " + lineNumber + ": '" + name + "'", var7);
+		}
+
 		if (this.plainEntries != null) {
 			this.macroEntries = new ArrayList(this.plainEntries.size() + 1);
 

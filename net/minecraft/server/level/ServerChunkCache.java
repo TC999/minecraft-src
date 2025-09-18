@@ -325,7 +325,7 @@ public class ServerChunkCache extends ChunkSource {
 		ProfilerFiller profilerFiller = Profiler.get();
 		profilerFiller.push("purge");
 		if (this.level.tickRateManager().runsNormally() || !tickChunks) {
-			this.ticketStorage.purgeStaleTickets();
+			this.ticketStorage.purgeStaleTickets(this.chunkMap);
 		}
 
 		this.runDistanceManagerUpdates();
@@ -508,6 +508,9 @@ public class ServerChunkCache extends ChunkSource {
 	public void move(ServerPlayer player) {
 		if (!player.isRemoved()) {
 			this.chunkMap.move(player);
+			if (player.isReceivingWaypoints()) {
+				this.level.getWaypointManager().updatePlayer(player);
+			}
 		}
 	}
 

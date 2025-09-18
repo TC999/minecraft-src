@@ -43,10 +43,6 @@ import java.util.function.Supplier;
 import javax.crypto.Cipher;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
-import net.minecraft.network.UnconfiguredPipelineHandler.Inbound;
-import net.minecraft.network.UnconfiguredPipelineHandler.InboundConfigurationTask;
-import net.minecraft.network.UnconfiguredPipelineHandler.Outbound;
-import net.minecraft.network.UnconfiguredPipelineHandler.OutboundConfigurationTask;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.BundlerInfo;
 import net.minecraft.network.protocol.Packet;
@@ -238,7 +234,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		} else {
 			this.packetListener = packetInfo;
 			this.disconnectListener = null;
-			InboundConfigurationTask inboundConfigurationTask = UnconfiguredPipelineHandler.setupInboundProtocol(protocolInfo);
+			UnconfiguredPipelineHandler.InboundConfigurationTask inboundConfigurationTask = UnconfiguredPipelineHandler.setupInboundProtocol(protocolInfo);
 			BundlerInfo bundlerInfo = protocolInfo.bundlerInfo();
 			if (bundlerInfo != null) {
 				PacketBundlePacker packetBundlePacker = new PacketBundlePacker(bundlerInfo);
@@ -255,7 +251,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		if (protocolInfo.flow() != this.getSending()) {
 			throw new IllegalStateException("Invalid outbound protocol: " + protocolInfo.id());
 		} else {
-			OutboundConfigurationTask outboundConfigurationTask = UnconfiguredPipelineHandler.setupOutboundProtocol(protocolInfo);
+			UnconfiguredPipelineHandler.OutboundConfigurationTask outboundConfigurationTask = UnconfiguredPipelineHandler.setupOutboundProtocol(protocolInfo);
 			BundlerInfo bundlerInfo = protocolInfo.bundlerInfo();
 			if (bundlerInfo != null) {
 				PacketBundleUnpacker packetBundleUnpacker = new PacketBundleUnpacker(bundlerInfo);
@@ -304,7 +300,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 			this.disconnectListener = packetListener;
 			this.runOnceConnected(connection -> {
 				this.setupInboundProtocol(clientboundProtocol, packetListener);
-				connection.sendPacket(new ClientIntentionPacket(SharedConstants.getCurrentVersion().getProtocolVersion(), hostName, port, intention), null, true);
+				connection.sendPacket(new ClientIntentionPacket(SharedConstants.getCurrentVersion().protocolVersion(), hostName, port, intention), null, true);
 				this.setupOutboundProtocol(serverboundProtocol);
 			});
 		}
@@ -314,16 +310,16 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		this.send(packet, null);
 	}
 
-	public void send(Packet<?> packet, @Nullable PacketSendListener sendListener) {
+	public void send(Packet<?> packet, @Nullable ChannelFutureListener sendListener) {
 		this.send(packet, sendListener, true);
 	}
 
-	public void send(Packet<?> packet, @Nullable PacketSendListener listener, boolean flush) {
+	public void send(Packet<?> packet, @Nullable ChannelFutureListener sendListener, boolean flush) {
 		if (this.isConnected()) {
 			this.flushQueue();
-			this.sendPacket(packet, listener, flush);
+			this.sendPacket(packet, sendListener, flush);
 		} else {
-			this.pendingActions.add((Consumer)connection -> connection.sendPacket(packet, listener, flush));
+			this.pendingActions.add((Consumer)connection -> connection.sendPacket(packet, sendListener, flush));
 		}
 	}
 
@@ -336,7 +332,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		}
 	}
 
-	private void sendPacket(Packet<?> packet, @Nullable PacketSendListener sendListener, boolean flush) {
+	private void sendPacket(Packet<?> packet, @Nullable ChannelFutureListener sendListener, boolean flush) {
 		this.sentPackets++;
 		if (this.channel.eventLoop().inEventLoop()) {
 			this.doSendPacket(packet, sendListener, flush);
@@ -345,23 +341,15 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		}
 	}
 
-	private void doSendPacket(Packet<?> packet, @Nullable PacketSendListener sendListener, boolean flush) {
-		ChannelFuture channelFuture = flush ? this.channel.writeAndFlush(packet) : this.channel.write(packet);
+	private void doSendPacket(Packet<?> packet, @Nullable ChannelFutureListener sendListener, boolean flush) {
 		if (sendListener != null) {
-			channelFuture.addListener(future -> {
-				if (future.isSuccess()) {
-					sendListener.onSuccess();
-				} else {
-					Packet<?> packetx = sendListener.onFailure();
-					if (packetx != null) {
-						ChannelFuture channelFuturex = this.channel.writeAndFlush(packetx);
-						channelFuturex.addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-					}
-				}
-			});
+			ChannelFuture channelFuture = flush ? this.channel.writeAndFlush(packet) : this.channel.write(packet);
+			channelFuture.addListener(sendListener);
+		} else if (flush) {
+			this.channel.writeAndFlush(packet, this.channel.voidPromise());
+		} else {
+			this.channel.write(packet, this.channel.voidPromise());
 		}
-
-		channelFuture.addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
 	}
 
 	public void flushChannel() {
@@ -545,9 +533,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 		boolean bl2 = packetFlow == PacketFlow.SERVERBOUND;
 		pipeline.addLast("splitter", createFrameDecoder(bandwithDebugMonitor, memoryOnly))
 			.addLast(new FlowControlHandler())
-			.addLast(inboundHandlerName(bl), (ChannelHandler)(bl ? new PacketDecoder<>(INITIAL_PROTOCOL) : new Inbound()))
+			.addLast(inboundHandlerName(bl), (ChannelHandler)(bl ? new PacketDecoder<>(INITIAL_PROTOCOL) : new UnconfiguredPipelineHandler.Inbound()))
 			.addLast("prepender", createFrameEncoder(memoryOnly))
-			.addLast(outboundHandlerName(bl2), (ChannelHandler)(bl2 ? new PacketEncoder<>(INITIAL_PROTOCOL) : new Outbound()));
+			.addLast(outboundHandlerName(bl2), (ChannelHandler)(bl2 ? new PacketEncoder<>(INITIAL_PROTOCOL) : new UnconfiguredPipelineHandler.Outbound()));
 	}
 
 	private static ChannelOutboundHandler createFrameEncoder(boolean memoryOnly) {

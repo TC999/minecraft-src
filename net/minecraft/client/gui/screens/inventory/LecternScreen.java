@@ -106,7 +106,7 @@ public class LecternScreen extends BookViewScreen implements MenuAccess<LecternM
 	}
 
 	@Override
-	protected void closeScreen() {
+	protected void closeContainerOnServer() {
 		this.minecraft.player.closeContainer();
 	}
 }

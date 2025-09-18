@@ -13,11 +13,11 @@ public class FireflyParticle extends TextureSheetParticle {
 	private static final float PARTICLE_FADE_IN_LIGHT_TIME = 0.1F;
 	private static final float PARTICLE_FADE_OUT_ALPHA_TIME = 0.5F;
 	private static final float PARTICLE_FADE_IN_ALPHA_TIME = 0.3F;
-	private static final int PARTICLE_MIN_LIFETIME = 36;
-	private static final int PARTICLE_MAX_LIFETIME = 180;
+	private static final int PARTICLE_MIN_LIFETIME = 200;
+	private static final int PARTICLE_MAX_LIFETIME = 300;
 
-	FireflyParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-		super(clientLevel, d, e, f, g, h, i);
+	FireflyParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+		super(level, x, y, z, xSpeed, ySpeed, zSpeed);
 		this.speedUpWhenYMotionIsBlocked = true;
 		this.friction = 0.96F;
 		this.quadSize *= 0.75F;
@@ -69,11 +69,11 @@ public class FireflyParticle extends TextureSheetParticle {
 			this.sprite = sprite;
 		}
 
-		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
 			FireflyParticle fireflyParticle = new FireflyParticle(
-				clientLevel, d, e, f, 0.5 - clientLevel.random.nextDouble(), clientLevel.random.nextBoolean() ? h : -h, 0.5 - clientLevel.random.nextDouble()
+				level, x, y, z, 0.5 - level.random.nextDouble(), level.random.nextBoolean() ? ySpeed : -ySpeed, 0.5 - level.random.nextDouble()
 			);
-			fireflyParticle.setLifetime(clientLevel.random.nextIntBetweenInclusive(36, 180));
+			fireflyParticle.setLifetime(level.random.nextIntBetweenInclusive(200, 300));
 			fireflyParticle.scale(1.5F);
 			fireflyParticle.pickSprite(this.sprite);
 			fireflyParticle.setAlpha(0.0F);

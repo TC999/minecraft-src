@@ -5,9 +5,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.BelowOrAboveWidgetTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.MenuTooltipPositioner;
@@ -34,11 +34,14 @@ public class WidgetTooltipHolder {
 		return this.tooltip;
 	}
 
-	public void refreshTooltipForNextRenderPass(boolean hovering, boolean focused, ScreenRectangle screenRectangle) {
+	public void refreshTooltipForNextRenderPass(
+		GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovering, boolean focused, ScreenRectangle screenRectangle
+	) {
 		if (this.tooltip == null) {
 			this.wasDisplayed = false;
 		} else {
-			boolean bl = hovering || focused && Minecraft.getInstance().getLastInputType().isKeyboard();
+			Minecraft minecraft = Minecraft.getInstance();
+			boolean bl = hovering || focused && minecraft.getLastInputType().isKeyboard();
 			if (bl != this.wasDisplayed) {
 				if (bl) {
 					this.displayStartTime = Util.getMillis();
@@ -48,10 +51,9 @@ public class WidgetTooltipHolder {
 			}
 
 			if (bl && Util.getMillis() - this.displayStartTime > this.delay.toMillis()) {
-				Screen screen = Minecraft.getInstance().screen;
-				if (screen != null) {
-					screen.setTooltipForNextRenderPass(this.tooltip, this.createTooltipPositioner(screenRectangle, hovering, focused), focused);
-				}
+				guiGraphics.setTooltipForNextFrame(
+					minecraft.font, this.tooltip.toCharSequence(minecraft), this.createTooltipPositioner(screenRectangle, hovering, focused), mouseX, mouseY, focused
+				);
 			}
 		}
 	}

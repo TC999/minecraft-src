@@ -21,8 +21,8 @@ public record RandomPoolAlias(ResourceKey<StructureTemplatePool> alias, Weighted
 	);
 
 	@Override
-	public void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> stucturePoolKey) {
-		this.targets.getRandom(random).ifPresent(resourceKey -> stucturePoolKey.accept(this.alias, resourceKey));
+	public void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> structurePoolKey) {
+		this.targets.getRandom(random).ifPresent(resourceKey -> structurePoolKey.accept(this.alias, resourceKey));
 	}
 
 	@Override

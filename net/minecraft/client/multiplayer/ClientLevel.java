@@ -6,6 +6,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Queues;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
@@ -23,13 +24,14 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintCache;
 import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
-import net.minecraft.client.particle.FireworkParticles.Starter;
+import net.minecraft.client.particle.FireworkParticles;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LevelEventHandler;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
@@ -79,6 +81,7 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -88,7 +91,6 @@ import net.minecraft.world.level.entity.LevelCallback;
 import net.minecraft.world.level.entity.LevelEntityGetter;
 import net.minecraft.world.level.entity.TransientEntitySectionManager;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -106,6 +108,7 @@ import org.slf4j.Logger;
 @Environment(EnvType.CLIENT)
 public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel> {
 	private static final Logger LOGGER = LogUtils.getLogger();
+	public static final Component DEFAULT_QUIT_MESSAGE = Component.translatable("multiplayer.status.quitting");
 	private static final double FLUID_PARTICLE_SPAWN_OFFSET = 0.05;
 	private static final int NORMAL_LIGHT_UPDATES_PER_FRAME = 10;
 	private static final int LIGHT_UPDATE_QUEUE_SIZE_THRESHOLD = 1000;
@@ -144,12 +147,25 @@ public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel>
 	private final Deque<Runnable> lightUpdateQueue = Queues.<Runnable>newArrayDeque();
 	private int serverSimulationDistance;
 	private final BlockStatePredictionHandler blockStatePredictionHandler = new BlockStatePredictionHandler();
+	private final Set<BlockEntity> globallyRenderedBlockEntities = new ReferenceOpenHashSet<>();
 	private final int seaLevel;
 	private boolean tickDayTime;
 	private static final Set<Item> MARKER_PARTICLE_ITEMS = Set.of(Items.BARRIER, Items.LIGHT);
 
 	public void handleBlockChangedAck(int sequence) {
 		this.blockStatePredictionHandler.endPredictionsUpTo(sequence, this);
+	}
+
+	@Override
+	public void onBlockEntityAdded(BlockEntity entity) {
+		BlockEntityRenderer<BlockEntity> blockEntityRenderer = this.minecraft.getBlockEntityRenderDispatcher().getRenderer(entity);
+		if (blockEntityRenderer != null && blockEntityRenderer.shouldRenderOffScreen()) {
+			this.globallyRenderedBlockEntities.add(entity);
+		}
+	}
+
+	public Set<BlockEntity> getGloballyRenderedBlockEntities() {
+		return this.globallyRenderedBlockEntities;
 	}
 
 	public void setServerVerifiedBlockState(BlockPos pos, BlockState state, int flags) {
@@ -378,9 +394,8 @@ public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel>
 		return this.getEntities().get(id);
 	}
 
-	@Override
-	public void disconnect() {
-		this.connection.getConnection().disconnect(Component.translatable("multiplayer.status.quitting"));
+	public void disconnect(Component reason) {
+		this.connection.getConnection().disconnect(reason);
 	}
 
 	public void animateTick(int posX, int posY, int posZ) {
@@ -555,7 +570,7 @@ public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel>
 				this.addParticle(ParticleTypes.POOF, x, y, z, this.random.nextGaussian() * 0.05, 0.005, this.random.nextGaussian() * 0.05);
 			}
 		} else {
-			this.minecraft.particleEngine.add(new Starter(this, x, y, z, xSpeed, ySpeed, zSpeed, this.minecraft.particleEngine, explosions));
+			this.minecraft.particleEngine.add(new FireworkParticles.Starter(this, x, y, z, xSpeed, ySpeed, zSpeed, this.minecraft.particleEngine, explosions));
 		}
 	}
 
@@ -837,7 +852,7 @@ public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel>
 	}
 
 	@Override
-	public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, Context context) {
+	public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, GameEvent.Context context) {
 	}
 
 	protected Map<MapId, MapItemSavedData> getAllMapData() {
@@ -1017,8 +1032,8 @@ public class ClientLevel extends Level implements CacheSlot.Cleaner<ClientLevel>
 			return this.isFlat ? level.getMinY() : 63.0;
 		}
 
-		public float getClearColorScale() {
-			return this.isFlat ? 1.0F : 0.03125F;
+		public float voidDarknessOnsetRange() {
+			return this.isFlat ? 1.0F : 32.0F;
 		}
 	}
 

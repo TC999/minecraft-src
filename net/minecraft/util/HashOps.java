@@ -84,48 +84,48 @@ public class HashOps implements DynamicOps<HashCode> {
 		return this.emptyList;
 	}
 
-	public HashCode createNumeric(Number number) {
-		return switch (number) {
+	public HashCode createNumeric(Number i) {
+		return switch (i) {
 			case Byte byte_ -> this.createByte(byte_);
 			case Short short_ -> this.createShort(short_);
 			case Integer integer -> this.createInt(integer);
 			case Long long_ -> this.createLong(long_);
 			case Double double_ -> this.createDouble(double_);
 			case Float float_ -> this.createFloat(float_);
-			default -> this.createDouble(number.doubleValue());
+			default -> this.createDouble(i.doubleValue());
 		};
 	}
 
-	public HashCode createByte(byte b) {
-		return this.hashFunction.newHasher(2).putByte((byte)6).putByte(b).hash();
+	public HashCode createByte(byte value) {
+		return this.hashFunction.newHasher(2).putByte((byte)6).putByte(value).hash();
 	}
 
-	public HashCode createShort(short s) {
-		return this.hashFunction.newHasher(3).putByte((byte)7).putShort(s).hash();
+	public HashCode createShort(short value) {
+		return this.hashFunction.newHasher(3).putByte((byte)7).putShort(value).hash();
 	}
 
-	public HashCode createInt(int i) {
-		return this.hashFunction.newHasher(5).putByte((byte)8).putInt(i).hash();
+	public HashCode createInt(int value) {
+		return this.hashFunction.newHasher(5).putByte((byte)8).putInt(value).hash();
 	}
 
-	public HashCode createLong(long l) {
-		return this.hashFunction.newHasher(9).putByte((byte)9).putLong(l).hash();
+	public HashCode createLong(long value) {
+		return this.hashFunction.newHasher(9).putByte((byte)9).putLong(value).hash();
 	}
 
-	public HashCode createFloat(float f) {
-		return this.hashFunction.newHasher(5).putByte((byte)10).putFloat(f).hash();
+	public HashCode createFloat(float value) {
+		return this.hashFunction.newHasher(5).putByte((byte)10).putFloat(value).hash();
 	}
 
-	public HashCode createDouble(double d) {
-		return this.hashFunction.newHasher(9).putByte((byte)11).putDouble(d).hash();
+	public HashCode createDouble(double value) {
+		return this.hashFunction.newHasher(9).putByte((byte)11).putDouble(value).hash();
 	}
 
-	public HashCode createString(String string) {
-		return this.hashFunction.newHasher().putByte((byte)12).putInt(string.length()).putUnencodedChars(string).hash();
+	public HashCode createString(String value) {
+		return this.hashFunction.newHasher().putByte((byte)12).putInt(value.length()).putUnencodedChars(value).hash();
 	}
 
-	public HashCode createBoolean(boolean bl) {
-		return bl ? this.trueHash : this.falseHash;
+	public HashCode createBoolean(boolean value) {
+		return value ? this.trueHash : this.falseHash;
 	}
 
 	private static Hasher hashMap(Hasher hasher, Map<HashCode, HashCode> map) {
@@ -145,48 +145,48 @@ public class HashOps implements DynamicOps<HashCode> {
 		return hasher;
 	}
 
-	public HashCode createMap(Stream<Pair<HashCode, HashCode>> stream) {
-		return hashMap(this.hashFunction.newHasher(), stream).hash();
+	public HashCode createMap(Stream<Pair<HashCode, HashCode>> map) {
+		return hashMap(this.hashFunction.newHasher(), map).hash();
 	}
 
 	public HashCode createMap(Map<HashCode, HashCode> map) {
 		return hashMap(this.hashFunction.newHasher(), map).hash();
 	}
 
-	public HashCode createList(Stream<HashCode> stream) {
+	public HashCode createList(Stream<HashCode> input) {
 		Hasher hasher = this.hashFunction.newHasher();
 		hasher.putByte((byte)4);
-		stream.forEach(hashCode -> hasher.putBytes(hashCode.asBytes()));
+		input.forEach(hashCode -> hasher.putBytes(hashCode.asBytes()));
 		hasher.putByte((byte)5);
 		return hasher.hash();
 	}
 
-	public HashCode createByteList(ByteBuffer byteBuffer) {
+	public HashCode createByteList(ByteBuffer input) {
 		Hasher hasher = this.hashFunction.newHasher();
 		hasher.putByte((byte)14);
-		hasher.putBytes(byteBuffer);
+		hasher.putBytes(input);
 		hasher.putByte((byte)15);
 		return hasher.hash();
 	}
 
-	public HashCode createIntList(IntStream intStream) {
+	public HashCode createIntList(IntStream input) {
 		Hasher hasher = this.hashFunction.newHasher();
 		hasher.putByte((byte)16);
-		intStream.forEach(hasher::putInt);
+		input.forEach(hasher::putInt);
 		hasher.putByte((byte)17);
 		return hasher.hash();
 	}
 
-	public HashCode createLongList(LongStream longStream) {
+	public HashCode createLongList(LongStream input) {
 		Hasher hasher = this.hashFunction.newHasher();
 		hasher.putByte((byte)18);
-		longStream.forEach(hasher::putLong);
+		input.forEach(hasher::putLong);
 		hasher.putByte((byte)19);
 		return hasher.hash();
 	}
 
-	public HashCode remove(HashCode hashCode, String string) {
-		return hashCode;
+	public HashCode remove(HashCode input, String key) {
+		return input;
 	}
 
 	@Override
@@ -203,7 +203,7 @@ public class HashOps implements DynamicOps<HashCode> {
 		return "Hash " + this.hashFunction;
 	}
 
-	public <U> U convertTo(DynamicOps<U> dynamicOps, HashCode hashCode) {
+	public <U> U convertTo(DynamicOps<U> ops, HashCode hashCode) {
 		throw new UnsupportedOperationException("Can't convert from this type");
 	}
 
@@ -211,91 +211,91 @@ public class HashOps implements DynamicOps<HashCode> {
 		return number;
 	}
 
-	public HashCode set(HashCode hashCode, String string, HashCode hashCode2) {
-		return hashCode;
+	public HashCode set(HashCode input, String key, HashCode value) {
+		return input;
 	}
 
-	public HashCode update(HashCode hashCode, String string, Function<HashCode, HashCode> function) {
-		return hashCode;
+	public HashCode update(HashCode input, String key, Function<HashCode, HashCode> updater) {
+		return input;
 	}
 
-	public HashCode updateGeneric(HashCode hashCode, HashCode hashCode2, Function<HashCode, HashCode> function) {
-		return hashCode;
+	public HashCode updateGeneric(HashCode input, HashCode key, Function<HashCode, HashCode> updater) {
+		return input;
 	}
 
 	private static <T> DataResult<T> unsupported() {
 		return (DataResult<T>)UNSUPPORTED_OPERATION_ERROR;
 	}
 
-	public DataResult<HashCode> get(HashCode hashCode, String string) {
+	public DataResult<HashCode> get(HashCode input, String key) {
 		return unsupported();
 	}
 
-	public DataResult<HashCode> getGeneric(HashCode hashCode, HashCode hashCode2) {
+	public DataResult<HashCode> getGeneric(HashCode input, HashCode key) {
 		return unsupported();
 	}
 
-	public DataResult<Number> getNumberValue(HashCode hashCode) {
+	public DataResult<Number> getNumberValue(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<Boolean> getBooleanValue(HashCode hashCode) {
+	public DataResult<Boolean> getBooleanValue(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<String> getStringValue(HashCode hashCode) {
+	public DataResult<String> getStringValue(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<HashCode> mergeToList(HashCode hashCode, HashCode hashCode2) {
+	public DataResult<HashCode> mergeToList(HashCode list, HashCode value) {
 		return unsupported();
 	}
 
-	public DataResult<HashCode> mergeToList(HashCode hashCode, List<HashCode> list) {
+	public DataResult<HashCode> mergeToList(HashCode list, List<HashCode> values) {
 		return unsupported();
 	}
 
-	public DataResult<HashCode> mergeToMap(HashCode hashCode, HashCode hashCode2, HashCode hashCode3) {
+	public DataResult<HashCode> mergeToMap(HashCode list, HashCode key, HashCode value) {
 		return unsupported();
 	}
 
-	public DataResult<HashCode> mergeToMap(HashCode hashCode, Map<HashCode, HashCode> map) {
+	public DataResult<HashCode> mergeToMap(HashCode list, Map<HashCode, HashCode> values) {
 		return unsupported();
 	}
 
-	public DataResult<HashCode> mergeToMap(HashCode hashCode, MapLike<HashCode> mapLike) {
+	public DataResult<HashCode> mergeToMap(HashCode list, MapLike<HashCode> values) {
 		return unsupported();
 	}
 
-	public DataResult<Stream<Pair<HashCode, HashCode>>> getMapValues(HashCode hashCode) {
+	public DataResult<Stream<Pair<HashCode, HashCode>>> getMapValues(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<Consumer<BiConsumer<HashCode, HashCode>>> getMapEntries(HashCode hashCode) {
+	public DataResult<Consumer<BiConsumer<HashCode, HashCode>>> getMapEntries(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<Stream<HashCode>> getStream(HashCode hashCode) {
+	public DataResult<Stream<HashCode>> getStream(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<Consumer<Consumer<HashCode>>> getList(HashCode hashCode) {
+	public DataResult<Consumer<Consumer<HashCode>>> getList(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<MapLike<HashCode>> getMap(HashCode hashCode) {
+	public DataResult<MapLike<HashCode>> getMap(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<ByteBuffer> getByteBuffer(HashCode hashCode) {
+	public DataResult<ByteBuffer> getByteBuffer(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<IntStream> getIntStream(HashCode hashCode) {
+	public DataResult<IntStream> getIntStream(HashCode input) {
 		return unsupported();
 	}
 
-	public DataResult<LongStream> getLongStream(HashCode hashCode) {
+	public DataResult<LongStream> getLongStream(HashCode input) {
 		return unsupported();
 	}
 

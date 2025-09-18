@@ -2,7 +2,7 @@ package net.minecraft.client.renderer.entity.state;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.HumanoidModel.ArmPose;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.entity.HumanoidArm;
@@ -12,9 +12,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 @Environment(EnvType.CLIENT)
 public class ArmedEntityRenderState extends LivingEntityRenderState {
 	public HumanoidArm mainArm = HumanoidArm.RIGHT;
-	public ArmPose rightArmPose = ArmPose.EMPTY;
+	public HumanoidModel.ArmPose rightArmPose = HumanoidModel.ArmPose.EMPTY;
 	public final ItemStackRenderState rightHandItem = new ItemStackRenderState();
-	public ArmPose leftArmPose = ArmPose.EMPTY;
+	public HumanoidModel.ArmPose leftArmPose = HumanoidModel.ArmPose.EMPTY;
 	public final ItemStackRenderState leftHandItem = new ItemStackRenderState();
 
 	public ItemStackRenderState getMainHandItem() {

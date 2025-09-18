@@ -23,7 +23,7 @@ public class MagmaCubeRenderer extends MobRenderer<MagmaCube, SlimeRenderState, 
 		return 15;
 	}
 
-	public ResourceLocation getTextureLocation(SlimeRenderState slimeRenderState) {
+	public ResourceLocation getTextureLocation(SlimeRenderState renderState) {
 		return MAGMACUBE_LOCATION;
 	}
 
@@ -31,19 +31,19 @@ public class MagmaCubeRenderer extends MobRenderer<MagmaCube, SlimeRenderState, 
 		return new SlimeRenderState();
 	}
 
-	public void extractRenderState(MagmaCube magmaCube, SlimeRenderState slimeRenderState, float f) {
-		super.extractRenderState(magmaCube, slimeRenderState, f);
-		slimeRenderState.squish = Mth.lerp(f, magmaCube.oSquish, magmaCube.squish);
-		slimeRenderState.size = magmaCube.getSize();
+	public void extractRenderState(MagmaCube entity, SlimeRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.squish = Mth.lerp(partialTick, entity.oSquish, entity.squish);
+		reusedState.size = entity.getSize();
 	}
 
-	protected float getShadowRadius(SlimeRenderState slimeRenderState) {
-		return slimeRenderState.size * 0.25F;
+	protected float getShadowRadius(SlimeRenderState renderState) {
+		return renderState.size * 0.25F;
 	}
 
-	protected void scale(SlimeRenderState slimeRenderState, PoseStack poseStack) {
-		int i = slimeRenderState.size;
-		float f = slimeRenderState.squish / (i * 0.5F + 1.0F);
+	protected void scale(SlimeRenderState renderState, PoseStack poseStack) {
+		int i = renderState.size;
+		float f = renderState.squish / (i * 0.5F + 1.0F);
 		float g = 1.0F / (f + 1.0F);
 		poseStack.scale(g * i, 1.0F / g * i, g * i);
 	}

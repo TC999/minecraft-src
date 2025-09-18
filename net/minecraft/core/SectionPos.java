@@ -29,8 +29,8 @@ public class SectionPos extends Vec3i {
 	private static final int RELATIVE_Y_SHIFT = 0;
 	private static final int RELATIVE_Z_SHIFT = 4;
 
-	SectionPos(int i, int j, int k) {
-		super(i, j, k);
+	SectionPos(int x, int y, int z) {
+		super(x, y, z);
 	}
 
 	public static SectionPos of(int chunkX, int chunkY, int chunkZ) {
@@ -220,8 +220,8 @@ public class SectionPos extends Vec3i {
 		return asLong(this.x(), this.y(), this.z());
 	}
 
-	public SectionPos offset(int i, int j, int k) {
-		return i == 0 && j == 0 && k == 0 ? this : new SectionPos(this.x() + i, this.y() + j, this.z() + k);
+	public SectionPos offset(int dx, int dy, int dz) {
+		return dx == 0 && dy == 0 && dz == 0 ? this : new SectionPos(this.x() + dx, this.y() + dy, this.z() + dz);
 	}
 
 	public Stream<BlockPos> blocksInside() {

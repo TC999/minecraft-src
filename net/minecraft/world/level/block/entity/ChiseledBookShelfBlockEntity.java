@@ -4,12 +4,10 @@ import com.mojang.logging.LogUtils;
 import java.util.Objects;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -21,7 +19,8 @@ import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.slf4j.Logger;
 
 public class ChiseledBookShelfBlockEntity extends BlockEntity implements Container {
@@ -47,25 +46,25 @@ public class ChiseledBookShelfBlockEntity extends BlockEntity implements Contain
 			}
 
 			((Level)Objects.requireNonNull(this.level)).setBlock(this.worldPosition, blockState, 3);
-			this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.worldPosition, Context.of(blockState));
+			this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.worldPosition, GameEvent.Context.of(blockState));
 		} else {
 			LOGGER.error("Expected slot 0-5, got {}", slot);
 		}
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
 		this.items.clear();
-		ContainerHelper.loadAllItems(tag, this.items, registries);
-		this.lastInteractedSlot = tag.getIntOr("last_interacted_slot", -1);
+		ContainerHelper.loadAllItems(input, this.items);
+		this.lastInteractedSlot = input.getIntOr("last_interacted_slot", -1);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, this.items, true, registries);
-		tag.putInt("last_interacted_slot", this.lastInteractedSlot);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		ContainerHelper.saveAllItems(output, this.items, true);
+		output.putInt("last_interacted_slot", this.lastInteractedSlot);
 	}
 
 	public int count() {
@@ -159,7 +158,7 @@ public class ChiseledBookShelfBlockEntity extends BlockEntity implements Contain
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
-		tag.remove("Items");
+	public void removeComponentsFromTag(ValueOutput output) {
+		output.discard("Items");
 	}
 }

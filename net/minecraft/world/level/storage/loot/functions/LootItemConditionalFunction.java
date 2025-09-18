@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.Util;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
@@ -52,7 +53,7 @@ public abstract class LootItemConditionalFunction implements LootItemFunction {
 		LootItemFunction.super.validate(context);
 
 		for (int i = 0; i < this.predicates.size(); i++) {
-			((LootItemCondition)this.predicates.get(i)).validate(context.forChild(".conditions[" + i + "]"));
+			((LootItemCondition)this.predicates.get(i)).validate(context.forChild(new ProblemReporter.IndexedFieldPathElement("conditions", i)));
 		}
 	}
 

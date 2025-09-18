@@ -6,11 +6,6 @@ import java.util.OptionalInt;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -20,7 +15,6 @@ import net.minecraft.tags.GameEventTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SpawnUtil;
-import net.minecraft.util.SpawnUtil.Strategy;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -35,14 +29,15 @@ import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.BlockPositionSource;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
-import net.minecraft.world.level.gameevent.GameEventListener.Provider;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class SculkShriekerBlockEntity extends BlockEntity implements Provider<VibrationSystem.Listener>, VibrationSystem {
+public class SculkShriekerBlockEntity extends BlockEntity implements GameEventListener.Provider<VibrationSystem.Listener>, VibrationSystem {
 	private static final int WARNING_SOUND_RADIUS = 10;
 	private static final int WARDEN_SPAWN_ATTEMPTS = 20;
 	private static final int WARDEN_SPAWN_RANGE_XZ = 5;
@@ -76,19 +71,17 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Vi
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.warningLevel = tag.getIntOr("warning_level", 0);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		this.vibrationData = (VibrationSystem.Data)tag.read("listener", VibrationSystem.Data.CODEC, registryOps).orElseGet(VibrationSystem.Data::new);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.warningLevel = input.getIntOr("warning_level", 0);
+		this.vibrationData = (VibrationSystem.Data)input.read("listener", VibrationSystem.Data.CODEC).orElseGet(VibrationSystem.Data::new);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putInt("warning_level", this.warningLevel);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		tag.store("listener", VibrationSystem.Data.CODEC, registryOps, this.vibrationData);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putInt("warning_level", this.warningLevel);
+		output.store("listener", VibrationSystem.Data.CODEC, this.vibrationData);
 	}
 
 	@Nullable
@@ -128,7 +121,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Vi
 		level.setBlock(blockPos, blockState.setValue(SculkShriekerBlock.SHRIEKING, true), 2);
 		level.scheduleTick(blockPos, blockState.getBlock(), 90);
 		level.levelEvent(3007, blockPos, 0);
-		level.gameEvent(GameEvent.SHRIEK, blockPos, Context.of(sourceEntity));
+		level.gameEvent(GameEvent.SHRIEK, blockPos, GameEvent.Context.of(sourceEntity));
 	}
 
 	private boolean canRespond(ServerLevel level) {
@@ -168,7 +161,8 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Vi
 	private boolean trySummonWarden(ServerLevel level) {
 		return this.warningLevel < 4
 			? false
-			: SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, Strategy.ON_TOP_OF_COLLIDER, false).isPresent();
+			: SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, false)
+				.isPresent();
 	}
 
 	public VibrationSystem.Listener getListener() {
@@ -198,7 +192,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements Provider<Vi
 		}
 
 		@Override
-		public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, Context context) {
+		public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> gameEvent, GameEvent.Context context) {
 			return !(Boolean)SculkShriekerBlockEntity.this.getBlockState().getValue(SculkShriekerBlock.SHRIEKING)
 				&& SculkShriekerBlockEntity.tryGetPlayer(context.sourceEntity()) != null;
 		}

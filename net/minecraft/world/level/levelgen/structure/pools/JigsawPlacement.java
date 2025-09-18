@@ -28,9 +28,8 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
@@ -48,8 +47,8 @@ public class JigsawPlacement {
 	static final Logger LOGGER = LogUtils.getLogger();
 	private static final int UNSET_HEIGHT = Integer.MIN_VALUE;
 
-	public static Optional<GenerationStub> addPieces(
-		GenerationContext context,
+	public static Optional<Structure.GenerationStub> addPieces(
+		Structure.GenerationContext context,
 		Holder<StructureTemplatePool> startPool,
 		Optional<ResourceLocation> startJigsawName,
 		int maxDepth,
@@ -123,7 +122,7 @@ public class JigsawPlacement {
 			} else {
 				int m = k + vec3i.getY();
 				return Optional.of(
-					new GenerationStub(
+					new Structure.GenerationStub(
 						new BlockPos(i, m, j),
 						structurePiecesBuilder -> {
 							List<PoolElementStructurePiece> list = Lists.<PoolElementStructurePiece>newArrayList();
@@ -220,7 +219,7 @@ public class JigsawPlacement {
 		StructureTemplateManager structureTemplateManager = level.getStructureManager();
 		StructureManager structureManager = level.structureManager();
 		RandomSource randomSource = level.getRandom();
-		GenerationContext generationContext = new GenerationContext(
+		Structure.GenerationContext generationContext = new Structure.GenerationContext(
 			level.registryAccess(),
 			chunkGenerator,
 			chunkGenerator.getBiomeSource(),
@@ -231,7 +230,7 @@ public class JigsawPlacement {
 			level,
 			holder -> true
 		);
-		Optional<GenerationStub> optional = addPieces(
+		Optional<Structure.GenerationStub> optional = addPieces(
 			generationContext,
 			startPool,
 			Optional.of(startJigsawName),
@@ -245,7 +244,7 @@ public class JigsawPlacement {
 			JigsawStructure.DEFAULT_LIQUID_SETTINGS
 		);
 		if (optional.isPresent()) {
-			StructurePiecesBuilder structurePiecesBuilder = ((GenerationStub)optional.get()).getPiecesBuilder();
+			StructurePiecesBuilder structurePiecesBuilder = ((Structure.GenerationStub)optional.get()).getPiecesBuilder();
 
 			for (StructurePiece structurePiece : structurePiecesBuilder.build().pieces()) {
 				if (structurePiece instanceof PoolElementStructurePiece poolElementStructurePiece) {

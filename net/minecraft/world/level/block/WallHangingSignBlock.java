@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.FluidState;
@@ -51,8 +51,8 @@ public class WallHangingSignBlock extends SignBlock {
 		return CODEC;
 	}
 
-	public WallHangingSignBlock(WoodType woodType, BlockBehaviour.Properties properties) {
-		super(woodType, properties.sound(woodType.hangingSignSoundType()));
+	public WallHangingSignBlock(WoodType type, BlockBehaviour.Properties properties) {
+		super(type, properties.sound(type.hangingSignSoundType()));
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
 	}
 
@@ -157,7 +157,7 @@ public class WallHangingSignBlock extends SignBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, WATERLOGGED);
 	}
 

@@ -2,14 +2,14 @@ package com.mojang.realmsclient.util.task;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.client.RealmsClient;
+import com.mojang.realmsclient.dto.RealmsJoinInformation;
 import com.mojang.realmsclient.dto.RealmsServer;
-import com.mojang.realmsclient.dto.RealmsServerAddress;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.exception.RetryCallException;
 import com.mojang.realmsclient.gui.screens.RealmsBrokenWorldScreen;
 import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen;
+import com.mojang.realmsclient.gui.screens.RealmsLongRunningMcoConnectTaskScreen;
 import com.mojang.realmsclient.gui.screens.RealmsLongRunningMcoTaskScreen;
-import com.mojang.realmsclient.gui.screens.RealmsLongRunningMcoTickTaskScreen;
 import com.mojang.realmsclient.gui.screens.RealmsPopups;
 import com.mojang.realmsclient.gui.screens.RealmsTermsScreen;
 import java.net.URL;
@@ -44,9 +44,9 @@ public class GetServerDetailsTask extends LongRunningTask {
 	}
 
 	public void run() {
-		RealmsServerAddress realmsServerAddress;
+		RealmsJoinInformation realmsJoinInformation;
 		try {
-			realmsServerAddress = this.fetchServerAddress();
+			realmsJoinInformation = this.fetchServerAddress();
 		} catch (CancellationException var4) {
 			LOGGER.info("User aborted connecting to realms");
 			return;
@@ -79,13 +79,13 @@ public class GetServerDetailsTask extends LongRunningTask {
 			return;
 		}
 
-		if (realmsServerAddress.address == null) {
+		if (realmsJoinInformation.address() == null) {
 			this.error(Component.translatable("mco.errorMessage.connectionFailure"));
 		} else {
-			boolean bl2 = realmsServerAddress.resourcePackUrl != null && realmsServerAddress.resourcePackHash != null;
+			boolean bl2 = realmsJoinInformation.resourcePackUrl() != null && realmsJoinInformation.resourcePackHash() != null;
 			Screen screen = (Screen)(bl2
-				? this.resourcePackDownloadConfirmationScreen(realmsServerAddress, generatePackId(this.server), this::connectScreen)
-				: this.connectScreen(realmsServerAddress));
+				? this.resourcePackDownloadConfirmationScreen(realmsJoinInformation, generatePackId(this.server), this::connectScreen)
+				: this.connectScreen(realmsJoinInformation));
 			setScreen(screen);
 		}
 	}
@@ -103,7 +103,7 @@ public class GetServerDetailsTask extends LongRunningTask {
 		return TITLE;
 	}
 
-	private RealmsServerAddress fetchServerAddress() throws RealmsServiceException, TimeoutException, CancellationException {
+	private RealmsJoinInformation fetchServerAddress() throws RealmsServiceException, TimeoutException, CancellationException {
 		RealmsClient realmsClient = RealmsClient.getOrCreate();
 
 		for (int i = 0; i < 40; i++) {
@@ -121,34 +121,42 @@ public class GetServerDetailsTask extends LongRunningTask {
 		throw new TimeoutException();
 	}
 
-	public RealmsLongRunningMcoTaskScreen connectScreen(RealmsServerAddress serverAddress) {
-		return new RealmsLongRunningMcoTickTaskScreen(this.lastScreen, new ConnectTask(this.lastScreen, this.server, serverAddress));
+	public RealmsLongRunningMcoTaskScreen connectScreen(RealmsJoinInformation serverAddress) {
+		return new RealmsLongRunningMcoConnectTaskScreen(this.lastScreen, serverAddress, new ConnectTask(this.lastScreen, this.server, serverAddress));
 	}
 
-	private PopupScreen resourcePackDownloadConfirmationScreen(RealmsServerAddress serverAddress, UUID packId, Function<RealmsServerAddress, Screen> connectScreen) {
+	private PopupScreen resourcePackDownloadConfirmationScreen(
+		RealmsJoinInformation serverAddress, UUID packId, Function<RealmsJoinInformation, Screen> connectScreenSupplier
+	) {
 		Component component = Component.translatable("mco.configure.world.resourcepack.question");
-		return RealmsPopups.infoPopupScreen(this.lastScreen, component, popupScreen -> {
-			setScreen(new GenericMessageScreen(APPLYING_PACK_TEXT));
-			this.scheduleResourcePackDownload(serverAddress, packId).thenRun(() -> setScreen((Screen)connectScreen.apply(serverAddress))).exceptionally(throwable -> {
-				Minecraft.getInstance().getDownloadedPackSource().cleanupAfterDisconnect();
-				LOGGER.error("Failed to download resource pack from {}", serverAddress, throwable);
-				setScreen(new RealmsGenericErrorScreen(Component.translatable("mco.download.resourcePack.fail"), this.lastScreen));
-				return null;
-			});
-		});
+		return RealmsPopups.infoPopupScreen(
+			this.lastScreen,
+			component,
+			popupScreen -> {
+				setScreen(new GenericMessageScreen(APPLYING_PACK_TEXT));
+				this.scheduleResourcePackDownload(serverAddress, packId)
+					.thenRun(() -> setScreen((Screen)connectScreenSupplier.apply(serverAddress)))
+					.exceptionally(throwable -> {
+						Minecraft.getInstance().getDownloadedPackSource().cleanupAfterDisconnect();
+						LOGGER.error("Failed to download resource pack from {}", serverAddress, throwable);
+						setScreen(new RealmsGenericErrorScreen(Component.translatable("mco.download.resourcePack.fail"), this.lastScreen));
+						return null;
+					});
+			}
+		);
 	}
 
-	private CompletableFuture<?> scheduleResourcePackDownload(RealmsServerAddress serverAddress, UUID id) {
+	private CompletableFuture<?> scheduleResourcePackDownload(RealmsJoinInformation serverAddress, UUID packId) {
 		try {
-			if (serverAddress.resourcePackUrl == null) {
+			if (serverAddress.resourcePackUrl() == null) {
 				return CompletableFuture.failedFuture(new IllegalStateException("resourcePackUrl was null"));
-			} else if (serverAddress.resourcePackHash == null) {
+			} else if (serverAddress.resourcePackHash() == null) {
 				return CompletableFuture.failedFuture(new IllegalStateException("resourcePackHash was null"));
 			} else {
 				DownloadedPackSource downloadedPackSource = Minecraft.getInstance().getDownloadedPackSource();
-				CompletableFuture<Void> completableFuture = downloadedPackSource.waitForPackFeedback(id);
+				CompletableFuture<Void> completableFuture = downloadedPackSource.waitForPackFeedback(packId);
 				downloadedPackSource.allowServerPacks();
-				downloadedPackSource.pushPack(id, new URL(serverAddress.resourcePackUrl), serverAddress.resourcePackHash);
+				downloadedPackSource.pushPack(packId, new URL(serverAddress.resourcePackUrl()), serverAddress.resourcePackHash());
 				return completableFuture;
 			}
 		} catch (Exception var5) {

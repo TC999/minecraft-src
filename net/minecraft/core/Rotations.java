@@ -6,6 +6,11 @@ import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.network.codec.StreamCodec;
 
+/**
+ * @param x Rotation on the X axis
+ * @param y Rotation on the Y axis
+ * @param z Rotation on the Z axis
+ */
 public record Rotations(float x, float y, float z) {
 	public static final Codec<Rotations> CODEC = Codec.FLOAT
 		.listOf()

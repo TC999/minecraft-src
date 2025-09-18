@@ -1,11 +1,9 @@
 package com.mojang.blaze3d.systems;
 
-import com.mojang.blaze3d.DontObfuscate;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
 @Environment(EnvType.CLIENT)
-@DontObfuscate
 public class ScissorState {
 	private boolean enabled;
 	private int x;
@@ -13,43 +11,35 @@ public class ScissorState {
 	private int width;
 	private int height;
 
-	public void enable(int i, int j, int k, int l) {
+	public void enable(int x, int y, int width, int height) {
 		this.enabled = true;
-		this.x = i;
-		this.y = j;
-		this.width = k;
-		this.height = l;
+		this.x = x;
+		this.y = y;
+		this.width = width;
+		this.height = height;
 	}
 
 	public void disable() {
 		this.enabled = false;
 	}
 
-	public boolean isEnabled() {
+	public boolean enabled() {
 		return this.enabled;
 	}
 
-	public int getX() {
+	public int x() {
 		return this.x;
 	}
 
-	public int getY() {
+	public int y() {
 		return this.y;
 	}
 
-	public int getWidth() {
+	public int width() {
 		return this.width;
 	}
 
-	public int getHeight() {
+	public int height() {
 		return this.height;
-	}
-
-	public void copyFrom(ScissorState scissorState) {
-		this.enabled = scissorState.enabled;
-		this.x = scissorState.x;
-		this.y = scissorState.y;
-		this.width = scissorState.width;
-		this.height = scissorState.height;
 	}
 }

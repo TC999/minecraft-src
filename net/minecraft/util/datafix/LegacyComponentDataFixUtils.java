@@ -3,11 +3,11 @@ package net.minecraft.util.datafix;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import java.util.Optional;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.LenientJsonParser;
 
 public class LegacyComponentDataFixUtils {
 	private static final String EMPTY_CONTENTS = createTextComponentJson("");
@@ -44,7 +44,7 @@ public class LegacyComponentDataFixUtils {
 			char d = data.charAt(data.length() - 1);
 			if (c == '"' && d == '"' || c == '{' && d == '}' || c == '[' && d == ']') {
 				try {
-					JsonElement jsonElement = JsonParser.parseString(data);
+					JsonElement jsonElement = LenientJsonParser.parse(data);
 					if (jsonElement.isJsonPrimitive()) {
 						return createTextComponentJson(jsonElement.getAsString());
 					}
@@ -62,7 +62,7 @@ public class LegacyComponentDataFixUtils {
 
 	public static Optional<String> extractTranslationString(String data) {
 		try {
-			JsonElement jsonElement = JsonParser.parseString(data);
+			JsonElement jsonElement = LenientJsonParser.parse(data);
 			if (jsonElement.isJsonObject()) {
 				JsonObject jsonObject = jsonElement.getAsJsonObject();
 				JsonElement jsonElement2 = jsonObject.get("translate");

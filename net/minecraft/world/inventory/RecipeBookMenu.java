@@ -6,8 +6,8 @@ import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 public abstract class RecipeBookMenu extends AbstractContainerMenu {
-	public RecipeBookMenu(MenuType<?> menuType, int i) {
-		super(menuType, i);
+	public RecipeBookMenu(MenuType<?> menuType, int containerId) {
+		super(menuType, containerId);
 	}
 
 	public abstract RecipeBookMenu.PostPlaceAction handlePlacement(

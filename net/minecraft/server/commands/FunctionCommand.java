@@ -19,7 +19,6 @@ import net.minecraft.commands.FunctionInstantiationException;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.NbtPathArgument;
-import net.minecraft.commands.arguments.NbtPathArgument.NbtPath;
 import net.minecraft.commands.arguments.item.FunctionArgument;
 import net.minecraft.commands.execution.ChainModifiers;
 import net.minecraft.commands.execution.CustomCommandExecutor;
@@ -36,7 +35,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerFunctionManager;
 import net.minecraft.server.commands.data.DataAccessor;
 import net.minecraft.server.commands.data.DataCommands;
-import net.minecraft.server.commands.data.DataCommands.DataProvider;
 import org.jetbrains.annotations.Nullable;
 
 public class FunctionCommand {
@@ -64,7 +62,7 @@ public class FunctionCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("with");
 
-		for (DataProvider dataProvider : DataCommands.SOURCE_PROVIDERS) {
+		for (DataCommands.DataProvider dataProvider : DataCommands.SOURCE_PROVIDERS) {
 			dataProvider.wrap(literalArgumentBuilder, argumentBuilder -> argumentBuilder.executes(new FunctionCommand.FunctionCustomExecutor() {
 				@Override
 				protected CompoundTag arguments(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -80,7 +78,7 @@ public class FunctionCommand {
 
 		dispatcher.register(
 			Commands.literal("function")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(Commands.argument("name", FunctionArgument.functions()).suggests(SUGGEST_FUNCTION).executes(new FunctionCommand.FunctionCustomExecutor() {
 					@Nullable
 					@Override
@@ -96,7 +94,7 @@ public class FunctionCommand {
 		);
 	}
 
-	static CompoundTag getArgumentTag(NbtPath nbtPath, DataAccessor dataAccessor) throws CommandSyntaxException {
+	static CompoundTag getArgumentTag(NbtPathArgument.NbtPath nbtPath, DataAccessor dataAccessor) throws CommandSyntaxException {
 		Tag tag = DataCommands.getSingleTag(nbtPath, dataAccessor);
 		if (tag instanceof CompoundTag compoundTag) {
 			return compoundTag;
@@ -157,22 +155,22 @@ public class FunctionCommand {
 		@Nullable CompoundTag arguments,
 		T originalSource,
 		T source,
-		ExecutionControl<T> exectutionControl,
+		ExecutionControl<T> executionControl,
 		FunctionCommand.Callbacks<T> callbacks
 	) throws CommandSyntaxException {
 		CommandDispatcher<T> commandDispatcher = originalSource.dispatcher();
 		T executionCommandSource = source.clearCallbacks();
-		CommandResultCallback commandResultCallback = CommandResultCallback.chain(originalSource.callback(), exectutionControl.currentFrame().returnValueConsumer());
+		CommandResultCallback commandResultCallback = CommandResultCallback.chain(originalSource.callback(), executionControl.currentFrame().returnValueConsumer());
 
 		for (CommandFunction<T> commandFunction : functions) {
 			ResourceLocation resourceLocation = commandFunction.id();
 			CommandResultCallback commandResultCallback2 = decorateOutputIfNeeded(originalSource, callbacks, resourceLocation, commandResultCallback);
 			instantiateAndQueueFunctions(
-				arguments, exectutionControl, commandDispatcher, executionCommandSource, commandFunction, resourceLocation, commandResultCallback2, true
+				arguments, executionControl, commandDispatcher, executionCommandSource, commandFunction, resourceLocation, commandResultCallback2, true
 			);
 		}
 
-		exectutionControl.queueNext(FallthroughTask.instance());
+		executionControl.queueNext(FallthroughTask.instance());
 	}
 
 	private static <T extends ExecutionCommandSource<T>> void queueFunctionsNoReturn(
@@ -244,25 +242,25 @@ public class FunctionCommand {
 		protected abstract CompoundTag arguments(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
 
 		public void runGuarded(
-			CommandSourceStack commandSourceStack,
+			CommandSourceStack source,
 			ContextChain<CommandSourceStack> contextChain,
 			ChainModifiers chainModifiers,
 			ExecutionControl<CommandSourceStack> executionControl
 		) throws CommandSyntaxException {
-			CommandContext<CommandSourceStack> commandContext = contextChain.getTopContext().copyFor(commandSourceStack);
+			CommandContext<CommandSourceStack> commandContext = contextChain.getTopContext().copyFor(source);
 			Pair<ResourceLocation, Collection<CommandFunction<CommandSourceStack>>> pair = FunctionArgument.getFunctionCollection(commandContext, "name");
 			Collection<CommandFunction<CommandSourceStack>> collection = pair.getSecond();
 			if (collection.isEmpty()) {
 				throw FunctionCommand.ERROR_NO_FUNCTIONS.create(Component.translationArg(pair.getFirst()));
 			} else {
 				CompoundTag compoundTag = this.arguments(commandContext);
-				CommandSourceStack commandSourceStack2 = FunctionCommand.modifySenderForExecution(commandSourceStack);
+				CommandSourceStack commandSourceStack = FunctionCommand.modifySenderForExecution(source);
 				if (collection.size() == 1) {
-					commandSourceStack.sendSuccess(
+					source.sendSuccess(
 						() -> Component.translatable("commands.function.scheduled.single", Component.translationArg(((CommandFunction)collection.iterator().next()).id())), true
 					);
 				} else {
-					commandSourceStack.sendSuccess(
+					source.sendSuccess(
 						() -> Component.translatable(
 							"commands.function.scheduled.multiple", ComponentUtils.formatList(collection.stream().map(CommandFunction::id).toList(), Component::translationArg)
 						),
@@ -271,7 +269,7 @@ public class FunctionCommand {
 				}
 
 				FunctionCommand.queueFunctions(
-					collection, compoundTag, commandSourceStack, commandSourceStack2, executionControl, FunctionCommand.FULL_CONTEXT_CALLBACKS, chainModifiers
+					collection, compoundTag, source, commandSourceStack, executionControl, FunctionCommand.FULL_CONTEXT_CALLBACKS, chainModifiers
 				);
 			}
 		}

@@ -5,8 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 
 public final class CubeVoxelShape extends VoxelShape {
-	protected CubeVoxelShape(DiscreteVoxelShape discreteVoxelShape) {
-		super(discreteVoxelShape);
+	protected CubeVoxelShape(DiscreteVoxelShape shape) {
+		super(shape);
 	}
 
 	@Override

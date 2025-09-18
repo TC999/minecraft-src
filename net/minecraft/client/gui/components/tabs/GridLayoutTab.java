@@ -24,6 +24,11 @@ public class GridLayoutTab implements Tab {
 	}
 
 	@Override
+	public Component getTabExtraNarration() {
+		return Component.empty();
+	}
+
+	@Override
 	public void visitChildren(Consumer<AbstractWidget> consumer) {
 		this.layout.visitWidgets(consumer);
 	}

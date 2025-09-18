@@ -235,8 +235,8 @@ public class LeavesFix extends DataFix {
 		@Nullable
 		private Int2IntMap stateToIdMap;
 
-		public LeavesSection(Typed<?> typed, Schema schema) {
-			super(typed, schema);
+		public LeavesSection(Typed<?> data, Schema schema) {
+			super(data, schema);
 		}
 
 		@Override

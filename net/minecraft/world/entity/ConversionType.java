@@ -1,5 +1,8 @@
 package net.minecraft.world.entity;
 
+import java.util.Set;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -75,6 +78,7 @@ public enum ConversionType {
 		}
 	};
 
+	private static final Set<DataComponentType<?>> COMPONENTS_TO_COPY = Set.of(DataComponents.CUSTOM_NAME, DataComponents.CUSTOM_DATA);
 	private final boolean discardAfterConversion;
 
 	ConversionType(final boolean discardAfterConversion) {
@@ -120,17 +124,18 @@ public enum ConversionType {
 			newMob.setPersistenceRequired();
 		}
 
-		if (oldMob.hasCustomName()) {
-			newMob.setCustomName(oldMob.getCustomName());
-			newMob.setCustomNameVisible(oldMob.isCustomNameVisible());
-		}
-
+		newMob.setCustomNameVisible(oldMob.isCustomNameVisible());
 		newMob.setSharedFlagOnFire(oldMob.isOnFire());
 		newMob.setInvulnerable(oldMob.isInvulnerable());
 		newMob.setNoGravity(oldMob.isNoGravity());
 		newMob.setPortalCooldown(oldMob.getPortalCooldown());
 		newMob.setSilent(oldMob.isSilent());
 		oldMob.getTags().forEach(newMob::addTag);
+
+		for (DataComponentType<?> dataComponentType : COMPONENTS_TO_COPY) {
+			copyComponent(oldMob, newMob, dataComponentType);
+		}
+
 		if (conversionParams.team() != null) {
 			Scoreboard scoreboard = newMob.level().getScoreboard();
 			scoreboard.addPlayerToTeam(newMob.getStringUUID(), conversionParams.team());
@@ -141,6 +146,13 @@ public enum ConversionType {
 
 		if (oldMob instanceof Zombie zombie && zombie.canBreakDoors() && newMob instanceof Zombie zombie2) {
 			zombie2.setCanBreakDoors(true);
+		}
+	}
+
+	private static <T> void copyComponent(Mob oldMob, Mob newMob, DataComponentType<T> component) {
+		T object = oldMob.get(component);
+		if (object != null) {
+			newMob.setComponent(component, object);
 		}
 	}
 }

@@ -30,11 +30,14 @@ public final class BooleanProperty extends Property<Boolean> {
 		};
 	}
 
+	/**
+	 * @return the name for the given value.
+	 */
 	public String getName(Boolean value) {
 		return value.toString();
 	}
 
-	public int getInternalIndex(Boolean boolean_) {
-		return boolean_ ? 0 : 1;
+	public int getInternalIndex(Boolean value) {
+		return value ? 0 : 1;
 	}
 }

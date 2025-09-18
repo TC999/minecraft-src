@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -18,17 +17,19 @@ import net.minecraft.world.phys.Vec3;
 public class SpawnerRenderer implements BlockEntityRenderer<SpawnerBlockEntity> {
 	private final EntityRenderDispatcher entityRenderer;
 
-	public SpawnerRenderer(Context context) {
+	public SpawnerRenderer(BlockEntityRendererProvider.Context context) {
 		this.entityRenderer = context.getEntityRenderer();
 	}
 
-	public void render(SpawnerBlockEntity spawnerBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
-		Level level = spawnerBlockEntity.getLevel();
+	public void render(
+		SpawnerBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos
+	) {
+		Level level = blockEntity.getLevel();
 		if (level != null) {
-			BaseSpawner baseSpawner = spawnerBlockEntity.getSpawner();
-			Entity entity = baseSpawner.getOrCreateDisplayEntity(level, spawnerBlockEntity.getBlockPos());
+			BaseSpawner baseSpawner = blockEntity.getSpawner();
+			Entity entity = baseSpawner.getOrCreateDisplayEntity(level, blockEntity.getBlockPos());
 			if (entity != null) {
-				renderEntityInSpawner(f, poseStack, multiBufferSource, i, entity, this.entityRenderer, baseSpawner.getoSpin(), baseSpawner.getSpin());
+				renderEntityInSpawner(partialTick, poseStack, bufferSource, packedLight, entity, this.entityRenderer, baseSpawner.getoSpin(), baseSpawner.getSpin());
 			}
 		}
 	}

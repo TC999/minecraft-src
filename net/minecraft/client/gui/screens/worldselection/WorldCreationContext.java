@@ -5,7 +5,6 @@ import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -40,7 +39,7 @@ public record WorldCreationContext(
 			worldGenRegistries,
 			dataPackResources,
 			dataConfiguration,
-			new InitialWorldCreationOptions(SelectedGameMode.SURVIVAL, Set.of(), null)
+			new InitialWorldCreationOptions(WorldCreationUiState.SelectedGameMode.SURVIVAL, Set.of(), null)
 		);
 	}
 

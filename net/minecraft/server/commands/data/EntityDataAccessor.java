@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.logging.LogUtils;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Function;
@@ -16,10 +17,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.slf4j.Logger;
 
 public class EntityDataAccessor implements DataAccessor {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final SimpleCommandExceptionType ERROR_NO_PLAYERS = new SimpleCommandExceptionType(Component.translatable("commands.data.entity.invalid"));
 	public static final Function<String, DataCommands.DataProvider> PROVIDER = string -> new DataCommands.DataProvider() {
 		@Override
@@ -48,8 +53,11 @@ public class EntityDataAccessor implements DataAccessor {
 			throw ERROR_NO_PLAYERS.create();
 		} else {
 			UUID uUID = this.entity.getUUID();
-			this.entity.load(other);
-			this.entity.setUUID(uUID);
+
+			try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(this.entity.problemPath(), LOGGER)) {
+				this.entity.load(TagValueInput.create(scopedCollector, this.entity.registryAccess(), other));
+				this.entity.setUUID(uUID);
+			}
 		}
 	}
 

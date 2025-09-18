@@ -42,8 +42,8 @@ public class EnchantWithLevelsFunction extends LootItemConditionalFunction {
 	private final NumberProvider levels;
 	private final Optional<HolderSet<Enchantment>> options;
 
-	EnchantWithLevelsFunction(List<LootItemCondition> condtions, NumberProvider levels, Optional<HolderSet<Enchantment>> options) {
-		super(condtions);
+	EnchantWithLevelsFunction(List<LootItemCondition> conditions, NumberProvider levels, Optional<HolderSet<Enchantment>> options) {
+		super(conditions);
 		this.levels = levels;
 		this.options = options;
 	}

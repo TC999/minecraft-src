@@ -31,10 +31,10 @@ import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.AbortableIterationConsumer.Continuation;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.DifficultyInstance;
@@ -68,7 +68,6 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.entity.LevelEntityGetter;
 import net.minecraft.world.level.entity.UUIDLookup;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
@@ -293,7 +292,7 @@ public abstract class Level implements LevelAccessor, UUIDLookup<Entity>, AutoCl
 
 			boolean bl = this.setBlock(pos, fluidState.createLegacyBlock(), 3, recursionLeft);
 			if (bl) {
-				this.gameEvent(GameEvent.BLOCK_DESTROY, pos, Context.of(entity, blockState));
+				this.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(entity, blockState));
 			}
 
 			return bl;
@@ -755,7 +754,7 @@ public abstract class Level implements LevelAccessor, UUIDLookup<Entity>, AutoCl
 			if (predicate.test(entity)) {
 				output.add(entity);
 				if (output.size() >= maxResults) {
-					return Continuation.ABORT;
+					return AbortableIterationConsumer.Continuation.ABORT;
 				}
 			}
 
@@ -765,13 +764,13 @@ public abstract class Level implements LevelAccessor, UUIDLookup<Entity>, AutoCl
 					if (entity2 != null && predicate.test(entity2)) {
 						output.add(entity2);
 						if (output.size() >= maxResults) {
-							return Continuation.ABORT;
+							return AbortableIterationConsumer.Continuation.ABORT;
 						}
 					}
 				}
 			}
 
-			return Continuation.CONTINUE;
+			return AbortableIterationConsumer.Continuation.CONTINUE;
 		});
 	}
 
@@ -786,8 +785,8 @@ public abstract class Level implements LevelAccessor, UUIDLookup<Entity>, AutoCl
 	public abstract Entity getEntity(int id);
 
 	@Nullable
-	public Entity getEntity(UUID uUID) {
-		return this.getEntities().get(uUID);
+	public Entity getEntity(UUID uuid) {
+		return this.getEntities().get(uuid);
 	}
 
 	public abstract Collection<EnderDragonPart> dragonParts();
@@ -798,10 +797,7 @@ public abstract class Level implements LevelAccessor, UUIDLookup<Entity>, AutoCl
 		}
 	}
 
-	/**
-	 * If on MP, sends a quitting packet.
-	 */
-	public void disconnect() {
+	public void onBlockEntityAdded(BlockEntity entity) {
 	}
 
 	public long getGameTime() {
@@ -887,15 +883,19 @@ public abstract class Level implements LevelAccessor, UUIDLookup<Entity>, AutoCl
 	 * Check if precipitation is currently happening at a position
 	 */
 	public boolean isRainingAt(BlockPos pos) {
+		return this.precipitationAt(pos) == Biome.Precipitation.RAIN;
+	}
+
+	public Biome.Precipitation precipitationAt(BlockPos pos) {
 		if (!this.isRaining()) {
-			return false;
+			return Biome.Precipitation.NONE;
 		} else if (!this.canSeeSky(pos)) {
-			return false;
+			return Biome.Precipitation.NONE;
 		} else if (this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY()) {
-			return false;
+			return Biome.Precipitation.NONE;
 		} else {
 			Biome biome = this.getBiome(pos).value();
-			return biome.getPrecipitationAt(pos, this.getSeaLevel()) == Biome.Precipitation.RAIN;
+			return biome.getPrecipitationAt(pos, this.getSeaLevel());
 		}
 	}
 

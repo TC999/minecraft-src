@@ -1,8 +1,6 @@
 package com.mojang.blaze3d.opengl;
 
 import com.mojang.blaze3d.DontObfuscate;
-import com.mojang.blaze3d.buffers.BufferType;
-import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.DestFactor;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -31,7 +29,9 @@ public class GlConst {
 	public static final int GL_TRIANGLES = 4;
 	public static final int GL_WRITE_ONLY = 35001;
 	public static final int GL_READ_ONLY = 35000;
+	public static final int GL_READ_WRITE = 35002;
 	public static final int GL_MAP_READ_BIT = 1;
+	public static final int GL_MAP_WRITE_BIT = 2;
 	public static final int GL_EQUAL = 514;
 	public static final int GL_LEQUAL = 515;
 	public static final int GL_LESS = 513;
@@ -105,6 +105,7 @@ public class GlConst {
 	public static final int GL_PACK_ROW_LENGTH = 3330;
 	public static final int GL_MAX_TEXTURE_SIZE = 3379;
 	public static final int GL_TEXTURE_2D = 3553;
+	public static final int[] CUBEMAP_TARGETS = new int[]{34069, 34070, 34071, 34072, 34073, 34074};
 	public static final int GL_DEPTH_COMPONENT = 6402;
 	public static final int GL_DEPTH_COMPONENT32 = 33191;
 	public static final int GL_FRAMEBUFFER = 36160;
@@ -196,18 +197,6 @@ public class GlConst {
 		};
 	}
 
-	public static int toGl(BufferType bufferType) {
-		return switch (bufferType) {
-			case VERTICES -> 34962;
-			case INDICES -> 34963;
-			case PIXEL_PACK -> 35051;
-			case COPY_READ -> 36662;
-			case COPY_WRITE -> 36663;
-			case PIXEL_UNPACK -> 35052;
-			case UNIFORM -> 35345;
-		};
-	}
-
 	public static int toGl(VertexFormat.Mode mode) {
 		return switch (mode) {
 			case LINES -> 4;
@@ -237,20 +226,6 @@ public class GlConst {
 		};
 	}
 
-	public static int toGl(BufferUsage bufferUsage) {
-		return switch (bufferUsage) {
-			case DYNAMIC_WRITE -> 35048;
-			case STATIC_WRITE -> 35044;
-			case STREAM_WRITE -> 35040;
-			case STATIC_READ -> 35045;
-			case DYNAMIC_READ -> 35049;
-			case STREAM_READ -> 35041;
-			case DYNAMIC_COPY -> 35050;
-			case STATIC_COPY -> 35046;
-			case STREAM_COPY -> 35042;
-		};
-	}
-
 	public static int toGl(AddressMode addressMode) {
 		return switch (addressMode) {
 			case REPEAT -> 10497;
@@ -274,6 +249,7 @@ public class GlConst {
 		return switch (textureFormat) {
 			case RGBA8 -> 32856;
 			case RED8 -> 33321;
+			case RED8I -> 33329;
 			case DEPTH32 -> 33191;
 		};
 	}
@@ -282,6 +258,7 @@ public class GlConst {
 		return switch (textureFormat) {
 			case RGBA8 -> 6408;
 			case RED8 -> 6403;
+			case RED8I -> 6403;
 			case DEPTH32 -> 6402;
 		};
 	}
@@ -290,6 +267,7 @@ public class GlConst {
 		return switch (textureFormat) {
 			case RGBA8 -> 5121;
 			case RED8 -> 5121;
+			case RED8I -> 5121;
 			case DEPTH32 -> 5126;
 		};
 	}
@@ -299,5 +277,37 @@ public class GlConst {
 			case VERTEX -> 35633;
 			case FRAGMENT -> 35632;
 		};
+	}
+
+	public static int bufferUsageToGlFlag(int i) {
+		int j = 0;
+		if ((i & 1) != 0) {
+			j |= 65;
+		}
+
+		if ((i & 2) != 0) {
+			j |= 66;
+		}
+
+		if ((i & 8) != 0) {
+			j |= 256;
+		}
+
+		if ((i & 4) != 0) {
+			j |= 512;
+		}
+
+		return j;
+	}
+
+	public static int bufferUsageToGlEnum(int i) {
+		boolean bl = (i & 4) != 0;
+		if ((i & 2) != 0) {
+			return bl ? 35040 : 35044;
+		} else if ((i & 1) != 0) {
+			return bl ? 35041 : 35045;
+		} else {
+			return 35044;
+		}
 	}
 }

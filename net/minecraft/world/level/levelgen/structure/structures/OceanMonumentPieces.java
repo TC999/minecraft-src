@@ -1417,8 +1417,8 @@ public class OceanMonumentPieces {
 			return boundingBox;
 		}
 
-		public OceanMonumentPiece(StructurePieceType structurePieceType, CompoundTag compoundTag) {
-			super(structurePieceType, compoundTag);
+		public OceanMonumentPiece(StructurePieceType type, CompoundTag tag) {
+			super(type, tag);
 		}
 
 		@Override

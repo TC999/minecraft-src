@@ -20,8 +20,6 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
-import net.minecraft.world.item.crafting.display.DisplayContentsFactory.ForRemainders;
-import net.minecraft.world.item.crafting.display.DisplayContentsFactory.ForStacks;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.level.block.entity.FuelValues;
 
@@ -66,7 +64,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof ForStacks<T> forStacks) {
+			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
 				FuelValues fuelValues = context.getOptional(SlotDisplayContext.FUEL_VALUES);
 				if (fuelValues != null) {
 					return fuelValues.fuelItems().stream().map(forStacks::forStack);
@@ -147,7 +145,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			return output instanceof ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.item)) : Stream.empty();
+			return output instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.item)) : Stream.empty();
 		}
 
 		@Override
@@ -156,7 +154,7 @@ public interface SlotDisplay {
 		}
 	}
 
-	public static class ItemStackContentsFactory implements ForStacks<ItemStack> {
+	public static class ItemStackContentsFactory implements DisplayContentsFactory.ForStacks<ItemStack> {
 		public static final SlotDisplay.ItemStackContentsFactory INSTANCE = new SlotDisplay.ItemStackContentsFactory();
 
 		public ItemStack forStack(ItemStack itemStack) {
@@ -181,7 +179,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			return output instanceof ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.stack)) : Stream.empty();
+			return output instanceof DisplayContentsFactory.ForStacks<T> forStacks ? Stream.of(forStacks.forStack(this.stack)) : Stream.empty();
 		}
 
 		public boolean equals(Object object) {
@@ -222,7 +220,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof ForStacks<T> forStacks) {
+			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
 				HolderLookup.Provider provider = context.getOptional(SlotDisplayContext.REGISTRIES);
 				if (provider != null) {
 					RandomSource randomSource = RandomSource.create(System.identityHashCode(this));
@@ -265,7 +263,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof ForStacks<T> forStacks) {
+			if (output instanceof DisplayContentsFactory.ForStacks<T> forStacks) {
 				HolderLookup.Provider provider = context.getOptional(SlotDisplayContext.REGISTRIES);
 				if (provider != null) {
 					return provider.lookupOrThrow(Registries.ITEM).get(this.tag).map(named -> named.stream().map(forStacks::forStack)).stream().flatMap(stream -> stream);
@@ -299,7 +297,7 @@ public interface SlotDisplay {
 
 		@Override
 		public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> output) {
-			if (output instanceof ForRemainders<T> forRemainders) {
+			if (output instanceof DisplayContentsFactory.ForRemainders<T> forRemainders) {
 				List<T> list = this.remainder.resolve(context, output).toList();
 				return this.input.resolve(context, output).map(object -> forRemainders.addRemainder((T)object, list));
 			} else {

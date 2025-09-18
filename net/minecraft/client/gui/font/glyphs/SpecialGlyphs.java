@@ -69,7 +69,7 @@ public enum SpecialGlyphs implements GlyphInfo {
 				public void upload(int x, int y, GpuTexture texture) {
 					RenderSystem.getDevice()
 						.createCommandEncoder()
-						.writeToTexture(texture, SpecialGlyphs.this.image, 0, x, y, SpecialGlyphs.this.image.getWidth(), SpecialGlyphs.this.image.getHeight(), 0, 0);
+						.writeToTexture(texture, SpecialGlyphs.this.image, 0, 0, x, y, SpecialGlyphs.this.image.getWidth(), SpecialGlyphs.this.image.getHeight(), 0, 0);
 				}
 
 				@Override

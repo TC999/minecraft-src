@@ -9,10 +9,11 @@ import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -57,7 +58,7 @@ public class AdvancementToast implements Toast {
 	@Override
 	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
 		DisplayInfo displayInfo = (DisplayInfo)this.advancement.value().display().orElse(null);
-		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
 		if (displayInfo != null) {
 			List<FormattedCharSequence> list = font.split(displayInfo.getTitle(), 125);
 			int i = displayInfo.getType() == AdvancementType.CHALLENGE ? -30465 : -256;
@@ -68,14 +69,14 @@ public class AdvancementToast implements Toast {
 				int j = 1500;
 				float f = 300.0F;
 				if (visibilityTime < 1500L) {
-					int k = Mth.floor(Mth.clamp((float)(1500L - visibilityTime) / 300.0F, 0.0F, 1.0F) * 255.0F) << 24 | 67108864;
-					guiGraphics.drawString(font, displayInfo.getType().getDisplayName(), 30, 11, i | k, false);
+					int k = Mth.floor(Mth.clamp((float)(1500L - visibilityTime) / 300.0F, 0.0F, 1.0F) * 255.0F);
+					guiGraphics.drawString(font, displayInfo.getType().getDisplayName(), 30, 11, ARGB.color(k, i), false);
 				} else {
-					int k = Mth.floor(Mth.clamp((float)(visibilityTime - 1500L) / 300.0F, 0.0F, 1.0F) * 252.0F) << 24 | 67108864;
+					int k = Mth.floor(Mth.clamp((float)(visibilityTime - 1500L) / 300.0F, 0.0F, 1.0F) * 252.0F);
 					int l = this.height() / 2 - list.size() * 9 / 2;
 
 					for (FormattedCharSequence formattedCharSequence : list) {
-						guiGraphics.drawString(font, formattedCharSequence, 30, l, 16777215 | k, false);
+						guiGraphics.drawString(font, formattedCharSequence, 30, l, ARGB.color(k, -1), false);
 						l += 9;
 					}
 				}

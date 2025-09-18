@@ -3,9 +3,7 @@ package net.minecraft.world.level.block.entity;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.ContainerHelper;
@@ -22,6 +20,8 @@ import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BrewingStandBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
@@ -195,24 +195,24 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
 		this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, this.items, registries);
-		this.brewTime = tag.getShortOr("BrewTime", (short)0);
+		ContainerHelper.loadAllItems(input, this.items);
+		this.brewTime = input.getShortOr("BrewTime", (short)0);
 		if (this.brewTime > 0) {
 			this.ingredient = this.items.get(3).getItem();
 		}
 
-		this.fuel = tag.getByteOr("Fuel", (byte)0);
+		this.fuel = input.getByteOr("Fuel", (byte)0);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putShort("BrewTime", (short)this.brewTime);
-		ContainerHelper.saveAllItems(tag, this.items, registries);
-		tag.putByte("Fuel", (byte)this.fuel);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putShort("BrewTime", (short)this.brewTime);
+		ContainerHelper.saveAllItems(output, this.items);
+		output.putByte("Fuel", (byte)this.fuel);
 	}
 
 	@Override

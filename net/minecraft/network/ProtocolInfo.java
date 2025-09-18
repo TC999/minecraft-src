@@ -1,11 +1,11 @@
 package net.minecraft.network;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.ProtocolInfo.Details.PacketVisitor;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.BundlerInfo;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.PacketType;
 import net.minecraft.util.VisibleForDebug;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +25,12 @@ public interface ProtocolInfo<T extends PacketListener> {
 		PacketFlow flow();
 
 		@VisibleForDebug
-		void listPackets(PacketVisitor visitor);
+		void listPackets(ProtocolInfo.Details.PacketVisitor visitor);
+
+		@FunctionalInterface
+		public interface PacketVisitor {
+			void accept(PacketType<?> packetType, int i);
+		}
 	}
 
 	public interface DetailsProvider {

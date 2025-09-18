@@ -9,7 +9,10 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JavaOps;
+import it.unimi.dsi.fastutil.bytes.ByteArrayList;
+import it.unimi.dsi.fastutil.bytes.ByteList;
 import it.unimi.dsi.fastutil.chars.CharList;
+import java.nio.ByteBuffer;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +21,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Map.Entry;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.parsing.packrat.Atom;
 import net.minecraft.util.parsing.packrat.DelayedException;
@@ -75,7 +80,7 @@ public class SnbtGrammar {
 		new SimpleCommandExceptionType(Component.translatable("snbt.parser.expected_binary_numeral"))
 	);
 	private static final DelayedException<CommandSyntaxException> ERROR_UNDESCORE_NOT_ALLOWED = DelayedException.create(
-		new SimpleCommandExceptionType(Component.translatable("snbt.parser.undescore_not_allowed"))
+		new SimpleCommandExceptionType(Component.translatable("snbt.parser.underscore_not_allowed"))
 	);
 	private static final DelayedException<CommandSyntaxException> ERROR_EXPECTED_DECIMAL_NUMERAL = DelayedException.create(
 		new SimpleCommandExceptionType(Component.translatable("snbt.parser.expected_decimal_numeral"))
@@ -651,11 +656,77 @@ public class SnbtGrammar {
 	}
 
 	static enum ArrayPrefix {
-		BYTE("BYTE", 0, SnbtGrammar.TypeSuffix.BYTE, new SnbtGrammar.TypeSuffix[0]),
-		INT("INT", 1, SnbtGrammar.TypeSuffix.INT, new SnbtGrammar.TypeSuffix[]{SnbtGrammar.TypeSuffix.BYTE, SnbtGrammar.TypeSuffix.SHORT}),
-		LONG(
-			"LONG", 2, SnbtGrammar.TypeSuffix.LONG, new SnbtGrammar.TypeSuffix[]{SnbtGrammar.TypeSuffix.BYTE, SnbtGrammar.TypeSuffix.SHORT, SnbtGrammar.TypeSuffix.INT}
-		);
+		BYTE(SnbtGrammar.TypeSuffix.BYTE) {
+			private static final ByteBuffer EMPTY_BUFFER = ByteBuffer.wrap(new byte[0]);
+
+			@Override
+			public <T> T create(DynamicOps<T> ops) {
+				return ops.createByteList(EMPTY_BUFFER);
+			}
+
+			@Nullable
+			@Override
+			public <T> T create(DynamicOps<T> ops, List<SnbtGrammar.IntegerLiteral> values, ParseState<?> parseState) {
+				ByteList byteList = new ByteArrayList();
+
+				for (SnbtGrammar.IntegerLiteral integerLiteral : values) {
+					Number number = this.buildNumber(integerLiteral, parseState);
+					if (number == null) {
+						return null;
+					}
+
+					byteList.add(number.byteValue());
+				}
+
+				return ops.createByteList(ByteBuffer.wrap(byteList.toByteArray()));
+			}
+		},
+		INT(SnbtGrammar.TypeSuffix.INT, SnbtGrammar.TypeSuffix.BYTE, SnbtGrammar.TypeSuffix.SHORT) {
+			@Override
+			public <T> T create(DynamicOps<T> ops) {
+				return ops.createIntList(IntStream.empty());
+			}
+
+			@Nullable
+			@Override
+			public <T> T create(DynamicOps<T> ops, List<SnbtGrammar.IntegerLiteral> values, ParseState<?> parseState) {
+				java.util.stream.IntStream.Builder builder = IntStream.builder();
+
+				for (SnbtGrammar.IntegerLiteral integerLiteral : values) {
+					Number number = this.buildNumber(integerLiteral, parseState);
+					if (number == null) {
+						return null;
+					}
+
+					builder.add(number.intValue());
+				}
+
+				return ops.createIntList(builder.build());
+			}
+		},
+		LONG(SnbtGrammar.TypeSuffix.LONG, SnbtGrammar.TypeSuffix.BYTE, SnbtGrammar.TypeSuffix.SHORT, SnbtGrammar.TypeSuffix.INT) {
+			@Override
+			public <T> T create(DynamicOps<T> ops) {
+				return ops.createLongList(LongStream.empty());
+			}
+
+			@Nullable
+			@Override
+			public <T> T create(DynamicOps<T> ops, List<SnbtGrammar.IntegerLiteral> values, ParseState<?> parseState) {
+				java.util.stream.LongStream.Builder builder = LongStream.builder();
+
+				for (SnbtGrammar.IntegerLiteral integerLiteral : values) {
+					Number number = this.buildNumber(integerLiteral, parseState);
+					if (number == null) {
+						return null;
+					}
+
+					builder.add(number.longValue());
+				}
+
+				return ops.createLongList(builder.build());
+			}
+		};
 
 		private final SnbtGrammar.TypeSuffix defaultType;
 		private final Set<SnbtGrammar.TypeSuffix> additionalTypes;

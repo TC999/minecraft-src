@@ -46,7 +46,7 @@ public class PackMetadataGenerator implements DataProvider {
 
 	public static PackMetadataGenerator forFeaturePack(PackOutput output, Component description) {
 		return new PackMetadataGenerator(output)
-			.add(PackMetadataSection.TYPE, new PackMetadataSection(description, DetectedVersion.BUILT_IN.getPackVersion(PackType.SERVER_DATA), Optional.empty()));
+			.add(PackMetadataSection.TYPE, new PackMetadataSection(description, DetectedVersion.BUILT_IN.packVersion(PackType.SERVER_DATA), Optional.empty()));
 	}
 
 	public static PackMetadataGenerator forFeaturePack(PackOutput output, Component description, FeatureFlagSet flags) {

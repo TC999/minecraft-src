@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public record JukeboxPlayable(EitherHolder<JukeboxSong> song) implements TooltipProvider {
 	public static final Codec<JukeboxPlayable> CODEC = EitherHolder.codec(Registries.JUKEBOX_SONG, JukeboxSong.CODEC)
@@ -56,7 +55,7 @@ public record JukeboxPlayable(EitherHolder<JukeboxSong> song) implements Tooltip
 					ItemStack itemStack = stack.consumeAndReturn(1, player);
 					if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
 						jukeboxBlockEntity.setTheItem(itemStack);
-						level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(player, blockState));
+						level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
 					}
 
 					player.awardStat(Stats.PLAY_RECORD);

@@ -6,7 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -82,7 +82,7 @@ public class TutorialToast implements Toast {
 	@Override
 	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
 		int i = this.height();
-		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), i);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), i);
 		this.icon.render(guiGraphics, 6, 6);
 		int j = this.lines.size() * 11;
 		int k = 7 + (this.contentHeight() - j) / 2;
@@ -130,7 +130,7 @@ public class TutorialToast implements Toast {
 		}
 
 		public void render(GuiGraphics guiGraphics, int x, int y) {
-			guiGraphics.blitSprite(RenderType::guiTextured, this.sprite, x, y, 20, 20);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.sprite, x, y, 20, 20);
 		}
 	}
 }

@@ -56,7 +56,6 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.biome.MobSpawnSettings;
-import net.minecraft.world.level.biome.FeatureSorter.StepFeatureData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -73,7 +72,6 @@ import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraft.world.level.levelgen.structure.StructureSet.StructureSelectionEntry;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
@@ -84,7 +82,7 @@ import org.jetbrains.annotations.Nullable;
 public abstract class ChunkGenerator {
 	public static final Codec<ChunkGenerator> CODEC = BuiltInRegistries.CHUNK_GENERATOR.byNameCodec().dispatchStable(ChunkGenerator::codec, Function.identity());
 	protected final BiomeSource biomeSource;
-	private final Supplier<List<StepFeatureData>> featuresPerStep;
+	private final Supplier<List<FeatureSorter.StepFeatureData>> featuresPerStep;
 	private final Function<Holder<Biome>, BiomeGenerationSettings> generationSettingsGetter;
 
 	public ChunkGenerator(BiomeSource biomeSource) {
@@ -319,7 +317,7 @@ public abstract class ChunkGenerator {
 			BlockPos blockPos = sectionPos.origin();
 			Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
 			Map<Integer, List<Structure>> map = (Map<Integer, List<Structure>>)registry.stream().collect(Collectors.groupingBy(structure -> structure.step().ordinal()));
-			List<StepFeatureData> list = (List<StepFeatureData>)this.featuresPerStep.get();
+			List<FeatureSorter.StepFeatureData> list = (List<FeatureSorter.StepFeatureData>)this.featuresPerStep.get();
 			WorldgenRandom worldgenRandom = new WorldgenRandom(new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
 			long l = worldgenRandom.setDecorationSeed(level.getSeed(), blockPos.getX(), blockPos.getZ());
 			Set<Holder<Biome>> set = new ObjectArraySet<>();
@@ -365,7 +363,7 @@ public abstract class ChunkGenerator {
 							List<HolderSet<PlacedFeature>> list3 = ((BiomeGenerationSettings)this.generationSettingsGetter.apply(holder)).features();
 							if (k < list3.size()) {
 								HolderSet<PlacedFeature> holderSet = (HolderSet<PlacedFeature>)list3.get(k);
-								StepFeatureData stepFeatureData = (StepFeatureData)list.get(k);
+								FeatureSorter.StepFeatureData stepFeatureData = (FeatureSorter.StepFeatureData)list.get(k);
 								holderSet.stream().map(Holder::value).forEach(placedFeaturex -> intSet.add(stepFeatureData.indexMapping().applyAsInt(placedFeaturex)));
 							}
 						}
@@ -373,7 +371,7 @@ public abstract class ChunkGenerator {
 						int n = intSet.size();
 						int[] is = intSet.toIntArray();
 						Arrays.sort(is);
-						StepFeatureData stepFeatureData2 = (StepFeatureData)list.get(k);
+						FeatureSorter.StepFeatureData stepFeatureData2 = (FeatureSorter.StepFeatureData)list.get(k);
 
 						for (int o = 0; o < n; o++) {
 							int p = is[o];
@@ -466,9 +464,9 @@ public abstract class ChunkGenerator {
 			.forEach(
 				holder -> {
 					StructurePlacement structurePlacement = ((StructureSet)holder.value()).placement();
-					List<StructureSelectionEntry> list = ((StructureSet)holder.value()).structures();
+					List<StructureSet.StructureSelectionEntry> list = ((StructureSet)holder.value()).structures();
 
-					for (StructureSelectionEntry structureSelectionEntry : list) {
+					for (StructureSet.StructureSelectionEntry structureSelectionEntry : list) {
 						StructureStart structureStart = structureManager.getStartForStructure(sectionPos, structureSelectionEntry.structure().value(), chunk);
 						if (structureStart != null && structureStart.isValid()) {
 							return;
@@ -478,7 +476,7 @@ public abstract class ChunkGenerator {
 					if (structurePlacement.isStructureChunk(structureState, chunkPos.x, chunkPos.z)) {
 						if (list.size() == 1) {
 							this.tryGenerateStructure(
-								(StructureSelectionEntry)list.get(0),
+								(StructureSet.StructureSelectionEntry)list.get(0),
 								structureManager,
 								registryAccess,
 								randomState,
@@ -490,13 +488,13 @@ public abstract class ChunkGenerator {
 								level
 							);
 						} else {
-							ArrayList<StructureSelectionEntry> arrayList = new ArrayList(list.size());
+							ArrayList<StructureSet.StructureSelectionEntry> arrayList = new ArrayList(list.size());
 							arrayList.addAll(list);
 							WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(0L));
 							worldgenRandom.setLargeFeatureSeed(structureState.getLevelSeed(), chunkPos.x, chunkPos.z);
 							int i = 0;
 
-							for (StructureSelectionEntry structureSelectionEntry2 : arrayList) {
+							for (StructureSet.StructureSelectionEntry structureSelectionEntry2 : arrayList) {
 								i += structureSelectionEntry2.weight();
 							}
 
@@ -504,7 +502,7 @@ public abstract class ChunkGenerator {
 								int j = worldgenRandom.nextInt(i);
 								int k = 0;
 
-								for (StructureSelectionEntry structureSelectionEntry3 : arrayList) {
+								for (StructureSet.StructureSelectionEntry structureSelectionEntry3 : arrayList) {
 									j -= structureSelectionEntry3.weight();
 									if (j < 0) {
 										break;
@@ -513,7 +511,7 @@ public abstract class ChunkGenerator {
 									k++;
 								}
 
-								StructureSelectionEntry structureSelectionEntry4 = (StructureSelectionEntry)arrayList.get(k);
+								StructureSet.StructureSelectionEntry structureSelectionEntry4 = (StructureSet.StructureSelectionEntry)arrayList.get(k);
 								if (this.tryGenerateStructure(
 									structureSelectionEntry4,
 									structureManager,
@@ -539,7 +537,7 @@ public abstract class ChunkGenerator {
 	}
 
 	private boolean tryGenerateStructure(
-		StructureSelectionEntry structureSelectionEntry,
+		StructureSet.StructureSelectionEntry structureSelectionEntry,
 		StructureManager structureManager,
 		RegistryAccess registryAccess,
 		RandomState random,

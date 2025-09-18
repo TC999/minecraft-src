@@ -27,9 +27,9 @@ public interface RecipeCraftingHolder {
 	}
 
 	default boolean setRecipeUsed(ServerPlayer player, RecipeHolder<?> recipe) {
-		if (!recipe.value().isSpecial()
-			&& player.serverLevel().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
-			&& !player.getRecipeBook().contains(recipe.id())) {
+		if (!recipe.value().isSpecial() && player.level().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) && !player.getRecipeBook().contains(recipe.id())
+			)
+		 {
 			return false;
 		} else {
 			this.setRecipeUsed(recipe);

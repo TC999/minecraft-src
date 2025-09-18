@@ -80,7 +80,7 @@ public class InterpolationHandler {
 			double d = 1.0 / this.interpolationData.steps;
 			if (this.previousTickPosition != null) {
 				Vec3 vec3 = this.entity.position().subtract(this.previousTickPosition);
-				if (this.entity.level().noCollision(this.entity, this.entity.makeBoundingBox().move(this.interpolationData.position.add(vec3)))) {
+				if (this.entity.level().noCollision(this.entity, this.entity.makeBoundingBox(this.interpolationData.position.add(vec3)))) {
 					this.interpolationData.addDelta(vec3);
 				}
 			}

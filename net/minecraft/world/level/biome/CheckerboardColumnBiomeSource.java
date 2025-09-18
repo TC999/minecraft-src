@@ -6,7 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.world.level.biome.Climate.Sampler;
 
 public class CheckerboardColumnBiomeSource extends BiomeSource {
 	public static final MapCodec<CheckerboardColumnBiomeSource> CODEC = RecordCodecBuilder.mapCodec(
@@ -37,7 +36,7 @@ public class CheckerboardColumnBiomeSource extends BiomeSource {
 	}
 
 	@Override
-	public Holder<Biome> getNoiseBiome(int i, int j, int k, Sampler sampler) {
+	public Holder<Biome> getNoiseBiome(int i, int j, int k, Climate.Sampler sampler) {
 		return this.allowedBiomes.get(Math.floorMod((i >> this.bitShift) + (k >> this.bitShift), this.allowedBiomes.size()));
 	}
 }

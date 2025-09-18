@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
-import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 
 public class AlterGroundDecorator extends TreeDecorator {
 	public static final MapCodec<AlterGroundDecorator> CODEC = BlockStateProvider.CODEC
@@ -24,7 +23,7 @@ public class AlterGroundDecorator extends TreeDecorator {
 	}
 
 	@Override
-	public void place(Context context) {
+	public void place(TreeDecorator.Context context) {
 		List<BlockPos> list = TreeFeature.getLowestTrunkOrRootOfTree(context);
 		if (!list.isEmpty()) {
 			int i = ((BlockPos)list.get(0)).getY();
@@ -46,7 +45,7 @@ public class AlterGroundDecorator extends TreeDecorator {
 		}
 	}
 
-	private void placeCircle(Context context, BlockPos pos) {
+	private void placeCircle(TreeDecorator.Context context, BlockPos pos) {
 		for (int i = -2; i <= 2; i++) {
 			for (int j = -2; j <= 2; j++) {
 				if (Math.abs(i) != 2 || Math.abs(j) != 2) {
@@ -56,7 +55,7 @@ public class AlterGroundDecorator extends TreeDecorator {
 		}
 	}
 
-	private void placeBlockAt(Context context, BlockPos pos) {
+	private void placeBlockAt(TreeDecorator.Context context, BlockPos pos) {
 		for (int i = 2; i >= -3; i--) {
 			BlockPos blockPos = pos.above(i);
 			if (Feature.isGrassOrDirt(context.level(), blockPos)) {

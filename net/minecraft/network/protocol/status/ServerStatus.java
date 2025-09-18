@@ -75,7 +75,7 @@ public record ServerStatus(
 
 		public static ServerStatus.Version current() {
 			WorldVersion worldVersion = SharedConstants.getCurrentVersion();
-			return new ServerStatus.Version(worldVersion.getName(), worldVersion.getProtocolVersion());
+			return new ServerStatus.Version(worldVersion.name(), worldVersion.protocolVersion());
 		}
 	}
 }

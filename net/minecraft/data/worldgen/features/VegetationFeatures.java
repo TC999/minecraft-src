@@ -47,7 +47,7 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStatePr
 import net.minecraft.world.level.levelgen.placement.BlockPredicateFilter;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.material.Fluids;
 
 public class VegetationFeatures {
@@ -214,7 +214,12 @@ public class VegetationFeatures {
 			PATCH_LEAF_LITTER,
 			Feature.RANDOM_PATCH,
 			FeatureUtils.simpleRandomPatchConfiguration(
-				32, PlacementUtils.onlyWhenEmpty(Feature.SIMPLE_BLOCK, new SimpleBlockConfiguration(new WeightedStateProvider(leafLitterPatchBuilder(1, 3))))
+				32,
+				PlacementUtils.filtered(
+					Feature.SIMPLE_BLOCK,
+					new SimpleBlockConfiguration(new WeightedStateProvider(leafLitterPatchBuilder(1, 3))),
+					BlockPredicate.allOf(BlockPredicate.ONLY_IN_AIR_PREDICATE, BlockPredicate.matchesBlocks(Direction.DOWN.getUnitVec3i(), Blocks.GRASS_BLOCK))
+				)
 			)
 		);
 		FeatureUtils.register(
@@ -364,7 +369,7 @@ public class VegetationFeatures {
 					new SimpleBlockConfiguration(
 						new NoiseProvider(
 							2345L,
-							new NoiseParameters(0, 1.0),
+							new NormalNoise.NoiseParameters(0, 1.0),
 							0.020833334F,
 							List.of(
 								Blocks.DANDELION.defaultBlockState(),
@@ -405,7 +410,7 @@ public class VegetationFeatures {
 					new SimpleBlockConfiguration(
 						new NoiseThresholdProvider(
 							2345L,
-							new NoiseParameters(0, 1.0),
+							new NormalNoise.NoiseParameters(0, 1.0),
 							0.005F,
 							-0.8F,
 							0.33333334F,
@@ -437,10 +442,10 @@ public class VegetationFeatures {
 					new SimpleBlockConfiguration(
 						new DualNoiseProvider(
 							new InclusiveRange(1, 3),
-							new NoiseParameters(-10, 1.0),
+							new NormalNoise.NoiseParameters(-10, 1.0),
 							1.0F,
 							2345L,
-							new NoiseParameters(-3, 1.0),
+							new NormalNoise.NoiseParameters(-3, 1.0),
 							1.0F,
 							List.of(
 								Blocks.TALL_GRASS.defaultBlockState(),

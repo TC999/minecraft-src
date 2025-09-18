@@ -6,14 +6,12 @@ import java.util.List;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +24,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +34,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -44,6 +45,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -66,6 +68,7 @@ public class FishingHook extends Projectile {
 	private FishingHook.FishHookState currentState = FishingHook.FishHookState.FLYING;
 	private final int luck;
 	private final int lureSpeed;
+	private final InterpolationHandler interpolationHandler = new InterpolationHandler(this);
 
 	private FishingHook(EntityType<? extends FishingHook> entityType, Level level, int luck, int lureSpeed) {
 		super(entityType, level);
@@ -102,8 +105,14 @@ public class FishingHook extends Projectile {
 		this.xRotO = this.getXRot();
 	}
 
+	@NotNull
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	public InterpolationHandler getInterpolation() {
+		return this.interpolationHandler;
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_HOOKED_ENTITY, 0);
 		builder.define(DATA_BITING, false);
 	}
@@ -139,6 +148,7 @@ public class FishingHook extends Projectile {
 	@Override
 	public void tick() {
 		this.syncronizedRandom.setSeed(this.getUUID().getLeastSignificantBits() ^ this.level().getGameTime());
+		this.getInterpolation().interpolate();
 		super.tick();
 		Player player = this.getPlayerOwner();
 		if (player == null) {
@@ -219,7 +229,7 @@ public class FishingHook extends Projectile {
 				}
 			}
 
-			if (!fluidState.is(FluidTags.WATER)) {
+			if (!fluidState.is(FluidTags.WATER) && !this.onGround() && this.hookedIn == null) {
 				this.setDeltaMovement(this.getDeltaMovement().add(0.0, -0.03, 0.0));
 			}
 
@@ -413,11 +423,11 @@ public class FishingHook extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	protected void addAdditionalSaveData(ValueOutput output) {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	protected void readAdditionalSaveData(ValueInput input) {
 	}
 
 	public int retrieve(ItemStack stack) {
@@ -430,7 +440,7 @@ public class FishingHook extends Projectile {
 				this.level().broadcastEntityEvent(this, (byte)31);
 				i = this.hookedIn instanceof ItemEntity ? 3 : 5;
 			} else if (this.nibble > 0) {
-				LootParams lootParams = new net.minecraft.world.level.storage.loot.LootParams.Builder((ServerLevel)this.level())
+				LootParams lootParams = new LootParams.Builder((ServerLevel)this.level())
 					.withParameter(LootContextParams.ORIGIN, this.position())
 					.withParameter(LootContextParams.TOOL, stack)
 					.withParameter(LootContextParams.THIS_ENTITY, this)

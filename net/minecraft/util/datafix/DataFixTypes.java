@@ -15,6 +15,7 @@ import net.minecraft.util.datafix.fixes.References;
 
 public enum DataFixTypes {
 	LEVEL(References.LEVEL),
+	LEVEL_SUMMARY(References.LIGHTWEIGHT_LEVEL),
 	PLAYER(References.PLAYER),
 	CHUNK(References.CHUNK),
 	HOTBAR(References.HOTBAR),
@@ -42,7 +43,7 @@ public enum DataFixTypes {
 	}
 
 	static int currentVersion() {
-		return SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+		return SharedConstants.getCurrentVersion().dataVersion().version();
 	}
 
 	public <A> Codec<A> wrapCodec(Codec<A> codec, DataFixer dataFixer, int dataVersion) {
@@ -80,6 +81,6 @@ public enum DataFixTypes {
 	}
 
 	static {
-		TYPES_FOR_LEVEL_LIST = Set.of(LEVEL.type);
+		TYPES_FOR_LEVEL_LIST = Set.of(LEVEL_SUMMARY.type);
 	}
 }

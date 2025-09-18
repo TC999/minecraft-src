@@ -6,7 +6,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.Commands.CommandSelection;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
@@ -32,7 +31,7 @@ public class ReloadableServerResources {
 		LayeredRegistryAccess<RegistryLayer> registryAccess,
 		HolderLookup.Provider registries,
 		FeatureFlagSet enabledFeatures,
-		CommandSelection commandSelection,
+		Commands.CommandSelection commandSelection,
 		List<Registry.PendingTags<?>> postponedTags,
 		int functionCompilationLevel
 	) {
@@ -73,7 +72,7 @@ public class ReloadableServerResources {
 		LayeredRegistryAccess<RegistryLayer> registryAccess,
 		List<Registry.PendingTags<?>> postponedTags,
 		FeatureFlagSet enabledFeatures,
-		CommandSelection commandSelection,
+		Commands.CommandSelection commandSelection,
 		int functionCompilationLevel,
 		Executor backgroundExecutor,
 		Executor gameExecutor

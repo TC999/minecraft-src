@@ -7,7 +7,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum CookingBookCategory implements StringRepresentable {
 	FOOD(0, "food"),
@@ -15,7 +14,7 @@ public enum CookingBookCategory implements StringRepresentable {
 	MISC(2, "misc");
 
 	private static final IntFunction<CookingBookCategory> BY_ID = ByIdMap.continuous(
-		cookingBookCategory -> cookingBookCategory.id, values(), OutOfBoundsStrategy.ZERO
+		cookingBookCategory -> cookingBookCategory.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
 	);
 	public static final Codec<CookingBookCategory> CODEC = StringRepresentable.fromEnum(CookingBookCategory::values);
 	public static final StreamCodec<ByteBuf, CookingBookCategory> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, cookingBookCategory -> cookingBookCategory.id);

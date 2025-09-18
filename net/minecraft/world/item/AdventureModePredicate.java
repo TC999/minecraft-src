@@ -1,5 +1,6 @@
 package net.minecraft.world.item;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.Objects;
@@ -8,16 +9,22 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.critereon.BlockPredicate;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 public class AdventureModePredicate {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final Codec<AdventureModePredicate> CODEC = ExtraCodecs.compactListCodec(
 			BlockPredicate.CODEC, ExtraCodecs.nonEmptyList(BlockPredicate.CODEC.listOf())
 		)
@@ -48,11 +55,24 @@ public class AdventureModePredicate {
 		} else if (first.getEntity() == null && second.getEntity() == null) {
 			return true;
 		} else if (first.getEntity() != null && second.getEntity() != null) {
-			RegistryAccess registryAccess = first.getLevel().registryAccess();
-			return Objects.equals(first.getEntity().saveWithId(registryAccess), second.getEntity().saveWithId(registryAccess));
+			boolean var7;
+			try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(LOGGER)) {
+				RegistryAccess registryAccess = first.getLevel().registryAccess();
+				CompoundTag compoundTag = saveBlockEntity(first.getEntity(), registryAccess, scopedCollector);
+				CompoundTag compoundTag2 = saveBlockEntity(second.getEntity(), registryAccess, scopedCollector);
+				var7 = Objects.equals(compoundTag, compoundTag2);
+			}
+
+			return var7;
 		} else {
 			return false;
 		}
+	}
+
+	private static CompoundTag saveBlockEntity(BlockEntity blockEntity, RegistryAccess registryAccess, ProblemReporter problemReporter) {
+		TagValueOutput tagValueOutput = TagValueOutput.createWithContext(problemReporter.forChild(blockEntity.problemPath()), registryAccess);
+		blockEntity.saveWithId(tagValueOutput);
+		return tagValueOutput.buildResult();
 	}
 
 	public boolean test(BlockInWorld block) {

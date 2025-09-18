@@ -17,9 +17,9 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -32,7 +32,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
-public class ResourceArgument<T> implements ArgumentType<Reference<T>> {
+public class ResourceArgument<T> implements ArgumentType<Holder.Reference<T>> {
 	private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "012");
 	private static final DynamicCommandExceptionType ERROR_NOT_SUMMONABLE_ENTITY = new DynamicCommandExceptionType(
 		object -> Component.translatableEscape("entity.not_summonable", object)
@@ -55,8 +55,8 @@ public class ResourceArgument<T> implements ArgumentType<Reference<T>> {
 		return new ResourceArgument<>(context, registryKey);
 	}
 
-	public static <T> Reference<T> getResource(CommandContext<CommandSourceStack> context, String argument, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException {
-		Reference<T> reference = context.getArgument(argument, Reference.class);
+	public static <T> Holder.Reference<T> getResource(CommandContext<CommandSourceStack> context, String argument, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException {
+		Holder.Reference<T> reference = context.getArgument(argument, Holder.Reference.class);
 		ResourceKey<?> resourceKey = reference.key();
 		if (resourceKey.isFor(registryKey)) {
 			return reference;
@@ -65,24 +65,24 @@ public class ResourceArgument<T> implements ArgumentType<Reference<T>> {
 		}
 	}
 
-	public static Reference<Attribute> getAttribute(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<Attribute> getAttribute(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return getResource(context, argument, Registries.ATTRIBUTE);
 	}
 
-	public static Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<ConfiguredFeature<?, ?>> getConfiguredFeature(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return getResource(context, argument, Registries.CONFIGURED_FEATURE);
 	}
 
-	public static Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return getResource(context, argument, Registries.STRUCTURE);
 	}
 
-	public static Reference<EntityType<?>> getEntityType(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<EntityType<?>> getEntityType(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return getResource(context, argument, Registries.ENTITY_TYPE);
 	}
 
-	public static Reference<EntityType<?>> getSummonableEntityType(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
-		Reference<EntityType<?>> reference = getResource(context, argument, Registries.ENTITY_TYPE);
+	public static Holder.Reference<EntityType<?>> getSummonableEntityType(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+		Holder.Reference<EntityType<?>> reference = getResource(context, argument, Registries.ENTITY_TYPE);
 		if (!reference.value().canSummon()) {
 			throw ERROR_NOT_SUMMONABLE_ENTITY.create(reference.key().location().toString());
 		} else {
@@ -90,25 +90,25 @@ public class ResourceArgument<T> implements ArgumentType<Reference<T>> {
 		}
 	}
 
-	public static Reference<MobEffect> getMobEffect(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<MobEffect> getMobEffect(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return getResource(context, argument, Registries.MOB_EFFECT);
 	}
 
-	public static Reference<Enchantment> getEnchantment(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
+	public static Holder.Reference<Enchantment> getEnchantment(CommandContext<CommandSourceStack> context, String argument) throws CommandSyntaxException {
 		return getResource(context, argument, Registries.ENCHANTMENT);
 	}
 
-	public Reference<T> parse(StringReader builder) throws CommandSyntaxException {
+	public Holder.Reference<T> parse(StringReader builder) throws CommandSyntaxException {
 		ResourceLocation resourceLocation = ResourceLocation.read(builder);
 		ResourceKey<T> resourceKey = ResourceKey.create(this.registryKey, resourceLocation);
-		return (Reference<T>)this.registryLookup
+		return (Holder.Reference<T>)this.registryLookup
 			.get(resourceKey)
 			.orElseThrow(() -> ERROR_UNKNOWN_RESOURCE.createWithContext(builder, resourceLocation, this.registryKey.location()));
 	}
 
 	@Override
 	public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> commandContext, SuggestionsBuilder suggestionsBuilder) {
-		return SharedSuggestionProvider.suggestResource(this.registryLookup.listElementIds().map(ResourceKey::location), suggestionsBuilder);
+		return SharedSuggestionProvider.listSuggestions(commandContext, suggestionsBuilder, this.registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS);
 	}
 
 	@Override
@@ -117,20 +117,37 @@ public class ResourceArgument<T> implements ArgumentType<Reference<T>> {
 	}
 
 	public static class Info<T> implements ArgumentTypeInfo<ResourceArgument<T>, ResourceArgument.Info<T>.Template> {
-		public void serializeToNetwork(ResourceArgument.Info<T>.Template template, FriendlyByteBuf friendlyByteBuf) {
-			friendlyByteBuf.writeResourceKey(template.registryKey);
+		public void serializeToNetwork(ResourceArgument.Info<T>.Template template, FriendlyByteBuf buffer) {
+			buffer.writeResourceKey(template.registryKey);
 		}
 
-		public ResourceArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
-			return new net.minecraft.commands.arguments.ResourceArgument.Info.Template(this, friendlyByteBuf.readRegistryKey());
+		public ResourceArgument.Info<T>.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
+			return new ResourceArgument.Info.Template(buffer.readRegistryKey());
 		}
 
-		public void serializeToJson(ResourceArgument.Info<T>.Template template, JsonObject jsonObject) {
-			jsonObject.addProperty("registry", template.registryKey.location().toString());
+		public void serializeToJson(ResourceArgument.Info<T>.Template template, JsonObject json) {
+			json.addProperty("registry", template.registryKey.location().toString());
 		}
 
-		public ResourceArgument.Info<T>.Template unpack(ResourceArgument<T> resourceArgument) {
-			return new net.minecraft.commands.arguments.ResourceArgument.Info.Template(this, resourceArgument.registryKey);
+		public ResourceArgument.Info<T>.Template unpack(ResourceArgument<T> argument) {
+			return new ResourceArgument.Info.Template(argument.registryKey);
+		}
+
+		public final class Template implements ArgumentTypeInfo.Template<ResourceArgument<T>> {
+			final ResourceKey<? extends Registry<T>> registryKey;
+
+			Template(final ResourceKey<? extends Registry<T>> registryKey) {
+				this.registryKey = registryKey;
+			}
+
+			public ResourceArgument<T> instantiate(CommandBuildContext context) {
+				return new ResourceArgument<>(context, this.registryKey);
+			}
+
+			@Override
+			public ArgumentTypeInfo<ResourceArgument<T>, ?> type() {
+				return Info.this;
+			}
 		}
 	}
 }

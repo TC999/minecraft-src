@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.StateHolder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -531,13 +532,22 @@ public final class NbtUtils {
 	}
 
 	public static CompoundTag addCurrentDataVersion(CompoundTag tag) {
-		int i = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+		int i = SharedConstants.getCurrentVersion().dataVersion().version();
 		return addDataVersion(tag, i);
 	}
 
 	public static CompoundTag addDataVersion(CompoundTag tag, int dataVersion) {
 		tag.putInt("DataVersion", dataVersion);
 		return tag;
+	}
+
+	public static void addCurrentDataVersion(ValueOutput output) {
+		int i = SharedConstants.getCurrentVersion().dataVersion().version();
+		addDataVersion(output, i);
+	}
+
+	public static void addDataVersion(ValueOutput output, int dataVersion) {
+		output.putInt("DataVersion", dataVersion);
 	}
 
 	public static int getDataVersion(CompoundTag tag, int defaultValue) {

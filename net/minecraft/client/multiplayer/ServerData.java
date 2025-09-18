@@ -12,7 +12,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.status.ServerStatus.Players;
+import net.minecraft.network.protocol.status.ServerStatus;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.PngInfo;
 import org.jetbrains.annotations.Nullable;
@@ -27,10 +27,10 @@ public class ServerData {
 	public Component status;
 	public Component motd;
 	@Nullable
-	public Players players;
+	public ServerStatus.Players players;
 	public long ping;
-	public int protocol = SharedConstants.getCurrentVersion().getProtocolVersion();
-	public Component version = Component.literal(SharedConstants.getCurrentVersion().getName());
+	public int protocol = SharedConstants.getCurrentVersion().protocolVersion();
+	public Component version = Component.literal(SharedConstants.getCurrentVersion().name());
 	public List<Component> playerList = Collections.emptyList();
 	private ServerData.ServerPackStatus packStatus = ServerData.ServerPackStatus.PROMPT;
 	@Nullable

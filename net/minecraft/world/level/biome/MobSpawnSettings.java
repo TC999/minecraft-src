@@ -103,6 +103,10 @@ public class MobSpawnSettings {
 		}
 	}
 
+	/**
+	 * @param energyBudget Determines the total amount of entities that can spawn in a location based on their current cost (e.g. a cost of 0.1 and a max total of 1 means at most ten entities can spawn in the given location).
+	 * @param charge Determines the cost per entity towards the maximum spawn cap.
+	 */
 	public record MobSpawnCost(double energyBudget, double charge) {
 		public static final Codec<MobSpawnSettings.MobSpawnCost> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(

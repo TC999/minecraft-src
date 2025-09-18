@@ -205,7 +205,7 @@ public class Raid {
 	private Predicate<ServerPlayer> validPlayer() {
 		return serverPlayer -> {
 			BlockPos blockPos = serverPlayer.blockPosition();
-			return serverPlayer.isAlive() && serverPlayer.serverLevel().getRaidAt(blockPos) == this;
+			return serverPlayer.isAlive() && serverPlayer.level().getRaidAt(blockPos) == this;
 		};
 	}
 

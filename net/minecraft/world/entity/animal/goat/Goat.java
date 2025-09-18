@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -32,8 +31,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -50,6 +49,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -123,7 +124,7 @@ public class Goat extends Animal {
 		return GoatAi.makeBrain(this.brainProvider().makeBrain(dynamic));
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.2F).add(Attributes.ATTACK_DAMAGE, 2.0);
 	}
 
@@ -168,12 +169,12 @@ public class Goat extends Animal {
 	}
 
 	@Nullable
-	public Goat getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Goat goat = EntityType.GOAT.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Goat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Goat goat = EntityType.GOAT.create(level, EntitySpawnReason.BREEDING);
 		if (goat != null) {
-			GoatAi.initMemories(goat, serverLevel.getRandom());
-			AgeableMob ageableMob2 = (AgeableMob)(serverLevel.getRandom().nextBoolean() ? this : ageableMob);
-			boolean bl = ageableMob2 instanceof Goat goat2 && goat2.isScreamingGoat() || serverLevel.getRandom().nextDouble() < 0.02;
+			GoatAi.initMemories(goat, level.getRandom());
+			AgeableMob ageableMob = (AgeableMob)(level.getRandom().nextBoolean() ? this : otherParent);
+			boolean bl = ageableMob instanceof Goat goat2 && goat2.isScreamingGoat() || level.getRandom().nextDouble() < 0.02;
 			goat.setScreamingGoat(bl);
 		}
 
@@ -274,19 +275,19 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("IsScreamingGoat", this.isScreamingGoat());
-		tag.putBoolean("HasLeftHorn", this.hasLeftHorn());
-		tag.putBoolean("HasRightHorn", this.hasRightHorn());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsScreamingGoat", this.isScreamingGoat());
+		output.putBoolean("HasLeftHorn", this.hasLeftHorn());
+		output.putBoolean("HasRightHorn", this.hasRightHorn());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setScreamingGoat(tag.getBooleanOr("IsScreamingGoat", false));
-		this.entityData.set(DATA_HAS_LEFT_HORN, tag.getBooleanOr("HasLeftHorn", true));
-		this.entityData.set(DATA_HAS_RIGHT_HORN, tag.getBooleanOr("HasRightHorn", true));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setScreamingGoat(input.getBooleanOr("IsScreamingGoat", false));
+		this.entityData.set(DATA_HAS_LEFT_HORN, input.getBooleanOr("HasLeftHorn", true));
+		this.entityData.set(DATA_HAS_RIGHT_HORN, input.getBooleanOr("HasRightHorn", true));
 	}
 
 	@Override
@@ -313,7 +314,7 @@ public class Goat extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IS_SCREAMING_GOAT, false);
 		builder.define(DATA_HAS_LEFT_HORN, true);

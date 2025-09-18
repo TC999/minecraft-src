@@ -5,7 +5,6 @@ import com.mojang.serialization.Dynamic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -31,12 +30,13 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -51,6 +51,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -90,15 +92,15 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putLong("LastPoseTick", this.entityData.get(LAST_POSE_CHANGE_TICK));
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putLong("LastPoseTick", this.entityData.get(LAST_POSE_CHANGE_TICK));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		long l = tag.getLongOr("LastPoseTick", 0L);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		long l = input.getLongOr("LastPoseTick", 0L);
 		if (l < 0L) {
 			this.setPose(Pose.SITTING);
 		}
@@ -106,7 +108,7 @@ public class Camel extends AbstractHorse {
 		this.resetLastPoseChangeTick(l);
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return createBaseHorseAttributes()
 			.add(Attributes.MAX_HEALTH, 32.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.09F)
@@ -115,7 +117,7 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DASH, false);
 		builder.define(LAST_POSE_CHANGE_TICK, 0L);
@@ -377,12 +379,16 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Override
-	public boolean handleLeashAtDistance(Entity leashHolder, float distance) {
-		if (distance > 6.0F && this.isCamelSitting() && !this.isInPoseTransition() && this.canCamelChangePose()) {
+	public void onElasticLeashPull() {
+		super.onElasticLeashPull();
+		if (this.isCamelSitting() && !this.isInPoseTransition() && this.canCamelChangePose()) {
 			this.standUp();
 		}
+	}
 
-		return true;
+	@Override
+	public Vec3[] getQuadLeashOffsets() {
+		return Leashable.createQuadLeashOffsets(this, 0.02, 0.48, 0.25, 0.82);
 	}
 
 	public boolean canCamelChangePose() {
@@ -442,8 +448,8 @@ public class Camel extends AbstractHorse {
 	}
 
 	@Nullable
-	public Camel getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		return EntityType.CAMEL.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Camel getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		return EntityType.CAMEL.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Nullable

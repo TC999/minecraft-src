@@ -1,6 +1,5 @@
 package com.mojang.blaze3d.framegraph;
 
-import com.mojang.blaze3d.framegraph.FrameGraphBuilder.Inspector.1;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceDescriptor;
 import com.mojang.blaze3d.resource.ResourceHandle;
@@ -213,7 +212,7 @@ public class FrameGraphBuilder {
 
 	@Environment(EnvType.CLIENT)
 	public interface Inspector {
-		FrameGraphBuilder.Inspector NONE = new 1();
+		FrameGraphBuilder.Inspector NONE = new FrameGraphBuilder.Inspector() {};
 
 		default void acquireResource(String name) {
 		}

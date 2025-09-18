@@ -1,6 +1,7 @@
 package net.minecraft.client.renderer.texture;
 
 import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.logging.LogUtils;
@@ -47,8 +48,11 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 
 	public void upload(SpriteLoader.Preparations preparations) {
 		LOGGER.info("Created: {}x{}x{} {}-atlas", preparations.width(), preparations.height(), preparations.mipLevel(), this.location);
-		this.texture = RenderSystem.getDevice()
-			.createTexture(this.location::toString, TextureFormat.RGBA8, preparations.width(), preparations.height(), preparations.mipLevel() + 1);
+		GpuDevice gpuDevice = RenderSystem.getDevice();
+		this.texture = gpuDevice.createTexture(
+			this.location::toString, 7, TextureFormat.RGBA8, preparations.width(), preparations.height(), 1, preparations.mipLevel() + 1
+		);
+		this.textureView = gpuDevice.createTextureView(this.texture);
 		this.width = preparations.width();
 		this.height = preparations.height();
 		this.mipLevel = preparations.mipLevel();
@@ -67,8 +71,8 @@ public class TextureAtlas extends AbstractTexture implements Dumpable, Tickable 
 
 				try {
 					textureAtlasSprite.uploadFirstFrame(this.texture);
-				} catch (Throwable var9) {
-					CrashReport crashReport = CrashReport.forThrowable(var9, "Stitching texture atlas");
+				} catch (Throwable var10) {
+					CrashReport crashReport = CrashReport.forThrowable(var10, "Stitching texture atlas");
 					CrashReportCategory crashReportCategory = crashReport.addCategory("Texture being stitched together");
 					crashReportCategory.setDetail("Atlas path", this.location);
 					crashReportCategory.setDetail("Sprite", textureAtlasSprite);

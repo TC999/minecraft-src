@@ -2,7 +2,6 @@ package net.minecraft.world.entity.vehicle;
 
 import java.util.function.Supplier;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
@@ -22,7 +21,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,8 +33,8 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	private ResourceKey<LootTable> lootTable;
 	private long lootTableSeed;
 
-	public AbstractChestBoat(EntityType<? extends AbstractChestBoat> entityType, Level level, Supplier<Item> supplier) {
-		super(entityType, level, supplier);
+	public AbstractChestBoat(EntityType<? extends AbstractChestBoat> entityType, Level level, Supplier<Item> dropItem) {
+		super(entityType, level, dropItem);
 	}
 
 	@Override
@@ -48,15 +48,15 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		this.addChestVehicleSaveData(tag, this.registryAccess());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		this.addChestVehicleSaveData(output);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.readChestVehicleSaveData(tag, this.registryAccess());
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.readChestVehicleSaveData(input);
 	}
 
 	@Override
@@ -76,23 +76,19 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand) {
-		if (!player.isSecondaryUseActive()) {
-			InteractionResult interactionResult = super.interact(player, hand);
-			if (interactionResult != InteractionResult.PASS) {
-				return interactionResult;
-			}
-		}
-
-		if (this.canAddPassenger(player) && !player.isSecondaryUseActive()) {
+		InteractionResult interactionResult = super.interact(player, hand);
+		if (interactionResult != InteractionResult.PASS) {
+			return interactionResult;
+		} else if (this.canAddPassenger(player) && !player.isSecondaryUseActive()) {
 			return InteractionResult.PASS;
 		} else {
-			InteractionResult interactionResult = this.interactWithContainerVehicle(player);
-			if (interactionResult.consumesAction() && player.level() instanceof ServerLevel serverLevel) {
+			InteractionResult interactionResult2 = this.interactWithContainerVehicle(player);
+			if (interactionResult2.consumesAction() && player.level() instanceof ServerLevel serverLevel) {
 				this.gameEvent(GameEvent.CONTAINER_OPEN, player);
 				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 			}
 
-			return interactionResult;
+			return interactionResult2;
 		}
 	}
 
@@ -197,6 +193,6 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
 
 	@Override
 	public void stopOpen(Player player) {
-		this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), Context.of(player));
+		this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.Context.of(player));
 	}
 }

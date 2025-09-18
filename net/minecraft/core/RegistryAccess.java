@@ -21,8 +21,8 @@ public interface RegistryAccess extends HolderLookup.Provider {
 	@Override
 	<E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> registryKey);
 
-	default <E> Registry<E> lookupOrThrow(ResourceKey<? extends Registry<? extends E>> resourceKey) {
-		return (Registry<E>)this.lookup(resourceKey).orElseThrow(() -> new IllegalStateException("Missing registry: " + resourceKey));
+	default <E> Registry<E> lookupOrThrow(ResourceKey<? extends Registry<? extends E>> registryKey) {
+		return (Registry<E>)this.lookup(registryKey).orElseThrow(() -> new IllegalStateException("Missing registry: " + registryKey));
 	}
 
 	Stream<RegistryAccess.RegistryEntry<?>> registries();

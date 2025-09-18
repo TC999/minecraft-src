@@ -23,19 +23,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Turtle;
@@ -61,19 +60,20 @@ import org.jetbrains.annotations.Nullable;
 public class Drowned extends Zombie implements RangedAttackMob {
 	public static final float NAUTILUS_SHELL_CHANCE = 0.03F;
 	boolean searchingForLand;
-	protected final WaterBoundPathNavigation waterNavigation;
-	protected final GroundPathNavigation groundNavigation;
 
 	public Drowned(EntityType<? extends Drowned> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new Drowned.DrownedMoveControl(this);
 		this.setPathfindingMalus(PathType.WATER, 0.0F);
-		this.waterNavigation = new WaterBoundPathNavigation(this, level);
-		this.groundNavigation = new GroundPathNavigation(this, level);
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Zombie.createAttributes().add(Attributes.STEP_HEIGHT, 1.0);
+	}
+
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		return new AmphibiousPathNavigation(this, level);
 	}
 
 	@Override
@@ -222,13 +222,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 	@Override
 	public void updateSwimming() {
 		if (!this.level().isClientSide) {
-			if (this.isEffectiveAi() && this.isUnderWater() && this.wantsToSwim()) {
-				this.navigation = this.waterNavigation;
-				this.setSwimming(true);
-			} else {
-				this.navigation = this.groundNavigation;
-				this.setSwimming(false);
-			}
+			this.setSwimming(this.isEffectiveAi() && this.isUnderWater() && this.wantsToSwim());
 		}
 	}
 
@@ -326,7 +320,6 @@ public class Drowned extends Zombie implements RangedAttackMob {
 		@Override
 		public void start() {
 			this.drowned.setSearchingForLand(false);
-			this.drowned.navigation = this.drowned.groundNavigation;
 			super.start();
 		}
 
@@ -348,7 +341,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 			this.mob = mob;
 			this.speedModifier = speedModifier;
 			this.level = mob.level();
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -489,8 +482,8 @@ public class Drowned extends Zombie implements RangedAttackMob {
 	static class DrownedTridentAttackGoal extends RangedAttackGoal {
 		private final Drowned drowned;
 
-		public DrownedTridentAttackGoal(RangedAttackMob rangedAttackMob, double d, int i, float f) {
-			super(rangedAttackMob, d, i, f);
+		public DrownedTridentAttackGoal(RangedAttackMob rangedAttackMob, double speedModifier, int attackInterval, float attackRadius) {
+			super(rangedAttackMob, speedModifier, attackInterval, attackRadius);
 			this.drowned = (Drowned)rangedAttackMob;
 		}
 

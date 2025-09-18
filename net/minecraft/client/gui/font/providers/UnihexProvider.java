@@ -4,6 +4,9 @@ import com.google.common.annotations.VisibleForTesting;
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.datafixers.util.Either;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -24,14 +27,12 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
-import net.minecraft.client.gui.font.providers.GlyphProviderDefinition.Loader;
-import net.minecraft.client.gui.font.providers.GlyphProviderDefinition.Reference;
-import net.minecraft.client.gui.font.providers.UnihexProvider.Glyph.1;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.FastBufferedInputStream;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -196,7 +197,7 @@ public class UnihexProvider implements GlyphProvider {
 		public static final MapCodec<UnihexProvider.Definition> CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					ResourceLocation.CODEC.fieldOf("hex_file").forGetter(definition -> definition.hexFile),
-					UnihexProvider.OverrideRange.CODEC.listOf().fieldOf("size_overrides").forGetter(definition -> definition.sizeOverrides)
+					UnihexProvider.OverrideRange.CODEC.listOf().optionalFieldOf("size_overrides", List.of()).forGetter(definition -> definition.sizeOverrides)
 				)
 				.apply(instance, UnihexProvider.Definition::new)
 		);
@@ -214,7 +215,7 @@ public class UnihexProvider implements GlyphProvider {
 		}
 
 		@Override
-		public Either<Loader, Reference> unpack() {
+		public Either<GlyphProviderDefinition.Loader, GlyphProviderDefinition.Reference> unpack() {
 			return Either.left(this::load);
 		}
 
@@ -347,7 +348,36 @@ public class UnihexProvider implements GlyphProvider {
 
 		@Override
 		public BakedGlyph bake(Function<SheetGlyphInfo, BakedGlyph> function) {
-			return (BakedGlyph)function.apply(new 1(this));
+			return (BakedGlyph)function.apply(new SheetGlyphInfo() {
+				@Override
+				public float getOversample() {
+					return 2.0F;
+				}
+
+				@Override
+				public int getPixelWidth() {
+					return Glyph.this.width();
+				}
+
+				@Override
+				public int getPixelHeight() {
+					return 16;
+				}
+
+				@Override
+				public void upload(int x, int y, GpuTexture texture) {
+					IntBuffer intBuffer = MemoryUtil.memAllocInt(Glyph.this.width() * 16);
+					UnihexProvider.unpackBitsToBytes(intBuffer, Glyph.this.contents, Glyph.this.left, Glyph.this.right);
+					intBuffer.rewind();
+					RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, intBuffer, NativeImage.Format.RGBA, 0, 0, x, y, Glyph.this.width(), 16);
+					MemoryUtil.memFree(intBuffer);
+				}
+
+				@Override
+				public boolean isColored() {
+					return true;
+				}
+			});
 		}
 	}
 

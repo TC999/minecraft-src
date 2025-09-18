@@ -7,8 +7,8 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 
 public class ItemFrameItem extends HangingEntityItem {
-	public ItemFrameItem(EntityType<? extends HangingEntity> entityType, Item.Properties properties) {
-		super(entityType, properties);
+	public ItemFrameItem(EntityType<? extends HangingEntity> type, Item.Properties properties) {
+		super(type, properties);
 	}
 
 	@Override

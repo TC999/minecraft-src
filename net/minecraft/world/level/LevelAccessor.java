@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.redstone.NeighborUpdater;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
@@ -90,21 +89,21 @@ public interface LevelAccessor extends CommonLevelAccessor, LevelTimeAccess, Sch
 		this.levelEvent(null, type, pos, data);
 	}
 
-	void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, Context context);
+	void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, GameEvent.Context context);
 
 	default void gameEvent(@Nullable Entity entity, Holder<GameEvent> gameEvent, Vec3 pos) {
-		this.gameEvent(gameEvent, pos, new Context(entity, null));
+		this.gameEvent(gameEvent, pos, new GameEvent.Context(entity, null));
 	}
 
 	default void gameEvent(@Nullable Entity entity, Holder<GameEvent> gameEvent, BlockPos pos) {
-		this.gameEvent(gameEvent, pos, new Context(entity, null));
+		this.gameEvent(gameEvent, pos, new GameEvent.Context(entity, null));
 	}
 
-	default void gameEvent(Holder<GameEvent> gameEvent, BlockPos pos, Context context) {
+	default void gameEvent(Holder<GameEvent> gameEvent, BlockPos pos, GameEvent.Context context) {
 		this.gameEvent(gameEvent, Vec3.atCenterOf(pos), context);
 	}
 
-	default void gameEvent(ResourceKey<GameEvent> gameEvent, BlockPos pos, Context context) {
+	default void gameEvent(ResourceKey<GameEvent> gameEvent, BlockPos pos, GameEvent.Context context) {
 		this.gameEvent(this.registryAccess().lookupOrThrow(Registries.GAME_EVENT).getOrThrow(gameEvent), pos, context);
 	}
 }

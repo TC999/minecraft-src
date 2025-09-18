@@ -27,8 +27,8 @@ public record HiddenByteBuf(ByteBuf contents) implements ReferenceCounted {
 		return this;
 	}
 
-	public HiddenByteBuf retain(int i) {
-		this.contents.retain(i);
+	public HiddenByteBuf retain(int increment) {
+		this.contents.retain(increment);
 		return this;
 	}
 
@@ -37,8 +37,8 @@ public record HiddenByteBuf(ByteBuf contents) implements ReferenceCounted {
 		return this;
 	}
 
-	public HiddenByteBuf touch(Object object) {
-		this.contents.touch(object);
+	public HiddenByteBuf touch(Object hint) {
+		this.contents.touch(hint);
 		return this;
 	}
 

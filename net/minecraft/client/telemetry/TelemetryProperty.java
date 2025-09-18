@@ -13,7 +13,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.telemetry.events.GameLoadTimesEvent.Measurement;
+import net.minecraft.client.telemetry.events.GameLoadTimesEvent;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -63,10 +63,16 @@ public record TelemetryProperty<T>(String id, String exportKey, Codec<T> codec, 
 	public static final TelemetryProperty<Integer> DEDICATED_MEMORY_KB = integer("dedicated_memory_kb", "dedicatedMemoryKb");
 	public static final TelemetryProperty<Integer> WORLD_LOAD_TIME_MS = integer("world_load_time_ms", "worldLoadTimeMs");
 	public static final TelemetryProperty<Boolean> NEW_WORLD = bool("new_world", "newWorld");
-	public static final TelemetryProperty<Measurement> LOAD_TIME_TOTAL_TIME_MS = gameLoadMeasurement("load_time_total_time_ms", "loadTimeTotalTimeMs");
-	public static final TelemetryProperty<Measurement> LOAD_TIME_PRE_WINDOW_MS = gameLoadMeasurement("load_time_pre_window_ms", "loadTimePreWindowMs");
-	public static final TelemetryProperty<Measurement> LOAD_TIME_BOOTSTRAP_MS = gameLoadMeasurement("load_time_bootstrap_ms", "loadTimeBootstrapMs");
-	public static final TelemetryProperty<Measurement> LOAD_TIME_LOADING_OVERLAY_MS = gameLoadMeasurement(
+	public static final TelemetryProperty<GameLoadTimesEvent.Measurement> LOAD_TIME_TOTAL_TIME_MS = gameLoadMeasurement(
+		"load_time_total_time_ms", "loadTimeTotalTimeMs"
+	);
+	public static final TelemetryProperty<GameLoadTimesEvent.Measurement> LOAD_TIME_PRE_WINDOW_MS = gameLoadMeasurement(
+		"load_time_pre_window_ms", "loadTimePreWindowMs"
+	);
+	public static final TelemetryProperty<GameLoadTimesEvent.Measurement> LOAD_TIME_BOOTSTRAP_MS = gameLoadMeasurement(
+		"load_time_bootstrap_ms", "loadTimeBootstrapMs"
+	);
+	public static final TelemetryProperty<GameLoadTimesEvent.Measurement> LOAD_TIME_LOADING_OVERLAY_MS = gameLoadMeasurement(
 		"load_time_loading_overlay_ms", "loadTimeLoadingOverlayMs"
 	);
 	public static final TelemetryProperty<String> ADVANCEMENT_ID = string("advancement_id", "advancementId");
@@ -98,9 +104,12 @@ public record TelemetryProperty<T>(String id, String exportKey, Codec<T> codec, 
 		);
 	}
 
-	public static TelemetryProperty<Measurement> gameLoadMeasurement(String id, String exportKey) {
+	public static TelemetryProperty<GameLoadTimesEvent.Measurement> gameLoadMeasurement(String id, String exportKey) {
 		return create(
-			id, exportKey, Measurement.CODEC, (telemetryPropertyContainer, string, measurement) -> telemetryPropertyContainer.addProperty(string, measurement.millis())
+			id,
+			exportKey,
+			GameLoadTimesEvent.Measurement.CODEC,
+			(telemetryPropertyContainer, string, measurement) -> telemetryPropertyContainer.addProperty(string, measurement.millis())
 		);
 	}
 

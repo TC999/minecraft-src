@@ -7,14 +7,12 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceOrIdArgument;
 import net.minecraft.commands.arguments.SlotArgument;
@@ -23,10 +21,8 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -46,10 +42,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
 public class LootCommand {
-	public static final SuggestionProvider<CommandSourceStack> SUGGEST_LOOT_TABLE = (commandContext, suggestionsBuilder) -> {
-		ReloadableServerRegistries.Holder holder = commandContext.getSource().getServer().reloadableRegistries();
-		return SharedSuggestionProvider.suggestResource(holder.getKeys(Registries.LOOT_TABLE), suggestionsBuilder);
-	};
 	private static final DynamicCommandExceptionType ERROR_NO_HELD_ITEMS = new DynamicCommandExceptionType(
 		object -> Component.translatableEscape("commands.drop.no_held_items", object)
 	);
@@ -63,12 +55,11 @@ public class LootCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(
 			addTargets(
-				Commands.literal("loot").requires(commandSourceStack -> commandSourceStack.hasPermission(2)),
+				Commands.literal("loot").requires(Commands.hasPermission(2)),
 				(argumentBuilder, dropConsumer) -> argumentBuilder.then(
 						Commands.literal("fish")
 							.then(
 								Commands.argument("loot_table", ResourceOrIdArgument.lootTable(context))
-									.suggests(SUGGEST_LOOT_TABLE)
 									.then(
 										Commands.argument("pos", BlockPosArgument.blockPos())
 											.executes(
@@ -123,7 +114,6 @@ public class LootCommand {
 						Commands.literal("loot")
 							.then(
 								Commands.argument("loot_table", ResourceOrIdArgument.lootTable(context))
-									.suggests(SUGGEST_LOOT_TABLE)
 									.executes(commandContext -> dropChestLoot(commandContext, ResourceOrIdArgument.getLootTable(commandContext, "loot_table"), dropConsumer))
 							)
 					)
@@ -476,17 +466,17 @@ public class LootCommand {
 		}
 	}
 
-	private static int dropChestLoot(CommandContext<CommandSourceStack> context, Holder<LootTable> lootTable, LootCommand.DropConsumer dropCOnsimer) throws CommandSyntaxException {
+	private static int dropChestLoot(CommandContext<CommandSourceStack> context, Holder<LootTable> lootTable, LootCommand.DropConsumer dropConsumer) throws CommandSyntaxException {
 		CommandSourceStack commandSourceStack = context.getSource();
 		LootParams lootParams = new LootParams.Builder(commandSourceStack.getLevel())
 			.withOptionalParameter(LootContextParams.THIS_ENTITY, commandSourceStack.getEntity())
 			.withParameter(LootContextParams.ORIGIN, commandSourceStack.getPosition())
 			.create(LootContextParamSets.CHEST);
-		return drop(context, lootTable, lootParams, dropCOnsimer);
+		return drop(context, lootTable, lootParams, dropConsumer);
 	}
 
 	private static int dropFishingLoot(
-		CommandContext<CommandSourceStack> context, Holder<LootTable> lootTable, BlockPos pos, ItemStack tool, LootCommand.DropConsumer dropConsumet
+		CommandContext<CommandSourceStack> context, Holder<LootTable> lootTable, BlockPos pos, ItemStack tool, LootCommand.DropConsumer dropConsumer
 	) throws CommandSyntaxException {
 		CommandSourceStack commandSourceStack = context.getSource();
 		LootParams lootParams = new LootParams.Builder(commandSourceStack.getLevel())
@@ -494,7 +484,7 @@ public class LootCommand {
 			.withParameter(LootContextParams.TOOL, tool)
 			.withOptionalParameter(LootContextParams.THIS_ENTITY, commandSourceStack.getEntity())
 			.create(LootContextParamSets.FISHING);
-		return drop(context, lootTable, lootParams, dropConsumet);
+		return drop(context, lootTable, lootParams, dropConsumer);
 	}
 
 	private static int drop(CommandContext<CommandSourceStack> context, Holder<LootTable> lootTable, LootParams params, LootCommand.DropConsumer dropConsumer) throws CommandSyntaxException {

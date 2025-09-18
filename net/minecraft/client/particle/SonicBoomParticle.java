@@ -7,11 +7,11 @@ import net.minecraft.core.particles.SimpleParticleType;
 
 @Environment(EnvType.CLIENT)
 public class SonicBoomParticle extends HugeExplosionParticle {
-	protected SonicBoomParticle(ClientLevel clientLevel, double d, double e, double f, double g, SpriteSet spriteSet) {
-		super(clientLevel, d, e, f, g, spriteSet);
+	protected SonicBoomParticle(ClientLevel level, double x, double y, double z, double quadSizeMultiplier, SpriteSet sprites) {
+		super(level, x, y, z, quadSizeMultiplier, sprites);
 		this.lifetime = 16;
 		this.quadSize = 1.5F;
-		this.setSpriteFromAge(spriteSet);
+		this.setSpriteFromAge(sprites);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -22,8 +22,8 @@ public class SonicBoomParticle extends HugeExplosionParticle {
 			this.sprites = sprites;
 		}
 
-		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			return new SonicBoomParticle(clientLevel, d, e, f, g, this.sprites);
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			return new SonicBoomParticle(level, x, y, z, xSpeed, this.sprites);
 		}
 	}
 }

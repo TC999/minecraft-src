@@ -8,20 +8,17 @@ import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,38 +66,35 @@ public abstract class BaseCommandBlock implements CommandSource {
 		return this.lastOutput == null ? CommonComponents.EMPTY : this.lastOutput;
 	}
 
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		tag.putString("Command", this.command);
-		tag.putInt("SuccessCount", this.successCount);
-		RegistryOps<Tag> registryOps = levelRegistry.createSerializationContext(NbtOps.INSTANCE);
-		tag.storeNullable("CustomName", ComponentSerialization.CODEC, registryOps, this.customName);
-		tag.putBoolean("TrackOutput", this.trackOutput);
+	public void save(ValueOutput output) {
+		output.putString("Command", this.command);
+		output.putInt("SuccessCount", this.successCount);
+		output.storeNullable("CustomName", ComponentSerialization.CODEC, this.customName);
+		output.putBoolean("TrackOutput", this.trackOutput);
 		if (this.trackOutput) {
-			tag.storeNullable("LastOutput", ComponentSerialization.CODEC, registryOps, this.lastOutput);
+			output.storeNullable("LastOutput", ComponentSerialization.CODEC, this.lastOutput);
 		}
 
-		tag.putBoolean("UpdateLastExecution", this.updateLastExecution);
+		output.putBoolean("UpdateLastExecution", this.updateLastExecution);
 		if (this.updateLastExecution && this.lastExecution != -1L) {
-			tag.putLong("LastExecution", this.lastExecution);
+			output.putLong("LastExecution", this.lastExecution);
 		}
-
-		return tag;
 	}
 
-	public void load(CompoundTag tag, HolderLookup.Provider levelRegistry) {
-		this.command = tag.getStringOr("Command", "");
-		this.successCount = tag.getIntOr("SuccessCount", 0);
-		this.setCustomName(BlockEntity.parseCustomNameSafe(tag.get("CustomName"), levelRegistry));
-		this.trackOutput = tag.getBooleanOr("TrackOutput", true);
+	public void load(ValueInput input) {
+		this.command = input.getStringOr("Command", "");
+		this.successCount = input.getIntOr("SuccessCount", 0);
+		this.setCustomName(BlockEntity.parseCustomNameSafe(input, "CustomName"));
+		this.trackOutput = input.getBooleanOr("TrackOutput", true);
 		if (this.trackOutput) {
-			this.lastOutput = BlockEntity.parseCustomNameSafe(tag.get("LastOutput"), levelRegistry);
+			this.lastOutput = BlockEntity.parseCustomNameSafe(input, "LastOutput");
 		} else {
 			this.lastOutput = null;
 		}
 
-		this.updateLastExecution = tag.getBooleanOr("UpdateLastExecution", true);
+		this.updateLastExecution = input.getBooleanOr("UpdateLastExecution", true);
 		if (this.updateLastExecution) {
-			this.lastExecution = tag.getLongOr("LastExecution", -1L);
+			this.lastExecution = input.getLongOr("LastExecution", -1L);
 		} else {
 			this.lastExecution = -1L;
 		}
@@ -200,7 +194,7 @@ public abstract class BaseCommandBlock implements CommandSource {
 		if (!player.canUseGameMasterBlocks()) {
 			return InteractionResult.PASS;
 		} else {
-			if (player.getCommandSenderWorld().isClientSide) {
+			if (player.level().isClientSide) {
 				player.openMinecartCommandBlock(this);
 			}
 

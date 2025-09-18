@@ -73,6 +73,9 @@ public class SubtitleOverlay implements SoundEventListener {
 				}
 
 				j += this.minecraft.font.width("<") + this.minecraft.font.width(" ") + this.minecraft.font.width(">") + this.minecraft.font.width(" ");
+				if (!this.audibleSubtitles.isEmpty()) {
+					guiGraphics.nextStratum();
+				}
 
 				for (SubtitleOverlay.Subtitle subtitle2 : this.audibleSubtitles) {
 					int k = 255;
@@ -89,9 +92,9 @@ public class SubtitleOverlay implements SoundEventListener {
 						float g = 1.0F;
 						int o = this.minecraft.font.width(component);
 						int p = Mth.floor(Mth.clampedLerp(255.0F, 75.0F, (float)(Util.getMillis() - soundPlayedAt.time) / (float)(3000.0 * d)));
-						guiGraphics.pose().pushPose();
-						guiGraphics.pose().translate(guiGraphics.guiWidth() - l * 1.0F - 2.0F, guiGraphics.guiHeight() - 35 - i * (m + 1) * 1.0F, 0.0F);
-						guiGraphics.pose().scale(1.0F, 1.0F, 1.0F);
+						guiGraphics.pose().pushMatrix();
+						guiGraphics.pose().translate(guiGraphics.guiWidth() - l * 1.0F - 2.0F, guiGraphics.guiHeight() - 35 - i * (m + 1) * 1.0F);
+						guiGraphics.pose().scale(1.0F, 1.0F);
 						guiGraphics.fill(-l - 1, -n - 1, l + 1, n + 1, this.minecraft.options.getBackgroundColor(0.8F));
 						int q = ARGB.color(255, p, p, p);
 						if (!bl) {
@@ -103,7 +106,7 @@ public class SubtitleOverlay implements SoundEventListener {
 						}
 
 						guiGraphics.drawString(this.minecraft.font, component, -o / 2, -n, q);
-						guiGraphics.pose().popPose();
+						guiGraphics.pose().popMatrix();
 						i++;
 					}
 				}

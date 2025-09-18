@@ -24,16 +24,16 @@ public class TemptingSensor extends Sensor<PathfinderMob> {
 		this.temptations = temptations;
 	}
 
-	protected void doTick(ServerLevel serverLevel, PathfinderMob pathfinderMob) {
-		Brain<?> brain = pathfinderMob.getBrain();
-		TargetingConditions targetingConditions = TEMPT_TARGETING.copy().range((float)pathfinderMob.getAttributeValue(Attributes.TEMPT_RANGE));
-		List<Player> list = (List<Player>)serverLevel.players()
+	protected void doTick(ServerLevel level, PathfinderMob entity) {
+		Brain<?> brain = entity.getBrain();
+		TargetingConditions targetingConditions = TEMPT_TARGETING.copy().range((float)entity.getAttributeValue(Attributes.TEMPT_RANGE));
+		List<Player> list = (List<Player>)level.players()
 			.stream()
 			.filter(EntitySelector.NO_SPECTATORS)
-			.filter(serverPlayer -> targetingConditions.test(serverLevel, pathfinderMob, serverPlayer))
+			.filter(serverPlayer -> targetingConditions.test(level, entity, serverPlayer))
 			.filter(this::playerHoldingTemptation)
-			.filter(serverPlayer -> !pathfinderMob.hasPassenger(serverPlayer))
-			.sorted(Comparator.comparingDouble(pathfinderMob::distanceToSqr))
+			.filter(serverPlayer -> !entity.hasPassenger(serverPlayer))
+			.sorted(Comparator.comparingDouble(entity::distanceToSqr))
 			.collect(Collectors.toList());
 		if (!list.isEmpty()) {
 			Player player = (Player)list.get(0);

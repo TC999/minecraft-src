@@ -49,9 +49,9 @@ public class VillagerProfessionLayer<S extends LivingEntityRenderState & Village
 		this.path = path;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S livingEntityRenderState, float f, float g) {
-		if (!livingEntityRenderState.isInvisible) {
-			VillagerData villagerData = livingEntityRenderState.getVillagerData();
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
+		if (!renderState.isInvisible) {
+			VillagerData villagerData = renderState.getVillagerData();
 			if (villagerData != null) {
 				Holder<VillagerType> holder = villagerData.type();
 				Holder<VillagerProfession> holder2 = villagerData.profession();
@@ -60,16 +60,16 @@ public class VillagerProfessionLayer<S extends LivingEntityRenderState & Village
 				M entityModel = this.getParentModel();
 				entityModel.hatVisible(hat2 == VillagerMetadataSection.Hat.NONE || hat2 == VillagerMetadataSection.Hat.PARTIAL && hat != VillagerMetadataSection.Hat.FULL);
 				ResourceLocation resourceLocation = this.getResourceLocation("type", holder);
-				renderColoredCutoutModel(entityModel, resourceLocation, poseStack, multiBufferSource, i, livingEntityRenderState, -1);
+				renderColoredCutoutModel(entityModel, resourceLocation, poseStack, bufferSource, packedLight, renderState, -1);
 				entityModel.hatVisible(true);
-				if (!holder2.is(VillagerProfession.NONE) && !livingEntityRenderState.isBaby) {
+				if (!holder2.is(VillagerProfession.NONE) && !renderState.isBaby) {
 					ResourceLocation resourceLocation2 = this.getResourceLocation("profession", holder2);
-					renderColoredCutoutModel(entityModel, resourceLocation2, poseStack, multiBufferSource, i, livingEntityRenderState, -1);
+					renderColoredCutoutModel(entityModel, resourceLocation2, poseStack, bufferSource, packedLight, renderState, -1);
 					if (!holder2.is(VillagerProfession.NITWIT)) {
 						ResourceLocation resourceLocation3 = this.getResourceLocation(
 							"profession_level", LEVEL_LOCATIONS.get(Mth.clamp(villagerData.level(), 1, LEVEL_LOCATIONS.size()))
 						);
-						renderColoredCutoutModel(entityModel, resourceLocation3, poseStack, multiBufferSource, i, livingEntityRenderState, -1);
+						renderColoredCutoutModel(entityModel, resourceLocation3, poseStack, bufferSource, packedLight, renderState, -1);
 					}
 				}
 			}

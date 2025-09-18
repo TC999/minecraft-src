@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMap.Builder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -38,6 +37,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.StrictJsonParser;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.apache.commons.io.IOUtils;
 import org.jetbrains.annotations.Nullable;
@@ -53,13 +53,17 @@ public class ShaderManager extends SimplePreparableReloadListener<ShaderManager.
 	final TextureManager textureManager;
 	private final Consumer<Exception> recoveryHandler;
 	private ShaderManager.CompilationCache compilationCache = new ShaderManager.CompilationCache(ShaderManager.Configs.EMPTY);
+	final CachedOrthoProjectionMatrixBuffer postChainProjectionMatrixBuffer = new CachedOrthoProjectionMatrixBuffer("post", 0.1F, 1000.0F, false);
 
 	public ShaderManager(TextureManager textureManager, Consumer<Exception> recoveryHandler) {
 		this.textureManager = textureManager;
 		this.recoveryHandler = recoveryHandler;
 	}
 
-	protected ShaderManager.Configs prepare(ResourceManager resourceManager, ProfilerFiller profilerFiller) {
+	/**
+	 * Performs any reloading that can be done off-thread, such as file IO
+	 */
+	protected ShaderManager.Configs prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
 		Builder<ShaderManager.ShaderSourceKey, String> builder = ImmutableMap.builder();
 		Map<ResourceLocation, Resource> map = resourceManager.listResources("shaders", ShaderManager::isShader);
 
@@ -177,7 +181,7 @@ public class ShaderManager extends SimplePreparableReloadListener<ShaderManager.
 			Reader reader = postChain.openAsReader();
 
 			try {
-				JsonElement jsonElement = JsonParser.parseReader(reader);
+				JsonElement jsonElement = StrictJsonParser.parse(reader);
 				output.put(resourceLocation, PostChainConfig.CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow(JsonSyntaxException::new));
 			} catch (Throwable var8) {
 				if (reader != null) {
@@ -203,8 +207,8 @@ public class ShaderManager extends SimplePreparableReloadListener<ShaderManager.
 		return ShaderType.byLocation(location) != null || location.getPath().endsWith(".glsl");
 	}
 
-	protected void apply(ShaderManager.Configs configs, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-		ShaderManager.CompilationCache compilationCache = new ShaderManager.CompilationCache(configs);
+	protected void apply(ShaderManager.Configs object, ResourceManager resourceManager, ProfilerFiller profiler) {
+		ShaderManager.CompilationCache compilationCache = new ShaderManager.CompilationCache(object);
 		Set<RenderPipeline> set = new HashSet(RenderPipelines.getStaticPipelines());
 		List<ResourceLocation> list = new ArrayList();
 		GpuDevice gpuDevice = RenderSystem.getDevice();
@@ -254,6 +258,7 @@ public class ShaderManager extends SimplePreparableReloadListener<ShaderManager.
 
 	public void close() {
 		this.compilationCache.close();
+		this.postChainProjectionMatrixBuffer.close();
 	}
 
 	public String getShader(ResourceLocation id, ShaderType type) {
@@ -287,11 +292,12 @@ public class ShaderManager extends SimplePreparableReloadListener<ShaderManager.
 			if (postChainConfig == null) {
 				throw new ShaderManager.CompilationException("Could not find post chain with id: " + name);
 			} else {
-				return PostChain.load(postChainConfig, ShaderManager.this.textureManager, externalTargets, name);
+				return PostChain.load(postChainConfig, ShaderManager.this.textureManager, externalTargets, name, ShaderManager.this.postChainProjectionMatrixBuffer);
 			}
 		}
 
 		public void close() {
+			this.postChains.values().forEach(optional -> optional.ifPresent(PostChain::close));
 			this.postChains.clear();
 		}
 

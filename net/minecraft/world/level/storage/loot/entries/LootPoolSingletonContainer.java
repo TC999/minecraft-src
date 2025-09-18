@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
@@ -71,7 +72,7 @@ public abstract class LootPoolSingletonContainer extends LootPoolEntryContainer 
 		super.validate(validationContext);
 
 		for (int i = 0; i < this.functions.size(); i++) {
-			((LootItemFunction)this.functions.get(i)).validate(validationContext.forChild(".functions[" + i + "]"));
+			((LootItemFunction)this.functions.get(i)).validate(validationContext.forChild(new ProblemReporter.IndexedFieldPathElement("functions", i)));
 		}
 	}
 
@@ -102,8 +103,8 @@ public abstract class LootPoolSingletonContainer extends LootPoolEntryContainer 
 		protected int quality = 0;
 		private final ImmutableList.Builder<LootItemFunction> functions = ImmutableList.builder();
 
-		public T apply(LootItemFunction.Builder builder) {
-			this.functions.add(builder.build());
+		public T apply(LootItemFunction.Builder functionBuilder) {
+			this.functions.add(functionBuilder.build());
 			return this.getThis();
 		}
 

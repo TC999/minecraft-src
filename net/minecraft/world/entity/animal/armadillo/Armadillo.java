@@ -5,7 +5,6 @@ import com.mojang.serialization.Dynamic;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.game.DebugPackets;
@@ -23,7 +22,6 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.TimeUtil;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.InteractionHand;
@@ -35,8 +33,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
@@ -47,6 +45,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,12 +78,12 @@ public class Armadillo extends Animal {
 		return EntityType.ARMADILLO.create(level, EntitySpawnReason.BREEDING);
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 12.0).add(Attributes.MOVEMENT_SPEED, 0.14);
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(ARMADILLO_STATE, Armadillo.ArmadilloState.IDLE);
 	}
@@ -247,17 +247,17 @@ public class Armadillo extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("state", Armadillo.ArmadilloState.CODEC, this.getState());
-		tag.putInt("scute_time", this.scuteTime);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("state", Armadillo.ArmadilloState.CODEC, this.getState());
+		output.putInt("scute_time", this.scuteTime);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.switchToState((Armadillo.ArmadilloState)tag.read("state", Armadillo.ArmadilloState.CODEC).orElse(Armadillo.ArmadilloState.IDLE));
-		tag.getInt("scute_time").ifPresent(integer -> this.scuteTime = integer);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.switchToState((Armadillo.ArmadilloState)input.read("state", Armadillo.ArmadilloState.CODEC).orElse(Armadillo.ArmadilloState.IDLE));
+		input.getInt("scute_time").ifPresent(integer -> this.scuteTime = integer);
 	}
 
 	public void rollUp() {
@@ -379,13 +379,35 @@ public class Armadillo extends Animal {
 	}
 
 	public static enum ArmadilloState implements StringRepresentable {
-		IDLE("IDLE", 0, "idle", false, 0, 0),
-		ROLLING("ROLLING", 1, "rolling", true, 10, 1),
-		SCARED("SCARED", 2, "scared", true, 50, 2),
-		UNROLLING("UNROLLING", 3, "unrolling", true, 30, 3);
+		IDLE("idle", false, 0, 0) {
+			@Override
+			public boolean shouldHideInShell(long inStateTicks) {
+				return false;
+			}
+		},
+		ROLLING("rolling", true, 10, 1) {
+			@Override
+			public boolean shouldHideInShell(long inStateTicks) {
+				return inStateTicks > 5L;
+			}
+		},
+		SCARED("scared", true, 50, 2) {
+			@Override
+			public boolean shouldHideInShell(long inStateTicks) {
+				return true;
+			}
+		},
+		UNROLLING("unrolling", true, 30, 3) {
+			@Override
+			public boolean shouldHideInShell(long inStateTicks) {
+				return inStateTicks < 26L;
+			}
+		};
 
 		static final Codec<Armadillo.ArmadilloState> CODEC = StringRepresentable.fromEnum(Armadillo.ArmadilloState::values);
-		private static final IntFunction<Armadillo.ArmadilloState> BY_ID = ByIdMap.continuous(Armadillo.ArmadilloState::id, values(), OutOfBoundsStrategy.ZERO);
+		private static final IntFunction<Armadillo.ArmadilloState> BY_ID = ByIdMap.continuous(
+			Armadillo.ArmadilloState::id, values(), ByIdMap.OutOfBoundsStrategy.ZERO
+		);
 		public static final StreamCodec<ByteBuf, Armadillo.ArmadilloState> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Armadillo.ArmadilloState::id);
 		private final String name;
 		private final boolean isThreatened;

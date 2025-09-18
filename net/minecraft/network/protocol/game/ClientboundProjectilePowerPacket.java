@@ -32,8 +32,11 @@ public class ClientboundProjectilePowerPacket implements Packet<ClientGamePacket
 		return GamePacketTypes.CLIENTBOUND_PROJECTILE_POWER;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleProjectilePowerPacket(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleProjectilePowerPacket(this);
 	}
 
 	public int getId() {

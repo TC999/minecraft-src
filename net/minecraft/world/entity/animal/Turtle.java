@@ -2,11 +2,9 @@ package net.minecraft.world.entity.animal;
 
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -30,6 +28,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -41,7 +40,7 @@ import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -56,8 +55,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TurtleEggBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -71,7 +71,7 @@ public class Turtle extends Animal {
 		.scale(0.3F);
 	private static final boolean DEFAULT_HAS_EGG = false;
 	int layEggCounter;
-	public static final Selector BABY_ON_LAND_SELECTOR = (livingEntity, serverLevel) -> livingEntity.isBaby() && !livingEntity.isInWater();
+	public static final TargetingConditions.Selector BABY_ON_LAND_SELECTOR = (livingEntity, serverLevel) -> livingEntity.isBaby() && !livingEntity.isInWater();
 	BlockPos homePos = BlockPos.ZERO;
 	@Nullable
 	BlockPos travelPos;
@@ -108,24 +108,24 @@ public class Turtle extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(HAS_EGG, false);
 		builder.define(LAYING_EGG, false);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("home_pos", BlockPos.CODEC, this.homePos);
-		tag.putBoolean("has_egg", this.hasEgg());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("home_pos", BlockPos.CODEC, this.homePos);
+		output.putBoolean("has_egg", this.hasEgg());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		this.setHomePos((BlockPos)tag.read("home_pos", BlockPos.CODEC).orElse(this.blockPosition()));
-		super.readAdditionalSaveData(tag);
-		this.setHasEgg(tag.getBooleanOr("has_egg", false));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setHomePos((BlockPos)input.read("home_pos", BlockPos.CODEC).orElse(this.blockPosition()));
+		super.readAdditionalSaveData(input);
+		this.setHasEgg(input.getBooleanOr("has_egg", false));
 	}
 
 	@Nullable
@@ -156,7 +156,7 @@ public class Turtle extends Animal {
 		this.goalSelector.addGoal(9, new Turtle.TurtleRandomStrollGoal(this, 1.0, 100));
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 30.0).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.STEP_HEIGHT, 1.0);
 	}
 
@@ -465,7 +465,7 @@ public class Turtle extends Animal {
 					BlockPos blockPos2 = this.blockPos.above();
 					BlockState blockState = Blocks.TURTLE_EGG.defaultBlockState().setValue(TurtleEggBlock.EGGS, this.turtle.random.nextInt(4) + 1);
 					level.setBlock(blockPos2, blockState, 3);
-					level.gameEvent(GameEvent.BLOCK_PLACE, blockPos2, Context.of(this.turtle, blockState));
+					level.gameEvent(GameEvent.BLOCK_PLACE, blockPos2, GameEvent.Context.of(this.turtle, blockState));
 					this.turtle.setHasEgg(false);
 					this.turtle.setLayingEgg(false);
 					this.turtle.setInLoveTime(600);

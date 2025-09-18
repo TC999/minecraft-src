@@ -2,16 +2,16 @@ package net.minecraft.world.entity;
 
 import com.google.common.annotations.VisibleForTesting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class AgeableMob extends PathfinderMob {
@@ -51,7 +51,7 @@ public abstract class AgeableMob extends PathfinderMob {
 	public abstract AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent);
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BABY_ID, false);
 	}
@@ -103,17 +103,17 @@ public abstract class AgeableMob extends PathfinderMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("Age", this.getAge());
-		tag.putInt("ForcedAge", this.forcedAge);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("Age", this.getAge());
+		output.putInt("ForcedAge", this.forcedAge);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setAge(tag.getIntOr("Age", 0));
-		this.forcedAge = tag.getIntOr("ForcedAge", 0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setAge(input.getIntOr("Age", 0));
+		this.forcedAge = input.getIntOr("ForcedAge", 0);
 	}
 
 	@Override

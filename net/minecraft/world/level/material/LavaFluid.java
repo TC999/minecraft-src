@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class LavaFluid extends FlowingFluid {
@@ -232,7 +232,7 @@ public abstract class LavaFluid extends FlowingFluid {
 
 	public static class Flowing extends LavaFluid {
 		@Override
-		protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
+		protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
 			super.createFluidStateDefinition(builder);
 			builder.add(LEVEL);
 		}

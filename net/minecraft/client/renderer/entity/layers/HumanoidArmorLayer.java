@@ -47,18 +47,18 @@ public class HumanoidArmorLayer<S extends HumanoidRenderState, M extends Humanoi
 		return equippable.assetId().isPresent() && equippable.slot() == slot;
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, S humanoidRenderState, float f, float g) {
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
 		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.chestEquipment, EquipmentSlot.CHEST, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.CHEST)
+			poseStack, bufferSource, renderState.chestEquipment, EquipmentSlot.CHEST, packedLight, this.getArmorModel(renderState, EquipmentSlot.CHEST)
 		);
 		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.legsEquipment, EquipmentSlot.LEGS, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.LEGS)
+			poseStack, bufferSource, renderState.legsEquipment, EquipmentSlot.LEGS, packedLight, this.getArmorModel(renderState, EquipmentSlot.LEGS)
 		);
 		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.feetEquipment, EquipmentSlot.FEET, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.FEET)
+			poseStack, bufferSource, renderState.feetEquipment, EquipmentSlot.FEET, packedLight, this.getArmorModel(renderState, EquipmentSlot.FEET)
 		);
 		this.renderArmorPiece(
-			poseStack, multiBufferSource, humanoidRenderState.headEquipment, EquipmentSlot.HEAD, i, this.getArmorModel(humanoidRenderState, EquipmentSlot.HEAD)
+			poseStack, bufferSource, renderState.headEquipment, EquipmentSlot.HEAD, packedLight, this.getArmorModel(renderState, EquipmentSlot.HEAD)
 		);
 	}
 

@@ -9,8 +9,8 @@ public record MoonBrightnessCheck(MinMaxBounds.Doubles range) implements SpawnCo
 		instance -> instance.group(MinMaxBounds.Doubles.CODEC.fieldOf("range").forGetter(MoonBrightnessCheck::range)).apply(instance, MoonBrightnessCheck::new)
 	);
 
-	public boolean test(SpawnContext spawnContext) {
-		return this.range.matches(spawnContext.level().getLevel().getMoonBrightness());
+	public boolean test(SpawnContext context) {
+		return this.range.matches(context.level().getLevel().getMoonBrightness());
 	}
 
 	@Override

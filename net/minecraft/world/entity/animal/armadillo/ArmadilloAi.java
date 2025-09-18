@@ -15,7 +15,6 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.behavior.AnimalMakeLove;
 import net.minecraft.world.entity.ai.behavior.AnimalPanic;
 import net.minecraft.world.entity.ai.behavior.BabyFollowAdult;
@@ -37,7 +36,6 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
-import net.minecraft.world.entity.animal.armadillo.Armadillo.ArmadilloState;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 
@@ -81,7 +79,7 @@ public class ArmadilloAi {
 		})
 	);
 
-	public static Provider<Armadillo> brainProvider() {
+	public static Brain.Provider<Armadillo> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -170,61 +168,61 @@ public class ArmadilloAi {
 			super(Map.of(), BALL_UP_STAY_IN_STATE);
 		}
 
-		protected void tick(ServerLevel serverLevel, Armadillo armadillo, long l) {
-			super.tick(serverLevel, armadillo, l);
+		protected void tick(ServerLevel level, Armadillo owner, long gameTime) {
+			super.tick(level, owner, gameTime);
 			if (this.nextPeekTimer > 0) {
 				this.nextPeekTimer--;
 			}
 
-			if (armadillo.shouldSwitchToScaredState()) {
-				armadillo.switchToState(ArmadilloState.SCARED);
-				if (armadillo.onGround()) {
-					armadillo.playSound(SoundEvents.ARMADILLO_LAND);
+			if (owner.shouldSwitchToScaredState()) {
+				owner.switchToState(Armadillo.ArmadilloState.SCARED);
+				if (owner.onGround()) {
+					owner.playSound(SoundEvents.ARMADILLO_LAND);
 				}
 			} else {
-				ArmadilloState armadilloState = armadillo.getState();
-				long m = armadillo.getBrain().getTimeUntilExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY);
-				boolean bl = m > 75L;
+				Armadillo.ArmadilloState armadilloState = owner.getState();
+				long l = owner.getBrain().getTimeUntilExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY);
+				boolean bl = l > 75L;
 				if (bl != this.dangerWasAround) {
-					this.nextPeekTimer = this.pickNextPeekTimer(armadillo);
+					this.nextPeekTimer = this.pickNextPeekTimer(owner);
 				}
 
 				this.dangerWasAround = bl;
-				if (armadilloState == ArmadilloState.SCARED) {
-					if (this.nextPeekTimer == 0 && armadillo.onGround() && bl) {
-						serverLevel.broadcastEntityEvent(armadillo, (byte)64);
-						this.nextPeekTimer = this.pickNextPeekTimer(armadillo);
+				if (armadilloState == Armadillo.ArmadilloState.SCARED) {
+					if (this.nextPeekTimer == 0 && owner.onGround() && bl) {
+						level.broadcastEntityEvent(owner, (byte)64);
+						this.nextPeekTimer = this.pickNextPeekTimer(owner);
 					}
 
-					if (m < ArmadilloState.UNROLLING.animationDuration()) {
-						armadillo.playSound(SoundEvents.ARMADILLO_UNROLL_START);
-						armadillo.switchToState(ArmadilloState.UNROLLING);
+					if (l < Armadillo.ArmadilloState.UNROLLING.animationDuration()) {
+						owner.playSound(SoundEvents.ARMADILLO_UNROLL_START);
+						owner.switchToState(Armadillo.ArmadilloState.UNROLLING);
 					}
-				} else if (armadilloState == ArmadilloState.UNROLLING && m > ArmadilloState.UNROLLING.animationDuration()) {
-					armadillo.switchToState(ArmadilloState.SCARED);
+				} else if (armadilloState == Armadillo.ArmadilloState.UNROLLING && l > Armadillo.ArmadilloState.UNROLLING.animationDuration()) {
+					owner.switchToState(Armadillo.ArmadilloState.SCARED);
 				}
 			}
 		}
 
 		private int pickNextPeekTimer(Armadillo armadillo) {
-			return ArmadilloState.SCARED.animationDuration() + armadillo.getRandom().nextIntBetweenInclusive(100, 400);
+			return Armadillo.ArmadilloState.SCARED.animationDuration() + armadillo.getRandom().nextIntBetweenInclusive(100, 400);
 		}
 
-		protected boolean checkExtraStartConditions(ServerLevel serverLevel, Armadillo armadillo) {
-			return armadillo.onGround();
+		protected boolean checkExtraStartConditions(ServerLevel level, Armadillo owner) {
+			return owner.onGround();
 		}
 
-		protected boolean canStillUse(ServerLevel serverLevel, Armadillo armadillo, long l) {
-			return armadillo.getState().isThreatened();
+		protected boolean canStillUse(ServerLevel level, Armadillo entity, long gameTime) {
+			return entity.getState().isThreatened();
 		}
 
-		protected void start(ServerLevel serverLevel, Armadillo armadillo, long l) {
-			armadillo.rollUp();
+		protected void start(ServerLevel level, Armadillo entity, long gameTime) {
+			entity.rollUp();
 		}
 
-		protected void stop(ServerLevel serverLevel, Armadillo armadillo, long l) {
-			if (!armadillo.canStayRolledUp()) {
-				armadillo.rollOut();
+		protected void stop(ServerLevel level, Armadillo entity, long gameTime) {
+			if (!entity.canStayRolledUp()) {
+				entity.rollOut();
 			}
 		}
 	}

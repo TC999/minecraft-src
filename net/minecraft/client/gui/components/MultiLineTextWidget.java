@@ -1,13 +1,16 @@
 package net.minecraft.client.gui.components;
 
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.SingleKeyCache;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class MultiLineTextWidget extends AbstractStringWidget {
@@ -15,6 +18,9 @@ public class MultiLineTextWidget extends AbstractStringWidget {
 	private OptionalInt maxRows = OptionalInt.empty();
 	private final SingleKeyCache<MultiLineTextWidget.CacheKey, MultiLineLabel> cache;
 	private boolean centered = false;
+	private boolean allowHoverComponents = false;
+	@Nullable
+	private Consumer<Style> componentClickHandler = null;
 
 	public MultiLineTextWidget(Component message, Font font) {
 		this(0, 0, message, font);
@@ -30,8 +36,8 @@ public class MultiLineTextWidget extends AbstractStringWidget {
 		this.active = false;
 	}
 
-	public MultiLineTextWidget setColor(int i) {
-		super.setColor(i);
+	public MultiLineTextWidget setColor(int color) {
+		super.setColor(color);
 		return this;
 	}
 
@@ -47,6 +53,12 @@ public class MultiLineTextWidget extends AbstractStringWidget {
 
 	public MultiLineTextWidget setCentered(boolean centered) {
 		this.centered = centered;
+		return this;
+	}
+
+	public MultiLineTextWidget configureStyleHandling(boolean allowHoverComponents, @Nullable Consumer<Style> componentClickHandler) {
+		this.allowHoverComponents = allowHoverComponents;
+		this.componentClickHandler = componentClickHandler;
 		return this;
 	}
 
@@ -72,6 +84,37 @@ public class MultiLineTextWidget extends AbstractStringWidget {
 		} else {
 			multiLineLabel.renderLeftAligned(guiGraphics, i, j, k, l);
 		}
+
+		if (this.allowHoverComponents) {
+			Style style = this.getComponentStyleAt(mouseX, mouseY);
+			if (this.isHovered()) {
+				guiGraphics.renderComponentHoverEffect(this.getFont(), style, mouseX, mouseY);
+			}
+		}
+	}
+
+	@Nullable
+	private Style getComponentStyleAt(double mouseX, double mouseY) {
+		MultiLineLabel multiLineLabel = this.cache.getValue(this.getFreshCacheKey());
+		int i = this.getX();
+		int j = this.getY();
+		int k = 9;
+		return this.centered
+			? multiLineLabel.getStyleAtCentered(i + this.getWidth() / 2, j, k, mouseX, mouseY)
+			: multiLineLabel.getStyleAtLeftAligned(i, j, k, mouseX, mouseY);
+	}
+
+	@Override
+	public void onClick(double mouseX, double mouseY) {
+		if (this.componentClickHandler != null) {
+			Style style = this.getComponentStyleAt(mouseX, mouseY);
+			if (style != null) {
+				this.componentClickHandler.accept(style);
+				return;
+			}
+		}
+
+		super.onClick(mouseX, mouseY);
 	}
 
 	private MultiLineTextWidget.CacheKey getFreshCacheKey() {

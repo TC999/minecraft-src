@@ -17,10 +17,7 @@ import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.achievement.StatsScreen.ItemStatisticsList.ItemRow;
-import net.minecraft.client.gui.screens.achievement.StatsScreen.ItemStatisticsList.ItemRowComparator;
-import net.minecraft.client.gui.screens.achievement.StatsScreen.MobsStatisticsList.MobRow;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
@@ -28,7 +25,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
-import net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stat;
@@ -36,6 +32,7 @@ import net.minecraft.stats.StatType;
 import net.minecraft.stats.Stats;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -81,7 +78,7 @@ public class StatsScreen extends Screen {
 	@Override
 	protected void init() {
 		this.layout.addToContents(new LoadingDotsWidget(this.font, PENDING_TEXT));
-		this.minecraft.getConnection().send(new ServerboundClientCommandPacket(Action.REQUEST_STATS));
+		this.minecraft.getConnection().send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.REQUEST_STATS));
 	}
 
 	public void initLists() {
@@ -138,11 +135,6 @@ public class StatsScreen extends Screen {
 		}
 	}
 
-	@Override
-	public boolean isPauseScreen() {
-		return !this.isLoading;
-	}
-
 	public void setActiveList(@Nullable ObjectSelectionList<?> activeList) {
 		if (this.activeList != null) {
 			this.removeWidget(this.activeList);
@@ -160,14 +152,14 @@ public class StatsScreen extends Screen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class GeneralStatisticsList extends ObjectSelectionList<net.minecraft.client.gui.screens.achievement.StatsScreen.GeneralStatisticsList.Entry> {
+	class GeneralStatisticsList extends ObjectSelectionList<StatsScreen.GeneralStatisticsList.Entry> {
 		public GeneralStatisticsList(final Minecraft minecraft) {
 			super(minecraft, StatsScreen.this.width, StatsScreen.this.height - 33 - 58, 33, 14);
 			ObjectArrayList<Stat<ResourceLocation>> objectArrayList = new ObjectArrayList<>(Stats.CUSTOM.iterator());
 			objectArrayList.sort(Comparator.comparing(statx -> I18n.get(StatsScreen.getTranslationKey(statx))));
 
 			for (Stat<ResourceLocation> stat : objectArrayList) {
-				this.addEntry(new net.minecraft.client.gui.screens.achievement.StatsScreen.GeneralStatisticsList.Entry(this, stat));
+				this.addEntry(new StatsScreen.GeneralStatisticsList.Entry(stat));
 			}
 		}
 
@@ -175,10 +167,39 @@ public class StatsScreen extends Screen {
 		public int getRowWidth() {
 			return 280;
 		}
+
+		@Environment(EnvType.CLIENT)
+		class Entry extends ObjectSelectionList.Entry<StatsScreen.GeneralStatisticsList.Entry> {
+			private final Stat<ResourceLocation> stat;
+			private final Component statDisplay;
+
+			Entry(final Stat<ResourceLocation> stat) {
+				this.stat = stat;
+				this.statDisplay = Component.translatable(StatsScreen.getTranslationKey(stat));
+			}
+
+			private String getValueText() {
+				return this.stat.format(StatsScreen.this.stats.getValue(this.stat));
+			}
+
+			@Override
+			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+				int i = top + height / 2 - 9 / 2;
+				int j = index % 2 == 0 ? -1 : -4539718;
+				guiGraphics.drawString(StatsScreen.this.font, this.statDisplay, left + 2, i, j);
+				String string = this.getValueText();
+				guiGraphics.drawString(StatsScreen.this.font, string, left + width - StatsScreen.this.font.width(string) - 4, i, j);
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.translatable("narrator.select", Component.empty().append(this.statDisplay).append(CommonComponents.SPACE).append(this.getValueText()));
+			}
+		}
 	}
 
 	@Environment(EnvType.CLIENT)
-	class ItemStatisticsList extends ObjectSelectionList<ItemRow> {
+	class ItemStatisticsList extends ObjectSelectionList<StatsScreen.ItemStatisticsList.ItemRow> {
 		private static final int SLOT_BG_SIZE = 18;
 		private static final int SLOT_STAT_HEIGHT = 22;
 		private static final int SLOT_BG_Y = 1;
@@ -195,7 +216,7 @@ public class StatsScreen extends Screen {
 		};
 		protected final List<StatType<Block>> blockColumns;
 		protected final List<StatType<Item>> itemColumns;
-		protected final Comparator<ItemRow> itemStatSorter = new ItemRowComparator(this);
+		protected final Comparator<StatsScreen.ItemStatisticsList.ItemRow> itemStatSorter = new StatsScreen.ItemStatisticsList.ItemRowComparator();
 		@Nullable
 		protected StatType<?> sortColumn;
 		protected int headerPressed = -1;
@@ -239,7 +260,7 @@ public class StatsScreen extends Screen {
 			set.remove(Items.AIR);
 
 			for (Item item : set) {
-				this.addEntry(new ItemRow(this, item));
+				this.addEntry(new StatsScreen.ItemStatisticsList.ItemRow(item));
 			}
 		}
 
@@ -255,18 +276,18 @@ public class StatsScreen extends Screen {
 
 			for (int i = 0; i < this.iconSprites.length; i++) {
 				ResourceLocation resourceLocation = this.headerPressed == i ? StatsScreen.SLOT_SPRITE : StatsScreen.HEADER_SPRITE;
-				guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, x + this.getColumnX(i) - 18, y + 1, 18, 18);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, x + this.getColumnX(i) - 18, y + 1, 18, 18);
 			}
 
 			if (this.sortColumn != null) {
 				int i = this.getColumnX(this.getColumnIndex(this.sortColumn)) - 36;
 				ResourceLocation resourceLocation = this.sortOrder == 1 ? StatsScreen.SORT_UP_SPRITE : StatsScreen.SORT_DOWN_SPRITE;
-				guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, x + i, y + 1, 18, 18);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, x + i, y + 1, 18, 18);
 			}
 
 			for (int i = 0; i < this.iconSprites.length; i++) {
 				int j = this.headerPressed == i ? 1 : 0;
-				guiGraphics.blitSprite(RenderType::guiTextured, this.iconSprites[i], x + this.getColumnX(i) - 18 + j, y + 1 + j, 18, 18);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.iconSprites[i], x + this.getColumnX(i) - 18 + j, y + 1 + j, 18, 18);
 			}
 		}
 
@@ -323,7 +344,7 @@ public class StatsScreen extends Screen {
 		@Override
 		protected void renderDecorations(GuiGraphics guiGraphics, int mouseX, int mouseY) {
 			if (mouseY >= this.getY() && mouseY <= this.getBottom()) {
-				ItemRow itemRow = this.getHovered();
+				StatsScreen.ItemStatisticsList.ItemRow itemRow = this.getHovered();
 				int i = this.getRowLeft();
 				if (itemRow != null) {
 					if (mouseX < i || mouseX > i + 18) {
@@ -331,7 +352,7 @@ public class StatsScreen extends Screen {
 					}
 
 					Item item = itemRow.getItem();
-					guiGraphics.renderTooltip(StatsScreen.this.font, item.getName(), mouseX, mouseY, item.components().get(DataComponents.TOOLTIP_STYLE));
+					guiGraphics.setTooltipForNextFrame(StatsScreen.this.font, item.getName(), mouseX, mouseY, item.components().get(DataComponents.TOOLTIP_STYLE));
 				} else {
 					Component component = null;
 					int j = mouseX - i;
@@ -345,7 +366,7 @@ public class StatsScreen extends Screen {
 					}
 
 					if (component != null) {
-						guiGraphics.renderTooltip(StatsScreen.this.font, component, mouseX, mouseY);
+						guiGraphics.setTooltipForNextFrame(StatsScreen.this.font, component, mouseX, mouseY);
 					}
 				}
 			}
@@ -364,10 +385,87 @@ public class StatsScreen extends Screen {
 
 			this.children().sort(this.itemStatSorter);
 		}
+
+		@Environment(EnvType.CLIENT)
+		class ItemRow extends ObjectSelectionList.Entry<StatsScreen.ItemStatisticsList.ItemRow> {
+			private final Item item;
+
+			ItemRow(final Item item) {
+				this.item = item;
+			}
+
+			public Item getItem() {
+				return this.item;
+			}
+
+			@Override
+			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, StatsScreen.SLOT_SPRITE, left, top, 18, 18);
+				guiGraphics.renderFakeItem(this.item.getDefaultInstance(), left + 1, top + 1);
+				if (StatsScreen.this.itemStatsList != null) {
+					for (int i = 0; i < StatsScreen.this.itemStatsList.blockColumns.size(); i++) {
+						Stat<Block> stat;
+						if (this.item instanceof BlockItem blockItem) {
+							stat = ((StatType)StatsScreen.this.itemStatsList.blockColumns.get(i)).get(blockItem.getBlock());
+						} else {
+							stat = null;
+						}
+
+						this.renderStat(guiGraphics, stat, left + ItemStatisticsList.this.getColumnX(i), top + height / 2 - 9 / 2, index % 2 == 0);
+					}
+
+					for (int i = 0; i < StatsScreen.this.itemStatsList.itemColumns.size(); i++) {
+						this.renderStat(
+							guiGraphics,
+							((StatType)StatsScreen.this.itemStatsList.itemColumns.get(i)).get(this.item),
+							left + ItemStatisticsList.this.getColumnX(i + StatsScreen.this.itemStatsList.blockColumns.size()),
+							top + height / 2 - 9 / 2,
+							index % 2 == 0
+						);
+					}
+				}
+			}
+
+			protected void renderStat(GuiGraphics guiGraphics, @Nullable Stat<?> stat, int x, int y, boolean evenRow) {
+				Component component = (Component)(stat == null ? StatsScreen.NO_VALUE_DISPLAY : Component.literal(stat.format(StatsScreen.this.stats.getValue(stat))));
+				guiGraphics.drawString(StatsScreen.this.font, component, x - StatsScreen.this.font.width(component), y, evenRow ? -1 : -4539718);
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.translatable("narrator.select", this.item.getName());
+			}
+		}
+
+		@Environment(EnvType.CLIENT)
+		class ItemRowComparator implements Comparator<StatsScreen.ItemStatisticsList.ItemRow> {
+			public int compare(StatsScreen.ItemStatisticsList.ItemRow row1, StatsScreen.ItemStatisticsList.ItemRow row2) {
+				Item item = row1.getItem();
+				Item item2 = row2.getItem();
+				int i;
+				int j;
+				if (ItemStatisticsList.this.sortColumn == null) {
+					i = 0;
+					j = 0;
+				} else if (ItemStatisticsList.this.blockColumns.contains(ItemStatisticsList.this.sortColumn)) {
+					StatType<Block> statType = (StatType<Block>)ItemStatisticsList.this.sortColumn;
+					i = item instanceof BlockItem ? StatsScreen.this.stats.getValue(statType, ((BlockItem)item).getBlock()) : -1;
+					j = item2 instanceof BlockItem ? StatsScreen.this.stats.getValue(statType, ((BlockItem)item2).getBlock()) : -1;
+				} else {
+					StatType<Item> statType = (StatType<Item>)ItemStatisticsList.this.sortColumn;
+					i = StatsScreen.this.stats.getValue(statType, item);
+					j = StatsScreen.this.stats.getValue(statType, item2);
+				}
+
+				return i == j
+					? ItemStatisticsList.this.sortOrder * Integer.compare(Item.getId(item), Item.getId(item2))
+					: ItemStatisticsList.this.sortOrder * Integer.compare(i, j);
+			}
+		}
 	}
 
 	@Environment(EnvType.CLIENT)
-	class MobsStatisticsList extends ObjectSelectionList<MobRow> {
+	class MobsStatisticsList extends ObjectSelectionList<StatsScreen.MobsStatisticsList.MobRow> {
 		public MobsStatisticsList(final Minecraft minecraft) {
 			super(minecraft, StatsScreen.this.width, StatsScreen.this.height - 33 - 58, 33, 9 * 4);
 
@@ -375,7 +473,7 @@ public class StatsScreen extends Screen {
 				if (StatsScreen.this.stats.getValue(Stats.ENTITY_KILLED.get(entityType)) > 0 || StatsScreen.this.stats.getValue(Stats.ENTITY_KILLED_BY.get(entityType)) > 0
 					)
 				 {
-					this.addEntry(new MobRow(this, entityType));
+					this.addEntry(new StatsScreen.MobsStatisticsList.MobRow(entityType));
 				}
 			}
 		}
@@ -383,6 +481,48 @@ public class StatsScreen extends Screen {
 		@Override
 		public int getRowWidth() {
 			return 280;
+		}
+
+		@Environment(EnvType.CLIENT)
+		class MobRow extends ObjectSelectionList.Entry<StatsScreen.MobsStatisticsList.MobRow> {
+			private final Component mobName;
+			private final Component kills;
+			private final Component killedBy;
+			private final boolean hasKills;
+			private final boolean wasKilledBy;
+
+			public MobRow(final EntityType<?> entityType) {
+				this.mobName = entityType.getDescription();
+				int i = StatsScreen.this.stats.getValue(Stats.ENTITY_KILLED.get(entityType));
+				if (i == 0) {
+					this.kills = Component.translatable("stat_type.minecraft.killed.none", this.mobName);
+					this.hasKills = false;
+				} else {
+					this.kills = Component.translatable("stat_type.minecraft.killed", i, this.mobName);
+					this.hasKills = true;
+				}
+
+				int j = StatsScreen.this.stats.getValue(Stats.ENTITY_KILLED_BY.get(entityType));
+				if (j == 0) {
+					this.killedBy = Component.translatable("stat_type.minecraft.killed_by.none", this.mobName);
+					this.wasKilledBy = false;
+				} else {
+					this.killedBy = Component.translatable("stat_type.minecraft.killed_by", this.mobName, j);
+					this.wasKilledBy = true;
+				}
+			}
+
+			@Override
+			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+				guiGraphics.drawString(StatsScreen.this.font, this.mobName, left + 2, top + 1, -1);
+				guiGraphics.drawString(StatsScreen.this.font, this.kills, left + 2 + 10, top + 1 + 9, this.hasKills ? -4539718 : -8355712);
+				guiGraphics.drawString(StatsScreen.this.font, this.killedBy, left + 2 + 10, top + 1 + 9 * 2, this.wasKilledBy ? -4539718 : -8355712);
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.translatable("narrator.select", CommonComponents.joinForNarration(this.kills, this.killedBy));
+			}
 		}
 	}
 }

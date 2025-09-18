@@ -1,9 +1,7 @@
 package net.minecraft.world.entity.vehicle;
 
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -22,8 +20,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
@@ -57,24 +57,24 @@ public interface ContainerEntity extends Container, MenuProvider {
 		return this.isChestVehicleEmpty();
 	}
 
-	default void addChestVehicleSaveData(CompoundTag tag, HolderLookup.Provider levelRegistry) {
+	default void addChestVehicleSaveData(ValueOutput output) {
 		if (this.getContainerLootTable() != null) {
-			tag.putString("LootTable", this.getContainerLootTable().location().toString());
+			output.putString("LootTable", this.getContainerLootTable().location().toString());
 			if (this.getContainerLootTableSeed() != 0L) {
-				tag.putLong("LootTableSeed", this.getContainerLootTableSeed());
+				output.putLong("LootTableSeed", this.getContainerLootTableSeed());
 			}
 		} else {
-			ContainerHelper.saveAllItems(tag, this.getItemStacks(), levelRegistry);
+			ContainerHelper.saveAllItems(output, this.getItemStacks());
 		}
 	}
 
-	default void readChestVehicleSaveData(CompoundTag tag, HolderLookup.Provider levelRegistry) {
+	default void readChestVehicleSaveData(ValueInput input) {
 		this.clearItemStacks();
-		ResourceKey<LootTable> resourceKey = (ResourceKey<LootTable>)tag.read("LootTable", LootTable.KEY_CODEC).orElse(null);
+		ResourceKey<LootTable> resourceKey = (ResourceKey<LootTable>)input.read("LootTable", LootTable.KEY_CODEC).orElse(null);
 		this.setContainerLootTable(resourceKey);
-		this.setContainerLootTableSeed(tag.getLongOr("LootTableSeed", 0L));
+		this.setContainerLootTableSeed(input.getLongOr("LootTableSeed", 0L));
 		if (resourceKey == null) {
-			ContainerHelper.loadAllItems(tag, this.getItemStacks(), levelRegistry);
+			ContainerHelper.loadAllItems(input, this.getItemStacks());
 		}
 	}
 
@@ -102,7 +102,7 @@ public interface ContainerEntity extends Container, MenuProvider {
 			}
 
 			this.setContainerLootTable(null);
-			Builder builder = new Builder((ServerLevel)this.level()).withParameter(LootContextParams.ORIGIN, this.position());
+			LootParams.Builder builder = new LootParams.Builder((ServerLevel)this.level()).withParameter(LootContextParams.ORIGIN, this.position());
 			if (player != null) {
 				builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
 			}

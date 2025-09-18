@@ -33,15 +33,15 @@ public class TransmuteRecipe implements CraftingRecipe {
 		this.result = result;
 	}
 
-	public boolean matches(CraftingInput craftingInput, Level level) {
-		if (craftingInput.ingredientCount() != 2) {
+	public boolean matches(CraftingInput input, Level level) {
+		if (input.ingredientCount() != 2) {
 			return false;
 		} else {
 			boolean bl = false;
 			boolean bl2 = false;
 
-			for (int i = 0; i < craftingInput.size(); i++) {
-				ItemStack itemStack = craftingInput.getItem(i);
+			for (int i = 0; i < input.size(); i++) {
+				ItemStack itemStack = input.getItem(i);
 				if (!itemStack.isEmpty()) {
 					if (!bl && this.input.test(itemStack)) {
 						if (this.result.isResultUnchanged(itemStack)) {
@@ -63,9 +63,9 @@ public class TransmuteRecipe implements CraftingRecipe {
 		}
 	}
 
-	public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
-		for (int i = 0; i < craftingInput.size(); i++) {
-			ItemStack itemStack = craftingInput.getItem(i);
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+		for (int i = 0; i < input.size(); i++) {
+			ItemStack itemStack = input.getItem(i);
 			if (!itemStack.isEmpty() && this.input.test(itemStack)) {
 				return this.result.apply(itemStack);
 			}

@@ -114,9 +114,9 @@ public class LevelSummary implements Comparable<LevelSummary> {
 
 	public LevelSummary.BackupStatus backupStatus() {
 		WorldVersion worldVersion = SharedConstants.getCurrentVersion();
-		int i = worldVersion.getDataVersion().getVersion();
-		int j = this.levelVersion.minecraftVersion().getVersion();
-		if (!worldVersion.isStable() && j < i) {
+		int i = worldVersion.dataVersion().version();
+		int j = this.levelVersion.minecraftVersion().version();
+		if (!worldVersion.stable() && j < i) {
 			return LevelSummary.BackupStatus.UPGRADE_TO_SNAPSHOT;
 		} else {
 			return j > i ? LevelSummary.BackupStatus.DOWNGRADE : LevelSummary.BackupStatus.NONE;
@@ -132,7 +132,7 @@ public class LevelSummary implements Comparable<LevelSummary> {
 	}
 
 	public boolean isCompatible() {
-		return SharedConstants.getCurrentVersion().getDataVersion().isCompatible(this.levelVersion.minecraftVersion());
+		return SharedConstants.getCurrentVersion().dataVersion().isCompatible(this.levelVersion.minecraftVersion());
 	}
 
 	public Component getInfo() {

@@ -7,10 +7,9 @@ import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.MobEffectTextureManager;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -19,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class EffectsInInventory {
@@ -26,14 +26,12 @@ public class EffectsInInventory {
 	private static final ResourceLocation EFFECT_BACKGROUND_SMALL_SPRITE = ResourceLocation.withDefaultNamespace("container/inventory/effect_background_small");
 	private final AbstractContainerScreen<?> screen;
 	private final Minecraft minecraft;
+	@Nullable
+	private MobEffectInstance hoveredEffect;
 
 	public EffectsInInventory(AbstractContainerScreen<?> screen) {
 		this.screen = screen;
 		this.minecraft = Minecraft.getInstance();
-	}
-
-	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		this.renderEffects(guiGraphics, mouseX, mouseY);
 	}
 
 	public boolean canSeeEffects() {
@@ -42,7 +40,8 @@ public class EffectsInInventory {
 		return j >= 32;
 	}
 
-	private void renderEffects(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+	public void renderEffects(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+		this.hoveredEffect = null;
 		int i = this.screen.leftPos + this.screen.imageWidth + 2;
 		int j = this.screen.width - i;
 		Collection<MobEffectInstance> collection = this.minecraft.player.getActiveEffects();
@@ -60,23 +59,24 @@ public class EffectsInInventory {
 				this.renderLabels(guiGraphics, i, k, iterable);
 			} else if (mouseX >= i && mouseX <= i + 33) {
 				int l = this.screen.topPos;
-				MobEffectInstance mobEffectInstance = null;
 
-				for (MobEffectInstance mobEffectInstance2 : iterable) {
+				for (MobEffectInstance mobEffectInstance : iterable) {
 					if (mouseY >= l && mouseY <= l + k) {
-						mobEffectInstance = mobEffectInstance2;
+						this.hoveredEffect = mobEffectInstance;
 					}
 
 					l += k;
 				}
-
-				if (mobEffectInstance != null) {
-					List<Component> list = List.of(
-						this.getEffectName(mobEffectInstance), MobEffectUtil.formatDuration(mobEffectInstance, 1.0F, this.minecraft.level.tickRateManager().tickrate())
-					);
-					guiGraphics.renderTooltip(this.screen.getFont(), list, Optional.empty(), mouseX, mouseY);
-				}
 			}
+		}
+	}
+
+	public void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+		if (this.hoveredEffect != null) {
+			List<Component> list = List.of(
+				this.getEffectName(this.hoveredEffect), MobEffectUtil.formatDuration(this.hoveredEffect, 1.0F, this.minecraft.level.tickRateManager().tickrate())
+			);
+			guiGraphics.setTooltipForNextFrame(this.screen.getFont(), list, Optional.empty(), mouseX, mouseY);
 		}
 	}
 
@@ -85,9 +85,9 @@ public class EffectsInInventory {
 
 		for (MobEffectInstance mobEffectInstance : activeEffects) {
 			if (large) {
-				guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_LARGE_SPRITE, x, i, 120, 32);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_LARGE_SPRITE, x, i, 120, 32);
 			} else {
-				guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_SMALL_SPRITE, x, i, 32, 32);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_SMALL_SPRITE, x, i, 32, 32);
 			}
 
 			i += y;
@@ -95,13 +95,12 @@ public class EffectsInInventory {
 	}
 
 	private void renderIcons(GuiGraphics guiGraphics, int x, int y, Iterable<MobEffectInstance> activeEffects, boolean large) {
-		MobEffectTextureManager mobEffectTextureManager = this.minecraft.getMobEffectTextures();
 		int i = this.screen.topPos;
 
 		for (MobEffectInstance mobEffectInstance : activeEffects) {
 			Holder<MobEffect> holder = mobEffectInstance.getEffect();
-			TextureAtlasSprite textureAtlasSprite = mobEffectTextureManager.get(holder);
-			guiGraphics.blitSprite(RenderType::guiTextured, textureAtlasSprite, x + (large ? 6 : 7), i + 7, 18, 18);
+			ResourceLocation resourceLocation = Gui.getMobEffectSprite(holder);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, x + (large ? 6 : 7), i + 7, 18, 18);
 			i += y;
 		}
 	}
@@ -111,9 +110,9 @@ public class EffectsInInventory {
 
 		for (MobEffectInstance mobEffectInstance : activeEffects) {
 			Component component = this.getEffectName(mobEffectInstance);
-			guiGraphics.drawString(this.screen.getFont(), component, x + 10 + 18, i + 6, 16777215);
+			guiGraphics.drawString(this.screen.getFont(), component, x + 10 + 18, i + 6, -1);
 			Component component2 = MobEffectUtil.formatDuration(mobEffectInstance, 1.0F, this.minecraft.level.tickRateManager().tickrate());
-			guiGraphics.drawString(this.screen.getFont(), component2, x + 10 + 18, i + 6 + 10, 8355711);
+			guiGraphics.drawString(this.screen.getFont(), component2, x + 10 + 18, i + 6 + 10, -8421505);
 			i += y;
 		}
 	}

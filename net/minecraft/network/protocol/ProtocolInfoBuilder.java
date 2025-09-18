@@ -10,7 +10,6 @@ import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.ServerboundPacketListener;
-import net.minecraft.network.ProtocolInfo.Details.PacketVisitor;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Unit;
 import org.jetbrains.annotations.Nullable;
@@ -76,7 +75,7 @@ public class ProtocolInfoBuilder<T extends PacketListener, B extends ByteBuf, C>
 			}
 
 			@Override
-			public void listPackets(PacketVisitor visitor) {
+			public void listPackets(ProtocolInfo.Details.PacketVisitor visitor) {
 				for (int i = 0; i < entries.size(); i++) {
 					ProtocolInfoBuilder.CodecEntry<?, ?, ?, ?> codecEntry = (ProtocolInfoBuilder.CodecEntry<?, ?, ?, ?>)entries.get(i);
 					visitor.accept(codecEntry.type, i);

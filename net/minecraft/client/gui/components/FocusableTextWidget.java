@@ -8,11 +8,13 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 
 @Environment(EnvType.CLIENT)
 public class FocusableTextWidget extends MultiLineTextWidget {
-	private static final int DEFAULT_PADDING = 4;
+	public static final int DEFAULT_PADDING = 4;
 	private final boolean alwaysShowBorder;
+	private final boolean fillBackground;
 	private final int padding;
 
 	public FocusableTextWidget(int maxWidth, Component message, Font font) {
@@ -20,15 +22,16 @@ public class FocusableTextWidget extends MultiLineTextWidget {
 	}
 
 	public FocusableTextWidget(int maxWidth, Component message, Font font, int padding) {
-		this(maxWidth, message, font, true, padding);
+		this(maxWidth, message, font, true, true, padding);
 	}
 
-	public FocusableTextWidget(int maxWidth, Component message, Font font, boolean alwaysShowBorder, int padding) {
+	public FocusableTextWidget(int maxWidth, Component message, Font font, boolean alwaysShowBorder, boolean fillBackground, int padding) {
 		super(message, font);
 		this.setMaxWidth(maxWidth);
 		this.setCentered(true);
 		this.active = true;
 		this.alwaysShowBorder = alwaysShowBorder;
+		this.fillBackground = fillBackground;
 		this.padding = padding;
 	}
 
@@ -43,13 +46,16 @@ public class FocusableTextWidget extends MultiLineTextWidget {
 
 	@Override
 	public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+		int i = this.getX() - this.padding;
+		int j = this.getY() - this.padding;
+		int k = this.getWidth() + this.padding * 2;
+		int l = this.getHeight() + this.padding * 2;
+		int m = ARGB.color(this.alpha, this.alwaysShowBorder ? (this.isFocused() ? -1 : -6250336) : -1);
+		if (this.fillBackground) {
+			guiGraphics.fill(i + 1, j, i + k, j + l, ARGB.color(this.alpha, -16777216));
+		}
+
 		if (this.isFocused() || this.alwaysShowBorder) {
-			int i = this.getX() - this.padding;
-			int j = this.getY() - this.padding;
-			int k = this.getWidth() + this.padding * 2;
-			int l = this.getHeight() + this.padding * 2;
-			int m = this.alwaysShowBorder ? (this.isFocused() ? -1 : -6250336) : -1;
-			guiGraphics.fill(i + 1, j, i + k, j + l, -16777216);
 			guiGraphics.renderOutline(i, j, k, l, m);
 		}
 

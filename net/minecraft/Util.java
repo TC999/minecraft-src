@@ -82,7 +82,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SingleKeyCache;
-import net.minecraft.util.TimeSource.NanoTimeSource;
+import net.minecraft.util.TimeSource;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
@@ -100,7 +100,7 @@ public class Util {
 	public static final int LINEAR_LOOKUP_THRESHOLD = 8;
 	private static final Set<String> ALLOWED_UNTRUSTED_LINK_PROTOCOLS = Set.of("http", "https");
 	public static final long NANOS_PER_MILLI = 1000000L;
-	public static NanoTimeSource timeSource = System::nanoTime;
+	public static TimeSource.NanoTimeSource timeSource = System::nanoTime;
 	public static final Ticker TICKER = new Ticker() {
 		@Override
 		public long read() {
@@ -261,7 +261,7 @@ public class Util {
 
 		try {
 			type2 = DataFixers.getDataFixer()
-				.getSchema(DataFixUtils.makeKey(SharedConstants.getCurrentVersion().getDataVersion().getVersion()))
+				.getSchema(DataFixUtils.makeKey(SharedConstants.getCurrentVersion().dataVersion().version()))
 				.getChoiceType(type, choiceName);
 		} catch (IllegalArgumentException var4) {
 			LOGGER.error("No data fixer registered for {}", choiceName);
@@ -1053,8 +1053,18 @@ public class Util {
 	public static enum OS {
 		LINUX("linux"),
 		SOLARIS("solaris"),
-		WINDOWS("WINDOWS", 2, "windows"),
-		OSX("OSX", 3, "mac"),
+		WINDOWS("windows") {
+			@Override
+			protected String[] getOpenUriArguments(URI uri) {
+				return new String[]{"rundll32", "url.dll,FileProtocolHandler", uri.toString()};
+			}
+		},
+		OSX("mac") {
+			@Override
+			protected String[] getOpenUriArguments(URI uri) {
+				return new String[]{"open", uri.toString()};
+			}
+		},
 		UNKNOWN("unknown");
 
 		private final String telemetryName;

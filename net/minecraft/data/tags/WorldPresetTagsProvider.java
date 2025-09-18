@@ -8,7 +8,7 @@ import net.minecraft.tags.WorldPresetTags;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
-public class WorldPresetTagsProvider extends TagsProvider<WorldPreset> {
+public class WorldPresetTagsProvider extends KeyTagProvider<WorldPreset> {
 	public WorldPresetTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
 		super(output, Registries.WORLD_PRESET, provider);
 	}

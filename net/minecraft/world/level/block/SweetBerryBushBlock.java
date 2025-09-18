@@ -20,11 +20,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -74,7 +73,7 @@ public class SweetBerryBushBlock extends VegetationBlock implements Bonemealable
 		if (i < 3 && random.nextInt(5) == 0 && level.getRawBrightness(pos.above(), 0) >= 9) {
 			BlockState blockState = state.setValue(AGE, i + 1);
 			level.setBlock(pos, blockState, 2);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(blockState));
 		}
 	}
 
@@ -114,7 +113,7 @@ public class SweetBerryBushBlock extends VegetationBlock implements Bonemealable
 			level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.4F);
 			BlockState blockState = state.setValue(AGE, 1);
 			level.setBlock(pos, blockState, 2);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(player, blockState));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
 			return InteractionResult.SUCCESS;
 		} else {
 			return super.useWithoutItem(state, level, pos, player, hitResult);
@@ -122,7 +121,7 @@ public class SweetBerryBushBlock extends VegetationBlock implements Bonemealable
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(AGE);
 	}
 

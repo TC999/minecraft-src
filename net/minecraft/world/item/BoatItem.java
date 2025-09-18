@@ -11,13 +11,12 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public class BoatItem extends Item {
@@ -31,8 +30,8 @@ public class BoatItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack itemStack = player.getItemInHand(hand);
-		HitResult hitResult = getPlayerPOVHitResult(level, player, Fluid.ANY);
-		if (hitResult.getType() == Type.MISS) {
+		HitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
+		if (hitResult.getType() == HitResult.Type.MISS) {
 			return InteractionResult.PASS;
 		} else {
 			Vec3 vec3 = player.getViewVector(1.0F);
@@ -49,7 +48,7 @@ public class BoatItem extends Item {
 				}
 			}
 
-			if (hitResult.getType() == Type.BLOCK) {
+			if (hitResult.getType() == HitResult.Type.BLOCK) {
 				AbstractBoat abstractBoat = this.getBoat(level, hitResult, itemStack, player);
 				if (abstractBoat == null) {
 					return InteractionResult.FAIL;

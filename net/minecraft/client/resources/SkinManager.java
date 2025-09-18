@@ -26,7 +26,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Optionull;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.SkinTextureDownloader;
-import net.minecraft.client.resources.PlayerSkin.Model;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -83,8 +82,13 @@ public class SkinManager {
 	}
 
 	public PlayerSkin getInsecureSkin(GameProfile profile) {
-		PlayerSkin playerSkin = (PlayerSkin)((Optional)this.getOrLoad(profile).getNow(Optional.empty())).orElse(null);
+		PlayerSkin playerSkin = this.getInsecureSkin(profile, null);
 		return playerSkin != null ? playerSkin : DefaultPlayerSkin.get(profile);
+	}
+
+	@Nullable
+	public PlayerSkin getInsecureSkin(GameProfile profile, @Nullable PlayerSkin defaultSkin) {
+		return (PlayerSkin)((Optional)this.getOrLoad(profile).getNow(Optional.empty())).orElse(defaultSkin);
 	}
 
 	public CompletableFuture<Optional<PlayerSkin>> getOrLoad(GameProfile profile) {
@@ -95,10 +99,10 @@ public class SkinManager {
 	CompletableFuture<PlayerSkin> registerTextures(UUID uuid, MinecraftProfileTextures textures) {
 		MinecraftProfileTexture minecraftProfileTexture = textures.skin();
 		CompletableFuture<ResourceLocation> completableFuture;
-		Model model;
+		PlayerSkin.Model model;
 		if (minecraftProfileTexture != null) {
 			completableFuture = this.skinTextures.getOrLoad(minecraftProfileTexture);
-			model = Model.byName(minecraftProfileTexture.getMetadata("model"));
+			model = PlayerSkin.Model.byName(minecraftProfileTexture.getMetadata("model"));
 		} else {
 			PlayerSkin playerSkin = DefaultPlayerSkin.get(uuid);
 			completableFuture = CompletableFuture.completedFuture(playerSkin.texture());

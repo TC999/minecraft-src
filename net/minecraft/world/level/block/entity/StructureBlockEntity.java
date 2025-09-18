@@ -1,6 +1,7 @@
 package net.minecraft.world.level.block.entity;
 
 import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -18,6 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -29,6 +31,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.BlockRotProce
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class StructureBlockEntity extends BlockEntity implements BoundingBoxRenderable {
@@ -72,53 +76,53 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putString("name", this.getStructureName());
-		tag.putString("author", this.author);
-		tag.putString("metadata", this.metaData);
-		tag.putInt("posX", this.structurePos.getX());
-		tag.putInt("posY", this.structurePos.getY());
-		tag.putInt("posZ", this.structurePos.getZ());
-		tag.putInt("sizeX", this.structureSize.getX());
-		tag.putInt("sizeY", this.structureSize.getY());
-		tag.putInt("sizeZ", this.structureSize.getZ());
-		tag.store("rotation", Rotation.LEGACY_CODEC, this.rotation);
-		tag.store("mirror", Mirror.LEGACY_CODEC, this.mirror);
-		tag.store("mode", StructureMode.LEGACY_CODEC, this.mode);
-		tag.putBoolean("ignoreEntities", this.ignoreEntities);
-		tag.putBoolean("strict", this.strict);
-		tag.putBoolean("powered", this.powered);
-		tag.putBoolean("showair", this.showAir);
-		tag.putBoolean("showboundingbox", this.showBoundingBox);
-		tag.putFloat("integrity", this.integrity);
-		tag.putLong("seed", this.seed);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putString("name", this.getStructureName());
+		output.putString("author", this.author);
+		output.putString("metadata", this.metaData);
+		output.putInt("posX", this.structurePos.getX());
+		output.putInt("posY", this.structurePos.getY());
+		output.putInt("posZ", this.structurePos.getZ());
+		output.putInt("sizeX", this.structureSize.getX());
+		output.putInt("sizeY", this.structureSize.getY());
+		output.putInt("sizeZ", this.structureSize.getZ());
+		output.store("rotation", Rotation.LEGACY_CODEC, this.rotation);
+		output.store("mirror", Mirror.LEGACY_CODEC, this.mirror);
+		output.store("mode", StructureMode.LEGACY_CODEC, this.mode);
+		output.putBoolean("ignoreEntities", this.ignoreEntities);
+		output.putBoolean("strict", this.strict);
+		output.putBoolean("powered", this.powered);
+		output.putBoolean("showair", this.showAir);
+		output.putBoolean("showboundingbox", this.showBoundingBox);
+		output.putFloat("integrity", this.integrity);
+		output.putLong("seed", this.seed);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.setStructureName(tag.getStringOr("name", ""));
-		this.author = tag.getStringOr("author", "");
-		this.metaData = tag.getStringOr("metadata", "");
-		int i = Mth.clamp(tag.getIntOr("posX", DEFAULT_POS.getX()), -48, 48);
-		int j = Mth.clamp(tag.getIntOr("posY", DEFAULT_POS.getY()), -48, 48);
-		int k = Mth.clamp(tag.getIntOr("posZ", DEFAULT_POS.getZ()), -48, 48);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.setStructureName(input.getStringOr("name", ""));
+		this.author = input.getStringOr("author", "");
+		this.metaData = input.getStringOr("metadata", "");
+		int i = Mth.clamp(input.getIntOr("posX", DEFAULT_POS.getX()), -48, 48);
+		int j = Mth.clamp(input.getIntOr("posY", DEFAULT_POS.getY()), -48, 48);
+		int k = Mth.clamp(input.getIntOr("posZ", DEFAULT_POS.getZ()), -48, 48);
 		this.structurePos = new BlockPos(i, j, k);
-		int l = Mth.clamp(tag.getIntOr("sizeX", DEFAULT_SIZE.getX()), 0, 48);
-		int m = Mth.clamp(tag.getIntOr("sizeY", DEFAULT_SIZE.getY()), 0, 48);
-		int n = Mth.clamp(tag.getIntOr("sizeZ", DEFAULT_SIZE.getZ()), 0, 48);
+		int l = Mth.clamp(input.getIntOr("sizeX", DEFAULT_SIZE.getX()), 0, 48);
+		int m = Mth.clamp(input.getIntOr("sizeY", DEFAULT_SIZE.getY()), 0, 48);
+		int n = Mth.clamp(input.getIntOr("sizeZ", DEFAULT_SIZE.getZ()), 0, 48);
 		this.structureSize = new Vec3i(l, m, n);
-		this.rotation = (Rotation)tag.read("rotation", Rotation.LEGACY_CODEC).orElse(DEFAULT_ROTATION);
-		this.mirror = (Mirror)tag.read("mirror", Mirror.LEGACY_CODEC).orElse(DEFAULT_MIRROR);
-		this.mode = (StructureMode)tag.read("mode", StructureMode.LEGACY_CODEC).orElse(StructureMode.DATA);
-		this.ignoreEntities = tag.getBooleanOr("ignoreEntities", true);
-		this.strict = tag.getBooleanOr("strict", false);
-		this.powered = tag.getBooleanOr("powered", false);
-		this.showAir = tag.getBooleanOr("showair", false);
-		this.showBoundingBox = tag.getBooleanOr("showboundingbox", true);
-		this.integrity = tag.getFloatOr("integrity", 1.0F);
-		this.seed = tag.getLongOr("seed", 0L);
+		this.rotation = (Rotation)input.read("rotation", Rotation.LEGACY_CODEC).orElse(DEFAULT_ROTATION);
+		this.mirror = (Mirror)input.read("mirror", Mirror.LEGACY_CODEC).orElse(DEFAULT_MIRROR);
+		this.mode = (StructureMode)input.read("mode", StructureMode.LEGACY_CODEC).orElse(StructureMode.DATA);
+		this.ignoreEntities = input.getBooleanOr("ignoreEntities", true);
+		this.strict = input.getBooleanOr("strict", false);
+		this.powered = input.getBooleanOr("powered", false);
+		this.showAir = input.getBooleanOr("showair", false);
+		this.showBoundingBox = input.getBooleanOr("showboundingbox", true);
+		this.integrity = input.getFloatOr("integrity", 1.0F);
+		this.seed = input.getLongOr("seed", 0L);
 		this.updateBlockState();
 	}
 
@@ -145,7 +149,7 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
 		if (!player.canUseGameMasterBlocks()) {
 			return false;
 		} else {
-			if (player.getCommandSenderWorld().isClientSide) {
+			if (player.level().isClientSide) {
 				player.openStructureBlock(this);
 			}
 
@@ -334,30 +338,37 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
 	public boolean saveStructure(boolean writeToDisk) {
 		if (this.structureName != null && this.level instanceof ServerLevel serverLevel) {
 			BlockPos var4 = this.getBlockPos().offset(this.structurePos);
-			return saveStructure(serverLevel, this.structureName, var4, this.structureSize, this.ignoreEntities, this.author, writeToDisk);
+			return saveStructure(serverLevel, this.structureName, var4, this.structureSize, this.ignoreEntities, this.author, writeToDisk, List.of());
 		} else {
 			return false;
 		}
 	}
 
 	public static boolean saveStructure(
-		ServerLevel level, ResourceLocation name, BlockPos pos, Vec3i size, boolean ignoreEntities, String author, boolean writeToDisk
+		ServerLevel level,
+		ResourceLocation structureName,
+		BlockPos pos,
+		Vec3i size,
+		boolean ignoreEntities,
+		String author,
+		boolean writeToDisk,
+		List<Block> ignoredBlocks
 	) {
 		StructureTemplateManager structureTemplateManager = level.getStructureManager();
 
 		StructureTemplate structureTemplate;
 		try {
-			structureTemplate = structureTemplateManager.getOrCreate(name);
-		} catch (ResourceLocationException var11) {
+			structureTemplate = structureTemplateManager.getOrCreate(structureName);
+		} catch (ResourceLocationException var12) {
 			return false;
 		}
 
-		structureTemplate.fillFromWorld(level, pos, size, !ignoreEntities, Blocks.STRUCTURE_VOID);
+		structureTemplate.fillFromWorld(level, pos, size, !ignoreEntities, Stream.concat(ignoredBlocks.stream(), Stream.of(Blocks.STRUCTURE_VOID)).toList());
 		structureTemplate.setAuthor(author);
 		if (writeToDisk) {
 			try {
-				return structureTemplateManager.save(name);
-			} catch (ResourceLocationException var10) {
+				return structureTemplateManager.save(structureName);
+			} catch (ResourceLocationException var11) {
 				return false;
 			}
 		} else {

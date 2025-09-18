@@ -18,7 +18,7 @@ public class SetSpawnCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("spawnpoint")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.executes(
 					commandContext -> setSpawn(
 						commandContext.getSource(),

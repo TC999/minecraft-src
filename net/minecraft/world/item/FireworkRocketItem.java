@@ -4,13 +4,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -26,21 +27,26 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
-		if (level instanceof ServerLevel serverLevel) {
-			ItemStack itemStack = context.getItemInHand();
-			Vec3 vec3 = context.getClickLocation();
-			Direction direction = context.getClickedFace();
-			Projectile.spawnProjectile(
-				new FireworkRocketEntity(
-					level, context.getPlayer(), vec3.x + direction.getStepX() * 0.15, vec3.y + direction.getStepY() * 0.15, vec3.z + direction.getStepZ() * 0.15, itemStack
-				),
-				serverLevel,
-				itemStack
-			);
-			itemStack.shrink(1);
-		}
+		Player player = context.getPlayer();
+		if (player != null && player.isFallFlying()) {
+			return InteractionResult.PASS;
+		} else {
+			if (level instanceof ServerLevel serverLevel) {
+				ItemStack itemStack = context.getItemInHand();
+				Vec3 vec3 = context.getClickLocation();
+				Direction direction = context.getClickedFace();
+				Projectile.spawnProjectile(
+					new FireworkRocketEntity(
+						level, context.getPlayer(), vec3.x + direction.getStepX() * 0.15, vec3.y + direction.getStepY() * 0.15, vec3.z + direction.getStepZ() * 0.15, itemStack
+					),
+					serverLevel,
+					itemStack
+				);
+				itemStack.shrink(1);
+			}
 
-		return InteractionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
+		}
 	}
 
 	@Override
@@ -48,6 +54,10 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
 		if (player.isFallFlying()) {
 			ItemStack itemStack = player.getItemInHand(hand);
 			if (level instanceof ServerLevel serverLevel) {
+				if (player.dropAllLeashConnections(null)) {
+					level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
+				}
+
 				Projectile.spawnProjectile(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack);
 				itemStack.consume(1, player);
 				player.awardStat(Stats.ITEM_USED.get(this));
@@ -65,8 +75,8 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public DispenseConfig createDispenseConfig() {
-		return DispenseConfig.builder()
+	public ProjectileItem.DispenseConfig createDispenseConfig() {
+		return ProjectileItem.DispenseConfig.builder()
 			.positionFunction(FireworkRocketItem::getEntityJustOutsideOfBlockPos)
 			.uncertainty(1.0F)
 			.power(0.5F)

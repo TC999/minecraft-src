@@ -8,7 +8,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -36,6 +35,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -114,7 +114,7 @@ public class Strider extends Animal implements ItemSteerable {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BOOST_TIME, 0);
 		builder.define(DATA_SUFFOCATING, false);
@@ -321,7 +321,7 @@ public class Strider extends Animal implements ItemSteerable {
 		}
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MOVEMENT_SPEED, 0.175F);
 	}
 
@@ -370,8 +370,8 @@ public class Strider extends Animal implements ItemSteerable {
 	}
 
 	@Nullable
-	public Strider getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		return EntityType.STRIDER.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Strider getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		return EntityType.STRIDER.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override

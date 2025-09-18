@@ -10,13 +10,11 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,7 +23,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
@@ -47,6 +44,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SuspiciousEffectHolder;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,7 +87,7 @@ public class MushroomCow extends AbstractCow implements Shearable {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_TYPE, MushroomCow.Variant.DEFAULT.id);
 	}
@@ -191,17 +190,17 @@ public class MushroomCow extends AbstractCow implements Shearable {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("Type", MushroomCow.Variant.CODEC, this.getVariant());
-		tag.storeNullable("stew_effects", SuspiciousStewEffects.CODEC, this.stewEffects);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("Type", MushroomCow.Variant.CODEC, this.getVariant());
+		output.storeNullable("stew_effects", SuspiciousStewEffects.CODEC, this.stewEffects);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setVariant((MushroomCow.Variant)tag.read("Type", MushroomCow.Variant.CODEC).orElse(MushroomCow.Variant.DEFAULT));
-		this.stewEffects = (SuspiciousStewEffects)tag.read("stew_effects", SuspiciousStewEffects.CODEC).orElse(null);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setVariant((MushroomCow.Variant)input.read("Type", MushroomCow.Variant.CODEC).orElse(MushroomCow.Variant.DEFAULT));
+		this.stewEffects = (SuspiciousStewEffects)input.read("stew_effects", SuspiciousStewEffects.CODEC).orElse(null);
 	}
 
 	private Optional<SuspiciousStewEffects> getEffectsFromItemStack(ItemStack stack) {
@@ -240,10 +239,10 @@ public class MushroomCow extends AbstractCow implements Shearable {
 	}
 
 	@Nullable
-	public MushroomCow getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		MushroomCow mushroomCow = EntityType.MOOSHROOM.create(serverLevel, EntitySpawnReason.BREEDING);
+	public MushroomCow getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		MushroomCow mushroomCow = EntityType.MOOSHROOM.create(level, EntitySpawnReason.BREEDING);
 		if (mushroomCow != null) {
-			mushroomCow.setVariant(this.getOffspringVariant((MushroomCow)ageableMob));
+			mushroomCow.setVariant(this.getOffspringVariant((MushroomCow)otherParent));
 		}
 
 		return mushroomCow;
@@ -268,7 +267,7 @@ public class MushroomCow extends AbstractCow implements Shearable {
 
 		public static final MushroomCow.Variant DEFAULT = RED;
 		public static final Codec<MushroomCow.Variant> CODEC = StringRepresentable.fromEnum(MushroomCow.Variant::values);
-		private static final IntFunction<MushroomCow.Variant> BY_ID = ByIdMap.continuous(MushroomCow.Variant::id, values(), OutOfBoundsStrategy.CLAMP);
+		private static final IntFunction<MushroomCow.Variant> BY_ID = ByIdMap.continuous(MushroomCow.Variant::id, values(), ByIdMap.OutOfBoundsStrategy.CLAMP);
 		public static final StreamCodec<ByteBuf, MushroomCow.Variant> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, MushroomCow.Variant::id);
 		private final String type;
 		final int id;

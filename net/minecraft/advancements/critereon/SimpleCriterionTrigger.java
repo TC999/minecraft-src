@@ -70,7 +70,7 @@ public abstract class SimpleCriterionTrigger<T extends SimpleCriterionTrigger.Si
 	public interface SimpleInstance extends CriterionTriggerInstance {
 		@Override
 		default void validate(CriterionValidator validator) {
-			validator.validateEntity(this.player(), ".player");
+			validator.validateEntity(this.player(), "player");
 		}
 
 		Optional<ContextAwarePredicate> player();

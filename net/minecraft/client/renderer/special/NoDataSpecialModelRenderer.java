@@ -11,14 +11,20 @@ import org.jetbrains.annotations.Nullable;
 @Environment(EnvType.CLIENT)
 public interface NoDataSpecialModelRenderer extends SpecialModelRenderer<Void> {
 	@Nullable
-	default Void extractArgument(ItemStack itemStack) {
+	default Void extractArgument(ItemStack stack) {
 		return null;
 	}
 
 	default void render(
-		@Nullable Void void_, ItemDisplayContext itemDisplayContext, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, boolean bl
+		@Nullable Void patterns,
+		ItemDisplayContext displayContext,
+		PoseStack poseStack,
+		MultiBufferSource bufferSource,
+		int packedLight,
+		int packedOverlay,
+		boolean hasFoilType
 	) {
-		this.render(itemDisplayContext, poseStack, multiBufferSource, i, j, bl);
+		this.render(displayContext, poseStack, bufferSource, packedLight, packedOverlay, hasFoilType);
 	}
 
 	void render(ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, boolean hasFoilType);

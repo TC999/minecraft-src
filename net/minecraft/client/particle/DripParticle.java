@@ -310,8 +310,8 @@ public class DripParticle extends TextureSheetParticle {
 
 	@Environment(EnvType.CLIENT)
 	static class FallingParticle extends DripParticle {
-		FallingParticle(ClientLevel clientLevel, double d, double e, double f, Fluid fluid) {
-			this(clientLevel, d, e, f, fluid, (int)(64.0 / (Math.random() * 0.8 + 0.2)));
+		FallingParticle(ClientLevel level, double x, double y, double z, Fluid type) {
+			this(level, x, y, z, type, (int)(64.0 / (Math.random() * 0.8 + 0.2)));
 		}
 
 		FallingParticle(ClientLevel level, double x, double y, double z, Fluid type, int lifetime) {

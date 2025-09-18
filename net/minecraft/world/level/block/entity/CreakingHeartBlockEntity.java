@@ -17,7 +17,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SpawnUtil;
-import net.minecraft.util.SpawnUtil.Strategy;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -33,7 +32,8 @@ import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.CreakingHeartState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.mutable.Mutable;
@@ -203,7 +203,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	private static Creaking spawnProtector(ServerLevel level, CreakingHeartBlockEntity creakingHeart) {
 		BlockPos blockPos = creakingHeart.getBlockPos();
 		Optional<Creaking> optional = SpawnUtil.trySpawnMob(
-			EntityType.CREAKING, EntitySpawnReason.SPAWNER, level, blockPos, 5, 16, 8, Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES, true
+			EntityType.CREAKING, EntitySpawnReason.SPAWNER, level, blockPos, 5, 16, 8, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES, true
 		);
 		if (optional.isEmpty()) {
 			return null;
@@ -236,7 +236,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 						for (int j = 0; j < i; j++) {
 							this.spreadResin().ifPresent(blockPos -> {
 								this.level.playSound(null, blockPos, SoundEvents.RESIN_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
-								this.level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, Context.of(this.getBlockState()));
+								this.level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, GameEvent.Context.of(this.getBlockState()));
 							});
 						}
 					}
@@ -344,16 +344,16 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		tag.read("creaking", UUIDUtil.CODEC).ifPresentOrElse(this::setCreakingInfo, this::clearCreakingInfo);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		input.read("creaking", UUIDUtil.CODEC).ifPresentOrElse(this::setCreakingInfo, this::clearCreakingInfo);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		if (this.creakingInfo != null) {
-			tag.store("creaking", UUIDUtil.CODEC, this.creakingInfo.map(Entity::getUUID, uUID -> uUID));
+			output.store("creaking", UUIDUtil.CODEC, this.creakingInfo.map(Entity::getUUID, uUID -> uUID));
 		}
 	}
 }

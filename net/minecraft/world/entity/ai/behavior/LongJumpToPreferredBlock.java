@@ -36,10 +36,10 @@ public class LongJumpToPreferredBlock<E extends Mob> extends LongJumpToRandomPos
 	}
 
 	@Override
-	protected void start(ServerLevel serverLevel, E mob, long l) {
-		super.start(serverLevel, mob, l);
+	protected void start(ServerLevel level, E entity, long gameTime) {
+		super.start(level, entity, gameTime);
 		this.notPrefferedJumpCandidates.clear();
-		this.currentlyWantingPreferredOnes = mob.getRandom().nextFloat() < this.preferredBlocksChance;
+		this.currentlyWantingPreferredOnes = entity.getRandom().nextFloat() < this.preferredBlocksChance;
 	}
 
 	@Override

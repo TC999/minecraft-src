@@ -29,8 +29,8 @@ public class SetBookCoverFunction extends LootItemConditionalFunction {
 	private final Optional<Filterable<String>> title;
 	private final Optional<Integer> generation;
 
-	public SetBookCoverFunction(List<LootItemCondition> conditons, Optional<Filterable<String>> title, Optional<String> author, Optional<Integer> generation) {
-		super(conditons);
+	public SetBookCoverFunction(List<LootItemCondition> conditions, Optional<Filterable<String>> title, Optional<String> author, Optional<Integer> generation) {
+		super(conditions);
 		this.author = author;
 		this.title = title;
 		this.generation = generation;

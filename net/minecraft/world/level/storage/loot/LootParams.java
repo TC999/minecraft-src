@@ -57,8 +57,8 @@ public class LootParams {
 			return this.level;
 		}
 
-		public <T> LootParams.Builder withParameter(ContextKey<T> paramater, T value) {
-			this.params.withParameter(paramater, value);
+		public <T> LootParams.Builder withParameter(ContextKey<T> parameter, T value) {
+			this.params.withParameter(parameter, value);
 			return this;
 		}
 

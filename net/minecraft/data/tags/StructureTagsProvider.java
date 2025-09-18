@@ -8,7 +8,7 @@ import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
-public class StructureTagsProvider extends TagsProvider<Structure> {
+public class StructureTagsProvider extends KeyTagProvider<Structure> {
 	public StructureTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
 		super(output, Registries.STRUCTURE, provider);
 	}

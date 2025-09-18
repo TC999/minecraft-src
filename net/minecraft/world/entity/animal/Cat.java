@@ -7,11 +7,9 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -32,6 +30,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -60,6 +59,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -174,7 +175,7 @@ public class Cat extends TamableAnimal {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VARIANT_ID, VariantUtils.getDefaultOrAny(this.registryAccess(), DEFAULT_VARIANT));
 		builder.define(IS_LYING, false);
@@ -183,17 +184,17 @@ public class Cat extends TamableAnimal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		VariantUtils.writeVariant(tag, this.getVariant());
-		tag.store("CollarColor", DyeColor.LEGACY_ID_CODEC, this.getCollarColor());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		VariantUtils.writeVariant(output, this.getVariant());
+		output.store("CollarColor", DyeColor.LEGACY_ID_CODEC, this.getCollarColor());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		VariantUtils.readVariant(tag, this.registryAccess(), Registries.CAT_VARIANT).ifPresent(this::setVariant);
-		this.setCollarColor((DyeColor)tag.read("CollarColor", DyeColor.LEGACY_ID_CODEC).orElse(DEFAULT_COLLAR_COLOR));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		VariantUtils.readVariant(input, Registries.CAT_VARIANT).ifPresent(this::setVariant);
+		this.setCollarColor((DyeColor)input.read("CollarColor", DyeColor.LEGACY_ID_CODEC).orElse(DEFAULT_COLLAR_COLOR));
 	}
 
 	@Override
@@ -249,7 +250,7 @@ public class Cat extends TamableAnimal {
 		return SoundEvents.CAT_DEATH;
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.ATTACK_DAMAGE, 3.0);
 	}
 
@@ -326,9 +327,9 @@ public class Cat extends TamableAnimal {
 	}
 
 	@Nullable
-	public Cat getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Cat cat = EntityType.CAT.create(serverLevel, EntitySpawnReason.BREEDING);
-		if (cat != null && ageableMob instanceof Cat cat2) {
+	public Cat getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Cat cat = EntityType.CAT.create(level, EntitySpawnReason.BREEDING);
+		if (cat != null && otherParent instanceof Cat cat2) {
 			if (this.random.nextBoolean()) {
 				cat.setVariant(this.getVariant());
 			} else {
@@ -340,7 +341,7 @@ public class Cat extends TamableAnimal {
 				cat.setTame(true, true);
 				DyeColor dyeColor = this.getCollarColor();
 				DyeColor dyeColor2 = cat2.getCollarColor();
-				cat.setCollarColor(DyeColor.getMixedColor(serverLevel, dyeColor, dyeColor2));
+				cat.setCollarColor(DyeColor.getMixedColor(level, dyeColor, dyeColor2));
 			}
 		}
 
@@ -362,7 +363,7 @@ public class Cat extends TamableAnimal {
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		spawnGroupData = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
-		CatVariants.selectVariantToSpawn(this.random, this.registryAccess(), SpawnContext.create(level, this.blockPosition())).ifPresent(this::setVariant);
+		VariantUtils.selectVariantToSpawn(SpawnContext.create(level, this.blockPosition()), Registries.CAT_VARIANT).ifPresent(this::setVariant);
 		return spawnGroupData;
 	}
 

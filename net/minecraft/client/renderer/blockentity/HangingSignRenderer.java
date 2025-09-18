@@ -10,7 +10,6 @@ import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.model.Model.Simple;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.PartPose;
@@ -21,7 +20,6 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.CeilingHangingSignBlock;
@@ -40,12 +38,12 @@ public class HangingSignRenderer extends AbstractSignRenderer {
 	private static final String CHAIN_R_1 = "chainR1";
 	private static final String CHAIN_R_2 = "chainR2";
 	private static final String BOARD = "board";
-	private static final float MODEL_RENDER_SCALE = 1.0F;
+	public static final float MODEL_RENDER_SCALE = 1.0F;
 	private static final float TEXT_RENDER_SCALE = 0.9F;
 	private static final Vec3 TEXT_OFFSET = new Vec3(0.0, -0.32F, 0.073F);
 	private final Map<HangingSignRenderer.ModelKey, Model> hangingSignModels;
 
-	public HangingSignRenderer(Context context) {
+	public HangingSignRenderer(BlockEntityRendererProvider.Context context) {
 		super(context);
 		Stream<HangingSignRenderer.ModelKey> stream = WoodType.values()
 			.flatMap(
@@ -57,7 +55,7 @@ public class HangingSignRenderer extends AbstractSignRenderer {
 	}
 
 	public static Model createSignModel(EntityModelSet modelSet, WoodType woodType, HangingSignRenderer.AttachmentType attachmentType) {
-		return new Simple(modelSet.bakeLayer(ModelLayers.createHangingSignModelName(woodType, attachmentType)), RenderType::entityCutoutNoCull);
+		return new Model.Simple(modelSet.bakeLayer(ModelLayers.createHangingSignModelName(woodType, attachmentType)), RenderType::entityCutoutNoCull);
 	}
 
 	@Override
@@ -70,7 +68,7 @@ public class HangingSignRenderer extends AbstractSignRenderer {
 		return 0.9F;
 	}
 
-	private static void translateBase(PoseStack poseStack, float yRot) {
+	public static void translateBase(PoseStack poseStack, float yRot) {
 		poseStack.translate(0.5, 0.9375, 0.5);
 		poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
 		poseStack.translate(0.0F, -0.3125F, 0.0F);

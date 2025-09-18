@@ -67,10 +67,10 @@ public class GenericWaitingScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 80, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 80, -1);
 		if (this.message == null) {
 			String string = LoadingDotsText.get(Util.getMillis());
-			guiGraphics.drawCenteredString(this.font, string, this.width / 2, 120, 10526880);
+			guiGraphics.drawCenteredString(this.font, string, this.width / 2, 120, -6250336);
 		} else {
 			this.message.renderCentered(guiGraphics, this.width / 2, 120);
 		}

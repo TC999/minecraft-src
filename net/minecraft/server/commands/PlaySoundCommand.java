@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -18,6 +19,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -30,7 +32,7 @@ public class PlaySoundCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		RequiredArgumentBuilder<CommandSourceStack, ResourceLocation> requiredArgumentBuilder = Commands.argument("sound", ResourceLocationArgument.id())
-			.suggests(SuggestionProviders.AVAILABLE_SOUNDS)
+			.suggests(SuggestionProviders.cast(SuggestionProviders.AVAILABLE_SOUNDS))
 			.executes(
 				commandContext -> playSound(
 					commandContext.getSource(),
@@ -48,7 +50,7 @@ public class PlaySoundCommand {
 			requiredArgumentBuilder.then(source(soundSource));
 		}
 
-		dispatcher.register(Commands.literal("playsound").requires(commandSourceStack -> commandSourceStack.hasPermission(2)).then(requiredArgumentBuilder));
+		dispatcher.register(Commands.literal("playsound").requires(Commands.hasPermission(2)).then(requiredArgumentBuilder));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> source(SoundSource category) {
@@ -158,45 +160,46 @@ public class PlaySoundCommand {
 	) throws CommandSyntaxException {
 		Holder<SoundEvent> holder = Holder.direct(SoundEvent.createVariableRangeEvent(sound));
 		double d = Mth.square(holder.value().getRange(volume));
-		int i = 0;
-		long l = source.getLevel().getRandom().nextLong();
+		ServerLevel serverLevel = source.getLevel();
+		long l = serverLevel.getRandom().nextLong();
+		List<ServerPlayer> list = new ArrayList();
 
 		for (ServerPlayer serverPlayer : targets) {
-			double e = pos.x - serverPlayer.getX();
-			double f = pos.y - serverPlayer.getY();
-			double g = pos.z - serverPlayer.getZ();
-			double h = e * e + f * f + g * g;
-			Vec3 vec3 = pos;
-			float j = volume;
-			if (h > d) {
-				if (minVolume <= 0.0F) {
-					continue;
+			if (serverPlayer.level() == serverLevel) {
+				double e = pos.x - serverPlayer.getX();
+				double f = pos.y - serverPlayer.getY();
+				double g = pos.z - serverPlayer.getZ();
+				double h = e * e + f * f + g * g;
+				Vec3 vec3 = pos;
+				float i = volume;
+				if (h > d) {
+					if (minVolume <= 0.0F) {
+						continue;
+					}
+
+					double j = Math.sqrt(h);
+					vec3 = new Vec3(serverPlayer.getX() + e / j * 2.0, serverPlayer.getY() + f / j * 2.0, serverPlayer.getZ() + g / j * 2.0);
+					i = minVolume;
 				}
 
-				double k = Math.sqrt(h);
-				vec3 = new Vec3(serverPlayer.getX() + e / k * 2.0, serverPlayer.getY() + f / k * 2.0, serverPlayer.getZ() + g / k * 2.0);
-				j = minVolume;
+				serverPlayer.connection.send(new ClientboundSoundPacket(holder, category, vec3.x(), vec3.y(), vec3.z(), i, pitch, l));
+				list.add(serverPlayer);
 			}
-
-			serverPlayer.connection.send(new ClientboundSoundPacket(holder, category, vec3.x(), vec3.y(), vec3.z(), j, pitch, l));
-			i++;
 		}
 
-		if (i == 0) {
+		int k = list.size();
+		if (k == 0) {
 			throw ERROR_TOO_FAR.create();
 		} else {
-			if (targets.size() == 1) {
+			if (k == 1) {
 				source.sendSuccess(
-					() -> Component.translatable(
-						"commands.playsound.success.single", Component.translationArg(sound), ((ServerPlayer)targets.iterator().next()).getDisplayName()
-					),
-					true
+					() -> Component.translatable("commands.playsound.success.single", Component.translationArg(sound), ((ServerPlayer)list.getFirst()).getDisplayName()), true
 				);
 			} else {
-				source.sendSuccess(() -> Component.translatable("commands.playsound.success.multiple", Component.translationArg(sound), targets.size()), true);
+				source.sendSuccess(() -> Component.translatable("commands.playsound.success.multiple", Component.translationArg(sound), k), true);
 			}
 
-			return i;
+			return k;
 		}
 	}
 }

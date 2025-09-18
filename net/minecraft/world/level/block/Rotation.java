@@ -13,7 +13,6 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum Rotation implements StringRepresentable {
 	NONE(0, "none", OctahedralGroup.IDENTITY),
@@ -21,7 +20,7 @@ public enum Rotation implements StringRepresentable {
 	CLOCKWISE_180(2, "180", OctahedralGroup.ROT_180_FACE_XZ),
 	COUNTERCLOCKWISE_90(3, "counterclockwise_90", OctahedralGroup.ROT_90_Y_POS);
 
-	public static final IntFunction<Rotation> BY_ID = ByIdMap.continuous(Rotation::getIndex, values(), OutOfBoundsStrategy.WRAP);
+	public static final IntFunction<Rotation> BY_ID = ByIdMap.continuous(Rotation::getIndex, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
 	public static final Codec<Rotation> CODEC = StringRepresentable.fromEnum(Rotation::values);
 	public static final StreamCodec<ByteBuf, Rotation> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Rotation::getIndex);
 	@Deprecated

@@ -5,7 +5,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.CamelModel;
 import net.minecraft.client.model.CamelSaddleModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.CamelRenderState;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
@@ -17,7 +16,7 @@ import net.minecraft.world.entity.animal.camel.Camel;
 public class CamelRenderer extends AgeableMobRenderer<Camel, CamelRenderState, CamelModel> {
 	private static final ResourceLocation CAMEL_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/camel/camel.png");
 
-	public CamelRenderer(Context context) {
+	public CamelRenderer(EntityRendererProvider.Context context) {
 		super(context, new CamelModel(context.bakeLayer(ModelLayers.CAMEL)), new CamelModel(context.bakeLayer(ModelLayers.CAMEL_BABY)), 0.7F);
 		this.addLayer(
 			new SimpleEquipmentLayer<>(

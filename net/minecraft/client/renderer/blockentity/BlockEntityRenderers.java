@@ -6,7 +6,6 @@ import com.google.common.collect.ImmutableMap.Builder;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -19,7 +18,7 @@ public class BlockEntityRenderers {
 		PROVIDERS.put(type, renderProvider);
 	}
 
-	public static Map<BlockEntityType<?>, BlockEntityRenderer<?>> createEntityRenderers(Context context) {
+	public static Map<BlockEntityType<?>, BlockEntityRenderer<?>> createEntityRenderers(BlockEntityRendererProvider.Context context) {
 		Builder<BlockEntityType<?>, BlockEntityRenderer<?>> builder = ImmutableMap.builder();
 		PROVIDERS.forEach((blockEntityType, blockEntityRendererProvider) -> {
 			try {

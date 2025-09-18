@@ -46,7 +46,7 @@ public class SpreadPlayersCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("spreadplayers")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.argument("center", Vec2Argument.vec2())
 						.then(

@@ -24,7 +24,10 @@ public record ServerboundClientInformationPacket(ClientInformation information) 
 		return CommonPacketTypes.SERVERBOUND_CLIENT_INFORMATION;
 	}
 
-	public void handle(ServerCommonPacketListener serverCommonPacketListener) {
-		serverCommonPacketListener.handleClientInformation(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerCommonPacketListener handler) {
+		handler.handleClientInformation(this);
 	}
 }

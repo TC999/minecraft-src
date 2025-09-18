@@ -12,27 +12,26 @@ import net.minecraft.client.multiplayer.chat.report.ChatReport;
 import net.minecraft.client.multiplayer.chat.report.ReportReason;
 import net.minecraft.client.multiplayer.chat.report.ReportType;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
-import net.minecraft.client.multiplayer.chat.report.ChatReport.Builder;
 import net.minecraft.network.chat.Component;
 
 @Environment(EnvType.CLIENT)
-public class ChatReportScreen extends AbstractReportScreen<Builder> {
+public class ChatReportScreen extends AbstractReportScreen<ChatReport.Builder> {
 	private static final Component TITLE = Component.translatable("gui.chatReport.title");
 	private static final Component SELECT_CHAT_MESSAGE = Component.translatable("gui.chatReport.select_chat");
 	private MultiLineEditBox commentBox;
 	private Button selectMessagesButton;
 	private Button selectReasonButton;
 
-	private ChatReportScreen(Screen lastScreen, ReportingContext reportingContext, Builder reportBuilder) {
+	private ChatReportScreen(Screen lastScreen, ReportingContext reportingContext, ChatReport.Builder reportBuilder) {
 		super(TITLE, lastScreen, reportingContext, reportBuilder);
 	}
 
 	public ChatReportScreen(Screen lastScreen, ReportingContext reportingContext, UUID reportId) {
-		this(lastScreen, reportingContext, new Builder(reportId, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new ChatReport.Builder(reportId, reportingContext.sender().reportLimits()));
 	}
 
 	public ChatReportScreen(Screen lastScreen, ReportingContext reportContext, ChatReport report) {
-		this(lastScreen, reportContext, new Builder(report, reportContext.sender().reportLimits()));
+		this(lastScreen, reportContext, new ChatReport.Builder(report, reportContext.sender().reportLimits()));
 	}
 
 	@Override

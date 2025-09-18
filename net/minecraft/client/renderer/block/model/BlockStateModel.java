@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.block.model.BlockStateModel.SimpleCachedUnbakedRoot.1;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvableModel;
@@ -36,7 +35,11 @@ public interface BlockStateModel {
 	@Environment(EnvType.CLIENT)
 	public static class SimpleCachedUnbakedRoot implements BlockStateModel.UnbakedRoot {
 		final BlockStateModel.Unbaked contents;
-		private final ModelBaker.SharedOperationKey<BlockStateModel> bakingKey = new 1(this);
+		private final ModelBaker.SharedOperationKey<BlockStateModel> bakingKey = new ModelBaker.SharedOperationKey<BlockStateModel>() {
+			public BlockStateModel compute(ModelBaker modelBaker) {
+				return SimpleCachedUnbakedRoot.this.contents.bake(modelBaker);
+			}
+		};
 
 		public SimpleCachedUnbakedRoot(BlockStateModel.Unbaked contents) {
 			this.contents = contents;

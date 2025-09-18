@@ -59,13 +59,13 @@ public class ChunkCullingDebugRenderer implements DebugRenderer.SimpleDebugRende
 						}
 					}
 
-					if (this.minecraft.sectionVisibility && renderSection.getCompiled().hasRenderableLayers()) {
+					if (this.minecraft.sectionVisibility && renderSection.getSectionMesh().hasRenderableLayers()) {
 						VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.lines());
 						int i = 0;
 
 						for (Direction direction2 : DIRECTIONS) {
 							for (Direction direction3 : DIRECTIONS) {
-								boolean bl = renderSection.getCompiled().facesCanSeeEachother(direction2, direction3);
+								boolean bl = renderSection.getSectionMesh().facesCanSeeEachother(direction2, direction3);
 								if (!bl) {
 									i++;
 									vertexConsumer.addVertex(

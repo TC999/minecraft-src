@@ -4,7 +4,6 @@ import java.util.function.IntFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import org.jetbrains.annotations.Nullable;
 
 public enum DisplaySlot implements StringRepresentable {
@@ -29,7 +28,7 @@ public enum DisplaySlot implements StringRepresentable {
 	TEAM_WHITE(18, "sidebar.team.white");
 
 	public static final StringRepresentable.EnumCodec<DisplaySlot> CODEC = StringRepresentable.fromEnum(DisplaySlot::values);
-	public static final IntFunction<DisplaySlot> BY_ID = ByIdMap.continuous(DisplaySlot::id, values(), OutOfBoundsStrategy.ZERO);
+	public static final IntFunction<DisplaySlot> BY_ID = ByIdMap.continuous(DisplaySlot::id, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 	private final int id;
 	private final String name;
 

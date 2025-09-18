@@ -7,9 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +22,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -200,7 +199,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
 		Vec3 vec3 = entity.position();
 		entity.move(MoverType.PISTON, new Vec3(progress * direction.getStepX(), progress * direction.getStepY(), progress * direction.getStepZ()));
 		entity.applyEffectsFromBlocks(vec3, entity.position());
-		entity.removeLatestMovementRecordingBatch();
+		entity.removeLatestMovementRecording();
 		NOCLIP.set(null);
 	}
 
@@ -347,26 +346,24 @@ public class PistonMovingBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		this.movedState = (BlockState)tag.read("blockState", BlockState.CODEC, registryOps).orElse(DEFAULT_BLOCK_STATE);
-		this.direction = (Direction)tag.read("facing", Direction.LEGACY_ID_CODEC).orElse(Direction.DOWN);
-		this.progress = tag.getFloatOr("progress", 0.0F);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.movedState = (BlockState)input.read("blockState", BlockState.CODEC).orElse(DEFAULT_BLOCK_STATE);
+		this.direction = (Direction)input.read("facing", Direction.LEGACY_ID_CODEC).orElse(Direction.DOWN);
+		this.progress = input.getFloatOr("progress", 0.0F);
 		this.progressO = this.progress;
-		this.extending = tag.getBooleanOr("extending", false);
-		this.isSourcePiston = tag.getBooleanOr("source", false);
+		this.extending = input.getBooleanOr("extending", false);
+		this.isSourcePiston = input.getBooleanOr("source", false);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		tag.store("blockState", BlockState.CODEC, registryOps, this.movedState);
-		tag.store("facing", Direction.LEGACY_ID_CODEC, this.direction);
-		tag.putFloat("progress", this.progressO);
-		tag.putBoolean("extending", this.extending);
-		tag.putBoolean("source", this.isSourcePiston);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.store("blockState", BlockState.CODEC, this.movedState);
+		output.store("facing", Direction.LEGACY_ID_CODEC, this.direction);
+		output.putFloat("progress", this.progressO);
+		output.putBoolean("extending", this.extending);
+		output.putBoolean("source", this.isSourcePiston);
 	}
 
 	public VoxelShape getCollisionShape(BlockGetter level, BlockPos pos) {

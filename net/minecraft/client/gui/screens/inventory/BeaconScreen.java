@@ -5,14 +5,13 @@ import java.util.List;
 import java.util.Optional;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -123,23 +122,20 @@ public class BeaconScreen extends AbstractContainerScreen<BeaconMenu> {
 
 	@Override
 	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-		guiGraphics.drawCenteredString(this.font, PRIMARY_EFFECT_LABEL, 62, 10, 14737632);
-		guiGraphics.drawCenteredString(this.font, SECONDARY_EFFECT_LABEL, 169, 10, 14737632);
+		guiGraphics.drawCenteredString(this.font, PRIMARY_EFFECT_LABEL, 62, 10, -2039584);
+		guiGraphics.drawCenteredString(this.font, SECONDARY_EFFECT_LABEL, 169, 10, -2039584);
 	}
 
 	@Override
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		int i = (this.width - this.imageWidth) / 2;
 		int j = (this.height - this.imageHeight) / 2;
-		guiGraphics.blit(RenderType::guiTextured, BEACON_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BEACON_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 		guiGraphics.renderItem(new ItemStack(Items.NETHERITE_INGOT), i + 20, j + 109);
 		guiGraphics.renderItem(new ItemStack(Items.EMERALD), i + 41, j + 109);
 		guiGraphics.renderItem(new ItemStack(Items.DIAMOND), i + 41 + 22, j + 109);
 		guiGraphics.renderItem(new ItemStack(Items.GOLD_INGOT), i + 42 + 44, j + 109);
 		guiGraphics.renderItem(new ItemStack(Items.IRON_INGOT), i + 42 + 66, j + 109);
-		guiGraphics.pose().popPose();
 	}
 
 	@Override
@@ -194,7 +190,7 @@ public class BeaconScreen extends AbstractContainerScreen<BeaconMenu> {
 		private final boolean isPrimary;
 		protected final int tier;
 		private Holder<MobEffect> effect;
-		private TextureAtlasSprite sprite;
+		private ResourceLocation sprite;
 
 		public BeaconPowerButton(final int x, final int y, final Holder<MobEffect> effect, final boolean isPrimary, final int tier) {
 			super(x, y);
@@ -205,7 +201,7 @@ public class BeaconScreen extends AbstractContainerScreen<BeaconMenu> {
 
 		protected void setEffect(Holder<MobEffect> effect) {
 			this.effect = effect;
-			this.sprite = Minecraft.getInstance().getMobEffectTextures().get(effect);
+			this.sprite = Gui.getMobEffectSprite(effect);
 			this.setTooltip(Tooltip.create(this.createEffectDescription(effect), null));
 		}
 
@@ -228,7 +224,7 @@ public class BeaconScreen extends AbstractContainerScreen<BeaconMenu> {
 
 		@Override
 		protected void renderIcon(GuiGraphics guiGraphics) {
-			guiGraphics.blitSprite(RenderType::guiTextured, this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
 		}
 
 		@Override
@@ -268,7 +264,7 @@ public class BeaconScreen extends AbstractContainerScreen<BeaconMenu> {
 				resourceLocation = BeaconScreen.BUTTON_SPRITE;
 			}
 
-			guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, this.getX(), this.getY(), this.width, this.height);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, this.getX(), this.getY(), this.width, this.height);
 			this.renderIcon(guiGraphics);
 		}
 
@@ -299,7 +295,7 @@ public class BeaconScreen extends AbstractContainerScreen<BeaconMenu> {
 
 		@Override
 		protected void renderIcon(GuiGraphics guiGraphics) {
-			guiGraphics.blitSprite(RenderType::guiTextured, this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
 		}
 	}
 

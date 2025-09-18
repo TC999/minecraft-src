@@ -16,11 +16,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
 import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
-import net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch;
 import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import org.jetbrains.annotations.Nullable;
@@ -61,14 +60,14 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
 	}
 
 	private void trySpawnGolem(Level level, BlockPos pos) {
-		BlockPatternMatch blockPatternMatch = this.getOrCreateSnowGolemFull().find(level, pos);
+		BlockPattern.BlockPatternMatch blockPatternMatch = this.getOrCreateSnowGolemFull().find(level, pos);
 		if (blockPatternMatch != null) {
 			SnowGolem snowGolem = EntityType.SNOW_GOLEM.create(level, EntitySpawnReason.TRIGGERED);
 			if (snowGolem != null) {
 				spawnGolemInWorld(level, blockPatternMatch, snowGolem, blockPatternMatch.getBlock(0, 2, 0).getPos());
 			}
 		} else {
-			BlockPatternMatch blockPatternMatch2 = this.getOrCreateIronGolemFull().find(level, pos);
+			BlockPattern.BlockPatternMatch blockPatternMatch2 = this.getOrCreateIronGolemFull().find(level, pos);
 			if (blockPatternMatch2 != null) {
 				IronGolem ironGolem = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.TRIGGERED);
 				if (ironGolem != null) {
@@ -79,7 +78,7 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
 		}
 	}
 
-	private static void spawnGolemInWorld(Level level, BlockPatternMatch patternMatch, Entity golem, BlockPos pos) {
+	private static void spawnGolemInWorld(Level level, BlockPattern.BlockPatternMatch patternMatch, Entity golem, BlockPos pos) {
 		clearPatternBlocks(level, patternMatch);
 		golem.snapTo(pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 0.0F, 0.0F);
 		level.addFreshEntity(golem);
@@ -91,7 +90,7 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
 		updatePatternBlocks(level, patternMatch);
 	}
 
-	public static void clearPatternBlocks(Level level, BlockPatternMatch patternMatch) {
+	public static void clearPatternBlocks(Level level, BlockPattern.BlockPatternMatch patternMatch) {
 		for (int i = 0; i < patternMatch.getWidth(); i++) {
 			for (int j = 0; j < patternMatch.getHeight(); j++) {
 				BlockInWorld blockInWorld = patternMatch.getBlock(i, j, 0);
@@ -101,7 +100,7 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
 		}
 	}
 
-	public static void updatePatternBlocks(Level level, BlockPatternMatch patternMatch) {
+	public static void updatePatternBlocks(Level level, BlockPattern.BlockPatternMatch patternMatch) {
 		for (int i = 0; i < patternMatch.getWidth(); i++) {
 			for (int j = 0; j < patternMatch.getHeight(); j++) {
 				BlockInWorld blockInWorld = patternMatch.getBlock(i, j, 0);
@@ -116,7 +115,7 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING);
 	}
 

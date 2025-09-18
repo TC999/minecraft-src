@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.common.custom.StructuresDebugPayload.PieceInfo;
+import net.minecraft.network.protocol.common.custom.StructuresDebugPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public class StructureRenderer implements DebugRenderer.SimpleDebugRenderer {
 	private final Minecraft minecraft;
 	private final Map<ResourceKey<Level>, Map<String, BoundingBox>> postMainBoxes = Maps.<ResourceKey<Level>, Map<String, BoundingBox>>newIdentityHashMap();
-	private final Map<ResourceKey<Level>, Map<String, PieceInfo>> postPieces = Maps.<ResourceKey<Level>, Map<String, PieceInfo>>newIdentityHashMap();
+	private final Map<ResourceKey<Level>, Map<String, StructuresDebugPayload.PieceInfo>> postPieces = Maps.<ResourceKey<Level>, Map<String, StructuresDebugPayload.PieceInfo>>newIdentityHashMap();
 	private static final int MAX_RENDER_DIST = 500;
 
 	public StructureRenderer(Minecraft minecraft) {
@@ -60,9 +60,9 @@ public class StructureRenderer implements DebugRenderer.SimpleDebugRenderer {
 			}
 		}
 
-		Map<String, PieceInfo> map = (Map<String, PieceInfo>)this.postPieces.get(resourceKey);
+		Map<String, StructuresDebugPayload.PieceInfo> map = (Map<String, StructuresDebugPayload.PieceInfo>)this.postPieces.get(resourceKey);
 		if (map != null) {
-			for (PieceInfo pieceInfo : map.values()) {
+			for (StructuresDebugPayload.PieceInfo pieceInfo : map.values()) {
 				BoundingBox boundingBox2 = pieceInfo.boundingBox();
 				if (blockPos.closerThan(boundingBox2.getCenter(), 500.0)) {
 					if (pieceInfo.isStart()) {
@@ -107,11 +107,12 @@ public class StructureRenderer implements DebugRenderer.SimpleDebugRenderer {
 		}
 	}
 
-	public void addBoundingBox(BoundingBox boundingBox, List<PieceInfo> pieces, ResourceKey<Level> dimension) {
+	public void addBoundingBox(BoundingBox boundingBox, List<StructuresDebugPayload.PieceInfo> pieces, ResourceKey<Level> dimension) {
 		((Map)this.postMainBoxes.computeIfAbsent(dimension, resourceKey -> new HashMap())).put(boundingBox.toString(), boundingBox);
-		Map<String, PieceInfo> map = (Map<String, PieceInfo>)this.postPieces.computeIfAbsent(dimension, resourceKey -> new HashMap());
+		Map<String, StructuresDebugPayload.PieceInfo> map = (Map<String, StructuresDebugPayload.PieceInfo>)this.postPieces
+			.computeIfAbsent(dimension, resourceKey -> new HashMap());
 
-		for (PieceInfo pieceInfo : pieces) {
+		for (StructuresDebugPayload.PieceInfo pieceInfo : pieces) {
 			map.put(pieceInfo.boundingBox().toString(), pieceInfo);
 		}
 	}

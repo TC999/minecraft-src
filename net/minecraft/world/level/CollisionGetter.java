@@ -84,12 +84,22 @@ public interface CollisionGetter extends BlockGetter {
 		return list.isEmpty() ? iterable : Iterables.concat(list, iterable);
 	}
 
+	default Iterable<VoxelShape> getPreMoveCollisions(@Nullable Entity entity, AABB collisionBox, Vec3 pos) {
+		List<VoxelShape> list = this.getEntityCollisions(entity, collisionBox);
+		Iterable<VoxelShape> iterable = this.getBlockCollisionsFromContext(CollisionContext.withPosition(entity, pos.y), collisionBox);
+		return list.isEmpty() ? iterable : Iterables.concat(list, iterable);
+	}
+
 	default Iterable<VoxelShape> getBlockCollisions(@Nullable Entity entity, AABB collisionBox) {
-		return () -> new BlockCollisions(this, entity, collisionBox, false, (mutableBlockPos, voxelShape) -> voxelShape);
+		return this.getBlockCollisionsFromContext(entity == null ? CollisionContext.empty() : CollisionContext.of(entity), collisionBox);
 	}
 
 	default Iterable<VoxelShape> getBlockAndLiquidCollisions(@Nullable Entity entity, AABB collisionBox) {
-		return () -> new BlockCollisions(this, CollisionContext.of(entity, true), collisionBox, false, (mutableBlockPos, voxelShape) -> voxelShape);
+		return this.getBlockCollisionsFromContext(entity == null ? CollisionContext.empty() : CollisionContext.of(entity, true), collisionBox);
+	}
+
+	private Iterable<VoxelShape> getBlockCollisionsFromContext(CollisionContext context, AABB collisionBox) {
+		return () -> new BlockCollisions(this, context, collisionBox, false, (mutableBlockPos, voxelShape) -> voxelShape);
 	}
 
 	@Nullable

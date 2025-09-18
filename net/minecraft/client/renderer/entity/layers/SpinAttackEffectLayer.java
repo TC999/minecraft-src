@@ -24,11 +24,11 @@ public class SpinAttackEffectLayer extends RenderLayer<PlayerRenderState, Player
 		this.model = new SpinAttackEffectModel(modelSet.bakeLayer(ModelLayers.PLAYER_SPIN_ATTACK));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
-		if (playerRenderState.isAutoSpinAttack) {
-			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(this.model.renderType(TEXTURE));
-			this.model.setupAnim(playerRenderState);
-			this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
+		if (renderState.isAutoSpinAttack) {
+			VertexConsumer vertexConsumer = bufferSource.getBuffer(this.model.renderType(TEXTURE));
+			this.model.setupAnim(renderState);
+			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 		}
 	}
 }

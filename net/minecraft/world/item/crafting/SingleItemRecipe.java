@@ -30,8 +30,8 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
 	@Override
 	public abstract RecipeType<? extends SingleItemRecipe> getType();
 
-	public boolean matches(SingleRecipeInput singleRecipeInput, Level level) {
-		return this.input.test(singleRecipeInput.item());
+	public boolean matches(SingleRecipeInput input, Level level) {
+		return this.input.test(input.item());
 	}
 
 	@Override
@@ -56,7 +56,7 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
 		return this.placementInfo;
 	}
 
-	public ItemStack assemble(SingleRecipeInput singleRecipeInput, HolderLookup.Provider provider) {
+	public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider registries) {
 		return this.result.copy();
 	}
 

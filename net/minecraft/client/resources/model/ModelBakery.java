@@ -27,7 +27,6 @@ import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.client.renderer.item.ModelRenderProperties;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.ModelBakery.MissingModels.1;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.thread.ParallelMapTransform;
 import net.minecraft.world.level.block.state.BlockState;
@@ -116,7 +115,22 @@ public class ModelBakery {
 	public record MissingModels(BlockStateModel block, ItemModel item) {
 
 		public static ModelBakery.MissingModels bake(ResolvedModel model, SpriteGetter sprites) {
-			ModelBaker modelBaker = new 1(sprites);
+			ModelBaker modelBaker = new ModelBaker() {
+				@Override
+				public ResolvedModel getModel(ResourceLocation modelLocation) {
+					throw new IllegalStateException("Missing model can't have dependencies, but asked for " + modelLocation);
+				}
+
+				@Override
+				public <T> T compute(ModelBaker.SharedOperationKey<T> key) {
+					return key.compute(this);
+				}
+
+				@Override
+				public SpriteGetter sprites() {
+					return sprites;
+				}
+			};
 			TextureSlots textureSlots = model.getTopTextureSlots();
 			boolean bl = model.getTopAmbientOcclusion();
 			boolean bl2 = model.getTopGuiLight().lightLikeBlock();

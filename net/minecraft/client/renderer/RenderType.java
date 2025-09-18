@@ -2,14 +2,15 @@ package net.minecraft.client.renderer;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.systems.ScissorState;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
@@ -18,13 +19,10 @@ import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.screens.LoadingOverlay;
-import net.minecraft.client.renderer.RenderType.CompositeState.CompositeStateBuilder;
 import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.TriState;
+import org.joml.Vector4f;
 
 @Environment(EnvType.CLIENT)
 public abstract class RenderType extends RenderStateShard {
@@ -34,7 +32,7 @@ public abstract class RenderType extends RenderStateShard {
 	public static final int TRANSIENT_BUFFER_SIZE = 1536;
 	private static final RenderType SOLID = create(
 		"solid",
-		4194304,
+		1536,
 		true,
 		false,
 		RenderPipelines.SOLID,
@@ -42,7 +40,7 @@ public abstract class RenderType extends RenderStateShard {
 	);
 	private static final RenderType CUTOUT_MIPPED = create(
 		"cutout_mipped",
-		4194304,
+		1536,
 		true,
 		false,
 		RenderPipelines.CUTOUT_MIPPED,
@@ -50,23 +48,11 @@ public abstract class RenderType extends RenderStateShard {
 	);
 	private static final RenderType CUTOUT = create(
 		"cutout",
-		786432,
+		1536,
 		true,
 		false,
 		RenderPipelines.CUTOUT,
 		RenderType.CompositeState.builder().setLightmapState(LIGHTMAP).setTextureState(BLOCK_SHEET).createCompositeState(true)
-	);
-	private static final RenderType TRANSLUCENT = create(
-		"translucent",
-		786432,
-		true,
-		true,
-		RenderPipelines.TRANSLUCENT,
-		RenderType.CompositeState.builder()
-			.setLightmapState(LIGHTMAP)
-			.setTextureState(BLOCK_SHEET_MIPPED)
-			.setOutputState(TRANSLUCENT_TARGET)
-			.createCompositeState(true)
 	);
 	private static final RenderType TRANSLUCENT_MOVING_BLOCK = create(
 		"translucent_moving_block",
@@ -83,7 +69,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ARMOR_CUTOUT_NO_CULL = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.setLayeringState(VIEW_OFFSET_Z_LAYERING)
@@ -94,7 +80,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ARMOR_TRANSLUCENT = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.setLayeringState(VIEW_OFFSET_Z_LAYERING)
@@ -105,7 +91,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_SOLID = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(true);
@@ -115,7 +101,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_SOLID_Z_OFFSET_FORWARD = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.setLayeringState(VIEW_OFFSET_Z_LAYERING_FORWARD)
@@ -126,7 +112,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_CUTOUT = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(true);
@@ -136,7 +122,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final BiFunction<ResourceLocation, Boolean, RenderType> ENTITY_CUTOUT_NO_CULL = Util.memoize(
 		(BiFunction<ResourceLocation, Boolean, RenderType>)((resourceLocation, boolean_) -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(boolean_);
@@ -146,7 +132,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final BiFunction<ResourceLocation, Boolean, RenderType> ENTITY_CUTOUT_NO_CULL_Z_OFFSET = Util.memoize(
 		(BiFunction<ResourceLocation, Boolean, RenderType>)((resourceLocation, boolean_) -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.setLayeringState(VIEW_OFFSET_Z_LAYERING)
@@ -157,7 +143,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ITEM_ENTITY_TRANSLUCENT_CULL = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setOutputState(ITEM_ENTITY_TARGET)
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
@@ -168,7 +154,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final BiFunction<ResourceLocation, Boolean, RenderType> ENTITY_TRANSLUCENT = Util.memoize(
 		(BiFunction<ResourceLocation, Boolean, RenderType>)((resourceLocation, boolean_) -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(boolean_);
@@ -178,7 +164,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final BiFunction<ResourceLocation, Boolean, RenderType> ENTITY_TRANSLUCENT_EMISSIVE = Util.memoize(
 		(BiFunction<ResourceLocation, Boolean, RenderType>)((resourceLocation, boolean_) -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setOverlayState(OVERLAY)
 				.createCompositeState(boolean_);
 			return create("entity_translucent_emissive", 1536, true, true, RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE, compositeState);
@@ -187,7 +173,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_SMOOTH_CUTOUT = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(true);
@@ -197,7 +183,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final BiFunction<ResourceLocation, Boolean, RenderType> BEACON_BEAM = Util.memoize(
 		(BiFunction<ResourceLocation, Boolean, RenderType>)((resourceLocation, boolean_) -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.createCompositeState(false);
 			return create("beacon_beam", 1536, false, true, boolean_ ? RenderPipelines.BEACON_BEAM_TRANSLUCENT : RenderPipelines.BEACON_BEAM_OPAQUE, compositeState);
 		})
@@ -205,7 +191,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_DECAL = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(false);
@@ -215,7 +201,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_NO_OUTLINE = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.createCompositeState(false);
@@ -225,7 +211,7 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> ENTITY_SHADOW = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
 				.setLayeringState(VIEW_OFFSET_Z_LAYERING)
@@ -236,14 +222,14 @@ public abstract class RenderType extends RenderStateShard {
 	private static final Function<ResourceLocation, RenderType> DRAGON_EXPLOSION_ALPHA = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
 			RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.createCompositeState(true);
 			return create("entity_alpha", 1536, RenderPipelines.DRAGON_EXPLOSION_ALPHA, compositeState);
 		})
 	);
 	private static final Function<ResourceLocation, RenderType> EYES = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
-			RenderStateShard.TextureStateShard textureStateShard = new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false);
+			RenderStateShard.TextureStateShard textureStateShard = new RenderStateShard.TextureStateShard(resourceLocation, false);
 			return create(
 				"eyes", 1536, false, true, RenderPipelines.EYES, RenderType.CompositeState.builder().setTextureState(textureStateShard).createCompositeState(false)
 			);
@@ -260,7 +246,7 @@ public abstract class RenderType extends RenderStateShard {
 		1536,
 		RenderPipelines.GLINT,
 		RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ARMOR, TriState.DEFAULT, false))
+			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ARMOR, false))
 			.setTexturingState(ARMOR_ENTITY_GLINT_TEXTURING)
 			.setLayeringState(VIEW_OFFSET_Z_LAYERING)
 			.createCompositeState(false)
@@ -270,7 +256,7 @@ public abstract class RenderType extends RenderStateShard {
 		1536,
 		RenderPipelines.GLINT,
 		RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, TriState.DEFAULT, false))
+			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, false))
 			.setTexturingState(GLINT_TEXTURING)
 			.setOutputState(ITEM_ENTITY_TARGET)
 			.createCompositeState(false)
@@ -280,7 +266,7 @@ public abstract class RenderType extends RenderStateShard {
 		1536,
 		RenderPipelines.GLINT,
 		RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, TriState.DEFAULT, false))
+			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, false))
 			.setTexturingState(GLINT_TEXTURING)
 			.createCompositeState(false)
 	);
@@ -289,13 +275,13 @@ public abstract class RenderType extends RenderStateShard {
 		1536,
 		RenderPipelines.GLINT,
 		RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, TriState.DEFAULT, false))
+			.setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, false))
 			.setTexturingState(ENTITY_GLINT_TEXTURING)
 			.createCompositeState(false)
 	);
 	private static final Function<ResourceLocation, RenderType> CRUMBLING = Util.memoize(
 		(Function<ResourceLocation, RenderType>)(resourceLocation -> {
-			RenderStateShard.TextureStateShard textureStateShard = new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false);
+			RenderStateShard.TextureStateShard textureStateShard = new RenderStateShard.TextureStateShard(resourceLocation, false);
 			return create(
 				"crumbling",
 				1536,
@@ -314,7 +300,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			RenderPipelines.TEXT,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -335,7 +321,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			RenderPipelines.TEXT_INTENSITY,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -348,7 +334,7 @@ public abstract class RenderType extends RenderStateShard {
 			true,
 			RenderPipelines.TEXT_POLYGON_OFFSET,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -361,7 +347,7 @@ public abstract class RenderType extends RenderStateShard {
 			true,
 			RenderPipelines.TEXT_INTENSITY,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -374,7 +360,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			RenderPipelines.TEXT_SEE_THROUGH,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -395,7 +381,7 @@ public abstract class RenderType extends RenderStateShard {
 			true,
 			RenderPipelines.TEXT_INTENSITY_SEE_THROUGH,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -426,8 +412,8 @@ public abstract class RenderType extends RenderStateShard {
 		RenderType.CompositeState.builder()
 			.setTextureState(
 				RenderStateShard.MultiTextureStateShard.builder()
-					.add(TheEndPortalRenderer.END_SKY_LOCATION, false, false)
-					.add(TheEndPortalRenderer.END_PORTAL_LOCATION, false, false)
+					.add(TheEndPortalRenderer.END_SKY_LOCATION, false)
+					.add(TheEndPortalRenderer.END_PORTAL_LOCATION, false)
 					.build()
 			)
 			.createCompositeState(false)
@@ -441,8 +427,8 @@ public abstract class RenderType extends RenderStateShard {
 		RenderType.CompositeState.builder()
 			.setTextureState(
 				RenderStateShard.MultiTextureStateShard.builder()
-					.add(TheEndPortalRenderer.END_SKY_LOCATION, false, false)
-					.add(TheEndPortalRenderer.END_PORTAL_LOCATION, false, false)
+					.add(TheEndPortalRenderer.END_SKY_LOCATION, false)
+					.add(TheEndPortalRenderer.END_PORTAL_LOCATION, false)
 					.build()
 			)
 			.createCompositeState(false)
@@ -485,14 +471,6 @@ public abstract class RenderType extends RenderStateShard {
 			RenderType.CompositeState.builder().setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(double_))).createCompositeState(false)
 		))
 	);
-	private static final Function<Double, RenderType.CompositeRenderType> DEBUG_LINE = Util.memoize(
-		(Function<Double, RenderType.CompositeRenderType>)(double_ -> create(
-			"debug_line",
-			1536,
-			RenderPipelines.LINES,
-			RenderType.CompositeState.builder().setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(double_))).createCompositeState(false)
-		))
-	);
 	private static final RenderType.CompositeRenderType DEBUG_FILLED_BOX = create(
 		"debug_filled_box",
 		1536,
@@ -526,7 +504,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			RenderPipelines.OPAQUE_PARTICLE,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
 		))
@@ -539,7 +517,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			RenderPipelines.TRANSLUCENT_PARTICLE,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 				.setOutputState(PARTICLES_TARGET)
 				.setLightmapState(LIGHTMAP)
 				.createCompositeState(false)
@@ -557,9 +535,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			false,
 			RenderPipelines.CELESTIAL,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
-				.createCompositeState(false)
+			RenderType.CompositeState.builder().setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false)).createCompositeState(false)
 		))
 	);
 	private static final Function<ResourceLocation, RenderType> BLOCK_SCREEN_EFFECT = Util.memoize(
@@ -569,9 +545,7 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			false,
 			RenderPipelines.BLOCK_SCREEN_EFFECT,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
-				.createCompositeState(false)
+			RenderType.CompositeState.builder().setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false)).createCompositeState(false)
 		))
 	);
 	private static final Function<ResourceLocation, RenderType> FIRE_SCREEN_EFFECT = Util.memoize(
@@ -581,90 +555,9 @@ public abstract class RenderType extends RenderStateShard {
 			false,
 			false,
 			RenderPipelines.FIRE_SCREEN_EFFECT,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
-				.createCompositeState(false)
+			RenderType.CompositeState.builder().setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false)).createCompositeState(false)
 		))
 	);
-	private static final RenderType.CompositeRenderType GUI = create(
-		"gui", 786432, RenderPipelines.GUI, RenderType.CompositeState.builder().createCompositeState(false)
-	);
-	private static final RenderType.CompositeRenderType GUI_OVERLAY = create(
-		"gui_overlay", 1536, RenderPipelines.GUI_OVERLAY, RenderType.CompositeState.builder().createCompositeState(false)
-	);
-	private static final Function<ResourceLocation, RenderType> GUI_TEXTURED_OVERLAY = Util.memoize(
-		(Function<ResourceLocation, RenderType>)(resourceLocation -> create(
-			"gui_textured_overlay",
-			1536,
-			RenderPipelines.GUI_TEXTURED_OVERLAY,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.DEFAULT, false))
-				.createCompositeState(false)
-		))
-	);
-	private static final Function<ResourceLocation, RenderType> GUI_OPAQUE_TEXTURED_BACKGROUND = Util.memoize(
-		(Function<ResourceLocation, RenderType>)(resourceLocation -> create(
-			"gui_opaque_textured_background",
-			786432,
-			RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
-				.createCompositeState(false)
-		))
-	);
-	private static final RenderType.CompositeRenderType GUI_NAUSEA_OVERLAY = create(
-		"gui_nausea_overlay",
-		1536,
-		RenderPipelines.GUI_NAUSEA_OVERLAY,
-		RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(Gui.NAUSEA_LOCATION, TriState.DEFAULT, false))
-			.createCompositeState(false)
-	);
-	private static final RenderType.CompositeRenderType GUI_TEXT_HIGHLIGHT = create(
-		"gui_text_highlight", 1536, RenderPipelines.GUI_TEXT_HIGHLIGHT, RenderType.CompositeState.builder().createCompositeState(false)
-	);
-	private static final RenderType.CompositeRenderType GUI_GHOST_RECIPE_OVERLAY = create(
-		"gui_ghost_recipe_overlay", 1536, RenderPipelines.GUI_GHOST_RECIPE_OVERLAY, RenderType.CompositeState.builder().createCompositeState(false)
-	);
-	private static final Function<ResourceLocation, RenderType> GUI_TEXTURED = Util.memoize(
-		(Function<ResourceLocation, RenderType>)(resourceLocation -> create(
-			"gui_textured",
-			786432,
-			RenderPipelines.GUI_TEXTURED,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
-				.createCompositeState(false)
-		))
-	);
-	private static final Function<ResourceLocation, RenderType> VIGNETTE = Util.memoize(
-		(Function<ResourceLocation, RenderType>)(resourceLocation -> create(
-			"vignette",
-			786432,
-			RenderPipelines.VIGNETTE,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.DEFAULT, false))
-				.createCompositeState(false)
-		))
-	);
-	private static final Function<ResourceLocation, RenderType> CROSSHAIR = Util.memoize(
-		(Function<ResourceLocation, RenderType>)(resourceLocation -> create(
-			"crosshair",
-			786432,
-			RenderPipelines.CROSSHAIR,
-			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
-				.createCompositeState(false)
-		))
-	);
-	private static final RenderType.CompositeRenderType MOJANG_LOGO = create(
-		"mojang_logo",
-		786432,
-		RenderPipelines.MOJANG_LOGO,
-		RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION, TriState.DEFAULT, false))
-			.createCompositeState(false)
-	);
-	private static final ImmutableList<RenderType> CHUNK_BUFFER_LAYERS = ImmutableList.of(solid(), cutoutMipped(), cutout(), translucent(), tripwire());
 	private final int bufferSize;
 	private final boolean affectsCrumbling;
 	private final boolean sortOnUpload;
@@ -681,10 +574,6 @@ public abstract class RenderType extends RenderStateShard {
 		return CUTOUT;
 	}
 
-	public static RenderType translucent() {
-		return TRANSLUCENT;
-	}
-
 	public static RenderType translucentMovingBlock() {
 		return TRANSLUCENT_MOVING_BLOCK;
 	}
@@ -695,7 +584,7 @@ public abstract class RenderType extends RenderStateShard {
 
 	public static RenderType createArmorDecalCutoutNoCull(ResourceLocation id) {
 		RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-			.setTextureState(new RenderStateShard.TextureStateShard(id, TriState.FALSE, false))
+			.setTextureState(new RenderStateShard.TextureStateShard(id, false))
 			.setLightmapState(LIGHTMAP)
 			.setOverlayState(OVERLAY)
 			.setLayeringState(VIEW_OFFSET_Z_LAYERING)
@@ -795,7 +684,7 @@ public abstract class RenderType extends RenderStateShard {
 			true,
 			RenderPipelines.BREEZE_WIND,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(location, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(location, false))
 				.setTexturingState(new RenderStateShard.OffsetTexturingStateShard(u, v))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(NO_OVERLAY)
@@ -811,7 +700,7 @@ public abstract class RenderType extends RenderStateShard {
 			true,
 			RenderPipelines.ENERGY_SWIRL,
 			RenderType.CompositeState.builder()
-				.setTextureState(new RenderStateShard.TextureStateShard(location, TriState.FALSE, false))
+				.setTextureState(new RenderStateShard.TextureStateShard(location, false))
 				.setTexturingState(new RenderStateShard.OffsetTexturingStateShard(u, v))
 				.setLightmapState(LIGHTMAP)
 				.setOverlayState(OVERLAY)
@@ -923,10 +812,6 @@ public abstract class RenderType extends RenderStateShard {
 		return (RenderType)DEBUG_LINE_STRIP.apply(width);
 	}
 
-	public static RenderType debugLine(double width) {
-		return (RenderType)DEBUG_LINE.apply(width);
-	}
-
 	public static RenderType debugFilledBox() {
 		return DEBUG_FILLED_BOX;
 	}
@@ -964,7 +849,7 @@ public abstract class RenderType extends RenderStateShard {
 				false,
 				renderPipeline,
 				RenderType.CompositeState.builder()
-					.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+					.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 					.setOutputState(WEATHER_TARGET)
 					.setLightmapState(LIGHTMAP)
 					.createCompositeState(false)
@@ -992,50 +877,6 @@ public abstract class RenderType extends RenderStateShard {
 		return (RenderType)FIRE_SCREEN_EFFECT.apply(texture);
 	}
 
-	public static RenderType gui() {
-		return GUI;
-	}
-
-	public static RenderType guiOverlay() {
-		return GUI_OVERLAY;
-	}
-
-	public static RenderType guiTexturedOverlay(ResourceLocation location) {
-		return (RenderType)GUI_TEXTURED_OVERLAY.apply(location);
-	}
-
-	public static RenderType guiOpaqueTexturedBackground(ResourceLocation location) {
-		return (RenderType)GUI_OPAQUE_TEXTURED_BACKGROUND.apply(location);
-	}
-
-	public static RenderType guiNauseaOverlay() {
-		return GUI_NAUSEA_OVERLAY;
-	}
-
-	public static RenderType guiTextHighlight() {
-		return GUI_TEXT_HIGHLIGHT;
-	}
-
-	public static RenderType guiGhostRecipeOverlay() {
-		return GUI_GHOST_RECIPE_OVERLAY;
-	}
-
-	public static RenderType guiTextured(ResourceLocation location) {
-		return (RenderType)GUI_TEXTURED.apply(location);
-	}
-
-	public static RenderType vignette(ResourceLocation location) {
-		return (RenderType)VIGNETTE.apply(location);
-	}
-
-	public static RenderType crosshair(ResourceLocation location) {
-		return (RenderType)CROSSHAIR.apply(location);
-	}
-
-	public static RenderType mojangLogo() {
-		return MOJANG_LOGO;
-	}
-
 	public RenderType(String name, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
 		super(name, setupState, clearState);
 		this.bufferSize = bufferSize;
@@ -1054,14 +895,6 @@ public abstract class RenderType extends RenderStateShard {
 	}
 
 	public abstract void draw(MeshData meshData);
-
-	public abstract RenderTarget getRenderTarget();
-
-	public abstract RenderPipeline getRenderPipeline();
-
-	public static List<RenderType> chunkBufferLayers() {
-		return CHUNK_BUFFER_LAYERS;
-	}
 
 	public int bufferSize() {
 		return this.bufferSize;
@@ -1099,7 +932,7 @@ public abstract class RenderType extends RenderStateShard {
 				1536,
 				boolean_ ? RenderPipelines.OUTLINE_CULL : RenderPipelines.OUTLINE_NO_CULL,
 				RenderType.CompositeState.builder()
-					.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, TriState.FALSE, false))
+					.setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false))
 					.setOutputState(OUTLINE_TARGET)
 					.createCompositeState(RenderType.OutlineProperty.IS_OUTLINE)
 			))
@@ -1139,11 +972,6 @@ public abstract class RenderType extends RenderStateShard {
 		}
 
 		@Override
-		public RenderPipeline getRenderPipeline() {
-			return this.renderPipeline;
-		}
-
-		@Override
 		public VertexFormat format() {
 			return this.renderPipeline.getVertexFormat();
 		}
@@ -1155,12 +983,19 @@ public abstract class RenderType extends RenderStateShard {
 
 		@Override
 		public void draw(MeshData meshData) {
-			RenderPipeline renderPipeline = this.getRenderPipeline();
 			this.setupRenderState();
+			GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+				.writeTransform(
+					RenderSystem.getModelViewMatrix(),
+					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
+					RenderSystem.getModelOffset(),
+					RenderSystem.getTextureMatrix(),
+					RenderSystem.getShaderLineWidth()
+				);
 			MeshData var3 = meshData;
 
 			try {
-				GpuBuffer gpuBuffer = renderPipeline.getVertexFormat().uploadImmediateVertexBuffer(meshData.vertexBuffer());
+				GpuBuffer gpuBuffer = this.renderPipeline.getVertexFormat().uploadImmediateVertexBuffer(meshData.vertexBuffer());
 				GpuBuffer gpuBuffer2;
 				VertexFormat.IndexType indexType;
 				if (meshData.indexBuffer() == null) {
@@ -1168,43 +1003,51 @@ public abstract class RenderType extends RenderStateShard {
 					gpuBuffer2 = autoStorageIndexBuffer.getBuffer(meshData.drawState().indexCount());
 					indexType = autoStorageIndexBuffer.type();
 				} else {
-					gpuBuffer2 = renderPipeline.getVertexFormat().uploadImmediateIndexBuffer(meshData.indexBuffer());
+					gpuBuffer2 = this.renderPipeline.getVertexFormat().uploadImmediateIndexBuffer(meshData.indexBuffer());
 					indexType = meshData.drawState().indexType();
 				}
 
 				RenderTarget renderTarget = this.state.outputState.getRenderTarget();
+				GpuTextureView gpuTextureView = RenderSystem.outputColorTextureOverride != null
+					? RenderSystem.outputColorTextureOverride
+					: renderTarget.getColorTextureView();
+				GpuTextureView gpuTextureView2 = renderTarget.useDepth
+					? (RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : renderTarget.getDepthTextureView())
+					: null;
 
 				try (RenderPass renderPass = RenderSystem.getDevice()
 						.createCommandEncoder()
-						.createRenderPass(
-							renderTarget.getColorTexture(), OptionalInt.empty(), renderTarget.useDepth ? renderTarget.getDepthTexture() : null, OptionalDouble.empty()
-						)) {
-					renderPass.setPipeline(renderPipeline);
-					renderPass.setVertexBuffer(0, gpuBuffer);
-					if (RenderSystem.SCISSOR_STATE.isEnabled()) {
-						renderPass.enableScissor(RenderSystem.SCISSOR_STATE);
+						.createRenderPass(() -> "Immediate draw for " + this.getName(), gpuTextureView, OptionalInt.empty(), gpuTextureView2, OptionalDouble.empty())) {
+					renderPass.setPipeline(this.renderPipeline);
+					ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
+					if (scissorState.enabled()) {
+						renderPass.enableScissor(scissorState.x(), scissorState.y(), scissorState.width(), scissorState.height());
 					}
 
+					RenderSystem.bindDefaultUniforms(renderPass);
+					renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
+					renderPass.setVertexBuffer(0, gpuBuffer);
+
 					for (int i = 0; i < 12; i++) {
-						GpuTexture gpuTexture = RenderSystem.getShaderTexture(i);
-						if (gpuTexture != null) {
-							renderPass.bindSampler("Sampler" + i, gpuTexture);
+						GpuTextureView gpuTextureView3 = RenderSystem.getShaderTexture(i);
+						if (gpuTextureView3 != null) {
+							renderPass.bindSampler("Sampler" + i, gpuTextureView3);
 						}
 					}
 
 					renderPass.setIndexBuffer(gpuBuffer2, indexType);
-					renderPass.drawIndexed(0, meshData.drawState().indexCount());
+					renderPass.drawIndexed(0, 0, meshData.drawState().indexCount(), 1);
 				}
-			} catch (Throwable var14) {
+			} catch (Throwable var17) {
 				if (meshData != null) {
 					try {
 						var3.close();
-					} catch (Throwable var11) {
-						var14.addSuppressed(var11);
+					} catch (Throwable var14) {
+						var17.addSuppressed(var14);
 					}
 				}
 
-				throw var14;
+				throw var17;
 			}
 
 			if (meshData != null) {
@@ -1212,11 +1055,6 @@ public abstract class RenderType extends RenderStateShard {
 			}
 
 			this.clearRenderState();
-		}
-
-		@Override
-		public RenderTarget getRenderTarget() {
-			return this.state.outputState.getRenderTarget();
 		}
 
 		@Override
@@ -1252,8 +1090,67 @@ public abstract class RenderType extends RenderStateShard {
 			return "CompositeState[" + this.states + ", outlineProperty=" + this.outlineProperty + "]";
 		}
 
-		public static CompositeStateBuilder builder() {
-			return new CompositeStateBuilder();
+		public static RenderType.CompositeState.CompositeStateBuilder builder() {
+			return new RenderType.CompositeState.CompositeStateBuilder();
+		}
+
+		@Environment(EnvType.CLIENT)
+		public static class CompositeStateBuilder {
+			private RenderStateShard.EmptyTextureStateShard textureState = RenderStateShard.NO_TEXTURE;
+			private RenderStateShard.LightmapStateShard lightmapState = RenderStateShard.NO_LIGHTMAP;
+			private RenderStateShard.OverlayStateShard overlayState = RenderStateShard.NO_OVERLAY;
+			private RenderStateShard.LayeringStateShard layeringState = RenderStateShard.NO_LAYERING;
+			private RenderStateShard.OutputStateShard outputState = RenderStateShard.MAIN_TARGET;
+			private RenderStateShard.TexturingStateShard texturingState = RenderStateShard.DEFAULT_TEXTURING;
+			private RenderStateShard.LineStateShard lineState = RenderStateShard.DEFAULT_LINE;
+
+			CompositeStateBuilder() {
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setTextureState(RenderStateShard.EmptyTextureStateShard textureState) {
+				this.textureState = textureState;
+				return this;
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setLightmapState(RenderStateShard.LightmapStateShard lightmapState) {
+				this.lightmapState = lightmapState;
+				return this;
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setOverlayState(RenderStateShard.OverlayStateShard overlayState) {
+				this.overlayState = overlayState;
+				return this;
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setLayeringState(RenderStateShard.LayeringStateShard layerState) {
+				this.layeringState = layerState;
+				return this;
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setOutputState(RenderStateShard.OutputStateShard outputState) {
+				this.outputState = outputState;
+				return this;
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setTexturingState(RenderStateShard.TexturingStateShard texturingState) {
+				this.texturingState = texturingState;
+				return this;
+			}
+
+			protected RenderType.CompositeState.CompositeStateBuilder setLineState(RenderStateShard.LineStateShard lineState) {
+				this.lineState = lineState;
+				return this;
+			}
+
+			protected RenderType.CompositeState createCompositeState(boolean outline) {
+				return this.createCompositeState(outline ? RenderType.OutlineProperty.AFFECTS_OUTLINE : RenderType.OutlineProperty.NONE);
+			}
+
+			protected RenderType.CompositeState createCompositeState(RenderType.OutlineProperty outlineState) {
+				return new RenderType.CompositeState(
+					this.textureState, this.lightmapState, this.overlayState, this.layeringState, this.outputState, this.texturingState, this.lineState, outlineState
+				);
+			}
 		}
 	}
 

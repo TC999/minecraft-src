@@ -19,17 +19,17 @@ public abstract class AbstractZombieRenderer<T extends Zombie, S extends ZombieR
 		this.addLayer(new HumanoidArmorLayer<>(this, innerModel, outerModel, innerModelBaby, outerModelBaby, context.getEquipmentRenderer()));
 	}
 
-	public ResourceLocation getTextureLocation(S zombieRenderState) {
+	public ResourceLocation getTextureLocation(S renderState) {
 		return ZOMBIE_LOCATION;
 	}
 
-	public void extractRenderState(T zombie, S zombieRenderState, float f) {
-		super.extractRenderState(zombie, zombieRenderState, f);
-		zombieRenderState.isAggressive = zombie.isAggressive();
-		zombieRenderState.isConverting = zombie.isUnderWaterConverting();
+	public void extractRenderState(T entity, S reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isAggressive = entity.isAggressive();
+		reusedState.isConverting = entity.isUnderWaterConverting();
 	}
 
-	protected boolean isShaking(S zombieRenderState) {
-		return super.isShaking(zombieRenderState) || zombieRenderState.isConverting;
+	protected boolean isShaking(S renderState) {
+		return super.isShaking(renderState) || renderState.isConverting;
 	}
 }

@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +56,7 @@ public class JukeboxSongPlayer {
 		if (this.song != null) {
 			this.song = null;
 			this.ticksSinceSongStarted = 0L;
-			level.gameEvent(GameEvent.JUKEBOX_STOP_PLAY, this.blockPos, Context.of(state));
+			level.gameEvent(GameEvent.JUKEBOX_STOP_PLAY, this.blockPos, GameEvent.Context.of(state));
 			level.levelEvent(1011, this.blockPos, 0);
 			this.onSongChanged.notifyChange();
 		}
@@ -69,7 +68,7 @@ public class JukeboxSongPlayer {
 				this.stop(level, state);
 			} else {
 				if (this.shouldEmitJukeboxPlayingEvent()) {
-					level.gameEvent(GameEvent.JUKEBOX_PLAY, this.blockPos, Context.of(state));
+					level.gameEvent(GameEvent.JUKEBOX_PLAY, this.blockPos, GameEvent.Context.of(state));
 					spawnMusicParticles(level, this.blockPos);
 				}
 

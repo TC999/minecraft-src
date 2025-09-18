@@ -5,7 +5,6 @@ import com.google.common.collect.Sets;
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
-import com.mojang.blaze3d.font.GlyphProvider.Conditional;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.Int2ObjectFunction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -37,7 +36,7 @@ public class FontSet implements AutoCloseable {
 	private final ResourceLocation name;
 	private BakedGlyph missingGlyph;
 	private BakedGlyph whiteGlyph;
-	private List<Conditional> allProviders = List.of();
+	private List<GlyphProvider.Conditional> allProviders = List.of();
 	private List<GlyphProvider> activeProviders = List.of();
 	private final CodepointMap<BakedGlyph> glyphs = new CodepointMap<>(BakedGlyph[]::new, BakedGlyph[][]::new);
 	private final CodepointMap<FontSet.GlyphInfoFilter> glyphInfos = new CodepointMap<>(FontSet.GlyphInfoFilter[]::new, FontSet.GlyphInfoFilter[][]::new);
@@ -51,7 +50,7 @@ public class FontSet implements AutoCloseable {
 		this.name = name;
 	}
 
-	public void reload(List<Conditional> allProviders, Set<FontOption> options) {
+	public void reload(List<GlyphProvider.Conditional> allProviders, Set<FontOption> options) {
 		this.allProviders = allProviders;
 		this.reload(options);
 	}
@@ -71,11 +70,11 @@ public class FontSet implements AutoCloseable {
 		this.whiteGlyph = SpecialGlyphs.WHITE.bake(this::stitch);
 	}
 
-	private List<GlyphProvider> selectProviders(List<Conditional> providers, Set<FontOption> options) {
+	private List<GlyphProvider> selectProviders(List<GlyphProvider.Conditional> providers, Set<FontOption> options) {
 		IntSet intSet = new IntOpenHashSet();
 		List<GlyphProvider> list = new ArrayList();
 
-		for (Conditional conditional : providers) {
+		for (GlyphProvider.Conditional conditional : providers) {
 			if (conditional.filter().apply(options)) {
 				list.add(conditional.provider());
 				intSet.addAll(conditional.provider().getSupportedGlyphs());

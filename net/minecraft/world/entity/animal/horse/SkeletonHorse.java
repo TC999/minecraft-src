@@ -1,7 +1,6 @@
 package net.minecraft.world.entity.animal.horse;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -17,12 +16,14 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class SkeletonHorse extends AbstractHorse {
@@ -41,7 +42,7 @@ public class SkeletonHorse extends AbstractHorse {
 		super(entityType, level);
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return createBaseHorseAttributes().add(Attributes.MAX_HEALTH, 15.0).add(Attributes.MOVEMENT_SPEED, 0.2F);
 	}
 
@@ -129,17 +130,17 @@ public class SkeletonHorse extends AbstractHorse {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("SkeletonTrap", this.isTrap());
-		tag.putInt("SkeletonTrapTime", this.trapTime);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("SkeletonTrap", this.isTrap());
+		output.putInt("SkeletonTrapTime", this.trapTime);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setTrap(tag.getBooleanOr("SkeletonTrap", false));
-		this.trapTime = tag.getIntOr("SkeletonTrapTime", 0);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setTrap(input.getBooleanOr("SkeletonTrap", false));
+		this.trapTime = input.getIntOr("SkeletonTrapTime", 0);
 	}
 
 	@Override

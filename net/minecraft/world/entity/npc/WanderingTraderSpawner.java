@@ -12,7 +12,6 @@ import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.entity.animal.horse.TraderLlama;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -84,7 +83,7 @@ public class WanderingTraderSpawner implements CustomSpawner {
 			BlockPos blockPos = player.blockPosition();
 			int i = 48;
 			PoiManager poiManager = serverLevel.getPoiManager();
-			Optional<BlockPos> optional = poiManager.find(holder -> holder.is(PoiTypes.MEETING), blockPosx -> true, blockPos, 48, Occupancy.ANY);
+			Optional<BlockPos> optional = poiManager.find(holder -> holder.is(PoiTypes.MEETING), blockPosx -> true, blockPos, 48, PoiManager.Occupancy.ANY);
 			BlockPos blockPos2 = (BlockPos)optional.orElse(blockPos);
 			BlockPos blockPos3 = this.findSpawnPositionNear(serverLevel, blockPos2, 48);
 			if (blockPos3 != null && this.hasEnoughSpace(serverLevel, blockPos3)) {
@@ -101,7 +100,7 @@ public class WanderingTraderSpawner implements CustomSpawner {
 					this.serverLevelData.setWanderingTraderId(wanderingTrader.getUUID());
 					wanderingTrader.setDespawnDelay(48000);
 					wanderingTrader.setWanderTarget(blockPos2);
-					wanderingTrader.restrictTo(blockPos2, 16);
+					wanderingTrader.setHomeTo(blockPos2, 16);
 					return true;
 				}
 			}

@@ -7,7 +7,6 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,8 +25,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -46,6 +45,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -88,7 +89,7 @@ public class Chicken extends Animal {
 		return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 4.0).add(Attributes.MOVEMENT_SPEED, 0.25);
 	}
 
@@ -151,9 +152,9 @@ public class Chicken extends Animal {
 	}
 
 	@Nullable
-	public Chicken getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Chicken chicken = EntityType.CHICKEN.create(serverLevel, EntitySpawnReason.BREEDING);
-		if (chicken != null && ageableMob instanceof Chicken chicken2) {
+	public Chicken getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Chicken chicken = EntityType.CHICKEN.create(level, EntitySpawnReason.BREEDING);
+		if (chicken != null && otherParent instanceof Chicken chicken2) {
 			chicken.setVariant(this.random.nextBoolean() ? this.getVariant() : chicken2.getVariant());
 		}
 
@@ -164,7 +165,7 @@ public class Chicken extends Animal {
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		ChickenVariants.selectVariantToSpawn(this.random, this.registryAccess(), SpawnContext.create(level, this.blockPosition())).ifPresent(this::setVariant);
+		VariantUtils.selectVariantToSpawn(SpawnContext.create(level, this.blockPosition()), Registries.CHICKEN_VARIANT).ifPresent(this::setVariant);
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 
@@ -179,25 +180,25 @@ public class Chicken extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VARIANT_ID, VariantUtils.getDefaultOrAny(this.registryAccess(), ChickenVariants.TEMPERATE));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.isChickenJockey = tag.getBooleanOr("IsChickenJockey", false);
-		tag.getInt("EggLayTime").ifPresent(integer -> this.eggTime = integer);
-		VariantUtils.readVariant(tag, this.registryAccess(), Registries.CHICKEN_VARIANT).ifPresent(this::setVariant);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.isChickenJockey = input.getBooleanOr("IsChickenJockey", false);
+		input.getInt("EggLayTime").ifPresent(integer -> this.eggTime = integer);
+		VariantUtils.readVariant(input, Registries.CHICKEN_VARIANT).ifPresent(this::setVariant);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("IsChickenJockey", this.isChickenJockey);
-		tag.putInt("EggLayTime", this.eggTime);
-		VariantUtils.writeVariant(tag, this.getVariant());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsChickenJockey", this.isChickenJockey);
+		output.putInt("EggLayTime", this.eggTime);
+		VariantUtils.writeVariant(output, this.getVariant());
 	}
 
 	public void setVariant(Holder<ChickenVariant> variant) {

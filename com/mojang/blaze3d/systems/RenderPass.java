@@ -2,30 +2,31 @@ package com.mojang.blaze3d.systems;
 
 import com.mojang.blaze3d.DontObfuscate;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.Collection;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
 @DontObfuscate
 public interface RenderPass extends AutoCloseable {
+	void pushDebugGroup(Supplier<String> supplier);
+
+	void popDebugGroup();
+
 	void setPipeline(RenderPipeline renderPipeline);
 
-	void bindSampler(String string, GpuTexture gpuTexture);
+	void bindSampler(String string, @Nullable GpuTextureView gpuTextureView);
 
-	void setUniform(String string, int... is);
+	void setUniform(String string, GpuBuffer gpuBuffer);
 
-	void setUniform(String string, float... fs);
-
-	void setUniform(String string, Matrix4f matrix4f);
-
-	void enableScissor(ScissorState scissorState);
+	void setUniform(String string, GpuBufferSlice gpuBufferSlice);
 
 	void enableScissor(int i, int j, int k, int l);
 
@@ -35,23 +36,29 @@ public interface RenderPass extends AutoCloseable {
 
 	void setIndexBuffer(GpuBuffer gpuBuffer, VertexFormat.IndexType indexType);
 
-	void drawIndexed(int i, int j);
+	void drawIndexed(int i, int j, int k, int l);
 
-	void drawMultipleIndexed(Collection<RenderPass.Draw> collection, @Nullable GpuBuffer gpuBuffer, @Nullable VertexFormat.IndexType indexType);
+	<T> void drawMultipleIndexed(
+		Collection<RenderPass.Draw<T>> collection,
+		@Nullable GpuBuffer gpuBuffer,
+		@Nullable VertexFormat.IndexType indexType,
+		Collection<String> collection2,
+		T object
+	);
 
 	void draw(int i, int j);
 
 	void close();
 
 	@Environment(EnvType.CLIENT)
-	public record Draw(
+	public record Draw<T>(
 		int slot,
 		GpuBuffer vertexBuffer,
 		@Nullable GpuBuffer indexBuffer,
 		@Nullable VertexFormat.IndexType indexType,
 		int firstIndex,
 		int indexCount,
-		@Nullable Consumer<RenderPass.UniformUploader> uniformUploaderConsumer
+		@Nullable BiConsumer<T, RenderPass.UniformUploader> uniformUploaderConsumer
 	) {
 		public Draw(int slot, GpuBuffer vertexBuffer, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int firstIndex, int indexCount) {
 			this(slot, vertexBuffer, indexBuffer, indexType, firstIndex, indexCount, null);
@@ -60,6 +67,6 @@ public interface RenderPass extends AutoCloseable {
 
 	@Environment(EnvType.CLIENT)
 	public interface UniformUploader {
-		void upload(String string, float... fs);
+		void upload(String string, GpuBufferSlice gpuBufferSlice);
 	}
 }

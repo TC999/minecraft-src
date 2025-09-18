@@ -22,7 +22,7 @@ public class SheepModel extends QuadrupedModel<SheepRenderState> {
 	}
 
 	public static LayerDefinition createBodyLayer() {
-		MeshDefinition meshDefinition = QuadrupedModel.createBodyMesh(12, CubeDeformation.NONE);
+		MeshDefinition meshDefinition = QuadrupedModel.createBodyMesh(12, false, true, CubeDeformation.NONE);
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		partDefinition.addOrReplaceChild(
 			"head", CubeListBuilder.create().texOffs(0, 0).addBox(-3.0F, -4.0F, -6.0F, 6.0F, 6.0F, 8.0F), PartPose.offset(0.0F, 6.0F, -8.0F)
@@ -35,9 +35,9 @@ public class SheepModel extends QuadrupedModel<SheepRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(SheepRenderState sheepRenderState) {
-		super.setupAnim(sheepRenderState);
-		this.head.y = this.head.y + sheepRenderState.headEatPositionScale * 9.0F * sheepRenderState.ageScale;
-		this.head.xRot = sheepRenderState.headEatAngleScale;
+	public void setupAnim(SheepRenderState renderState) {
+		super.setupAnim(renderState);
+		this.head.y = this.head.y + renderState.headEatPositionScale * 9.0F * renderState.ageScale;
+		this.head.xRot = renderState.headEatAngleScale;
 	}
 }

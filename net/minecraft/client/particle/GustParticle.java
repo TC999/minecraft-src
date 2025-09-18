@@ -45,8 +45,8 @@ public class GustParticle extends TextureSheetParticle {
 			this.sprites = sprites;
 		}
 
-		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			return new GustParticle(clientLevel, d, e, f, this.sprites);
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			return new GustParticle(level, x, y, z, this.sprites);
 		}
 	}
 
@@ -58,8 +58,8 @@ public class GustParticle extends TextureSheetParticle {
 			this.sprites = sprites;
 		}
 
-		public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
-			Particle particle = new GustParticle(clientLevel, d, e, f, this.sprites);
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			Particle particle = new GustParticle(level, x, y, z, this.sprites);
 			particle.scale(0.15F);
 			return particle;
 		}

@@ -7,7 +7,6 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,8 +30,8 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -52,6 +51,8 @@ import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -78,7 +79,7 @@ public class Pig extends Animal implements ItemSteerable {
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10.0).add(Attributes.MOVEMENT_SPEED, 0.25);
 	}
 
@@ -100,22 +101,22 @@ public class Pig extends Animal implements ItemSteerable {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_BOOST_TIME, 0);
 		builder.define(DATA_VARIANT_ID, VariantUtils.getDefaultOrAny(this.registryAccess(), PigVariants.DEFAULT));
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		VariantUtils.writeVariant(tag, this.getVariant());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		VariantUtils.writeVariant(output, this.getVariant());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		VariantUtils.readVariant(tag, this.registryAccess(), Registries.PIG_VARIANT).ifPresent(this::setVariant);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		VariantUtils.readVariant(input, Registries.PIG_VARIANT).ifPresent(this::setVariant);
 	}
 
 	@Override
@@ -247,9 +248,9 @@ public class Pig extends Animal implements ItemSteerable {
 	}
 
 	@Nullable
-	public Pig getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Pig pig = EntityType.PIG.create(serverLevel, EntitySpawnReason.BREEDING);
-		if (pig != null && ageableMob instanceof Pig pig2) {
+	public Pig getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Pig pig = EntityType.PIG.create(level, EntitySpawnReason.BREEDING);
+		if (pig != null && otherParent instanceof Pig pig2) {
 			pig.setVariant(this.random.nextBoolean() ? this.getVariant() : pig2.getVariant());
 		}
 
@@ -300,7 +301,7 @@ public class Pig extends Animal implements ItemSteerable {
 	public SpawnGroupData finalizeSpawn(
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
-		PigVariants.selectVariantToSpawn(this.random, this.registryAccess(), SpawnContext.create(level, this.blockPosition())).ifPresent(this::setVariant);
+		VariantUtils.selectVariantToSpawn(SpawnContext.create(level, this.blockPosition()), Registries.PIG_VARIANT).ifPresent(this::setVariant);
 		return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
 	}
 }

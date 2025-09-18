@@ -89,6 +89,10 @@ public class ARGB {
 		return alpha << 24 | color & 16777215;
 	}
 
+	public static int color(float alpha, int color) {
+		return as8BitChannel(alpha) << 24 | color & 16777215;
+	}
+
 	public static int white(float alpha) {
 		return as8BitChannel(alpha) << 24 | 16777215;
 	}
@@ -138,5 +142,86 @@ public class ARGB {
 
 	public static int fromABGR(int color) {
 		return toABGR(color);
+	}
+
+	public static int setBrightness(int color, float brightness) {
+		int i = red(color);
+		int j = green(color);
+		int k = blue(color);
+		int l = alpha(color);
+		int m = Math.max(Math.max(i, j), k);
+		int n = Math.min(Math.min(i, j), k);
+		float f = m - n;
+		float g;
+		if (m != 0) {
+			g = f / m;
+		} else {
+			g = 0.0F;
+		}
+
+		float h;
+		if (g == 0.0F) {
+			h = 0.0F;
+		} else {
+			float o = (m - i) / f;
+			float p = (m - j) / f;
+			float q = (m - k) / f;
+			if (i == m) {
+				h = q - p;
+			} else if (j == m) {
+				h = 2.0F + o - q;
+			} else {
+				h = 4.0F + p - o;
+			}
+
+			h /= 6.0F;
+			if (h < 0.0F) {
+				h++;
+			}
+		}
+
+		if (g == 0.0F) {
+			i = j = k = Math.round(brightness * 255.0F);
+			return color(l, i, j, k);
+		} else {
+			float ox = (h - (float)Math.floor(h)) * 6.0F;
+			float px = ox - (float)Math.floor(ox);
+			float qx = brightness * (1.0F - g);
+			float r = brightness * (1.0F - g * px);
+			float s = brightness * (1.0F - g * (1.0F - px));
+			switch ((int)ox) {
+				case 0:
+					i = Math.round(brightness * 255.0F);
+					j = Math.round(s * 255.0F);
+					k = Math.round(qx * 255.0F);
+					break;
+				case 1:
+					i = Math.round(r * 255.0F);
+					j = Math.round(brightness * 255.0F);
+					k = Math.round(qx * 255.0F);
+					break;
+				case 2:
+					i = Math.round(qx * 255.0F);
+					j = Math.round(brightness * 255.0F);
+					k = Math.round(s * 255.0F);
+					break;
+				case 3:
+					i = Math.round(qx * 255.0F);
+					j = Math.round(r * 255.0F);
+					k = Math.round(brightness * 255.0F);
+					break;
+				case 4:
+					i = Math.round(s * 255.0F);
+					j = Math.round(qx * 255.0F);
+					k = Math.round(brightness * 255.0F);
+					break;
+				case 5:
+					i = Math.round(brightness * 255.0F);
+					j = Math.round(qx * 255.0F);
+					k = Math.round(r * 255.0F);
+			}
+
+			return color(l, i, j, k);
+		}
 	}
 }

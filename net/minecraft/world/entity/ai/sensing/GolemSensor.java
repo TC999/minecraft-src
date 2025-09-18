@@ -17,8 +17,8 @@ public class GolemSensor extends Sensor<LivingEntity> {
 		this(200);
 	}
 
-	public GolemSensor(int i) {
-		super(i);
+	public GolemSensor(int scanRate) {
+		super(scanRate);
 	}
 
 	@Override

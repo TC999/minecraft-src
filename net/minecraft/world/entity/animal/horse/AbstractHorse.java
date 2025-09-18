@@ -8,11 +8,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -35,6 +33,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PlayerRideableJumping;
@@ -42,6 +41,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -54,7 +54,6 @@ import net.minecraft.world.entity.ai.goal.RunAroundLikeCrazyGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
@@ -69,6 +68,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -86,7 +87,7 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 	private static final float MAX_HEALTH = generateMaxHealth(i -> i - 1);
 	private static final float BACKWARDS_MOVE_SPEED_FACTOR = 0.25F;
 	private static final float SIDEWAYS_MOVE_SPEED_FACTOR = 0.5F;
-	private static final Selector PARENT_HORSE_SELECTOR = (livingEntity, serverLevel) -> livingEntity instanceof AbstractHorse abstractHorse
+	private static final TargetingConditions.Selector PARENT_HORSE_SELECTOR = (livingEntity, serverLevel) -> livingEntity instanceof AbstractHorse abstractHorse
 		&& abstractHorse.isBred();
 	private static final TargetingConditions MOMMY_TARGETING = TargetingConditions.forNonCombat().range(16.0).ignoreLineOfSight().selector(PARENT_HORSE_SELECTOR);
 	private static final EntityDataAccessor<Byte> DATA_ID_FLAGS = SynchedEntityData.defineId(AbstractHorse.class, EntityDataSerializers.BYTE);
@@ -105,7 +106,6 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 	private int standCounter;
 	public int tailCounter;
 	public int sprintCounter;
-	protected boolean isJumping;
 	protected SimpleContainer inventory;
 	/**
 	 * The higher this value, the more likely the horse is to be tamed next time a player rides it.
@@ -154,7 +154,7 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_FLAGS, (byte)0);
 	}
@@ -186,25 +186,26 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 		this.owner = owner != null ? new EntityReference<>(owner) : null;
 	}
 
-	public boolean isJumping() {
-		return this.isJumping;
-	}
-
 	public void setTamed(boolean tamed) {
 		this.setFlag(2, tamed);
 	}
 
-	public void setIsJumping(boolean jumping) {
-		this.isJumping = jumping;
+	@Override
+	public void onElasticLeashPull() {
+		super.onElasticLeashPull();
+		if (this.isEating()) {
+			this.setEating(false);
+		}
 	}
 
 	@Override
-	public boolean handleLeashAtDistance(Entity leashHolder, float distance) {
-		if (distance > 6.0F && this.isEating()) {
-			this.setEating(false);
-		}
-
+	public boolean supportQuadLeash() {
 		return true;
+	}
+
+	@Override
+	public Vec3[] getQuadLeashOffsets() {
+		return Leashable.createQuadLeashOffsets(this, 0.04, 0.52, 0.23, 0.87);
 	}
 
 	public boolean isEating() {
@@ -376,7 +377,7 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 		this.playSound(SoundEvents.HORSE_GALLOP, soundType.getVolume() * 0.15F, soundType.getPitch());
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createBaseHorseAttributes() {
+	public static AttributeSupplier.Builder createBaseHorseAttributes() {
 		return Animal.createAnimalAttributes()
 			.add(Attributes.JUMP_STRENGTH, 0.7)
 			.add(Attributes.MAX_HEALTH, 53.0)
@@ -441,6 +442,10 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 			f = 3.0F;
 			i = 60;
 			j = 3;
+		} else if (stack.is(Items.CARROT)) {
+			f = 3.0F;
+			i = 60;
+			j = 3;
 		} else if (stack.is(Items.GOLDEN_CARROT)) {
 			f = 4.0F;
 			i = 60;
@@ -487,7 +492,7 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 
 	protected void doPlayerRide(Player player) {
 		this.setEating(false);
-		this.setStanding(false);
+		this.clearStanding();
 		if (!this.level().isClientSide) {
 			player.setYRot(this.getYRot());
 			player.setXRot(this.getXRot());
@@ -575,9 +580,8 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 			this.setFlag(64, false);
 		}
 
-		if (this.isEffectiveAi() && this.standCounter > 0 && ++this.standCounter > 20) {
-			this.standCounter = 0;
-			this.setStanding(false);
+		if (this.standCounter > 0 && --this.standCounter <= 0) {
+			this.clearStanding();
 		}
 
 		if (this.tailCounter > 0 && ++this.tailCounter > 8) {
@@ -671,12 +675,15 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 		this.setFlag(16, eating);
 	}
 
-	public void setStanding(boolean standing) {
-		if (standing) {
-			this.setEating(false);
-		}
+	public void setStanding(int standCounter) {
+		this.setEating(false);
+		this.setFlag(32, true);
+		this.standCounter = standCounter;
+	}
 
-		this.setFlag(32, standing);
+	public void clearStanding() {
+		this.setFlag(32, false);
+		this.standCounter = 0;
 	}
 
 	@Nullable
@@ -685,14 +692,13 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 	}
 
 	public void standIfPossible() {
-		if (this.canPerformRearing() && this.isEffectiveAi()) {
-			this.standCounter = 1;
-			this.setStanding(true);
+		if (this.canPerformRearing() && (this.isEffectiveAi() || !this.level().isClientSide)) {
+			this.setStanding(20);
 		}
 	}
 
 	public void makeMad() {
-		if (!this.isStanding()) {
+		if (!this.isStanding() && !this.level().isClientSide) {
 			this.standIfPossible();
 			this.makeSound(this.getAngrySound());
 		}
@@ -721,7 +727,6 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 			}
 
 			if (this.onGround()) {
-				this.setIsJumping(false);
 				if (this.playerJumpPendingScale > 0.0F && !this.isJumping()) {
 					this.executeRidersJump(this.playerJumpPendingScale, travelVector);
 				}
@@ -759,7 +764,6 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 		double d = this.getJumpPower(playerJumpPendingScale);
 		Vec3 vec3 = this.getDeltaMovement();
 		this.setDeltaMovement(vec3.x, d, vec3.z);
-		this.setIsJumping(true);
 		this.hasImpulse = true;
 		if (travelVector.z > 0.0) {
 			float f = Mth.sin(this.getYRot() * (float) (Math.PI / 180.0));
@@ -773,25 +777,23 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("EatingHaystack", this.isEating());
-		tag.putBoolean("Bred", this.isBred());
-		tag.putInt("Temper", this.getTemper());
-		tag.putBoolean("Tame", this.isTamed());
-		if (this.owner != null) {
-			this.owner.store(tag, "Owner");
-		}
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("EatingHaystack", this.isEating());
+		output.putBoolean("Bred", this.isBred());
+		output.putInt("Temper", this.getTemper());
+		output.putBoolean("Tame", this.isTamed());
+		EntityReference.store(this.owner, output, "Owner");
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setEating(tag.getBooleanOr("EatingHaystack", false));
-		this.setBred(tag.getBooleanOr("Bred", false));
-		this.setTemper(tag.getIntOr("Temper", 0));
-		this.setTamed(tag.getBooleanOr("Tame", false));
-		this.owner = EntityReference.readWithOldOwnerConversion(tag, "Owner", this.level());
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setEating(input.getBooleanOr("EatingHaystack", false));
+		this.setBred(input.getBooleanOr("Bred", false));
+		this.setTemper(input.getIntOr("Temper", 0));
+		this.setTamed(input.getBooleanOr("Tame", false));
+		this.owner = EntityReference.readWithOldOwnerConversion(input, "Owner", this.level());
 	}
 
 	@Override
@@ -800,7 +802,7 @@ public abstract class AbstractHorse extends Animal implements HasCustomInventory
 	}
 
 	/**
-	 * Returns {@code true} if the horse entity ready to mate. (no rider, not riding, tame, adult, not steril...)
+	 * Returns {@code true} if the horse entity ready to mate. (no rider, not riding, tame, adult, not sterile...)
 	 */
 	protected boolean canParent() {
 		return !this.isVehicle() && !this.isPassenger() && this.isTamed() && !this.isBaby() && this.getHealth() >= this.getMaxHealth() && this.isInLove();

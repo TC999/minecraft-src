@@ -4,9 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -21,6 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CrafterBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class CrafterBlockEntity extends RandomizableContainerBlockEntity implements CraftingContainer {
 	public static final int CONTAINER_WIDTH = 3;
@@ -112,38 +112,38 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.craftingTicksRemaining = tag.getIntOr("crafting_ticks_remaining", 0);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.craftingTicksRemaining = input.getIntOr("crafting_ticks_remaining", 0);
 		this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-		if (!this.tryLoadLootTable(tag)) {
-			ContainerHelper.loadAllItems(tag, this.items, registries);
+		if (!this.tryLoadLootTable(input)) {
+			ContainerHelper.loadAllItems(input, this.items);
 		}
 
 		for (int i = 0; i < 9; i++) {
 			this.containerData.set(i, 0);
 		}
 
-		tag.getIntArray("disabled_slots").ifPresent(is -> {
+		input.getIntArray("disabled_slots").ifPresent(is -> {
 			for (int ix : is) {
 				if (this.slotCanBeDisabled(ix)) {
 					this.containerData.set(ix, 1);
 				}
 			}
 		});
-		this.containerData.set(9, tag.getIntOr("triggered", 0));
+		this.containerData.set(9, input.getIntOr("triggered", 0));
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putInt("crafting_ticks_remaining", this.craftingTicksRemaining);
-		if (!this.trySaveLootTable(tag)) {
-			ContainerHelper.saveAllItems(tag, this.items, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putInt("crafting_ticks_remaining", this.craftingTicksRemaining);
+		if (!this.trySaveLootTable(output)) {
+			ContainerHelper.saveAllItems(output, this.items);
 		}
 
-		this.addDisabledSlots(tag);
-		this.addTriggered(tag);
+		this.addDisabledSlots(output);
+		this.addTriggered(output);
 	}
 
 	@Override
@@ -208,7 +208,7 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 		}
 	}
 
-	private void addDisabledSlots(CompoundTag tag) {
+	private void addDisabledSlots(ValueOutput output) {
 		IntList intList = new IntArrayList();
 
 		for (int i = 0; i < 9; i++) {
@@ -217,11 +217,11 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 			}
 		}
 
-		tag.putIntArray("disabled_slots", intList.toIntArray());
+		output.putIntArray("disabled_slots", intList.toIntArray());
 	}
 
-	private void addTriggered(CompoundTag tag) {
-		tag.putInt("triggered", this.containerData.get(9));
+	private void addTriggered(ValueOutput output) {
+		output.putInt("triggered", this.containerData.get(9));
 	}
 
 	public void setTriggered(boolean triggered) {

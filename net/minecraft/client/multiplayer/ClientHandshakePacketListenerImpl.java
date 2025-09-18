@@ -49,7 +49,6 @@ import net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket;
 import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
 import net.minecraft.network.protocol.login.ServerboundKeyPacket;
 import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
-import net.minecraft.realms.DisconnectedRealmsScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerLinks;
 import net.minecraft.util.Crypt;
@@ -209,7 +208,7 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 	public void onDisconnect(DisconnectionDetails details) {
 		Component component = this.wasTransferredTo ? CommonComponents.TRANSFER_CONNECT_FAILED : CommonComponents.CONNECT_FAILED;
 		if (this.serverData != null && this.serverData.isRealm()) {
-			this.minecraft.setScreen(new DisconnectedRealmsScreen(this.parent, component, details.reason()));
+			this.minecraft.setScreen(new DisconnectedScreen(this.parent, component, details.reason(), CommonComponents.GUI_BACK));
 		} else {
 			this.minecraft.setScreen(new DisconnectedScreen(this.parent, component, details));
 		}
@@ -222,7 +221,7 @@ public class ClientHandshakePacketListenerImpl implements ClientLoginPacketListe
 
 	@Override
 	public void handleDisconnect(ClientboundLoginDisconnectPacket packet) {
-		this.connection.disconnect(packet.getReason());
+		this.connection.disconnect(packet.reason());
 	}
 
 	@Override

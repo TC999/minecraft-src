@@ -19,7 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Position;
-import net.minecraft.network.protocol.common.custom.BrainDebugPayload.BrainDump;
+import net.minecraft.network.protocol.common.custom.BrainDebugPayload;
 import net.minecraft.network.protocol.game.DebugEntityNameGenerator;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -61,7 +61,7 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 	private static final int ORANGE = -23296;
 	private final Minecraft minecraft;
 	private final Map<BlockPos, BrainDebugRenderer.PoiInfo> pois = Maps.<BlockPos, BrainDebugRenderer.PoiInfo>newHashMap();
-	private final Map<UUID, BrainDump> brainDumpsPerEntity = Maps.<UUID, BrainDump>newHashMap();
+	private final Map<UUID, BrainDebugPayload.BrainDump> brainDumpsPerEntity = Maps.<UUID, BrainDebugPayload.BrainDump>newHashMap();
 	@Nullable
 	private UUID lastLookedAtUuid;
 
@@ -93,7 +93,7 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 		}
 	}
 
-	public void addOrUpdateBrainDump(BrainDump brainDump) {
+	public void addOrUpdateBrainDump(BrainDebugPayload.BrainDump brainDump) {
 		this.brainDumpsPerEntity.put(brainDump.uuid(), brainDump);
 	}
 
@@ -112,7 +112,7 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 
 	private void clearRemovedEntities() {
 		this.brainDumpsPerEntity.entrySet().removeIf(entry -> {
-			Entity entity = this.minecraft.level.getEntity(((BrainDump)entry.getValue()).id());
+			Entity entity = this.minecraft.level.getEntity(((BrainDebugPayload.BrainDump)entry.getValue()).id());
 			return entity == null || entity.isRemoved();
 		});
 	}
@@ -176,13 +176,13 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 		renderTextOverPoi(poseStack, buffer, poiInfo.type, poiInfo, ++i, -1);
 	}
 
-	private void renderPath(PoseStack poseStack, MultiBufferSource buffer, BrainDump brainDump, double x, double y, double z) {
+	private void renderPath(PoseStack poseStack, MultiBufferSource buffer, BrainDebugPayload.BrainDump brainDump, double x, double y, double z) {
 		if (brainDump.path() != null) {
 			PathfindingRenderer.renderPath(poseStack, buffer, brainDump.path(), 0.5F, false, false, x, y, z);
 		}
 	}
 
-	private void renderBrainInfo(PoseStack poseStack, MultiBufferSource buffer, BrainDump brainDump, double x, double y, double z) {
+	private void renderBrainInfo(PoseStack poseStack, MultiBufferSource buffer, BrainDebugPayload.BrainDump brainDump, double x, double y, double z) {
 		boolean bl = this.isMobSelected(brainDump);
 		int i = 0;
 		renderTextOverMob(poseStack, buffer, brainDump.pos(), i, brainDump.name(), -1, 0.03F);
@@ -291,11 +291,11 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 		return (Set<String>)this.getPotentialTicketHolders(poiInfo.pos).stream().map(DebugEntityNameGenerator::getEntityName).collect(Collectors.toSet());
 	}
 
-	private boolean isMobSelected(BrainDump brainDump) {
+	private boolean isMobSelected(BrainDebugPayload.BrainDump brainDump) {
 		return Objects.equals(this.lastLookedAtUuid, brainDump.uuid());
 	}
 
-	private boolean isPlayerCloseEnoughToMob(BrainDump brainDump) {
+	private boolean isPlayerCloseEnoughToMob(BrainDebugPayload.BrainDump brainDump) {
 		Player player = this.minecraft.player;
 		BlockPos blockPos = BlockPos.containing(player.getX(), brainDump.pos().y(), player.getZ());
 		BlockPos blockPos2 = BlockPos.containing(brainDump.pos());
@@ -307,7 +307,7 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 			.values()
 			.stream()
 			.filter(brainDump -> brainDump.hasPoi(pos))
-			.map(BrainDump::uuid)
+			.map(BrainDebugPayload.BrainDump::uuid)
 			.collect(Collectors.toSet());
 	}
 
@@ -316,14 +316,14 @@ public class BrainDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
 			.values()
 			.stream()
 			.filter(brainDump -> brainDump.hasPotentialPoi(pos))
-			.map(BrainDump::uuid)
+			.map(BrainDebugPayload.BrainDump::uuid)
 			.collect(Collectors.toSet());
 	}
 
 	private Map<BlockPos, List<String>> getGhostPois() {
 		Map<BlockPos, List<String>> map = Maps.<BlockPos, List<String>>newHashMap();
 
-		for (BrainDump brainDump : this.brainDumpsPerEntity.values()) {
+		for (BrainDebugPayload.BrainDump brainDump : this.brainDumpsPerEntity.values()) {
 			for (BlockPos blockPos : Iterables.concat(brainDump.pois(), brainDump.potentialPois())) {
 				if (!this.pois.containsKey(blockPos)) {
 					((List)map.computeIfAbsent(blockPos, blockPosx -> Lists.newArrayList())).add(brainDump.name());

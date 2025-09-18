@@ -2,7 +2,6 @@ package net.minecraft.world.entity.monster;
 
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,6 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -21,13 +21,12 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
@@ -38,6 +37,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,7 +48,7 @@ public class Vex extends Monster implements TraceableEntity {
 	protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(Vex.class, EntityDataSerializers.BYTE);
 	private static final int FLAG_IS_CHARGING = 1;
 	@Nullable
-	Mob owner;
+	private EntityReference<Mob> owner;
 	@Nullable
 	private BlockPos boundOrigin;
 	private boolean hasLimitedLife;
@@ -94,43 +95,46 @@ public class Vex extends Monster implements TraceableEntity {
 		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true));
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 14.0).add(Attributes.ATTACK_DAMAGE, 4.0);
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_FLAGS_ID, (byte)0);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.boundOrigin = (BlockPos)tag.read("bound_pos", BlockPos.CODEC).orElse(null);
-		tag.getInt("life_ticks").ifPresentOrElse(this::setLimitedLife, () -> this.hasLimitedLife = false);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.boundOrigin = (BlockPos)input.read("bound_pos", BlockPos.CODEC).orElse(null);
+		input.getInt("life_ticks").ifPresentOrElse(this::setLimitedLife, () -> this.hasLimitedLife = false);
+		this.owner = EntityReference.read(input, "owner");
 	}
 
 	@Override
 	public void restoreFrom(Entity entity) {
 		super.restoreFrom(entity);
 		if (entity instanceof Vex vex) {
-			this.owner = vex.getOwner();
+			this.owner = vex.owner;
 		}
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.storeNullable("bound_pos", BlockPos.CODEC, this.boundOrigin);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.storeNullable("bound_pos", BlockPos.CODEC, this.boundOrigin);
 		if (this.hasLimitedLife) {
-			tag.putInt("life_ticks", this.limitedLifeTicks);
+			output.putInt("life_ticks", this.limitedLifeTicks);
 		}
+
+		EntityReference.store(this.owner, output, "owner");
 	}
 
 	@Nullable
 	public Mob getOwner() {
-		return this.owner;
+		return (Mob)EntityReference.get(this.owner, this.level(), Mob.class);
 	}
 
 	@Nullable
@@ -167,7 +171,7 @@ public class Vex extends Monster implements TraceableEntity {
 	}
 
 	public void setOwner(Mob owner) {
-		this.owner = owner;
+		this.owner = new EntityReference<>(owner);
 	}
 
 	public void setLimitedLife(int limitedLifeTicks) {
@@ -214,7 +218,7 @@ public class Vex extends Monster implements TraceableEntity {
 
 	class VexChargeAttackGoal extends Goal {
 		public VexChargeAttackGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -279,12 +283,14 @@ public class Vex extends Monster implements TraceableEntity {
 
 		@Override
 		public boolean canUse() {
-			return Vex.this.owner != null && Vex.this.owner.getTarget() != null && this.canAttack(Vex.this.owner.getTarget(), this.copyOwnerTargeting);
+			Mob mob = Vex.this.getOwner();
+			return mob != null && mob.getTarget() != null && this.canAttack(mob.getTarget(), this.copyOwnerTargeting);
 		}
 
 		@Override
 		public void start() {
-			Vex.this.setTarget(Vex.this.owner.getTarget());
+			Mob mob = Vex.this.getOwner();
+			Vex.this.setTarget(mob != null ? mob.getTarget() : null);
 			super.start();
 		}
 	}
@@ -321,7 +327,7 @@ public class Vex extends Monster implements TraceableEntity {
 
 	class VexRandomMoveGoal extends Goal {
 		public VexRandomMoveGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override

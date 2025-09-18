@@ -7,7 +7,6 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LightChunkGetter;
-import net.minecraft.world.level.lighting.LayerLightEventListener.DummyLightLayerEventListener;
 import org.jetbrains.annotations.Nullable;
 
 public class LevelLightEngine implements LightEventListener {
@@ -96,9 +95,9 @@ public class LevelLightEngine implements LightEventListener {
 
 	public LayerLightEventListener getLayerListener(LightLayer type) {
 		if (type == LightLayer.BLOCK) {
-			return (LayerLightEventListener)(this.blockEngine == null ? DummyLightLayerEventListener.INSTANCE : this.blockEngine);
+			return (LayerLightEventListener)(this.blockEngine == null ? LayerLightEventListener.DummyLightLayerEventListener.INSTANCE : this.blockEngine);
 		} else {
-			return (LayerLightEventListener)(this.skyEngine == null ? DummyLightLayerEventListener.INSTANCE : this.skyEngine);
+			return (LayerLightEventListener)(this.skyEngine == null ? LayerLightEventListener.DummyLightLayerEventListener.INSTANCE : this.skyEngine);
 		}
 	}
 

@@ -5,9 +5,13 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.GameNarrator;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
@@ -49,14 +53,19 @@ public class ReceivingLevelScreen extends Screen {
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		switch (this.reason) {
 			case NETHER_PORTAL:
-				guiGraphics.blitSprite(RenderType::guiOpaqueTexturedBackground, this.getNetherPortalSprite(), 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight());
+				guiGraphics.blitSprite(RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND, this.getNetherPortalSprite(), 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight());
 				break;
 			case END_PORTAL:
-				guiGraphics.fillRenderType(RenderType.endPortal(), 0, 0, this.width, this.height, 0);
+				TextureManager textureManager = Minecraft.getInstance().getTextureManager();
+				TextureSetup textureSetup = TextureSetup.doubleTexture(
+					textureManager.getTexture(TheEndPortalRenderer.END_SKY_LOCATION).getTextureView(),
+					textureManager.getTexture(TheEndPortalRenderer.END_PORTAL_LOCATION).getTextureView()
+				);
+				guiGraphics.fill(RenderPipelines.END_PORTAL, textureSetup, 0, 0, this.width, this.height);
 				break;
 			case OTHER:
 				this.renderPanorama(guiGraphics, partialTick);
-				this.renderBlurredBackground();
+				this.renderBlurredBackground(guiGraphics);
 				this.renderMenuBackground(guiGraphics);
 		}
 	}
@@ -79,7 +88,7 @@ public class ReceivingLevelScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.getNarrator().sayNow(Component.translatable("narrator.ready_to_play"));
+		this.minecraft.getNarrator().saySystemNow(Component.translatable("narrator.ready_to_play"));
 		super.onClose();
 	}
 

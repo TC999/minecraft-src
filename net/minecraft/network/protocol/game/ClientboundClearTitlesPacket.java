@@ -28,8 +28,11 @@ public class ClientboundClearTitlesPacket implements Packet<ClientGamePacketList
 		return GamePacketTypes.CLIENTBOUND_CLEAR_TITLES;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleTitlesClear(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleTitlesClear(this);
 	}
 
 	public boolean shouldResetTimes() {

@@ -22,13 +22,13 @@ public class IdDispatchCodec<B extends ByteBuf, V, T> implements StreamCodec<B, 
 		this.toId = toId;
 	}
 
-	public V decode(B byteBuf) {
-		int i = VarInt.read(byteBuf);
+	public V decode(B buffer) {
+		int i = VarInt.read(buffer);
 		if (i >= 0 && i < this.byId.size()) {
 			IdDispatchCodec.Entry<B, V, T> entry = (IdDispatchCodec.Entry<B, V, T>)this.byId.get(i);
 
 			try {
-				return (V)entry.serializer.decode(byteBuf);
+				return (V)entry.serializer.decode(buffer);
 			} catch (Exception var5) {
 				if (var5 instanceof IdDispatchCodec.DontDecorateException) {
 					throw var5;
@@ -41,23 +41,23 @@ public class IdDispatchCodec<B extends ByteBuf, V, T> implements StreamCodec<B, 
 		}
 	}
 
-	public void encode(B byteBuf, V object) {
-		T object2 = (T)this.typeGetter.apply(object);
-		int i = this.toId.getOrDefault(object2, -1);
+	public void encode(B buffer, V value) {
+		T object = (T)this.typeGetter.apply(value);
+		int i = this.toId.getOrDefault(object, -1);
 		if (i == -1) {
-			throw new EncoderException("Sending unknown packet '" + object2 + "'");
+			throw new EncoderException("Sending unknown packet '" + object + "'");
 		} else {
-			VarInt.write(byteBuf, i);
+			VarInt.write(buffer, i);
 			IdDispatchCodec.Entry<B, V, T> entry = (IdDispatchCodec.Entry<B, V, T>)this.byId.get(i);
 
 			try {
 				StreamCodec<? super B, V> streamCodec = (StreamCodec<? super B, V>)entry.serializer;
-				streamCodec.encode(byteBuf, object);
+				streamCodec.encode(buffer, value);
 			} catch (Exception var7) {
 				if (var7 instanceof IdDispatchCodec.DontDecorateException) {
 					throw var7;
 				} else {
-					throw new EncoderException("Failed to encode packet '" + object2 + "'", var7);
+					throw new EncoderException("Failed to encode packet '" + object + "'", var7);
 				}
 			}
 		}

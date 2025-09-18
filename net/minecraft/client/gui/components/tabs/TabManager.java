@@ -15,14 +15,22 @@ import org.jetbrains.annotations.Nullable;
 public class TabManager {
 	private final Consumer<AbstractWidget> addWidget;
 	private final Consumer<AbstractWidget> removeWidget;
+	private final Consumer<Tab> onSelected;
+	private final Consumer<Tab> onDeselected;
 	@Nullable
 	private Tab currentTab;
 	@Nullable
 	private ScreenRectangle tabArea;
 
 	public TabManager(Consumer<AbstractWidget> addWidget, Consumer<AbstractWidget> removeWidget) {
+		this(addWidget, removeWidget, tab -> {}, tab -> {});
+	}
+
+	public TabManager(Consumer<AbstractWidget> addWidget, Consumer<AbstractWidget> removeWidget, Consumer<Tab> onSelected, Consumer<Tab> onDeselected) {
 		this.addWidget = addWidget;
 		this.removeWidget = removeWidget;
+		this.onSelected = onSelected;
+		this.onDeselected = onDeselected;
 	}
 
 	public void setTabArea(ScreenRectangle tabArea) {
@@ -39,6 +47,7 @@ public class TabManager {
 				this.currentTab.visitChildren(this.removeWidget);
 			}
 
+			Tab tab2 = this.currentTab;
 			this.currentTab = tab;
 			tab.visitChildren(this.addWidget);
 			if (this.tabArea != null) {
@@ -48,6 +57,9 @@ public class TabManager {
 			if (playClickSound) {
 				Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 			}
+
+			this.onDeselected.accept(tab2);
+			this.onSelected.accept(this.currentTab);
 		}
 	}
 

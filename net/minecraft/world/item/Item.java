@@ -16,7 +16,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -55,9 +54,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
-import net.minecraft.world.item.Item.TooltipContext.1;
-import net.minecraft.world.item.Item.TooltipContext.2;
-import net.minecraft.world.item.Item.TooltipContext.3;
 import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Consumables;
@@ -78,7 +74,6 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -101,7 +96,7 @@ public class Item implements FeatureElement, ItemLike {
 	public static final int ABSOLUTE_MAX_STACK_SIZE = 99;
 	public static final int MAX_BAR_WIDTH = 13;
 	protected static final int APPROXIMATELY_INFINITE_USE_DURATION = 72000;
-	private final Reference<Item> builtInRegistryHolder = BuiltInRegistries.ITEM.createIntrusiveHolder(this);
+	private final Holder.Reference<Item> builtInRegistryHolder = BuiltInRegistries.ITEM.createIntrusiveHolder(this);
 	private final DataComponentMap components;
 	@Nullable
 	private final Item craftingRemainingItem;
@@ -135,7 +130,7 @@ public class Item implements FeatureElement, ItemLike {
 	}
 
 	@Deprecated
-	public Reference<Item> builtInRegistryHolder() {
+	public Holder.Reference<Item> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 
@@ -350,10 +345,10 @@ public class Item implements FeatureElement, ItemLike {
 		return stack.isEnchanted();
 	}
 
-	protected static BlockHitResult getPlayerPOVHitResult(Level level, Player player, Fluid fluidMode) {
+	protected static BlockHitResult getPlayerPOVHitResult(Level level, Player player, ClipContext.Fluid fluidMode) {
 		Vec3 vec3 = player.getEyePosition();
 		Vec3 vec32 = vec3.add(player.calculateViewVector(player.getXRot(), player.getYRot()).scale(player.blockInteractionRange()));
-		return level.clip(new ClipContext(vec3, vec32, net.minecraft.world.level.ClipContext.Block.OUTLINE, fluidMode, player));
+		return level.clip(new ClipContext(vec3, vec32, ClipContext.Block.OUTLINE, fluidMode, player));
 	}
 
 	/**
@@ -499,6 +494,8 @@ public class Item implements FeatureElement, ItemLike {
 						.setEquipSound(material.equipSound())
 						.setAsset(material.assetId())
 						.setAllowedEntities(HolderSet.direct(EntityType.WOLF.builtInRegistryHolder()))
+						.setCanBeSheared(true)
+						.setShearingSound(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.ARMOR_UNEQUIP_WOLF))
 						.build()
 				)
 				.component(DataComponents.BREAK_SOUND, SoundEvents.WOLF_ARMOR_BREAK)
@@ -515,6 +512,8 @@ public class Item implements FeatureElement, ItemLike {
 						.setAsset(material.assetId())
 						.setAllowedEntities(holderGetter.getOrThrow(EntityTypeTags.CAN_WEAR_HORSE_ARMOR))
 						.setDamageOnHurt(false)
+						.setCanBeSheared(true)
+						.setShearingSound(SoundEvents.HORSE_ARMOR_UNEQUIP)
 						.build()
 				)
 				.stacksTo(1);
@@ -577,7 +576,24 @@ public class Item implements FeatureElement, ItemLike {
 	}
 
 	public interface TooltipContext {
-		Item.TooltipContext EMPTY = new 1();
+		Item.TooltipContext EMPTY = new Item.TooltipContext() {
+			@Nullable
+			@Override
+			public HolderLookup.Provider registries() {
+				return null;
+			}
+
+			@Override
+			public float tickRate() {
+				return 20.0F;
+			}
+
+			@Nullable
+			@Override
+			public MapItemSavedData mapData(MapId mapId) {
+				return null;
+			}
+		};
 
 		@Nullable
 		HolderLookup.Provider registries();
@@ -588,11 +604,42 @@ public class Item implements FeatureElement, ItemLike {
 		MapItemSavedData mapData(MapId mapId);
 
 		static Item.TooltipContext of(@Nullable Level level) {
-			return (Item.TooltipContext)(level == null ? EMPTY : new 2(level));
+			return level == null ? EMPTY : new Item.TooltipContext() {
+				@Override
+				public HolderLookup.Provider registries() {
+					return level.registryAccess();
+				}
+
+				@Override
+				public float tickRate() {
+					return level.tickRateManager().tickrate();
+				}
+
+				@Override
+				public MapItemSavedData mapData(MapId mapId) {
+					return level.getMapData(mapId);
+				}
+			};
 		}
 
 		static Item.TooltipContext of(HolderLookup.Provider registries) {
-			return new 3(registries);
+			return new Item.TooltipContext() {
+				@Override
+				public HolderLookup.Provider registries() {
+					return registries;
+				}
+
+				@Override
+				public float tickRate() {
+					return 20.0F;
+				}
+
+				@Nullable
+				@Override
+				public MapItemSavedData mapData(MapId mapId) {
+					return null;
+				}
+			};
 		}
 	}
 }

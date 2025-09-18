@@ -45,7 +45,7 @@ public class ChunkStorage implements AutoCloseable {
 		Optional<ResourceKey<MapCodec<? extends ChunkGenerator>>> chunkGeneratorKey
 	) {
 		int i = getVersion(chunkData);
-		if (i == SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
+		if (i == SharedConstants.getCurrentVersion().dataVersion().version()) {
 			return chunkData;
 		} else {
 			try {

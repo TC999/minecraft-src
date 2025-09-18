@@ -6,7 +6,6 @@ import net.minecraft.client.model.DonkeyModel;
 import net.minecraft.client.model.EquineSaddleModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.SimpleEquipmentLayer;
 import net.minecraft.client.renderer.entity.state.DonkeyRenderState;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
@@ -17,7 +16,7 @@ import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 public class DonkeyRenderer<T extends AbstractChestedHorse> extends AbstractHorseRenderer<T, DonkeyRenderState, DonkeyModel> {
 	private final ResourceLocation texture;
 
-	public DonkeyRenderer(Context context, DonkeyRenderer.Type type) {
+	public DonkeyRenderer(EntityRendererProvider.Context context, DonkeyRenderer.Type type) {
 		super(context, new DonkeyModel(context.bakeLayer(type.model)), new DonkeyModel(context.bakeLayer(type.babyModel)));
 		this.texture = type.texture;
 		this.addLayer(
@@ -32,7 +31,7 @@ public class DonkeyRenderer<T extends AbstractChestedHorse> extends AbstractHors
 		);
 	}
 
-	public ResourceLocation getTextureLocation(DonkeyRenderState donkeyRenderState) {
+	public ResourceLocation getTextureLocation(DonkeyRenderState renderState) {
 		return this.texture;
 	}
 
@@ -40,9 +39,9 @@ public class DonkeyRenderer<T extends AbstractChestedHorse> extends AbstractHors
 		return new DonkeyRenderState();
 	}
 
-	public void extractRenderState(T abstractChestedHorse, DonkeyRenderState donkeyRenderState, float f) {
-		super.extractRenderState(abstractChestedHorse, donkeyRenderState, f);
-		donkeyRenderState.hasChest = abstractChestedHorse.hasChest();
+	public void extractRenderState(T entity, DonkeyRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.hasChest = entity.hasChest();
 	}
 
 	@Environment(EnvType.CLIENT)

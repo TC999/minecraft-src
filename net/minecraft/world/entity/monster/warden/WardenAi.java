@@ -12,7 +12,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
@@ -101,7 +100,7 @@ public class WardenAi {
 	}
 
 	protected static Brain<?> makeBrain(Warden warden, Dynamic<?> ops) {
-		Provider<Warden> provider = Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
+		Brain.Provider<Warden> provider = Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 		Brain<Warden> brain = provider.makeBrain(ops);
 		initCoreActivity(brain);
 		initEmergeActivity(brain);

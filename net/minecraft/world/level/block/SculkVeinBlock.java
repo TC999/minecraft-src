@@ -12,8 +12,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.MultifaceSpreader.DefaultSpreaderConfig;
-import net.minecraft.world.level.block.MultifaceSpreader.SpreadType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -23,7 +21,9 @@ import net.minecraft.world.level.material.Fluids;
 public class SculkVeinBlock extends MultifaceSpreadeableBlock implements SculkBehaviour {
 	public static final MapCodec<SculkVeinBlock> CODEC = simpleCodec(SculkVeinBlock::new);
 	private final MultifaceSpreader veinSpreader = new MultifaceSpreader(new SculkVeinBlock.SculkVeinSpreaderConfig(MultifaceSpreader.DEFAULT_SPREAD_ORDER));
-	private final MultifaceSpreader sameSpaceSpreader = new MultifaceSpreader(new SculkVeinBlock.SculkVeinSpreaderConfig(SpreadType.SAME_POSITION));
+	private final MultifaceSpreader sameSpaceSpreader = new MultifaceSpreader(
+		new SculkVeinBlock.SculkVeinSpreaderConfig(MultifaceSpreader.SpreadType.SAME_POSITION)
+	);
 
 	@Override
 	public MapCodec<SculkVeinBlock> codec() {
@@ -145,10 +145,10 @@ public class SculkVeinBlock extends MultifaceSpreadeableBlock implements SculkBe
 		}
 	}
 
-	class SculkVeinSpreaderConfig extends DefaultSpreaderConfig {
-		private final SpreadType[] spreadTypes;
+	class SculkVeinSpreaderConfig extends MultifaceSpreader.DefaultSpreaderConfig {
+		private final MultifaceSpreader.SpreadType[] spreadTypes;
 
-		public SculkVeinSpreaderConfig(final SpreadType... spreadTypes) {
+		public SculkVeinSpreaderConfig(final MultifaceSpreader.SpreadType... spreadTypes) {
 			super(SculkVeinBlock.this);
 			this.spreadTypes = spreadTypes;
 		}
@@ -176,7 +176,7 @@ public class SculkVeinBlock extends MultifaceSpreadeableBlock implements SculkBe
 		}
 
 		@Override
-		public SpreadType[] getSpreadTypes() {
+		public MultifaceSpreader.SpreadType[] getSpreadTypes() {
 			return this.spreadTypes;
 		}
 

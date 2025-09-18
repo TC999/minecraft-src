@@ -29,8 +29,11 @@ public class ClientboundSetBorderSizePacket implements Packet<ClientGamePacketLi
 		return GamePacketTypes.CLIENTBOUND_SET_BORDER_SIZE;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleSetBorderSize(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleSetBorderSize(this);
 	}
 
 	public double getSize() {

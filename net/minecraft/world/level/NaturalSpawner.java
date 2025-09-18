@@ -284,11 +284,11 @@ public final class NaturalSpawner {
 	}
 
 	private static WeightedList<MobSpawnSettings.SpawnerData> mobsAt(
-		ServerLevel level, StructureManager structureManager, ChunkGenerator generator, MobCategory cetagory, BlockPos pos, @Nullable Holder<Biome> biome
+		ServerLevel level, StructureManager structureManager, ChunkGenerator generator, MobCategory category, BlockPos pos, @Nullable Holder<Biome> biome
 	) {
-		return isInNetherFortressBounds(pos, level, cetagory, structureManager)
+		return isInNetherFortressBounds(pos, level, category, structureManager)
 			? NetherFortressStructure.FORTRESS_ENEMIES
-			: generator.getMobsAt(biome != null ? biome : level.getBiome(pos), structureManager, cetagory, pos);
+			: generator.getMobsAt(biome != null ? biome : level.getBiome(pos), structureManager, category, pos);
 	}
 
 	public static boolean isInNetherFortressBounds(BlockPos pos, ServerLevel level, MobCategory category, StructureManager structureManager) {

@@ -231,7 +231,8 @@ public class GameTestRunner {
 	}
 
 	public interface StructureSpawner {
-		GameTestRunner.StructureSpawner IN_PLACE = gameTestInfo -> Optional.of(gameTestInfo.prepareTestStructure().startExecution(1));
+		GameTestRunner.StructureSpawner IN_PLACE = gameTestInfo -> Optional.ofNullable(gameTestInfo.prepareTestStructure())
+			.map(gameTestInfox -> gameTestInfox.startExecution(1));
 		GameTestRunner.StructureSpawner NOT_SET = gameTestInfo -> Optional.empty();
 
 		Optional<GameTestInfo> spawnStructure(GameTestInfo gameTestInfo);

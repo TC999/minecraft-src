@@ -3,18 +3,21 @@ package net.minecraft.world.entity.ai.goal;
 import java.util.EnumSet;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class TemptGoal extends Goal {
 	private static final TargetingConditions TEMPT_TARGETING = TargetingConditions.forNonCombat().ignoreLineOfSight();
+	private static final double DEFAULT_STOP_DISTANCE = 2.5;
 	private final TargetingConditions targetingConditions;
-	protected final PathfinderMob mob;
-	private final double speedModifier;
+	protected final Mob mob;
+	protected final double speedModifier;
 	private double px;
 	private double py;
 	private double pz;
@@ -26,12 +29,22 @@ public class TemptGoal extends Goal {
 	private boolean isRunning;
 	private final Predicate<ItemStack> items;
 	private final boolean canScare;
+	private final double stopDistance;
 
 	public TemptGoal(PathfinderMob mob, double speedModifier, Predicate<ItemStack> items, boolean canScare) {
+		this((Mob)mob, speedModifier, items, canScare, 2.5);
+	}
+
+	public TemptGoal(PathfinderMob mob, double speedModifier, Predicate<ItemStack> items, boolean canScare, double stopDistance) {
+		this((Mob)mob, speedModifier, items, canScare, stopDistance);
+	}
+
+	TemptGoal(Mob mob, double speedModifier, Predicate<ItemStack> items, boolean canScare, double stopDistance) {
 		this.mob = mob;
 		this.speedModifier = speedModifier;
 		this.items = items;
 		this.canScare = canScare;
+		this.stopDistance = stopDistance;
 		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		this.targetingConditions = TEMPT_TARGETING.copy().selector((livingEntity, serverLevel) -> this.shouldFollow(livingEntity));
 	}
@@ -90,7 +103,7 @@ public class TemptGoal extends Goal {
 	@Override
 	public void stop() {
 		this.player = null;
-		this.mob.getNavigation().stop();
+		this.stopNavigation();
 		this.calmDown = reducedTickDelay(100);
 		this.isRunning = false;
 	}
@@ -98,11 +111,19 @@ public class TemptGoal extends Goal {
 	@Override
 	public void tick() {
 		this.mob.getLookControl().setLookAt(this.player, this.mob.getMaxHeadYRot() + 20, this.mob.getMaxHeadXRot());
-		if (this.mob.distanceToSqr(this.player) < 6.25) {
-			this.mob.getNavigation().stop();
+		if (this.mob.distanceToSqr(this.player) < this.stopDistance * this.stopDistance) {
+			this.stopNavigation();
 		} else {
-			this.mob.getNavigation().moveTo(this.player, this.speedModifier);
+			this.navigateTowards(this.player);
 		}
+	}
+
+	protected void stopNavigation() {
+		this.mob.getNavigation().stop();
+	}
+
+	protected void navigateTowards(Player player) {
+		this.mob.getNavigation().moveTo(player, this.speedModifier);
 	}
 
 	/**
@@ -110,5 +131,22 @@ public class TemptGoal extends Goal {
 	 */
 	public boolean isRunning() {
 		return this.isRunning;
+	}
+
+	public static class ForNonPathfinders extends TemptGoal {
+		public ForNonPathfinders(Mob mob, double d, Predicate<ItemStack> predicate, boolean bl, double e) {
+			super(mob, d, predicate, bl, e);
+		}
+
+		@Override
+		protected void stopNavigation() {
+			this.mob.getMoveControl().setWait();
+		}
+
+		@Override
+		protected void navigateTowards(Player player) {
+			Vec3 vec3 = player.getEyePosition().subtract(this.mob.position()).scale(this.mob.getRandom().nextDouble()).add(this.mob.position());
+			this.mob.getMoveControl().setWantedPosition(vec3.x, vec3.y, vec3.z, this.speedModifier);
+		}
 	}
 }

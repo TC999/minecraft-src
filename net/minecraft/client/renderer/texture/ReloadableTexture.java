@@ -25,16 +25,16 @@ public abstract class ReloadableTexture extends AbstractTexture {
 	public void apply(TextureContents textureContents) {
 		boolean bl = textureContents.clamp();
 		boolean bl2 = textureContents.blur();
-		this.defaultBlur = bl2;
 
 		try (NativeImage nativeImage = textureContents.image()) {
 			this.doLoad(nativeImage, bl2, bl);
 		}
 	}
 
-	private void doLoad(NativeImage image, boolean blur, boolean clamp) {
+	protected void doLoad(NativeImage image, boolean blur, boolean clamp) {
 		GpuDevice gpuDevice = RenderSystem.getDevice();
-		this.texture = gpuDevice.createTexture(this.resourceId::toString, TextureFormat.RGBA8, image.getWidth(), image.getHeight(), 1);
+		this.texture = gpuDevice.createTexture(this.resourceId::toString, 5, TextureFormat.RGBA8, image.getWidth(), image.getHeight(), 1, 1);
+		this.textureView = gpuDevice.createTextureView(this.texture);
 		this.setFilter(blur, false);
 		this.setClamp(clamp);
 		gpuDevice.createCommandEncoder().writeToTexture(this.texture, image);

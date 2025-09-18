@@ -13,10 +13,6 @@ import net.minecraft.sounds.SoundSource;
 public class SoundOptionsScreen extends OptionsSubScreen {
 	private static final Component TITLE = Component.translatable("options.sounds.title");
 
-	private static OptionInstance<?>[] buttonOptions(Options options) {
-		return new OptionInstance[]{options.showSubtitles(), options.directionalAudio()};
-	}
-
 	public SoundOptionsScreen(Screen lastScreen, Options options) {
 		super(lastScreen, options, TITLE);
 	}
@@ -26,13 +22,14 @@ public class SoundOptionsScreen extends OptionsSubScreen {
 		this.list.addBig(this.options.getSoundSourceOptionInstance(SoundSource.MASTER));
 		this.list.addSmall(this.getAllSoundOptionsExceptMaster());
 		this.list.addBig(this.options.soundDevice());
-		this.list.addSmall(buttonOptions(this.options));
+		this.list.addSmall(this.options.showSubtitles(), this.options.directionalAudio());
+		this.list.addSmall(this.options.musicFrequency(), this.options.showNowPlayingToast());
 	}
 
 	private OptionInstance<?>[] getAllSoundOptionsExceptMaster() {
 		return (OptionInstance<?>[])Arrays.stream(SoundSource.values())
 			.filter(soundSource -> soundSource != SoundSource.MASTER)
-			.map(soundSource -> this.options.getSoundSourceOptionInstance(soundSource))
+			.map(this.options::getSoundSourceOptionInstance)
 			.toArray(OptionInstance[]::new);
 	}
 }

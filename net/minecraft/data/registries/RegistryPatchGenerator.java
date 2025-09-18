@@ -3,10 +3,10 @@ package net.minecraft.data.registries;
 import com.mojang.datafixers.DataFixUtils;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.Cloner;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySetBuilder;
-import net.minecraft.core.Cloner.Factory;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryDataLoader;
@@ -20,7 +20,7 @@ public class RegistryPatchGenerator {
 		return lookup.thenApply(
 			provider -> {
 				RegistryAccess.Frozen frozen = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-				Factory factory = new Factory();
+				Cloner.Factory factory = new Cloner.Factory();
 				RegistryDataLoader.WORLDGEN_REGISTRIES.forEach(registryData -> registryData.runWithArguments(factory::addCodec));
 				RegistrySetBuilder.PatchedRegistries patchedRegistries = registrySetBuilder.buildPatch(frozen, provider, factory);
 				HolderLookup.Provider provider2 = patchedRegistries.full();

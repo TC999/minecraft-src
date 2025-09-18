@@ -8,7 +8,6 @@ import net.minecraft.client.model.BellModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
@@ -22,13 +21,15 @@ public class BellRenderer implements BlockEntityRenderer<BellBlockEntity> {
 	);
 	private final BellModel model;
 
-	public BellRenderer(Context context) {
+	public BellRenderer(BlockEntityRendererProvider.Context context) {
 		this.model = new BellModel(context.bakeLayer(ModelLayers.BELL));
 	}
 
-	public void render(BellBlockEntity bellBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
-		VertexConsumer vertexConsumer = BELL_RESOURCE_LOCATION.buffer(multiBufferSource, RenderType::entitySolid);
-		this.model.setupAnim(bellBlockEntity, f);
-		this.model.renderToBuffer(poseStack, vertexConsumer, i, j);
+	public void render(
+		BellBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos
+	) {
+		VertexConsumer vertexConsumer = BELL_RESOURCE_LOCATION.buffer(bufferSource, RenderType::entitySolid);
+		this.model.setupAnim(blockEntity, partialTick);
+		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 	}
 }

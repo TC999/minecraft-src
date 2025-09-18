@@ -34,8 +34,11 @@ public record ClientboundChunksBiomesPacket(List<ClientboundChunksBiomesPacket.C
 		return GamePacketTypes.CLIENTBOUND_CHUNKS_BIOMES;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleChunksBiomes(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleChunksBiomes(this);
 	}
 
 	public record ChunkBiomeData(ChunkPos pos, byte[] buffer) {
@@ -71,6 +74,10 @@ public record ClientboundChunksBiomesPacket(List<ClientboundChunksBiomesPacket.C
 		public static void extractChunkData(FriendlyByteBuf buffer, LevelChunk chunk) {
 			for (LevelChunkSection levelChunkSection : chunk.getSections()) {
 				levelChunkSection.getBiomes().write(buffer);
+			}
+
+			if (buffer.writerIndex() != buffer.capacity()) {
+				throw new IllegalStateException("Didn't fill biome buffer: expected " + buffer.capacity() + " bytes, got " + buffer.writerIndex());
 			}
 		}
 

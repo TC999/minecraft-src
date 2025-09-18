@@ -5,7 +5,7 @@ import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.ClipboardManager;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.platform.InputConstants.Key;
+import com.mojang.logging.LogUtils;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.Locale;
@@ -16,7 +16,6 @@ import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
 import net.minecraft.Util;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,7 +24,7 @@ import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,22 +33,28 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundChangeGameModePacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.commands.VersionCommand;
 import net.minecraft.util.Mth;
 import net.minecraft.util.NativeModuleLister;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
 public class KeyboardHandler {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	public static final int DEBUG_CRASH_TIME = 10000;
 	private final Minecraft minecraft;
 	private final ClipboardManager clipboardManager = new ClipboardManager();
@@ -66,11 +71,11 @@ public class KeyboardHandler {
 		switch (keyCode) {
 			case 69:
 				this.minecraft.sectionPath = !this.minecraft.sectionPath;
-				this.debugFeedback("SectionPath: {0}", this.minecraft.sectionPath ? "shown" : "hidden");
+				this.debugFeedbackFormatted("SectionPath: {0}", this.minecraft.sectionPath ? "shown" : "hidden");
 				return true;
 			case 70:
 				boolean bl2 = FogRenderer.toggleFog();
-				this.debugFeedback("Fog: {0}", bl2 ? "enabled" : "disabled");
+				this.debugFeedbackFormatted("Fog: {0}", bl2 ? "enabled" : "disabled");
 				return true;
 			case 71:
 			case 72:
@@ -88,55 +93,58 @@ public class KeyboardHandler {
 				return false;
 			case 76:
 				this.minecraft.smartCull = !this.minecraft.smartCull;
-				this.debugFeedback("SmartCull: {0}", this.minecraft.smartCull ? "enabled" : "disabled");
+				this.debugFeedbackFormatted("SmartCull: {0}", this.minecraft.smartCull ? "enabled" : "disabled");
 				return true;
 			case 79:
 				boolean bl = this.minecraft.debugRenderer.toggleRenderOctree();
-				this.debugFeedback("Frustum culling Octree: {0}", bl ? "enabled" : "disabled");
+				this.debugFeedbackFormatted("Frustum culling Octree: {0}", bl ? "enabled" : "disabled");
 				return true;
 			case 85:
 				if (Screen.hasShiftDown()) {
 					this.minecraft.levelRenderer.killFrustum();
-					this.debugFeedback("Killed frustum");
+					this.debugFeedbackFormatted("Killed frustum");
 				} else {
 					this.minecraft.levelRenderer.captureFrustum();
-					this.debugFeedback("Captured frustum");
+					this.debugFeedbackFormatted("Captured frustum");
 				}
 
 				return true;
 			case 86:
 				this.minecraft.sectionVisibility = !this.minecraft.sectionVisibility;
-				this.debugFeedback("SectionVisibility: {0}", this.minecraft.sectionVisibility ? "enabled" : "disabled");
+				this.debugFeedbackFormatted("SectionVisibility: {0}", this.minecraft.sectionVisibility ? "enabled" : "disabled");
 				return true;
 			case 87:
 				this.minecraft.wireframe = !this.minecraft.wireframe;
-				this.debugFeedback("WireFrame: {0}", this.minecraft.wireframe ? "enabled" : "disabled");
+				this.debugFeedbackFormatted("WireFrame: {0}", this.minecraft.wireframe ? "enabled" : "disabled");
 				return true;
 		}
 	}
 
-	private void debugComponent(ChatFormatting formatting, Component message) {
-		this.minecraft
-			.gui
-			.getChat()
-			.addMessage(
-				Component.empty().append(Component.translatable("debug.prefix").withStyle(formatting, ChatFormatting.BOLD)).append(CommonComponents.SPACE).append(message)
-			);
+	private void showDebugChat(Component message) {
+		this.minecraft.gui.getChat().addMessage(message);
+		this.minecraft.getNarrator().saySystemQueued(message);
+	}
+
+	private static Component decorateDebugComponent(ChatFormatting formatting, Component component) {
+		return Component.empty()
+			.append(Component.translatable("debug.prefix").withStyle(formatting, ChatFormatting.BOLD))
+			.append(CommonComponents.SPACE)
+			.append(component);
+	}
+
+	private void debugWarningComponent(Component message) {
+		this.showDebugChat(decorateDebugComponent(ChatFormatting.RED, message));
 	}
 
 	private void debugFeedbackComponent(Component message) {
-		this.debugComponent(ChatFormatting.YELLOW, message);
+		this.showDebugChat(decorateDebugComponent(ChatFormatting.YELLOW, message));
 	}
 
-	private void debugFeedbackTranslated(String message, Object... args) {
-		this.debugFeedbackComponent(Component.translatableEscape(message, args));
+	private void debugFeedbackTranslated(String message) {
+		this.debugFeedbackComponent(Component.translatable(message));
 	}
 
-	private void debugWarningTranslated(String message, Object... args) {
-		this.debugComponent(ChatFormatting.RED, Component.translatableEscape(message, args));
-	}
-
-	private void debugFeedback(String message, Object... args) {
+	private void debugFeedbackFormatted(String message, Object... args) {
 		this.debugFeedbackComponent(Component.literal(MessageFormat.format(message, args)));
 	}
 
@@ -210,7 +218,7 @@ public class KeyboardHandler {
 					return true;
 				case 76:
 					if (this.minecraft.debugClientMetricsStart(this::debugFeedbackComponent)) {
-						this.debugFeedbackTranslated("debug.profiling.start", 10);
+						this.debugFeedbackComponent(Component.translatable("debug.profiling.start", 10));
 					}
 
 					return true;
@@ -218,12 +226,10 @@ public class KeyboardHandler {
 					if (!this.minecraft.player.hasPermissions(2)) {
 						this.debugFeedbackTranslated("debug.creative_spectator.error");
 					} else if (!this.minecraft.player.isSpectator()) {
-						this.minecraft.player.connection.sendUnsignedCommand("gamemode spectator");
+						this.minecraft.player.connection.send(new ServerboundChangeGameModePacket(GameType.SPECTATOR));
 					} else {
-						this.minecraft
-							.player
-							.connection
-							.sendUnsignedCommand("gamemode " + MoreObjects.firstNonNull(this.minecraft.gameMode.getPreviousPlayerMode(), GameType.CREATIVE).getName());
+						GameType gameType = MoreObjects.firstNonNull(this.minecraft.gameMode.getPreviousPlayerMode(), GameType.CREATIVE);
+						this.minecraft.player.connection.send(new ServerboundChangeGameModePacket(gameType));
 					}
 
 					return true;
@@ -234,22 +240,22 @@ public class KeyboardHandler {
 					return true;
 				case 81:
 					this.debugFeedbackTranslated("debug.help.message");
-					ChatComponent chatComponent = this.minecraft.gui.getChat();
-					chatComponent.addMessage(Component.translatable("debug.reload_chunks.help"));
-					chatComponent.addMessage(Component.translatable("debug.show_hitboxes.help"));
-					chatComponent.addMessage(Component.translatable("debug.copy_location.help"));
-					chatComponent.addMessage(Component.translatable("debug.clear_chat.help"));
-					chatComponent.addMessage(Component.translatable("debug.chunk_boundaries.help"));
-					chatComponent.addMessage(Component.translatable("debug.advanced_tooltips.help"));
-					chatComponent.addMessage(Component.translatable("debug.inspect.help"));
-					chatComponent.addMessage(Component.translatable("debug.profiling.help"));
-					chatComponent.addMessage(Component.translatable("debug.creative_spectator.help"));
-					chatComponent.addMessage(Component.translatable("debug.pause_focus.help"));
-					chatComponent.addMessage(Component.translatable("debug.help.help"));
-					chatComponent.addMessage(Component.translatable("debug.dump_dynamic_textures.help"));
-					chatComponent.addMessage(Component.translatable("debug.reload_resourcepacks.help"));
-					chatComponent.addMessage(Component.translatable("debug.pause.help"));
-					chatComponent.addMessage(Component.translatable("debug.gamemodes.help"));
+					this.showDebugChat(Component.translatable("debug.reload_chunks.help"));
+					this.showDebugChat(Component.translatable("debug.show_hitboxes.help"));
+					this.showDebugChat(Component.translatable("debug.copy_location.help"));
+					this.showDebugChat(Component.translatable("debug.clear_chat.help"));
+					this.showDebugChat(Component.translatable("debug.chunk_boundaries.help"));
+					this.showDebugChat(Component.translatable("debug.advanced_tooltips.help"));
+					this.showDebugChat(Component.translatable("debug.inspect.help"));
+					this.showDebugChat(Component.translatable("debug.profiling.help"));
+					this.showDebugChat(Component.translatable("debug.creative_spectator.help"));
+					this.showDebugChat(Component.translatable("debug.pause_focus.help"));
+					this.showDebugChat(Component.translatable("debug.help.help"));
+					this.showDebugChat(Component.translatable("debug.dump_dynamic_textures.help"));
+					this.showDebugChat(Component.translatable("debug.reload_resourcepacks.help"));
+					this.showDebugChat(Component.translatable("debug.version.help"));
+					this.showDebugChat(Component.translatable("debug.pause.help"));
+					this.showDebugChat(Component.translatable("debug.gamemodes.help"));
 					return true;
 				case 83:
 					Path path = this.minecraft.gameDirectory.toPath().toAbsolutePath();
@@ -258,11 +264,15 @@ public class KeyboardHandler {
 					Component component = Component.literal(path.relativize(path2).toString())
 						.withStyle(ChatFormatting.UNDERLINE)
 						.withStyle(style -> style.withClickEvent(new ClickEvent.OpenFile(path2)));
-					this.debugFeedbackTranslated("debug.dump_dynamic_textures", component);
+					this.debugFeedbackComponent(Component.translatable("debug.dump_dynamic_textures", component));
 					return true;
 				case 84:
 					this.debugFeedbackTranslated("debug.reload_resourcepacks.message");
 					this.minecraft.reloadResourcePacks();
+					return true;
+				case 86:
+					this.debugFeedbackTranslated("debug.version.header");
+					VersionCommand.dumpVersion(this::showDebugChat);
 					return true;
 				case 293:
 					if (!this.minecraft.player.hasPermissions(2)) {
@@ -313,8 +323,12 @@ public class KeyboardHandler {
 								this.debugFeedbackTranslated("debug.inspect.server.entity");
 							});
 						} else {
-							CompoundTag compoundTag2 = entity.saveWithoutId(new CompoundTag());
-							this.copyCreateEntityCommand(resourceLocation, entity.position(), compoundTag2);
+							try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(entity.problemPath(), LOGGER)) {
+								TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector, entity.registryAccess());
+								entity.saveWithoutId(tagValueOutput);
+								this.copyCreateEntityCommand(resourceLocation, entity.position(), tagValueOutput.buildResult());
+							}
+
 							this.debugFeedbackTranslated("debug.inspect.client.entity");
 						}
 					} else {
@@ -340,7 +354,6 @@ public class KeyboardHandler {
 		if (compound != null) {
 			compound.remove("UUID");
 			compound.remove("Pos");
-			compound.remove("Dimension");
 			String string = NbtUtils.toPrettyComponent(compound).getString();
 			string2 = String.format(Locale.ROOT, "/summon %s %.2f %.2f %.2f %s", entityId, pos.x, pos.y, pos.z, string);
 		} else {
@@ -401,9 +414,7 @@ public class KeyboardHandler {
 					}
 
 					Screenshot.grab(
-						this.minecraft.gameDirectory,
-						this.minecraft.getMainRenderTarget(),
-						component -> this.minecraft.execute(() -> this.minecraft.gui.getChat().addMessage(component))
+						this.minecraft.gameDirectory, this.minecraft.getMainRenderTarget(), component -> this.minecraft.execute(() -> this.showDebugChat(component))
 					);
 					return;
 				}
@@ -448,7 +459,7 @@ public class KeyboardHandler {
 				}
 			}
 
-			Key key2 = InputConstants.getKey(key, scanCode);
+			InputConstants.Key key2 = InputConstants.getKey(key, scanCode);
 			boolean bl3 = this.minecraft.screen == null;
 			boolean bl4 = bl3 || this.minecraft.screen instanceof PauseScreen pauseScreen && !pauseScreen.showsPauseMenu();
 			if (action == 0) {
@@ -559,7 +570,7 @@ public class KeyboardHandler {
 				if (this.debugCrashKeyReportedCount == 0L) {
 					this.debugFeedbackTranslated("debug.crash.message");
 				} else {
-					this.debugWarningTranslated("debug.crash.warning", Mth.ceil((float)m / 1000.0F));
+					this.debugWarningComponent(Component.translatable("debug.crash.warning", Mth.ceil((float)m / 1000.0F)));
 				}
 
 				this.debugCrashKeyReportedTime = l;

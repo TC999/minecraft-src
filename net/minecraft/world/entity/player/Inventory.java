@@ -11,25 +11,28 @@ import net.minecraft.ReportedException;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.EntityEquipment;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class Inventory implements Container, Nameable {
 	public static final int POP_TIME_DURATION = 5;
 	public static final int INVENTORY_SIZE = 36;
 	public static final int SELECTION_SIZE = 9;
 	public static final int SLOT_OFFHAND = 40;
+	public static final int SLOT_BODY_ARMOR = 41;
+	public static final int SLOT_SADDLE = 42;
 	public static final int NOT_FOUND_INDEX = -1;
 	public static final Int2ObjectMap<EquipmentSlot> EQUIPMENT_SLOT_MAPPING = new Int2ObjectArrayMap<>(
 		Map.of(
@@ -42,7 +45,11 @@ public class Inventory implements Container, Nameable {
 			EquipmentSlot.HEAD.getIndex(36),
 			EquipmentSlot.HEAD,
 			40,
-			EquipmentSlot.OFFHAND
+			EquipmentSlot.OFFHAND,
+			41,
+			EquipmentSlot.BODY,
+			42,
+			EquipmentSlot.SADDLE
 		)
 	);
 	private final NonNullList<ItemStack> items = NonNullList.withSize(36, ItemStack.EMPTY);
@@ -400,33 +407,21 @@ public class Inventory implements Container, Nameable {
 		}
 	}
 
-	/**
-	 * Writes the inventory out as a list of compound tags. This is where the slot indices are used (+100 for armor, +80 for crafting).
-	 */
-	public ListTag save(ListTag listTag) {
+	public void save(ValueOutput.TypedOutputList<ItemStackWithSlot> output) {
 		for (int i = 0; i < this.items.size(); i++) {
-			if (!this.items.get(i).isEmpty()) {
-				CompoundTag compoundTag = new CompoundTag();
-				compoundTag.putByte("Slot", (byte)i);
-				listTag.add(this.items.get(i).save(this.player.registryAccess(), compoundTag));
+			ItemStack itemStack = this.items.get(i);
+			if (!itemStack.isEmpty()) {
+				output.add(new ItemStackWithSlot(i, itemStack));
 			}
 		}
-
-		return listTag;
 	}
 
-	/**
-	 * Reads from the given tag list and fills the slots in the inventory with the correct items.
-	 */
-	public void load(ListTag listTag) {
+	public void load(ValueInput.TypedInputList<ItemStackWithSlot> input) {
 		this.items.clear();
 
-		for (int i = 0; i < listTag.size(); i++) {
-			CompoundTag compoundTag = listTag.getCompoundOrEmpty(i);
-			int j = compoundTag.getByteOr("Slot", (byte)0) & 255;
-			ItemStack itemStack = (ItemStack)ItemStack.parse(this.player.registryAccess(), compoundTag).orElse(ItemStack.EMPTY);
-			if (j < this.items.size()) {
-				this.setItem(j, itemStack);
+		for (ItemStackWithSlot itemStackWithSlot : input) {
+			if (itemStackWithSlot.isValidInContainer(this.items.size())) {
+				this.setItem(itemStackWithSlot.slot(), itemStackWithSlot.stack());
 			}
 		}
 	}

@@ -11,15 +11,15 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
-import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageAttachment;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 
 public class MegaJungleTrunkPlacer extends GiantTrunkPlacer {
 	public static final MapCodec<MegaJungleTrunkPlacer> CODEC = RecordCodecBuilder.mapCodec(
 		instance -> trunkPlacerParts(instance).apply(instance, MegaJungleTrunkPlacer::new)
 	);
 
-	public MegaJungleTrunkPlacer(int i, int j, int k) {
-		super(i, j, k);
+	public MegaJungleTrunkPlacer(int baseHeight, int heightRandA, int heightRandB) {
+		super(baseHeight, heightRandA, heightRandB);
 	}
 
 	@Override
@@ -28,10 +28,10 @@ public class MegaJungleTrunkPlacer extends GiantTrunkPlacer {
 	}
 
 	@Override
-	public List<FoliageAttachment> placeTrunk(
+	public List<FoliagePlacer.FoliageAttachment> placeTrunk(
 		LevelSimulatedReader level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random, int freeTreeHeight, BlockPos pos, TreeConfiguration config
 	) {
-		List<FoliageAttachment> list = Lists.<FoliageAttachment>newArrayList();
+		List<FoliagePlacer.FoliageAttachment> list = Lists.<FoliagePlacer.FoliageAttachment>newArrayList();
 		list.addAll(super.placeTrunk(level, blockSetter, random, freeTreeHeight, pos, config));
 
 		for (int i = freeTreeHeight - 2 - random.nextInt(4); i > freeTreeHeight / 2; i -= 2 + random.nextInt(4)) {
@@ -46,7 +46,7 @@ public class MegaJungleTrunkPlacer extends GiantTrunkPlacer {
 				this.placeLog(level, blockSetter, random, blockPos, config);
 			}
 
-			list.add(new FoliageAttachment(pos.offset(j, i, k), -2, false));
+			list.add(new FoliagePlacer.FoliageAttachment(pos.offset(j, i, k), -2, false));
 		}
 
 		return list;

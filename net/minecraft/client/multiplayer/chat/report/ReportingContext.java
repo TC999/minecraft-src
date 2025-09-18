@@ -21,9 +21,9 @@ public final class ReportingContext {
 	@Nullable
 	private Report draftReport;
 
-	public ReportingContext(AbuseReportSender sender, ReportEnvironment enviroment, ChatLog chatLog) {
+	public ReportingContext(AbuseReportSender sender, ReportEnvironment environment, ChatLog chatLog) {
 		this.sender = sender;
-		this.environment = enviroment;
+		this.environment = environment;
 		this.chatLog = chatLog;
 	}
 

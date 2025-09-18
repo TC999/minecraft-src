@@ -15,10 +15,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Fox;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.consume_effects.ConsumeEffect.Type;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.phys.Vec3;
 
 public record TeleportRandomlyConsumeEffect(float diameter) implements ConsumeEffect {
@@ -36,8 +34,8 @@ public record TeleportRandomlyConsumeEffect(float diameter) implements ConsumeEf
 	}
 
 	@Override
-	public Type<TeleportRandomlyConsumeEffect> getType() {
-		return Type.TELEPORT_RANDOMLY;
+	public ConsumeEffect.Type<TeleportRandomlyConsumeEffect> getType() {
+		return ConsumeEffect.Type.TELEPORT_RANDOMLY;
 	}
 
 	@Override
@@ -58,7 +56,7 @@ public record TeleportRandomlyConsumeEffect(float diameter) implements ConsumeEf
 
 			Vec3 vec3 = entity.position();
 			if (entity.randomTeleport(d, e, f, true)) {
-				level.gameEvent(GameEvent.TELEPORT, vec3, Context.of(entity));
+				level.gameEvent(GameEvent.TELEPORT, vec3, GameEvent.Context.of(entity));
 				SoundSource soundSource;
 				SoundEvent soundEvent;
 				if (entity instanceof Fox) {

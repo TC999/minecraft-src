@@ -6,7 +6,6 @@ import com.google.common.collect.ImmutableMap.Builder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.yggdrasil.ProfileResult;
 import com.mojang.logging.LogUtils;
@@ -19,6 +18,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.LenientJsonParser;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
@@ -38,7 +38,7 @@ public class RealmsServerPlayerLists extends ValueObject {
 					String string = JsonUtils.getStringOr("playerList", jsonObject2, null);
 					List<ProfileResult> list;
 					if (string != null) {
-						JsonElement jsonElement2 = JsonParser.parseString(string);
+						JsonElement jsonElement2 = LenientJsonParser.parse(string);
 						if (jsonElement2.isJsonArray()) {
 							list = parsePlayers(jsonElement2.getAsJsonArray());
 						} else {

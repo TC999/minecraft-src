@@ -1,13 +1,12 @@
 package com.mojang.blaze3d.systems;
 
 import com.mojang.blaze3d.DontObfuscate;
-import com.mojang.blaze3d.buffers.BufferType;
-import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.ShaderType;
 import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -23,13 +22,17 @@ import org.jetbrains.annotations.Nullable;
 public interface GpuDevice {
 	CommandEncoder createCommandEncoder();
 
-	GpuTexture createTexture(@Nullable Supplier<String> supplier, TextureFormat textureFormat, int i, int j, int k);
+	GpuTexture createTexture(@Nullable Supplier<String> supplier, int i, TextureFormat textureFormat, int j, int k, int l, int m);
 
-	GpuTexture createTexture(@Nullable String string, TextureFormat textureFormat, int i, int j, int k);
+	GpuTexture createTexture(@Nullable String string, int i, TextureFormat textureFormat, int j, int k, int l, int m);
 
-	GpuBuffer createBuffer(@Nullable Supplier<String> supplier, BufferType bufferType, BufferUsage bufferUsage, int i);
+	GpuTextureView createTextureView(GpuTexture gpuTexture);
 
-	GpuBuffer createBuffer(@Nullable Supplier<String> supplier, BufferType bufferType, BufferUsage bufferUsage, ByteBuffer byteBuffer);
+	GpuTextureView createTextureView(GpuTexture gpuTexture, int i, int j);
+
+	GpuBuffer createBuffer(@Nullable Supplier<String> supplier, int i, int j);
+
+	GpuBuffer createBuffer(@Nullable Supplier<String> supplier, int i, ByteBuffer byteBuffer);
 
 	String getImplementationInformation();
 
@@ -46,6 +49,8 @@ public interface GpuDevice {
 	String getRenderer();
 
 	int getMaxTextureSize();
+
+	int getUniformOffsetAlignment();
 
 	default CompiledRenderPipeline precompilePipeline(RenderPipeline renderPipeline) {
 		return this.precompilePipeline(renderPipeline, null);

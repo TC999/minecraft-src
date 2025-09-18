@@ -20,7 +20,6 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.CriterionProgress;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -38,8 +37,8 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public record PlayerPredicate(
@@ -113,7 +112,7 @@ public record PlayerPredicate(
 				EntityHitResult entityHitResult = ProjectileUtil.getEntityHitResult(
 					serverPlayer.level(), serverPlayer, vec3, vec33, new AABB(vec3, vec33).inflate(1.0), entityx -> !entityx.isSpectator(), 0.0F
 				);
-				if (entityHitResult == null || entityHitResult.getType() != Type.ENTITY) {
+				if (entityHitResult == null || entityHitResult.getType() != HitResult.Type.ENTITY) {
 					return false;
 				}
 
@@ -190,7 +189,7 @@ public record PlayerPredicate(
 			return this;
 		}
 
-		public <T> PlayerPredicate.Builder addStat(StatType<T> type, Reference<T> value, MinMaxBounds.Ints range) {
+		public <T> PlayerPredicate.Builder addStat(StatType<T> type, Holder.Reference<T> value, MinMaxBounds.Ints range) {
 			this.stats.add(new PlayerPredicate.StatMatcher<>(type, value, range));
 			return this;
 		}

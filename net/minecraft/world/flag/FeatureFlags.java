@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.flag.FeatureFlagRegistry.Builder;
 
 public class FeatureFlags {
 	public static final FeatureFlag VANILLA;
@@ -31,7 +30,7 @@ public class FeatureFlags {
 	}
 
 	static {
-		Builder builder = new Builder("main");
+		FeatureFlagRegistry.Builder builder = new FeatureFlagRegistry.Builder("main");
 		VANILLA = builder.createVanilla("vanilla");
 		TRADE_REBALANCE = builder.createVanilla("trade_rebalance");
 		REDSTONE_EXPERIMENTS = builder.createVanilla("redstone_experiments");

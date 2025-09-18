@@ -3,11 +3,12 @@ package net.minecraft.world.entity;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public interface NeutralMob {
@@ -25,15 +26,15 @@ public interface NeutralMob {
 
 	void startPersistentAngerTimer();
 
-	default void addPersistentAngerSaveData(CompoundTag nbt) {
-		nbt.putInt("AngerTime", this.getRemainingPersistentAngerTime());
-		nbt.storeNullable("AngryAt", UUIDUtil.CODEC, this.getPersistentAngerTarget());
+	default void addPersistentAngerSaveData(ValueOutput output) {
+		output.putInt("AngerTime", this.getRemainingPersistentAngerTime());
+		output.storeNullable("AngryAt", UUIDUtil.CODEC, this.getPersistentAngerTarget());
 	}
 
-	default void readPersistentAngerSaveData(Level level, CompoundTag tag) {
-		this.setRemainingPersistentAngerTime(tag.getIntOr("AngerTime", 0));
+	default void readPersistentAngerSaveData(Level level, ValueInput input) {
+		this.setRemainingPersistentAngerTime(input.getIntOr("AngerTime", 0));
 		if (level instanceof ServerLevel serverLevel) {
-			UUID uUID = (UUID)tag.read("AngryAt", UUIDUtil.CODEC).orElse(null);
+			UUID uUID = (UUID)input.read("AngryAt", UUIDUtil.CODEC).orElse(null);
 			this.setPersistentAngerTarget(uUID);
 			if ((uUID != null ? serverLevel.getEntity(uUID) : null) instanceof LivingEntity livingEntity) {
 				this.setTarget(livingEntity);

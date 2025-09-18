@@ -11,9 +11,9 @@ public class FileToIdConverter {
 	private final String prefix;
 	private final String extension;
 
-	public FileToIdConverter(String prefix, String extenstion) {
+	public FileToIdConverter(String prefix, String extension) {
 		this.prefix = prefix;
-		this.extension = extenstion;
+		this.extension = extension;
 	}
 
 	public static FileToIdConverter json(String name) {

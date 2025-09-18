@@ -14,9 +14,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,7 +36,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.ExecutionCommandSource;
 import net.minecraft.commands.FunctionInstantiationException;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -50,8 +49,6 @@ import net.minecraft.commands.arguments.ResourceOrIdArgument;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.SlotsArgument;
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
-import net.minecraft.commands.arguments.RangeArgument.Ints;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.RotationArgument;
@@ -60,12 +57,12 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.item.FunctionArgument;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
 import net.minecraft.commands.execution.ChainModifiers;
+import net.minecraft.commands.execution.CustomModifierExecutor;
 import net.minecraft.commands.execution.ExecutionControl;
-import net.minecraft.commands.execution.CustomModifierExecutor.ModifierAdapter;
+import net.minecraft.commands.execution.tasks.BuildContexts;
 import net.minecraft.commands.execution.tasks.CallFunction;
 import net.minecraft.commands.execution.tasks.FallthroughTask;
 import net.minecraft.commands.execution.tasks.IsolatedCall;
-import net.minecraft.commands.execution.tasks.BuildContexts.Continuation;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.commands.functions.InstantiatedFunction;
 import net.minecraft.commands.synchronization.SuggestionProviders;
@@ -73,7 +70,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -90,6 +86,7 @@ import net.minecraft.server.commands.data.DataCommands;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Attackable;
 import net.minecraft.world.entity.Entity;
@@ -108,9 +105,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -121,8 +118,10 @@ import net.minecraft.world.scores.ScoreAccess;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 public class ExecuteCommand {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int MAX_TEST_AREA = 32768;
 	private static final Dynamic2CommandExceptionType ERROR_AREA_TOO_LARGE = new Dynamic2CommandExceptionType(
 		(object, object2) -> Component.translatableEscape("commands.execute.blocks.toobig", object, object2)
@@ -137,18 +136,12 @@ public class ExecuteCommand {
 	public static final Dynamic2CommandExceptionType ERROR_FUNCTION_CONDITION_INSTANTATION_FAILURE = new Dynamic2CommandExceptionType(
 		(object, object2) -> Component.translatableEscape("commands.execute.function.instantiationFailure", object, object2)
 	);
-	private static final SuggestionProvider<CommandSourceStack> SUGGEST_PREDICATE = (commandContext, suggestionsBuilder) -> {
-		net.minecraft.server.ReloadableServerRegistries.Holder holder = commandContext.getSource().getServer().reloadableRegistries();
-		return SharedSuggestionProvider.suggestResource(holder.getKeys(Registries.PREDICATE), suggestionsBuilder);
-	};
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
-		LiteralCommandNode<CommandSourceStack> literalCommandNode = dispatcher.register(
-			Commands.literal("execute").requires(commandSourceStack -> commandSourceStack.hasPermission(2))
-		);
+		LiteralCommandNode<CommandSourceStack> literalCommandNode = dispatcher.register(Commands.literal("execute").requires(Commands.hasPermission(2)));
 		dispatcher.register(
 			Commands.literal("execute")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(Commands.literal("run").redirect(dispatcher.getRoot()))
 				.then(addConditionals(literalCommandNode, Commands.literal("if"), true, buildContext))
 				.then(addConditionals(literalCommandNode, Commands.literal("unless"), false, buildContext))
@@ -180,7 +173,8 @@ public class ExecuteCommand {
 						.then(
 							Commands.argument("pos", Vec3Argument.vec3())
 								.redirect(
-									literalCommandNode, commandContext -> commandContext.getSource().withPosition(Vec3Argument.getVec3(commandContext, "pos")).withAnchor(Anchor.FEET)
+									literalCommandNode,
+									commandContext -> commandContext.getSource().withPosition(Vec3Argument.getVec3(commandContext, "pos")).withAnchor(EntityAnchorArgument.Anchor.FEET)
 								)
 						)
 						.then(Commands.literal("as").then(Commands.argument("targets", EntityArgument.entities()).fork(literalCommandNode, commandContext -> {
@@ -232,7 +226,7 @@ public class ExecuteCommand {
 									Commands.argument("targets", EntityArgument.entities())
 										.then(Commands.argument("anchor", EntityAnchorArgument.anchor()).fork(literalCommandNode, commandContext -> {
 											List<CommandSourceStack> list = Lists.<CommandSourceStack>newArrayList();
-											Anchor anchor = EntityAnchorArgument.getAnchor(commandContext, "anchor");
+											EntityAnchorArgument.Anchor anchor = EntityAnchorArgument.getAnchor(commandContext, "anchor");
 
 											for (Entity entity : EntityArgument.getOptionalEntities(commandContext, "targets")) {
 												list.add(commandContext.getSource().facing(entity, anchor));
@@ -276,7 +270,7 @@ public class ExecuteCommand {
 					Commands.literal("summon")
 						.then(
 							Commands.argument("entity", ResourceArgument.resource(buildContext, Registries.ENTITY_TYPE))
-								.suggests(SuggestionProviders.SUMMONABLE_ENTITIES)
+								.suggests(SuggestionProviders.cast(SuggestionProviders.SUMMONABLE_ENTITIES))
 								.redirect(
 									literalCommandNode,
 									commandContext -> spawnEntityAndRedirect(commandContext.getSource(), ResourceArgument.getSummonableEntityType(commandContext, "entity"))
@@ -613,7 +607,7 @@ public class ExecuteCommand {
 													parent,
 													Commands.argument("range", RangeArgument.intRange()),
 													isIf,
-													commandContext -> checkScore(commandContext, Ints.getRange(commandContext, "range"))
+													commandContext -> checkScore(commandContext, RangeArgument.Ints.getRange(commandContext, "range"))
 												)
 											)
 									)
@@ -647,7 +641,7 @@ public class ExecuteCommand {
 					.then(
 						addConditional(
 							parent,
-							Commands.argument("predicate", ResourceOrIdArgument.lootPredicate(buildContext)).suggests(SUGGEST_PREDICATE),
+							Commands.argument("predicate", ResourceOrIdArgument.lootPredicate(buildContext)),
 							isIf,
 							commandContext -> checkCustomPredicate(commandContext.getSource(), ResourceOrIdArgument.getLootPredicate(commandContext, "predicate"))
 						)
@@ -845,7 +839,7 @@ public class ExecuteCommand {
 
 	private static boolean checkCustomPredicate(CommandSourceStack source, Holder<LootItemCondition> condition) {
 		ServerLevel serverLevel = source.getLevel();
-		LootParams lootParams = new Builder(serverLevel)
+		LootParams lootParams = new LootParams.Builder(serverLevel)
 			.withParameter(LootContextParams.ORIGIN, source.getPosition())
 			.withOptionalParameter(LootContextParams.THIS_ENTITY, source.getEntity())
 			.create(LootContextParamSets.COMMAND);
@@ -919,43 +913,49 @@ public class ExecuteCommand {
 		if (i > 32768) {
 			throw ERROR_AREA_TOO_LARGE.create(32768, i);
 		} else {
-			RegistryAccess registryAccess = level.registryAccess();
 			int j = 0;
+			RegistryAccess registryAccess = level.registryAccess();
 
-			for (int k = boundingBox.minZ(); k <= boundingBox.maxZ(); k++) {
-				for (int l = boundingBox.minY(); l <= boundingBox.maxY(); l++) {
-					for (int m = boundingBox.minX(); m <= boundingBox.maxX(); m++) {
-						BlockPos blockPos2 = new BlockPos(m, l, k);
-						BlockPos blockPos3 = blockPos2.offset(blockPos);
-						BlockState blockState = level.getBlockState(blockPos2);
-						if (!isMasked || !blockState.is(Blocks.AIR)) {
-							if (blockState != level.getBlockState(blockPos3)) {
-								return OptionalInt.empty();
+			try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(LOGGER)) {
+				for (int k = boundingBox.minZ(); k <= boundingBox.maxZ(); k++) {
+					for (int l = boundingBox.minY(); l <= boundingBox.maxY(); l++) {
+						for (int m = boundingBox.minX(); m <= boundingBox.maxX(); m++) {
+							BlockPos blockPos2 = new BlockPos(m, l, k);
+							BlockPos blockPos3 = blockPos2.offset(blockPos);
+							BlockState blockState = level.getBlockState(blockPos2);
+							if (!isMasked || !blockState.is(Blocks.AIR)) {
+								if (blockState != level.getBlockState(blockPos3)) {
+									return OptionalInt.empty();
+								}
+
+								BlockEntity blockEntity = level.getBlockEntity(blockPos2);
+								BlockEntity blockEntity2 = level.getBlockEntity(blockPos3);
+								if (blockEntity != null) {
+									if (blockEntity2 == null) {
+										return OptionalInt.empty();
+									}
+
+									if (blockEntity2.getType() != blockEntity.getType()) {
+										return OptionalInt.empty();
+									}
+
+									if (!blockEntity.components().equals(blockEntity2.components())) {
+										return OptionalInt.empty();
+									}
+
+									TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector.forChild(blockEntity.problemPath()), registryAccess);
+									blockEntity.saveCustomOnly(tagValueOutput);
+									CompoundTag compoundTag = tagValueOutput.buildResult();
+									TagValueOutput tagValueOutput2 = TagValueOutput.createWithContext(scopedCollector.forChild(blockEntity2.problemPath()), registryAccess);
+									blockEntity2.saveCustomOnly(tagValueOutput2);
+									CompoundTag compoundTag2 = tagValueOutput2.buildResult();
+									if (!compoundTag.equals(compoundTag2)) {
+										return OptionalInt.empty();
+									}
+								}
+
+								j++;
 							}
-
-							BlockEntity blockEntity = level.getBlockEntity(blockPos2);
-							BlockEntity blockEntity2 = level.getBlockEntity(blockPos3);
-							if (blockEntity != null) {
-								if (blockEntity2 == null) {
-									return OptionalInt.empty();
-								}
-
-								if (blockEntity2.getType() != blockEntity.getType()) {
-									return OptionalInt.empty();
-								}
-
-								if (!blockEntity.components().equals(blockEntity2.components())) {
-									return OptionalInt.empty();
-								}
-
-								CompoundTag compoundTag = blockEntity.saveCustomOnly(registryAccess);
-								CompoundTag compoundTag2 = blockEntity2.saveCustomOnly(registryAccess);
-								if (!compoundTag.equals(compoundTag2)) {
-									return OptionalInt.empty();
-								}
-							}
-
-							j++;
 						}
 					}
 				}
@@ -1027,7 +1027,7 @@ public class ExecuteCommand {
 			.then(Commands.literal("passengers").fork(node, expandOneToManyEntityRelation(entity -> entity.getPassengers().stream())));
 	}
 
-	private static CommandSourceStack spawnEntityAndRedirect(CommandSourceStack source, Reference<EntityType<?>> entityType) throws CommandSyntaxException {
+	private static CommandSourceStack spawnEntityAndRedirect(CommandSourceStack source, Holder.Reference<EntityType<?>> entityType) throws CommandSyntaxException {
 		Entity entity = SummonCommand.createEntity(source, entityType, source.getPosition(), new CompoundTag(), true);
 		return source.withEntity(entity);
 	}
@@ -1094,7 +1094,7 @@ public class ExecuteCommand {
 
 			ContextChain<T> contextChain2 = contextChain.nextStage();
 			String string = contextChain.getTopContext().getInput();
-			executionControl.queueNext(new Continuation<>(string, contextChain2, chainModifiers, originalSource, list));
+			executionControl.queueNext(new BuildContexts.Continuation<>(string, contextChain2, chainModifiers, originalSource, list));
 		}
 	}
 
@@ -1108,7 +1108,7 @@ public class ExecuteCommand {
 		boolean test(CommandContext<CommandSourceStack> commandContext) throws CommandSyntaxException;
 	}
 
-	static class ExecuteIfFunctionCustomModifier implements ModifierAdapter<CommandSourceStack> {
+	static class ExecuteIfFunctionCustomModifier implements CustomModifierExecutor.ModifierAdapter<CommandSourceStack> {
 		private final IntPredicate check;
 
 		ExecuteIfFunctionCustomModifier(boolean invert) {
@@ -1116,15 +1116,15 @@ public class ExecuteCommand {
 		}
 
 		public void apply(
-			CommandSourceStack commandSourceStack,
-			List<CommandSourceStack> list,
+			CommandSourceStack originalSource,
+			List<CommandSourceStack> sources,
 			ContextChain<CommandSourceStack> contextChain,
 			ChainModifiers chainModifiers,
 			ExecutionControl<CommandSourceStack> executionControl
 		) {
 			ExecuteCommand.scheduleFunctionConditionsAndTest(
-				commandSourceStack,
-				list,
+				originalSource,
+				sources,
 				FunctionCommand::modifySenderForExecution,
 				this.check,
 				contextChain,

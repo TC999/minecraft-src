@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -30,7 +29,7 @@ public class FunctionGameTestInstance extends GameTestInstance {
 		((Consumer)helper.getLevel()
 				.registryAccess()
 				.get(this.function)
-				.map(Reference::value)
+				.map(Holder.Reference::value)
 				.orElseThrow(() -> new IllegalStateException("Trying to access missing test function: " + this.function.location())))
 			.accept(helper);
 	}

@@ -5,8 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BeehiveBlock;
@@ -22,7 +22,7 @@ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
 		ServerLevel serverLevel = blockSource.level();
 		if (!serverLevel.isClientSide()) {
 			BlockPos blockPos = blockSource.pos().relative(blockSource.state().getValue(DispenserBlock.FACING));
-			this.setSuccess(tryShearBeehive(serverLevel, blockPos) || tryShearLivingEntity(serverLevel, blockPos, item));
+			this.setSuccess(tryShearBeehive(serverLevel, blockPos) || tryShearEntity(serverLevel, blockPos, item));
 			if (this.isSuccess()) {
 				item.hurtAndBreak(1, serverLevel, null, itemx -> {});
 			}
@@ -49,9 +49,13 @@ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
 		return false;
 	}
 
-	private static boolean tryShearLivingEntity(ServerLevel level, BlockPos pos, ItemStack stack) {
-		for (LivingEntity livingEntity : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
-			if (livingEntity instanceof Shearable shearable && shearable.readyForShearing()) {
+	private static boolean tryShearEntity(ServerLevel level, BlockPos pos, ItemStack stack) {
+		for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+			if (entity.shearOffAllLeashConnections(null)) {
+				return true;
+			}
+
+			if (entity instanceof Shearable shearable && shearable.readyForShearing()) {
 				shearable.shear(level, SoundSource.BLOCKS, stack);
 				level.gameEvent(null, GameEvent.SHEAR, pos);
 				return true;

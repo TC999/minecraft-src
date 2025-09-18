@@ -34,7 +34,8 @@ import net.minecraft.client.renderer.item.properties.numeric.UseDuration;
 import net.minecraft.client.renderer.item.properties.select.Charge;
 import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty;
-import net.minecraft.client.renderer.special.ShieldSpecialRenderer.Unbaked;
+import net.minecraft.client.renderer.special.ShieldSpecialRenderer;
+import net.minecraft.client.renderer.special.TridentSpecialRenderer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -315,8 +316,8 @@ public class ItemModelGenerators {
 	}
 
 	private void generateShield(Item shieldItem) {
-		ItemModel.Unbaked unbaked = ItemModelUtils.specialModel(ModelLocationUtils.getModelLocation(shieldItem), new Unbaked());
-		ItemModel.Unbaked unbaked2 = ItemModelUtils.specialModel(ModelLocationUtils.getModelLocation(shieldItem, "_blocking"), new Unbaked());
+		ItemModel.Unbaked unbaked = ItemModelUtils.specialModel(ModelLocationUtils.getModelLocation(shieldItem), new ShieldSpecialRenderer.Unbaked());
+		ItemModel.Unbaked unbaked2 = ItemModelUtils.specialModel(ModelLocationUtils.getModelLocation(shieldItem, "_blocking"), new ShieldSpecialRenderer.Unbaked());
 		this.generateBooleanDispatch(shieldItem, ItemModelUtils.isUsingItem(), unbaked2, unbaked);
 	}
 
@@ -334,12 +335,8 @@ public class ItemModelGenerators {
 
 	private void generateTrident(Item tridentItem) {
 		ItemModel.Unbaked unbaked = ItemModelUtils.plainModel(this.createFlatItemModel(tridentItem, ModelTemplates.FLAT_ITEM));
-		ItemModel.Unbaked unbaked2 = ItemModelUtils.specialModel(
-			ModelLocationUtils.getModelLocation(tridentItem, "_in_hand"), new net.minecraft.client.renderer.special.TridentSpecialRenderer.Unbaked()
-		);
-		ItemModel.Unbaked unbaked3 = ItemModelUtils.specialModel(
-			ModelLocationUtils.getModelLocation(tridentItem, "_throwing"), new net.minecraft.client.renderer.special.TridentSpecialRenderer.Unbaked()
-		);
+		ItemModel.Unbaked unbaked2 = ItemModelUtils.specialModel(ModelLocationUtils.getModelLocation(tridentItem, "_in_hand"), new TridentSpecialRenderer.Unbaked());
+		ItemModel.Unbaked unbaked3 = ItemModelUtils.specialModel(ModelLocationUtils.getModelLocation(tridentItem, "_throwing"), new TridentSpecialRenderer.Unbaked());
 		ItemModel.Unbaked unbaked4 = ItemModelUtils.conditional(ItemModelUtils.isUsingItem(), unbaked3, unbaked2);
 		this.itemModelOutput.accept(tridentItem, createFlatModelDispatch(unbaked, unbaked4));
 	}
@@ -367,15 +364,15 @@ public class ItemModelGenerators {
 		this.itemModelOutput.accept(item, ItemModelUtils.tintedModel(resourceLocation, new Dye(color)));
 	}
 
-	private void generateWolfArmor(Item armorItem) {
-		ResourceLocation resourceLocation = TextureMapping.getItemTexture(armorItem);
-		ResourceLocation resourceLocation2 = TextureMapping.getItemTexture(armorItem, "_overlay");
-		ResourceLocation resourceLocation3 = ModelTemplates.FLAT_ITEM.create(armorItem, TextureMapping.layer0(resourceLocation), this.modelOutput);
-		ResourceLocation resourceLocation4 = ModelLocationUtils.getModelLocation(armorItem, "_dyed");
+	private void generateTwoLayerDyedItem(Item item) {
+		ResourceLocation resourceLocation = TextureMapping.getItemTexture(item);
+		ResourceLocation resourceLocation2 = TextureMapping.getItemTexture(item, "_overlay");
+		ResourceLocation resourceLocation3 = ModelTemplates.FLAT_ITEM.create(item, TextureMapping.layer0(resourceLocation), this.modelOutput);
+		ResourceLocation resourceLocation4 = ModelLocationUtils.getModelLocation(item, "_dyed");
 		ModelTemplates.TWO_LAYERED_ITEM.create(resourceLocation4, TextureMapping.layered(resourceLocation, resourceLocation2), this.modelOutput);
 		this.itemModelOutput
 			.accept(
-				armorItem,
+				item,
 				ItemModelUtils.conditional(
 					ItemModelUtils.hasComponent(DataComponents.DYED_COLOR),
 					ItemModelUtils.tintedModel(resourceLocation4, BLANK_LAYER, new Dye(0)),
@@ -547,6 +544,7 @@ public class ItemModelGenerators {
 		this.generateFlatItem(Items.MUSIC_DISC_OTHERSIDE, ModelTemplates.MUSIC_DISC);
 		this.generateFlatItem(Items.MUSIC_DISC_RELIC, ModelTemplates.MUSIC_DISC);
 		this.generateFlatItem(Items.MUSIC_DISC_5, ModelTemplates.MUSIC_DISC);
+		this.generateFlatItem(Items.MUSIC_DISC_TEARS, ModelTemplates.MUSIC_DISC);
 		this.generateFlatItem(Items.MUTTON, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.NAME_TAG, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.NAUTILUS_SHELL, ModelTemplates.FLAT_ITEM);
@@ -722,7 +720,23 @@ public class ItemModelGenerators {
 		this.generateBundleModels(Items.ORANGE_BUNDLE);
 		this.generateSpyglass(Items.SPYGLASS);
 		this.generateTrident(Items.TRIDENT);
-		this.generateWolfArmor(Items.WOLF_ARMOR);
+		this.generateTwoLayerDyedItem(Items.WOLF_ARMOR);
+		this.generateFlatItem(Items.WHITE_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.ORANGE_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.MAGENTA_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.LIGHT_BLUE_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.YELLOW_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.LIME_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.PINK_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.GRAY_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.LIGHT_GRAY_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.CYAN_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.PURPLE_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.BLUE_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.BROWN_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.GREEN_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.RED_HARNESS, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.BLACK_HARNESS, ModelTemplates.FLAT_ITEM);
 		this.generateBow(Items.BOW);
 		this.generateCrossbow(Items.CROSSBOW);
 		this.generateElytra(Items.ELYTRA);
@@ -763,6 +777,7 @@ public class ItemModelGenerators {
 		this.generateFlatItem(Items.GLOW_SQUID_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.GOAT_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.GUARDIAN_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
+		this.generateFlatItem(Items.HAPPY_GHAST_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.HOGLIN_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.HORSE_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
 		this.generateFlatItem(Items.HUSK_SPAWN_EGG, ModelTemplates.FLAT_ITEM);

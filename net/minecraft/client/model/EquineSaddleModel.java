@@ -23,11 +23,11 @@ public class EquineSaddleModel extends AbstractEquineModel<EquineRenderState> {
 	private static final String MOUTH_SADDLE_WRAP = "mouth_saddle_wrap";
 	private final ModelPart[] ridingParts;
 
-	public EquineSaddleModel(ModelPart modelPart) {
-		super(modelPart);
-		ModelPart modelPart2 = this.headParts.getChild("left_saddle_line");
-		ModelPart modelPart3 = this.headParts.getChild("right_saddle_line");
-		this.ridingParts = new ModelPart[]{modelPart2, modelPart3};
+	public EquineSaddleModel(ModelPart root) {
+		super(root);
+		ModelPart modelPart = this.headParts.getChild("left_saddle_line");
+		ModelPart modelPart2 = this.headParts.getChild("right_saddle_line");
+		this.ridingParts = new ModelPart[]{modelPart, modelPart2};
 	}
 
 	public static LayerDefinition createSaddleLayer(boolean isBaby) {
@@ -64,11 +64,11 @@ public class EquineSaddleModel extends AbstractEquineModel<EquineRenderState> {
 	}
 
 	@Override
-	public void setupAnim(EquineRenderState equineRenderState) {
-		super.setupAnim(equineRenderState);
+	public void setupAnim(EquineRenderState renderState) {
+		super.setupAnim(renderState);
 
 		for (ModelPart modelPart : this.ridingParts) {
-			modelPart.visible = equineRenderState.isRidden;
+			modelPart.visible = renderState.isRidden;
 		}
 	}
 }

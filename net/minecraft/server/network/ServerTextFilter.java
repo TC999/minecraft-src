@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.internal.Streams;
-import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
@@ -29,6 +28,7 @@ import net.minecraft.Util;
 import net.minecraft.network.chat.FilterMask;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.LenientJsonParser;
 import net.minecraft.util.StringUtil;
 import net.minecraft.util.thread.ConsecutiveExecutor;
 import org.jetbrains.annotations.Nullable;
@@ -144,7 +144,7 @@ public abstract class ServerTextFilter implements AutoCloseable {
 				}
 
 				try {
-					var13 = Streams.parse(new JsonReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))).getAsJsonObject();
+					var13 = LenientJsonParser.parse(new InputStreamReader(inputStream, StandardCharsets.UTF_8)).getAsJsonObject();
 				} finally {
 					this.drainStream(inputStream);
 				}
@@ -230,7 +230,7 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		httpURLConnection.setRequestMethod("POST");
 		httpURLConnection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
 		httpURLConnection.setRequestProperty("Accept", "application/json");
-		httpURLConnection.setRequestProperty("User-Agent", "Minecraft server" + SharedConstants.getCurrentVersion().getName());
+		httpURLConnection.setRequestProperty("User-Agent", "Minecraft server" + SharedConstants.getCurrentVersion().name());
 		return httpURLConnection;
 	}
 
@@ -243,8 +243,8 @@ public abstract class ServerTextFilter implements AutoCloseable {
 		ServerTextFilter.IgnoreStrategy NEVER_IGNORE = (string, i) -> false;
 		ServerTextFilter.IgnoreStrategy IGNORE_FULLY_FILTERED = (string, i) -> string.length() == i;
 
-		static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int theshold) {
-			return (string, j) -> j >= theshold;
+		static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int threshold) {
+			return (string, j) -> j >= threshold;
 		}
 
 		static ServerTextFilter.IgnoreStrategy select(int threshold) {

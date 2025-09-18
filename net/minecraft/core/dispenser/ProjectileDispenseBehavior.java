@@ -7,12 +7,11 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
-import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.level.block.DispenserBlock;
 
 public class ProjectileDispenseBehavior extends DefaultDispenseItemBehavior {
 	private final ProjectileItem projectileItem;
-	private final DispenseConfig dispenseConfig;
+	private final ProjectileItem.DispenseConfig dispenseConfig;
 
 	public ProjectileDispenseBehavior(Item projectile) {
 		if (projectile instanceof ProjectileItem projectileItem) {

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -386,7 +385,7 @@ public class DataComponents {
 		return CUSTOM_DATA;
 	}
 
-	private static <T> DataComponentType<T> register(String name, UnaryOperator<Builder<T>> builder) {
-		return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, name, ((Builder)builder.apply(DataComponentType.builder())).build());
+	private static <T> DataComponentType<T> register(String name, UnaryOperator<DataComponentType.Builder<T>> builder) {
+		return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, name, ((DataComponentType.Builder)builder.apply(DataComponentType.builder())).build());
 	}
 }

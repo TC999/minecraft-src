@@ -12,7 +12,6 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.WitherSkullRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -25,7 +24,7 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkull
 	private static final ResourceLocation WITHER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
 	private final SkullModel model;
 
-	public WitherSkullRenderer(Context context) {
+	public WitherSkullRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.model = new SkullModel(context.bakeLayer(ModelLayers.WITHER_SKULL));
 	}
@@ -41,14 +40,14 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkull
 		return 15;
 	}
 
-	public void render(WitherSkullRenderState witherSkullRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+	public void render(WitherSkullRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
 		poseStack.pushPose();
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(this.model.renderType(this.getTextureLocation(witherSkullRenderState)));
-		this.model.setupAnim(0.0F, witherSkullRenderState.yRot, witherSkullRenderState.xRot);
-		this.model.renderToBuffer(poseStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(this.model.renderType(this.getTextureLocation(renderState)));
+		this.model.setupAnim(0.0F, renderState.yRot, renderState.xRot);
+		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
 		poseStack.popPose();
-		super.render(witherSkullRenderState, poseStack, multiBufferSource, i);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
 	private ResourceLocation getTextureLocation(WitherSkullRenderState renderState) {
@@ -59,10 +58,10 @@ public class WitherSkullRenderer extends EntityRenderer<WitherSkull, WitherSkull
 		return new WitherSkullRenderState();
 	}
 
-	public void extractRenderState(WitherSkull witherSkull, WitherSkullRenderState witherSkullRenderState, float f) {
-		super.extractRenderState(witherSkull, witherSkullRenderState, f);
-		witherSkullRenderState.isDangerous = witherSkull.isDangerous();
-		witherSkullRenderState.yRot = witherSkull.getYRot(f);
-		witherSkullRenderState.xRot = witherSkull.getXRot(f);
+	public void extractRenderState(WitherSkull entity, WitherSkullRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isDangerous = entity.isDangerous();
+		reusedState.yRot = entity.getYRot(partialTick);
+		reusedState.xRot = entity.getXRot(partialTick);
 	}
 }

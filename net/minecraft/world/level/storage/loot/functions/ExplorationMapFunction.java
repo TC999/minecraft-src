@@ -55,14 +55,14 @@ public class ExplorationMapFunction extends LootItemConditionalFunction {
 	private final boolean skipKnownStructures;
 
 	ExplorationMapFunction(
-		List<LootItemCondition> conditons,
+		List<LootItemCondition> conditions,
 		TagKey<Structure> destination,
 		Holder<MapDecorationType> mapDecoration,
 		byte zoom,
 		int searchRadius,
 		boolean skipKnownStructures
 	) {
-		super(conditons);
+		super(conditions);
 		this.destination = destination;
 		this.mapDecoration = mapDecoration;
 		this.zoom = zoom;

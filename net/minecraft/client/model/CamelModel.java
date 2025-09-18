@@ -2,6 +2,7 @@ package net.minecraft.client.model;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.animation.definitions.CamelAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -19,11 +20,23 @@ public class CamelModel extends EntityModel<CamelRenderState> {
 	private static final float WALK_ANIMATION_SCALE_FACTOR = 2.5F;
 	public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.45F);
 	protected final ModelPart head;
+	private final KeyframeAnimation walkAnimation;
+	private final KeyframeAnimation sitAnimation;
+	private final KeyframeAnimation sitPoseAnimation;
+	private final KeyframeAnimation standupAnimation;
+	private final KeyframeAnimation idleAnimation;
+	private final KeyframeAnimation dashAnimation;
 
 	public CamelModel(ModelPart root) {
 		super(root);
 		ModelPart modelPart = root.getChild("body");
 		this.head = modelPart.getChild("head");
+		this.walkAnimation = CamelAnimation.CAMEL_WALK.bake(root);
+		this.sitAnimation = CamelAnimation.CAMEL_SIT.bake(root);
+		this.sitPoseAnimation = CamelAnimation.CAMEL_SIT_POSE.bake(root);
+		this.standupAnimation = CamelAnimation.CAMEL_STANDUP.bake(root);
+		this.idleAnimation = CamelAnimation.CAMEL_IDLE.bake(root);
+		this.dashAnimation = CamelAnimation.CAMEL_DASH.bake(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -74,15 +87,15 @@ public class CamelModel extends EntityModel<CamelRenderState> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(CamelRenderState camelRenderState) {
-		super.setupAnim(camelRenderState);
-		this.applyHeadRotation(camelRenderState, camelRenderState.yRot, camelRenderState.xRot);
-		this.animateWalk(CamelAnimation.CAMEL_WALK, camelRenderState.walkAnimationPos, camelRenderState.walkAnimationSpeed, 2.0F, 2.5F);
-		this.animate(camelRenderState.sitAnimationState, CamelAnimation.CAMEL_SIT, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.sitPoseAnimationState, CamelAnimation.CAMEL_SIT_POSE, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.sitUpAnimationState, CamelAnimation.CAMEL_STANDUP, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.idleAnimationState, CamelAnimation.CAMEL_IDLE, camelRenderState.ageInTicks, 1.0F);
-		this.animate(camelRenderState.dashAnimationState, CamelAnimation.CAMEL_DASH, camelRenderState.ageInTicks, 1.0F);
+	public void setupAnim(CamelRenderState renderState) {
+		super.setupAnim(renderState);
+		this.applyHeadRotation(renderState, renderState.yRot, renderState.xRot);
+		this.walkAnimation.applyWalk(renderState.walkAnimationPos, renderState.walkAnimationSpeed, 2.0F, 2.5F);
+		this.sitAnimation.apply(renderState.sitAnimationState, renderState.ageInTicks);
+		this.sitPoseAnimation.apply(renderState.sitPoseAnimationState, renderState.ageInTicks);
+		this.standupAnimation.apply(renderState.sitUpAnimationState, renderState.ageInTicks);
+		this.idleAnimation.apply(renderState.idleAnimationState, renderState.ageInTicks);
+		this.dashAnimation.apply(renderState.dashAnimationState, renderState.ageInTicks);
 	}
 
 	private void applyHeadRotation(CamelRenderState renderState, float yRot, float xRot) {

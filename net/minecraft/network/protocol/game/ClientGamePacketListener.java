@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.ping.ClientPongPacketListener;
 /**
  * PacketListener for the client side of the PLAY protocol.
  */
-public interface ClientGamePacketListener extends ClientPongPacketListener, ClientCommonPacketListener {
+public interface ClientGamePacketListener extends ClientCommonPacketListener, ClientPongPacketListener {
 	@Override
 	default ConnectionProtocol protocol() {
 		return ConnectionProtocol.PLAY;
@@ -331,4 +331,6 @@ public interface ClientGamePacketListener extends ClientPongPacketListener, Clie
 	void handleSetPlayerInventory(ClientboundSetPlayerInventoryPacket packet);
 
 	void handleTestInstanceBlockStatus(ClientboundTestInstanceBlockStatus status);
+
+	void handleWaypoint(ClientboundTrackedWaypointPacket packet);
 }

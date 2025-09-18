@@ -51,11 +51,11 @@ public class SquidModel extends EntityModel<SquidRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 32);
 	}
 
-	public void setupAnim(SquidRenderState squidRenderState) {
-		super.setupAnim(squidRenderState);
+	public void setupAnim(SquidRenderState renderState) {
+		super.setupAnim(renderState);
 
 		for (ModelPart modelPart : this.tentacles) {
-			modelPart.xRot = squidRenderState.tentacleAngle;
+			modelPart.xRot = renderState.tentacleAngle;
 		}
 	}
 }

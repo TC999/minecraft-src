@@ -229,7 +229,7 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
 		this.chunksToUnload.removeIf(l -> this.chunkVisibility.get(l) != Visibility.HIDDEN ? true : this.processChunkUnload(l));
 	}
 
-	private void processPendingLoads() {
+	public void processPendingLoads() {
 		ChunkEntities<T> chunkEntities;
 		while ((chunkEntities = (ChunkEntities<T>)this.loadingInbox.poll()) != null) {
 			chunkEntities.getEntities().forEach(entityAccess -> this.addEntity((T)entityAccess, true));

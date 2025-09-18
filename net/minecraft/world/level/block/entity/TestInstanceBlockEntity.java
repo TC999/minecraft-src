@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block.entity;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import java.io.IOException;
@@ -16,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.structures.NbtToSnbt;
@@ -29,8 +27,6 @@ import net.minecraft.gametest.framework.RetryOptions;
 import net.minecraft.gametest.framework.StructureUtils;
 import net.minecraft.gametest.framework.TestCommand;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -43,7 +39,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
@@ -52,6 +47,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
 public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOwner, BoundingBoxRenderable {
@@ -104,7 +101,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOw
 		return (Component)this.test().map(resourceKey -> Component.literal(resourceKey.location().toString())).orElse(INVALID_TEST_NAME);
 	}
 
-	private Optional<Reference<GameTestInstance>> getTestHolder() {
+	private Optional<Holder.Reference<GameTestInstance>> getTestHolder() {
 		return this.test().flatMap(this.level.registryAccess()::get);
 	}
 
@@ -151,23 +148,17 @@ public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOw
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		CompoundTag compoundTag = new CompoundTag();
-		this.saveAdditional(compoundTag, registries);
-		return compoundTag;
+		return this.saveCustomOnly(registries);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		Tag tag2 = tag.get("data");
-		if (tag2 != null) {
-			TestInstanceBlockEntity.Data.CODEC.parse(NbtOps.INSTANCE, tag2).ifSuccess(this::set);
-		}
+	protected void loadAdditional(ValueInput input) {
+		input.read("data", TestInstanceBlockEntity.Data.CODEC).ifPresent(this::set);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		DataResult<Tag> dataResult = TestInstanceBlockEntity.Data.CODEC.encode(this.data, NbtOps.INSTANCE, new CompoundTag());
-		dataResult.ifSuccess(tagx -> tag.put("data", tagx));
+	protected void saveAdditional(ValueOutput output) {
+		output.store("data", TestInstanceBlockEntity.Data.CODEC, this.data);
 	}
 
 	@Override
@@ -219,10 +210,10 @@ public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOw
 	}
 
 	public Optional<ResourceLocation> saveTest(Consumer<Component> messageSender) {
-		Optional<Reference<GameTestInstance>> optional = this.getTestHolder();
+		Optional<Holder.Reference<GameTestInstance>> optional = this.getTestHolder();
 		Optional<ResourceLocation> optional2;
 		if (optional.isPresent()) {
-			optional2 = Optional.of(((GameTestInstance)((Reference)optional.get()).value()).structure());
+			optional2 = Optional.of(((GameTestInstance)((Holder.Reference)optional.get()).value()).structure());
 		} else {
 			optional2 = this.test().map(ResourceKey::location);
 		}
@@ -235,7 +226,9 @@ public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOw
 			return optional2;
 		} else {
 			if (this.level instanceof ServerLevel serverLevel) {
-				StructureBlockEntity.saveStructure(serverLevel, (ResourceLocation)optional2.get(), this.getStructurePos(), this.getSize(), this.ignoreEntities(), "", true);
+				StructureBlockEntity.saveStructure(
+					serverLevel, (ResourceLocation)optional2.get(), this.getStructurePos(), this.getSize(), this.ignoreEntities(), "", true, List.of(Blocks.AIR)
+				);
 			}
 
 			return optional2;
@@ -283,8 +276,8 @@ public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOw
 				GameTestRunner.clearMarkers(serverLevel);
 				GameTestTicker.SINGLETON.clear();
 				FailedTestTracker.forgetFailedTests();
-				messageSender.accept(Component.translatable("test_instance_block.starting", ((Reference)var7.get()).getRegisteredName()));
-				GameTestInfo gameTestInfo = new GameTestInfo((Reference<GameTestInstance>)var7.get(), this.data.rotation(), serverLevel, RetryOptions.noRetries());
+				messageSender.accept(Component.translatable("test_instance_block.starting", ((Holder.Reference)var7.get()).getRegisteredName()));
+				GameTestInfo gameTestInfo = new GameTestInfo((Holder.Reference<GameTestInstance>)var7.get(), this.data.rotation(), serverLevel, RetryOptions.noRetries());
 				gameTestInfo.setTestBlockPos(blockPos);
 				GameTestRunner gameTestRunner = GameTestRunner.Builder.fromInfo(List.of(gameTestInfo), serverLevel).build();
 				TestCommand.trackAndStartRunner(serverLevel.getServer().createCommandSourceStack(), gameTestRunner);
@@ -430,7 +423,9 @@ public class TestInstanceBlockEntity extends BlockEntity implements BeaconBeamOw
 		RUNNING("running", 1),
 		FINISHED("finished", 2);
 
-		private static final IntFunction<TestInstanceBlockEntity.Status> ID_MAP = ByIdMap.continuous(status -> status.index, values(), OutOfBoundsStrategy.ZERO);
+		private static final IntFunction<TestInstanceBlockEntity.Status> ID_MAP = ByIdMap.continuous(
+			status -> status.index, values(), ByIdMap.OutOfBoundsStrategy.ZERO
+		);
 		public static final Codec<TestInstanceBlockEntity.Status> CODEC = StringRepresentable.fromEnum(TestInstanceBlockEntity.Status::values);
 		public static final StreamCodec<ByteBuf, TestInstanceBlockEntity.Status> STREAM_CODEC = ByteBufCodecs.idMapper(
 			TestInstanceBlockEntity.Status::byIndex, status -> status.index

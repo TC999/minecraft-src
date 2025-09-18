@@ -1,7 +1,5 @@
 package net.minecraft.client;
 
-import com.mojang.blaze3d.buffers.BufferType;
-import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -17,6 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -28,24 +27,22 @@ public class Screenshot {
 	/**
 	 * Saves a screenshot in the game directory with a time-stamped filename.
 	 */
-	public static void grab(File gameDirectory, RenderTarget buffer, Consumer<Component> messageConsumer) {
-		grab(gameDirectory, null, buffer, messageConsumer);
+	public static void grab(File gameDirectory, RenderTarget renderTarget, Consumer<Component> messageConsumer) {
+		grab(gameDirectory, null, renderTarget, 1, messageConsumer);
 	}
 
-	/**
-	 * Saves a screenshot in the game directory with the given file name (or null to generate a time-stamped name).
-	 */
-	public static void grab(File gameDirectory, @Nullable String screenshotName, RenderTarget buffer, Consumer<Component> messageConsumer) {
+	public static void grab(File gameDirectory, @Nullable String filename, RenderTarget renderTarget, int downscaleFactor, Consumer<Component> messageConsumer) {
 		takeScreenshot(
-			buffer,
+			renderTarget,
+			downscaleFactor,
 			nativeImage -> {
 				File file2 = new File(gameDirectory, "screenshots");
 				file2.mkdir();
 				File file3;
-				if (screenshotName == null) {
+				if (filename == null) {
 					file3 = getFile(file2);
 				} else {
-					file3 = new File(file2, screenshotName);
+					file3 = new File(file2, filename);
 				}
 
 				Util.ioPool()
@@ -86,23 +83,46 @@ public class Screenshot {
 	}
 
 	public static void takeScreenshot(RenderTarget renderTarget, Consumer<NativeImage> writer) {
+		takeScreenshot(renderTarget, 1, writer);
+	}
+
+	public static void takeScreenshot(RenderTarget renderTarget, int downscaleFactor, Consumer<NativeImage> writer) {
 		int i = renderTarget.width;
 		int j = renderTarget.height;
 		GpuTexture gpuTexture = renderTarget.getColorTexture();
 		if (gpuTexture == null) {
 			throw new IllegalStateException("Tried to capture screenshot of an incomplete framebuffer");
-		} else {
-			GpuBuffer gpuBuffer = RenderSystem.getDevice()
-				.createBuffer(() -> "Screenshot buffer", BufferType.PIXEL_PACK, BufferUsage.STATIC_READ, i * j * gpuTexture.getFormat().pixelSize());
+		} else if (i % downscaleFactor == 0 && j % downscaleFactor == 0) {
+			GpuBuffer gpuBuffer = RenderSystem.getDevice().createBuffer(() -> "Screenshot buffer", 9, i * j * gpuTexture.getFormat().pixelSize());
 			CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 			RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(gpuTexture, gpuBuffer, 0, () -> {
-				try (GpuBuffer.ReadView readView = commandEncoder.readBuffer(gpuBuffer)) {
-					NativeImage nativeImage = new NativeImage(i, j, false);
+				try (GpuBuffer.MappedView mappedView = commandEncoder.mapBuffer(gpuBuffer, true, false)) {
+					int l = j / downscaleFactor;
+					int m = i / downscaleFactor;
+					NativeImage nativeImage = new NativeImage(m, l, false);
 
-					for (int k = 0; k < j; k++) {
-						for (int l = 0; l < i; l++) {
-							int m = readView.data().getInt((l + k * i) * gpuTexture.getFormat().pixelSize());
-							nativeImage.setPixelABGR(l, j - k - 1, m | 0xFF000000);
+					for (int n = 0; n < l; n++) {
+						for (int o = 0; o < m; o++) {
+							if (downscaleFactor == 1) {
+								int p = mappedView.data().getInt((o + n * i) * gpuTexture.getFormat().pixelSize());
+								nativeImage.setPixelABGR(o, j - n - 1, p | 0xFF000000);
+							} else {
+								int p = 0;
+								int q = 0;
+								int r = 0;
+
+								for (int s = 0; s < downscaleFactor; s++) {
+									for (int t = 0; t < downscaleFactor; t++) {
+										int u = mappedView.data().getInt((o * downscaleFactor + s + (n * downscaleFactor + t) * i) * gpuTexture.getFormat().pixelSize());
+										p += ARGB.red(u);
+										q += ARGB.green(u);
+										r += ARGB.blue(u);
+									}
+								}
+
+								int s = downscaleFactor * downscaleFactor;
+								nativeImage.setPixelABGR(o, l - n - 1, ARGB.color(255, p / s, q / s, r / s));
+							}
 						}
 					}
 
@@ -111,6 +131,8 @@ public class Screenshot {
 
 				gpuBuffer.close();
 			}, 0);
+		} else {
+			throw new IllegalArgumentException("Image size is not divisible by downscale factor");
 		}
 	}
 

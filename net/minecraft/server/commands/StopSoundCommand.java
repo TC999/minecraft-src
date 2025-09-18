@@ -24,7 +24,7 @@ public class StopSoundCommand {
 				Commands.literal("*")
 					.then(
 						Commands.argument("sound", ResourceLocationArgument.id())
-							.suggests(SuggestionProviders.AVAILABLE_SOUNDS)
+							.suggests(SuggestionProviders.cast(SuggestionProviders.AVAILABLE_SOUNDS))
 							.executes(
 								commandContext -> stopSound(
 									commandContext.getSource(), EntityArgument.getPlayers(commandContext, "targets"), null, ResourceLocationArgument.getId(commandContext, "sound")
@@ -39,7 +39,7 @@ public class StopSoundCommand {
 					.executes(commandContext -> stopSound(commandContext.getSource(), EntityArgument.getPlayers(commandContext, "targets"), soundSource, null))
 					.then(
 						Commands.argument("sound", ResourceLocationArgument.id())
-							.suggests(SuggestionProviders.AVAILABLE_SOUNDS)
+							.suggests(SuggestionProviders.cast(SuggestionProviders.AVAILABLE_SOUNDS))
 							.executes(
 								commandContext -> stopSound(
 									commandContext.getSource(), EntityArgument.getPlayers(commandContext, "targets"), soundSource, ResourceLocationArgument.getId(commandContext, "sound")
@@ -49,7 +49,7 @@ public class StopSoundCommand {
 			);
 		}
 
-		dispatcher.register(Commands.literal("stopsound").requires(commandSourceStack -> commandSourceStack.hasPermission(2)).then(requiredArgumentBuilder));
+		dispatcher.register(Commands.literal("stopsound").requires(Commands.hasPermission(2)).then(requiredArgumentBuilder));
 	}
 
 	private static int stopSound(CommandSourceStack source, Collection<ServerPlayer> targets, @Nullable SoundSource category, @Nullable ResourceLocation sound) {

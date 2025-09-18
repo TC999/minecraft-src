@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -55,7 +54,7 @@ public class AvoidEntityGoal<T extends LivingEntity> extends Goal {
 		this.sprintSpeedModifier = sprintSpeedModifier;
 		this.predicateOnAvoidEntity = predicateOnAvoidEntity;
 		this.pathNav = mob.getNavigation();
-		this.setFlags(EnumSet.of(Flag.MOVE));
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		this.avoidEntityTargeting = TargetingConditions.forCombat()
 			.range(maxDistance)
 			.selector((livingEntity, serverLevel) -> predicateOnAvoidEntity.test(livingEntity) && avoidPredicate.test(livingEntity));

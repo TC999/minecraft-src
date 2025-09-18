@@ -9,11 +9,9 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
@@ -123,7 +121,7 @@ public class DebugRenderer {
 		return this.renderOctree = !this.renderOctree;
 	}
 
-	public void render(PoseStack poseStack, Frustum frustum, BufferSource bufferSource, double camX, double camY, double camZ) {
+	public void render(PoseStack poseStack, Frustum frustum, MultiBufferSource.BufferSource bufferSource, double camX, double camY, double camZ) {
 		if (this.renderChunkborder && !Minecraft.getInstance().showOnlyReducedInfo()) {
 			this.chunkBorderRenderer.render(poseStack, bufferSource, camX, camY, camZ);
 		}
@@ -135,7 +133,7 @@ public class DebugRenderer {
 		this.gameTestDebugRenderer.render(poseStack, bufferSource, camX, camY, camZ);
 	}
 
-	public void renderAfterTranslucents(PoseStack poseStack, BufferSource bufferSource, double camX, double camY, double camZ) {
+	public void renderAfterTranslucents(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, double camX, double camY, double camZ) {
 		this.chunkCullingDebugRenderer.render(poseStack, bufferSource, camX, camY, camZ);
 	}
 
@@ -245,7 +243,9 @@ public class DebugRenderer {
 			poseStack.scale(scale, -scale, scale);
 			float g = center ? -font.width(text) / 2.0F : 0.0F;
 			g -= xOffset / scale;
-			font.drawInBatch(text, g, 0.0F, color, false, poseStack.last().pose(), bufferSource, transparent ? DisplayMode.SEE_THROUGH : DisplayMode.NORMAL, 0, 15728880);
+			font.drawInBatch(
+				text, g, 0.0F, color, false, poseStack.last().pose(), bufferSource, transparent ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, 15728880
+			);
 			poseStack.popPose();
 		}
 	}

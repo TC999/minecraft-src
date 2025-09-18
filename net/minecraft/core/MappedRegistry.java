@@ -22,38 +22,32 @@ import java.util.Map.Entry;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import net.minecraft.Util;
-import net.minecraft.core.Holder.Reference;
-import net.minecraft.core.HolderLookup.RegistryLookup.Delegate;
-import net.minecraft.core.HolderSet.Named;
-import net.minecraft.core.MappedRegistry.TagSet.1;
-import net.minecraft.core.MappedRegistry.TagSet.2;
-import net.minecraft.core.Registry.PendingTags;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.tags.TagLoader.LoadResult;
+import net.minecraft.tags.TagLoader;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
 public class MappedRegistry<T> implements WritableRegistry<T> {
 	private final ResourceKey<? extends Registry<T>> key;
-	private final ObjectList<Reference<T>> byId = new ObjectArrayList<>(256);
+	private final ObjectList<Holder.Reference<T>> byId = new ObjectArrayList<>(256);
 	private final Reference2IntMap<T> toId = Util.make(
 		new Reference2IntOpenHashMap<>(), reference2IntOpenHashMap -> reference2IntOpenHashMap.defaultReturnValue(-1)
 	);
-	private final Map<ResourceLocation, Reference<T>> byLocation = new HashMap();
-	private final Map<ResourceKey<T>, Reference<T>> byKey = new HashMap();
-	private final Map<T, Reference<T>> byValue = new IdentityHashMap();
+	private final Map<ResourceLocation, Holder.Reference<T>> byLocation = new HashMap();
+	private final Map<ResourceKey<T>, Holder.Reference<T>> byKey = new HashMap();
+	private final Map<T, Holder.Reference<T>> byValue = new IdentityHashMap();
 	private final Map<ResourceKey<T>, RegistrationInfo> registrationInfos = new IdentityHashMap();
 	private Lifecycle registryLifecycle;
-	private final Map<TagKey<T>, Named<T>> frozenTags = new IdentityHashMap();
+	private final Map<TagKey<T>, HolderSet.Named<T>> frozenTags = new IdentityHashMap();
 	MappedRegistry.TagSet<T> allTags = MappedRegistry.TagSet.unbound();
 	private boolean frozen;
 	@Nullable
-	private Map<T, Reference<T>> unregisteredIntrusiveHolders;
+	private Map<T, Holder.Reference<T>> unregisteredIntrusiveHolders;
 
 	@Override
-	public Stream<Named<T>> listTags() {
+	public Stream<HolderSet.Named<T>> listTags() {
 		return this.getTags();
 	}
 
@@ -91,7 +85,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	@Override
-	public Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo registrationInfo) {
+	public Holder.Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo registrationInfo) {
 		this.validateWrite(key);
 		Objects.requireNonNull(key);
 		Objects.requireNonNull(value);
@@ -100,16 +94,16 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 		} else if (this.byValue.containsKey(value)) {
 			throw (IllegalStateException)Util.pauseInIde((T)(new IllegalStateException("Adding duplicate value '" + value + "' to registry")));
 		} else {
-			Reference<T> reference;
+			Holder.Reference<T> reference;
 			if (this.unregisteredIntrusiveHolders != null) {
-				reference = (Reference<T>)this.unregisteredIntrusiveHolders.remove(value);
+				reference = (Holder.Reference<T>)this.unregisteredIntrusiveHolders.remove(value);
 				if (reference == null) {
 					throw new AssertionError("Missing intrusive holder for " + key + ":" + value);
 				}
 
 				reference.bindKey(key);
 			} else {
-				reference = (Reference<T>)this.byKey.computeIfAbsent(key, resourceKey -> Reference.createStandAlone(this, resourceKey));
+				reference = (Holder.Reference<T>)this.byKey.computeIfAbsent(key, resourceKey -> Holder.Reference.createStandAlone(this, resourceKey));
 			}
 
 			this.byKey.put(key, reference);
@@ -127,13 +121,13 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	@Nullable
 	@Override
 	public ResourceLocation getKey(T value) {
-		Reference<T> reference = (Reference<T>)this.byValue.get(value);
+		Holder.Reference<T> reference = (Holder.Reference<T>)this.byValue.get(value);
 		return reference != null ? reference.key().location() : null;
 	}
 
 	@Override
 	public Optional<ResourceKey<T>> getResourceKey(T value) {
-		return Optional.ofNullable((Reference)this.byValue.get(value)).map(Reference::key);
+		return Optional.ofNullable((Holder.Reference)this.byValue.get(value)).map(Holder.Reference::key);
 	}
 
 	@Override
@@ -144,48 +138,48 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	@Nullable
 	@Override
 	public T getValue(@Nullable ResourceKey<T> key) {
-		return getValueFromNullable((Reference<T>)this.byKey.get(key));
+		return getValueFromNullable((Holder.Reference<T>)this.byKey.get(key));
 	}
 
 	@Nullable
 	@Override
 	public T byId(int id) {
-		return (T)(id >= 0 && id < this.byId.size() ? ((Reference)this.byId.get(id)).value() : null);
+		return (T)(id >= 0 && id < this.byId.size() ? ((Holder.Reference)this.byId.get(id)).value() : null);
 	}
 
 	@Override
-	public Optional<Reference<T>> get(int index) {
-		return index >= 0 && index < this.byId.size() ? Optional.ofNullable((Reference)this.byId.get(index)) : Optional.empty();
+	public Optional<Holder.Reference<T>> get(int index) {
+		return index >= 0 && index < this.byId.size() ? Optional.ofNullable((Holder.Reference)this.byId.get(index)) : Optional.empty();
 	}
 
 	@Override
-	public Optional<Reference<T>> get(ResourceLocation key) {
-		return Optional.ofNullable((Reference)this.byLocation.get(key));
+	public Optional<Holder.Reference<T>> get(ResourceLocation key) {
+		return Optional.ofNullable((Holder.Reference)this.byLocation.get(key));
 	}
 
 	@Override
-	public Optional<Reference<T>> get(ResourceKey<T> resourceKey) {
-		return Optional.ofNullable((Reference)this.byKey.get(resourceKey));
+	public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey) {
+		return Optional.ofNullable((Holder.Reference)this.byKey.get(resourceKey));
 	}
 
 	@Override
-	public Optional<Reference<T>> getAny() {
-		return this.byId.isEmpty() ? Optional.empty() : Optional.of((Reference)this.byId.getFirst());
+	public Optional<Holder.Reference<T>> getAny() {
+		return this.byId.isEmpty() ? Optional.empty() : Optional.of((Holder.Reference)this.byId.getFirst());
 	}
 
 	@Override
 	public Holder<T> wrapAsHolder(T value) {
-		Reference<T> reference = (Reference<T>)this.byValue.get(value);
+		Holder.Reference<T> reference = (Holder.Reference<T>)this.byValue.get(value);
 		return (Holder<T>)(reference != null ? reference : Holder.direct(value));
 	}
 
-	Reference<T> getOrCreateHolderOrThrow(ResourceKey<T> key) {
-		return (Reference<T>)this.byKey.computeIfAbsent(key, resourceKey -> {
+	Holder.Reference<T> getOrCreateHolderOrThrow(ResourceKey<T> key) {
+		return (Holder.Reference<T>)this.byKey.computeIfAbsent(key, resourceKey -> {
 			if (this.unregisteredIntrusiveHolders != null) {
 				throw new IllegalStateException("This registry can't create new holders without value");
 			} else {
 				this.validateWrite(resourceKey);
-				return Reference.createStandAlone(this, resourceKey);
+				return Holder.Reference.createStandAlone(this, resourceKey);
 			}
 		});
 	}
@@ -212,12 +206,12 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	@Nullable
 	@Override
 	public T getValue(@Nullable ResourceLocation key) {
-		Reference<T> reference = (Reference<T>)this.byLocation.get(key);
+		Holder.Reference<T> reference = (Holder.Reference<T>)this.byLocation.get(key);
 		return getValueFromNullable(reference);
 	}
 
 	@Nullable
-	private static <T> T getValueFromNullable(@Nullable Reference<T> holder) {
+	private static <T> T getValueFromNullable(@Nullable Holder.Reference<T> holder) {
 		return holder != null ? holder.value() : null;
 	}
 
@@ -237,21 +231,21 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	@Override
-	public Stream<Reference<T>> listElements() {
+	public Stream<Holder.Reference<T>> listElements() {
 		return this.byId.stream();
 	}
 
 	@Override
-	public Stream<Named<T>> getTags() {
+	public Stream<HolderSet.Named<T>> getTags() {
 		return this.allTags.getTags();
 	}
 
-	Named<T> getOrCreateTagForRegistration(TagKey<T> key) {
-		return (Named<T>)this.frozenTags.computeIfAbsent(key, this::createTag);
+	HolderSet.Named<T> getOrCreateTagForRegistration(TagKey<T> key) {
+		return (HolderSet.Named<T>)this.frozenTags.computeIfAbsent(key, this::createTag);
 	}
 
-	private Named<T> createTag(TagKey<T> key) {
-		return new Named<>(this, key);
+	private HolderSet.Named<T> createTag(TagKey<T> key) {
+		return new HolderSet.Named<>(this, key);
 	}
 
 	@Override
@@ -260,7 +254,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	@Override
-	public Optional<Reference<T>> getRandom(RandomSource random) {
+	public Optional<Holder.Reference<T>> getRandom(RandomSource random) {
 		return Util.getRandomSafe(this.byId, random);
 	}
 
@@ -284,7 +278,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 			List<ResourceLocation> list = this.byKey
 				.entrySet()
 				.stream()
-				.filter(entry -> !((Reference)entry.getValue()).isBound())
+				.filter(entry -> !((Holder.Reference)entry.getValue()).isBound())
 				.map(entry -> ((ResourceKey)entry.getKey()).location())
 				.sorted()
 				.toList();
@@ -305,7 +299,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 					List<ResourceLocation> list2 = this.frozenTags
 						.entrySet()
 						.stream()
-						.filter(entry -> !((Named)entry.getValue()).isBound())
+						.filter(entry -> !((HolderSet.Named)entry.getValue()).isBound())
 						.map(entry -> ((TagKey)entry.getKey()).location())
 						.sorted()
 						.toList();
@@ -322,24 +316,24 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	@Override
-	public Reference<T> createIntrusiveHolder(T value) {
+	public Holder.Reference<T> createIntrusiveHolder(T value) {
 		if (this.unregisteredIntrusiveHolders == null) {
 			throw new IllegalStateException("This registry can't create intrusive holders");
 		} else {
 			this.validateWrite();
-			return (Reference<T>)this.unregisteredIntrusiveHolders.computeIfAbsent(value, object -> Reference.createIntrusive(this, (T)object));
+			return (Holder.Reference<T>)this.unregisteredIntrusiveHolders.computeIfAbsent(value, object -> Holder.Reference.createIntrusive(this, (T)object));
 		}
 	}
 
 	@Override
-	public Optional<Named<T>> get(TagKey<T> tagKey) {
+	public Optional<HolderSet.Named<T>> get(TagKey<T> tagKey) {
 		return this.allTags.get(tagKey);
 	}
 
-	private Reference<T> validateAndUnwrapTagElement(TagKey<T> key, Holder<T> value) {
+	private Holder.Reference<T> validateAndUnwrapTagElement(TagKey<T> key, Holder<T> value) {
 		if (!value.canSerializeIn(this)) {
 			throw new IllegalStateException("Can't create named set " + key + " containing value " + value + " from outside registry " + this);
-		} else if (value instanceof Reference<T> reference) {
+		} else if (value instanceof Holder.Reference<T> reference) {
 			return reference;
 		} else {
 			throw new IllegalStateException("Found direct holder " + value + " value in tag " + key);
@@ -353,15 +347,15 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 	}
 
 	void refreshTagsInHolders() {
-		Map<Reference<T>, List<TagKey<T>>> map = new IdentityHashMap();
+		Map<Holder.Reference<T>, List<TagKey<T>>> map = new IdentityHashMap();
 		this.byKey.values().forEach(reference -> map.put(reference, new ArrayList()));
 		this.allTags.forEach((tagKey, named) -> {
 			for (Holder<T> holder : named) {
-				Reference<T> reference = this.validateAndUnwrapTagElement(tagKey, holder);
+				Holder.Reference<T> reference = this.validateAndUnwrapTagElement(tagKey, holder);
 				((List)map.get(reference)).add(tagKey);
 			}
 		});
-		map.forEach(Reference::bindTags);
+		map.forEach(Holder.Reference::bindTags);
 	}
 
 	public void bindAllTagsToEmpty() {
@@ -374,36 +368,36 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 		this.validateWrite();
 		return new HolderGetter<T>() {
 			@Override
-			public Optional<Reference<T>> get(ResourceKey<T> resourceKey) {
+			public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey) {
 				return Optional.of(this.getOrThrow(resourceKey));
 			}
 
 			@Override
-			public Reference<T> getOrThrow(ResourceKey<T> resourceKey) {
+			public Holder.Reference<T> getOrThrow(ResourceKey<T> resourceKey) {
 				return MappedRegistry.this.getOrCreateHolderOrThrow(resourceKey);
 			}
 
 			@Override
-			public Optional<Named<T>> get(TagKey<T> tagKey) {
+			public Optional<HolderSet.Named<T>> get(TagKey<T> tagKey) {
 				return Optional.of(this.getOrThrow(tagKey));
 			}
 
 			@Override
-			public Named<T> getOrThrow(TagKey<T> tagKey) {
+			public HolderSet.Named<T> getOrThrow(TagKey<T> tagKey) {
 				return MappedRegistry.this.getOrCreateTagForRegistration(tagKey);
 			}
 		};
 	}
 
 	@Override
-	public PendingTags<T> prepareTagReload(LoadResult<T> loadResult) {
+	public Registry.PendingTags<T> prepareTagReload(TagLoader.LoadResult<T> loadResult) {
 		if (!this.frozen) {
 			throw new IllegalStateException("Invalid method used for tag loading");
 		} else {
-			Builder<TagKey<T>, Named<T>> builder = ImmutableMap.builder();
+			Builder<TagKey<T>, HolderSet.Named<T>> builder = ImmutableMap.builder();
 			final Map<TagKey<T>, List<Holder<T>>> map = new HashMap();
 			loadResult.tags().forEach((tagKey, list) -> {
-				Named<T> named = (Named<T>)this.frozenTags.get(tagKey);
+				HolderSet.Named<T> named = (HolderSet.Named<T>)this.frozenTags.get(tagKey);
 				if (named == null) {
 					named = this.createTag(tagKey);
 				}
@@ -411,21 +405,24 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 				builder.put(tagKey, named);
 				map.put(tagKey, List.copyOf(list));
 			});
-			final ImmutableMap<TagKey<T>, Named<T>> immutableMap = builder.build();
-			final HolderLookup.RegistryLookup<T> registryLookup = new Delegate<T>() {
+			final ImmutableMap<TagKey<T>, HolderSet.Named<T>> immutableMap = builder.build();
+			final HolderLookup.RegistryLookup<T> registryLookup = new HolderLookup.RegistryLookup.Delegate<T>() {
+				@Override
 				public HolderLookup.RegistryLookup<T> parent() {
 					return MappedRegistry.this;
 				}
 
-				public Optional<Named<T>> get(TagKey<T> tagKey) {
+				@Override
+				public Optional<HolderSet.Named<T>> get(TagKey<T> tagKey) {
 					return Optional.ofNullable(immutableMap.get(tagKey));
 				}
 
-				public Stream<Named<T>> listTags() {
+				@Override
+				public Stream<HolderSet.Named<T>> listTags() {
 					return immutableMap.values().stream();
 				}
 			};
-			return new PendingTags<T>() {
+			return new Registry.PendingTags<T>() {
 				@Override
 				public ResourceKey<? extends Registry<? extends T>> key() {
 					return MappedRegistry.this.key();
@@ -456,19 +453,59 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
 
 	interface TagSet<T> {
 		static <T> MappedRegistry.TagSet<T> unbound() {
-			return new 1();
+			return new MappedRegistry.TagSet<T>() {
+				@Override
+				public boolean isBound() {
+					return false;
+				}
+
+				@Override
+				public Optional<HolderSet.Named<T>> get(TagKey<T> key) {
+					throw new IllegalStateException("Tags not bound, trying to access " + key);
+				}
+
+				@Override
+				public void forEach(BiConsumer<? super TagKey<T>, ? super HolderSet.Named<T>> action) {
+					throw new IllegalStateException("Tags not bound");
+				}
+
+				@Override
+				public Stream<HolderSet.Named<T>> getTags() {
+					throw new IllegalStateException("Tags not bound");
+				}
+			};
 		}
 
-		static <T> MappedRegistry.TagSet<T> fromMap(Map<TagKey<T>, Named<T>> map) {
-			return new 2(map);
+		static <T> MappedRegistry.TagSet<T> fromMap(Map<TagKey<T>, HolderSet.Named<T>> map) {
+			return new MappedRegistry.TagSet<T>() {
+				@Override
+				public boolean isBound() {
+					return true;
+				}
+
+				@Override
+				public Optional<HolderSet.Named<T>> get(TagKey<T> key) {
+					return Optional.ofNullable((HolderSet.Named)map.get(key));
+				}
+
+				@Override
+				public void forEach(BiConsumer<? super TagKey<T>, ? super HolderSet.Named<T>> action) {
+					map.forEach(action);
+				}
+
+				@Override
+				public Stream<HolderSet.Named<T>> getTags() {
+					return map.values().stream();
+				}
+			};
 		}
 
 		boolean isBound();
 
-		Optional<Named<T>> get(TagKey<T> key);
+		Optional<HolderSet.Named<T>> get(TagKey<T> key);
 
-		void forEach(BiConsumer<? super TagKey<T>, ? super Named<T>> action);
+		void forEach(BiConsumer<? super TagKey<T>, ? super HolderSet.Named<T>> action);
 
-		Stream<Named<T>> getTags();
+		Stream<HolderSet.Named<T>> getTags();
 	}
 }

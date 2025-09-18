@@ -70,15 +70,15 @@ public class ClientChunkCache extends ChunkSource {
 	}
 
 	@Nullable
-	public LevelChunk getChunk(int i, int j, ChunkStatus chunkStatus, boolean bl) {
-		if (this.storage.inRange(i, j)) {
-			LevelChunk levelChunk = this.storage.getChunk(this.storage.getIndex(i, j));
-			if (isValidChunk(levelChunk, i, j)) {
+	public LevelChunk getChunk(int x, int z, ChunkStatus chunkStatus, boolean requireChunk) {
+		if (this.storage.inRange(x, z)) {
+			LevelChunk levelChunk = this.storage.getChunk(this.storage.getIndex(x, z));
+			if (isValidChunk(levelChunk, x, z)) {
 				return levelChunk;
 			}
 		}
 
-		return bl ? this.emptyChunk : null;
+		return requireChunk ? this.emptyChunk : null;
 	}
 
 	@Override

@@ -7,7 +7,7 @@ import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.StateSwitchingButton;
 import net.minecraft.client.gui.components.WidgetSprites;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.ExtendedRecipeBookCategory;
@@ -46,10 +46,10 @@ public class RecipeBookTabButton extends StateSwitchingButton {
 		if (this.sprites != null) {
 			if (this.animationTime > 0.0F) {
 				float f = 1.0F + 0.1F * (float)Math.sin(this.animationTime / 15.0F * (float) Math.PI);
-				guiGraphics.pose().pushPose();
-				guiGraphics.pose().translate((float)(this.getX() + 8), (float)(this.getY() + 12), 0.0F);
-				guiGraphics.pose().scale(1.0F, f, 1.0F);
-				guiGraphics.pose().translate((float)(-(this.getX() + 8)), (float)(-(this.getY() + 12)), 0.0F);
+				guiGraphics.pose().pushMatrix();
+				guiGraphics.pose().translate(this.getX() + 8, this.getY() + 12);
+				guiGraphics.pose().scale(1.0F, f);
+				guiGraphics.pose().translate(-(this.getX() + 8), -(this.getY() + 12));
 			}
 
 			ResourceLocation resourceLocation = this.sprites.get(true, this.isStateTriggered);
@@ -58,10 +58,10 @@ public class RecipeBookTabButton extends StateSwitchingButton {
 				i -= 2;
 			}
 
-			guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, i, this.getY(), this.width, this.height);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, i, this.getY(), this.width, this.height);
 			this.renderIcon(guiGraphics);
 			if (this.animationTime > 0.0F) {
-				guiGraphics.pose().popPose();
+				guiGraphics.pose().popMatrix();
 				this.animationTime -= partialTick;
 			}
 		}

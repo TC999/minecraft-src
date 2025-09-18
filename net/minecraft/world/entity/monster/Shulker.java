@@ -9,12 +9,10 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -35,13 +33,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.AbstractGolem;
@@ -54,7 +52,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -137,14 +136,14 @@ public class Shulker extends AbstractGolem implements Enemy {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ATTACH_FACE_ID, DEFAULT_ATTACH_FACE);
 		builder.define(DATA_PEEK_ID, (byte)0);
 		builder.define(DATA_COLOR_ID, (byte)16);
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30.0);
 	}
 
@@ -154,19 +153,19 @@ public class Shulker extends AbstractGolem implements Enemy {
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setAttachFace((Direction)tag.read("AttachFace", Direction.LEGACY_ID_CODEC).orElse(DEFAULT_ATTACH_FACE));
-		this.entityData.set(DATA_PEEK_ID, tag.getByteOr("Peek", (byte)0));
-		this.entityData.set(DATA_COLOR_ID, tag.getByteOr("Color", (byte)16));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setAttachFace((Direction)input.read("AttachFace", Direction.LEGACY_ID_CODEC).orElse(DEFAULT_ATTACH_FACE));
+		this.entityData.set(DATA_PEEK_ID, input.getByteOr("Peek", (byte)0));
+		this.entityData.set(DATA_COLOR_ID, input.getByteOr("Color", (byte)16));
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("AttachFace", Direction.LEGACY_ID_CODEC, this.getAttachFace());
-		tag.putByte("Peek", this.entityData.get(DATA_PEEK_ID));
-		tag.putByte("Color", this.entityData.get(DATA_COLOR_ID));
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("AttachFace", Direction.LEGACY_ID_CODEC, this.getAttachFace());
+		output.putByte("Peek", this.entityData.get(DATA_PEEK_ID));
+		output.putByte("Color", this.entityData.get(DATA_COLOR_ID));
 	}
 
 	@Override
@@ -391,7 +390,7 @@ public class Shulker extends AbstractGolem implements Enemy {
 						this.setAttachFace(direction);
 						this.playSound(SoundEvents.SHULKER_TELEPORT, 1.0F, 1.0F);
 						this.setPos(blockPos2.getX() + 0.5, blockPos2.getY(), blockPos2.getZ() + 0.5);
-						this.level().gameEvent(GameEvent.TELEPORT, blockPos, Context.of(this));
+						this.level().gameEvent(GameEvent.TELEPORT, blockPos, GameEvent.Context.of(this));
 						this.entityData.set(DATA_PEEK_ID, (byte)0);
 						this.setTarget(null);
 						return true;
@@ -457,7 +456,7 @@ public class Shulker extends AbstractGolem implements Enemy {
 	}
 
 	@Override
-	public boolean canBeCollidedWith() {
+	public boolean canBeCollidedWith(@Nullable Entity entity) {
 		return this.isAlive();
 	}
 
@@ -587,7 +586,7 @@ public class Shulker extends AbstractGolem implements Enemy {
 		private int attackTime;
 
 		public ShulkerAttackGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		}
 
 		@Override

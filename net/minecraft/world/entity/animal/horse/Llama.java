@@ -9,7 +9,6 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -22,7 +21,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -36,7 +34,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -62,6 +60,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -102,17 +102,17 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("Variant", Llama.Variant.LEGACY_CODEC, this.getVariant());
-		tag.putInt("Strength", this.getStrength());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("Variant", Llama.Variant.LEGACY_CODEC, this.getVariant());
+		output.putInt("Strength", this.getStrength());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		this.setStrength(tag.getIntOr("Strength", 0));
-		super.readAdditionalSaveData(tag);
-		this.setVariant((Llama.Variant)tag.read("Variant", Llama.Variant.LEGACY_CODEC).orElse(Llama.Variant.DEFAULT));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setStrength(input.getIntOr("Strength", 0));
+		super.readAdditionalSaveData(input);
+		this.setVariant((Llama.Variant)input.read("Variant", Llama.Variant.LEGACY_CODEC).orElse(Llama.Variant.DEFAULT));
 	}
 
 	@Override
@@ -132,12 +132,12 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 		this.targetSelector.addGoal(2, new Llama.LlamaAttackWolfGoal(this));
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return createBaseChestedHorseAttributes();
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_STRENGTH_ID, 0);
 		builder.define(DATA_VARIANT_ID, 0);
@@ -322,11 +322,11 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 	}
 
 	@Nullable
-	public Llama getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+	public Llama getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
 		Llama llama = this.makeNewLlama();
 		if (llama != null) {
-			this.setOffspringAttributes(ageableMob, llama);
-			Llama llama2 = (Llama)ageableMob;
+			this.setOffspringAttributes(otherParent, llama);
+			Llama llama2 = (Llama)otherParent;
 			int i = this.random.nextInt(Math.max(this.getStrength(), llama2.getStrength())) + 1;
 			if (this.random.nextFloat() < 0.03F) {
 				i++;
@@ -423,6 +423,11 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 	}
 
 	@Override
+	public boolean supportQuadLeash() {
+		return false;
+	}
+
+	@Override
 	protected void followMommy(ServerLevel level) {
 		if (!this.inCaravan() && this.isBaby()) {
 			super.followMommy(level);
@@ -497,7 +502,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 		GRAY(3, "gray");
 
 		public static final Llama.Variant DEFAULT = CREAMY;
-		private static final IntFunction<Llama.Variant> BY_ID = ByIdMap.continuous(Llama.Variant::getId, values(), OutOfBoundsStrategy.CLAMP);
+		private static final IntFunction<Llama.Variant> BY_ID = ByIdMap.continuous(Llama.Variant::getId, values(), ByIdMap.OutOfBoundsStrategy.CLAMP);
 		public static final Codec<Llama.Variant> CODEC = StringRepresentable.fromEnum(Llama.Variant::values);
 		@Deprecated
 		public static final Codec<Llama.Variant> LEGACY_CODEC = Codec.INT.xmap(BY_ID::apply, Llama.Variant::getId);

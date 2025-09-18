@@ -5,7 +5,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundRenameItemPacket;
@@ -45,8 +45,14 @@ public class AnvilScreen extends ItemCombinerScreen<AnvilMenu> {
 		this.name.setMaxLength(50);
 		this.name.setResponder(this::onNameChanged);
 		this.name.setValue("");
-		this.addWidget(this.name);
+		this.addRenderableWidget(this.name);
 		this.name.setEditable(this.menu.getSlot(0).hasItem());
+	}
+
+	@Override
+	protected void containerTick() {
+		super.containerTick();
+		this.minecraft.player.experienceDisplayStartTick = this.minecraft.player.tickCount;
 	}
 
 	@Override
@@ -89,17 +95,17 @@ public class AnvilScreen extends ItemCombinerScreen<AnvilMenu> {
 		super.renderLabels(guiGraphics, mouseX, mouseY);
 		int i = this.menu.getCost();
 		if (i > 0) {
-			int j = 8453920;
+			int j = -8323296;
 			Component component;
 			if (i >= 40 && !this.minecraft.player.hasInfiniteMaterials()) {
 				component = TOO_EXPENSIVE_TEXT;
-				j = 16736352;
+				j = -40864;
 			} else if (!this.menu.getSlot(2).hasItem()) {
 				component = null;
 			} else {
 				component = Component.translatable("container.repair.cost", i);
 				if (!this.menu.getSlot(2).mayPickup(this.player)) {
-					j = 16736352;
+					j = -40864;
 				}
 			}
 
@@ -116,19 +122,14 @@ public class AnvilScreen extends ItemCombinerScreen<AnvilMenu> {
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		super.renderBg(guiGraphics, partialTick, mouseX, mouseY);
 		guiGraphics.blitSprite(
-			RenderType::guiTextured, this.menu.getSlot(0).hasItem() ? TEXT_FIELD_SPRITE : TEXT_FIELD_DISABLED_SPRITE, this.leftPos + 59, this.topPos + 20, 110, 16
+			RenderPipelines.GUI_TEXTURED, this.menu.getSlot(0).hasItem() ? TEXT_FIELD_SPRITE : TEXT_FIELD_DISABLED_SPRITE, this.leftPos + 59, this.topPos + 20, 110, 16
 		);
-	}
-
-	@Override
-	public void renderFg(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		this.name.render(guiGraphics, mouseX, mouseY, partialTick);
 	}
 
 	@Override
 	protected void renderErrorIcon(GuiGraphics guiGraphics, int x, int y) {
 		if ((this.menu.getSlot(0).hasItem() || this.menu.getSlot(1).hasItem()) && !this.menu.getSlot(this.menu.getResultSlot()).hasItem()) {
-			guiGraphics.blitSprite(RenderType::guiTextured, ERROR_SPRITE, x + 99, y + 45, 28, 21);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ERROR_SPRITE, x + 99, y + 45, 28, 21);
 		}
 	}
 

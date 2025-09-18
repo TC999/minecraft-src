@@ -30,19 +30,19 @@ public abstract class AbstractSkeletonRenderer<T extends AbstractSkeleton, S ext
 		);
 	}
 
-	public void extractRenderState(T abstractSkeleton, S skeletonRenderState, float f) {
-		super.extractRenderState(abstractSkeleton, skeletonRenderState, f);
-		skeletonRenderState.isAggressive = abstractSkeleton.isAggressive();
-		skeletonRenderState.isShaking = abstractSkeleton.isShaking();
-		skeletonRenderState.isHoldingBow = abstractSkeleton.getMainHandItem().is(Items.BOW);
+	public void extractRenderState(T entity, S reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		reusedState.isAggressive = entity.isAggressive();
+		reusedState.isShaking = entity.isShaking();
+		reusedState.isHoldingBow = entity.getMainHandItem().is(Items.BOW);
 	}
 
-	protected boolean isShaking(S skeletonRenderState) {
-		return skeletonRenderState.isShaking;
+	protected boolean isShaking(S renderState) {
+		return renderState.isShaking;
 	}
 
-	protected HumanoidModel.ArmPose getArmPose(AbstractSkeleton abstractSkeleton, HumanoidArm humanoidArm) {
-		return abstractSkeleton.getMainArm() == humanoidArm && abstractSkeleton.isAggressive() && abstractSkeleton.getMainHandItem().is(Items.BOW)
+	protected HumanoidModel.ArmPose getArmPose(AbstractSkeleton mob, HumanoidArm arm) {
+		return mob.getMainArm() == arm && mob.isAggressive() && mob.getMainHandItem().is(Items.BOW)
 			? HumanoidModel.ArmPose.BOW_AND_ARROW
 			: HumanoidModel.ArmPose.EMPTY;
 	}

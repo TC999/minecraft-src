@@ -2,6 +2,7 @@ package net.minecraft.client.model;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.animation.definitions.BatAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -21,6 +22,8 @@ public class BatModel extends EntityModel<BatRenderState> {
 	private final ModelPart rightWingTip;
 	private final ModelPart leftWingTip;
 	private final ModelPart feet;
+	private final KeyframeAnimation flyingAnimation;
+	private final KeyframeAnimation restingAnimation;
 
 	public BatModel(ModelPart root) {
 		super(root, RenderType::entityCutout);
@@ -31,6 +34,8 @@ public class BatModel extends EntityModel<BatRenderState> {
 		this.leftWing = this.body.getChild("left_wing");
 		this.leftWingTip = this.leftWing.getChild("left_wing_tip");
 		this.feet = this.body.getChild("feet");
+		this.flyingAnimation = BatAnimation.BAT_FLYING.bake(root);
+		this.restingAnimation = BatAnimation.BAT_RESTING.bake(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -66,14 +71,14 @@ public class BatModel extends EntityModel<BatRenderState> {
 		return LayerDefinition.create(meshDefinition, 32, 32);
 	}
 
-	public void setupAnim(BatRenderState batRenderState) {
-		super.setupAnim(batRenderState);
-		if (batRenderState.isResting) {
-			this.applyHeadRotation(batRenderState.yRot);
+	public void setupAnim(BatRenderState renderState) {
+		super.setupAnim(renderState);
+		if (renderState.isResting) {
+			this.applyHeadRotation(renderState.yRot);
 		}
 
-		this.animate(batRenderState.flyAnimationState, BatAnimation.BAT_FLYING, batRenderState.ageInTicks, 1.0F);
-		this.animate(batRenderState.restAnimationState, BatAnimation.BAT_RESTING, batRenderState.ageInTicks, 1.0F);
+		this.flyingAnimation.apply(renderState.flyAnimationState, renderState.ageInTicks);
+		this.restingAnimation.apply(renderState.restAnimationState, renderState.ageInTicks);
 	}
 
 	private void applyHeadRotation(float headRotation) {

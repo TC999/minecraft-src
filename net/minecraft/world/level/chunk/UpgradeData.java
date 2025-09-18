@@ -5,6 +5,8 @@ import com.google.common.collect.Sets;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.IntArrays;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -23,7 +25,14 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.StemBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.ticks.SavedTick;
@@ -236,83 +245,174 @@ public class UpgradeData {
 
 	static enum BlockFixers implements UpgradeData.BlockFixer {
 		BLACKLIST(
-			"BLACKLIST",
-			0,
-			new Block[]{
-				Blocks.OBSERVER,
-				Blocks.NETHER_PORTAL,
-				Blocks.WHITE_CONCRETE_POWDER,
-				Blocks.ORANGE_CONCRETE_POWDER,
-				Blocks.MAGENTA_CONCRETE_POWDER,
-				Blocks.LIGHT_BLUE_CONCRETE_POWDER,
-				Blocks.YELLOW_CONCRETE_POWDER,
-				Blocks.LIME_CONCRETE_POWDER,
-				Blocks.PINK_CONCRETE_POWDER,
-				Blocks.GRAY_CONCRETE_POWDER,
-				Blocks.LIGHT_GRAY_CONCRETE_POWDER,
-				Blocks.CYAN_CONCRETE_POWDER,
-				Blocks.PURPLE_CONCRETE_POWDER,
-				Blocks.BLUE_CONCRETE_POWDER,
-				Blocks.BROWN_CONCRETE_POWDER,
-				Blocks.GREEN_CONCRETE_POWDER,
-				Blocks.RED_CONCRETE_POWDER,
-				Blocks.BLACK_CONCRETE_POWDER,
-				Blocks.ANVIL,
-				Blocks.CHIPPED_ANVIL,
-				Blocks.DAMAGED_ANVIL,
-				Blocks.DRAGON_EGG,
-				Blocks.GRAVEL,
-				Blocks.SAND,
-				Blocks.RED_SAND,
-				Blocks.OAK_SIGN,
-				Blocks.SPRUCE_SIGN,
-				Blocks.BIRCH_SIGN,
-				Blocks.ACACIA_SIGN,
-				Blocks.CHERRY_SIGN,
-				Blocks.JUNGLE_SIGN,
-				Blocks.DARK_OAK_SIGN,
-				Blocks.PALE_OAK_SIGN,
-				Blocks.OAK_WALL_SIGN,
-				Blocks.SPRUCE_WALL_SIGN,
-				Blocks.BIRCH_WALL_SIGN,
-				Blocks.ACACIA_WALL_SIGN,
-				Blocks.JUNGLE_WALL_SIGN,
-				Blocks.DARK_OAK_WALL_SIGN,
-				Blocks.PALE_OAK_WALL_SIGN,
-				Blocks.OAK_HANGING_SIGN,
-				Blocks.SPRUCE_HANGING_SIGN,
-				Blocks.BIRCH_HANGING_SIGN,
-				Blocks.ACACIA_HANGING_SIGN,
-				Blocks.JUNGLE_HANGING_SIGN,
-				Blocks.DARK_OAK_HANGING_SIGN,
-				Blocks.PALE_OAK_HANGING_SIGN,
-				Blocks.OAK_WALL_HANGING_SIGN,
-				Blocks.SPRUCE_WALL_HANGING_SIGN,
-				Blocks.BIRCH_WALL_HANGING_SIGN,
-				Blocks.ACACIA_WALL_HANGING_SIGN,
-				Blocks.JUNGLE_WALL_HANGING_SIGN,
-				Blocks.DARK_OAK_WALL_HANGING_SIGN,
-				Blocks.PALE_OAK_WALL_HANGING_SIGN
+			Blocks.OBSERVER,
+			Blocks.NETHER_PORTAL,
+			Blocks.WHITE_CONCRETE_POWDER,
+			Blocks.ORANGE_CONCRETE_POWDER,
+			Blocks.MAGENTA_CONCRETE_POWDER,
+			Blocks.LIGHT_BLUE_CONCRETE_POWDER,
+			Blocks.YELLOW_CONCRETE_POWDER,
+			Blocks.LIME_CONCRETE_POWDER,
+			Blocks.PINK_CONCRETE_POWDER,
+			Blocks.GRAY_CONCRETE_POWDER,
+			Blocks.LIGHT_GRAY_CONCRETE_POWDER,
+			Blocks.CYAN_CONCRETE_POWDER,
+			Blocks.PURPLE_CONCRETE_POWDER,
+			Blocks.BLUE_CONCRETE_POWDER,
+			Blocks.BROWN_CONCRETE_POWDER,
+			Blocks.GREEN_CONCRETE_POWDER,
+			Blocks.RED_CONCRETE_POWDER,
+			Blocks.BLACK_CONCRETE_POWDER,
+			Blocks.ANVIL,
+			Blocks.CHIPPED_ANVIL,
+			Blocks.DAMAGED_ANVIL,
+			Blocks.DRAGON_EGG,
+			Blocks.GRAVEL,
+			Blocks.SAND,
+			Blocks.RED_SAND,
+			Blocks.OAK_SIGN,
+			Blocks.SPRUCE_SIGN,
+			Blocks.BIRCH_SIGN,
+			Blocks.ACACIA_SIGN,
+			Blocks.CHERRY_SIGN,
+			Blocks.JUNGLE_SIGN,
+			Blocks.DARK_OAK_SIGN,
+			Blocks.PALE_OAK_SIGN,
+			Blocks.OAK_WALL_SIGN,
+			Blocks.SPRUCE_WALL_SIGN,
+			Blocks.BIRCH_WALL_SIGN,
+			Blocks.ACACIA_WALL_SIGN,
+			Blocks.JUNGLE_WALL_SIGN,
+			Blocks.DARK_OAK_WALL_SIGN,
+			Blocks.PALE_OAK_WALL_SIGN,
+			Blocks.OAK_HANGING_SIGN,
+			Blocks.SPRUCE_HANGING_SIGN,
+			Blocks.BIRCH_HANGING_SIGN,
+			Blocks.ACACIA_HANGING_SIGN,
+			Blocks.JUNGLE_HANGING_SIGN,
+			Blocks.DARK_OAK_HANGING_SIGN,
+			Blocks.PALE_OAK_HANGING_SIGN,
+			Blocks.OAK_WALL_HANGING_SIGN,
+			Blocks.SPRUCE_WALL_HANGING_SIGN,
+			Blocks.BIRCH_WALL_HANGING_SIGN,
+			Blocks.ACACIA_WALL_HANGING_SIGN,
+			Blocks.JUNGLE_WALL_HANGING_SIGN,
+			Blocks.DARK_OAK_WALL_HANGING_SIGN,
+			Blocks.PALE_OAK_WALL_HANGING_SIGN
+		) {
+			@Override
+			public BlockState updateShape(BlockState state, Direction direction, BlockState offsetState, LevelAccessor level, BlockPos pos, BlockPos offsetPos) {
+				return state;
 			}
-		),
-		DEFAULT("DEFAULT", 1, new Block[0]),
-		CHEST("CHEST", 2, new Block[]{Blocks.CHEST, Blocks.TRAPPED_CHEST}),
+		},
+		DEFAULT {
+			@Override
+			public BlockState updateShape(BlockState state, Direction direction, BlockState offsetState, LevelAccessor level, BlockPos pos, BlockPos offsetPos) {
+				return state.updateShape(level, level, pos, direction, offsetPos, level.getBlockState(offsetPos), level.getRandom());
+			}
+		},
+		CHEST(Blocks.CHEST, Blocks.TRAPPED_CHEST) {
+			@Override
+			public BlockState updateShape(BlockState state, Direction direction, BlockState offsetState, LevelAccessor level, BlockPos pos, BlockPos offsetPos) {
+				if (offsetState.is(state.getBlock())
+					&& direction.getAxis().isHorizontal()
+					&& state.getValue(ChestBlock.TYPE) == ChestType.SINGLE
+					&& offsetState.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
+					Direction direction2 = state.getValue(ChestBlock.FACING);
+					if (direction.getAxis() != direction2.getAxis() && direction2 == offsetState.getValue(ChestBlock.FACING)) {
+						ChestType chestType = direction == direction2.getClockWise() ? ChestType.LEFT : ChestType.RIGHT;
+						level.setBlock(offsetPos, offsetState.setValue(ChestBlock.TYPE, chestType.getOpposite()), 18);
+						if (direction2 == Direction.NORTH || direction2 == Direction.EAST) {
+							BlockEntity blockEntity = level.getBlockEntity(pos);
+							BlockEntity blockEntity2 = level.getBlockEntity(offsetPos);
+							if (blockEntity instanceof ChestBlockEntity && blockEntity2 instanceof ChestBlockEntity) {
+								ChestBlockEntity.swapContents((ChestBlockEntity)blockEntity, (ChestBlockEntity)blockEntity2);
+							}
+						}
+
+						return state.setValue(ChestBlock.TYPE, chestType);
+					}
+				}
+
+				return state;
+			}
+		},
 		LEAVES(
-			"LEAVES",
-			3,
 			true,
-			new Block[]{
-				Blocks.ACACIA_LEAVES,
-				Blocks.CHERRY_LEAVES,
-				Blocks.BIRCH_LEAVES,
-				Blocks.PALE_OAK_LEAVES,
-				Blocks.DARK_OAK_LEAVES,
-				Blocks.JUNGLE_LEAVES,
-				Blocks.OAK_LEAVES,
-				Blocks.SPRUCE_LEAVES
+			Blocks.ACACIA_LEAVES,
+			Blocks.CHERRY_LEAVES,
+			Blocks.BIRCH_LEAVES,
+			Blocks.PALE_OAK_LEAVES,
+			Blocks.DARK_OAK_LEAVES,
+			Blocks.JUNGLE_LEAVES,
+			Blocks.OAK_LEAVES,
+			Blocks.SPRUCE_LEAVES
+		) {
+			private final ThreadLocal<List<ObjectSet<BlockPos>>> queue = ThreadLocal.withInitial(() -> Lists.newArrayListWithCapacity(7));
+
+			@Override
+			public BlockState updateShape(BlockState state, Direction direction, BlockState offsetState, LevelAccessor level, BlockPos pos, BlockPos offsetPos) {
+				BlockState blockState = state.updateShape(level, level, pos, direction, offsetPos, level.getBlockState(offsetPos), level.getRandom());
+				if (state != blockState) {
+					int i = (Integer)blockState.getValue(BlockStateProperties.DISTANCE);
+					List<ObjectSet<BlockPos>> list = (List<ObjectSet<BlockPos>>)this.queue.get();
+					if (list.isEmpty()) {
+						for (int j = 0; j < 7; j++) {
+							list.add(new ObjectOpenHashSet());
+						}
+					}
+
+					((ObjectSet)list.get(i)).add(pos.immutable());
+				}
+
+				return state;
 			}
-		),
-		STEM_BLOCK("STEM_BLOCK", 4, new Block[]{Blocks.MELON_STEM, Blocks.PUMPKIN_STEM});
+
+			@Override
+			public void processChunk(LevelAccessor level) {
+				BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
+				List<ObjectSet<BlockPos>> list = (List<ObjectSet<BlockPos>>)this.queue.get();
+
+				for (int i = 2; i < list.size(); i++) {
+					int j = i - 1;
+					ObjectSet<BlockPos> objectSet = (ObjectSet<BlockPos>)list.get(j);
+					ObjectSet<BlockPos> objectSet2 = (ObjectSet<BlockPos>)list.get(i);
+
+					for (BlockPos blockPos : objectSet) {
+						BlockState blockState = level.getBlockState(blockPos);
+						if ((Integer)blockState.getValue(BlockStateProperties.DISTANCE) >= j) {
+							level.setBlock(blockPos, blockState.setValue(BlockStateProperties.DISTANCE, j), 18);
+							if (i != 7) {
+								for (Direction direction : DIRECTIONS) {
+									mutableBlockPos.setWithOffset(blockPos, direction);
+									BlockState blockState2 = level.getBlockState(mutableBlockPos);
+									if (blockState2.hasProperty(BlockStateProperties.DISTANCE) && (Integer)blockState.getValue(BlockStateProperties.DISTANCE) > i) {
+										objectSet2.add(mutableBlockPos.immutable());
+									}
+								}
+							}
+						}
+					}
+				}
+
+				list.clear();
+			}
+		},
+		STEM_BLOCK(Blocks.MELON_STEM, Blocks.PUMPKIN_STEM) {
+			@Override
+			public BlockState updateShape(BlockState state, Direction direction, BlockState offsetState, LevelAccessor level, BlockPos pos, BlockPos offsetPos) {
+				if ((Integer)state.getValue(StemBlock.AGE) == 7) {
+					Block block = state.is(Blocks.PUMPKIN_STEM) ? Blocks.PUMPKIN : Blocks.MELON;
+					if (offsetState.is(block)) {
+						return (state.is(Blocks.PUMPKIN_STEM) ? Blocks.ATTACHED_PUMPKIN_STEM : Blocks.ATTACHED_MELON_STEM)
+							.defaultBlockState()
+							.setValue(HorizontalDirectionalBlock.FACING, direction);
+					}
+				}
+
+				return state;
+			}
+		};
 
 		public static final Direction[] DIRECTIONS = Direction.values();
 

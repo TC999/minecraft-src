@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.BlockGetter;
@@ -22,7 +21,7 @@ import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
 
 @Environment(EnvType.CLIENT)
 public class BlockEntityWithBoundingBoxRenderer<T extends BlockEntity & BoundingBoxRenderable> implements BlockEntityRenderer<T> {
-	public BlockEntityWithBoundingBoxRenderer(Context context) {
+	public BlockEntityWithBoundingBoxRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
 	@Override
@@ -123,7 +122,7 @@ public class BlockEntityWithBoundingBoxRenderer<T extends BlockEntity & Bounding
 	}
 
 	@Override
-	public boolean shouldRenderOffScreen(T blockEntity) {
+	public boolean shouldRenderOffScreen() {
 		return true;
 	}
 

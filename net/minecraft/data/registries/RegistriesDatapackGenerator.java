@@ -7,8 +7,8 @@ import com.mojang.serialization.JsonOps;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
@@ -17,9 +17,9 @@ import net.minecraft.resources.ResourceKey;
 
 public class RegistriesDatapackGenerator implements DataProvider {
 	private final PackOutput output;
-	private final CompletableFuture<Provider> registries;
+	private final CompletableFuture<HolderLookup.Provider> registries;
 
-	public RegistriesDatapackGenerator(PackOutput output, CompletableFuture<Provider> registries) {
+	public RegistriesDatapackGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		this.registries = registries;
 		this.output = output;
 	}
@@ -41,7 +41,7 @@ public class RegistriesDatapackGenerator implements DataProvider {
 	}
 
 	private <T> Optional<CompletableFuture<?>> dumpRegistryCap(
-		CachedOutput output, Provider registries, DynamicOps<JsonElement> ops, RegistryDataLoader.RegistryData<T> registryData
+		CachedOutput output, HolderLookup.Provider registries, DynamicOps<JsonElement> ops, RegistryDataLoader.RegistryData<T> registryData
 	) {
 		ResourceKey<? extends Registry<T>> resourceKey = registryData.key();
 		return registries.lookup(resourceKey)

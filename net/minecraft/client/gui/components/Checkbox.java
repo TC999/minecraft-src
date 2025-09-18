@@ -8,7 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
@@ -20,7 +20,7 @@ public class Checkbox extends AbstractButton {
 	private static final ResourceLocation CHECKBOX_SELECTED_SPRITE = ResourceLocation.withDefaultNamespace("widget/checkbox_selected");
 	private static final ResourceLocation CHECKBOX_HIGHLIGHTED_SPRITE = ResourceLocation.withDefaultNamespace("widget/checkbox_highlighted");
 	private static final ResourceLocation CHECKBOX_SPRITE = ResourceLocation.withDefaultNamespace("widget/checkbox");
-	private static final int TEXT_COLOR = 14737632;
+	private static final int TEXT_COLOR = -2039584;
 	private static final int SPACING = 4;
 	private static final int BOX_PADDING = 8;
 	private boolean selected;
@@ -30,7 +30,7 @@ public class Checkbox extends AbstractButton {
 	Checkbox(int x, int y, int maxWidth, Component message, Font font, boolean selected, Checkbox.OnValueChange onValueChange) {
 		super(x, y, 0, 0, message);
 		this.width = this.getAdjustedWidth(maxWidth, message, font);
-		this.textWidget = new MultiLineTextWidget(message, font).setMaxWidth(this.width).setColor(14737632);
+		this.textWidget = new MultiLineTextWidget(message, font).setMaxWidth(this.width).setColor(-2039584);
 		this.height = this.getAdjustedHeight(font);
 		this.selected = selected;
 		this.onValueChange = onValueChange;
@@ -90,7 +90,7 @@ public class Checkbox extends AbstractButton {
 		}
 
 		int i = getBoxSize(font);
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, this.getX(), this.getY(), i, i, ARGB.white(this.alpha));
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, this.getX(), this.getY(), i, i, ARGB.white(this.alpha));
 		int j = this.getX() + i + 4;
 		int k = this.getY() + i / 2 - this.textWidget.getHeight() / 2;
 		this.textWidget.setPosition(j, k);

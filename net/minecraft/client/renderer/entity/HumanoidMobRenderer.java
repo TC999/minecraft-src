@@ -39,11 +39,11 @@ public abstract class HumanoidMobRenderer<T extends Mob, S extends HumanoidRende
 		return HumanoidModel.ArmPose.EMPTY;
 	}
 
-	public void extractRenderState(T mob, S humanoidRenderState, float f) {
-		super.extractRenderState(mob, humanoidRenderState, f);
-		extractHumanoidRenderState(mob, humanoidRenderState, f, this.itemModelResolver);
-		humanoidRenderState.leftArmPose = this.getArmPose(mob, HumanoidArm.LEFT);
-		humanoidRenderState.rightArmPose = this.getArmPose(mob, HumanoidArm.RIGHT);
+	public void extractRenderState(T entity, S reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		extractHumanoidRenderState(entity, reusedState, partialTick, this.itemModelResolver);
+		reusedState.leftArmPose = this.getArmPose(entity, HumanoidArm.LEFT);
+		reusedState.rightArmPose = this.getArmPose(entity, HumanoidArm.RIGHT);
 	}
 
 	public static void extractHumanoidRenderState(LivingEntity entity, HumanoidRenderState reusedState, float partialTick, ItemModelResolver itemModelResolver) {

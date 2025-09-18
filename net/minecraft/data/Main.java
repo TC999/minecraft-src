@@ -14,8 +14,6 @@ import net.minecraft.SuppressForbidden;
 import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
-import net.minecraft.data.DataGenerator.PackGenerator;
-import net.minecraft.data.DataProvider.Factory;
 import net.minecraft.data.advancements.packs.VanillaAdvancementProvider;
 import net.minecraft.data.info.BiomeParametersDumpReport;
 import net.minecraft.data.info.BlockListReport;
@@ -37,6 +35,7 @@ import net.minecraft.data.structures.StructureUpdater;
 import net.minecraft.data.tags.BannerPatternTagsProvider;
 import net.minecraft.data.tags.BiomeTagsProvider;
 import net.minecraft.data.tags.DamageTypeTagsProvider;
+import net.minecraft.data.tags.DialogTagsProvider;
 import net.minecraft.data.tags.EntityTypeTagsProvider;
 import net.minecraft.data.tags.FlatLevelGeneratorPresetTagsProvider;
 import net.minecraft.data.tags.FluidTagsProvider;
@@ -93,29 +92,28 @@ public class Main {
 		}
 	}
 
-	private static <T extends DataProvider> Factory<T> bindRegistries(
+	private static <T extends DataProvider> DataProvider.Factory<T> bindRegistries(
 		BiFunction<PackOutput, CompletableFuture<HolderLookup.Provider>, T> tagProviderFactory, CompletableFuture<HolderLookup.Provider> lookupProvider
 	) {
 		return packOutput -> (T)tagProviderFactory.apply(packOutput, lookupProvider);
 	}
 
 	public static void addServerProviders(DataGenerator dataGenerator, Collection<Path> paths, boolean server, boolean dev, boolean reports) {
-		PackGenerator packGenerator = dataGenerator.getVanillaPack(server);
+		DataGenerator.PackGenerator packGenerator = dataGenerator.getVanillaPack(server);
 		packGenerator.addProvider(packOutput -> new SnbtToNbt(packOutput, paths).addFilter(new StructureUpdater()));
 		CompletableFuture<HolderLookup.Provider> completableFuture = CompletableFuture.supplyAsync(VanillaRegistries::createLookup, Util.backgroundExecutor());
-		PackGenerator packGenerator2 = dataGenerator.getVanillaPack(server);
+		DataGenerator.PackGenerator packGenerator2 = dataGenerator.getVanillaPack(server);
 		packGenerator2.addProvider(bindRegistries(RegistriesDatapackGenerator::new, completableFuture));
 		packGenerator2.addProvider(bindRegistries(VanillaAdvancementProvider::create, completableFuture));
 		packGenerator2.addProvider(bindRegistries(VanillaLootTableProvider::create, completableFuture));
 		packGenerator2.addProvider(bindRegistries(VanillaRecipeProvider.Runner::new, completableFuture));
 		TagsProvider<Block> tagsProvider = packGenerator2.addProvider(bindRegistries(VanillaBlockTagsProvider::new, completableFuture));
-		TagsProvider<Item> tagsProvider2 = packGenerator2.addProvider(
-			packOutput -> new VanillaItemTagsProvider(packOutput, completableFuture, tagsProvider.contentsGetter())
-		);
+		TagsProvider<Item> tagsProvider2 = packGenerator2.addProvider(bindRegistries(VanillaItemTagsProvider::new, completableFuture));
 		TagsProvider<Biome> tagsProvider3 = packGenerator2.addProvider(bindRegistries(BiomeTagsProvider::new, completableFuture));
 		TagsProvider<BannerPattern> tagsProvider4 = packGenerator2.addProvider(bindRegistries(BannerPatternTagsProvider::new, completableFuture));
 		TagsProvider<Structure> tagsProvider5 = packGenerator2.addProvider(bindRegistries(StructureTagsProvider::new, completableFuture));
 		packGenerator2.addProvider(bindRegistries(DamageTypeTagsProvider::new, completableFuture));
+		packGenerator2.addProvider(bindRegistries(DialogTagsProvider::new, completableFuture));
 		packGenerator2.addProvider(bindRegistries(EntityTypeTagsProvider::new, completableFuture));
 		packGenerator2.addProvider(bindRegistries(FlatLevelGeneratorPresetTagsProvider::new, completableFuture));
 		packGenerator2.addProvider(bindRegistries(FluidTagsProvider::new, completableFuture));
@@ -137,7 +135,7 @@ public class Main {
 		packGenerator2.addProvider(DatapackStructureReport::new);
 		CompletableFuture<RegistrySetBuilder.PatchedRegistries> completableFuture2 = TradeRebalanceRegistries.createLookup(completableFuture);
 		CompletableFuture<HolderLookup.Provider> completableFuture3 = completableFuture2.thenApply(RegistrySetBuilder.PatchedRegistries::patches);
-		PackGenerator packGenerator3 = dataGenerator.getBuiltinDatapack(server, "trade_rebalance");
+		DataGenerator.PackGenerator packGenerator3 = dataGenerator.getBuiltinDatapack(server, "trade_rebalance");
 		packGenerator3.addProvider(bindRegistries(RegistriesDatapackGenerator::new, completableFuture3));
 		packGenerator3.addProvider(
 			packOutput -> PackMetadataGenerator.forFeaturePack(

@@ -21,8 +21,6 @@ import java.util.stream.IntStream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
-import net.minecraft.client.OptionInstance.CycleableValueSet.ValueSetter;
-import net.minecraft.client.OptionInstance.IntRangeBase.1;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractOptionSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -165,8 +163,9 @@ public final class OptionInstance<T> {
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record AltEnum<T>(List<T> values, List<T> altValues, BooleanSupplier altCondition, ValueSetter<T> valueSetter, Codec<T> codec)
-		implements OptionInstance.CycleableValueSet<T> {
+	public record AltEnum<T>(
+		List<T> values, List<T> altValues, BooleanSupplier altCondition, OptionInstance.CycleableValueSet.ValueSetter<T> valueSetter, Codec<T> codec
+	) implements OptionInstance.CycleableValueSet<T> {
 		@Override
 		public CycleButton.ValueListSupplier<T> valueListSupplier() {
 			return CycleButton.ValueListSupplier.create(this.altCondition, this.values, this.altValues);
@@ -187,8 +186,8 @@ public final class OptionInstance<T> {
 	public record ClampingLazyMaxIntRange(int minInclusive, IntSupplier maxSupplier, int encodableMaxInclusive)
 		implements OptionInstance.IntRangeBase,
 		OptionInstance.SliderableOrCyclableValueSet<Integer> {
-		public Optional<Integer> validateValue(Integer integer) {
-			return Optional.of(Mth.clamp(integer, this.minInclusive(), this.maxInclusive()));
+		public Optional<Integer> validateValue(Integer value) {
+			return Optional.of(Mth.clamp(value, this.minInclusive(), this.maxInclusive()));
 		}
 
 		@Override
@@ -224,7 +223,7 @@ public final class OptionInstance<T> {
 	interface CycleableValueSet<T> extends OptionInstance.ValueSet<T> {
 		CycleButton.ValueListSupplier<T> valueListSupplier();
 
-		default ValueSetter<T> valueSetter() {
+		default OptionInstance.CycleableValueSet.ValueSetter<T> valueSetter() {
 			return OptionInstance::set;
 		}
 
@@ -241,6 +240,11 @@ public final class OptionInstance<T> {
 					options.save();
 					onValueChanged.accept(object);
 				});
+		}
+
+		@Environment(EnvType.CLIENT)
+		public interface ValueSetter<T> {
+			void set(OptionInstance<T> optionInstance, T object);
 		}
 	}
 
@@ -263,8 +267,8 @@ public final class OptionInstance<T> {
 			this(minInclusive, maxInclusive, true);
 		}
 
-		public Optional<Integer> validateValue(Integer integer) {
-			return integer.compareTo(this.minInclusive()) >= 0 && integer.compareTo(this.maxInclusive()) <= 0 ? Optional.of(integer) : Optional.empty();
+		public Optional<Integer> validateValue(Integer value) {
+			return value.compareTo(this.minInclusive()) >= 0 && value.compareTo(this.maxInclusive()) <= 0 ? Optional.of(value) : Optional.empty();
 		}
 
 		@Override
@@ -279,24 +283,44 @@ public final class OptionInstance<T> {
 
 		int maxInclusive();
 
-		default double toSliderValue(Integer integer) {
-			if (integer == this.minInclusive()) {
+		default double toSliderValue(Integer value) {
+			if (value == this.minInclusive()) {
 				return 0.0;
 			} else {
-				return integer == this.maxInclusive() ? 1.0 : Mth.map(integer.intValue() + 0.5, (double)this.minInclusive(), this.maxInclusive() + 1.0, 0.0, 1.0);
+				return value == this.maxInclusive() ? 1.0 : Mth.map(value.intValue() + 0.5, (double)this.minInclusive(), this.maxInclusive() + 1.0, 0.0, 1.0);
 			}
 		}
 
-		default Integer fromSliderValue(double d) {
-			if (d >= 1.0) {
-				d = 0.99999F;
+		default Integer fromSliderValue(double value) {
+			if (value >= 1.0) {
+				value = 0.99999F;
 			}
 
-			return Mth.floor(Mth.map(d, 0.0, 1.0, (double)this.minInclusive(), this.maxInclusive() + 1.0));
+			return Mth.floor(Mth.map(value, 0.0, 1.0, (double)this.minInclusive(), this.maxInclusive() + 1.0));
 		}
 
 		default <R> OptionInstance.SliderableValueSet<R> xmap(IntFunction<? extends R> to, ToIntFunction<? super R> from) {
-			return new 1(this, from, to);
+			return new OptionInstance.SliderableValueSet<R>() {
+				@Override
+				public Optional<R> validateValue(R value) {
+					return IntRangeBase.this.validateValue(from.applyAsInt(value)).map(to::apply);
+				}
+
+				@Override
+				public double toSliderValue(R value) {
+					return IntRangeBase.this.toSliderValue(from.applyAsInt(value));
+				}
+
+				@Override
+				public R fromSliderValue(double value) {
+					return (R)to.apply(IntRangeBase.this.fromSliderValue(value));
+				}
+
+				@Override
+				public Codec<R> codec() {
+					return IntRangeBase.this.codec().xmap(to::apply, from::applyAsInt);
+				}
+			};
 		}
 	}
 
@@ -422,20 +446,40 @@ public final class OptionInstance<T> {
 	public static enum UnitDouble implements OptionInstance.SliderableValueSet<Double> {
 		INSTANCE;
 
-		public Optional<Double> validateValue(Double double_) {
-			return double_ >= 0.0 && double_ <= 1.0 ? Optional.of(double_) : Optional.empty();
+		public Optional<Double> validateValue(Double value) {
+			return value >= 0.0 && value <= 1.0 ? Optional.of(value) : Optional.empty();
 		}
 
-		public double toSliderValue(Double double_) {
-			return double_;
+		public double toSliderValue(Double value) {
+			return value;
 		}
 
-		public Double fromSliderValue(double d) {
-			return d;
+		public Double fromSliderValue(double value) {
+			return value;
 		}
 
 		public <R> OptionInstance.SliderableValueSet<R> xmap(DoubleFunction<? extends R> encoder, ToDoubleFunction<? super R> decoder) {
-			return new net.minecraft.client.OptionInstance.UnitDouble.1(this, decoder, encoder);
+			return new OptionInstance.SliderableValueSet<R>() {
+				@Override
+				public Optional<R> validateValue(R value) {
+					return UnitDouble.this.validateValue(decoder.applyAsDouble(value)).map(encoder::apply);
+				}
+
+				@Override
+				public double toSliderValue(R value) {
+					return UnitDouble.this.toSliderValue(decoder.applyAsDouble(value));
+				}
+
+				@Override
+				public R fromSliderValue(double value) {
+					return (R)encoder.apply(UnitDouble.this.fromSliderValue(value));
+				}
+
+				@Override
+				public Codec<R> codec() {
+					return UnitDouble.this.codec().xmap(encoder::apply, decoder::applyAsDouble);
+				}
+			};
 		}
 
 		@Override

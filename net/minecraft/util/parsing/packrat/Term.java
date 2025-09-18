@@ -32,8 +32,8 @@ public interface Term<S> {
 		return new Term.Repeated<>(element, listName, minRepetitions);
 	}
 
-	static <S, T> Term<S> repeatedWithTrailingSeparator(NamedRule<S, T> element, Atom<List<T>> listName, Term<S> seperator) {
-		return repeatedWithTrailingSeparator(element, listName, seperator, 0);
+	static <S, T> Term<S> repeatedWithTrailingSeparator(NamedRule<S, T> element, Atom<List<T>> listName, Term<S> separator) {
+		return repeatedWithTrailingSeparator(element, listName, separator, 0);
 	}
 
 	static <S, T> Term<S> repeatedWithTrailingSeparator(NamedRule<S, T> element, Atom<List<T>> listName, Term<S> seperator, int minRepetitions) {

@@ -248,8 +248,13 @@ public class V99 extends Schema {
 	@Override
 	public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> map, Map<String, Supplier<TypeTemplate>> map2) {
 		schema.registerType(
-			false, References.LEVEL, () -> DSL.optionalFields("CustomBossEvents", DSL.compoundList(DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema))))
+			false,
+			References.LEVEL,
+			() -> DSL.optionalFields(
+				"CustomBossEvents", DSL.compoundList(DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema))), References.LIGHTWEIGHT_LEVEL.in(schema)
+			)
 		);
+		schema.registerType(false, References.LIGHTWEIGHT_LEVEL, DSL::remainder);
 		schema.registerType(
 			false,
 			References.PLAYER,
@@ -298,7 +303,9 @@ public class V99 extends Schema {
 		schema.registerType(false, References.SAVED_DATA_COMMAND_STORAGE, DSL::remainder);
 		schema.registerType(false, References.SAVED_DATA_TICKETS, DSL::remainder);
 		schema.registerType(
-			false, References.SAVED_DATA_MAP_DATA, () -> DSL.optionalFields("banners", DSL.list(DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema))))
+			false,
+			References.SAVED_DATA_MAP_DATA,
+			() -> DSL.optionalFields("data", DSL.optionalFields("banners", DSL.list(DSL.optionalFields("Name", References.TEXT_COMPONENT.in(schema)))))
 		);
 		schema.registerType(false, References.SAVED_DATA_MAP_INDEX, DSL::remainder);
 		schema.registerType(false, References.SAVED_DATA_RAIDS, DSL::remainder);

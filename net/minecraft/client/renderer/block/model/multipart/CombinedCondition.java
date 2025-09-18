@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.Util;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.StateHolder;
@@ -19,8 +20,18 @@ public record CombinedCondition(CombinedCondition.Operation operation, List<Cond
 
 	@Environment(EnvType.CLIENT)
 	public static enum Operation implements StringRepresentable {
-		AND("AND", 0, "AND"),
-		OR("OR", 1, "OR");
+		AND("AND") {
+			@Override
+			public <V> Predicate<V> apply(List<Predicate<V>> conditions) {
+				return Util.allOf(conditions);
+			}
+		},
+		OR("OR") {
+			@Override
+			public <V> Predicate<V> apply(List<Predicate<V>> conditions) {
+				return Util.anyOf(conditions);
+			}
+		};
 
 		public static final Codec<CombinedCondition.Operation> CODEC = StringRepresentable.fromEnum(CombinedCondition.Operation::values);
 		private final String name;

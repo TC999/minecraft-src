@@ -8,13 +8,12 @@ import com.mojang.serialization.Lifecycle;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
-import net.minecraft.core.HolderSet.Named;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -22,8 +21,8 @@ import net.minecraft.tags.TagKey;
 public class PlaceholderLookupProvider implements HolderGetter.Provider {
 	final HolderLookup.Provider context;
 	final PlaceholderLookupProvider.UniversalLookup lookup = new PlaceholderLookupProvider.UniversalLookup();
-	final Map<ResourceKey<Object>, Reference<Object>> holders = new HashMap();
-	final Map<TagKey<Object>, Named<Object>> holderSets = new HashMap();
+	final Map<ResourceKey<Object>, Holder.Reference<Object>> holders = new HashMap();
+	final Map<TagKey<Object>, HolderSet.Named<Object>> holderSets = new HashMap();
 
 	public PlaceholderLookupProvider(HolderLookup.Provider context) {
 		this.context = context;
@@ -71,31 +70,32 @@ public class PlaceholderLookupProvider implements HolderGetter.Provider {
 
 	class UniversalLookup implements HolderGetter<Object>, HolderOwner<Object> {
 		@Override
-		public Optional<Reference<Object>> get(ResourceKey<Object> resourceKey) {
+		public Optional<Holder.Reference<Object>> get(ResourceKey<Object> resourceKey) {
 			return Optional.of(this.getOrCreate(resourceKey));
 		}
 
 		@Override
-		public Reference<Object> getOrThrow(ResourceKey<Object> resourceKey) {
+		public Holder.Reference<Object> getOrThrow(ResourceKey<Object> resourceKey) {
 			return this.getOrCreate(resourceKey);
 		}
 
-		private Reference<Object> getOrCreate(ResourceKey<Object> key) {
-			return (Reference<Object>)PlaceholderLookupProvider.this.holders.computeIfAbsent(key, resourceKey -> Reference.createStandAlone(this, resourceKey));
+		private Holder.Reference<Object> getOrCreate(ResourceKey<Object> key) {
+			return (Holder.Reference<Object>)PlaceholderLookupProvider.this.holders
+				.computeIfAbsent(key, resourceKey -> Holder.Reference.createStandAlone(this, resourceKey));
 		}
 
 		@Override
-		public Optional<Named<Object>> get(TagKey<Object> tagKey) {
+		public Optional<HolderSet.Named<Object>> get(TagKey<Object> tagKey) {
 			return Optional.of(this.getOrCreate(tagKey));
 		}
 
 		@Override
-		public Named<Object> getOrThrow(TagKey<Object> tagKey) {
+		public HolderSet.Named<Object> getOrThrow(TagKey<Object> tagKey) {
 			return this.getOrCreate(tagKey);
 		}
 
-		private Named<Object> getOrCreate(TagKey<Object> key) {
-			return (Named<Object>)PlaceholderLookupProvider.this.holderSets.computeIfAbsent(key, tagKey -> HolderSet.emptyNamed(this, tagKey));
+		private HolderSet.Named<Object> getOrCreate(TagKey<Object> key) {
+			return (HolderSet.Named<Object>)PlaceholderLookupProvider.this.holderSets.computeIfAbsent(key, tagKey -> HolderSet.emptyNamed(this, tagKey));
 		}
 
 		public <T> HolderGetter<T> castAsLookup() {

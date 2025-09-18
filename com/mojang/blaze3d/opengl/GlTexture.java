@@ -18,9 +18,10 @@ public class GlTexture extends GpuTexture {
 	private final Int2IntMap fboCache = new Int2IntOpenHashMap();
 	protected boolean closed;
 	protected boolean modesDirty = true;
+	private int views;
 
-	protected GlTexture(String label, TextureFormat format, int width, int height, int mipLevels, int id) {
-		super(label, format, width, height, mipLevels);
+	protected GlTexture(int usage, String label, TextureFormat format, int width, int height, int depthOrLayers, int mipLevels, int id) {
+		super(usage, label, format, width, height, depthOrLayers, mipLevels);
 		this.id = id;
 	}
 
@@ -28,13 +29,19 @@ public class GlTexture extends GpuTexture {
 	public void close() {
 		if (!this.closed) {
 			this.closed = true;
-			GlStateManager._deleteTexture(this.id);
-			IntIterator var1 = this.fboCache.values().iterator();
-
-			while (var1.hasNext()) {
-				int i = (Integer)var1.next();
-				GlStateManager._glDeleteFramebuffers(i);
+			if (this.views == 0) {
+				this.destroyImmediately();
 			}
+		}
+	}
+
+	private void destroyImmediately() {
+		GlStateManager._deleteTexture(this.id);
+		IntIterator var1 = this.fboCache.values().iterator();
+
+		while (var1.hasNext()) {
+			int i = (Integer)var1.next();
+			GlStateManager._glDeleteFramebuffers(i);
 		}
 	}
 
@@ -52,24 +59,24 @@ public class GlTexture extends GpuTexture {
 		}));
 	}
 
-	public void flushModeChanges() {
+	public void flushModeChanges(int target) {
 		if (this.modesDirty) {
-			GlStateManager._texParameter(3553, 10242, GlConst.toGl(this.addressModeU));
-			GlStateManager._texParameter(3553, 10243, GlConst.toGl(this.addressModeV));
+			GlStateManager._texParameter(target, 10242, GlConst.toGl(this.addressModeU));
+			GlStateManager._texParameter(target, 10243, GlConst.toGl(this.addressModeV));
 			switch (this.minFilter) {
 				case NEAREST:
-					GlStateManager._texParameter(3553, 10241, this.useMipmaps ? 9986 : 9728);
+					GlStateManager._texParameter(target, 10241, this.useMipmaps ? 9986 : 9728);
 					break;
 				case LINEAR:
-					GlStateManager._texParameter(3553, 10241, this.useMipmaps ? 9987 : 9729);
+					GlStateManager._texParameter(target, 10241, this.useMipmaps ? 9987 : 9729);
 			}
 
 			switch (this.magFilter) {
 				case NEAREST:
-					GlStateManager._texParameter(3553, 10240, 9728);
+					GlStateManager._texParameter(target, 10240, 9728);
 					break;
 				case LINEAR:
-					GlStateManager._texParameter(3553, 10240, 9729);
+					GlStateManager._texParameter(target, 10240, 9729);
 			}
 
 			this.modesDirty = false;
@@ -90,5 +97,22 @@ public class GlTexture extends GpuTexture {
 	public void setTextureFilter(FilterMode filterMode, FilterMode filterMode2, boolean bl) {
 		super.setTextureFilter(filterMode, filterMode2, bl);
 		this.modesDirty = true;
+	}
+
+	@Override
+	public void setUseMipmaps(boolean bl) {
+		super.setUseMipmaps(bl);
+		this.modesDirty = true;
+	}
+
+	public void addViews() {
+		this.views++;
+	}
+
+	public void removeViews() {
+		this.views--;
+		if (this.closed && this.views == 0) {
+			this.destroyImmediately();
+		}
 	}
 }

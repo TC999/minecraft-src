@@ -10,9 +10,9 @@ public class LocalSampleLogger extends AbstractSampleLogger implements SampleSto
 		this(size, new long[size]);
 	}
 
-	public LocalSampleLogger(int i, long[] ls) {
-		super(i, ls);
-		this.samples = new long[240][i];
+	public LocalSampleLogger(int size, long[] defaults) {
+		super(size, defaults);
+		this.samples = new long[240][size];
 	}
 
 	@Override

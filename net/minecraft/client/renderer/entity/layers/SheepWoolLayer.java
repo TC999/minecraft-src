@@ -28,17 +28,17 @@ public class SheepWoolLayer extends RenderLayer<SheepRenderState, SheepModel> {
 		this.babyModel = new SheepFurModel(modelSet.bakeLayer(ModelLayers.SHEEP_BABY_WOOL));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, SheepRenderState sheepRenderState, float f, float g) {
-		if (!sheepRenderState.isSheared) {
-			EntityModel<SheepRenderState> entityModel = sheepRenderState.isBaby ? this.babyModel : this.adultModel;
-			if (sheepRenderState.isInvisible) {
-				if (sheepRenderState.appearsGlowing) {
-					entityModel.setupAnim(sheepRenderState);
-					VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.outline(SHEEP_WOOL_LOCATION));
-					entityModel.renderToBuffer(poseStack, vertexConsumer, i, LivingEntityRenderer.getOverlayCoords(sheepRenderState, 0.0F), -16777216);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, SheepRenderState renderState, float yRot, float xRot) {
+		if (!renderState.isSheared) {
+			EntityModel<SheepRenderState> entityModel = renderState.isBaby ? this.babyModel : this.adultModel;
+			if (renderState.isInvisible) {
+				if (renderState.appearsGlowing) {
+					entityModel.setupAnim(renderState);
+					VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.outline(SHEEP_WOOL_LOCATION));
+					entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, LivingEntityRenderer.getOverlayCoords(renderState, 0.0F), -16777216);
 				}
 			} else {
-				coloredCutoutModelCopyLayerRender(entityModel, SHEEP_WOOL_LOCATION, poseStack, multiBufferSource, i, sheepRenderState, sheepRenderState.getWoolColor());
+				coloredCutoutModelCopyLayerRender(entityModel, SHEEP_WOOL_LOCATION, poseStack, bufferSource, packedLight, renderState, renderState.getWoolColor());
 			}
 		}
 	}

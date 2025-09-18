@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.FishingHookRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -25,39 +24,39 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 	private static final RenderType RENDER_TYPE = RenderType.entityCutout(TEXTURE_LOCATION);
 	private static final double VIEW_BOBBING_SCALE = 960.0;
 
-	public FishingHookRenderer(Context context) {
+	public FishingHookRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
 
-	public boolean shouldRender(FishingHook fishingHook, Frustum frustum, double d, double e, double f) {
-		return super.shouldRender(fishingHook, frustum, d, e, f) && fishingHook.getPlayerOwner() != null;
+	public boolean shouldRender(FishingHook livingEntity, Frustum camera, double camX, double camY, double camZ) {
+		return super.shouldRender(livingEntity, camera, camX, camY, camZ) && livingEntity.getPlayerOwner() != null;
 	}
 
-	public void render(FishingHookRenderState fishingHookRenderState, PoseStack poseStack, MultiBufferSource multiBufferSource, int i) {
+	public void render(FishingHookRenderState renderState, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
 		poseStack.pushPose();
 		poseStack.pushPose();
 		poseStack.scale(0.5F, 0.5F, 0.5F);
 		poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
 		PoseStack.Pose pose = poseStack.last();
-		VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RENDER_TYPE);
-		vertex(vertexConsumer, pose, i, 0.0F, 0, 0, 1);
-		vertex(vertexConsumer, pose, i, 1.0F, 0, 1, 1);
-		vertex(vertexConsumer, pose, i, 1.0F, 1, 1, 0);
-		vertex(vertexConsumer, pose, i, 0.0F, 1, 0, 0);
+		VertexConsumer vertexConsumer = bufferSource.getBuffer(RENDER_TYPE);
+		vertex(vertexConsumer, pose, packedLight, 0.0F, 0, 0, 1);
+		vertex(vertexConsumer, pose, packedLight, 1.0F, 0, 1, 1);
+		vertex(vertexConsumer, pose, packedLight, 1.0F, 1, 1, 0);
+		vertex(vertexConsumer, pose, packedLight, 0.0F, 1, 0, 0);
 		poseStack.popPose();
-		float f = (float)fishingHookRenderState.lineOriginOffset.x;
-		float g = (float)fishingHookRenderState.lineOriginOffset.y;
-		float h = (float)fishingHookRenderState.lineOriginOffset.z;
-		VertexConsumer vertexConsumer2 = multiBufferSource.getBuffer(RenderType.lineStrip());
+		float f = (float)renderState.lineOriginOffset.x;
+		float g = (float)renderState.lineOriginOffset.y;
+		float h = (float)renderState.lineOriginOffset.z;
+		VertexConsumer vertexConsumer2 = bufferSource.getBuffer(RenderType.lineStrip());
 		PoseStack.Pose pose2 = poseStack.last();
-		int j = 16;
+		int i = 16;
 
-		for (int k = 0; k <= 16; k++) {
-			stringVertex(f, g, h, vertexConsumer2, pose2, fraction(k, 16), fraction(k + 1, 16));
+		for (int j = 0; j <= 16; j++) {
+			stringVertex(f, g, h, vertexConsumer2, pose2, fraction(j, 16), fraction(j + 1, 16));
 		}
 
 		poseStack.popPose();
-		super.render(fishingHookRenderState, poseStack, multiBufferSource, i);
+		super.render(renderState, poseStack, bufferSource, packedLight);
 	}
 
 	public static HumanoidArm getHoldingArm(Player player) {
@@ -113,21 +112,21 @@ public class FishingHookRenderer extends EntityRenderer<FishingHook, FishingHook
 		return new FishingHookRenderState();
 	}
 
-	public void extractRenderState(FishingHook fishingHook, FishingHookRenderState fishingHookRenderState, float f) {
-		super.extractRenderState(fishingHook, fishingHookRenderState, f);
-		Player player = fishingHook.getPlayerOwner();
+	public void extractRenderState(FishingHook entity, FishingHookRenderState reusedState, float partialTick) {
+		super.extractRenderState(entity, reusedState, partialTick);
+		Player player = entity.getPlayerOwner();
 		if (player == null) {
-			fishingHookRenderState.lineOriginOffset = Vec3.ZERO;
+			reusedState.lineOriginOffset = Vec3.ZERO;
 		} else {
-			float g = player.getAttackAnim(f);
-			float h = Mth.sin(Mth.sqrt(g) * (float) Math.PI);
-			Vec3 vec3 = this.getPlayerHandPos(player, h, f);
-			Vec3 vec32 = fishingHook.getPosition(f).add(0.0, 0.25, 0.0);
-			fishingHookRenderState.lineOriginOffset = vec3.subtract(vec32);
+			float f = player.getAttackAnim(partialTick);
+			float g = Mth.sin(Mth.sqrt(f) * (float) Math.PI);
+			Vec3 vec3 = this.getPlayerHandPos(player, g, partialTick);
+			Vec3 vec32 = entity.getPosition(partialTick).add(0.0, 0.25, 0.0);
+			reusedState.lineOriginOffset = vec3.subtract(vec32);
 		}
 	}
 
-	protected boolean affectedByCulling(FishingHook fishingHook) {
+	protected boolean affectedByCulling(FishingHook display) {
 		return false;
 	}
 }

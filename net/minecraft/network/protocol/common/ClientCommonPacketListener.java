@@ -24,4 +24,8 @@ public interface ClientCommonPacketListener extends ClientCookiePacketListener {
 	void handleCustomReportDetails(ClientboundCustomReportDetailsPacket packet);
 
 	void handleServerLinks(ClientboundServerLinksPacket packet);
+
+	void handleClearDialog(ClientboundClearDialogPacket packet);
+
+	void handleShowDialog(ClientboundShowDialogPacket packet);
 }

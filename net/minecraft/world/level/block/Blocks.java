@@ -2717,7 +2717,6 @@ public class Blocks {
 	);
 	public static final Block WHITE_TERRACOTTA = register(
 		"white_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_WHITE)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2726,7 +2725,6 @@ public class Blocks {
 	);
 	public static final Block ORANGE_TERRACOTTA = register(
 		"orange_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_ORANGE)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2735,7 +2733,6 @@ public class Blocks {
 	);
 	public static final Block MAGENTA_TERRACOTTA = register(
 		"magenta_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_MAGENTA)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2744,7 +2741,6 @@ public class Blocks {
 	);
 	public static final Block LIGHT_BLUE_TERRACOTTA = register(
 		"light_blue_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_LIGHT_BLUE)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2753,7 +2749,6 @@ public class Blocks {
 	);
 	public static final Block YELLOW_TERRACOTTA = register(
 		"yellow_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_YELLOW)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2762,7 +2757,6 @@ public class Blocks {
 	);
 	public static final Block LIME_TERRACOTTA = register(
 		"lime_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_LIGHT_GREEN)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2771,7 +2765,6 @@ public class Blocks {
 	);
 	public static final Block PINK_TERRACOTTA = register(
 		"pink_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_PINK)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2780,7 +2773,6 @@ public class Blocks {
 	);
 	public static final Block GRAY_TERRACOTTA = register(
 		"gray_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_GRAY)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2789,7 +2781,6 @@ public class Blocks {
 	);
 	public static final Block LIGHT_GRAY_TERRACOTTA = register(
 		"light_gray_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_LIGHT_GRAY)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2798,7 +2789,6 @@ public class Blocks {
 	);
 	public static final Block CYAN_TERRACOTTA = register(
 		"cyan_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_CYAN)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2807,7 +2797,6 @@ public class Blocks {
 	);
 	public static final Block PURPLE_TERRACOTTA = register(
 		"purple_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_PURPLE)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2816,7 +2805,6 @@ public class Blocks {
 	);
 	public static final Block BLUE_TERRACOTTA = register(
 		"blue_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_BLUE)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2825,7 +2813,6 @@ public class Blocks {
 	);
 	public static final Block BROWN_TERRACOTTA = register(
 		"brown_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_BROWN)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2834,7 +2821,6 @@ public class Blocks {
 	);
 	public static final Block GREEN_TERRACOTTA = register(
 		"green_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_GREEN)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -2843,12 +2829,10 @@ public class Blocks {
 	);
 	public static final Block RED_TERRACOTTA = register(
 		"red_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_RED).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.25F, 4.2F)
 	);
 	public static final Block BLACK_TERRACOTTA = register(
 		"black_terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of()
 			.mapColor(MapColor.TERRACOTTA_BLACK)
 			.instrument(NoteBlockInstrument.BASEDRUM)
@@ -3100,7 +3084,6 @@ public class Blocks {
 	);
 	public static final Block TERRACOTTA = register(
 		"terracotta",
-		TerracottaBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.25F, 4.2F)
 	);
 	public static final Block COAL_BLOCK = register(
@@ -4576,6 +4559,11 @@ public class Blocks {
 	);
 	public static final Block SNIFFER_EGG = register(
 		"sniffer_egg", SnifferEggBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.METAL).noOcclusion()
+	);
+	public static final Block DRIED_GHAST = register(
+		"dried_ghast",
+		DriedGhastBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).forceSolidOn().instabreak().sound(SoundType.DRIED_GHAST).noOcclusion().randomTicks()
 	);
 	public static final Block DEAD_TUBE_CORAL_BLOCK = register(
 		"dead_tube_coral_block",

@@ -27,15 +27,12 @@ import net.minecraft.Util;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.RegistryAccess.Frozen;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestTicker;
 import net.minecraft.nbt.NbtException;
 import net.minecraft.nbt.ReportedNbtException;
 import net.minecraft.network.chat.Component;
 import net.minecraft.obfuscate.DontObfuscate;
-import net.minecraft.server.WorldLoader.DataLoadOutput;
-import net.minecraft.server.WorldLoader.InitConfig;
-import net.minecraft.server.WorldLoader.PackConfig;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import net.minecraft.server.dedicated.DedicatedServerSettings;
@@ -55,7 +52,6 @@ import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.WorldDimensions.Complete;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelDataAndDimensions;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -181,7 +177,7 @@ public class Main {
 
 			WorldStem worldStem;
 			try {
-				InitConfig initConfig = loadOrCreateConfig(dedicatedServerSettings.getProperties(), dynamic2, bl, packRepository);
+				WorldLoader.InitConfig initConfig = loadOrCreateConfig(dedicatedServerSettings.getProperties(), dynamic2, bl, packRepository);
 				worldStem = (WorldStem)Util.blockUntilDone(
 						executor -> WorldLoader.load(
 							initConfig,
@@ -191,7 +187,7 @@ public class Main {
 									LevelDataAndDimensions levelDataAndDimensions = LevelStorageSource.getLevelDataAndDimensions(
 										dynamic2, dataLoadContext.dataConfiguration(), registry, dataLoadContext.datapackWorldgen()
 									);
-									return new DataLoadOutput<>(levelDataAndDimensions.worldData(), levelDataAndDimensions.dimensions().dimensionsRegistryAccess());
+									return new WorldLoader.DataLoadOutput<>(levelDataAndDimensions.worldData(), levelDataAndDimensions.dimensions().dimensionsRegistryAccess());
 								} else {
 									LOGGER.info("No existing world data, creating new world");
 									LevelSettings levelSettings;
@@ -216,9 +212,9 @@ public class Main {
 										worldDimensions = dedicatedServerProperties.createDimensions(dataLoadContext.datapackWorldgen());
 									}
 
-									Complete complete = worldDimensions.bake(registry);
+									WorldDimensions.Complete complete = worldDimensions.bake(registry);
 									Lifecycle lifecycle = complete.lifecycle().add(dataLoadContext.datapackWorldgen().allRegistriesLifecycle());
-									return new DataLoadOutput<>(
+									return new WorldLoader.DataLoadOutput<>(
 										new PrimaryLevelData(levelSettings, worldOptions, complete.specialWorldProperty(), lifecycle), complete.dimensionsRegistryAccess()
 									);
 								}
@@ -236,7 +232,7 @@ public class Main {
 				return;
 			}
 
-			Frozen frozen = worldStem.registries().compositeAccess();
+			RegistryAccess.Frozen frozen = worldStem.registries().compositeAccess();
 			WorldData worldData = worldStem.worldData();
 			boolean bl2 = optionSet.has(optionSpec7);
 			if (optionSet.has(optionSpec5) || bl2) {
@@ -264,6 +260,7 @@ public class Main {
 						dedicatedServerx.showGui();
 					}
 
+					GameTestTicker.SINGLETON.startTicking();
 					return dedicatedServerx;
 				}
 			);
@@ -288,7 +285,7 @@ public class Main {
 		}
 	}
 
-	private static InitConfig loadOrCreateConfig(
+	private static WorldLoader.InitConfig loadOrCreateConfig(
 		DedicatedServerProperties dedicatedServerProperties, @Nullable Dynamic<?> dynamic, boolean safeMode, PackRepository packRepository
 	) {
 		boolean bl;
@@ -302,8 +299,8 @@ public class Main {
 			worldDataConfiguration2 = new WorldDataConfiguration(dedicatedServerProperties.initialDataPackConfiguration, FeatureFlags.DEFAULT_FLAGS);
 		}
 
-		PackConfig packConfig = new PackConfig(packRepository, worldDataConfiguration2, safeMode, bl);
-		return new InitConfig(packConfig, Commands.CommandSelection.DEDICATED, dedicatedServerProperties.functionPermissionLevel);
+		WorldLoader.PackConfig packConfig = new WorldLoader.PackConfig(packRepository, worldDataConfiguration2, safeMode, bl);
+		return new WorldLoader.InitConfig(packConfig, Commands.CommandSelection.DEDICATED, dedicatedServerProperties.functionPermissionLevel);
 	}
 
 	private static void forceUpgrade(

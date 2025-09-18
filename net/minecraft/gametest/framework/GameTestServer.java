@@ -22,20 +22,17 @@ import net.minecraft.Util;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceSelectorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.Services;
 import net.minecraft.server.WorldLoader;
 import net.minecraft.server.WorldStem;
-import net.minecraft.server.WorldLoader.DataLoadOutput;
-import net.minecraft.server.WorldLoader.InitConfig;
-import net.minecraft.server.WorldLoader.PackConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -53,8 +50,8 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.WorldDimensions.Complete;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -89,8 +86,8 @@ public class GameTestServer extends MinecraftServer {
 		LevelSettings levelSettings = new LevelSettings(
 			"Test Level", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(ENABLED_FEATURES), worldDataConfiguration
 		);
-		PackConfig packConfig = new PackConfig(packRepository, worldDataConfiguration, false, true);
-		InitConfig initConfig = new InitConfig(packConfig, Commands.CommandSelection.DEDICATED, 4);
+		WorldLoader.PackConfig packConfig = new WorldLoader.PackConfig(packRepository, worldDataConfiguration, false, true);
+		WorldLoader.InitConfig initConfig = new WorldLoader.InitConfig(packConfig, Commands.CommandSelection.DEDICATED, 4);
 
 		try {
 			LOGGER.debug("Starting resource loading");
@@ -100,13 +97,13 @@ public class GameTestServer extends MinecraftServer {
 						initConfig,
 						dataLoadContext -> {
 							Registry<LevelStem> registry = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable()).freeze();
-							Complete complete = dataLoadContext.datapackWorldgen()
+							WorldDimensions.Complete complete = dataLoadContext.datapackWorldgen()
 								.lookupOrThrow(Registries.WORLD_PRESET)
 								.getOrThrow(WorldPresets.FLAT)
 								.value()
 								.createWorldDimensions()
 								.bake(registry);
-							return new DataLoadOutput<>(
+							return new WorldLoader.DataLoadOutput<>(
 								new PrimaryLevelData(levelSettings, WORLD_OPTIONS, complete.specialWorldProperty(), complete.lifecycle()), complete.dimensionsRegistryAccess()
 							);
 						},
@@ -160,7 +157,7 @@ public class GameTestServer extends MinecraftServer {
 
 	private List<GameTestBatch> evaluateTestsToRun(ServerLevel level) {
 		Registry<GameTestInstance> registry = level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE);
-		Collection<Reference<GameTestInstance>> collection;
+		Collection<Holder.Reference<GameTestInstance>> collection;
 		GameTestBatchFactory.TestDecorator testDecorator;
 		if (this.testSelection.isPresent()) {
 			collection = getTestsForSelection(level.registryAccess(), (String)this.testSelection.get())
@@ -181,7 +178,7 @@ public class GameTestServer extends MinecraftServer {
 		return GameTestBatchFactory.divideIntoBatches(collection, testDecorator, level);
 	}
 
-	private static Stream<GameTestInfo> rotateAndMultiply(Reference<GameTestInstance> test, ServerLevel level) {
+	private static Stream<GameTestInfo> rotateAndMultiply(Holder.Reference<GameTestInstance> test, ServerLevel level) {
 		Builder<GameTestInfo> builder = Stream.builder();
 
 		for (Rotation rotation : Rotation.values()) {
@@ -193,7 +190,7 @@ public class GameTestServer extends MinecraftServer {
 		return builder.build();
 	}
 
-	public static Stream<Reference<GameTestInstance>> getTestsForSelection(RegistryAccess registries, String selection) {
+	public static Stream<Holder.Reference<GameTestInstance>> getTestsForSelection(RegistryAccess registries, String selection) {
 		return ResourceSelectorArgument.parse(new StringReader(selection), registries.lookupOrThrow(Registries.TEST_INSTANCE)).stream();
 	}
 

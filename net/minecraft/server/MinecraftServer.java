@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.security.KeyPair;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
@@ -67,26 +68,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Registry.PendingTags;
-import net.minecraft.core.RegistryAccess.Frozen;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.gametest.framework.GameTestTicker;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatDecorator;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ChatType.Bound;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.status.ServerStatus;
-import net.minecraft.network.protocol.status.ServerStatus.Favicon;
-import net.minecraft.network.protocol.status.ServerStatus.Players;
-import net.minecraft.network.protocol.status.ServerStatus.Version;
 import net.minecraft.obfuscate.DontObfuscate;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer.TimeProfiler.1;
-import net.minecraft.server.ReloadableServerRegistries.Holder;
 import net.minecraft.server.bossevents.CustomBossEvents;
 import net.minecraft.server.level.DemoMode;
 import net.minecraft.server.level.PlayerRespawnLogic;
@@ -118,7 +114,6 @@ import net.minecraft.util.NativeModuleLister;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SignatureValidator;
 import net.minecraft.util.TimeUtil;
-import net.minecraft.util.NativeModuleLister.NativeModuleInfo;
 import net.minecraft.util.debugchart.RemoteDebugSampleType;
 import net.minecraft.util.debugchart.SampleLogger;
 import net.minecraft.util.debugchart.TpsDebugDimensions;
@@ -126,8 +121,8 @@ import net.minecraft.util.profiling.EmptyProfileResults;
 import net.minecraft.util.profiling.ProfileResults;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.util.profiling.ResultField;
 import net.minecraft.util.profiling.SingleTickProfiler;
-import net.minecraft.util.profiling.Profiler.Scope;
 import net.minecraft.util.profiling.jfr.JvmProfiler;
 import net.minecraft.util.profiling.jfr.callback.ProfiledDuration;
 import net.minecraft.util.profiling.metrics.profiling.ActiveMetricsRecorder;
@@ -158,8 +153,8 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.FuelValues;
+import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.border.BorderChangeListener.DelegateBorderChangeListener;
 import net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -219,7 +214,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 	@Nullable
 	private ServerStatus status;
 	@Nullable
-	private Favicon statusIcon;
+	private ServerStatus.Favicon statusIcon;
 	private final RandomSource random = RandomSource.create();
 	private final DataFixer fixerUpper;
 	private String localIp;
@@ -439,7 +434,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 					false,
 					randomSequences
 				);
-				worldBorder.addListener(new DelegateBorderChangeListener(serverLevel2.getWorldBorder()));
+				worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel2.getWorldBorder()));
 				this.levels.put(resourceKey2, serverLevel2);
 			}
 		}
@@ -696,7 +691,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 			}
 
 			this.nextTickTimeNanos = Util.getNanos();
-			this.statusIcon = (Favicon)this.loadStatusIcon().orElse(null);
+			this.statusIcon = (ServerStatus.Favicon)this.loadStatusIcon().orElse(null);
 			this.status = this.buildServerStatus();
 
 			while (this.running) {
@@ -724,7 +719,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 
 				this.nextTickTimeNanos += l;
 
-				try (Scope scope = Profiler.use(this.createProfiler())) {
+				try (Profiler.Scope scope = Profiler.use(this.createProfiler())) {
 					ProfilerFiller profilerFiller = Profiler.get();
 					profilerFiller.push("tick");
 					this.tickFrame.start();
@@ -906,7 +901,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		super.doRunTask(task);
 	}
 
-	private Optional<Favicon> loadStatusIcon() {
+	private Optional<ServerStatus.Favicon> loadStatusIcon() {
 		Optional<Path> optional = Optional.of(this.getFile("server-icon.png"))
 			.filter(path -> Files.isRegularFile(path, new LinkOption[0]))
 			.or(() -> this.storageSource.getIconFile().filter(path -> Files.isRegularFile(path, new LinkOption[0])));
@@ -917,7 +912,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 				Preconditions.checkState(bufferedImage.getHeight() == 64, "Must be 64 pixels high");
 				ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 				ImageIO.write(bufferedImage, "PNG", byteArrayOutputStream);
-				return Optional.of(new Favicon(byteArrayOutputStream.toByteArray()));
+				return Optional.of(new ServerStatus.Favicon(byteArrayOutputStream.toByteArray()));
 			} catch (Exception var3) {
 				LOGGER.error("Couldn't load server icon", (Throwable)var3);
 				return Optional.empty();
@@ -1039,17 +1034,21 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 	public abstract boolean isTickTimeLoggingEnabled();
 
 	private ServerStatus buildServerStatus() {
-		Players players = this.buildPlayerStatus();
+		ServerStatus.Players players = this.buildPlayerStatus();
 		return new ServerStatus(
-			Component.nullToEmpty(this.motd), Optional.of(players), Optional.of(Version.current()), Optional.ofNullable(this.statusIcon), this.enforceSecureProfile()
+			Component.nullToEmpty(this.motd),
+			Optional.of(players),
+			Optional.of(ServerStatus.Version.current()),
+			Optional.ofNullable(this.statusIcon),
+			this.enforceSecureProfile()
 		);
 	}
 
-	private Players buildPlayerStatus() {
+	private ServerStatus.Players buildPlayerStatus() {
 		List<ServerPlayer> list = this.playerList.getPlayers();
 		int i = this.getMaxPlayers();
 		if (this.hidesOnlinePlayers()) {
-			return new Players(i, list.size(), List.of());
+			return new ServerStatus.Players(i, list.size(), List.of());
 		} else {
 			int j = Math.min(list.size(), 12);
 			ObjectArrayList<GameProfile> objectArrayList = new ObjectArrayList<>(j);
@@ -1061,7 +1060,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 			}
 
 			Util.shuffle(objectArrayList, this.random);
-			return new Players(i, list.size(), objectArrayList);
+			return new ServerStatus.Players(i, list.size(), objectArrayList);
 		}
 	}
 
@@ -1182,7 +1181,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 
 	@Override
 	public String getServerVersion() {
-		return SharedConstants.getCurrentVersion().getName();
+		return SharedConstants.getCurrentVersion().name();
 	}
 
 	@Override
@@ -1567,7 +1566,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 			.thenCompose(
 				immutableList -> {
 					CloseableResourceManager closeableResourceManager = new MultiPackResourceManager(PackType.SERVER_DATA, immutableList);
-					List<PendingTags<?>> list = TagLoader.loadTagsForExistingRegistries(closeableResourceManager, this.registries.compositeAccess());
+					List<Registry.PendingTags<?>> list = TagLoader.loadTagsForExistingRegistries(closeableResourceManager, this.registries.compositeAccess());
 					return ReloadableServerResources.loadResources(
 							closeableResourceManager,
 							this.registries,
@@ -1970,9 +1969,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		label49: {
 			try {
 				label50: {
-					List<NativeModuleInfo> list;
+					List<NativeModuleLister.NativeModuleInfo> list;
 					try {
-						list = Lists.<NativeModuleInfo>newArrayList(NativeModuleLister.listModules());
+						list = Lists.<NativeModuleLister.NativeModuleInfo>newArrayList(NativeModuleLister.listModules());
 					} catch (Throwable var7) {
 						LOGGER.warn("Failed to list native modules", var7);
 						break label50;
@@ -1986,7 +1985,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 							break label49;
 						}
 
-						NativeModuleInfo nativeModuleInfo = (NativeModuleInfo)throwable.next();
+						NativeModuleLister.NativeModuleInfo nativeModuleInfo = (NativeModuleLister.NativeModuleInfo)throwable.next();
 						writer.write(nativeModuleInfo.toString());
 						writer.write(10);
 					}
@@ -2080,7 +2079,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		return this.worldData;
 	}
 
-	public Frozen registryAccess() {
+	public RegistryAccess.Frozen registryAccess() {
 		return this.registries.compositeAccess();
 	}
 
@@ -2088,7 +2087,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		return this.registries;
 	}
 
-	public Holder reloadableRegistries() {
+	public ReloadableServerRegistries.Holder reloadableRegistries() {
 		return this.resources.managers.fullRegistries();
 	}
 
@@ -2135,7 +2134,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		return 1000000;
 	}
 
-	public void logChatMessage(Component content, Bound boundChatType, @Nullable String header) {
+	public void logChatMessage(Component content, ChatType.Bound boundChatType, @Nullable String header) {
 		String string = boundChatType.decorate(content).getString();
 		if (header != null) {
 			LOGGER.info("[{}] {}", header, string);
@@ -2153,6 +2152,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 	}
 
 	public void subscribeToDebugSample(ServerPlayer player, RemoteDebugSampleType sampleType) {
+	}
+
+	public void handleCustomClickAction(ResourceLocation id, Optional<Tag> payload) {
+		LOGGER.debug("Received custom click action {} with payload {}", id, payload.orElse(null));
 	}
 
 	public boolean acceptsTransfers() {
@@ -2240,7 +2243,42 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
 		}
 
 		ProfileResults stop(long endTimeNano, int endTimeTicks) {
-			return new 1(this, endTimeNano, endTimeTicks);
+			return new ProfileResults() {
+				@Override
+				public List<ResultField> getTimes(String sectionPath) {
+					return Collections.emptyList();
+				}
+
+				@Override
+				public boolean saveResults(Path path) {
+					return false;
+				}
+
+				@Override
+				public long getStartTimeNano() {
+					return TimeProfiler.this.startNanos;
+				}
+
+				@Override
+				public int getStartTimeTicks() {
+					return TimeProfiler.this.startTick;
+				}
+
+				@Override
+				public long getEndTimeNano() {
+					return endTimeNano;
+				}
+
+				@Override
+				public int getEndTimeTicks() {
+					return endTimeTicks;
+				}
+
+				@Override
+				public String getProfilerResults() {
+					return "";
+				}
+			};
 		}
 	}
 }

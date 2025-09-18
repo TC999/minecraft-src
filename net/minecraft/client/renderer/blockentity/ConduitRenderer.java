@@ -16,7 +16,6 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MaterialMapper;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.util.Mth;
@@ -40,7 +39,7 @@ public class ConduitRenderer implements BlockEntityRenderer<ConduitBlockEntity> 
 	private final ModelPart cage;
 	private final BlockEntityRenderDispatcher renderer;
 
-	public ConduitRenderer(Context context) {
+	public ConduitRenderer(BlockEntityRendererProvider.Context context) {
 		this.renderer = context.getBlockEntityRenderDispatcher();
 		this.eye = context.bakeLayer(ModelLayers.CONDUIT_EYE);
 		this.wind = context.bakeLayer(ModelLayers.CONDUIT_WIND);
@@ -78,54 +77,61 @@ public class ConduitRenderer implements BlockEntityRenderer<ConduitBlockEntity> 
 		return LayerDefinition.create(meshDefinition, 32, 16);
 	}
 
-	public void render(ConduitBlockEntity conduitBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
-		float g = conduitBlockEntity.tickCount + f;
-		if (!conduitBlockEntity.isActive()) {
-			float h = conduitBlockEntity.getActiveRotation(0.0F);
-			VertexConsumer vertexConsumer = SHELL_TEXTURE.buffer(multiBufferSource, RenderType::entitySolid);
+	public void render(
+		ConduitBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos
+	) {
+		float f = blockEntity.tickCount + partialTick;
+		if (!blockEntity.isActive()) {
+			float g = blockEntity.getActiveRotation(0.0F);
+			VertexConsumer vertexConsumer = SHELL_TEXTURE.buffer(bufferSource, RenderType::entitySolid);
 			poseStack.pushPose();
 			poseStack.translate(0.5F, 0.5F, 0.5F);
-			poseStack.mulPose(new Quaternionf().rotationY(h * (float) (Math.PI / 180.0)));
-			this.shell.render(poseStack, vertexConsumer, i, j);
+			poseStack.mulPose(new Quaternionf().rotationY(g * (float) (Math.PI / 180.0)));
+			this.shell.render(poseStack, vertexConsumer, packedLight, packedOverlay);
 			poseStack.popPose();
 		} else {
-			float h = conduitBlockEntity.getActiveRotation(f) * (180.0F / (float)Math.PI);
-			float k = Mth.sin(g * 0.1F) / 2.0F + 0.5F;
-			k = k * k + k;
+			float g = blockEntity.getActiveRotation(partialTick) * (180.0F / (float)Math.PI);
+			float h = Mth.sin(f * 0.1F) / 2.0F + 0.5F;
+			h = h * h + h;
 			poseStack.pushPose();
-			poseStack.translate(0.5F, 0.3F + k * 0.2F, 0.5F);
+			poseStack.translate(0.5F, 0.3F + h * 0.2F, 0.5F);
 			Vector3f vector3f = new Vector3f(0.5F, 1.0F, 0.5F).normalize();
-			poseStack.mulPose(new Quaternionf().rotationAxis(h * (float) (Math.PI / 180.0), vector3f));
-			this.cage.render(poseStack, ACTIVE_SHELL_TEXTURE.buffer(multiBufferSource, RenderType::entityCutoutNoCull), i, j);
+			poseStack.mulPose(new Quaternionf().rotationAxis(g * (float) (Math.PI / 180.0), vector3f));
+			this.cage.render(poseStack, ACTIVE_SHELL_TEXTURE.buffer(bufferSource, RenderType::entityCutoutNoCull), packedLight, packedOverlay);
 			poseStack.popPose();
-			int l = conduitBlockEntity.tickCount / 66 % 3;
+			int i = blockEntity.tickCount / 66 % 3;
 			poseStack.pushPose();
 			poseStack.translate(0.5F, 0.5F, 0.5F);
-			if (l == 1) {
+			if (i == 1) {
 				poseStack.mulPose(new Quaternionf().rotationX((float) (Math.PI / 2)));
-			} else if (l == 2) {
+			} else if (i == 2) {
 				poseStack.mulPose(new Quaternionf().rotationZ((float) (Math.PI / 2)));
 			}
 
-			VertexConsumer vertexConsumer2 = (l == 1 ? VERTICAL_WIND_TEXTURE : WIND_TEXTURE).buffer(multiBufferSource, RenderType::entityCutoutNoCull);
-			this.wind.render(poseStack, vertexConsumer2, i, j);
+			VertexConsumer vertexConsumer2 = (i == 1 ? VERTICAL_WIND_TEXTURE : WIND_TEXTURE).buffer(bufferSource, RenderType::entityCutoutNoCull);
+			this.wind.render(poseStack, vertexConsumer2, packedLight, packedOverlay);
 			poseStack.popPose();
 			poseStack.pushPose();
 			poseStack.translate(0.5F, 0.5F, 0.5F);
 			poseStack.scale(0.875F, 0.875F, 0.875F);
 			poseStack.mulPose(new Quaternionf().rotationXYZ((float) Math.PI, 0.0F, (float) Math.PI));
-			this.wind.render(poseStack, vertexConsumer2, i, j);
+			this.wind.render(poseStack, vertexConsumer2, packedLight, packedOverlay);
 			poseStack.popPose();
 			Camera camera = this.renderer.camera;
 			poseStack.pushPose();
-			poseStack.translate(0.5F, 0.3F + k * 0.2F, 0.5F);
+			poseStack.translate(0.5F, 0.3F + h * 0.2F, 0.5F);
 			poseStack.scale(0.5F, 0.5F, 0.5F);
-			float m = -camera.getYRot();
-			poseStack.mulPose(new Quaternionf().rotationYXZ(m * (float) (Math.PI / 180.0), camera.getXRot() * (float) (Math.PI / 180.0), (float) Math.PI));
-			float n = 1.3333334F;
+			float j = -camera.getYRot();
+			poseStack.mulPose(new Quaternionf().rotationYXZ(j * (float) (Math.PI / 180.0), camera.getXRot() * (float) (Math.PI / 180.0), (float) Math.PI));
+			float k = 1.3333334F;
 			poseStack.scale(1.3333334F, 1.3333334F, 1.3333334F);
 			this.eye
-				.render(poseStack, (conduitBlockEntity.isHunting() ? OPEN_EYE_TEXTURE : CLOSED_EYE_TEXTURE).buffer(multiBufferSource, RenderType::entityCutoutNoCull), i, j);
+				.render(
+					poseStack,
+					(blockEntity.isHunting() ? OPEN_EYE_TEXTURE : CLOSED_EYE_TEXTURE).buffer(bufferSource, RenderType::entityCutoutNoCull),
+					packedLight,
+					packedOverlay
+				);
 			poseStack.popPose();
 		}
 	}

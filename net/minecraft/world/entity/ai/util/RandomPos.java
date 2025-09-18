@@ -135,8 +135,8 @@ public class RandomPos {
 	public static BlockPos generateRandomPosTowardDirection(PathfinderMob mob, int range, RandomSource random, BlockPos pos) {
 		int i = pos.getX();
 		int j = pos.getZ();
-		if (mob.hasRestriction() && range > 1) {
-			BlockPos blockPos = mob.getRestrictCenter();
+		if (mob.hasHome() && range > 1) {
+			BlockPos blockPos = mob.getHomePosition();
 			if (mob.getX() > blockPos.getX()) {
 				i -= random.nextInt(range / 2);
 			} else {

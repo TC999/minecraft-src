@@ -2,7 +2,6 @@ package net.minecraft.world.entity.vehicle;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,6 +22,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class MinecartTNT extends AbstractMinecart {
@@ -201,23 +202,23 @@ public class MinecartTNT extends AbstractMinecart {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.fuse = tag.getIntOr("fuse", -1);
-		this.explosionPowerBase = Mth.clamp(tag.getFloatOr("explosion_power", 4.0F), 0.0F, 128.0F);
-		this.explosionSpeedFactor = Mth.clamp(tag.getFloatOr("explosion_speed_factor", 1.0F), 0.0F, 128.0F);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.fuse = input.getIntOr("fuse", -1);
+		this.explosionPowerBase = Mth.clamp(input.getFloatOr("explosion_power", 4.0F), 0.0F, 128.0F);
+		this.explosionSpeedFactor = Mth.clamp(input.getFloatOr("explosion_speed_factor", 1.0F), 0.0F, 128.0F);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("fuse", this.fuse);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("fuse", this.fuse);
 		if (this.explosionPowerBase != 4.0F) {
-			tag.putFloat("explosion_power", this.explosionPowerBase);
+			output.putFloat("explosion_power", this.explosionPowerBase);
 		}
 
 		if (this.explosionSpeedFactor != 1.0F) {
-			tag.putFloat("explosion_speed_factor", this.explosionSpeedFactor);
+			output.putFloat("explosion_speed_factor", this.explosionSpeedFactor);
 		}
 	}
 

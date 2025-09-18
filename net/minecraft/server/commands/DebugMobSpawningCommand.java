@@ -11,8 +11,7 @@ import net.minecraft.world.level.NaturalSpawner;
 
 public class DebugMobSpawningCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-		LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("debugmobspawning")
-			.requires(commandSourceStack -> commandSourceStack.hasPermission(2));
+		LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("debugmobspawning").requires(Commands.hasPermission(2));
 
 		for (MobCategory mobCategory : MobCategory.values()) {
 			literalArgumentBuilder.then(

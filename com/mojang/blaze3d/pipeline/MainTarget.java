@@ -49,14 +49,26 @@ public class MainTarget extends RenderTarget {
 				this.colorTexture = null;
 			}
 
+			if (this.colorTextureView != null) {
+				this.colorTextureView.close();
+				this.colorTextureView = null;
+			}
+
 			if (this.depthTexture != null) {
 				this.depthTexture.close();
 				this.depthTexture = null;
 			}
 
+			if (this.depthTextureView != null) {
+				this.depthTextureView.close();
+				this.depthTextureView = null;
+			}
+
 			this.colorTexture = this.allocateColorAttachment(dimension);
 			this.depthTexture = this.allocateDepthAttachment(dimension);
 			if (this.colorTexture != null && this.depthTexture != null) {
+				this.colorTextureView = RenderSystem.getDevice().createTextureView(this.colorTexture);
+				this.depthTextureView = RenderSystem.getDevice().createTextureView(this.depthTexture);
 				return dimension;
 			}
 		}
@@ -73,7 +85,7 @@ public class MainTarget extends RenderTarget {
 	@Nullable
 	private GpuTexture allocateColorAttachment(MainTarget.Dimension dimension) {
 		try {
-			return RenderSystem.getDevice().createTexture(() -> this.label + " / Color", TextureFormat.RGBA8, dimension.width, dimension.height, 1);
+			return RenderSystem.getDevice().createTexture(() -> this.label + " / Color", 15, TextureFormat.RGBA8, dimension.width, dimension.height, 1, 1);
 		} catch (GpuOutOfMemoryException var3) {
 			return null;
 		}
@@ -82,7 +94,7 @@ public class MainTarget extends RenderTarget {
 	@Nullable
 	private GpuTexture allocateDepthAttachment(MainTarget.Dimension dimension) {
 		try {
-			return RenderSystem.getDevice().createTexture(() -> this.label + " / Depth", TextureFormat.DEPTH32, dimension.width, dimension.height, 1);
+			return RenderSystem.getDevice().createTexture(() -> this.label + " / Depth", 15, TextureFormat.DEPTH32, dimension.width, dimension.height, 1, 1);
 		} catch (GpuOutOfMemoryException var3) {
 			return null;
 		}

@@ -24,9 +24,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -92,7 +93,7 @@ public class BrushableBlockEntity extends BlockEntity {
 				CriteriaTriggers.GENERATE_LOOT.trigger(serverPlayer, this.lootTable);
 			}
 
-			LootParams lootParams = new Builder(level)
+			LootParams lootParams = new LootParams.Builder(level)
 				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(this.worldPosition))
 				.withLuck(brusher.getLuck())
 				.withParameter(LootContextParams.THIS_ENTITY, brusher)
@@ -167,19 +168,19 @@ public class BrushableBlockEntity extends BlockEntity {
 		}
 	}
 
-	private boolean tryLoadLootTable(CompoundTag tag) {
-		this.lootTable = (ResourceKey<LootTable>)tag.read("LootTable", LootTable.KEY_CODEC).orElse(null);
-		this.lootTableSeed = tag.getLongOr("LootTableSeed", 0L);
+	private boolean tryLoadLootTable(ValueInput input) {
+		this.lootTable = (ResourceKey<LootTable>)input.read("LootTable", LootTable.KEY_CODEC).orElse(null);
+		this.lootTableSeed = input.getLongOr("LootTableSeed", 0L);
 		return this.lootTable != null;
 	}
 
-	private boolean trySaveLootTable(CompoundTag tag) {
+	private boolean trySaveLootTable(ValueOutput output) {
 		if (this.lootTable == null) {
 			return false;
 		} else {
-			tag.store("LootTable", LootTable.KEY_CODEC, this.lootTable);
+			output.store("LootTable", LootTable.KEY_CODEC, this.lootTable);
 			if (this.lootTableSeed != 0L) {
-				tag.putLong("LootTableSeed", this.lootTableSeed);
+				output.putLong("LootTableSeed", this.lootTableSeed);
 			}
 
 			return true;
@@ -203,24 +204,22 @@ public class BrushableBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-		if (!this.tryLoadLootTable(tag)) {
-			this.item = (ItemStack)tag.read("item", ItemStack.CODEC, registryOps).orElse(ItemStack.EMPTY);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		if (!this.tryLoadLootTable(input)) {
+			this.item = (ItemStack)input.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		} else {
 			this.item = ItemStack.EMPTY;
 		}
 
-		this.hitDirection = (Direction)tag.read("hit_direction", Direction.LEGACY_ID_CODEC).orElse(null);
+		this.hitDirection = (Direction)input.read("hit_direction", Direction.LEGACY_ID_CODEC).orElse(null);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		if (!this.trySaveLootTable(tag) && !this.item.isEmpty()) {
-			RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
-			tag.store("item", ItemStack.CODEC, registryOps, this.item);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		if (!this.trySaveLootTable(output) && !this.item.isEmpty()) {
+			output.store("item", ItemStack.CODEC, this.item);
 		}
 	}
 

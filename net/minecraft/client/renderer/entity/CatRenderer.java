@@ -6,7 +6,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.CatModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.layers.CatCollarLayer;
 import net.minecraft.client.renderer.entity.state.CatRenderState;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +14,7 @@ import net.minecraft.world.entity.animal.Cat;
 
 @Environment(EnvType.CLIENT)
 public class CatRenderer extends AgeableMobRenderer<Cat, CatRenderState, CatModel> {
-	public CatRenderer(Context context) {
+	public CatRenderer(EntityRendererProvider.Context context) {
 		super(context, new CatModel(context.bakeLayer(ModelLayers.CAT)), new CatModel(context.bakeLayer(ModelLayers.CAT_BABY)), 0.4F);
 		this.addLayer(new CatCollarLayer(this, context.getModelSet()));
 	}

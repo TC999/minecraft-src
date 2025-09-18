@@ -4,8 +4,6 @@ import com.google.common.collect.Sets;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.internal.Streams;
-import com.google.gson.stream.JsonReader;
 import com.mojang.datafixers.DataFixer;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -16,7 +14,6 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.io.File;
 import java.io.IOException;
-import java.io.StringReader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +25,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.game.ClientboundAwardStatsPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StrictJsonParser;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.player.Player;
 import org.apache.commons.io.FileUtils;
@@ -95,49 +93,29 @@ public class ServerStatsCounter extends StatsCounter {
 
 	public void parseLocal(DataFixer fixerUpper, String json) {
 		try {
-			JsonReader jsonReader = new JsonReader(new StringReader(json));
-
-			label35: {
-				try {
-					jsonReader.setLenient(false);
-					JsonElement jsonElement = Streams.parse(jsonReader);
-					if (!jsonElement.isJsonNull()) {
-						Dynamic<JsonElement> dynamic = new Dynamic<>(JsonOps.INSTANCE, jsonElement);
-						dynamic = DataFixTypes.STATS.updateToCurrentVersion(fixerUpper, dynamic, NbtUtils.getDataVersion(dynamic, 1343));
-						this.stats
-							.putAll(
-								(Map)STATS_CODEC.parse(dynamic.get("stats").orElseEmptyMap())
-									.resultOrPartial(string -> LOGGER.error("Failed to parse statistics for {}: {}", this.file, string))
-									.orElse(Map.of())
-							);
-						break label35;
-					}
-
-					LOGGER.error("Unable to parse Stat data from {}", this.file);
-				} catch (Throwable var7) {
-					try {
-						jsonReader.close();
-					} catch (Throwable var6) {
-						var7.addSuppressed(var6);
-					}
-
-					throw var7;
-				}
-
-				jsonReader.close();
+			JsonElement jsonElement = StrictJsonParser.parse(json);
+			if (jsonElement.isJsonNull()) {
+				LOGGER.error("Unable to parse Stat data from {}", this.file);
 				return;
 			}
 
-			jsonReader.close();
-		} catch (IOException | JsonParseException var8) {
-			LOGGER.error("Unable to parse Stat data from {}", this.file, var8);
+			Dynamic<JsonElement> dynamic = new Dynamic<>(JsonOps.INSTANCE, jsonElement);
+			dynamic = DataFixTypes.STATS.updateToCurrentVersion(fixerUpper, dynamic, NbtUtils.getDataVersion(dynamic, 1343));
+			this.stats
+				.putAll(
+					(Map)STATS_CODEC.parse(dynamic.get("stats").orElseEmptyMap())
+						.resultOrPartial(string -> LOGGER.error("Failed to parse statistics for {}: {}", this.file, string))
+						.orElse(Map.of())
+				);
+		} catch (JsonParseException var5) {
+			LOGGER.error("Unable to parse Stat data from {}", this.file, var5);
 		}
 	}
 
 	protected String toJson() {
 		JsonObject jsonObject = new JsonObject();
 		jsonObject.add("stats", STATS_CODEC.encodeStart(JsonOps.INSTANCE, this.stats).getOrThrow());
-		jsonObject.addProperty("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+		jsonObject.addProperty("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
 		return jsonObject.toString();
 	}
 

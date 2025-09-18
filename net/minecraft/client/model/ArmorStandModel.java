@@ -24,12 +24,12 @@ public class ArmorStandModel extends ArmorStandArmorModel {
 	private final ModelPart shoulderStick;
 	private final ModelPart basePlate;
 
-	public ArmorStandModel(ModelPart modelPart) {
-		super(modelPart);
-		this.rightBodyStick = modelPart.getChild("right_body_stick");
-		this.leftBodyStick = modelPart.getChild("left_body_stick");
-		this.shoulderStick = modelPart.getChild("shoulder_stick");
-		this.basePlate = modelPart.getChild("base_plate");
+	public ArmorStandModel(ModelPart root) {
+		super(root);
+		this.rightBodyStick = root.getChild("right_body_stick");
+		this.leftBodyStick = root.getChild("left_body_stick");
+		this.shoulderStick = root.getChild("shoulder_stick");
+		this.basePlate = root.getChild("base_plate");
 		this.hat.visible = false;
 	}
 
@@ -62,21 +62,21 @@ public class ArmorStandModel extends ArmorStandArmorModel {
 	}
 
 	@Override
-	public void setupAnim(ArmorStandRenderState armorStandRenderState) {
-		super.setupAnim(armorStandRenderState);
-		this.basePlate.yRot = (float) (Math.PI / 180.0) * -armorStandRenderState.yRot;
-		this.leftArm.visible = armorStandRenderState.showArms;
-		this.rightArm.visible = armorStandRenderState.showArms;
-		this.basePlate.visible = armorStandRenderState.showBasePlate;
-		this.rightBodyStick.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.x();
-		this.rightBodyStick.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.y();
-		this.rightBodyStick.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.z();
-		this.leftBodyStick.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.x();
-		this.leftBodyStick.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.y();
-		this.leftBodyStick.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.z();
-		this.shoulderStick.xRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.x();
-		this.shoulderStick.yRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.y();
-		this.shoulderStick.zRot = (float) (Math.PI / 180.0) * armorStandRenderState.bodyPose.z();
+	public void setupAnim(ArmorStandRenderState renderState) {
+		super.setupAnim(renderState);
+		this.basePlate.yRot = (float) (Math.PI / 180.0) * -renderState.yRot;
+		this.leftArm.visible = renderState.showArms;
+		this.rightArm.visible = renderState.showArms;
+		this.basePlate.visible = renderState.showBasePlate;
+		this.rightBodyStick.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.x();
+		this.rightBodyStick.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.y();
+		this.rightBodyStick.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.z();
+		this.leftBodyStick.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.x();
+		this.leftBodyStick.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.y();
+		this.leftBodyStick.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.z();
+		this.shoulderStick.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.x();
+		this.shoulderStick.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.y();
+		this.shoulderStick.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.z();
 	}
 
 	@Override

@@ -16,8 +16,6 @@ import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
-import net.minecraft.server.packs.repository.Pack.Metadata;
-import net.minecraft.server.packs.repository.Pack.ResourcesSupplier;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
@@ -95,17 +93,17 @@ public abstract class BuiltInPackSource implements RepositorySource {
 	}
 
 	@Nullable
-	protected abstract Pack createBuiltinPack(String id, ResourcesSupplier resources, Component title);
+	protected abstract Pack createBuiltinPack(String id, Pack.ResourcesSupplier resources, Component title);
 
-	protected static ResourcesSupplier fixedResources(PackResources resources) {
-		return new ResourcesSupplier() {
+	protected static Pack.ResourcesSupplier fixedResources(PackResources resources) {
+		return new Pack.ResourcesSupplier() {
 			@Override
 			public PackResources openPrimary(PackLocationInfo location) {
 				return resources;
 			}
 
 			@Override
-			public PackResources openFull(PackLocationInfo location, Metadata metadata) {
+			public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
 				return resources;
 			}
 		};

@@ -15,7 +15,7 @@ public class WeatherCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("weather")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+				.requires(Commands.hasPermission(2))
 				.then(
 					Commands.literal("clear")
 						.executes(commandContext -> setClear(commandContext.getSource(), -1))

@@ -8,19 +8,18 @@ import java.util.function.Supplier;
 import net.minecraft.util.datafix.fixes.References;
 
 public class V3439 extends NamespacedSchema {
-	public V3439(int i, Schema schema) {
-		super(i, schema);
+	public V3439(int versionKey, Schema parent) {
+		super(versionKey, parent);
 	}
 
 	@Override
 	public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema) {
 		Map<String, Supplier<TypeTemplate>> map = super.registerBlockEntities(schema);
 		this.register(map, "minecraft:sign", () -> sign(schema));
-		this.register(map, "minecraft:hanging_sign", () -> sign(schema));
 		return map;
 	}
 
-	private static TypeTemplate sign(Schema schema) {
+	public static TypeTemplate sign(Schema schema) {
 		return DSL.optionalFields(
 			"front_text",
 			DSL.optionalFields("messages", DSL.list(References.TEXT_COMPONENT.in(schema)), "filtered_messages", DSL.list(References.TEXT_COMPONENT.in(schema))),

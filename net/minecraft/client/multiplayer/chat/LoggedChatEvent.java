@@ -5,8 +5,6 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.multiplayer.chat.LoggedChatMessage.Player;
-import net.minecraft.client.multiplayer.chat.LoggedChatMessage.System;
 import net.minecraft.util.StringRepresentable;
 
 @Environment(EnvType.CLIENT)
@@ -17,8 +15,8 @@ public interface LoggedChatEvent {
 
 	@Environment(EnvType.CLIENT)
 	public static enum Type implements StringRepresentable {
-		PLAYER("player", () -> Player.CODEC),
-		SYSTEM("system", () -> System.CODEC);
+		PLAYER("player", () -> LoggedChatMessage.Player.CODEC),
+		SYSTEM("system", () -> LoggedChatMessage.System.CODEC);
 
 		private final String serializedName;
 		private final Supplier<MapCodec<? extends LoggedChatEvent>> codec;

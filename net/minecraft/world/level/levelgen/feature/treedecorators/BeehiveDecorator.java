@@ -9,20 +9,18 @@ import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Plane;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 
 public class BeehiveDecorator extends TreeDecorator {
 	public static final MapCodec<BeehiveDecorator> CODEC = Codec.floatRange(0.0F, 1.0F)
 		.fieldOf("probability")
 		.xmap(BeehiveDecorator::new, beehiveDecorator -> beehiveDecorator.probability);
 	private static final Direction WORLDGEN_FACING = Direction.SOUTH;
-	private static final Direction[] SPAWN_DIRECTIONS = (Direction[])Plane.HORIZONTAL
+	private static final Direction[] SPAWN_DIRECTIONS = (Direction[])Direction.Plane.HORIZONTAL
 		.stream()
 		.filter(direction -> direction != WORLDGEN_FACING.getOpposite())
 		.toArray(Direction[]::new);
@@ -41,7 +39,7 @@ public class BeehiveDecorator extends TreeDecorator {
 	}
 
 	@Override
-	public void place(Context context) {
+	public void place(TreeDecorator.Context context) {
 		List<BlockPos> list = context.leaves();
 		List<BlockPos> list2 = context.logs();
 		if (!list2.isEmpty()) {

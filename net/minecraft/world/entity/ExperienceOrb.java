@@ -3,11 +3,9 @@ package net.minecraft.world.entity;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -21,8 +19,12 @@ import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class ExperienceOrb extends Entity {
@@ -44,11 +46,25 @@ public class ExperienceOrb extends Entity {
 	private final InterpolationHandler interpolation = new InterpolationHandler(this);
 
 	public ExperienceOrb(Level level, double x, double y, double z, int value) {
+		this(level, new Vec3(x, y, z), Vec3.ZERO, value);
+	}
+
+	public ExperienceOrb(Level level, Vec3 pos, Vec3 direction, int value) {
 		this(EntityType.EXPERIENCE_ORB, level);
-		this.setPos(x, y, z);
-		if (!this.level().isClientSide) {
-			this.setYRot((float)(this.random.nextDouble() * 360.0));
-			this.setDeltaMovement((this.random.nextDouble() * 0.2F - 0.1F) * 2.0, this.random.nextDouble() * 0.2 * 2.0, (this.random.nextDouble() * 0.2F - 0.1F) * 2.0);
+		this.setPos(pos);
+		if (!level.isClientSide) {
+			this.setYRot(this.random.nextFloat() * 360.0F);
+			Vec3 vec3 = new Vec3((this.random.nextDouble() * 0.2 - 0.1) * 2.0, this.random.nextDouble() * 0.2 * 2.0, (this.random.nextDouble() * 0.2 - 0.1) * 2.0);
+			if (direction.lengthSqr() > 0.0 && direction.dot(vec3) < 0.0) {
+				vec3 = vec3.scale(-1.0);
+			}
+
+			double d = this.getBoundingBox().getSize();
+			this.setPos(pos.add(direction.normalize().scale(d * 0.5)));
+			this.setDeltaMovement(vec3);
+			if (!level.noCollision(this.getBoundingBox())) {
+				this.unstuckIfPossible(d);
+			}
 		}
 
 		this.setValue(value);
@@ -58,13 +74,21 @@ public class ExperienceOrb extends Entity {
 		super(entityType, level);
 	}
 
+	protected void unstuckIfPossible(double size) {
+		Vec3 vec3 = this.position().add(0.0, this.getBbHeight() / 2.0, 0.0);
+		VoxelShape voxelShape = Shapes.create(AABB.ofSize(vec3, size, size, size));
+		this.level()
+			.findFreePosition(this, voxelShape, vec3, this.getBbWidth(), this.getBbHeight(), this.getBbWidth())
+			.ifPresent(vec3x -> this.setPos(vec3x.add(0.0, -this.getBbHeight() / 2.0, 0.0)));
+	}
+
 	@Override
 	protected Entity.MovementEmission getMovementEmission() {
 		return Entity.MovementEmission.NONE;
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_VALUE, 0);
 	}
 
@@ -97,8 +121,11 @@ public class ExperienceOrb extends Entity {
 
 			this.followNearbyPlayer();
 			if (this.followingPlayer == null && !this.level().isClientSide && bl) {
-				this.moveTowardsClosestSpace(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0, this.getZ());
-				this.hasImpulse = true;
+				boolean bl2 = !this.level().noCollision(this.getBoundingBox().move(this.getDeltaMovement()));
+				if (bl2) {
+					this.moveTowardsClosestSpace(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0, this.getZ());
+					this.hasImpulse = true;
+				}
 			}
 
 			double d = this.getDeltaMovement().y;
@@ -158,11 +185,15 @@ public class ExperienceOrb extends Entity {
 	}
 
 	public static void award(ServerLevel level, Vec3 pos, int amount) {
+		awardWithDirection(level, pos, Vec3.ZERO, amount);
+	}
+
+	public static void awardWithDirection(ServerLevel level, Vec3 pos, Vec3 direction, int amount) {
 		while (amount > 0) {
 			int i = getExperienceValue(amount);
 			amount -= i;
 			if (!tryMergeToExisting(level, pos, i)) {
-				level.addFreshEntity(new ExperienceOrb(level, pos.x(), pos.y(), pos.z(), i));
+				level.addFreshEntity(new ExperienceOrb(level, pos, direction, i));
 			}
 		}
 	}
@@ -225,19 +256,19 @@ public class ExperienceOrb extends Entity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		tag.putShort("Health", (short)this.health);
-		tag.putShort("Age", (short)this.age);
-		tag.putShort("Value", (short)this.getValue());
-		tag.putInt("Count", this.count);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putShort("Health", (short)this.health);
+		output.putShort("Age", (short)this.age);
+		output.putShort("Value", (short)this.getValue());
+		output.putInt("Count", this.count);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		this.health = tag.getShortOr("Health", (short)5);
-		this.age = tag.getShortOr("Age", (short)0);
-		this.setValue(tag.getShortOr("Value", (short)0));
-		this.count = (Integer)tag.read("Count", ExtraCodecs.POSITIVE_INT).orElse(1);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.health = input.getShortOr("Health", (short)5);
+		this.age = input.getShortOr("Age", (short)0);
+		this.setValue(input.getShortOr("Value", (short)0));
+		this.count = (Integer)input.read("Count", ExtraCodecs.POSITIVE_INT).orElse(1);
 	}
 
 	@Override
@@ -263,7 +294,7 @@ public class ExperienceOrb extends Entity {
 		Optional<EnchantedItemInUse> optional = EnchantmentHelper.getRandomItemWith(EnchantmentEffectComponents.REPAIR_WITH_XP, player, ItemStack::isDamaged);
 		if (optional.isPresent()) {
 			ItemStack itemStack = ((EnchantedItemInUse)optional.get()).itemStack();
-			int i = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.serverLevel(), itemStack, value);
+			int i = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.level(), itemStack, value);
 			int j = Math.min(i, itemStack.getDamageValue());
 			itemStack.setDamageValue(itemStack.getDamageValue() - j);
 			if (j > 0) {

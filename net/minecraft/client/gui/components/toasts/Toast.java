@@ -32,6 +32,14 @@ public interface Toast {
 		return NO_TOKEN;
 	}
 
+	default float xPos(int guiWidth, float visiblePortion) {
+		return guiWidth - this.width() * visiblePortion;
+	}
+
+	default float yPos(int firstSlotIndex) {
+		return firstSlotIndex * this.height();
+	}
+
 	default int width() {
 		return 160;
 	}
@@ -42,6 +50,9 @@ public interface Toast {
 
 	default int occcupiedSlotCount() {
 		return Mth.positiveCeilDiv(this.height(), 32);
+	}
+
+	default void onFinishedRendering() {
 	}
 
 	@Environment(EnvType.CLIENT)

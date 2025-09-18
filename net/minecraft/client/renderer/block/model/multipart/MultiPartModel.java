@@ -13,8 +13,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
-import net.minecraft.client.renderer.block.model.multipart.MultiPartModel.Unbaked.1;
-import net.minecraft.client.renderer.block.model.multipart.MultiPartModel.Unbaked.1Key;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvableModel;
@@ -107,7 +105,19 @@ public class MultiPartModel implements BlockStateModel {
 	@Environment(EnvType.CLIENT)
 	public static class Unbaked implements BlockStateModel.UnbakedRoot {
 		final List<MultiPartModel.Selector<BlockStateModel.Unbaked>> selectors;
-		private final ModelBaker.SharedOperationKey<MultiPartModel.SharedBakedState> sharedStateKey = new 1(this);
+		private final ModelBaker.SharedOperationKey<MultiPartModel.SharedBakedState> sharedStateKey = new ModelBaker.SharedOperationKey<MultiPartModel.SharedBakedState>(
+			
+		) {
+			public MultiPartModel.SharedBakedState compute(ModelBaker modelBaker) {
+				Builder<MultiPartModel.Selector<BlockStateModel>> builder = ImmutableList.builderWithExpectedSize(Unbaked.this.selectors.size());
+
+				for (MultiPartModel.Selector<BlockStateModel.Unbaked> selector : Unbaked.this.selectors) {
+					builder.add(selector.with(selector.model.bake(modelBaker)));
+				}
+
+				return new MultiPartModel.SharedBakedState(builder.build());
+			}
+		};
 
 		public Unbaked(List<MultiPartModel.Selector<BlockStateModel.Unbaked>> selectors) {
 			this.selectors = selectors;
@@ -123,7 +133,11 @@ public class MultiPartModel implements BlockStateModel {
 				}
 			}
 
-			return new 1Key(this, intList);
+			@Environment(EnvType.CLIENT)
+			record Key(MultiPartModel.Unbaked model, IntList selectors) {
+			}
+
+			return new Key(this, intList);
 		}
 
 		@Override

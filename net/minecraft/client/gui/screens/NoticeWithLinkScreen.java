@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.GridLayout.RowHelper;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonLinks;
@@ -49,12 +48,12 @@ public class NoticeWithLinkScreen extends Screen {
 	protected void init() {
 		super.init();
 		this.layout.defaultCellSetting().alignHorizontallyCenter();
-		RowHelper rowHelper = this.layout.createRowHelper(1);
+		GridLayout.RowHelper rowHelper = this.layout.createRowHelper(1);
 		rowHelper.addChild(new StringWidget(this.title, this.font));
 		rowHelper.addChild(new MultiLineTextWidget(this.message, this.font).setMaxWidth(this.width - 50).setCentered(true));
 		int i = 120;
 		GridLayout gridLayout = new GridLayout().columnSpacing(5);
-		RowHelper rowHelper2 = gridLayout.createRowHelper(3);
+		GridLayout.RowHelper rowHelper2 = gridLayout.createRowHelper(3);
 		rowHelper2.addChild(Button.builder(CommonComponents.GUI_OPEN_IN_BROWSER, button -> Util.getPlatform().openUri(this.uri)).size(120, 20).build());
 		rowHelper2.addChild(
 			Button.builder(CommonComponents.GUI_COPY_LINK_TO_CLIPBOARD, button -> this.minecraft.keyboardHandler.setClipboard(this.uri.toString()))

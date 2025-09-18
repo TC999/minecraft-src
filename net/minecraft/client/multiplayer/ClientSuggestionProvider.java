@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.commands.PermissionSource;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -30,21 +30,22 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public class ClientSuggestionProvider implements SharedSuggestionProvider {
+public class ClientSuggestionProvider implements PermissionSource, SharedSuggestionProvider {
 	private final ClientPacketListener connection;
 	private final Minecraft minecraft;
 	private int pendingSuggestionsId = -1;
 	@Nullable
 	private CompletableFuture<Suggestions> pendingSuggestionsFuture;
 	private final Set<String> customCompletionSuggestions = new HashSet();
+	private final boolean allowsRestrictedCommands;
 
-	public ClientSuggestionProvider(ClientPacketListener connection, Minecraft minecraft) {
+	public ClientSuggestionProvider(ClientPacketListener connection, Minecraft minecraft, boolean allowsRestrictedCommands) {
 		this.connection = connection;
 		this.minecraft = minecraft;
+		this.allowsRestrictedCommands = allowsRestrictedCommands;
 	}
 
 	@Override
@@ -71,7 +72,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 
 	@Override
 	public Collection<String> getSelectedEntities() {
-		return (Collection<String>)(this.minecraft.hitResult != null && this.minecraft.hitResult.getType() == Type.ENTITY
+		return (Collection<String>)(this.minecraft.hitResult != null && this.minecraft.hitResult.getType() == HitResult.Type.ENTITY
 			? Collections.singleton(((EntityHitResult)this.minecraft.hitResult).getEntity().getStringUUID())
 			: Collections.emptyList());
 	}
@@ -87,20 +88,21 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 	}
 
 	@Override
-	public boolean hasPermission(int permissionLevel) {
-		LocalPlayer localPlayer = this.minecraft.player;
-		return localPlayer != null ? localPlayer.hasPermissions(permissionLevel) : permissionLevel == 0;
+	public boolean hasPermission(int level) {
+		return this.allowsRestrictedCommands || level == 0;
+	}
+
+	@Override
+	public boolean allowsSelectors() {
+		return this.allowsRestrictedCommands;
 	}
 
 	@Override
 	public CompletableFuture<Suggestions> suggestRegistryElements(
-		ResourceKey<? extends Registry<?>> resourceKey,
-		SharedSuggestionProvider.ElementSuggestionType registryKey,
-		SuggestionsBuilder builder,
-		CommandContext<?> context
+		ResourceKey<? extends Registry<?>> registryKey, SharedSuggestionProvider.ElementSuggestionType type, SuggestionsBuilder builder, CommandContext<?> context
 	) {
-		return (CompletableFuture<Suggestions>)this.registryAccess().lookup(resourceKey).map(registry -> {
-			this.suggestRegistryElements(registry, registryKey, builder);
+		return (CompletableFuture<Suggestions>)this.registryAccess().lookup(registryKey).map(registry -> {
+			this.suggestRegistryElements(registry, type, builder);
 			return builder.buildFuture();
 		}).orElseGet(() -> this.customSuggestion(context));
 	}
@@ -128,7 +130,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 	@Override
 	public Collection<SharedSuggestionProvider.TextCoordinates> getRelevantCoordinates() {
 		HitResult hitResult = this.minecraft.hitResult;
-		if (hitResult != null && hitResult.getType() == Type.BLOCK) {
+		if (hitResult != null && hitResult.getType() == HitResult.Type.BLOCK) {
 			BlockPos blockPos = ((BlockHitResult)hitResult).getBlockPos();
 			return Collections.singleton(
 				new SharedSuggestionProvider.TextCoordinates(prettyPrint(blockPos.getX()), prettyPrint(blockPos.getY()), prettyPrint(blockPos.getZ()))
@@ -141,7 +143,7 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 	@Override
 	public Collection<SharedSuggestionProvider.TextCoordinates> getAbsoluteCoordinates() {
 		HitResult hitResult = this.minecraft.hitResult;
-		if (hitResult != null && hitResult.getType() == Type.BLOCK) {
+		if (hitResult != null && hitResult.getType() == HitResult.Type.BLOCK) {
 			Vec3 vec3 = hitResult.getLocation();
 			return Collections.singleton(new SharedSuggestionProvider.TextCoordinates(prettyPrint(vec3.x), prettyPrint(vec3.y), prettyPrint(vec3.z)));
 		} else {
@@ -184,5 +186,9 @@ public class ClientSuggestionProvider implements SharedSuggestionProvider {
 				this.customCompletionSuggestions.clear();
 				this.customCompletionSuggestions.addAll(entries);
 		}
+	}
+
+	public boolean allowsRestrictedCommands() {
+		return this.allowsRestrictedCommands;
 	}
 }

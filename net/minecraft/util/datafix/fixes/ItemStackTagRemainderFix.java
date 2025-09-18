@@ -7,8 +7,8 @@ import com.mojang.serialization.Dynamic;
 import java.util.function.Predicate;
 
 public abstract class ItemStackTagRemainderFix extends ItemStackTagFix {
-	public ItemStackTagRemainderFix(Schema schema, String string, Predicate<String> predicate) {
-		super(schema, string, predicate);
+	public ItemStackTagRemainderFix(Schema outputSchema, String name, Predicate<String> idFilter) {
+		super(outputSchema, name, idFilter);
 	}
 
 	protected abstract <T> Dynamic<T> fixItemStackTag(Dynamic<T> data);

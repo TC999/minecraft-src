@@ -3,8 +3,8 @@ package net.minecraft.world.level.material;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +19,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -29,16 +28,16 @@ public abstract class Fluid {
 	public static final IdMapper<FluidState> FLUID_STATE_REGISTRY = new IdMapper<>();
 	protected final StateDefinition<Fluid, FluidState> stateDefinition;
 	private FluidState defaultFluidState;
-	private final Reference<Fluid> builtInRegistryHolder = BuiltInRegistries.FLUID.createIntrusiveHolder(this);
+	private final Holder.Reference<Fluid> builtInRegistryHolder = BuiltInRegistries.FLUID.createIntrusiveHolder(this);
 
 	protected Fluid() {
-		Builder<Fluid, FluidState> builder = new Builder<>(this);
+		StateDefinition.Builder<Fluid, FluidState> builder = new StateDefinition.Builder<>(this);
 		this.createFluidStateDefinition(builder);
 		this.stateDefinition = builder.create(Fluid::defaultFluidState, FluidState::new);
 		this.registerDefaultState(this.stateDefinition.any());
 	}
 
-	protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
+	protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
 	}
 
 	public StateDefinition<Fluid, FluidState> getStateDefinition() {
@@ -124,7 +123,7 @@ public abstract class Fluid {
 	}
 
 	@Deprecated
-	public Reference<Fluid> builtInRegistryHolder() {
+	public Holder.Reference<Fluid> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 }

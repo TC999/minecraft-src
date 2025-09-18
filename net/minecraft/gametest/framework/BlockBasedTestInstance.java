@@ -20,8 +20,8 @@ public class BlockBasedTestInstance extends GameTestInstance {
 		instance -> instance.group(TestData.CODEC.forGetter(GameTestInstance::info)).apply(instance, BlockBasedTestInstance::new)
 	);
 
-	public BlockBasedTestInstance(TestData<Holder<TestEnvironmentDefinition>> testData) {
-		super(testData);
+	public BlockBasedTestInstance(TestData<Holder<TestEnvironmentDefinition>> info) {
+		super(info);
 	}
 
 	@Override

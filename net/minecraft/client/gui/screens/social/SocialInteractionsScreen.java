@@ -19,7 +19,7 @@ import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -57,6 +57,7 @@ public class SocialInteractionsScreen extends Screen {
 	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
 	@Nullable
 	private final Screen lastScreen;
+	@Nullable
 	SocialInteractionsPlayerList socialInteractionsPlayerList;
 	EditBox searchBox;
 	private String lastSearch = "";
@@ -141,6 +142,13 @@ public class SocialInteractionsScreen extends Screen {
 	}
 
 	@Override
+	public void added() {
+		if (this.socialInteractionsPlayerList != null) {
+			this.socialInteractionsPlayerList.refreshHasDraftReport();
+		}
+	}
+
+	@Override
 	protected void repositionElements() {
 		this.layout.arrangeElements();
 		this.socialInteractionsPlayerList.updateSizeAndPosition(this.width, this.listEnd() - 88, 88);
@@ -198,12 +206,12 @@ public class SocialInteractionsScreen extends Screen {
 
 		GameNarrator gameNarrator = this.minecraft.getNarrator();
 		if (!this.searchBox.getValue().isEmpty() && this.socialInteractionsPlayerList.isEmpty() && !this.searchBox.isFocused()) {
-			gameNarrator.sayNow(EMPTY_SEARCH);
+			gameNarrator.saySystemNow(EMPTY_SEARCH);
 		} else if (bl) {
 			if (page == SocialInteractionsScreen.Page.HIDDEN) {
-				gameNarrator.sayNow(EMPTY_HIDDEN);
+				gameNarrator.saySystemNow(EMPTY_HIDDEN);
 			} else if (page == SocialInteractionsScreen.Page.BLOCKED) {
-				gameNarrator.sayNow(EMPTY_BLOCKED);
+				gameNarrator.saySystemNow(EMPTY_BLOCKED);
 			}
 		}
 	}
@@ -212,8 +220,8 @@ public class SocialInteractionsScreen extends Screen {
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
 		int i = this.marginX() + 3;
-		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, i, 64, 236, this.windowHeight() + 16);
-		guiGraphics.blitSprite(RenderType::guiTextured, SEARCH_SPRITE, i + 10, 76, 12, 12);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, i, 64, 236, this.windowHeight() + 16);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SEARCH_SPRITE, i + 10, 76, 12, 12);
 	}
 
 	@Override

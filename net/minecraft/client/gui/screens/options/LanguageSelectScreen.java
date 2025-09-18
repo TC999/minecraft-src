@@ -2,14 +2,17 @@ package net.minecraft.client.gui.screens.options;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.LanguageSelectScreen.LanguageSelectionList.Entry;
+import net.minecraft.client.resources.language.LanguageInfo;
 import net.minecraft.client.resources.language.LanguageManager;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -55,7 +58,7 @@ public class LanguageSelectScreen extends OptionsSubScreen {
 	}
 
 	void onDone() {
-		Entry entry = this.languageSelectionList.getSelected();
+		LanguageSelectScreen.LanguageSelectionList.Entry entry = this.languageSelectionList.getSelected();
 		if (entry != null && !entry.code.equals(this.languageManager.getSelected())) {
 			this.languageManager.setSelected(entry.code);
 			this.options.languageCode = entry.code;
@@ -66,23 +69,17 @@ public class LanguageSelectScreen extends OptionsSubScreen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class LanguageSelectionList extends ObjectSelectionList<net.minecraft.client.gui.screens.options.LanguageSelectScreen.LanguageSelectionList.Entry> {
+	class LanguageSelectionList extends ObjectSelectionList<LanguageSelectScreen.LanguageSelectionList.Entry> {
 		public LanguageSelectionList(final Minecraft minecraft) {
 			super(minecraft, LanguageSelectScreen.this.width, LanguageSelectScreen.this.height - 33 - 53, 33, 18);
 			String string = LanguageSelectScreen.this.languageManager.getSelected();
-			LanguageSelectScreen.this.languageManager
-				.getLanguages()
-				.forEach(
-					(string2, languageInfo) -> {
-						net.minecraft.client.gui.screens.options.LanguageSelectScreen.LanguageSelectionList.Entry entry = new net.minecraft.client.gui.screens.options.LanguageSelectScreen.LanguageSelectionList.Entry(
-							this, string2, languageInfo
-						);
-						this.addEntry(entry);
-						if (string.equals(string2)) {
-							this.setSelected(entry);
-						}
-					}
-				);
+			LanguageSelectScreen.this.languageManager.getLanguages().forEach((string2, languageInfo) -> {
+				LanguageSelectScreen.LanguageSelectionList.Entry entry = new LanguageSelectScreen.LanguageSelectionList.Entry(string2, languageInfo);
+				this.addEntry(entry);
+				if (string.equals(string2)) {
+					this.setSelected(entry);
+				}
+			});
 			if (this.getSelected() != null) {
 				this.centerScrollOn(this.getSelected());
 			}
@@ -91,6 +88,54 @@ public class LanguageSelectScreen extends OptionsSubScreen {
 		@Override
 		public int getRowWidth() {
 			return super.getRowWidth() + 50;
+		}
+
+		@Environment(EnvType.CLIENT)
+		public class Entry extends ObjectSelectionList.Entry<LanguageSelectScreen.LanguageSelectionList.Entry> {
+			final String code;
+			private final Component language;
+			private long lastClickTime;
+
+			public Entry(final String code, final LanguageInfo languageInfo) {
+				this.code = code;
+				this.language = languageInfo.toComponent();
+			}
+
+			@Override
+			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+				guiGraphics.drawCenteredString(LanguageSelectScreen.this.font, this.language, LanguageSelectionList.this.width / 2, top + height / 2 - 9 / 2, -1);
+			}
+
+			@Override
+			public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+				if (CommonInputs.selected(keyCode)) {
+					this.select();
+					LanguageSelectScreen.this.onDone();
+					return true;
+				} else {
+					return super.keyPressed(keyCode, scanCode, modifiers);
+				}
+			}
+
+			@Override
+			public boolean mouseClicked(double mouseX, double mouseY, int button) {
+				this.select();
+				if (Util.getMillis() - this.lastClickTime < 250L) {
+					LanguageSelectScreen.this.onDone();
+				}
+
+				this.lastClickTime = Util.getMillis();
+				return super.mouseClicked(mouseX, mouseY, button);
+			}
+
+			private void select() {
+				LanguageSelectionList.this.setSelected(this);
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.translatable("narrator.select", this.language);
+			}
 		}
 	}
 }

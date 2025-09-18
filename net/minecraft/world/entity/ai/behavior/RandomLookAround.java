@@ -28,12 +28,12 @@ public class RandomLookAround extends Behavior<Mob> {
 		}
 	}
 
-	protected void start(ServerLevel serverLevel, Mob mob, long l) {
-		RandomSource randomSource = mob.getRandom();
+	protected void start(ServerLevel level, Mob entity, long gameTime) {
+		RandomSource randomSource = entity.getRandom();
 		float f = Mth.clamp(randomSource.nextFloat() * this.pitchRange + this.minPitch, -90.0F, 90.0F);
-		float g = Mth.wrapDegrees(mob.getYRot() + 2.0F * randomSource.nextFloat() * this.maxYaw - this.maxYaw);
+		float g = Mth.wrapDegrees(entity.getYRot() + 2.0F * randomSource.nextFloat() * this.maxYaw - this.maxYaw);
 		Vec3 vec3 = Vec3.directionFromRotation(f, g);
-		mob.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(mob.getEyePosition().add(vec3)));
-		mob.getBrain().setMemory(MemoryModuleType.GAZE_COOLDOWN_TICKS, this.interval.sample(randomSource));
+		entity.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(entity.getEyePosition().add(vec3)));
+		entity.getBrain().setMemory(MemoryModuleType.GAZE_COOLDOWN_TICKS, this.interval.sample(randomSource));
 	}
 }

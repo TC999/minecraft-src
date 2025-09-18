@@ -34,8 +34,11 @@ public class ClientboundRemoveEntitiesPacket implements Packet<ClientGamePacketL
 		return GamePacketTypes.CLIENTBOUND_REMOVE_ENTITIES;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleRemoveEntities(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleRemoveEntities(this);
 	}
 
 	public IntList getEntityIds() {

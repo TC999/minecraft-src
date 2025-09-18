@@ -20,7 +20,6 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -29,6 +28,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class SculkSpreader {
@@ -98,13 +99,13 @@ public class SculkSpreader {
 		this.cursors.clear();
 	}
 
-	public void load(CompoundTag tag) {
+	public void load(ValueInput input) {
 		this.cursors.clear();
-		((List)tag.read("cursors", SculkSpreader.ChargeCursor.CODEC.sizeLimitedListOf(32)).orElse(List.of())).forEach(this::addCursor);
+		((List)input.read("cursors", SculkSpreader.ChargeCursor.CODEC.sizeLimitedListOf(32)).orElse(List.of())).forEach(this::addCursor);
 	}
 
-	public void save(CompoundTag tag) {
-		tag.store("cursors", SculkSpreader.ChargeCursor.CODEC.listOf(), this.cursors);
+	public void save(ValueOutput output) {
+		output.store("cursors", SculkSpreader.ChargeCursor.CODEC.listOf(), this.cursors);
 	}
 
 	public void addCursors(BlockPos pos, int charge) {

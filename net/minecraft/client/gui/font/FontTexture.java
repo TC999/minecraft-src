@@ -2,6 +2,7 @@ package net.minecraft.client.gui.font;
 
 import com.mojang.blaze3d.font.SheetGlyphInfo;
 import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.TextureFormat;
@@ -25,8 +26,10 @@ public class FontTexture extends AbstractTexture implements Dumpable {
 	public FontTexture(Supplier<String> label, GlyphRenderTypes renderTypes, boolean colored) {
 		this.colored = colored;
 		this.root = new FontTexture.Node(0, 0, 256, 256);
-		this.texture = RenderSystem.getDevice().createTexture(label, colored ? TextureFormat.RGBA8 : TextureFormat.RED8, 256, 256, 1);
+		GpuDevice gpuDevice = RenderSystem.getDevice();
+		this.texture = gpuDevice.createTexture(label, 7, colored ? TextureFormat.RGBA8 : TextureFormat.RED8, 256, 256, 1, 1);
 		this.texture.setTextureFilter(FilterMode.NEAREST, false);
+		this.textureView = gpuDevice.createTextureView(this.texture);
 		this.renderTypes = renderTypes;
 	}
 
@@ -36,13 +39,14 @@ public class FontTexture extends AbstractTexture implements Dumpable {
 			return null;
 		} else {
 			FontTexture.Node node = this.root.insert(glyphInfo);
-			if (node != null && this.texture != null) {
+			if (node != null && this.texture != null && this.textureView != null) {
 				glyphInfo.upload(node.x, node.y, this.texture);
 				float f = 256.0F;
 				float g = 256.0F;
 				float h = 0.01F;
 				return new BakedGlyph(
 					this.renderTypes,
+					this.textureView,
 					(node.x + 0.01F) / 256.0F,
 					(node.x - 0.01F + glyphInfo.getPixelWidth()) / 256.0F,
 					(node.y + 0.01F) / 256.0F,

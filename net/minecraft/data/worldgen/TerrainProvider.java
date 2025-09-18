@@ -3,7 +3,6 @@ package net.minecraft.data.worldgen;
 import net.minecraft.util.CubicSpline;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ToFloatFunction;
-import net.minecraft.util.CubicSpline.Builder;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
 
 public class TerrainProvider {
@@ -84,7 +83,7 @@ public class TerrainProvider {
 		float f = NoiseRouterData.peaksAndValleys(0.4F);
 		float g = NoiseRouterData.peaksAndValleys(0.56666666F);
 		float h = (f + g) / 2.0F;
-		Builder<C, I> builder = CubicSpline.builder(ridgesFolded, transform);
+		CubicSpline.Builder<C, I> builder = CubicSpline.builder(ridgesFolded, transform);
 		builder.addPoint(f, 0.0F);
 		if (midWeirdnessMagnitude > 0.0F) {
 			builder.addPoint(h, buildWeirdnessJaggednessSpline(ridges, midWeirdnessMagnitude, transform));
@@ -111,7 +110,7 @@ public class TerrainProvider {
 		I erosion, I ridges, I ridgesFolded, float value, boolean higherValues, ToFloatFunction<Float> transform
 	) {
 		CubicSpline<C, I> cubicSpline = CubicSpline.<C, I>builder(ridges, transform).addPoint(-0.2F, 6.3F).addPoint(0.2F, value).build();
-		Builder<C, I> builder = CubicSpline.<C, I>builder(erosion, transform)
+		CubicSpline.Builder<C, I> builder = CubicSpline.<C, I>builder(erosion, transform)
 			.addPoint(-0.6F, cubicSpline)
 			.addPoint(-0.5F, CubicSpline.<C, I>builder(ridges, transform).addPoint(-0.05F, 6.3F).addPoint(0.05F, 2.67F).build())
 			.addPoint(-0.35F, cubicSpline)
@@ -138,7 +137,7 @@ public class TerrainProvider {
 	private static <C, I extends ToFloatFunction<C>> CubicSpline<C, I> buildMountainRidgeSplineWithPoints(
 		I ridgesFolded, float magnitude, boolean useMaxSlope, ToFloatFunction<Float> transform
 	) {
-		Builder<C, I> builder = CubicSpline.builder(ridgesFolded, transform);
+		CubicSpline.Builder<C, I> builder = CubicSpline.builder(ridgesFolded, transform);
 		float f = -0.7F;
 		float g = -1.0F;
 		float h = mountainContinentalness(-1.0F, magnitude, -0.7F);
@@ -230,7 +229,7 @@ public class TerrainProvider {
 			.addPoint(0.0F, ridgePeakOffset + 0.07F)
 			.build();
 		CubicSpline<C, I> cubicSpline9 = ridgeSpline(ridgesFolded, -0.02F, ridgeOuterOffset, ridgeOuterOffset, ridgeMidOffset, ridgePeakOffset, 0.0F, transform);
-		Builder<C, I> builder = CubicSpline.<C, I>builder(erosion, transform)
+		CubicSpline.Builder<C, I> builder = CubicSpline.<C, I>builder(erosion, transform)
 			.addPoint(-0.85F, cubicSpline)
 			.addPoint(-0.7F, cubicSpline2)
 			.addPoint(-0.4F, cubicSpline3)

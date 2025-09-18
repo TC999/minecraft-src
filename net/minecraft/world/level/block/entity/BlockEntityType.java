@@ -4,8 +4,8 @@ import com.mojang.logging.LogUtils;
 import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.fixes.References;
@@ -229,7 +229,7 @@ public class BlockEntityType<T extends BlockEntity> {
 	private static final Set<BlockEntityType<?>> OP_ONLY_CUSTOM_DATA = Set.of(COMMAND_BLOCK, LECTERN, SIGN, HANGING_SIGN, MOB_SPAWNER, TRIAL_SPAWNER);
 	private final BlockEntityType.BlockEntitySupplier<? extends T> factory;
 	private final Set<Block> validBlocks;
-	private final Reference<BlockEntityType<?>> builtInRegistryHolder = BuiltInRegistries.BLOCK_ENTITY_TYPE.createIntrusiveHolder(this);
+	private final Holder.Reference<BlockEntityType<?>> builtInRegistryHolder = BuiltInRegistries.BLOCK_ENTITY_TYPE.createIntrusiveHolder(this);
 
 	@Nullable
 	public static ResourceLocation getKey(BlockEntityType<?> blockEntityType) {
@@ -259,7 +259,7 @@ public class BlockEntityType<T extends BlockEntity> {
 	}
 
 	@Deprecated
-	public Reference<BlockEntityType<?>> builtInRegistryHolder() {
+	public Holder.Reference<BlockEntityType<?>> builtInRegistryHolder() {
 		return this.builtInRegistryHolder;
 	}
 

@@ -2,14 +2,11 @@ package net.minecraft.world.level.levelgen;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Holder.Direct;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.util.KeyDispatchDataCodec;
-import net.minecraft.world.level.levelgen.DensityFunctions.Mapped.Type;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
-import net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters;
 import org.jetbrains.annotations.Nullable;
 
 public interface DensityFunction {
@@ -17,7 +14,9 @@ public interface DensityFunction {
 	Codec<Holder<DensityFunction>> CODEC = RegistryFileCodec.create(Registries.DENSITY_FUNCTION, DIRECT_CODEC);
 	Codec<DensityFunction> HOLDER_HELPER_CODEC = CODEC.xmap(
 		DensityFunctions.HolderHolder::new,
-		densityFunction -> (Holder)(densityFunction instanceof DensityFunctions.HolderHolder holderHolder ? holderHolder.function() : new Direct<>(densityFunction))
+		densityFunction -> (Holder)(densityFunction instanceof DensityFunctions.HolderHolder holderHolder
+			? holderHolder.function()
+			: new Holder.Direct<>(densityFunction))
 	);
 
 	double compute(DensityFunction.FunctionContext context);
@@ -37,27 +36,27 @@ public interface DensityFunction {
 	}
 
 	default DensityFunction abs() {
-		return DensityFunctions.map(this, Type.ABS);
+		return DensityFunctions.map(this, DensityFunctions.Mapped.Type.ABS);
 	}
 
 	default DensityFunction square() {
-		return DensityFunctions.map(this, Type.SQUARE);
+		return DensityFunctions.map(this, DensityFunctions.Mapped.Type.SQUARE);
 	}
 
 	default DensityFunction cube() {
-		return DensityFunctions.map(this, Type.CUBE);
+		return DensityFunctions.map(this, DensityFunctions.Mapped.Type.CUBE);
 	}
 
 	default DensityFunction halfNegative() {
-		return DensityFunctions.map(this, Type.HALF_NEGATIVE);
+		return DensityFunctions.map(this, DensityFunctions.Mapped.Type.HALF_NEGATIVE);
 	}
 
 	default DensityFunction quarterNegative() {
-		return DensityFunctions.map(this, Type.QUARTER_NEGATIVE);
+		return DensityFunctions.map(this, DensityFunctions.Mapped.Type.QUARTER_NEGATIVE);
 	}
 
 	default DensityFunction squeeze() {
-		return DensityFunctions.map(this, Type.SQUEEZE);
+		return DensityFunctions.map(this, DensityFunctions.Mapped.Type.SQUEEZE);
 	}
 
 	public interface ContextProvider {
@@ -78,11 +77,11 @@ public interface DensityFunction {
 		}
 	}
 
-	public record NoiseHolder(Holder<NoiseParameters> noiseData, @Nullable NormalNoise noise) {
-		public static final Codec<DensityFunction.NoiseHolder> CODEC = NoiseParameters.CODEC
+	public record NoiseHolder(Holder<NormalNoise.NoiseParameters> noiseData, @Nullable NormalNoise noise) {
+		public static final Codec<DensityFunction.NoiseHolder> CODEC = NormalNoise.NoiseParameters.CODEC
 			.xmap(holder -> new DensityFunction.NoiseHolder(holder, null), DensityFunction.NoiseHolder::noiseData);
 
-		public NoiseHolder(Holder<NoiseParameters> noiseData) {
+		public NoiseHolder(Holder<NormalNoise.NoiseParameters> noiseData) {
 			this(noiseData, null);
 		}
 

@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class ShearsItem extends Item {
 	public ShearsItem(Item.Properties properties) {
@@ -74,7 +73,7 @@ public class ShearsItem extends Item {
 			level.playSound(player, blockPos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
 			BlockState blockState2 = growingPlantHeadBlock.getMaxAgeState(blockState);
 			level.setBlockAndUpdate(blockPos, blockState2);
-			level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(context.getPlayer(), blockState2));
+			level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(context.getPlayer(), blockState2));
 			if (player != null) {
 				itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 			}

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import com.google.common.collect.ImmutableList.Builder;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -24,8 +25,10 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen.CategoryRuleEntry.1;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -136,7 +139,17 @@ public class EditGameRulesScreen extends Screen {
 
 		@Override
 		public List<? extends NarratableEntry> narratables() {
-			return ImmutableList.of(new 1(this));
+			return ImmutableList.of(new NarratableEntry() {
+				@Override
+				public NarratableEntry.NarrationPriority narrationPriority() {
+					return NarratableEntry.NarrationPriority.HOVERED;
+				}
+
+				@Override
+				public void updateNarration(NarrationElementOutput narrationElementOutput) {
+					narrationElementOutput.add(NarratedElementType.TITLE, CategoryRuleEntry.this.label);
+				}
+			});
 		}
 	}
 
@@ -186,7 +199,7 @@ public class EditGameRulesScreen extends Screen {
 			this.input.setValue(Integer.toString(value.get()));
 			this.input.setResponder(string -> {
 				if (value.tryDeserialize(string)) {
-					this.input.setTextColor(14737632);
+					this.input.setTextColor(-2039584);
 					EditGameRulesScreen.this.clearInvalid(this);
 				} else {
 					this.input.setTextColor(-65536);
@@ -227,10 +240,41 @@ public class EditGameRulesScreen extends Screen {
 				EditGameRulesScreen.this.layout.getHeaderHeight(),
 				24
 			);
-			Map<GameRules.Category, Map<GameRules.Key<?>, EditGameRulesScreen.RuleEntry>> map = Maps.<GameRules.Category, Map<GameRules.Key<?>, EditGameRulesScreen.RuleEntry>>newHashMap();
-			gameRules.visitGameRuleTypes(
-				new net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen.RuleList.1(this, EditGameRulesScreen.this, gameRules, map)
-			);
+			final Map<GameRules.Category, Map<GameRules.Key<?>, EditGameRulesScreen.RuleEntry>> map = Maps.<GameRules.Category, Map<GameRules.Key<?>, EditGameRulesScreen.RuleEntry>>newHashMap();
+			gameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
+				@Override
+				public void visitBoolean(GameRules.Key<GameRules.BooleanValue> key, GameRules.Type<GameRules.BooleanValue> type) {
+					this.addEntry(key, (component, list, string, booleanValue) -> EditGameRulesScreen.this.new BooleanRuleEntry(component, list, string, booleanValue));
+				}
+
+				@Override
+				public void visitInteger(GameRules.Key<GameRules.IntegerValue> key, GameRules.Type<GameRules.IntegerValue> type) {
+					this.addEntry(key, (component, list, string, integerValue) -> EditGameRulesScreen.this.new IntegerRuleEntry(component, list, string, integerValue));
+				}
+
+				private <T extends GameRules.Value<T>> void addEntry(GameRules.Key<T> key, EditGameRulesScreen.EntryFactory<T> factory) {
+					Component component = Component.translatable(key.getDescriptionId());
+					Component component2 = Component.literal(key.getId()).withStyle(ChatFormatting.YELLOW);
+					T value = gameRules.getRule(key);
+					String string = value.serialize();
+					Component component3 = Component.translatable("editGamerule.default", Component.literal(string)).withStyle(ChatFormatting.GRAY);
+					String string2 = key.getDescriptionId() + ".description";
+					List<FormattedCharSequence> list;
+					String string3;
+					if (I18n.exists(string2)) {
+						Builder<FormattedCharSequence> builder = ImmutableList.<FormattedCharSequence>builder().add(component2.getVisualOrderText());
+						Component component4 = Component.translatable(string2);
+						EditGameRulesScreen.this.font.split(component4, 150).forEach(builder::add);
+						list = builder.add(component3.getVisualOrderText()).build();
+						string3 = component4.getString() + "\n" + component3.getString();
+					} else {
+						list = ImmutableList.of(component2.getVisualOrderText(), component3.getVisualOrderText());
+						string3 = component3.getString();
+					}
+
+					((Map)map.computeIfAbsent(key.getCategory(), category -> Maps.newHashMap())).put(key, factory.create(component, list, string3, value));
+				}
+			});
 			map.entrySet()
 				.stream()
 				.sorted(java.util.Map.Entry.comparingByKey())
@@ -255,7 +299,7 @@ public class EditGameRulesScreen extends Screen {
 			super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
 			EditGameRulesScreen.RuleEntry ruleEntry = this.getHovered();
 			if (ruleEntry != null && ruleEntry.tooltip != null) {
-				EditGameRulesScreen.this.setTooltipForNextRenderPass(ruleEntry.tooltip);
+				guiGraphics.setTooltipForNextFrame(ruleEntry.tooltip, mouseX, mouseY);
 			}
 		}
 	}

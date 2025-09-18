@@ -75,9 +75,9 @@ public final class DataComponentExactPredicate implements Predicate<DataComponen
 		return this.expectedComponents.toString();
 	}
 
-	public boolean test(DataComponentGetter dataComponentGetter) {
+	public boolean test(DataComponentGetter componentGetter) {
 		for (TypedDataComponent<?> typedDataComponent : this.expectedComponents) {
-			Object object = dataComponentGetter.get(typedDataComponent.type());
+			Object object = componentGetter.get(typedDataComponent.type());
 			if (!Objects.equals(typedDataComponent.value(), object)) {
 				return false;
 			}

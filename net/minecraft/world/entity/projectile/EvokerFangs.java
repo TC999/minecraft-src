@@ -1,19 +1,19 @@
 package net.minecraft.world.entity.projectile;
 
-import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class EvokerFangs extends Entity implements TraceableEntity {
@@ -26,9 +26,7 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 	private int lifeTicks = 22;
 	private boolean clientSideAttackStarted;
 	@Nullable
-	private LivingEntity owner;
-	@Nullable
-	private UUID ownerUUID;
+	private EntityReference<LivingEntity> owner;
 
 	public EvokerFangs(EntityType<? extends EvokerFangs> entityType, Level level) {
 		super(entityType, level);
@@ -43,36 +41,28 @@ public class EvokerFangs extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 	}
 
 	public void setOwner(@Nullable LivingEntity owner) {
-		this.owner = owner;
-		this.ownerUUID = owner == null ? null : owner.getUUID();
+		this.owner = owner != null ? new EntityReference<>(owner) : null;
 	}
 
 	@Nullable
 	public LivingEntity getOwner() {
-		if (this.owner == null && this.ownerUUID != null && this.level() instanceof ServerLevel) {
-			Entity entity = ((ServerLevel)this.level()).getEntity(this.ownerUUID);
-			if (entity instanceof LivingEntity) {
-				this.owner = (LivingEntity)entity;
-			}
-		}
-
-		return this.owner;
+		return (LivingEntity)EntityReference.get(this.owner, this.level(), LivingEntity.class);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		this.warmupDelayTicks = tag.getIntOr("Warmup", 0);
-		this.ownerUUID = (UUID)tag.read("Owner", UUIDUtil.CODEC).orElse(null);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.warmupDelayTicks = input.getIntOr("Warmup", 0);
+		this.owner = EntityReference.read(input, "Owner");
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		tag.putInt("Warmup", this.warmupDelayTicks);
-		tag.storeNullable("Owner", UUIDUtil.CODEC, this.ownerUUID);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putInt("Warmup", this.warmupDelayTicks);
+		EntityReference.store(this.owner, output, "Owner");
 	}
 
 	@Override

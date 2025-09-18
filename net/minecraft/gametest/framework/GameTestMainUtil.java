@@ -79,7 +79,13 @@ public class GameTestMainUtil {
 			LevelStorageSource.LevelStorageAccess levelStorageAccess = LevelStorageSource.createDefault(Paths.get(string)).createAccess("gametestworld");
 			PackRepository packRepository = ServerPacksSource.createPackRepository(levelStorageAccess);
 			MinecraftServer.spin(
-				thread -> GameTestServer.create(thread, levelStorageAccess, packRepository, optionalFromOption(optionSet, tests), optionSet.has(verify))
+				thread -> {
+					GameTestServer gameTestServer = GameTestServer.create(
+						thread, levelStorageAccess, packRepository, optionalFromOption(optionSet, tests), optionSet.has(verify)
+					);
+					GameTestTicker.SINGLETON.startTicking();
+					return gameTestServer;
+				}
 			);
 		}
 	}

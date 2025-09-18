@@ -1,6 +1,7 @@
 package net.minecraft.world.level.block;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableList.Builder;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -28,11 +29,10 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -54,7 +54,7 @@ public class RespawnAnchorBlock extends Block {
 		new Vec3i(-1, 0, 1),
 		new Vec3i(1, 0, 1)
 	);
-	private static final ImmutableList<Vec3i> RESPAWN_OFFSETS = new com.google.common.collect.ImmutableList.Builder<Vec3i>()
+	private static final ImmutableList<Vec3i> RESPAWN_OFFSETS = new Builder<Vec3i>()
 		.addAll(RESPAWN_HORIZONTAL_OFFSETS)
 		.addAll(RESPAWN_HORIZONTAL_OFFSETS.stream().map(Vec3i::below).iterator())
 		.addAll(RESPAWN_HORIZONTAL_OFFSETS.stream().map(Vec3i::above).iterator())
@@ -159,7 +159,7 @@ public class RespawnAnchorBlock extends Block {
 	public static void charge(@Nullable Entity entity, Level level, BlockPos pos, BlockState state) {
 		BlockState blockState = state.setValue(CHARGE, (Integer)state.getValue(CHARGE) + 1);
 		level.setBlock(pos, blockState, 3);
-		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, Context.of(entity, blockState));
+		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockState));
 		level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 1.0F);
 	}
 
@@ -179,7 +179,7 @@ public class RespawnAnchorBlock extends Block {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(CHARGE);
 	}
 

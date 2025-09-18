@@ -127,7 +127,7 @@ public class KilledTrigger extends SimpleCriterionTrigger<KilledTrigger.TriggerI
 		@Override
 		public void validate(CriterionValidator validator) {
 			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
-			validator.validateEntity(this.entityPredicate, ".entity");
+			validator.validateEntity(this.entityPredicate, "entity");
 		}
 	}
 }

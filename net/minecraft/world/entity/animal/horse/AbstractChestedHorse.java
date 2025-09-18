@@ -1,28 +1,31 @@
 package net.minecraft.world.entity.animal.horse;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityAttachments;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 public abstract class AbstractChestedHorse extends AbstractHorse {
 	private static final EntityDataAccessor<Boolean> DATA_ID_CHEST = SynchedEntityData.defineId(AbstractChestedHorse.class, EntityDataSerializers.BOOLEAN);
@@ -43,12 +46,12 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ID_CHEST, false);
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createBaseChestedHorseAttributes() {
+	public static AttributeSupplier.Builder createBaseChestedHorseAttributes() {
 		return createBaseHorseAttributes().add(Attributes.MOVEMENT_SPEED, 0.175F).add(Attributes.JUMP_STRENGTH, 0.5);
 	}
 
@@ -75,38 +78,30 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("ChestedHorse", this.hasChest());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("ChestedHorse", this.hasChest());
 		if (this.hasChest()) {
-			ListTag listTag = new ListTag();
+			ValueOutput.TypedOutputList<ItemStackWithSlot> typedOutputList = output.list("Items", ItemStackWithSlot.CODEC);
 
 			for (int i = 0; i < this.inventory.getContainerSize(); i++) {
 				ItemStack itemStack = this.inventory.getItem(i);
 				if (!itemStack.isEmpty()) {
-					CompoundTag compoundTag = new CompoundTag();
-					compoundTag.putByte("Slot", (byte)i);
-					listTag.add(itemStack.save(this.registryAccess(), compoundTag));
+					typedOutputList.add(new ItemStackWithSlot(i, itemStack));
 				}
 			}
-
-			tag.put("Items", listTag);
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setChest(tag.getBooleanOr("ChestedHorse", false));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setChest(input.getBooleanOr("ChestedHorse", false));
 		this.createInventory();
 		if (this.hasChest()) {
-			ListTag listTag = tag.getListOrEmpty("Items");
-
-			for (int i = 0; i < listTag.size(); i++) {
-				CompoundTag compoundTag = listTag.getCompoundOrEmpty(i);
-				int j = compoundTag.getByteOr("Slot", (byte)0) & 255;
-				if (j < this.inventory.getContainerSize()) {
-					this.inventory.setItem(j, (ItemStack)ItemStack.parse(this.registryAccess(), compoundTag).orElse(ItemStack.EMPTY));
+			for (ItemStackWithSlot itemStackWithSlot : input.listOrEmpty("Items", ItemStackWithSlot.CODEC)) {
+				if (itemStackWithSlot.isValidInContainer(this.inventory.getContainerSize())) {
+					this.inventory.setItem(itemStackWithSlot.slot(), itemStackWithSlot.stack());
 				}
 			}
 		}
@@ -175,6 +170,11 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
 		this.playChestEquipsSound();
 		chestStack.consume(1, player);
 		this.createInventory();
+	}
+
+	@Override
+	public Vec3[] getQuadLeashOffsets() {
+		return Leashable.createQuadLeashOffsets(this, 0.04, 0.41, 0.18, 0.73);
 	}
 
 	protected void playChestEquipsSound() {

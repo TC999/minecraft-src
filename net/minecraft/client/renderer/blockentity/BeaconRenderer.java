@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
@@ -27,7 +26,7 @@ public class BeaconRenderer<T extends BlockEntity & BeaconBeamOwner> implements 
 	public static final float SOLID_BEAM_RADIUS = 0.2F;
 	public static final float BEAM_GLOW_RADIUS = 0.25F;
 
-	public BeaconRenderer(Context context) {
+	public BeaconRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
 	@Override
@@ -190,7 +189,7 @@ public class BeaconRenderer<T extends BlockEntity & BeaconBeamOwner> implements 
 	}
 
 	@Override
-	public boolean shouldRenderOffScreen(T blockEntity) {
+	public boolean shouldRenderOffScreen() {
 		return true;
 	}
 

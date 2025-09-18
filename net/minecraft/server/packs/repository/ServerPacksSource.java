@@ -15,8 +15,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
 import net.minecraft.server.packs.VanillaPackResourcesBuilder;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
-import net.minecraft.server.packs.repository.Pack.Position;
-import net.minecraft.server.packs.repository.Pack.ResourcesSupplier;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -25,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class ServerPacksSource extends BuiltInPackSource {
 	private static final PackMetadataSection VERSION_METADATA_SECTION = new PackMetadataSection(
-		Component.translatable("dataPack.vanilla.description"), SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), Optional.empty()
+		Component.translatable("dataPack.vanilla.description"), SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA), Optional.empty()
 	);
 	private static final FeatureFlagsMetadataSection FEATURE_FLAGS_METADATA_SECTION = new FeatureFlagsMetadataSection(FeatureFlags.DEFAULT_FLAGS);
 	private static final BuiltInMetadata BUILT_IN_METADATA = BuiltInMetadata.of(
@@ -34,8 +32,8 @@ public class ServerPacksSource extends BuiltInPackSource {
 	private static final PackLocationInfo VANILLA_PACK_INFO = new PackLocationInfo(
 		"vanilla", Component.translatable("dataPack.vanilla.name"), PackSource.BUILT_IN, Optional.of(CORE_PACK_INFO)
 	);
-	private static final PackSelectionConfig VANILLA_SELECTION_CONFIG = new PackSelectionConfig(false, Position.BOTTOM, false);
-	private static final PackSelectionConfig FEATURE_SELECTION_CONFIG = new PackSelectionConfig(false, Position.TOP, false);
+	private static final PackSelectionConfig VANILLA_SELECTION_CONFIG = new PackSelectionConfig(false, Pack.Position.BOTTOM, false);
+	private static final PackSelectionConfig FEATURE_SELECTION_CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
 	private static final ResourceLocation PACKS_DIR = ResourceLocation.withDefaultNamespace("datapacks");
 
 	public ServerPacksSource(DirectoryValidator validator) {
@@ -69,7 +67,7 @@ public class ServerPacksSource extends BuiltInPackSource {
 
 	@Nullable
 	@Override
-	protected Pack createBuiltinPack(String id, ResourcesSupplier resources, Component title) {
+	protected Pack createBuiltinPack(String id, Pack.ResourcesSupplier resources, Component title) {
 		return Pack.readMetaAndCreate(createBuiltInPackLocation(id, title), resources, PackType.SERVER_DATA, FEATURE_SELECTION_CONFIG);
 	}
 

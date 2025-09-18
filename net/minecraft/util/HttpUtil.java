@@ -203,13 +203,13 @@ public class HttpUtil {
 	}
 
 	private static HashCode downloadAndHash(
-		HashFunction hashFuntion, int maxSize, HttpUtil.DownloadProgressListener progressListener, InputStream stream, Path outputPath
+		HashFunction hashFunction, int maxSize, HttpUtil.DownloadProgressListener progressListener, InputStream stream, Path outputPath
 	) throws IOException {
 		OutputStream outputStream = Files.newOutputStream(outputPath, StandardOpenOption.CREATE);
 
 		HashCode var11;
 		try {
-			Hasher hasher = hashFuntion.newHasher();
+			Hasher hasher = hashFunction.newHasher();
 			byte[] bs = new byte[8196];
 			long l = 0L;
 

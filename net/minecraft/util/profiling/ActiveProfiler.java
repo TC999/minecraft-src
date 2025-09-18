@@ -40,12 +40,12 @@ public class ActiveProfiler implements ProfileCollector {
 	private final BooleanSupplier suppressWarnings;
 	private final Set<Pair<String, MetricCategory>> chartedPaths = new ObjectArraySet<>();
 
-	public ActiveProfiler(LongSupplier getRealTime, IntSupplier getTickTime, BooleanSupplier supressWarnings) {
+	public ActiveProfiler(LongSupplier getRealTime, IntSupplier getTickTime, BooleanSupplier suppressWarnings) {
 		this.startTimeNano = getRealTime.getAsLong();
 		this.getRealTime = getRealTime;
 		this.startTimeTicks = getTickTime.getAsInt();
 		this.getTickTime = getTickTime;
-		this.suppressWarnings = supressWarnings;
+		this.suppressWarnings = suppressWarnings;
 	}
 
 	@Override

@@ -3,14 +3,13 @@ package net.minecraft.world.entity.ai.goal;
 import java.util.EnumSet;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 
 public class SitWhenOrderedToGoal extends Goal {
 	private final TamableAnimal mob;
 
 	public SitWhenOrderedToGoal(TamableAnimal mob) {
 		this.mob = mob;
-		this.setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
+		this.setFlags(EnumSet.of(Goal.Flag.JUMP, Goal.Flag.MOVE));
 	}
 
 	@Override
@@ -29,7 +28,7 @@ public class SitWhenOrderedToGoal extends Goal {
 			return false;
 		} else {
 			LivingEntity livingEntity = this.mob.getOwner();
-			if (livingEntity == null) {
+			if (livingEntity == null || livingEntity.level() != this.mob.level()) {
 				return true;
 			} else {
 				return this.mob.distanceToSqr(livingEntity) < 144.0 && livingEntity.getLastHurtByMob() != null ? false : bl;

@@ -57,12 +57,12 @@ public class TestBlockEditScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, -1);
 		if (this.mode != TestBlockMode.START) {
-			guiGraphics.drawString(this.font, MESSAGE_LABEL, this.width / 2 - 153, 70, 10526880);
+			guiGraphics.drawString(this.font, MESSAGE_LABEL, this.width / 2 - 153, 70, -6250336);
 		}
 
-		guiGraphics.drawString(this.font, this.mode.getDetailedMessage(), this.width / 2 - 153, 174, 10526880);
+		guiGraphics.drawString(this.font, this.mode.getDetailedMessage(), this.width / 2 - 153, 174, -6250336);
 	}
 
 	@Override

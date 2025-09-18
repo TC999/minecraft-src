@@ -176,8 +176,8 @@ public class GameProfileCache {
 		}
 	}
 
-	public void setExecutor(Executor exectutor) {
-		this.executor = exectutor;
+	public void setExecutor(Executor executor) {
+		this.executor = executor;
 	}
 
 	public void clearExecutor() {

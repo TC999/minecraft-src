@@ -2,6 +2,8 @@ package net.minecraft.client.renderer.item;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashSet;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,16 +22,6 @@ import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class SpecialModelWrapper<T> implements ItemModel {
-	private static final Vector3f[] EXTENTS = new Vector3f[]{
-		new Vector3f(0.0F, 0.0F, 0.0F),
-		new Vector3f(0.0F, 0.0F, 1.0F),
-		new Vector3f(0.0F, 1.0F, 1.0F),
-		new Vector3f(0.0F, 1.0F, 0.0F),
-		new Vector3f(1.0F, 1.0F, 0.0F),
-		new Vector3f(1.0F, 1.0F, 1.0F),
-		new Vector3f(1.0F, 0.0F, 1.0F),
-		new Vector3f(1.0F, 0.0F, 0.0F)
-	};
 	private final SpecialModelRenderer<T> specialRenderer;
 	private final ModelRenderProperties properties;
 
@@ -48,13 +40,26 @@ public class SpecialModelWrapper<T> implements ItemModel {
 		@Nullable LivingEntity entity,
 		int seed
 	) {
+		renderState.appendModelIdentityElement(this);
 		ItemStackRenderState.LayerRenderState layerRenderState = renderState.newLayer();
 		if (stack.hasFoil()) {
-			layerRenderState.setFoilType(ItemStackRenderState.FoilType.STANDARD);
+			ItemStackRenderState.FoilType foilType = ItemStackRenderState.FoilType.STANDARD;
+			layerRenderState.setFoilType(foilType);
+			renderState.setAnimated();
+			renderState.appendModelIdentityElement(foilType);
 		}
 
-		layerRenderState.setExtents(() -> EXTENTS);
-		layerRenderState.setupSpecialModel(this.specialRenderer, this.specialRenderer.extractArgument(stack));
+		T object = this.specialRenderer.extractArgument(stack);
+		layerRenderState.setExtents(() -> {
+			Set<Vector3f> set = new HashSet();
+			this.specialRenderer.getExtents(set);
+			return (Vector3f[])set.toArray(new Vector3f[0]);
+		});
+		layerRenderState.setupSpecialModel(this.specialRenderer, object);
+		if (object != null) {
+			renderState.appendModelIdentityElement(object);
+		}
+
 		this.properties.applyToLayer(layerRenderState, displayContext);
 	}
 

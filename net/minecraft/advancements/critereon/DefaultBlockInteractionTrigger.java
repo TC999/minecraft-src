@@ -3,7 +3,6 @@ package net.minecraft.advancements.critereon;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger.SimpleInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +19,7 @@ public class DefaultBlockInteractionTrigger extends SimpleCriterionTrigger<Defau
 	}
 
 	public void trigger(ServerPlayer player, BlockPos pos) {
-		ServerLevel serverLevel = player.serverLevel();
+		ServerLevel serverLevel = player.level();
 		BlockState blockState = serverLevel.getBlockState(pos);
 		LootParams lootParams = new LootParams.Builder(serverLevel)
 			.withParameter(LootContextParams.ORIGIN, pos.getCenter())
@@ -31,7 +30,8 @@ public class DefaultBlockInteractionTrigger extends SimpleCriterionTrigger<Defau
 		this.trigger(player, triggerInstance -> triggerInstance.matches(lootContext));
 	}
 
-	public record TriggerInstance(Optional<ContextAwarePredicate> player, Optional<ContextAwarePredicate> location) implements SimpleInstance {
+	public record TriggerInstance(Optional<ContextAwarePredicate> player, Optional<ContextAwarePredicate> location)
+		implements SimpleCriterionTrigger.SimpleInstance {
 		public static final Codec<DefaultBlockInteractionTrigger.TriggerInstance> CODEC = RecordCodecBuilder.create(
 			instance -> instance.group(
 					EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(DefaultBlockInteractionTrigger.TriggerInstance::player),
@@ -46,8 +46,8 @@ public class DefaultBlockInteractionTrigger extends SimpleCriterionTrigger<Defau
 
 		@Override
 		public void validate(CriterionValidator validator) {
-			SimpleInstance.super.validate(validator);
-			this.location.ifPresent(contextAwarePredicate -> validator.validate(contextAwarePredicate, LootContextParamSets.BLOCK_USE, ".location"));
+			SimpleCriterionTrigger.SimpleInstance.super.validate(validator);
+			this.location.ifPresent(contextAwarePredicate -> validator.validate(contextAwarePredicate, LootContextParamSets.BLOCK_USE, "location"));
 		}
 	}
 }

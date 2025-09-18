@@ -17,7 +17,6 @@ import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
-import net.minecraft.client.renderer.texture.Stitcher.Entry;
 import net.minecraft.client.resources.metadata.animation.AnimationFrame;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
@@ -28,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 @Environment(EnvType.CLIENT)
-public class SpriteContents implements Entry, AutoCloseable {
+public class SpriteContents implements Stitcher.Entry, AutoCloseable {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final ResourceLocation name;
 	final int width;
@@ -136,7 +135,7 @@ public class SpriteContents implements Entry, AutoCloseable {
 		for (int i = 0; i < this.byMipLevel.length; i++) {
 			RenderSystem.getDevice()
 				.createCommandEncoder()
-				.writeToTexture(texture, images[i], i, x >> i, y >> i, this.width >> i, this.height >> i, sourceX >> i, sourceY >> i);
+				.writeToTexture(texture, images[i], i, 0, x >> i, y >> i, this.width >> i, this.height >> i, sourceX >> i, sourceY >> i);
 		}
 	}
 

@@ -5,12 +5,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class LavaCauldronBlock extends AbstractCauldronBlock {
 	public static final MapCodec<LavaCauldronBlock> CODEC = simpleCodec(LavaCauldronBlock::new);
+	private static final VoxelShape SHAPE_INSIDE = Block.column(12.0, 4.0, 15.0);
+	private static final VoxelShape FILLED_SHAPE = Shapes.or(AbstractCauldronBlock.SHAPE, SHAPE_INSIDE);
 
 	@Override
 	public MapCodec<LavaCauldronBlock> codec() {
@@ -32,11 +38,14 @@ public class LavaCauldronBlock extends AbstractCauldronBlock {
 	}
 
 	@Override
+	protected VoxelShape getEntityInsideCollisionShape(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+		return FILLED_SHAPE;
+	}
+
+	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
-		if (this.isEntityInsideContent(state, pos, entity)) {
-			entity.lavaIgnite();
-			entity.lavaHurt();
-		}
+		effectApplier.apply(InsideBlockEffectType.LAVA_IGNITE);
+		effectApplier.runAfter(InsideBlockEffectType.LAVA_IGNITE, Entity::lavaHurt);
 	}
 
 	@Override

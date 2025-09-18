@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.FallenTreeConfiguration;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
-import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator.Context;
 
 public class FallenTreeFeature extends Feature<FallenTreeConfiguration> {
 	private static final int STUMP_HEIGHT = 1;
@@ -117,7 +116,7 @@ public class FallenTreeFeature extends Feature<FallenTreeConfiguration> {
 
 	private void decorateLogs(WorldGenLevel level, RandomSource random, Set<BlockPos> logPositions, List<TreeDecorator> decorators) {
 		if (!decorators.isEmpty()) {
-			Context context = new Context(level, this.getDecorationSetter(level), random, logPositions, Set.of(), Set.of());
+			TreeDecorator.Context context = new TreeDecorator.Context(level, this.getDecorationSetter(level), random, logPositions, Set.of(), Set.of());
 			decorators.forEach(treeDecorator -> treeDecorator.place(context));
 		}
 	}

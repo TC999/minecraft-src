@@ -42,7 +42,6 @@ import net.minecraft.util.profiling.jfr.event.PacketSentEvent;
 import net.minecraft.util.profiling.jfr.event.ServerTickTimeEvent;
 import net.minecraft.util.profiling.jfr.event.StructureGenerationEvent;
 import net.minecraft.util.profiling.jfr.event.WorldLoadFinishedEvent;
-import net.minecraft.util.profiling.jfr.event.NetworkSummaryEvent.SumAggregation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
@@ -78,16 +77,16 @@ public class JfrProfiler implements JvmProfiler {
 	@Nullable
 	Recording recording;
 	private float currentAverageTickTime;
-	private final Map<String, SumAggregation> networkTrafficByAddress = new ConcurrentHashMap();
+	private final Map<String, NetworkSummaryEvent.SumAggregation> networkTrafficByAddress = new ConcurrentHashMap();
 
 	private JfrProfiler() {
 		CUSTOM_EVENTS.forEach(FlightRecorder::register);
 		FlightRecorder.addPeriodicEvent(ServerTickTimeEvent.class, () -> new ServerTickTimeEvent(this.currentAverageTickTime).commit());
 		FlightRecorder.addPeriodicEvent(NetworkSummaryEvent.class, () -> {
-			Iterator<SumAggregation> iterator = this.networkTrafficByAddress.values().iterator();
+			Iterator<NetworkSummaryEvent.SumAggregation> iterator = this.networkTrafficByAddress.values().iterator();
 
 			while (iterator.hasNext()) {
-				((SumAggregation)iterator.next()).commitEvent();
+				((NetworkSummaryEvent.SumAggregation)iterator.next()).commitEvent();
 				iterator.remove();
 			}
 		});
@@ -163,7 +162,7 @@ public class JfrProfiler implements JvmProfiler {
 					CUSTOM_EVENTS.forEach(recording::enable);
 					recording.setDumpOnExit(true);
 					recording.setToDisk(true);
-					recording.setName(String.format(Locale.ROOT, "%s-%s-%s", environment.getDescription(), SharedConstants.getCurrentVersion().getName(), string));
+					recording.setName(String.format(Locale.ROOT, "%s-%s-%s", environment.getDescription(), SharedConstants.getCurrentVersion().name(), string));
 				});
 				Path path = Paths.get(String.format(Locale.ROOT, "debug/%s-%s.jfr", environment.getDescription(), string));
 				FileUtil.createDirectoriesSafe(path.getParent());
@@ -227,8 +226,8 @@ public class JfrProfiler implements JvmProfiler {
 		}
 	}
 
-	private SumAggregation networkStatFor(SocketAddress remoteAddress) {
-		return (SumAggregation)this.networkTrafficByAddress.computeIfAbsent(remoteAddress.toString(), SumAggregation::new);
+	private NetworkSummaryEvent.SumAggregation networkStatFor(SocketAddress remoteAddress) {
+		return (NetworkSummaryEvent.SumAggregation)this.networkTrafficByAddress.computeIfAbsent(remoteAddress.toString(), NetworkSummaryEvent.SumAggregation::new);
 	}
 
 	@Override

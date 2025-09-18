@@ -24,7 +24,9 @@ public class FeatureFlagRemoveFix extends DataFix {
 
 	@Override
 	protected TypeRewriteRule makeRule() {
-		return this.fixTypeEverywhereTyped(this.name, this.getInputSchema().getType(References.LEVEL), typed -> typed.update(DSL.remainderFinder(), this::fixTag));
+		return this.fixTypeEverywhereTyped(
+			this.name, this.getInputSchema().getType(References.LIGHTWEIGHT_LEVEL), typed -> typed.update(DSL.remainderFinder(), this::fixTag)
+		);
 	}
 
 	private <T> Dynamic<T> fixTag(Dynamic<T> tag) {

@@ -26,7 +26,7 @@ public class PigModel extends QuadrupedModel<LivingEntityRenderState> {
 	}
 
 	protected static MeshDefinition createBasePigModel(CubeDeformation cubeDeformation) {
-		MeshDefinition meshDefinition = QuadrupedModel.createBodyMesh(6, cubeDeformation);
+		MeshDefinition meshDefinition = QuadrupedModel.createBodyMesh(6, true, false, cubeDeformation);
 		PartDefinition partDefinition = meshDefinition.getRoot();
 		partDefinition.addOrReplaceChild(
 			"head",

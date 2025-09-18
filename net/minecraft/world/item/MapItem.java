@@ -28,7 +28,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.material.MapColor.Brightness;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.jetbrains.annotations.Nullable;
@@ -150,24 +149,24 @@ public class MapItem extends Item {
 
 								t /= i * i;
 								MapColor mapColor = Iterables.getFirst(Multisets.copyHighestCountFirst(multiset), MapColor.NONE);
-								Brightness brightness;
+								MapColor.Brightness brightness;
 								if (mapColor == MapColor.WATER) {
 									double f = t * 0.1 + (o + p & 1) * 0.2;
 									if (f < 0.5) {
-										brightness = Brightness.HIGH;
+										brightness = MapColor.Brightness.HIGH;
 									} else if (f > 0.9) {
-										brightness = Brightness.LOW;
+										brightness = MapColor.Brightness.LOW;
 									} else {
-										brightness = Brightness.NORMAL;
+										brightness = MapColor.Brightness.NORMAL;
 									}
 								} else {
 									double f = (e - d) * 4.0 / (i + 4) + ((o + p & 1) - 0.5) * 0.4;
 									if (f > 0.6) {
-										brightness = Brightness.HIGH;
+										brightness = MapColor.Brightness.HIGH;
 									} else if (f < -0.6) {
-										brightness = Brightness.LOW;
+										brightness = MapColor.Brightness.LOW;
 									} else {
-										brightness = Brightness.NORMAL;
+										brightness = MapColor.Brightness.NORMAL;
 									}
 								}
 
@@ -223,7 +222,7 @@ public class MapItem extends Item {
 							}
 						}
 
-						Brightness brightness = Brightness.LOWEST;
+						MapColor.Brightness brightness = MapColor.Brightness.LOWEST;
 						MapColor mapColor = MapColor.NONE;
 						if (isBiomeWatery(bls, n, o)) {
 							mapColor = MapColor.COLOR_ORANGE;
@@ -231,30 +230,30 @@ public class MapItem extends Item {
 								switch ((n + (int)(Mth.sin(o + 0.0F) * 7.0F)) / 8 % 5) {
 									case 0:
 									case 4:
-										brightness = Brightness.LOW;
+										brightness = MapColor.Brightness.LOW;
 										break;
 									case 1:
 									case 3:
-										brightness = Brightness.NORMAL;
+										brightness = MapColor.Brightness.NORMAL;
 										break;
 									case 2:
-										brightness = Brightness.HIGH;
+										brightness = MapColor.Brightness.HIGH;
 								}
 							} else if (p > 7) {
 								mapColor = MapColor.NONE;
 							} else if (p > 5) {
-								brightness = Brightness.NORMAL;
+								brightness = MapColor.Brightness.NORMAL;
 							} else if (p > 3) {
-								brightness = Brightness.LOW;
+								brightness = MapColor.Brightness.LOW;
 							} else if (p > 1) {
-								brightness = Brightness.LOW;
+								brightness = MapColor.Brightness.LOW;
 							}
 						} else if (p > 0) {
 							mapColor = MapColor.COLOR_BROWN;
 							if (p > 3) {
-								brightness = Brightness.NORMAL;
+								brightness = MapColor.Brightness.NORMAL;
 							} else {
-								brightness = Brightness.LOWEST;
+								brightness = MapColor.Brightness.LOWEST;
 							}
 						}
 

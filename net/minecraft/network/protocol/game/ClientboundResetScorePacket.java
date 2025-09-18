@@ -25,7 +25,10 @@ public record ClientboundResetScorePacket(String owner, @Nullable String objecti
 		return GamePacketTypes.CLIENTBOUND_RESET_SCORE;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleResetScore(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleResetScore(this);
 	}
 }

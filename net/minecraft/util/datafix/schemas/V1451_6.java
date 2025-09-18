@@ -83,8 +83,8 @@ public class V1451_6 extends NamespacedSchema {
 		}
 	};
 
-	public V1451_6(int i, Schema schema) {
-		super(i, schema);
+	public V1451_6(int versionKey, Schema parent) {
+		super(versionKey, parent);
 	}
 
 	@Override

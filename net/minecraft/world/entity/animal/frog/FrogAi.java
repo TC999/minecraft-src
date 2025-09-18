@@ -36,8 +36,6 @@ import net.minecraft.world.entity.ai.behavior.StopAttackingIfTargetInvalid;
 import net.minecraft.world.entity.ai.behavior.TryFindLand;
 import net.minecraft.world.entity.ai.behavior.TryFindLandNearWater;
 import net.minecraft.world.entity.ai.behavior.TryLaySpawnOnWaterNearLand;
-import net.minecraft.world.entity.ai.behavior.GateBehavior.OrderPolicy;
-import net.minecraft.world.entity.ai.behavior.GateBehavior.RunningPolicy;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
@@ -135,8 +133,8 @@ public class FrogAi {
 					new GateBehavior<>(
 						ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT),
 						ImmutableSet.of(),
-						OrderPolicy.ORDERED,
-						RunningPolicy.TRY_ALL,
+						GateBehavior.OrderPolicy.ORDERED,
+						GateBehavior.RunningPolicy.TRY_ALL,
 						ImmutableList.of(
 							Pair.of(RandomStroll.swim(0.75F), 1),
 							Pair.of(RandomStroll.stroll(1.0F, true), 1),

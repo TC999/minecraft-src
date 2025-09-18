@@ -30,6 +30,7 @@ public class CompositeModel implements ItemModel {
 		@Nullable LivingEntity entity,
 		int seed
 	) {
+		renderState.appendModelIdentityElement(this);
 		renderState.ensureCapacity(this.models.size());
 
 		for (ItemModel itemModel : this.models) {

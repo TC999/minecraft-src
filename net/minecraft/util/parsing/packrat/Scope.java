@@ -54,10 +54,10 @@ public final class Scope {
 		return -1;
 	}
 
-	private void ensureCapacity(int requiredCapacitty) {
+	private void ensureCapacity(int requiredCapacity) {
 		int i = this.stack.length;
 		int j = this.topEntryKeyIndex + 1;
-		int k = j + requiredCapacitty * 2;
+		int k = j + requiredCapacity * 2;
 		if (k >= i) {
 			int l = Util.growByHalf(i, k + 1);
 			Object[] objects = new Object[l];

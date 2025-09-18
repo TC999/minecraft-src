@@ -8,41 +8,41 @@ import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.network.FriendlyByteBuf;
 
 public class IntegerArgumentInfo implements ArgumentTypeInfo<IntegerArgumentType, IntegerArgumentInfo.Template> {
-	public void serializeToNetwork(IntegerArgumentInfo.Template template, FriendlyByteBuf friendlyByteBuf) {
+	public void serializeToNetwork(IntegerArgumentInfo.Template template, FriendlyByteBuf buffer) {
 		boolean bl = template.min != Integer.MIN_VALUE;
 		boolean bl2 = template.max != Integer.MAX_VALUE;
-		friendlyByteBuf.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
+		buffer.writeByte(ArgumentUtils.createNumberFlags(bl, bl2));
 		if (bl) {
-			friendlyByteBuf.writeInt(template.min);
+			buffer.writeInt(template.min);
 		}
 
 		if (bl2) {
-			friendlyByteBuf.writeInt(template.max);
+			buffer.writeInt(template.max);
 		}
 	}
 
-	public IntegerArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
-		byte b = friendlyByteBuf.readByte();
-		int i = ArgumentUtils.numberHasMin(b) ? friendlyByteBuf.readInt() : Integer.MIN_VALUE;
-		int j = ArgumentUtils.numberHasMax(b) ? friendlyByteBuf.readInt() : Integer.MAX_VALUE;
+	public IntegerArgumentInfo.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
+		byte b = buffer.readByte();
+		int i = ArgumentUtils.numberHasMin(b) ? buffer.readInt() : Integer.MIN_VALUE;
+		int j = ArgumentUtils.numberHasMax(b) ? buffer.readInt() : Integer.MAX_VALUE;
 		return new IntegerArgumentInfo.Template(i, j);
 	}
 
-	public void serializeToJson(IntegerArgumentInfo.Template template, JsonObject jsonObject) {
+	public void serializeToJson(IntegerArgumentInfo.Template template, JsonObject json) {
 		if (template.min != Integer.MIN_VALUE) {
-			jsonObject.addProperty("min", template.min);
+			json.addProperty("min", template.min);
 		}
 
 		if (template.max != Integer.MAX_VALUE) {
-			jsonObject.addProperty("max", template.max);
+			json.addProperty("max", template.max);
 		}
 	}
 
-	public IntegerArgumentInfo.Template unpack(IntegerArgumentType integerArgumentType) {
-		return new IntegerArgumentInfo.Template(integerArgumentType.getMinimum(), integerArgumentType.getMaximum());
+	public IntegerArgumentInfo.Template unpack(IntegerArgumentType argument) {
+		return new IntegerArgumentInfo.Template(argument.getMinimum(), argument.getMaximum());
 	}
 
-	public final class Template implements net.minecraft.commands.synchronization.ArgumentTypeInfo.Template<IntegerArgumentType> {
+	public final class Template implements ArgumentTypeInfo.Template<IntegerArgumentType> {
 		final int min;
 		final int max;
 
@@ -51,7 +51,7 @@ public class IntegerArgumentInfo implements ArgumentTypeInfo<IntegerArgumentType
 			this.max = max;
 		}
 
-		public IntegerArgumentType instantiate(CommandBuildContext commandBuildContext) {
+		public IntegerArgumentType instantiate(CommandBuildContext context) {
 			return IntegerArgumentType.integer(this.min, this.max);
 		}
 

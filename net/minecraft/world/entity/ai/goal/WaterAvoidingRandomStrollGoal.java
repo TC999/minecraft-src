@@ -9,8 +9,8 @@ public class WaterAvoidingRandomStrollGoal extends RandomStrollGoal {
 	public static final float PROBABILITY = 0.001F;
 	protected final float probability;
 
-	public WaterAvoidingRandomStrollGoal(PathfinderMob pathfinderMob, double d) {
-		this(pathfinderMob, d, 0.001F);
+	public WaterAvoidingRandomStrollGoal(PathfinderMob mob, double speedModifier) {
+		this(mob, speedModifier, 0.001F);
 	}
 
 	public WaterAvoidingRandomStrollGoal(PathfinderMob mob, double speedModifier, float probability) {

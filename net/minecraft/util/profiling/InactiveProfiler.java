@@ -3,7 +3,6 @@ package net.minecraft.util.profiling;
 import com.google.common.collect.ImmutableSet;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.util.profiling.ActiveProfiler.PathEntry;
 import net.minecraft.util.profiling.metrics.MetricCategory;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
@@ -71,7 +70,7 @@ public class InactiveProfiler implements ProfileCollector {
 
 	@Nullable
 	@Override
-	public PathEntry getEntry(String entryId) {
+	public ActiveProfiler.PathEntry getEntry(String entryId) {
 		return null;
 	}
 

@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -58,8 +58,8 @@ public class CeilingHangingSignBlock extends SignBlock {
 		return CODEC;
 	}
 
-	public CeilingHangingSignBlock(WoodType woodType, BlockBehaviour.Properties properties) {
-		super(woodType, properties.sound(woodType.hangingSignSoundType()));
+	public CeilingHangingSignBlock(WoodType type, BlockBehaviour.Properties properties) {
+		super(type, properties.sound(type.hangingSignSoundType()));
 		this.registerDefaultState(this.stateDefinition.any().setValue(ROTATION, 0).setValue(ATTACHED, false).setValue(WATERLOGGED, false));
 	}
 
@@ -153,7 +153,7 @@ public class CeilingHangingSignBlock extends SignBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(ROTATION, ATTACHED, WATERLOGGED);
 	}
 

@@ -80,9 +80,10 @@ public class WolfModel extends EntityModel<WolfRenderState> {
 			PartPose.offsetAndRotation(-1.0F, 14.0F, -3.0F, (float) (Math.PI / 2), 0.0F, 0.0F)
 		);
 		CubeListBuilder cubeListBuilder = CubeListBuilder.create().texOffs(0, 18).addBox(0.0F, 0.0F, -1.0F, 2.0F, 8.0F, 2.0F, cubeDeformation);
-		partDefinition.addOrReplaceChild("right_hind_leg", cubeListBuilder, PartPose.offset(-2.5F, 16.0F, 7.0F));
+		CubeListBuilder cubeListBuilder2 = CubeListBuilder.create().mirror().texOffs(0, 18).addBox(0.0F, 0.0F, -1.0F, 2.0F, 8.0F, 2.0F, cubeDeformation);
+		partDefinition.addOrReplaceChild("right_hind_leg", cubeListBuilder2, PartPose.offset(-2.5F, 16.0F, 7.0F));
 		partDefinition.addOrReplaceChild("left_hind_leg", cubeListBuilder, PartPose.offset(0.5F, 16.0F, 7.0F));
-		partDefinition.addOrReplaceChild("right_front_leg", cubeListBuilder, PartPose.offset(-2.5F, 16.0F, -4.0F));
+		partDefinition.addOrReplaceChild("right_front_leg", cubeListBuilder2, PartPose.offset(-2.5F, 16.0F, -4.0F));
 		partDefinition.addOrReplaceChild("left_front_leg", cubeListBuilder, PartPose.offset(0.5F, 16.0F, -4.0F));
 		PartDefinition partDefinition3 = partDefinition.addOrReplaceChild(
 			"tail", CubeListBuilder.create(), PartPose.offsetAndRotation(-1.0F, 12.0F, 8.0F, (float) (Math.PI / 5), 0.0F, 0.0F)
@@ -93,18 +94,18 @@ public class WolfModel extends EntityModel<WolfRenderState> {
 		return meshDefinition;
 	}
 
-	public void setupAnim(WolfRenderState wolfRenderState) {
-		super.setupAnim(wolfRenderState);
-		float f = wolfRenderState.walkAnimationPos;
-		float g = wolfRenderState.walkAnimationSpeed;
-		if (wolfRenderState.isAngry) {
+	public void setupAnim(WolfRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = renderState.walkAnimationPos;
+		float g = renderState.walkAnimationSpeed;
+		if (renderState.isAngry) {
 			this.tail.yRot = 0.0F;
 		} else {
 			this.tail.yRot = Mth.cos(f * 0.6662F) * 1.4F * g;
 		}
 
-		if (wolfRenderState.isSitting) {
-			float h = wolfRenderState.ageScale;
+		if (renderState.isSitting) {
+			float h = renderState.ageScale;
 			this.upperBody.y += 2.0F * h;
 			this.upperBody.xRot = (float) (Math.PI * 2.0 / 5.0);
 			this.upperBody.yRot = 0.0F;
@@ -132,12 +133,12 @@ public class WolfModel extends EntityModel<WolfRenderState> {
 			this.leftFrontLeg.xRot = Mth.cos(f * 0.6662F) * 1.4F * g;
 		}
 
-		this.realHead.zRot = wolfRenderState.headRollAngle + wolfRenderState.getBodyRollAngle(0.0F);
-		this.upperBody.zRot = wolfRenderState.getBodyRollAngle(-0.08F);
-		this.body.zRot = wolfRenderState.getBodyRollAngle(-0.16F);
-		this.realTail.zRot = wolfRenderState.getBodyRollAngle(-0.2F);
-		this.head.xRot = wolfRenderState.xRot * (float) (Math.PI / 180.0);
-		this.head.yRot = wolfRenderState.yRot * (float) (Math.PI / 180.0);
-		this.tail.xRot = wolfRenderState.tailAngle;
+		this.realHead.zRot = renderState.headRollAngle + renderState.getBodyRollAngle(0.0F);
+		this.upperBody.zRot = renderState.getBodyRollAngle(-0.08F);
+		this.body.zRot = renderState.getBodyRollAngle(-0.16F);
+		this.realTail.zRot = renderState.getBodyRollAngle(-0.2F);
+		this.head.xRot = renderState.xRot * (float) (Math.PI / 180.0);
+		this.head.yRot = renderState.yRot * (float) (Math.PI / 180.0);
+		this.tail.xRot = renderState.tailAngle;
 	}
 }

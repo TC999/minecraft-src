@@ -26,7 +26,6 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.debug.DebugRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.HitboxRenderState;
 import net.minecraft.client.renderer.entity.state.HitboxesRenderState;
@@ -36,7 +35,7 @@ import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.resources.PlayerSkin.Model;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
@@ -69,7 +68,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 	/**
 	 * lists the various player skin types with their associated Renderer class instances.
 	 */
-	private Map<Model, EntityRenderer<? extends Player, ?>> playerRenderers = Map.of();
+	private Map<PlayerSkin.Model, EntityRenderer<? extends Player, ?>> playerRenderers = Map.of();
 	public final TextureManager textureManager;
 	private Level level;
 	public Camera camera;
@@ -115,9 +114,9 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 
 	public <T extends Entity> EntityRenderer<? super T, ?> getRenderer(T entity) {
 		if (entity instanceof AbstractClientPlayer abstractClientPlayer) {
-			Model model = abstractClientPlayer.getSkin().model();
+			PlayerSkin.Model model = abstractClientPlayer.getSkin().model();
 			EntityRenderer<? extends Player, ?> entityRenderer = (EntityRenderer<? extends Player, ?>)this.playerRenderers.get(model);
-			return (EntityRenderer<? super T, ?>)(entityRenderer != null ? entityRenderer : (EntityRenderer)this.playerRenderers.get(Model.WIDE));
+			return (EntityRenderer<? super T, ?>)(entityRenderer != null ? entityRenderer : (EntityRenderer)this.playerRenderers.get(PlayerSkin.Model.WIDE));
 		} else {
 			return (EntityRenderer<? super T, ?>)this.renderers.get(entity.getType());
 		}
@@ -125,9 +124,9 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 
 	public <S extends EntityRenderState> EntityRenderer<?, ? super S> getRenderer(S renderState) {
 		if (renderState instanceof PlayerRenderState playerRenderState) {
-			Model model = playerRenderState.skin.model();
+			PlayerSkin.Model model = playerRenderState.skin.model();
 			EntityRenderer<? extends Player, ?> entityRenderer = (EntityRenderer<? extends Player, ?>)this.playerRenderers.get(model);
-			return (EntityRenderer<?, ? super S>)(entityRenderer != null ? entityRenderer : (EntityRenderer)this.playerRenderers.get(Model.WIDE));
+			return (EntityRenderer<?, ? super S>)(entityRenderer != null ? entityRenderer : (EntityRenderer)this.playerRenderers.get(PlayerSkin.Model.WIDE));
 		} else {
 			return (EntityRenderer<?, ? super S>)this.renderers.get(renderState.entityType);
 		}
@@ -461,7 +460,7 @@ public class EntityRenderDispatcher implements ResourceManagerReloadListener {
 
 	@Override
 	public void onResourceManagerReload(ResourceManager resourceManager) {
-		Context context = new Context(
+		EntityRendererProvider.Context context = new EntityRendererProvider.Context(
 			this,
 			this.itemModelResolver,
 			this.mapRenderer,

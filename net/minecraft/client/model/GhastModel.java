@@ -3,12 +3,14 @@ package net.minecraft.client.model;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.GhastRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -21,12 +23,8 @@ public class GhastModel extends EntityModel<GhastRenderState> {
 		super(root);
 
 		for (int i = 0; i < this.tentacles.length; i++) {
-			this.tentacles[i] = root.getChild(createTentacleName(i));
+			this.tentacles[i] = root.getChild(PartNames.tentacle(i));
 		}
-	}
-
-	private static String createTentacleName(int index) {
-		return "tentacle" + index;
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -42,18 +40,21 @@ public class GhastModel extends EntityModel<GhastRenderState> {
 			float g = (i / 3 / 2.0F * 2.0F - 1.0F) * 5.0F;
 			int j = randomSource.nextInt(7) + 8;
 			partDefinition.addOrReplaceChild(
-				createTentacleName(i), CubeListBuilder.create().texOffs(0, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, j, 2.0F), PartPose.offset(f, 24.6F, g)
+				PartNames.tentacle(i), CubeListBuilder.create().texOffs(0, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, j, 2.0F), PartPose.offset(f, 24.6F, g)
 			);
 		}
 
 		return LayerDefinition.create(meshDefinition, 64, 32).apply(MeshTransformer.scaling(4.5F));
 	}
 
-	public void setupAnim(GhastRenderState ghastRenderState) {
-		super.setupAnim(ghastRenderState);
+	public void setupAnim(GhastRenderState renderState) {
+		super.setupAnim(renderState);
+		animateTentacles(renderState, this.tentacles);
+	}
 
-		for (int i = 0; i < this.tentacles.length; i++) {
-			this.tentacles[i].xRot = 0.2F * Mth.sin(ghastRenderState.ageInTicks * 0.3F + i) + 0.4F;
+	public static void animateTentacles(EntityRenderState renderState, ModelPart[] tentacles) {
+		for (int i = 0; i < tentacles.length; i++) {
+			tentacles[i].xRot = 0.2F * Mth.sin(renderState.ageInTicks * 0.3F + i) + 0.4F;
 		}
 	}
 }

@@ -10,7 +10,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.common.custom.GoalDebugPayload.DebugGoal;
+import net.minecraft.network.protocol.common.custom.GoalDebugPayload;
 
 @Environment(EnvType.CLIENT)
 public class GoalSelectorDebugRenderer implements DebugRenderer.SimpleDebugRenderer {
@@ -23,7 +23,7 @@ public class GoalSelectorDebugRenderer implements DebugRenderer.SimpleDebugRende
 		this.goalSelectors.clear();
 	}
 
-	public void addGoalSelector(int mobId, BlockPos entityPos, List<DebugGoal> goals) {
+	public void addGoalSelector(int mobId, BlockPos entityPos, List<GoalDebugPayload.DebugGoal> goals) {
 		this.goalSelectors.put(mobId, new GoalSelectorDebugRenderer.EntityGoalInfo(entityPos, goals));
 	}
 
@@ -44,7 +44,7 @@ public class GoalSelectorDebugRenderer implements DebugRenderer.SimpleDebugRende
 			BlockPos blockPos2 = entityGoalInfo.entityPos;
 			if (blockPos.closerThan(blockPos2, 160.0)) {
 				for (int i = 0; i < entityGoalInfo.goals.size(); i++) {
-					DebugGoal debugGoal = (DebugGoal)entityGoalInfo.goals.get(i);
+					GoalDebugPayload.DebugGoal debugGoal = (GoalDebugPayload.DebugGoal)entityGoalInfo.goals.get(i);
 					double d = blockPos2.getX() + 0.5;
 					double e = blockPos2.getY() + 2.0 + i * 0.25;
 					double f = blockPos2.getZ() + 0.5;
@@ -56,6 +56,6 @@ public class GoalSelectorDebugRenderer implements DebugRenderer.SimpleDebugRende
 	}
 
 	@Environment(EnvType.CLIENT)
-	record EntityGoalInfo(BlockPos entityPos, List<DebugGoal> goals) {
+	record EntityGoalInfo(BlockPos entityPos, List<GoalDebugPayload.DebugGoal> goals) {
 	}
 }

@@ -7,17 +7,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
-import net.minecraft.network.protocol.game.ClientboundBossEventPacket.Handler;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.BossEvent.BossBarColor;
-import net.minecraft.world.BossEvent.BossBarOverlay;
 
 @Environment(EnvType.CLIENT)
 public class BossHealthOverlay {
@@ -62,6 +59,7 @@ public class BossHealthOverlay {
 
 	public void render(GuiGraphics guiGraphics) {
 		if (!this.events.isEmpty()) {
+			guiGraphics.nextStratum();
 			ProfilerFiller profilerFiller = Profiler.get();
 			profilerFiller.push("bossHealth");
 			int i = guiGraphics.guiWidth();
@@ -74,7 +72,7 @@ public class BossHealthOverlay {
 				int m = this.minecraft.font.width(component);
 				int n = i / 2 - m / 2;
 				int o = j - 9;
-				guiGraphics.drawString(this.minecraft.font, component, n, o, 16777215);
+				guiGraphics.drawString(this.minecraft.font, component, n, o, -1);
 				j += 10 + 9;
 				if (j >= guiGraphics.guiHeight() / 3) {
 					break;
@@ -96,18 +94,25 @@ public class BossHealthOverlay {
 	private void drawBar(
 		GuiGraphics guiGraphics, int x, int y, BossEvent bossEvent, int progress, ResourceLocation[] barProgressSprites, ResourceLocation[] overlayProgressSprites
 	) {
-		guiGraphics.blitSprite(RenderType::guiTextured, barProgressSprites[bossEvent.getColor().ordinal()], 182, 5, 0, 0, x, y, progress, 5);
-		if (bossEvent.getOverlay() != BossBarOverlay.PROGRESS) {
-			guiGraphics.blitSprite(RenderType::guiTextured, overlayProgressSprites[bossEvent.getOverlay().ordinal() - 1], 182, 5, 0, 0, x, y, progress, 5);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, barProgressSprites[bossEvent.getColor().ordinal()], 182, 5, 0, 0, x, y, progress, 5);
+		if (bossEvent.getOverlay() != BossEvent.BossBarOverlay.PROGRESS) {
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, overlayProgressSprites[bossEvent.getOverlay().ordinal() - 1], 182, 5, 0, 0, x, y, progress, 5);
 		}
 	}
 
 	public void update(ClientboundBossEventPacket packet) {
 		packet.dispatch(
-			new Handler() {
+			new ClientboundBossEventPacket.Handler() {
 				@Override
 				public void add(
-					UUID id, Component name, float progress, BossBarColor color, BossBarOverlay overlay, boolean darkenScreen, boolean playMusic, boolean createWorldFog
+					UUID id,
+					Component name,
+					float progress,
+					BossEvent.BossBarColor color,
+					BossEvent.BossBarOverlay overlay,
+					boolean darkenScreen,
+					boolean playMusic,
+					boolean createWorldFog
 				) {
 					BossHealthOverlay.this.events.put(id, new LerpingBossEvent(id, name, progress, color, overlay, darkenScreen, playMusic, createWorldFog));
 				}
@@ -128,7 +133,7 @@ public class BossHealthOverlay {
 				}
 
 				@Override
-				public void updateStyle(UUID id, BossBarColor color, BossBarOverlay overlay) {
+				public void updateStyle(UUID id, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay) {
 					LerpingBossEvent lerpingBossEvent = (LerpingBossEvent)BossHealthOverlay.this.events.get(id);
 					lerpingBossEvent.setColor(color);
 					lerpingBossEvent.setOverlay(overlay);

@@ -12,12 +12,10 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -43,6 +41,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.LookControl;
@@ -53,7 +52,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
@@ -64,7 +62,6 @@ import net.minecraft.world.entity.ai.util.AirRandomPos;
 import net.minecraft.world.entity.ai.util.HoverRandomPos;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
-import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -88,6 +85,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -160,7 +159,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_FLAGS_ID, (byte)0);
 		builder.define(DATA_REMAINING_ANGER_TIME, 0);
@@ -196,29 +195,29 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.storeNullable("hive_pos", BlockPos.CODEC, this.hivePos);
-		tag.storeNullable("flower_pos", BlockPos.CODEC, this.savedFlowerPos);
-		tag.putBoolean("HasNectar", this.hasNectar());
-		tag.putBoolean("HasStung", this.hasStung());
-		tag.putInt("TicksSincePollination", this.ticksWithoutNectarSinceExitingHive);
-		tag.putInt("CannotEnterHiveTicks", this.stayOutOfHiveCountdown);
-		tag.putInt("CropsGrownSincePollination", this.numCropsGrownSincePollination);
-		this.addPersistentAngerSaveData(tag);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.storeNullable("hive_pos", BlockPos.CODEC, this.hivePos);
+		output.storeNullable("flower_pos", BlockPos.CODEC, this.savedFlowerPos);
+		output.putBoolean("HasNectar", this.hasNectar());
+		output.putBoolean("HasStung", this.hasStung());
+		output.putInt("TicksSincePollination", this.ticksWithoutNectarSinceExitingHive);
+		output.putInt("CannotEnterHiveTicks", this.stayOutOfHiveCountdown);
+		output.putInt("CropsGrownSincePollination", this.numCropsGrownSincePollination);
+		this.addPersistentAngerSaveData(output);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setHasNectar(tag.getBooleanOr("HasNectar", false));
-		this.setHasStung(tag.getBooleanOr("HasStung", false));
-		this.ticksWithoutNectarSinceExitingHive = tag.getIntOr("TicksSincePollination", 0);
-		this.stayOutOfHiveCountdown = tag.getIntOr("CannotEnterHiveTicks", 0);
-		this.numCropsGrownSincePollination = tag.getIntOr("CropsGrownSincePollination", 0);
-		this.hivePos = (BlockPos)tag.read("hive_pos", BlockPos.CODEC).orElse(null);
-		this.savedFlowerPos = (BlockPos)tag.read("flower_pos", BlockPos.CODEC).orElse(null);
-		this.readPersistentAngerSaveData(this.level(), tag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setHasNectar(input.getBooleanOr("HasNectar", false));
+		this.setHasStung(input.getBooleanOr("HasStung", false));
+		this.ticksWithoutNectarSinceExitingHive = input.getIntOr("TicksSincePollination", 0);
+		this.stayOutOfHiveCountdown = input.getIntOr("CannotEnterHiveTicks", 0);
+		this.numCropsGrownSincePollination = input.getIntOr("CropsGrownSincePollination", 0);
+		this.hivePos = (BlockPos)input.read("hive_pos", BlockPos.CODEC).orElse(null);
+		this.savedFlowerPos = (BlockPos)input.read("flower_pos", BlockPos.CODEC).orElse(null);
+		this.readPersistentAngerSaveData(this.level(), input);
 	}
 
 	@Override
@@ -542,7 +541,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		return (this.entityData.get(DATA_FLAGS_ID) & flagId) != 0;
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes()
 			.add(Attributes.MAX_HEALTH, 10.0)
 			.add(Attributes.FLYING_SPEED, 0.6F)
@@ -619,8 +618,8 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	}
 
 	@Nullable
-	public Bee getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		return EntityType.BEE.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Bee getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		return EntityType.BEE.create(level, EntitySpawnReason.BREEDING);
 	}
 
 	@Override
@@ -775,7 +774,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 	@VisibleForDebug
 	public class BeeGoToHiveGoal extends Bee.BaseBeeGoal {
 		public static final int MAX_TRAVELLING_TICKS = 2400;
-		int travellingTicks = Bee.this.level().random.nextInt(10);
+		int travellingTicks;
 		private static final int MAX_BLACKLISTED_TARGETS = 3;
 		final List<BlockPos> blacklistedTargets = Lists.<BlockPos>newArrayList();
 		@Nullable
@@ -784,14 +783,14 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		private int ticksStuck;
 
 		BeeGoToHiveGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
 		public boolean canBeeUse() {
 			return Bee.this.hivePos != null
 				&& !Bee.this.isTooFarAway(Bee.this.hivePos)
-				&& !Bee.this.hasRestriction()
+				&& !Bee.this.hasHome()
 				&& Bee.this.wantsToEnterHive()
 				&& !this.hasReachedTarget(Bee.this.hivePos)
 				&& Bee.this.level().getBlockState(Bee.this.hivePos).is(BlockTags.BEEHIVES);
@@ -891,15 +890,15 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
 	public class BeeGoToKnownFlowerGoal extends Bee.BaseBeeGoal {
 		private static final int MAX_TRAVELLING_TICKS = 2400;
-		int travellingTicks = Bee.this.level().random.nextInt(10);
+		int travellingTicks;
 
 		BeeGoToKnownFlowerGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
 		public boolean canBeeUse() {
-			return Bee.this.savedFlowerPos != null && !Bee.this.hasRestriction() && this.wantsToGoToKnownFlower() && !Bee.this.closerThan(Bee.this.savedFlowerPos, 2);
+			return Bee.this.savedFlowerPos != null && !Bee.this.hasHome() && this.wantsToGoToKnownFlower() && !Bee.this.closerThan(Bee.this.savedFlowerPos, 2);
 		}
 
 		@Override
@@ -1049,7 +1048,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		private List<BlockPos> findNearbyHivesWithSpace() {
 			BlockPos blockPos = Bee.this.blockPosition();
 			PoiManager poiManager = ((ServerLevel)Bee.this.level()).getPoiManager();
-			Stream<PoiRecord> stream = poiManager.getInRange(holder -> holder.is(PoiTypeTags.BEE_HOME), blockPos, 20, Occupancy.ANY);
+			Stream<PoiRecord> stream = poiManager.getInRange(holder -> holder.is(PoiTypeTags.BEE_HOME), blockPos, 20, PoiManager.Occupancy.ANY);
 			return (List<BlockPos>)stream.map(PoiRecord::getPos)
 				.filter(Bee.this::doesHiveHaveSpace)
 				.sorted(Comparator.comparingDouble(blockPos2 -> blockPos2.distSqr(blockPos)))
@@ -1093,7 +1092,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 		private Long2LongOpenHashMap unreachableFlowerCache = new Long2LongOpenHashMap();
 
 		BeePollinateGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -1250,7 +1249,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
 	class BeeWanderGoal extends Goal {
 		BeeWanderGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override

@@ -9,8 +9,8 @@ public record FloatTag(float value) implements NumericTag {
 	private static final int SELF_SIZE_IN_BYTES = 12;
 	public static final FloatTag ZERO = new FloatTag(0.0F);
 	public static final TagType<FloatTag> TYPE = new TagType.StaticSize<FloatTag>() {
-		public FloatTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
-			return FloatTag.valueOf(readAccounted(dataInput, nbtAccounter));
+		public FloatTag load(DataInput input, NbtAccounter accounter) throws IOException {
+			return FloatTag.valueOf(readAccounted(input, accounter));
 		}
 
 		@Override
@@ -70,6 +70,9 @@ public record FloatTag(float value) implements NumericTag {
 		return TYPE;
 	}
 
+	/**
+	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
+	 */
 	public FloatTag copy() {
 		return this;
 	}

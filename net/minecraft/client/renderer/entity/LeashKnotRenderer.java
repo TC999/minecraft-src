@@ -7,7 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.LeashKnotModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -18,7 +17,7 @@ public class LeashKnotRenderer extends EntityRenderer<LeashFenceKnotEntity, Enti
 	private static final ResourceLocation KNOT_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/lead_knot.png");
 	private final LeashKnotModel model;
 
-	public LeashKnotRenderer(Context context) {
+	public LeashKnotRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.model = new LeashKnotModel(context.bakeLayer(ModelLayers.LEASH_KNOT));
 	}

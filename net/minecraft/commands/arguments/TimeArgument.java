@@ -14,6 +14,7 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.network.FriendlyByteBuf;
@@ -81,22 +82,39 @@ public class TimeArgument implements ArgumentType<Integer> {
 		UNITS.put("", 1);
 	}
 
-	public static class Info implements ArgumentTypeInfo<TimeArgument, net.minecraft.commands.arguments.TimeArgument.Info.Template> {
-		public void serializeToNetwork(net.minecraft.commands.arguments.TimeArgument.Info.Template template, FriendlyByteBuf friendlyByteBuf) {
-			friendlyByteBuf.writeInt(template.min);
+	public static class Info implements ArgumentTypeInfo<TimeArgument, TimeArgument.Info.Template> {
+		public void serializeToNetwork(TimeArgument.Info.Template template, FriendlyByteBuf buffer) {
+			buffer.writeInt(template.min);
 		}
 
-		public net.minecraft.commands.arguments.TimeArgument.Info.Template deserializeFromNetwork(FriendlyByteBuf friendlyByteBuf) {
-			int i = friendlyByteBuf.readInt();
-			return new net.minecraft.commands.arguments.TimeArgument.Info.Template(this, i);
+		public TimeArgument.Info.Template deserializeFromNetwork(FriendlyByteBuf buffer) {
+			int i = buffer.readInt();
+			return new TimeArgument.Info.Template(i);
 		}
 
-		public void serializeToJson(net.minecraft.commands.arguments.TimeArgument.Info.Template template, JsonObject jsonObject) {
-			jsonObject.addProperty("min", template.min);
+		public void serializeToJson(TimeArgument.Info.Template template, JsonObject json) {
+			json.addProperty("min", template.min);
 		}
 
-		public net.minecraft.commands.arguments.TimeArgument.Info.Template unpack(TimeArgument timeArgument) {
-			return new net.minecraft.commands.arguments.TimeArgument.Info.Template(this, timeArgument.minimum);
+		public TimeArgument.Info.Template unpack(TimeArgument argument) {
+			return new TimeArgument.Info.Template(argument.minimum);
+		}
+
+		public final class Template implements ArgumentTypeInfo.Template<TimeArgument> {
+			final int min;
+
+			Template(final int min) {
+				this.min = min;
+			}
+
+			public TimeArgument instantiate(CommandBuildContext context) {
+				return TimeArgument.time(this.min);
+			}
+
+			@Override
+			public ArgumentTypeInfo<TimeArgument, ?> type() {
+				return Info.this;
+			}
 		}
 	}
 }

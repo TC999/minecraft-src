@@ -70,8 +70,8 @@ public class CamelSaddleModel extends CamelModel {
 	}
 
 	@Override
-	public void setupAnim(CamelRenderState camelRenderState) {
-		super.setupAnim(camelRenderState);
-		this.reins.visible = camelRenderState.isRidden;
+	public void setupAnim(CamelRenderState renderState) {
+		super.setupAnim(renderState);
+		this.reins.visible = renderState.isRidden;
 	}
 }

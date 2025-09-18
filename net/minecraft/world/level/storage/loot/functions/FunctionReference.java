@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
@@ -35,16 +36,16 @@ public class FunctionReference extends LootItemConditionalFunction {
 	@Override
 	public void validate(ValidationContext context) {
 		if (!context.allowsReferences()) {
-			context.reportProblem("Uses reference to " + this.name.location() + ", but references are not allowed");
+			context.reportProblem(new ValidationContext.ReferenceNotAllowedProblem(this.name));
 		} else if (context.hasVisitedElement(this.name)) {
-			context.reportProblem("Function " + this.name.location() + " is recursively called");
+			context.reportProblem(new ValidationContext.RecursiveReferenceProblem(this.name));
 		} else {
 			super.validate(context);
 			context.resolver()
 				.get(this.name)
 				.ifPresentOrElse(
-					reference -> ((LootItemFunction)reference.value()).validate(context.enterElement(".{" + this.name.location() + "}", this.name)),
-					() -> context.reportProblem("Unknown function table called " + this.name.location())
+					reference -> ((LootItemFunction)reference.value()).validate(context.enterElement(new ProblemReporter.ElementReferencePathElement(this.name), this.name)),
+					() -> context.reportProblem(new ValidationContext.MissingReferenceProblem(this.name))
 				);
 		}
 	}

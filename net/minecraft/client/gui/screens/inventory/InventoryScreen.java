@@ -1,14 +1,15 @@
 package net.minecraft.client.gui.screens.inventory;
 
-import com.mojang.blaze3d.platform.Lighting;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.recipebook.CraftingRecipeBookComponent;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -71,13 +72,14 @@ public class InventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> {
 
 	@Override
 	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-		guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 4210752, false);
+		guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, -12566464, false);
 	}
 
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+		this.effects.renderEffects(guiGraphics, mouseX, mouseY);
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		this.effects.render(guiGraphics, mouseX, mouseY, partialTick);
+		this.effects.renderTooltip(guiGraphics, mouseX, mouseY);
 		this.xMouse = mouseX;
 		this.yMouse = mouseY;
 	}
@@ -96,7 +98,7 @@ public class InventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> {
 	protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
 		int i = this.leftPos;
 		int j = this.topPos;
-		guiGraphics.blit(RenderType::guiTextured, INVENTORY_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, i, j, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 		renderEntityInInventoryFollowsMouse(guiGraphics, i + 26, j + 8, i + 75, j + 78, 30, 0.0625F, this.xMouse, this.yMouse, this.minecraft.player);
 	}
 
@@ -124,7 +126,7 @@ public class InventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> {
 		float o = entity.getScale();
 		Vector3f vector3f = new Vector3f(0.0F, entity.getBbHeight() / 2.0F + yOffset * o, 0.0F);
 		float p = scale / o;
-		renderEntityInInventory(guiGraphics, f, g, p, vector3f, quaternionf, quaternionf2, entity);
+		renderEntityInInventory(guiGraphics, x1, y1, x2, y2, p, vector3f, quaternionf, quaternionf2, entity);
 		entity.yBodyRot = j;
 		entity.setYRot(k);
 		entity.setXRot(l);
@@ -134,26 +136,22 @@ public class InventoryScreen extends AbstractRecipeBookScreen<InventoryMenu> {
 	}
 
 	public static void renderEntityInInventory(
-		GuiGraphics guiGraphics, float x, float y, float scale, Vector3f translate, Quaternionf pose, @Nullable Quaternionf cameraOrientation, LivingEntity entity
+		GuiGraphics guiGraphics,
+		int x1,
+		int y1,
+		int x2,
+		int y2,
+		float scale,
+		Vector3f translation,
+		Quaternionf rotation,
+		@Nullable Quaternionf overrideCameraAngle,
+		LivingEntity entity
 	) {
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate((double)x, (double)y, 50.0);
-		guiGraphics.pose().scale(scale, scale, -scale);
-		guiGraphics.pose().translate(translate.x, translate.y, translate.z);
-		guiGraphics.pose().mulPose(pose);
-		guiGraphics.flush();
-		Lighting.setupForEntityInInventory();
 		EntityRenderDispatcher entityRenderDispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-		if (cameraOrientation != null) {
-			entityRenderDispatcher.overrideCameraOrientation(cameraOrientation.conjugate(new Quaternionf()).rotateY((float) Math.PI));
-		}
-
-		entityRenderDispatcher.setRenderShadow(false);
-		guiGraphics.drawSpecial(multiBufferSource -> entityRenderDispatcher.render(entity, 0.0, 0.0, 0.0, 1.0F, guiGraphics.pose(), multiBufferSource, 15728880));
-		guiGraphics.flush();
-		entityRenderDispatcher.setRenderShadow(true);
-		guiGraphics.pose().popPose();
-		Lighting.setupFor3DItems();
+		EntityRenderer<? super LivingEntity, ?> entityRenderer = entityRenderDispatcher.getRenderer(entity);
+		EntityRenderState entityRenderState = entityRenderer.createRenderState(entity, 1.0F);
+		entityRenderState.hitboxesRenderState = null;
+		guiGraphics.submitEntityRenderState(entityRenderState, scale, translation, rotation, overrideCameraAngle, x1, y1, x2, y2);
 	}
 
 	@Override

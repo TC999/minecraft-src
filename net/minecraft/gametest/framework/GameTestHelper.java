@@ -29,7 +29,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResult.TryEmptyHandInteraction;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -266,7 +265,8 @@ public class GameTestHelper {
 		InteractionHand interactionHand = InteractionHand.MAIN_HAND;
 		InteractionResult interactionResult = blockState.useItemOn(player.getItemInHand(interactionHand), this.getLevel(), player, interactionHand, result);
 		if (!interactionResult.consumesAction()) {
-			if (!(interactionResult instanceof TryEmptyHandInteraction) || !blockState.useWithoutItem(this.getLevel(), player, result).consumesAction()) {
+			if (!(interactionResult instanceof InteractionResult.TryEmptyHandInteraction)
+				|| !blockState.useWithoutItem(this.getLevel(), player, result).consumesAction()) {
 				UseOnContext useOnContext = new UseOnContext(player, interactionHand, result);
 				player.getItemInHand(interactionHand).useOn(useOnContext);
 			}
@@ -285,7 +285,7 @@ public class GameTestHelper {
 	}
 
 	public Player makeMockPlayer(GameType gameType) {
-		return new Player(this.getLevel(), BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "test-mock-player")) {
+		return new Player(this.getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player")) {
 			@NotNull
 			@Override
 			public GameType gameMode() {
@@ -384,7 +384,7 @@ public class GameTestHelper {
 		this.assertBlockState(
 			pos,
 			blockState -> blockState.is(tag),
-			blockState -> Component.translatable("test.error.expected_block_tag", tag.location(), blockState.getBlock().getName())
+			blockState -> Component.translatable("test.error.expected_block_tag", Component.translationArg(tag.location()), blockState.getBlock().getName())
 		);
 	}
 

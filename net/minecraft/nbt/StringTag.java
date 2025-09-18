@@ -8,8 +8,8 @@ import java.util.Optional;
 public record StringTag(String value) implements PrimitiveTag {
 	private static final int SELF_SIZE_IN_BYTES = 36;
 	public static final TagType<StringTag> TYPE = new TagType.VariableSize<StringTag>() {
-		public StringTag load(DataInput dataInput, NbtAccounter nbtAccounter) throws IOException {
-			return StringTag.valueOf(readAccounted(dataInput, nbtAccounter));
+		public StringTag load(DataInput input, NbtAccounter accounter) throws IOException {
+			return StringTag.valueOf(readAccounted(input, accounter));
 		}
 
 		@Override
@@ -87,6 +87,9 @@ public record StringTag(String value) implements PrimitiveTag {
 		return stringTagVisitor.build();
 	}
 
+	/**
+	 * Creates a deep copy of the value held by this tag. Primitive and string tage will return the same tag instance while all other objects will return a new tag instance with the copied data.
+	 */
 	public StringTag copy() {
 		return this;
 	}
@@ -143,6 +146,34 @@ public record StringTag(String value) implements PrimitiveTag {
 
 		stringBuilder.setCharAt(i, c);
 		stringBuilder.append(c);
+	}
+
+	public static String escapeWithoutQuotes(String input) {
+		StringBuilder stringBuilder = new StringBuilder();
+		escapeWithoutQuotes(input, stringBuilder);
+		return stringBuilder.toString();
+	}
+
+	public static void escapeWithoutQuotes(String input, StringBuilder stringBuilder) {
+		for (int i = 0; i < input.length(); i++) {
+			char c = input.charAt(i);
+			switch (c) {
+				case '"':
+				case '\'':
+				case '\\':
+					stringBuilder.append('\\');
+					stringBuilder.append(c);
+					break;
+				default:
+					String string = SnbtGrammar.escapeControlCharacters(c);
+					if (string != null) {
+						stringBuilder.append('\\');
+						stringBuilder.append(string);
+					} else {
+						stringBuilder.append(c);
+					}
+			}
+		}
 	}
 
 	@Override

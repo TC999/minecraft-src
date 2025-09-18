@@ -1,7 +1,7 @@
 package net.minecraft.server.commands;
 
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 public interface LookAt {
 	void perform(CommandSourceStack source, Entity entity);
 
-	public record LookAtEntity(Entity entity, Anchor anchor) implements LookAt {
+	public record LookAtEntity(Entity entity, EntityAnchorArgument.Anchor anchor) implements LookAt {
 		@Override
 		public void perform(CommandSourceStack commandSourceStack, Entity entity) {
 			if (entity instanceof ServerPlayer serverPlayer) {

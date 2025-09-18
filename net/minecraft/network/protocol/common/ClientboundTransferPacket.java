@@ -24,7 +24,10 @@ public record ClientboundTransferPacket(String host, int port) implements Packet
 		return CommonPacketTypes.CLIENTBOUND_TRANSFER;
 	}
 
-	public void handle(ClientCommonPacketListener clientCommonPacketListener) {
-		clientCommonPacketListener.handleTransfer(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientCommonPacketListener handler) {
+		handler.handleTransfer(this);
 	}
 }

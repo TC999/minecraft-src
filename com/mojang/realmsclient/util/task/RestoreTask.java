@@ -5,8 +5,8 @@ import com.mojang.realmsclient.client.RealmsClient;
 import com.mojang.realmsclient.dto.Backup;
 import com.mojang.realmsclient.exception.RealmsServiceException;
 import com.mojang.realmsclient.exception.RetryCallException;
-import com.mojang.realmsclient.gui.screens.RealmsConfigureWorldScreen;
 import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen;
+import com.mojang.realmsclient.gui.screens.configuration.RealmsConfigureWorldScreen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -20,9 +20,9 @@ public class RestoreTask extends LongRunningTask {
 	private final long realmId;
 	private final RealmsConfigureWorldScreen lastScreen;
 
-	public RestoreTask(Backup backup, long worldId, RealmsConfigureWorldScreen lastScreen) {
+	public RestoreTask(Backup backup, long realmId, RealmsConfigureWorldScreen lastScreen) {
 		this.backup = backup;
-		this.realmId = worldId;
+		this.realmId = realmId;
 		this.lastScreen = lastScreen;
 	}
 
@@ -42,7 +42,7 @@ public class RestoreTask extends LongRunningTask {
 					return;
 				}
 
-				setScreen(this.lastScreen.getNewScreen());
+				setScreen(this.lastScreen);
 				return;
 			} catch (RetryCallException var4) {
 				if (this.aborted()) {

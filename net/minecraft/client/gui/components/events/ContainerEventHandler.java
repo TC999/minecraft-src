@@ -17,8 +17,6 @@ import net.minecraft.client.gui.navigation.ScreenAxis;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent.ArrowNavigation;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent.TabNavigation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
 
@@ -149,10 +147,10 @@ public interface ContainerEventHandler extends GuiEventListener {
 			}
 		}
 
-		if (event instanceof TabNavigation tabNavigation) {
+		if (event instanceof FocusNavigationEvent.TabNavigation tabNavigation) {
 			return this.handleTabNavigation(tabNavigation);
 		} else {
-			return event instanceof ArrowNavigation arrowNavigation ? this.handleArrowNavigation(arrowNavigation) : null;
+			return event instanceof FocusNavigationEvent.ArrowNavigation arrowNavigation ? this.handleArrowNavigation(arrowNavigation) : null;
 		}
 	}
 
@@ -164,7 +162,7 @@ public interface ContainerEventHandler extends GuiEventListener {
 	 * @param tabNavigation The tab navigation event.
 	 */
 	@Nullable
-	private ComponentPath handleTabNavigation(TabNavigation tabNavigation) {
+	private ComponentPath handleTabNavigation(FocusNavigationEvent.TabNavigation tabNavigation) {
 		boolean bl = tabNavigation.forward();
 		GuiEventListener guiEventListener = this.getFocused();
 		List<? extends GuiEventListener> list = new ArrayList(this.children());
@@ -202,7 +200,7 @@ public interface ContainerEventHandler extends GuiEventListener {
 	 * @param arrowNavigation The arrow navigation event.
 	 */
 	@Nullable
-	private ComponentPath handleArrowNavigation(ArrowNavigation arrowNavigation) {
+	private ComponentPath handleArrowNavigation(FocusNavigationEvent.ArrowNavigation arrowNavigation) {
 		GuiEventListener guiEventListener = this.getFocused();
 		if (guiEventListener == null) {
 			ScreenDirection screenDirection = arrowNavigation.direction();

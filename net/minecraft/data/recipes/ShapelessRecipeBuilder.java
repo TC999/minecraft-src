@@ -5,9 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRequirements;
+import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.Advancement.Builder;
-import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
@@ -90,13 +91,13 @@ public class ShapelessRecipeBuilder implements RecipeBuilder {
 		return this;
 	}
 
-	public ShapelessRecipeBuilder unlockedBy(String string, Criterion<?> criterion) {
-		this.criteria.put(string, criterion);
+	public ShapelessRecipeBuilder unlockedBy(String name, Criterion<?> criterion) {
+		this.criteria.put(name, criterion);
 		return this;
 	}
 
-	public ShapelessRecipeBuilder group(@Nullable String string) {
-		this.group = string;
+	public ShapelessRecipeBuilder group(@Nullable String groupName) {
+		this.group = groupName;
 		return this;
 	}
 
@@ -108,10 +109,10 @@ public class ShapelessRecipeBuilder implements RecipeBuilder {
 	@Override
 	public void save(RecipeOutput output, ResourceKey<Recipe<?>> resourceKey) {
 		this.ensureValid(resourceKey);
-		Builder builder = output.advancement()
+		Advancement.Builder builder = output.advancement()
 			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(resourceKey))
-			.rewards(net.minecraft.advancements.AdvancementRewards.Builder.recipe(resourceKey))
-			.requirements(Strategy.OR);
+			.rewards(AdvancementRewards.Builder.recipe(resourceKey))
+			.requirements(AdvancementRequirements.Strategy.OR);
 		this.criteria.forEach(builder::addCriterion);
 		ShapelessRecipe shapelessRecipe = new ShapelessRecipe(
 			(String)Objects.requireNonNullElse(this.group, ""), RecipeBuilder.determineBookCategory(this.category), this.result, this.ingredients

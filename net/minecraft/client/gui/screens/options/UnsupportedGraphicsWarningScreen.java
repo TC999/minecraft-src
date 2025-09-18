@@ -7,7 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineLabel;
-import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -74,9 +73,9 @@ public class UnsupportedGraphicsWarningScreen extends Screen {
 	@Environment(EnvType.CLIENT)
 	public static final class ButtonOption {
 		final Component message;
-		final OnPress onPress;
+		final Button.OnPress onPress;
 
-		public ButtonOption(Component message, OnPress onPress) {
+		public ButtonOption(Component message, Button.OnPress onPress) {
 			this.message = message;
 			this.onPress = onPress;
 		}

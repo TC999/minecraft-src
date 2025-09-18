@@ -16,8 +16,8 @@ import net.minecraft.world.entity.HumanoidArm;
 
 @Environment(EnvType.CLIENT)
 public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<S> {
-	public SkeletonModel(ModelPart modelPart) {
-		super(modelPart);
+	public SkeletonModel(ModelPart root) {
+		super(root);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -42,10 +42,10 @@ public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<
 		);
 	}
 
-	public void setupAnim(S skeletonRenderState) {
-		super.setupAnim(skeletonRenderState);
-		if (skeletonRenderState.isAggressive && !skeletonRenderState.isHoldingBow) {
-			float f = skeletonRenderState.attackTime;
+	public void setupAnim(S renderState) {
+		super.setupAnim(renderState);
+		if (renderState.isAggressive && !renderState.isHoldingBow) {
+			float f = renderState.attackTime;
 			float g = Mth.sin(f * (float) Math.PI);
 			float h = Mth.sin((1.0F - (1.0F - f) * (1.0F - f)) * (float) Math.PI);
 			this.rightArm.zRot = 0.0F;
@@ -56,7 +56,7 @@ public class SkeletonModel<S extends SkeletonRenderState> extends HumanoidModel<
 			this.leftArm.xRot = (float) (-Math.PI / 2);
 			this.rightArm.xRot -= g * 1.2F - h * 0.4F;
 			this.leftArm.xRot -= g * 1.2F - h * 0.4F;
-			AnimationUtils.bobArms(this.rightArm, this.leftArm, skeletonRenderState.ageInTicks);
+			AnimationUtils.bobArms(this.rightArm, this.leftArm, renderState.ageInTicks);
 		}
 	}
 

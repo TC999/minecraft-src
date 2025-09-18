@@ -26,8 +26,11 @@ public class ServerboundPongPacket implements Packet<ServerCommonPacketListener>
 		return CommonPacketTypes.SERVERBOUND_PONG;
 	}
 
-	public void handle(ServerCommonPacketListener serverCommonPacketListener) {
-		serverCommonPacketListener.handlePong(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerCommonPacketListener handler) {
+		handler.handlePong(this);
 	}
 
 	public int getId() {

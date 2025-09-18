@@ -1,7 +1,6 @@
 package net.minecraft.tags;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.mojang.datafixers.util.Either;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Dynamic;
@@ -32,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.DependencySorter;
+import net.minecraft.util.StrictJsonParser;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -58,7 +58,7 @@ public class TagLoader<T> {
 					Reader reader = resource.openAsReader();
 
 					try {
-						JsonElement jsonElement = JsonParser.parseReader(reader);
+						JsonElement jsonElement = StrictJsonParser.parse(reader);
 						List<TagLoader.EntryWithSource> list = (List<TagLoader.EntryWithSource>)map.computeIfAbsent(resourceLocation2, resourceLocationx -> new ArrayList());
 						TagFile tagFile = TagFile.CODEC.parse(new Dynamic<>(JsonOps.INSTANCE, jsonElement)).getOrThrow();
 						if (tagFile.replace()) {
@@ -210,7 +210,7 @@ public class TagLoader<T> {
 	public record LoadResult<T>(ResourceKey<? extends Registry<T>> key, Map<TagKey<T>, List<Holder<T>>> tags) {
 	}
 
-	record SortingEntry(List<TagLoader.EntryWithSource> entries) implements net.minecraft.util.DependencySorter.Entry<ResourceLocation> {
+	record SortingEntry(List<TagLoader.EntryWithSource> entries) implements DependencySorter.Entry<ResourceLocation> {
 
 		@Override
 		public void visitRequiredDependencies(Consumer<ResourceLocation> visitor) {

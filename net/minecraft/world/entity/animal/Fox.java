@@ -16,13 +16,11 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -36,7 +34,6 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -53,6 +50,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -71,10 +69,8 @@ import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.StrollThroughVillageGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
@@ -93,8 +89,9 @@ import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -146,7 +143,7 @@ public class Fox extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_TRUSTED_ID_0, Optional.empty());
 		builder.define(DATA_TRUSTED_ID_1, Optional.empty());
@@ -295,7 +292,7 @@ public class Fox extends Animal {
 		}
 	}
 
-	public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes()
 			.add(Attributes.MOVEMENT_SPEED, 0.3F)
 			.add(Attributes.MAX_HEALTH, 10.0)
@@ -305,10 +302,10 @@ public class Fox extends Animal {
 	}
 
 	@Nullable
-	public Fox getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		Fox fox = EntityType.FOX.create(serverLevel, EntitySpawnReason.BREEDING);
+	public Fox getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+		Fox fox = EntityType.FOX.create(level, EntitySpawnReason.BREEDING);
 		if (fox != null) {
-			fox.setVariant(this.random.nextBoolean() ? this.getVariant() : ((Fox)ageableMob).getVariant());
+			fox.setVariant(this.random.nextBoolean() ? this.getVariant() : ((Fox)otherParent).getVariant());
 		}
 
 		return fox;
@@ -417,24 +414,24 @@ public class Fox extends Animal {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.store("Trusted", TRUSTED_LIST_CODEC, this.getTrustedEntities().toList());
-		tag.putBoolean("Sleeping", this.isSleeping());
-		tag.store("Type", Fox.Variant.CODEC, this.getVariant());
-		tag.putBoolean("Sitting", this.isSitting());
-		tag.putBoolean("Crouching", this.isCrouching());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.store("Trusted", TRUSTED_LIST_CODEC, this.getTrustedEntities().toList());
+		output.putBoolean("Sleeping", this.isSleeping());
+		output.store("Type", Fox.Variant.CODEC, this.getVariant());
+		output.putBoolean("Sitting", this.isSitting());
+		output.putBoolean("Crouching", this.isCrouching());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
 		this.clearTrusted();
-		((List)tag.read("Trusted", TRUSTED_LIST_CODEC).orElse(List.of())).forEach(this::addTrustedEntity);
-		this.setSleeping(tag.getBooleanOr("Sleeping", false));
-		this.setVariant((Fox.Variant)tag.read("Type", Fox.Variant.CODEC).orElse(Fox.Variant.DEFAULT));
-		this.setSitting(tag.getBooleanOr("Sitting", false));
-		this.setIsCrouching(tag.getBooleanOr("Crouching", false));
+		((List)input.read("Trusted", TRUSTED_LIST_CODEC).orElse(List.of())).forEach(this::addTrustedEntity);
+		this.setSleeping(input.getBooleanOr("Sleeping", false));
+		this.setVariant((Fox.Variant)input.read("Type", Fox.Variant.CODEC).orElse(Fox.Variant.DEFAULT));
+		this.setSitting(input.getBooleanOr("Sitting", false));
+		this.setIsCrouching(input.getBooleanOr("Crouching", false));
 		if (this.level() instanceof ServerLevel) {
 			this.setTargetGoals();
 		}
@@ -591,10 +588,6 @@ public class Fox extends Animal {
 		this.setFlag(16, isPouncing);
 	}
 
-	public boolean isJumping() {
-		return this.jumping;
-	}
-
 	public boolean isFullyCrouched() {
 		return this.crouchAmount == 3.0F;
 	}
@@ -736,7 +729,9 @@ public class Fox extends Animal {
 		private LivingEntity trustedLastHurt;
 		private int timestamp;
 
-		public DefendTrustedTargetGoal(final Class<LivingEntity> targetType, final boolean mustSee, final boolean mustReach, @Nullable final Selector selector) {
+		public DefendTrustedTargetGoal(
+			final Class<LivingEntity> targetType, final boolean mustSee, final boolean mustReach, @Nullable final TargetingConditions.Selector selector
+		) {
 			super(Fox.this, targetType, 10, mustSee, mustReach, selector);
 		}
 
@@ -780,7 +775,7 @@ public class Fox extends Animal {
 		int countdown;
 
 		public FaceplantGoal() {
-			this.setFlags(EnumSet.of(Flag.LOOK, Flag.JUMP, Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.LOOK, Goal.Flag.JUMP, Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -809,7 +804,7 @@ public class Fox extends Animal {
 		}
 	}
 
-	public class FoxAlertableEntitiesSelector implements Selector {
+	public class FoxAlertableEntitiesSelector implements TargetingConditions.Selector {
 		@Override
 		public boolean test(LivingEntity livingEntity, ServerLevel serverLevel) {
 			if (livingEntity instanceof Fox) {
@@ -965,7 +960,7 @@ public class Fox extends Animal {
 
 			Fox.this.playSound(SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, 1.0F, 1.0F);
 			Fox.this.level().setBlock(this.blockPos, state.setValue(SweetBerryBushBlock.AGE, 1), 2);
-			Fox.this.level().gameEvent(GameEvent.BLOCK_CHANGE, this.blockPos, Context.of(Fox.this));
+			Fox.this.level().gameEvent(GameEvent.BLOCK_CHANGE, this.blockPos, GameEvent.Context.of(Fox.this));
 		}
 
 		@Override
@@ -1215,7 +1210,7 @@ public class Fox extends Animal {
 
 	class FoxSearchForItemsGoal extends Goal {
 		public FoxSearchForItemsGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 		}
 
 		@Override
@@ -1285,7 +1280,7 @@ public class Fox extends Animal {
 		private int looksRemaining;
 
 		public PerchAndSearchGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		}
 
 		@Override
@@ -1378,7 +1373,7 @@ public class Fox extends Animal {
 		private int countdown = Fox.this.random.nextInt(WAIT_TIME_BEFORE_SLEEP);
 
 		public SleepGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
 		}
 
 		@Override
@@ -1420,7 +1415,7 @@ public class Fox extends Animal {
 
 	class StalkPreyGoal extends Goal {
 		public StalkPreyGoal() {
-			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 		}
 
 		@Override
@@ -1481,7 +1476,7 @@ public class Fox extends Animal {
 
 		public static final Fox.Variant DEFAULT = RED;
 		public static final StringRepresentable.EnumCodec<Fox.Variant> CODEC = StringRepresentable.fromEnum(Fox.Variant::values);
-		private static final IntFunction<Fox.Variant> BY_ID = ByIdMap.continuous(Fox.Variant::getId, values(), OutOfBoundsStrategy.ZERO);
+		private static final IntFunction<Fox.Variant> BY_ID = ByIdMap.continuous(Fox.Variant::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 		public static final StreamCodec<ByteBuf, Fox.Variant> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Fox.Variant::getId);
 		private final int id;
 		private final String name;

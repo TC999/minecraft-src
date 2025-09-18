@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
@@ -90,6 +91,12 @@ public class AnvilMenu extends ItemCombinerMenu {
 		}
 
 		this.cost.set(0);
+		if (player instanceof ServerPlayer serverPlayer
+			&& !StringUtil.isBlank(this.itemName)
+			&& !this.inputSlots.getItem(0).getHoverName().getString().equals(this.itemName)) {
+			serverPlayer.getTextFilter().processStreamMessage(this.itemName);
+		}
+
 		this.inputSlots.setItem(0, ItemStack.EMPTY);
 		this.access.execute((level, blockPos) -> {
 			BlockState blockState = level.getBlockState(blockPos);

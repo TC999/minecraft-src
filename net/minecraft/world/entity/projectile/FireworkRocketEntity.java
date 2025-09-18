@@ -6,14 +6,9 @@ import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -29,14 +24,13 @@ import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
 
 public class FireworkRocketEntity extends Projectile implements ItemSupplier {
@@ -96,7 +90,7 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_ID_FIREWORKS_ITEM, getDefaultItem());
 		builder.define(DATA_ATTACHED_TO_TARGET, OptionalInt.empty());
 		builder.define(DATA_SHOT_AT_ANGLE, false);
@@ -160,7 +154,7 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 			this.setDeltaMovement(vec33);
 		}
 
-		if (!this.noPhysics && this.isAlive() && hitResult.getType() != Type.MISS) {
+		if (!this.noPhysics && this.isAlive() && hitResult.getType() != HitResult.Type.MISS) {
 			this.hitTargetOrDeflectSelf(hitResult);
 			this.hasImpulse = true;
 		}
@@ -240,8 +234,8 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 
 					for (int i = 0; i < 2; i++) {
 						Vec3 vec32 = new Vec3(livingEntity.getX(), livingEntity.getY(0.5 * i), livingEntity.getZ());
-						HitResult hitResult = this.level().clip(new ClipContext(vec3, vec32, Block.COLLIDER, Fluid.NONE, this));
-						if (hitResult.getType() == Type.MISS) {
+						HitResult hitResult = this.level().clip(new ClipContext(vec3, vec32, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+						if (hitResult.getType() == HitResult.Type.MISS) {
 							bl = true;
 							break;
 						}
@@ -275,23 +269,21 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("Life", this.life);
-		tag.putInt("LifeTime", this.lifetime);
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		tag.store("FireworksItem", ItemStack.CODEC, registryOps, this.getItem());
-		tag.putBoolean("ShotAtAngle", this.entityData.get(DATA_SHOT_AT_ANGLE));
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("Life", this.life);
+		output.putInt("LifeTime", this.lifetime);
+		output.store("FireworksItem", ItemStack.CODEC, this.getItem());
+		output.putBoolean("ShotAtAngle", this.entityData.get(DATA_SHOT_AT_ANGLE));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.life = tag.getIntOr("Life", 0);
-		this.lifetime = tag.getIntOr("LifeTime", 0);
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.entityData.set(DATA_ID_FIREWORKS_ITEM, (ItemStack)tag.read("FireworksItem", ItemStack.CODEC, registryOps).orElse(getDefaultItem()));
-		this.entityData.set(DATA_SHOT_AT_ANGLE, tag.getBooleanOr("ShotAtAngle", false));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.life = input.getIntOr("Life", 0);
+		this.lifetime = input.getIntOr("LifeTime", 0);
+		this.entityData.set(DATA_ID_FIREWORKS_ITEM, (ItemStack)input.read("FireworksItem", ItemStack.CODEC).orElse(getDefaultItem()));
+		this.entityData.set(DATA_SHOT_AT_ANGLE, input.getBooleanOr("ShotAtAngle", false));
 	}
 
 	private List<FireworkExplosion> getExplosions() {

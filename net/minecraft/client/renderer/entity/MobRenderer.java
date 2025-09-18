@@ -3,13 +3,12 @@ package net.minecraft.client.renderer.entity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.Mob;
 
 @Environment(EnvType.CLIENT)
 public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends LivingEntityRenderer<T, S, M> {
-	public MobRenderer(Context context, M entityModel, float f) {
+	public MobRenderer(EntityRendererProvider.Context context, M entityModel, float f) {
 		super(context, entityModel, f);
 	}
 
@@ -18,7 +17,7 @@ public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderSta
 	}
 
 	@Override
-	protected float getShadowRadius(S livingEntityRenderState) {
-		return super.getShadowRadius(livingEntityRenderState) * livingEntityRenderState.ageScale;
+	protected float getShadowRadius(S renderState) {
+		return super.getShadowRadius(renderState) * renderState.ageScale;
 	}
 }

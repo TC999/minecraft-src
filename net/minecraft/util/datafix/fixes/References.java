@@ -4,6 +4,7 @@ import com.mojang.datafixers.DSL.TypeReference;
 
 public class References {
 	public static final TypeReference LEVEL = reference("level");
+	public static final TypeReference LIGHTWEIGHT_LEVEL = reference("lightweight_level");
 	public static final TypeReference PLAYER = reference("player");
 	public static final TypeReference CHUNK = reference("chunk");
 	public static final TypeReference HOTBAR = reference("hotbar");

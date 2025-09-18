@@ -16,9 +16,6 @@ import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
-import net.minecraft.world.level.levelgen.structure.Structure.StructureSettings;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -71,7 +68,7 @@ public final class JigsawStructure extends Structure {
 	}
 
 	public JigsawStructure(
-		StructureSettings settings,
+		Structure.StructureSettings settings,
 		Holder<StructureTemplatePool> startPool,
 		Optional<ResourceLocation> startJigsawName,
 		int maxDepth,
@@ -97,7 +94,7 @@ public final class JigsawStructure extends Structure {
 	}
 
 	public JigsawStructure(
-		StructureSettings settings,
+		Structure.StructureSettings settings,
 		Holder<StructureTemplatePool> startPool,
 		int maxDepth,
 		HeightProvider startHeight,
@@ -119,7 +116,9 @@ public final class JigsawStructure extends Structure {
 		);
 	}
 
-	public JigsawStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int maxDepth, HeightProvider startHeight, boolean useExpansionHack) {
+	public JigsawStructure(
+		Structure.StructureSettings settings, Holder<StructureTemplatePool> startPool, int maxDepth, HeightProvider startHeight, boolean useExpansionHack
+	) {
 		this(
 			settings,
 			startPool,
@@ -136,7 +135,7 @@ public final class JigsawStructure extends Structure {
 	}
 
 	@Override
-	public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
 		ChunkPos chunkPos = context.chunkPos();
 		int i = this.startHeight.sample(context.random(), new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
 		BlockPos blockPos = new BlockPos(chunkPos.getMinBlockX(), i, chunkPos.getMinBlockZ());

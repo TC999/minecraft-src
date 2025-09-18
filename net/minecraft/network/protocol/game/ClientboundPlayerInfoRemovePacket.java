@@ -26,7 +26,10 @@ public record ClientboundPlayerInfoRemovePacket(List<UUID> profileIds) implement
 		return GamePacketTypes.CLIENTBOUND_PLAYER_INFO_REMOVE;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handlePlayerInfoRemove(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handlePlayerInfoRemove(this);
 	}
 }

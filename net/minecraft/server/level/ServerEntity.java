@@ -31,7 +31,6 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.network.protocol.game.VecDeltaCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -74,7 +73,7 @@ public class ServerEntity {
 	private boolean wasRiding;
 	private boolean wasOnGround;
 	@Nullable
-	private List<DataValue<?>> trackedDataValues;
+	private List<SynchedEntityData.DataValue<?>> trackedDataValues;
 
 	public ServerEntity(
 		ServerLevel level,
@@ -154,7 +153,7 @@ public class ServerEntity {
 				long m = this.positionCodec.encodeY(vec3);
 				long n = this.positionCodec.encodeZ(vec3);
 				boolean bl6 = l < -32768L || l > 32767L || m < -32768L || m > 32767L || n < -32768L || n > 32767L;
-				if (bl6 || this.teleportDelay > 400 || this.wasRiding || this.wasOnGround != this.entity.onGround()) {
+				if (this.entity.getRequiresPrecisePosition() || bl6 || this.teleportDelay > 400 || this.wasRiding || this.wasOnGround != this.entity.onGround()) {
 					this.wasOnGround = this.entity.onGround();
 					this.teleportDelay = 0;
 					packet2 = ClientboundEntityPositionSyncPacket.of(this.entity);
@@ -284,27 +283,18 @@ public class ServerEntity {
 			consumer.accept(new ClientboundSetEntityDataPacket(this.entity.getId(), this.trackedDataValues));
 		}
 
-		boolean bl = this.trackDelta;
-		if (this.entity instanceof LivingEntity) {
-			Collection<AttributeInstance> collection = ((LivingEntity)this.entity).getAttributes().getSyncableAttributes();
+		if (this.entity instanceof LivingEntity livingEntity) {
+			Collection<AttributeInstance> collection = livingEntity.getAttributes().getSyncableAttributes();
 			if (!collection.isEmpty()) {
 				consumer.accept(new ClientboundUpdateAttributesPacket(this.entity.getId(), collection));
 			}
-
-			if (((LivingEntity)this.entity).isFallFlying()) {
-				bl = true;
-			}
 		}
 
-		if (bl && !(this.entity instanceof LivingEntity)) {
-			consumer.accept(new ClientboundSetEntityMotionPacket(this.entity.getId(), this.lastSentMovement));
-		}
-
-		if (this.entity instanceof LivingEntity livingEntity) {
+		if (this.entity instanceof LivingEntity livingEntityx) {
 			List<Pair<EquipmentSlot, ItemStack>> list = Lists.<Pair<EquipmentSlot, ItemStack>>newArrayList();
 
 			for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
-				ItemStack itemStack = livingEntity.getItemBySlot(equipmentSlot);
+				ItemStack itemStack = livingEntityx.getItemBySlot(equipmentSlot);
 				if (!itemStack.isEmpty()) {
 					list.add(Pair.of(equipmentSlot, itemStack.copy()));
 				}
@@ -350,7 +340,7 @@ public class ServerEntity {
 
 	private void sendDirtyEntityData() {
 		SynchedEntityData synchedEntityData = this.entity.getEntityData();
-		List<DataValue<?>> list = synchedEntityData.packDirty();
+		List<SynchedEntityData.DataValue<?>> list = synchedEntityData.packDirty();
 		if (list != null) {
 			this.trackedDataValues = synchedEntityData.getNonDefaultValues();
 			this.broadcastAndSend(new ClientboundSetEntityDataPacket(this.entity.getId(), list));

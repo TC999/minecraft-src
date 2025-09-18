@@ -4,7 +4,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.ai.attributes.Attribute.Sentiment;
 
 /**
  * Contains all entity attributes defined and registered by the vanilla game.
@@ -41,7 +40,10 @@ public class Attributes {
 		"block_interaction_range", new RangedAttribute("attribute.name.block_interaction_range", 4.5, 0.0, 64.0).setSyncable(true)
 	);
 	public static final Holder<Attribute> BURNING_TIME = register(
-		"burning_time", new RangedAttribute("attribute.name.burning_time", 1.0, 0.0, 1024.0).setSyncable(true).setSentiment(Sentiment.NEGATIVE)
+		"burning_time", new RangedAttribute("attribute.name.burning_time", 1.0, 0.0, 1024.0).setSyncable(true).setSentiment(Attribute.Sentiment.NEGATIVE)
+	);
+	public static final Holder<Attribute> CAMERA_DISTANCE = register(
+		"camera_distance", new RangedAttribute("attribute.name.camera_distance", 4.0, 0.0, 32.0).setSyncable(true)
 	);
 	public static final Holder<Attribute> EXPLOSION_KNOCKBACK_RESISTANCE = register(
 		"explosion_knockback_resistance", new RangedAttribute("attribute.name.explosion_knockback_resistance", 0.0, 0.0, 1.0).setSyncable(true)
@@ -50,7 +52,8 @@ public class Attributes {
 		"entity_interaction_range", new RangedAttribute("attribute.name.entity_interaction_range", 3.0, 0.0, 64.0).setSyncable(true)
 	);
 	public static final Holder<Attribute> FALL_DAMAGE_MULTIPLIER = register(
-		"fall_damage_multiplier", new RangedAttribute("attribute.name.fall_damage_multiplier", 1.0, 0.0, 100.0).setSyncable(true).setSentiment(Sentiment.NEGATIVE)
+		"fall_damage_multiplier",
+		new RangedAttribute("attribute.name.fall_damage_multiplier", 1.0, 0.0, 100.0).setSyncable(true).setSentiment(Attribute.Sentiment.NEGATIVE)
 	);
 	/**
 	 * Handles the movement speed of flying entities such as parrots and bees.
@@ -63,7 +66,7 @@ public class Attributes {
 	 */
 	public static final Holder<Attribute> FOLLOW_RANGE = register("follow_range", new RangedAttribute("attribute.name.follow_range", 32.0, 0.0, 2048.0));
 	public static final Holder<Attribute> GRAVITY = register(
-		"gravity", new RangedAttribute("attribute.name.gravity", 0.08, -1.0, 1.0).setSyncable(true).setSentiment(Sentiment.NEUTRAL)
+		"gravity", new RangedAttribute("attribute.name.gravity", 0.08, -1.0, 1.0).setSyncable(true).setSentiment(Attribute.Sentiment.NEUTRAL)
 	);
 	/**
 	 * Handles the jump strength for horses.
@@ -109,7 +112,7 @@ public class Attributes {
 		"safe_fall_distance", new RangedAttribute("attribute.name.safe_fall_distance", 3.0, -1024.0, 1024.0).setSyncable(true)
 	);
 	public static final Holder<Attribute> SCALE = register(
-		"scale", new RangedAttribute("attribute.name.scale", 1.0, 0.0625, 16.0).setSyncable(true).setSentiment(Sentiment.NEUTRAL)
+		"scale", new RangedAttribute("attribute.name.scale", 1.0, 0.0625, 16.0).setSyncable(true).setSentiment(Attribute.Sentiment.NEUTRAL)
 	);
 	public static final Holder<Attribute> SNEAKING_SPEED = register(
 		"sneaking_speed", new RangedAttribute("attribute.name.sneaking_speed", 0.3, 0.0, 1.0).setSyncable(true)
@@ -132,6 +135,12 @@ public class Attributes {
 	public static final Holder<Attribute> TEMPT_RANGE = register("tempt_range", new RangedAttribute("attribute.name.tempt_range", 10.0, 0.0, 2048.0));
 	public static final Holder<Attribute> WATER_MOVEMENT_EFFICIENCY = register(
 		"water_movement_efficiency", new RangedAttribute("attribute.name.water_movement_efficiency", 0.0, 0.0, 1.0).setSyncable(true)
+	);
+	public static final Holder<Attribute> WAYPOINT_TRANSMIT_RANGE = register(
+		"waypoint_transmit_range", new RangedAttribute("attribute.name.waypoint_transmit_range", 0.0, 0.0, 6.0E7).setSentiment(Attribute.Sentiment.NEUTRAL)
+	);
+	public static final Holder<Attribute> WAYPOINT_RECEIVE_RANGE = register(
+		"waypoint_receive_range", new RangedAttribute("attribute.name.waypoint_receive_range", 0.0, 0.0, 6.0E7).setSentiment(Attribute.Sentiment.NEUTRAL)
 	);
 
 	private static Holder<Attribute> register(String name, Attribute attribute) {

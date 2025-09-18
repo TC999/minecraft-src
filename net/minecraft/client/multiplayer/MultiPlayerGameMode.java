@@ -37,16 +37,14 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResult.Success;
-import net.minecraft.world.InteractionResult.TryEmptyHandInteraction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -160,12 +158,12 @@ public class MultiPlayerGameMode {
 				this.minecraft.getTutorial().onDestroyBlock(this.minecraft.level, loc, blockState, 1.0F);
 				this.startPrediction(this.minecraft.level, i -> {
 					this.destroyBlock(loc);
-					return new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, loc, face, i);
+					return new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, loc, face, i);
 				});
 				this.destroyDelay = 5;
 			} else if (!this.isDestroying || !this.sameDestroyTarget(loc)) {
 				if (this.isDestroying) {
-					this.connection.send(new ServerboundPlayerActionPacket(Action.ABORT_DESTROY_BLOCK, this.destroyBlockPos, face));
+					this.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, this.destroyBlockPos, face));
 				}
 
 				BlockState blockState = this.minecraft.level.getBlockState(loc);
@@ -187,7 +185,7 @@ public class MultiPlayerGameMode {
 						this.minecraft.level.destroyBlockProgress(this.minecraft.player.getId(), this.destroyBlockPos, this.getDestroyStage());
 					}
 
-					return new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, loc, face, i);
+					return new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, loc, face, i);
 				});
 			}
 
@@ -202,7 +200,7 @@ public class MultiPlayerGameMode {
 		if (this.isDestroying) {
 			BlockState blockState = this.minecraft.level.getBlockState(this.destroyBlockPos);
 			this.minecraft.getTutorial().onDestroyBlock(this.minecraft.level, this.destroyBlockPos, blockState, -1.0F);
-			this.connection.send(new ServerboundPlayerActionPacket(Action.ABORT_DESTROY_BLOCK, this.destroyBlockPos, Direction.DOWN));
+			this.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, this.destroyBlockPos, Direction.DOWN));
 			this.isDestroying = false;
 			this.destroyProgress = 0.0F;
 			this.minecraft.level.destroyBlockProgress(this.minecraft.player.getId(), this.destroyBlockPos, -1);
@@ -221,7 +219,7 @@ public class MultiPlayerGameMode {
 			this.minecraft.getTutorial().onDestroyBlock(this.minecraft.level, posBlock, blockState, 1.0F);
 			this.startPrediction(this.minecraft.level, i -> {
 				this.destroyBlock(posBlock);
-				return new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, posBlock, directionFacing, i);
+				return new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, posBlock, directionFacing, i);
 			});
 			return true;
 		} else if (this.sameDestroyTarget(posBlock)) {
@@ -253,7 +251,7 @@ public class MultiPlayerGameMode {
 					this.isDestroying = false;
 					this.startPrediction(this.minecraft.level, i -> {
 						this.destroyBlock(posBlock);
-						return new ServerboundPlayerActionPacket(Action.STOP_DESTROY_BLOCK, posBlock, directionFacing, i);
+						return new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, posBlock, directionFacing, i);
 					});
 					this.destroyProgress = 0.0F;
 					this.destroyTicks = 0.0F;
@@ -334,7 +332,7 @@ public class MultiPlayerGameMode {
 					return interactionResult;
 				}
 
-				if (interactionResult instanceof TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+				if (interactionResult instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
 					InteractionResult interactionResult2 = blockState.useWithoutItem(this.minecraft.level, player, result);
 					if (interactionResult2.consumesAction()) {
 						return interactionResult2;
@@ -375,7 +373,7 @@ public class MultiPlayerGameMode {
 				} else {
 					InteractionResult interactionResult = itemStack.use(this.minecraft.level, player, hand);
 					ItemStack itemStack2;
-					if (interactionResult instanceof Success success) {
+					if (interactionResult instanceof InteractionResult.Success success) {
 						itemStack2 = (ItemStack)Objects.requireNonNullElseGet(success.heldItemTransformedTo(), () -> player.getItemInHand(hand));
 					} else {
 						itemStack2 = player.getItemInHand(hand);
@@ -393,12 +391,12 @@ public class MultiPlayerGameMode {
 		}
 	}
 
-	public LocalPlayer createPlayer(ClientLevel level, StatsCounter statsManager, ClientRecipeBook recipes) {
-		return this.createPlayer(level, statsManager, recipes, false, false);
+	public LocalPlayer createPlayer(ClientLevel level, StatsCounter stats, ClientRecipeBook recipeBook) {
+		return this.createPlayer(level, stats, recipeBook, Input.EMPTY, false);
 	}
 
-	public LocalPlayer createPlayer(ClientLevel level, StatsCounter statsManager, ClientRecipeBook recipes, boolean wasShiftKeyDown, boolean wasSprinting) {
-		return new LocalPlayer(this.minecraft, level, this.connection, statsManager, recipes, wasShiftKeyDown, wasSprinting);
+	public LocalPlayer createPlayer(ClientLevel level, StatsCounter stats, ClientRecipeBook recipeBook, Input lastSentInput, boolean wasSprinting) {
+		return new LocalPlayer(this.minecraft, level, this.connection, stats, recipeBook, lastSentInput, wasSprinting);
 	}
 
 	/**
@@ -499,7 +497,7 @@ public class MultiPlayerGameMode {
 
 	public void releaseUsingItem(Player player) {
 		this.ensureHasSentCarriedItem();
-		this.connection.send(new ServerboundPlayerActionPacket(Action.RELEASE_USE_ITEM, BlockPos.ZERO, Direction.DOWN));
+		this.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM, BlockPos.ZERO, Direction.DOWN));
 		player.releaseUsingItem();
 	}
 

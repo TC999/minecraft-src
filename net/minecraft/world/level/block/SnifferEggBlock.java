@@ -15,11 +15,10 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -45,7 +44,7 @@ public class SnifferEggBlock extends Block {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(HATCH);
 	}
 
@@ -89,7 +88,7 @@ public class SnifferEggBlock extends Block {
 
 		int i = bl ? 12000 : 24000;
 		int j = i / 3;
-		level.gameEvent(GameEvent.BLOCK_PLACE, pos, Context.of(state));
+		level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(state));
 		level.scheduleTick(pos, this, j + level.random.nextInt(300));
 	}
 

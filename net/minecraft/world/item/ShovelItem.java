@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 
 public class ShovelItem extends Item {
 	/**
@@ -64,7 +63,7 @@ public class ShovelItem extends Item {
 			if (blockState3 != null) {
 				if (!level.isClientSide) {
 					level.setBlock(blockPos, blockState3, 11);
-					level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, Context.of(player, blockState3));
+					level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(player, blockState3));
 					if (player != null) {
 						context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
 					}

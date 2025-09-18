@@ -3,7 +3,6 @@ package net.minecraft.client;
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.platform.InputConstants.Type;
 import com.mojang.logging.LogUtils;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -147,12 +146,12 @@ public class MouseHandler {
 					this.isRightPressed = bl;
 				}
 
-				KeyMapping.set(Type.MOUSE.getOrCreate(button), bl);
+				KeyMapping.set(InputConstants.Type.MOUSE.getOrCreate(button), bl);
 				if (bl) {
 					if (this.minecraft.player.isSpectator() && button == 2) {
 						this.minecraft.gui.getSpectatorGui().onMouseMiddleClick();
 					} else {
-						KeyMapping.click(Type.MOUSE.getOrCreate(button));
+						KeyMapping.click(InputConstants.Type.MOUSE.getOrCreate(button));
 					}
 				}
 			}
@@ -421,7 +420,7 @@ public class MouseHandler {
 	}
 
 	/**
-	 * Will set the focus to ingame if the Minecraft window is the active with focus. Also clears any GUI screen currently displayed
+	 * Will set the focus to in-game if the Minecraft window is the active with focus. Also clears any GUI screen currently displayed
 	 */
 	public void grabMouse() {
 		if (this.minecraft.isWindowActive()) {

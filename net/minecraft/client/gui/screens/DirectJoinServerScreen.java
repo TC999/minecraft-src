@@ -91,8 +91,8 @@ public class DirectJoinServerScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 16777215);
-		guiGraphics.drawString(this.font, ENTER_IP_LABEL, this.width / 2 - 100 + 1, 100, 10526880);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 20, -1);
+		guiGraphics.drawString(this.font, ENTER_IP_LABEL, this.width / 2 - 100 + 1, 100, -6250336);
 		this.ipEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 	}
 }

@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ItemClusterRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.util.Mth;
@@ -20,7 +19,7 @@ public class OminousItemSpawnerRenderer extends EntityRenderer<OminousItemSpawne
 	private final ItemModelResolver itemModelResolver;
 	private final RandomSource random = RandomSource.create();
 
-	protected OminousItemSpawnerRenderer(Context context) {
+	protected OminousItemSpawnerRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.itemModelResolver = context.getItemModelResolver();
 	}

@@ -10,8 +10,6 @@ import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.levelgen.DensityFunction.FunctionContext;
-import net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,7 +44,7 @@ public interface Aquifer {
 		return new Aquifer() {
 			@Nullable
 			@Override
-			public BlockState computeSubstance(FunctionContext context, double substance) {
+			public BlockState computeSubstance(DensityFunction.FunctionContext context, double substance) {
 				return substance > 0.0 ? null : defaultFluid.computeFluid(context.blockX(), context.blockY(), context.blockZ()).at(context.blockY());
 			}
 
@@ -58,7 +56,7 @@ public interface Aquifer {
 	}
 
 	@Nullable
-	BlockState computeSubstance(FunctionContext context, double substance);
+	BlockState computeSubstance(DensityFunction.FunctionContext context, double substance);
 
 	/**
 	 * Returns {@code true} if there should be a fluid update scheduled - due to a fluid block being placed in a possibly unsteady position - at the last position passed into {@link #computeState}.
@@ -70,6 +68,10 @@ public interface Aquifer {
 		Aquifer.FluidStatus computeFluid(int i, int j, int k);
 	}
 
+	/**
+	 * @param fluidLevel The y height of the aquifer.
+	 * @param fluidType The fluid state the aquifer is filled with.
+	 */
 	public record FluidStatus(int fluidLevel, BlockState fluidType) {
 
 		public BlockState at(int y) {
@@ -155,7 +157,7 @@ public interface Aquifer {
 
 		@Nullable
 		@Override
-		public BlockState computeSubstance(FunctionContext context, double substance) {
+		public BlockState computeSubstance(DensityFunction.FunctionContext context, double substance) {
 			int i = context.blockX();
 			int j = context.blockY();
 			int k = context.blockZ();
@@ -304,7 +306,9 @@ public interface Aquifer {
 			return 1.0 - Math.abs(secondDistance - firstDistance) / 25.0;
 		}
 
-		private double calculatePressure(FunctionContext context, MutableDouble substance, Aquifer.FluidStatus firstFluid, Aquifer.FluidStatus secondFluid) {
+		private double calculatePressure(
+			DensityFunction.FunctionContext context, MutableDouble substance, Aquifer.FluidStatus firstFluid, Aquifer.FluidStatus secondFluid
+		) {
 			int i = context.blockY();
 			BlockState blockState = firstFluid.at(i);
 			BlockState blockState2 = secondFluid.at(i);
@@ -436,7 +440,7 @@ public interface Aquifer {
 		}
 
 		private int computeSurfaceLevel(int x, int y, int z, Aquifer.FluidStatus fluidStatus, int maxSurfaceLevel, boolean fluidPresent) {
-			SinglePointContext singlePointContext = new SinglePointContext(x, y, z);
+			DensityFunction.SinglePointContext singlePointContext = new DensityFunction.SinglePointContext(x, y, z);
 			double d;
 			double e;
 			if (OverworldBiomeBuilder.isDeepDarkRegion(this.erosion, this.depth, singlePointContext)) {
@@ -473,7 +477,7 @@ public interface Aquifer {
 			int m = Math.floorDiv(z, 16);
 			int n = l * 40 + 20;
 			int o = 10;
-			double d = this.fluidLevelSpreadNoise.compute(new SinglePointContext(k, l, m)) * 10.0;
+			double d = this.fluidLevelSpreadNoise.compute(new DensityFunction.SinglePointContext(k, l, m)) * 10.0;
 			int p = Mth.quantize(d, 3);
 			int q = n + p;
 			return Math.min(maxSurfaceLevel, q);
@@ -487,7 +491,7 @@ public interface Aquifer {
 				int k = Math.floorDiv(x, 64);
 				int l = Math.floorDiv(y, 40);
 				int m = Math.floorDiv(z, 64);
-				double d = this.lavaNoise.compute(new SinglePointContext(k, l, m));
+				double d = this.lavaNoise.compute(new DensityFunction.SinglePointContext(k, l, m));
 				if (Math.abs(d) > 0.3) {
 					blockState = Blocks.LAVA.defaultBlockState();
 				}

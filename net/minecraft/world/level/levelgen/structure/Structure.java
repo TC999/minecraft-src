@@ -34,11 +34,11 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
-import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -68,7 +68,7 @@ public abstract class Structure {
 		return this.settings.spawnOverrides;
 	}
 
-	public Decoration step() {
+	public GenerationStep.Decoration step() {
 		return this.settings.step;
 	}
 
@@ -119,7 +119,7 @@ public abstract class Structure {
 	}
 
 	protected static Optional<Structure.GenerationStub> onTopOfChunkCenter(
-		Structure.GenerationContext context, Types heightmapTypes, Consumer<StructurePiecesBuilder> generator
+		Structure.GenerationContext context, Heightmap.Types heightmapTypes, Consumer<StructurePiecesBuilder> generator
 	) {
 		ChunkPos chunkPos = context.chunkPos();
 		int i = chunkPos.getMiddleBlockX();
@@ -156,10 +156,10 @@ public abstract class Structure {
 		LevelHeightAccessor levelHeightAccessor = context.heightAccessor();
 		RandomState randomState = context.randomState();
 		return new int[]{
-			chunkGenerator.getFirstOccupiedHeight(minX, minZ, Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState),
-			chunkGenerator.getFirstOccupiedHeight(minX, minZ + maxZ, Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState),
-			chunkGenerator.getFirstOccupiedHeight(minX + maxX, minZ, Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState),
-			chunkGenerator.getFirstOccupiedHeight(minX + maxX, minZ + maxZ, Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState)
+			chunkGenerator.getFirstOccupiedHeight(minX, minZ, Heightmap.Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState),
+			chunkGenerator.getFirstOccupiedHeight(minX, minZ + maxZ, Heightmap.Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState),
+			chunkGenerator.getFirstOccupiedHeight(minX + maxX, minZ, Heightmap.Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState),
+			chunkGenerator.getFirstOccupiedHeight(minX + maxX, minZ + maxZ, Heightmap.Types.WORLD_SURFACE_WG, levelHeightAccessor, randomState)
 		};
 	}
 
@@ -258,10 +258,10 @@ public abstract class Structure {
 	}
 
 	public record StructureSettings(
-		HolderSet<Biome> biomes, Map<MobCategory, StructureSpawnOverride> spawnOverrides, Decoration step, TerrainAdjustment terrainAdaptation
+		HolderSet<Biome> biomes, Map<MobCategory, StructureSpawnOverride> spawnOverrides, GenerationStep.Decoration step, TerrainAdjustment terrainAdaptation
 	) {
 		static final Structure.StructureSettings DEFAULT = new Structure.StructureSettings(
-			HolderSet.direct(), Map.of(), Decoration.SURFACE_STRUCTURES, TerrainAdjustment.NONE
+			HolderSet.direct(), Map.of(), GenerationStep.Decoration.SURFACE_STRUCTURES, TerrainAdjustment.NONE
 		);
 		public static final MapCodec<Structure.StructureSettings> CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
@@ -269,7 +269,7 @@ public abstract class Structure {
 					Codec.simpleMap(MobCategory.CODEC, StructureSpawnOverride.CODEC, StringRepresentable.keys(MobCategory.values()))
 						.fieldOf("spawn_overrides")
 						.forGetter(Structure.StructureSettings::spawnOverrides),
-					Decoration.CODEC.fieldOf("step").forGetter(Structure.StructureSettings::step),
+					GenerationStep.Decoration.CODEC.fieldOf("step").forGetter(Structure.StructureSettings::step),
 					TerrainAdjustment.CODEC.optionalFieldOf("terrain_adaptation", DEFAULT.terrainAdaptation).forGetter(Structure.StructureSettings::terrainAdaptation)
 				)
 				.apply(instance, Structure.StructureSettings::new)
@@ -277,6 +277,39 @@ public abstract class Structure {
 
 		public StructureSettings(HolderSet<Biome> biomes) {
 			this(biomes, DEFAULT.spawnOverrides, DEFAULT.step, DEFAULT.terrainAdaptation);
+		}
+
+		public static class Builder {
+			private final HolderSet<Biome> biomes;
+			private Map<MobCategory, StructureSpawnOverride> spawnOverrides;
+			private GenerationStep.Decoration step;
+			private TerrainAdjustment terrainAdaption;
+
+			public Builder(HolderSet<Biome> biomes) {
+				this.spawnOverrides = Structure.StructureSettings.DEFAULT.spawnOverrides;
+				this.step = Structure.StructureSettings.DEFAULT.step;
+				this.terrainAdaption = Structure.StructureSettings.DEFAULT.terrainAdaptation;
+				this.biomes = biomes;
+			}
+
+			public Structure.StructureSettings.Builder spawnOverrides(Map<MobCategory, StructureSpawnOverride> spawnOverrides) {
+				this.spawnOverrides = spawnOverrides;
+				return this;
+			}
+
+			public Structure.StructureSettings.Builder generationStep(GenerationStep.Decoration generationStep) {
+				this.step = generationStep;
+				return this;
+			}
+
+			public Structure.StructureSettings.Builder terrainAdapation(TerrainAdjustment terrainAdaptation) {
+				this.terrainAdaption = terrainAdaptation;
+				return this;
+			}
+
+			public Structure.StructureSettings build() {
+				return new Structure.StructureSettings(this.biomes, this.spawnOverrides, this.step, this.terrainAdaption);
+			}
 		}
 	}
 }

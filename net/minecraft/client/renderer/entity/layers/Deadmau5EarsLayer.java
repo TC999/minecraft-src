@@ -24,13 +24,13 @@ public class Deadmau5EarsLayer extends RenderLayer<PlayerRenderState, PlayerMode
 		this.model = new PlayerEarsModel(modelSet.bakeLayer(ModelLayers.PLAYER_EARS));
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
-		if ("deadmau5".equals(playerRenderState.name) && !playerRenderState.isInvisible) {
-			VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entitySolid(playerRenderState.skin.texture()));
-			int j = LivingEntityRenderer.getOverlayCoords(playerRenderState, 0.0F);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
+		if ("deadmau5".equals(renderState.name) && !renderState.isInvisible) {
+			VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.entitySolid(renderState.skin.texture()));
+			int i = LivingEntityRenderer.getOverlayCoords(renderState, 0.0F);
 			this.getParentModel().copyPropertiesTo(this.model);
-			this.model.setupAnim(playerRenderState);
-			this.model.renderToBuffer(poseStack, vertexConsumer, i, j);
+			this.model.setupAnim(renderState);
+			this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, i);
 		}
 	}
 }

@@ -33,8 +33,11 @@ public class ServerboundBlockEntityTagQueryPacket implements Packet<ServerGamePa
 		return GamePacketTypes.SERVERBOUND_BLOCK_ENTITY_TAG_QUERY;
 	}
 
-	public void handle(ServerGamePacketListener serverGamePacketListener) {
-		serverGamePacketListener.handleBlockEntityTagQuery(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ServerGamePacketListener handler) {
+		handler.handleBlockEntityTagQuery(this);
 	}
 
 	public int getTransactionId() {

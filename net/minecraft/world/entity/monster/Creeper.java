@@ -1,7 +1,6 @@
 package net.minecraft.world.entity.monster;
 
 import java.util.Collection;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,8 +18,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -38,6 +37,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class Creeper extends Monster {
@@ -72,7 +73,7 @@ public class Creeper extends Monster {
 		this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
 	}
 
-	public static Builder createAttributes() {
+	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25);
 	}
 
@@ -93,7 +94,7 @@ public class Creeper extends Monster {
 	}
 
 	@Override
-	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_SWELL_DIR, -1);
 		builder.define(DATA_IS_POWERED, false);
@@ -101,21 +102,21 @@ public class Creeper extends Monster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putBoolean("powered", this.isPowered());
-		tag.putShort("Fuse", (short)this.maxSwell);
-		tag.putByte("ExplosionRadius", (byte)this.explosionRadius);
-		tag.putBoolean("ignited", this.isIgnited());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("powered", this.isPowered());
+		output.putShort("Fuse", (short)this.maxSwell);
+		output.putByte("ExplosionRadius", (byte)this.explosionRadius);
+		output.putBoolean("ignited", this.isIgnited());
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.entityData.set(DATA_IS_POWERED, tag.getBooleanOr("powered", false));
-		this.maxSwell = tag.getShortOr("Fuse", (short)30);
-		this.explosionRadius = tag.getByteOr("ExplosionRadius", (byte)3);
-		if (tag.getBooleanOr("ignited", false)) {
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.entityData.set(DATA_IS_POWERED, input.getBooleanOr("powered", false));
+		this.maxSwell = input.getShortOr("Fuse", (short)30);
+		this.explosionRadius = input.getByteOr("ExplosionRadius", (byte)3);
+		if (input.getBooleanOr("ignited", false)) {
 			this.ignite();
 		}
 	}

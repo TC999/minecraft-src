@@ -3,6 +3,7 @@ package net.minecraft.client.renderer.special;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.MapCodec;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.ConduitRenderer;
 import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class ConduitSpecialRenderer implements NoDataSpecialModelRenderer {
@@ -30,6 +32,13 @@ public class ConduitSpecialRenderer implements NoDataSpecialModelRenderer {
 		poseStack.translate(0.5F, 0.5F, 0.5F);
 		this.model.render(poseStack, vertexConsumer, packedLight, packedOverlay);
 		poseStack.popPose();
+	}
+
+	@Override
+	public void getExtents(Set<Vector3f> output) {
+		PoseStack poseStack = new PoseStack();
+		poseStack.translate(0.5F, 0.5F, 0.5F);
+		this.model.getExtentsForGui(poseStack, output);
 	}
 
 	@Environment(EnvType.CLIENT)

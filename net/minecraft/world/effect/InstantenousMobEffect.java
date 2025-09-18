@@ -1,8 +1,8 @@
 package net.minecraft.world.effect;
 
 public class InstantenousMobEffect extends MobEffect {
-	public InstantenousMobEffect(MobEffectCategory mobEffectCategory, int i) {
-		super(mobEffectCategory, i);
+	public InstantenousMobEffect(MobEffectCategory category, int color) {
+		super(category, color);
 	}
 
 	@Override

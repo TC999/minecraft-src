@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.goal.Goal.Flag;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -40,7 +40,7 @@ public class NearestAttackableTargetGoal<T extends LivingEntity> extends TargetG
 		super(mob, mustSee, mustReach);
 		this.targetType = targetType;
 		this.randomInterval = reducedTickDelay(interval);
-		this.setFlags(EnumSet.of(Flag.TARGET));
+		this.setFlags(EnumSet.of(Goal.Flag.TARGET));
 		this.targetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector(selector);
 	}
 

@@ -44,7 +44,7 @@ public class ClientTelemetryManager implements AutoCloseable {
 		user.getXuid().ifPresent(string -> builder.put(TelemetryProperty.USER_ID, string));
 		user.getClientId().ifPresent(string -> builder.put(TelemetryProperty.CLIENT_ID, string));
 		builder.put(TelemetryProperty.MINECRAFT_SESSION_ID, UUID.randomUUID());
-		builder.put(TelemetryProperty.GAME_VERSION, SharedConstants.getCurrentVersion().getId());
+		builder.put(TelemetryProperty.GAME_VERSION, SharedConstants.getCurrentVersion().id());
 		builder.put(TelemetryProperty.OPERATING_SYSTEM, Util.getPlatform().telemetryName());
 		builder.put(TelemetryProperty.PLATFORM, System.getProperty("os.name"));
 		builder.put(TelemetryProperty.CLIENT_MODDED, Minecraft.checkModStatus().shouldReportAsModified());

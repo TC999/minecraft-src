@@ -11,16 +11,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.critereon.EnterBlockTrigger;
+import net.minecraft.advancements.critereon.ImpossibleTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
-import net.minecraft.advancements.critereon.EnterBlockTrigger.TriggerInstance;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance.Slots;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,9 +32,6 @@ import net.minecraft.data.BlockFamily;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.BlockFamily.Variant;
-import net.minecraft.data.PackOutput.PathProvider;
-import net.minecraft.data.recipes.RecipeProvider.Runner.1;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -48,7 +47,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
-import net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -60,31 +58,40 @@ public abstract class RecipeProvider {
 	protected final HolderLookup.Provider registries;
 	private final HolderGetter<Item> items;
 	protected final RecipeOutput output;
-	private static final Map<Variant, RecipeProvider.FamilyRecipeProvider> SHAPE_BUILDERS = ImmutableMap.<Variant, RecipeProvider.FamilyRecipeProvider>builder()
-		.put(Variant.BUTTON, (recipeProvider, itemLike, itemLike2) -> recipeProvider.buttonBuilder(itemLike, Ingredient.of(itemLike2)))
+	private static final Map<BlockFamily.Variant, RecipeProvider.FamilyRecipeProvider> SHAPE_BUILDERS = ImmutableMap.<BlockFamily.Variant, RecipeProvider.FamilyRecipeProvider>builder()
+		.put(BlockFamily.Variant.BUTTON, (recipeProvider, itemLike, itemLike2) -> recipeProvider.buttonBuilder(itemLike, Ingredient.of(itemLike2)))
 		.put(
-			Variant.CHISELED,
+			BlockFamily.Variant.CHISELED,
 			(recipeProvider, itemLike, itemLike2) -> recipeProvider.chiseledBuilder(RecipeCategory.BUILDING_BLOCKS, itemLike, Ingredient.of(itemLike2))
 		)
-		.put(Variant.CUT, (recipeProvider, itemLike, itemLike2) -> recipeProvider.cutBuilder(RecipeCategory.BUILDING_BLOCKS, itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.DOOR, (recipeProvider, itemLike, itemLike2) -> recipeProvider.doorBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.CUSTOM_FENCE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.FENCE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.CUSTOM_FENCE_GATE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceGateBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.FENCE_GATE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceGateBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.SIGN, (recipeProvider, itemLike, itemLike2) -> recipeProvider.signBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.SLAB, (recipeProvider, itemLike, itemLike2) -> recipeProvider.slabBuilder(RecipeCategory.BUILDING_BLOCKS, itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.STAIRS, (recipeProvider, itemLike, itemLike2) -> recipeProvider.stairBuilder(itemLike, Ingredient.of(itemLike2)))
 		.put(
-			Variant.PRESSURE_PLATE,
+			BlockFamily.Variant.CUT,
+			(recipeProvider, itemLike, itemLike2) -> recipeProvider.cutBuilder(RecipeCategory.BUILDING_BLOCKS, itemLike, Ingredient.of(itemLike2))
+		)
+		.put(BlockFamily.Variant.DOOR, (recipeProvider, itemLike, itemLike2) -> recipeProvider.doorBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(BlockFamily.Variant.CUSTOM_FENCE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(BlockFamily.Variant.FENCE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(BlockFamily.Variant.CUSTOM_FENCE_GATE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceGateBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(BlockFamily.Variant.FENCE_GATE, (recipeProvider, itemLike, itemLike2) -> recipeProvider.fenceGateBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(BlockFamily.Variant.SIGN, (recipeProvider, itemLike, itemLike2) -> recipeProvider.signBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(
+			BlockFamily.Variant.SLAB,
+			(recipeProvider, itemLike, itemLike2) -> recipeProvider.slabBuilder(RecipeCategory.BUILDING_BLOCKS, itemLike, Ingredient.of(itemLike2))
+		)
+		.put(BlockFamily.Variant.STAIRS, (recipeProvider, itemLike, itemLike2) -> recipeProvider.stairBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(
+			BlockFamily.Variant.PRESSURE_PLATE,
 			(recipeProvider, itemLike, itemLike2) -> recipeProvider.pressurePlateBuilder(RecipeCategory.REDSTONE, itemLike, Ingredient.of(itemLike2))
 		)
 		.put(
-			Variant.POLISHED,
+			BlockFamily.Variant.POLISHED,
 			(recipeProvider, itemLike, itemLike2) -> recipeProvider.polishedBuilder(RecipeCategory.BUILDING_BLOCKS, itemLike, Ingredient.of(itemLike2))
 		)
-		.put(Variant.TRAPDOOR, (recipeProvider, itemLike, itemLike2) -> recipeProvider.trapdoorBuilder(itemLike, Ingredient.of(itemLike2)))
-		.put(Variant.WALL, (recipeProvider, itemLike, itemLike2) -> recipeProvider.wallBuilder(RecipeCategory.DECORATIONS, itemLike, Ingredient.of(itemLike2)))
+		.put(BlockFamily.Variant.TRAPDOOR, (recipeProvider, itemLike, itemLike2) -> recipeProvider.trapdoorBuilder(itemLike, Ingredient.of(itemLike2)))
+		.put(
+			BlockFamily.Variant.WALL,
+			(recipeProvider, itemLike, itemLike2) -> recipeProvider.wallBuilder(RecipeCategory.DECORATIONS, itemLike, Ingredient.of(itemLike2))
+		)
 		.build();
 
 	protected RecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
@@ -121,7 +128,7 @@ public abstract class RecipeProvider {
 
 	private <T extends AbstractCookingRecipe> void oreCooking(
 		RecipeSerializer<T> serializer,
-		Factory<T> recipeFactory,
+		AbstractCookingRecipe.Factory<T> recipeFactory,
 		List<ItemLike> ingredients,
 		RecipeCategory category,
 		ItemLike result,
@@ -147,7 +154,7 @@ public abstract class RecipeProvider {
 	}
 
 	protected void trimSmithing(Item template, ResourceKey<TrimPattern> pattern, ResourceKey<Recipe<?>> recipe) {
-		Reference<TrimPattern> reference = this.registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(pattern);
+		Holder.Reference<TrimPattern> reference = this.registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(pattern);
 		SmithingTrimRecipeBuilder.smithingTrim(
 				Ingredient.of(template), this.tag(ItemTags.TRIMMABLE_ARMOR), this.tag(ItemTags.TRIM_MATERIALS), reference, RecipeCategory.MISC
 			)
@@ -270,8 +277,8 @@ public abstract class RecipeProvider {
 			.save(this.output);
 	}
 
-	protected void colorBlockWithDye(List<Item> dyes, List<Item> dyeableItems, String group) {
-		this.colorWithDye(dyes, dyeableItems, null, group, RecipeCategory.BUILDING_BLOCKS);
+	protected void colorItemWithDye(List<Item> dyeItems, List<Item> dyeableItems, String group, RecipeCategory category) {
+		this.colorWithDye(dyeItems, dyeableItems, null, group, category);
 	}
 
 	protected void colorWithDye(List<Item> dyes, List<Item> dyeableItems, @Nullable Item dye, String group, RecipeCategory category) {
@@ -333,6 +340,30 @@ public abstract class RecipeProvider {
 			.pattern("###")
 			.group("stained_glass")
 			.unlockedBy("has_glass", this.has(Blocks.GLASS))
+			.save(this.output);
+	}
+
+	protected void dryGhast(ItemLike dryGhast) {
+		this.shaped(RecipeCategory.BUILDING_BLOCKS, dryGhast, 1)
+			.define('#', Items.GHAST_TEAR)
+			.define('X', Items.SOUL_SAND)
+			.pattern("###")
+			.pattern("#X#")
+			.pattern("###")
+			.group("dry_ghast")
+			.unlockedBy(getHasName(Items.GHAST_TEAR), this.has(Items.GHAST_TEAR))
+			.save(this.output);
+	}
+
+	protected void harness(ItemLike harness, ItemLike wool) {
+		this.shaped(RecipeCategory.COMBAT, harness)
+			.define('#', wool)
+			.define('G', Items.GLASS)
+			.define('L', Items.LEATHER)
+			.pattern("LLL")
+			.pattern("G#G")
+			.group("harness")
+			.unlockedBy("has_dried_ghast", this.has(Blocks.DRIED_GHAST))
 			.save(this.output);
 	}
 
@@ -509,7 +540,7 @@ public abstract class RecipeProvider {
 	}
 
 	protected <T extends AbstractCookingRecipe> void cookRecipes(
-		String cookingMethod, RecipeSerializer<T> cookingSerializer, Factory<T> recipeFactory, int cookingTime
+		String cookingMethod, RecipeSerializer<T> cookingSerializer, AbstractCookingRecipe.Factory<T> recipeFactory, int cookingTime
 	) {
 		this.simpleCookingRecipe(cookingMethod, cookingSerializer, recipeFactory, cookingTime, Items.BEEF, Items.COOKED_BEEF, 0.35F);
 		this.simpleCookingRecipe(cookingMethod, cookingSerializer, recipeFactory, cookingTime, Items.CHICKEN, Items.COOKED_CHICKEN, 0.35F);
@@ -523,7 +554,13 @@ public abstract class RecipeProvider {
 	}
 
 	private <T extends AbstractCookingRecipe> void simpleCookingRecipe(
-		String cookingMethod, RecipeSerializer<T> cookingSerializer, Factory<T> recipeFactory, int cookingTime, ItemLike material, ItemLike result, float experience
+		String cookingMethod,
+		RecipeSerializer<T> cookingSerializer,
+		AbstractCookingRecipe.Factory<T> recipeFactory,
+		int cookingTime,
+		ItemLike material,
+		ItemLike result,
+		float experience
 	) {
 		SimpleCookingRecipeBuilder.generic(Ingredient.of(material), RecipeCategory.FOOD, result, experience, cookingTime, cookingSerializer, recipeFactory)
 			.unlockedBy(getHasName(material), this.has(material))
@@ -585,38 +622,43 @@ public abstract class RecipeProvider {
 	}
 
 	protected void generateRecipes(BlockFamily blockFamily, FeatureFlagSet requiredFeatures) {
-		blockFamily.getVariants().forEach((variant, block) -> {
-			if (block.requiredFeatures().isSubsetOf(requiredFeatures)) {
-				RecipeProvider.FamilyRecipeProvider familyRecipeProvider = (RecipeProvider.FamilyRecipeProvider)SHAPE_BUILDERS.get(variant);
-				ItemLike itemLike = this.getBaseBlock(blockFamily, variant);
-				if (familyRecipeProvider != null) {
-					RecipeBuilder recipeBuilder = familyRecipeProvider.create(this, block, itemLike);
-					blockFamily.getRecipeGroupPrefix().ifPresent(string -> recipeBuilder.group(string + (variant == Variant.CUT ? "" : "_" + variant.getRecipeGroup())));
-					recipeBuilder.unlockedBy((String)blockFamily.getRecipeUnlockedBy().orElseGet(() -> getHasName(itemLike)), this.has(itemLike));
-					recipeBuilder.save(this.output);
-				}
+		blockFamily.getVariants()
+			.forEach(
+				(variant, block) -> {
+					if (block.requiredFeatures().isSubsetOf(requiredFeatures)) {
+						RecipeProvider.FamilyRecipeProvider familyRecipeProvider = (RecipeProvider.FamilyRecipeProvider)SHAPE_BUILDERS.get(variant);
+						ItemLike itemLike = this.getBaseBlock(blockFamily, variant);
+						if (familyRecipeProvider != null) {
+							RecipeBuilder recipeBuilder = familyRecipeProvider.create(this, block, itemLike);
+							blockFamily.getRecipeGroupPrefix()
+								.ifPresent(string -> recipeBuilder.group(string + (variant == BlockFamily.Variant.CUT ? "" : "_" + variant.getRecipeGroup())));
+							recipeBuilder.unlockedBy((String)blockFamily.getRecipeUnlockedBy().orElseGet(() -> getHasName(itemLike)), this.has(itemLike));
+							recipeBuilder.save(this.output);
+						}
 
-				if (variant == Variant.CRACKED) {
-					this.smeltingResultFromBase(block, itemLike);
+						if (variant == BlockFamily.Variant.CRACKED) {
+							this.smeltingResultFromBase(block, itemLike);
+						}
+					}
 				}
-			}
-		});
+			);
 	}
 
-	private Block getBaseBlock(BlockFamily family, Variant variant) {
-		if (variant == Variant.CHISELED) {
-			if (!family.getVariants().containsKey(Variant.SLAB)) {
+	private Block getBaseBlock(BlockFamily family, BlockFamily.Variant variant) {
+		if (variant == BlockFamily.Variant.CHISELED) {
+			if (!family.getVariants().containsKey(BlockFamily.Variant.SLAB)) {
 				throw new IllegalStateException("Slab is not defined for the family.");
 			} else {
-				return family.get(Variant.SLAB);
+				return family.get(BlockFamily.Variant.SLAB);
 			}
 		} else {
 			return family.getBaseBlock();
 		}
 	}
 
-	private static Criterion<TriggerInstance> insideOf(Block block) {
-		return CriteriaTriggers.ENTER_BLOCK.createCriterion(new TriggerInstance(Optional.empty(), Optional.of(block.builtInRegistryHolder()), Optional.empty()));
+	private static Criterion<EnterBlockTrigger.TriggerInstance> insideOf(Block block) {
+		return CriteriaTriggers.ENTER_BLOCK
+			.createCriterion(new EnterBlockTrigger.TriggerInstance(Optional.empty(), Optional.of(block.builtInRegistryHolder()), Optional.empty()));
 	}
 
 	private Criterion<InventoryChangeTrigger.TriggerInstance> has(MinMaxBounds.Ints count, ItemLike item) {
@@ -636,7 +678,8 @@ public abstract class RecipeProvider {
 	}
 
 	private static Criterion<InventoryChangeTrigger.TriggerInstance> inventoryTrigger(ItemPredicate... predicates) {
-		return CriteriaTriggers.INVENTORY_CHANGED.createCriterion(new InventoryChangeTrigger.TriggerInstance(Optional.empty(), Slots.ANY, List.of(predicates)));
+		return CriteriaTriggers.INVENTORY_CHANGED
+			.createCriterion(new InventoryChangeTrigger.TriggerInstance(Optional.empty(), InventoryChangeTrigger.TriggerInstance.Slots.ANY, List.of(predicates)));
 	}
 
 	protected static String getHasName(ItemLike itemLike) {
@@ -703,15 +746,51 @@ public abstract class RecipeProvider {
 
 		@Override
 		public final CompletableFuture<?> run(CachedOutput output) {
-			return this.registries.thenCompose(provider -> {
-				PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registries.RECIPE);
-				PathProvider pathProvider2 = this.packOutput.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
-				Set<ResourceKey<Recipe<?>>> set = Sets.<ResourceKey<Recipe<?>>>newHashSet();
-				List<CompletableFuture<?>> list = new ArrayList();
-				RecipeOutput recipeOutput = new 1(this, set, list, output, provider, pathProvider, pathProvider2);
-				this.createRecipeProvider(provider, recipeOutput).buildRecipes();
-				return CompletableFuture.allOf((CompletableFuture[])list.toArray(CompletableFuture[]::new));
-			});
+			return this.registries
+				.thenCompose(
+					provider -> {
+						final PackOutput.PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registries.RECIPE);
+						final PackOutput.PathProvider pathProvider2 = this.packOutput.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
+						final Set<ResourceKey<Recipe<?>>> set = Sets.<ResourceKey<Recipe<?>>>newHashSet();
+						final List<CompletableFuture<?>> list = new ArrayList();
+						RecipeOutput recipeOutput = new RecipeOutput() {
+							@Override
+							public void accept(ResourceKey<Recipe<?>> key, Recipe<?> recipe, @Nullable AdvancementHolder advancement) {
+								if (!set.add(key)) {
+									throw new IllegalStateException("Duplicate recipe " + key.location());
+								} else {
+									this.saveRecipe(key, recipe);
+									if (advancement != null) {
+										this.saveAdvancement(advancement);
+									}
+								}
+							}
+
+							@Override
+							public Advancement.Builder advancement() {
+								return Advancement.Builder.recipeAdvancement().parent(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT);
+							}
+
+							@Override
+							public void includeRootAdvancement() {
+								AdvancementHolder advancementHolder = Advancement.Builder.recipeAdvancement()
+									.addCriterion("impossible", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+									.build(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT);
+								this.saveAdvancement(advancementHolder);
+							}
+
+							private void saveRecipe(ResourceKey<Recipe<?>> resourceKey, Recipe<?> recipe) {
+								list.add(DataProvider.saveStable(output, provider, Recipe.CODEC, recipe, pathProvider.json(resourceKey.location())));
+							}
+
+							private void saveAdvancement(AdvancementHolder advancementHolder) {
+								list.add(DataProvider.saveStable(output, provider, Advancement.CODEC, advancementHolder.value(), pathProvider2.json(advancementHolder.id())));
+							}
+						};
+						this.createRecipeProvider(provider, recipeOutput).buildRecipes();
+						return CompletableFuture.allOf((CompletableFuture[])list.toArray(CompletableFuture[]::new));
+					}
+				);
 		}
 
 		protected abstract RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output);

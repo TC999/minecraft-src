@@ -5,7 +5,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.debugchart.SampleStorage;
 
@@ -36,7 +35,7 @@ public class BandwidthDebugChart extends AbstractDebugChart {
 
 	private void drawLineWithLabel(GuiGraphics guiGraphics, int x, int width, int y, String text) {
 		this.drawStringWithShade(guiGraphics, text, x + 1, y + 1);
-		guiGraphics.hLine(RenderType.guiOverlay(), x, x + width - 1, y, -1);
+		guiGraphics.hLine(x, x + width - 1, y, -1);
 	}
 
 	@Override

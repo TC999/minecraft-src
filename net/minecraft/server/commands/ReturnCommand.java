@@ -6,19 +6,20 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.ContextChain;
 import java.util.List;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.ExecutionCommandSource;
 import net.minecraft.commands.execution.ChainModifiers;
 import net.minecraft.commands.execution.CustomCommandExecutor;
+import net.minecraft.commands.execution.CustomModifierExecutor;
 import net.minecraft.commands.execution.ExecutionControl;
 import net.minecraft.commands.execution.Frame;
-import net.minecraft.commands.execution.CustomModifierExecutor.ModifierAdapter;
+import net.minecraft.commands.execution.tasks.BuildContexts;
 import net.minecraft.commands.execution.tasks.FallthroughTask;
-import net.minecraft.commands.execution.tasks.BuildContexts.Continuation;
 
 public class ReturnCommand {
 	public static <T extends ExecutionCommandSource<T>> void register(CommandDispatcher<T> dispatcher) {
 		dispatcher.register(
-			((LiteralArgumentBuilder)LiteralArgumentBuilder.literal("return").requires(executionCommandSource -> executionCommandSource.hasPermission(2)))
+			((LiteralArgumentBuilder)LiteralArgumentBuilder.literal("return").requires(Commands.hasPermission(2)))
 				.then(RequiredArgumentBuilder.<T, Integer>argument("value", IntegerArgumentType.integer()).executes(new ReturnCommand.ReturnValueCustomExecutor<>()))
 				.then(LiteralArgumentBuilder.<T>literal("fail").executes(new ReturnCommand.ReturnFailCustomExecutor<>()))
 				.then(LiteralArgumentBuilder.<T>literal("run").forward(dispatcher.getRoot(), new ReturnCommand.ReturnFromCommandCustomModifier<>(), false))
@@ -34,7 +35,7 @@ public class ReturnCommand {
 		}
 	}
 
-	static class ReturnFromCommandCustomModifier<T extends ExecutionCommandSource<T>> implements ModifierAdapter<T> {
+	static class ReturnFromCommandCustomModifier<T extends ExecutionCommandSource<T>> implements CustomModifierExecutor.ModifierAdapter<T> {
 		public void apply(T executionCommandSource, List<T> list, ContextChain<T> contextChain, ChainModifiers chainModifiers, ExecutionControl<T> executionControl) {
 			if (list.isEmpty()) {
 				if (chainModifiers.isReturn()) {
@@ -44,7 +45,7 @@ public class ReturnCommand {
 				executionControl.currentFrame().discard();
 				ContextChain<T> contextChain2 = contextChain.nextStage();
 				String string = contextChain2.getTopContext().getInput();
-				executionControl.queueNext(new Continuation<>(string, contextChain2, chainModifiers.setReturn(), executionCommandSource, list));
+				executionControl.queueNext(new BuildContexts.Continuation<>(string, contextChain2, chainModifiers.setReturn(), executionCommandSource, list));
 			}
 		}
 	}

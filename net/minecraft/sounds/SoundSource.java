@@ -10,7 +10,8 @@ public enum SoundSource {
 	NEUTRAL("neutral"),
 	PLAYERS("player"),
 	AMBIENT("ambient"),
-	VOICE("voice");
+	VOICE("voice"),
+	UI("ui");
 
 	private final String name;
 

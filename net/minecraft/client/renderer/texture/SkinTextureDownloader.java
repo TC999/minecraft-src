@@ -105,7 +105,8 @@ public class SkinTextureDownloader {
 	private static CompletableFuture<ResourceLocation> registerTextureInManager(ResourceLocation location, NativeImage image) {
 		Minecraft minecraft = Minecraft.getInstance();
 		return CompletableFuture.supplyAsync(() -> {
-			minecraft.getTextureManager().register(location, new DynamicTexture(location::toString, image));
+			DynamicTexture dynamicTexture = new DynamicTexture(location::toString, image);
+			minecraft.getTextureManager().register(location, dynamicTexture);
 			return location;
 		}, minecraft);
 	}

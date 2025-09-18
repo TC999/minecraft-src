@@ -12,7 +12,7 @@ public record KnownPack(String namespace, String id, String version) {
 	public static final String VANILLA_NAMESPACE = "minecraft";
 
 	public static KnownPack vanilla(String name) {
-		return new KnownPack("minecraft", name, SharedConstants.getCurrentVersion().getId());
+		return new KnownPack("minecraft", name, SharedConstants.getCurrentVersion().id());
 	}
 
 	public boolean isVanilla() {

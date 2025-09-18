@@ -29,13 +29,13 @@ public class PartDefinition {
 		return this.addOrReplaceChild(name, partDefinition);
 	}
 
-	public PartDefinition addOrReplaceChild(String name, PartDefinition chuld) {
-		PartDefinition partDefinition = (PartDefinition)this.children.put(name, chuld);
+	public PartDefinition addOrReplaceChild(String name, PartDefinition child) {
+		PartDefinition partDefinition = (PartDefinition)this.children.put(name, child);
 		if (partDefinition != null) {
-			chuld.children.putAll(partDefinition.children);
+			child.children.putAll(partDefinition.children);
 		}
 
-		return chuld;
+		return child;
 	}
 
 	public PartDefinition clearChild(String name) {

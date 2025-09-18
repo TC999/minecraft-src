@@ -23,7 +23,10 @@ public record ClientboundChunkBatchFinishedPacket(int batchSize) implements Pack
 		return GamePacketTypes.CLIENTBOUND_CHUNK_BATCH_FINISHED;
 	}
 
-	public void handle(ClientGamePacketListener clientGamePacketListener) {
-		clientGamePacketListener.handleChunkBatchFinished(this);
+	/**
+	 * Passes this Packet on to the PacketListener for processing.
+	 */
+	public void handle(ClientGamePacketListener handler) {
+		handler.handleChunkBatchFinished(this);
 	}
 }

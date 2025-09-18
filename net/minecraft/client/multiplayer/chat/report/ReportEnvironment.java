@@ -8,8 +8,6 @@ import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.chat.report.ReportEnvironment.Server.Realm;
-import net.minecraft.client.multiplayer.chat.report.ReportEnvironment.Server.ThirdParty;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
@@ -19,11 +17,11 @@ public record ReportEnvironment(String clientVersion, @Nullable ReportEnvironmen
 	}
 
 	public static ReportEnvironment thirdParty(String ip) {
-		return create(new ThirdParty(ip));
+		return create(new ReportEnvironment.Server.ThirdParty(ip));
 	}
 
 	public static ReportEnvironment realm(RealmsServer realmsServer) {
-		return create(new Realm(realmsServer));
+		return create(new ReportEnvironment.Server.Realm(realmsServer));
 	}
 
 	public static ReportEnvironment create(@Nullable ReportEnvironment.Server server) {
@@ -36,17 +34,17 @@ public record ReportEnvironment(String clientVersion, @Nullable ReportEnvironmen
 
 	@Nullable
 	public ThirdPartyServerInfo thirdPartyServerInfo() {
-		return this.server instanceof ThirdParty thirdParty ? new ThirdPartyServerInfo(thirdParty.ip) : null;
+		return this.server instanceof ReportEnvironment.Server.ThirdParty thirdParty ? new ThirdPartyServerInfo(thirdParty.ip) : null;
 	}
 
 	@Nullable
 	public RealmInfo realmInfo() {
-		return this.server instanceof Realm realm ? new RealmInfo(String.valueOf(realm.realmId()), realm.slotId()) : null;
+		return this.server instanceof ReportEnvironment.Server.Realm realm ? new RealmInfo(String.valueOf(realm.realmId()), realm.slotId()) : null;
 	}
 
 	private static String getClientVersion() {
 		StringBuilder stringBuilder = new StringBuilder();
-		stringBuilder.append("1.21.5");
+		stringBuilder.append("1.21.6");
 		if (Minecraft.checkModStatus().shouldReportAsModified()) {
 			stringBuilder.append(" (modded)");
 		}
@@ -56,5 +54,15 @@ public record ReportEnvironment(String clientVersion, @Nullable ReportEnvironmen
 
 	@Environment(EnvType.CLIENT)
 	public interface Server {
+		@Environment(EnvType.CLIENT)
+		public record Realm(long realmId, int slotId) implements ReportEnvironment.Server {
+			public Realm(RealmsServer realmsServer) {
+				this(realmsServer.id, realmsServer.activeSlot);
+			}
+		}
+
+		@Environment(EnvType.CLIENT)
+		public record ThirdParty(String ip) implements ReportEnvironment.Server {
+		}
 	}
 }

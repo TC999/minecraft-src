@@ -26,7 +26,7 @@ public class ShareToLanScreen extends Screen {
 	private static final Component PORT_INFO_TEXT = Component.translatable("lanServer.port");
 	private static final Component PORT_UNAVAILABLE = Component.translatable("lanServer.port.unavailable", 1024, 65535);
 	private static final Component INVALID_PORT = Component.translatable("lanServer.port.invalid", 1024, 65535);
-	private static final int INVALID_PORT_COLOR = 16733525;
+	private static final int INVALID_PORT_COLOR = -43691;
 	private final Screen lastScreen;
 	private GameType gameMode = GameType.SURVIVAL;
 	private boolean commands;
@@ -63,6 +63,7 @@ public class ShareToLanScreen extends Screen {
 			}
 
 			this.minecraft.gui.getChat().addMessage(component);
+			this.minecraft.getNarrator().saySystemQueued(component);
 			this.minecraft.updateTitle();
 		}).bounds(this.width / 2 - 155, this.height - 28, 150, 20).build();
 		this.portEdit = new EditBox(this.font, this.width / 2 - 75, 160, 150, 20, Component.translatable("lanServer.port"));
@@ -70,11 +71,11 @@ public class ShareToLanScreen extends Screen {
 			Component component = this.tryParsePort(string);
 			this.portEdit.setHint(Component.literal(this.port + "").withStyle(ChatFormatting.DARK_GRAY));
 			if (component == null) {
-				this.portEdit.setTextColor(14737632);
+				this.portEdit.setTextColor(-2039584);
 				this.portEdit.setTooltip(null);
 				button.active = true;
 			} else {
-				this.portEdit.setTextColor(16733525);
+				this.portEdit.setTextColor(-43691);
 				this.portEdit.setTooltip(Tooltip.create(component));
 				button.active = false;
 			}
@@ -113,8 +114,8 @@ public class ShareToLanScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 50, 16777215);
-		guiGraphics.drawCenteredString(this.font, INFO_TEXT, this.width / 2, 82, 16777215);
-		guiGraphics.drawCenteredString(this.font, PORT_INFO_TEXT, this.width / 2, 142, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 50, -1);
+		guiGraphics.drawCenteredString(this.font, INFO_TEXT, this.width / 2, 82, -1);
+		guiGraphics.drawCenteredString(this.font, PORT_INFO_TEXT, this.width / 2, 142, -1);
 	}
 }

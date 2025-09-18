@@ -1,7 +1,7 @@
 package net.minecraft.world.item.crafting;
 
 import java.util.Map;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,11 +21,11 @@ public class MapExtendingRecipe extends ShapedRecipe {
 	}
 
 	@Override
-	public boolean matches(CraftingInput craftingInput, Level level) {
-		if (!super.matches(craftingInput, level)) {
+	public boolean matches(CraftingInput input, Level level) {
+		if (!super.matches(input, level)) {
 			return false;
 		} else {
-			ItemStack itemStack = findFilledMap(craftingInput);
+			ItemStack itemStack = findFilledMap(input);
 			if (itemStack.isEmpty()) {
 				return false;
 			} else {
@@ -40,8 +40,8 @@ public class MapExtendingRecipe extends ShapedRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
-		ItemStack itemStack = findFilledMap(craftingInput).copyWithCount(1);
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+		ItemStack itemStack = findFilledMap(input).copyWithCount(1);
 		itemStack.set(DataComponents.MAP_POST_PROCESSING, MapPostProcessing.SCALE);
 		return itemStack;
 	}

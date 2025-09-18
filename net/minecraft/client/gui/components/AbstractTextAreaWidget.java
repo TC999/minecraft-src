@@ -3,7 +3,7 @@ package net.minecraft.client.gui.components;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -14,9 +14,18 @@ public abstract class AbstractTextAreaWidget extends AbstractScrollArea {
 		ResourceLocation.withDefaultNamespace("widget/text_field"), ResourceLocation.withDefaultNamespace("widget/text_field_highlighted")
 	);
 	private static final int INNER_PADDING = 4;
+	public static final int DEFAULT_TOTAL_PADDING = 8;
+	private boolean showBackground = true;
+	private boolean showDecorations = true;
 
-	public AbstractTextAreaWidget(int i, int j, int k, int l, Component component) {
-		super(i, j, k, l, component);
+	public AbstractTextAreaWidget(int x, int y, int width, int height, Component message) {
+		super(x, y, width, height, message);
+	}
+
+	public AbstractTextAreaWidget(int x, int y, int width, int height, Component message, boolean showBackground, boolean showDecorations) {
+		this(x, y, width, height, message);
+		this.showBackground = showBackground;
+		this.showDecorations = showDecorations;
 	}
 
 	@Override
@@ -43,19 +52,24 @@ public abstract class AbstractTextAreaWidget extends AbstractScrollArea {
 	@Override
 	public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		if (this.visible) {
-			this.renderBackground(guiGraphics);
+			if (this.showBackground) {
+				this.renderBackground(guiGraphics);
+			}
+
 			guiGraphics.enableScissor(this.getX() + 1, this.getY() + 1, this.getX() + this.width - 1, this.getY() + this.height - 1);
-			guiGraphics.pose().pushPose();
-			guiGraphics.pose().translate(0.0, -this.scrollAmount(), 0.0);
+			guiGraphics.pose().pushMatrix();
+			guiGraphics.pose().translate(0.0F, (float)(-this.scrollAmount()));
 			this.renderContents(guiGraphics, mouseX, mouseY, partialTick);
-			guiGraphics.pose().popPose();
+			guiGraphics.pose().popMatrix();
 			guiGraphics.disableScissor();
-			this.renderDecorations(guiGraphics);
+			this.renderScrollbar(guiGraphics);
+			if (this.showDecorations) {
+				this.renderDecorations(guiGraphics);
+			}
 		}
 	}
 
 	protected void renderDecorations(GuiGraphics guiGraphics) {
-		this.renderScrollbar(guiGraphics);
 	}
 
 	protected int innerPadding() {
@@ -87,7 +101,7 @@ public abstract class AbstractTextAreaWidget extends AbstractScrollArea {
 
 	protected void renderBorder(GuiGraphics guiGraphics, int x, int y, int width, int height) {
 		ResourceLocation resourceLocation = BACKGROUND_SPRITES.get(this.isActive(), this.isFocused());
-		guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, x, y, width, height);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, x, y, width, height);
 	}
 
 	protected boolean withinContentAreaTopBottom(int top, int bottom) {

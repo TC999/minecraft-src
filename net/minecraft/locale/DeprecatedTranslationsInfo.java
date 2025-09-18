@@ -1,7 +1,6 @@
 package net.minecraft.locale;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
@@ -11,6 +10,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.util.StrictJsonParser;
 import org.slf4j.Logger;
 
 public record DeprecatedTranslationsInfo(List<String> removed, Map<String, String> renamed) {
@@ -25,7 +25,7 @@ public record DeprecatedTranslationsInfo(List<String> removed, Map<String, Strin
 	);
 
 	public static DeprecatedTranslationsInfo loadFromJson(InputStream inputStream) {
-		JsonElement jsonElement = JsonParser.parseReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+		JsonElement jsonElement = StrictJsonParser.parse(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
 		return CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow(string -> new IllegalStateException("Failed to parse deprecated language data: " + string));
 	}
 

@@ -100,7 +100,7 @@ public class VegetationPatchFeature extends Feature<VegetationPatchConfiguration
 	protected boolean placeGround(
 		WorldGenLevel level,
 		VegetationPatchConfiguration config,
-		Predicate<BlockState> replaceableblocks,
+		Predicate<BlockState> replaceableBlocks,
 		RandomSource random,
 		BlockPos.MutableBlockPos mutablePos,
 		int maxDistance
@@ -109,7 +109,7 @@ public class VegetationPatchFeature extends Feature<VegetationPatchConfiguration
 			BlockState blockState = config.groundState.getState(random, mutablePos);
 			BlockState blockState2 = level.getBlockState(mutablePos);
 			if (!blockState.is(blockState2.getBlock())) {
-				if (!replaceableblocks.test(blockState2)) {
+				if (!replaceableBlocks.test(blockState2)) {
 					return i != 0;
 				}
 

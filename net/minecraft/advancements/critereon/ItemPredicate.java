@@ -24,11 +24,11 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, MinMaxBounds.Ints c
 			.apply(instance, ItemPredicate::new)
 	);
 
-	public boolean test(ItemStack itemStack) {
-		if (this.items.isPresent() && !itemStack.is((HolderSet<Item>)this.items.get())) {
+	public boolean test(ItemStack stack) {
+		if (this.items.isPresent() && !stack.is((HolderSet<Item>)this.items.get())) {
 			return false;
 		} else {
-			return !this.count.matches(itemStack.getCount()) ? false : this.components.test((DataComponentGetter)itemStack);
+			return !this.count.matches(stack.getCount()) ? false : this.components.test((DataComponentGetter)stack);
 		}
 	}
 

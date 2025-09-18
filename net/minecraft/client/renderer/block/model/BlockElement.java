@@ -81,8 +81,8 @@ public record BlockElement(
 
 		private float getAngle(JsonObject json) {
 			float f = GsonHelper.getAsFloat(json, "angle");
-			if (f != 0.0F && Mth.abs(f) != 22.5F && Mth.abs(f) != 45.0F) {
-				throw new JsonParseException("Invalid rotation " + f + " found, only -45/-22.5/0/22.5/45 allowed");
+			if (Mth.abs(f) > 45.0F) {
+				throw new JsonParseException("Invalid rotation " + f + " found, only values in [-45,45] range allowed");
 			} else {
 				return f;
 			}

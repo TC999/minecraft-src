@@ -104,7 +104,7 @@ public class RealmsDownloadLatestWorldScreen extends RealmsScreen {
 		this.animTick++;
 		if (this.status != null && this.narrationRateLimiter.tryAcquire(1)) {
 			Component component = this.createProgressNarrationMessage();
-			this.minecraft.getNarrator().sayNow(component);
+			this.minecraft.getNarrator().saySystemNow(component);
 		}
 	}
 

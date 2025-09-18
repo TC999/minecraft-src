@@ -26,7 +26,7 @@ public class Pack {
 
 	@Nullable
 	public static Pack readMetaAndCreate(PackLocationInfo location, Pack.ResourcesSupplier resources, PackType packType, PackSelectionConfig selectionConfig) {
-		int i = SharedConstants.getCurrentVersion().getPackVersion(packType);
+		int i = SharedConstants.getCurrentVersion().packVersion(packType);
 		Pack.Metadata metadata = readPackMetadata(location, resources, i);
 		return metadata != null ? new Pack(location, resources, metadata, selectionConfig) : null;
 	}

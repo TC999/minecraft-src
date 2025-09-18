@@ -27,8 +27,6 @@ import java.util.Set;
 import net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap;
 import net.minecraft.util.datafix.ExtraDataFixUtils;
 import net.minecraft.util.datafix.PackedBitStorage;
-import net.minecraft.util.datafix.fixes.ChunkPalettedStorageFix.Direction.Axis;
-import net.minecraft.util.datafix.fixes.ChunkPalettedStorageFix.Direction.AxisDirection;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -137,27 +135,48 @@ public class ChunkPalettedStorageFix extends DataFix {
 	}
 
 	public static enum Direction {
-		DOWN(AxisDirection.NEGATIVE, Axis.Y),
-		UP(AxisDirection.POSITIVE, Axis.Y),
-		NORTH(AxisDirection.NEGATIVE, Axis.Z),
-		SOUTH(AxisDirection.POSITIVE, Axis.Z),
-		WEST(AxisDirection.NEGATIVE, Axis.X),
-		EAST(AxisDirection.POSITIVE, Axis.X);
+		DOWN(ChunkPalettedStorageFix.Direction.AxisDirection.NEGATIVE, ChunkPalettedStorageFix.Direction.Axis.Y),
+		UP(ChunkPalettedStorageFix.Direction.AxisDirection.POSITIVE, ChunkPalettedStorageFix.Direction.Axis.Y),
+		NORTH(ChunkPalettedStorageFix.Direction.AxisDirection.NEGATIVE, ChunkPalettedStorageFix.Direction.Axis.Z),
+		SOUTH(ChunkPalettedStorageFix.Direction.AxisDirection.POSITIVE, ChunkPalettedStorageFix.Direction.Axis.Z),
+		WEST(ChunkPalettedStorageFix.Direction.AxisDirection.NEGATIVE, ChunkPalettedStorageFix.Direction.Axis.X),
+		EAST(ChunkPalettedStorageFix.Direction.AxisDirection.POSITIVE, ChunkPalettedStorageFix.Direction.Axis.X);
 
-		private final Axis axis;
-		private final AxisDirection axisDirection;
+		private final ChunkPalettedStorageFix.Direction.Axis axis;
+		private final ChunkPalettedStorageFix.Direction.AxisDirection axisDirection;
 
-		private Direction(final AxisDirection axisDirection, final Axis axis) {
+		private Direction(final ChunkPalettedStorageFix.Direction.AxisDirection axisDirection, final ChunkPalettedStorageFix.Direction.Axis axis) {
 			this.axis = axis;
 			this.axisDirection = axisDirection;
 		}
 
-		public AxisDirection getAxisDirection() {
+		public ChunkPalettedStorageFix.Direction.AxisDirection getAxisDirection() {
 			return this.axisDirection;
 		}
 
-		public Axis getAxis() {
+		public ChunkPalettedStorageFix.Direction.Axis getAxis() {
 			return this.axis;
+		}
+
+		public static enum Axis {
+			X,
+			Y,
+			Z;
+		}
+
+		public static enum AxisDirection {
+			POSITIVE(1),
+			NEGATIVE(-1);
+
+			private final int step;
+
+			private AxisDirection(final int step) {
+				this.step = step;
+			}
+
+			public int getStep() {
+				return this.step;
+			}
 		}
 	}
 
@@ -981,23 +1000,20 @@ public class ChunkPalettedStorageFix extends DataFix {
 			return this.blockEntities.remove(index);
 		}
 
-		// $VF: Unable to simplify switch-on-enum, as the enum class was not able to be found.
-		// Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
 		public static int relative(int data, ChunkPalettedStorageFix.Direction direction) {
-			return switch (direction.getAxis().ordinal()) {
-				case 0 -> {
+			return switch (direction.getAxis()) {
+				case X -> {
 					int i = (data & 15) + direction.getAxisDirection().getStep();
 					yield i >= 0 && i <= 15 ? data & -16 | i : -1;
 				}
-				case 1 -> {
+				case Y -> {
 					int i = (data >> 8) + direction.getAxisDirection().getStep();
 					yield i >= 0 && i <= 255 ? data & 0xFF | i << 8 : -1;
 				}
-				case 2 -> {
+				case Z -> {
 					int i = (data >> 4 & 15) + direction.getAxisDirection().getStep();
 					yield i >= 0 && i <= 15 ? data & -241 | i << 4 : -1;
 				}
-				default -> throw new MatchException(null, null);
 			};
 		}
 

@@ -20,8 +20,8 @@ public class GolemRandomStrollInVillageGoal extends RandomStrollGoal {
 	private static final int RANDOM_POS_XY_DISTANCE = 10;
 	private static final int RANDOM_POS_Y_DISTANCE = 7;
 
-	public GolemRandomStrollInVillageGoal(PathfinderMob pathfinderMob, double d) {
-		super(pathfinderMob, d, 240, false);
+	public GolemRandomStrollInVillageGoal(PathfinderMob mob, double speedModifier) {
+		super(mob, speedModifier, 240, false);
 	}
 
 	@Nullable

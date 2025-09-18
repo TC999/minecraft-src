@@ -8,7 +8,6 @@ import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.model.Model.Simple;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -20,7 +19,6 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,11 +27,11 @@ import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
 public class SignRenderer extends AbstractSignRenderer {
-	private static final float RENDER_SCALE = 0.6666667F;
+	public static final float RENDER_SCALE = 0.6666667F;
 	private static final Vec3 TEXT_OFFSET = new Vec3(0.0, 0.33333334F, 0.046666667F);
 	private final Map<WoodType, SignRenderer.Models> signModels;
 
-	public SignRenderer(Context context) {
+	public SignRenderer(BlockEntityRendererProvider.Context context) {
 		super(context);
 		this.signModels = (Map<WoodType, SignRenderer.Models>)WoodType.values()
 			.collect(
@@ -85,16 +83,20 @@ public class SignRenderer extends AbstractSignRenderer {
 
 	public static void renderInHand(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Model model, Material material) {
 		poseStack.pushPose();
-		translateBase(poseStack, 0.0F);
-		poseStack.scale(0.6666667F, -0.6666667F, -0.6666667F);
+		applyInHandTransforms(poseStack);
 		VertexConsumer vertexConsumer = material.buffer(bufferSource, model::renderType);
 		model.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 		poseStack.popPose();
 	}
 
+	public static void applyInHandTransforms(PoseStack poseStack) {
+		translateBase(poseStack, 0.0F);
+		poseStack.scale(0.6666667F, -0.6666667F, -0.6666667F);
+	}
+
 	public static Model createSignModel(EntityModelSet modelSet, WoodType woodType, boolean standingSign) {
 		ModelLayerLocation modelLayerLocation = standingSign ? ModelLayers.createStandingSignModelName(woodType) : ModelLayers.createWallSignModelName(woodType);
-		return new Simple(modelSet.bakeLayer(modelLayerLocation), RenderType::entityCutoutNoCull);
+		return new Model.Simple(modelSet.bakeLayer(modelLayerLocation), RenderType::entityCutoutNoCull);
 	}
 
 	public static LayerDefinition createSignLayer(boolean standingSign) {

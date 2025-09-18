@@ -6,7 +6,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
@@ -20,34 +19,32 @@ import net.minecraft.world.phys.Vec3;
 public class BrushableBlockRenderer implements BlockEntityRenderer<BrushableBlockEntity> {
 	private final ItemRenderer itemRenderer;
 
-	public BrushableBlockRenderer(Context context) {
+	public BrushableBlockRenderer(BlockEntityRendererProvider.Context context) {
 		this.itemRenderer = context.getItemRenderer();
 	}
 
-	public void render(BrushableBlockEntity brushableBlockEntity, float f, PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, Vec3 vec3) {
-		if (brushableBlockEntity.getLevel() != null) {
-			int k = (Integer)brushableBlockEntity.getBlockState().getValue(BlockStateProperties.DUSTED);
-			if (k > 0) {
-				Direction direction = brushableBlockEntity.getHitDirection();
+	public void render(
+		BrushableBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay, Vec3 cameraPos
+	) {
+		if (blockEntity.getLevel() != null) {
+			int i = (Integer)blockEntity.getBlockState().getValue(BlockStateProperties.DUSTED);
+			if (i > 0) {
+				Direction direction = blockEntity.getHitDirection();
 				if (direction != null) {
-					ItemStack itemStack = brushableBlockEntity.getItem();
+					ItemStack itemStack = blockEntity.getItem();
 					if (!itemStack.isEmpty()) {
 						poseStack.pushPose();
 						poseStack.translate(0.0F, 0.5F, 0.0F);
-						float[] fs = this.translations(direction, k);
+						float[] fs = this.translations(direction, i);
 						poseStack.translate(fs[0], fs[1], fs[2]);
 						poseStack.mulPose(Axis.YP.rotationDegrees(75.0F));
 						boolean bl = direction == Direction.EAST || direction == Direction.WEST;
 						poseStack.mulPose(Axis.YP.rotationDegrees((bl ? 90 : 0) + 11));
 						poseStack.scale(0.5F, 0.5F, 0.5F);
-						int l = LevelRenderer.getLightColor(
-							LevelRenderer.BrightnessGetter.DEFAULT,
-							brushableBlockEntity.getLevel(),
-							brushableBlockEntity.getBlockState(),
-							brushableBlockEntity.getBlockPos().relative(direction)
+						int j = LevelRenderer.getLightColor(
+							LevelRenderer.BrightnessGetter.DEFAULT, blockEntity.getLevel(), blockEntity.getBlockState(), blockEntity.getBlockPos().relative(direction)
 						);
-						this.itemRenderer
-							.renderStatic(itemStack, ItemDisplayContext.FIXED, l, OverlayTexture.NO_OVERLAY, poseStack, multiBufferSource, brushableBlockEntity.getLevel(), 0);
+						this.itemRenderer.renderStatic(itemStack, ItemDisplayContext.FIXED, j, OverlayTexture.NO_OVERLAY, poseStack, bufferSource, blockEntity.getLevel(), 0);
 						poseStack.popPose();
 					}
 				}

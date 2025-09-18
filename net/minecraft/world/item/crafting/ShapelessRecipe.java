@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,8 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemSlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,17 +55,17 @@ public class ShapelessRecipe implements CraftingRecipe {
 		return this.placementInfo;
 	}
 
-	public boolean matches(CraftingInput craftingInput, Level level) {
-		if (craftingInput.ingredientCount() != this.ingredients.size()) {
+	public boolean matches(CraftingInput input, Level level) {
+		if (input.ingredientCount() != this.ingredients.size()) {
 			return false;
 		} else {
-			return craftingInput.size() == 1 && this.ingredients.size() == 1
-				? ((Ingredient)this.ingredients.getFirst()).test(craftingInput.getItem(0))
-				: craftingInput.stackedContents().canCraft(this, null);
+			return input.size() == 1 && this.ingredients.size() == 1
+				? ((Ingredient)this.ingredients.getFirst()).test(input.getItem(0))
+				: input.stackedContents().canCraft(this, null);
 		}
 	}
 
-	public ItemStack assemble(CraftingInput craftingInput, Provider provider) {
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
 		return this.result.copy();
 	}
 
@@ -74,7 +73,9 @@ public class ShapelessRecipe implements CraftingRecipe {
 	public List<RecipeDisplay> display() {
 		return List.of(
 			new ShapelessCraftingRecipeDisplay(
-				this.ingredients.stream().map(Ingredient::display).toList(), new ItemStackSlotDisplay(this.result), new ItemSlotDisplay(Items.CRAFTING_TABLE)
+				this.ingredients.stream().map(Ingredient::display).toList(),
+				new SlotDisplay.ItemStackSlotDisplay(this.result),
+				new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)
 			)
 		);
 	}

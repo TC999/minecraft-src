@@ -1,12 +1,16 @@
 package net.minecraft.world.entity.animal;
 
-import net.minecraft.nbt.CompoundTag;
+import com.mojang.logging.LogUtils;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.TagValueOutput;
+import org.slf4j.Logger;
 
 public abstract class ShoulderRidingEntity extends TamableAnimal {
+	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int RIDE_COOLDOWN = 100;
 	private int rideCooldownCounter;
 
@@ -15,15 +19,17 @@ public abstract class ShoulderRidingEntity extends TamableAnimal {
 	}
 
 	public boolean setEntityOnShoulder(ServerPlayer player) {
-		CompoundTag compoundTag = new CompoundTag();
-		compoundTag.putString("id", this.getEncodeId());
-		this.saveWithoutId(compoundTag);
-		if (player.setEntityOnShoulder(compoundTag)) {
-			this.discard();
-			return true;
-		} else {
-			return false;
+		try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+			TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector, this.registryAccess());
+			this.saveWithoutId(tagValueOutput);
+			tagValueOutput.putString("id", this.getEncodeId());
+			if (player.setEntityOnShoulder(tagValueOutput.buildResult())) {
+				this.discard();
+				return true;
+			}
 		}
+
+		return false;
 	}
 
 	@Override

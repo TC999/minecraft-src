@@ -1,19 +1,20 @@
 package net.minecraft.client.gui;
 
-import com.google.common.collect.Lists;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Ordering;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Optionull;
 import net.minecraft.Util;
 import net.minecraft.client.AttackIndicatorStatus;
-import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -23,11 +24,16 @@ import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.gui.components.SubtitleOverlay;
 import net.minecraft.client.gui.components.spectator.SpectatorGui;
+import net.minecraft.client.gui.contextualbar.ContextualBarRenderer;
+import net.minecraft.client.gui.contextualbar.ExperienceBarRenderer;
+import net.minecraft.client.gui.contextualbar.JumpableVehicleBarRenderer;
+import net.minecraft.client.gui.contextualbar.LocatorBarRenderer;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.MobEffectTextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -35,6 +41,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.StyledFormat;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvents;
@@ -65,14 +72,13 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerScoreEntry;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4fStack;
 
 @Environment(EnvType.CLIENT)
 public class Gui {
@@ -94,11 +100,6 @@ public class Gui {
 		"hud/hotbar_attack_indicator_background"
 	);
 	private static final ResourceLocation HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar_attack_indicator_progress");
-	private static final ResourceLocation JUMP_BAR_BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("hud/jump_bar_background");
-	private static final ResourceLocation JUMP_BAR_COOLDOWN_SPRITE = ResourceLocation.withDefaultNamespace("hud/jump_bar_cooldown");
-	private static final ResourceLocation JUMP_BAR_PROGRESS_SPRITE = ResourceLocation.withDefaultNamespace("hud/jump_bar_progress");
-	private static final ResourceLocation EXPERIENCE_BAR_BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("hud/experience_bar_background");
-	private static final ResourceLocation EXPERIENCE_BAR_PROGRESS_SPRITE = ResourceLocation.withDefaultNamespace("hud/experience_bar_progress");
 	private static final ResourceLocation ARMOR_EMPTY_SPRITE = ResourceLocation.withDefaultNamespace("hud/armor_empty");
 	private static final ResourceLocation ARMOR_HALF_SPRITE = ResourceLocation.withDefaultNamespace("hud/armor_half");
 	private static final ResourceLocation ARMOR_FULL_SPRITE = ResourceLocation.withDefaultNamespace("hud/armor_full");
@@ -124,6 +125,7 @@ public class Gui {
 	private static final Component DEMO_EXPIRED_TEXT = Component.translatable("demo.demoExpired");
 	private static final Component SAVING_TEXT = Component.translatable("menu.savingLevel");
 	private static final float MIN_CROSSHAIR_ATTACK_SPEED = 5.0F;
+	private static final int EXPERIENCE_BAR_DISPLAY_TICKS = 100;
 	private static final int NUM_HEARTS_PER_ROW = 10;
 	private static final int LINE_HEIGHT = 10;
 	private static final String SPACER = ": ";
@@ -203,7 +205,8 @@ public class Gui {
 	private int lastBubblePopSoundPlayed;
 	private float autosaveIndicatorValue;
 	private float lastAutosaveIndicatorValue;
-	private final LayeredDraw layers = new LayeredDraw();
+	private Pair<Gui.ContextualInfo, ContextualBarRenderer> contextualInfoBar = Pair.of(Gui.ContextualInfo.EMPTY, ContextualBarRenderer.EMPTY);
+	private final Map<Gui.ContextualInfo, Supplier<ContextualBarRenderer>> contextualInfoBarRenderers;
 	private float scopeScale;
 
 	public Gui(Minecraft minecraft) {
@@ -214,28 +217,17 @@ public class Gui {
 		this.tabList = new PlayerTabOverlay(minecraft, this);
 		this.bossOverlay = new BossHealthOverlay(minecraft);
 		this.subtitleOverlay = new SubtitleOverlay(minecraft);
+		this.contextualInfoBarRenderers = ImmutableMap.of(
+			Gui.ContextualInfo.EMPTY,
+			() -> ContextualBarRenderer.EMPTY,
+			Gui.ContextualInfo.EXPERIENCE,
+			() -> new ExperienceBarRenderer(minecraft),
+			Gui.ContextualInfo.LOCATOR,
+			() -> new LocatorBarRenderer(minecraft),
+			Gui.ContextualInfo.JUMPABLE_VEHICLE,
+			() -> new JumpableVehicleBarRenderer(minecraft)
+		);
 		this.resetTitleTimes();
-		LayeredDraw layeredDraw = new LayeredDraw()
-			.add(this::renderCameraOverlays)
-			.add(this::renderCrosshair)
-			.add(this::renderHotbarAndDecorations)
-			.add(this::renderExperienceLevel)
-			.add(this::renderEffects)
-			.add((guiGraphics, deltaTracker) -> this.bossOverlay.render(guiGraphics));
-		LayeredDraw layeredDraw2 = new LayeredDraw()
-			.add(this::renderDemoOverlay)
-			.add((guiGraphics, deltaTracker) -> {
-				if (this.debugOverlay.showDebugScreen()) {
-					this.debugOverlay.render(guiGraphics);
-				}
-			})
-			.add(this::renderScoreboardSidebar)
-			.add(this::renderOverlayMessage)
-			.add(this::renderTitle)
-			.add(this::renderChat)
-			.add(this::renderTabList)
-			.add((guiGraphics, deltaTracker) -> this.subtitleOverlay.render(guiGraphics));
-		this.layers.add(layeredDraw, () -> !minecraft.options.hideGui).add(this::renderSleepOverlay).add(layeredDraw2, () -> !minecraft.options.hideGui);
 	}
 
 	/**
@@ -248,7 +240,43 @@ public class Gui {
 	}
 
 	public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
-		this.layers.render(guiGraphics, deltaTracker);
+		if (this.minecraft.screen == null || !(this.minecraft.screen instanceof ReceivingLevelScreen)) {
+			if (!this.minecraft.options.hideGui) {
+				this.renderCameraOverlays(guiGraphics, deltaTracker);
+				this.renderCrosshair(guiGraphics, deltaTracker);
+				guiGraphics.nextStratum();
+				this.renderHotbarAndDecorations(guiGraphics, deltaTracker);
+				this.renderEffects(guiGraphics, deltaTracker);
+				this.renderBossOverlay(guiGraphics, deltaTracker);
+			}
+
+			this.renderSleepOverlay(guiGraphics, deltaTracker);
+			if (!this.minecraft.options.hideGui) {
+				this.renderDemoOverlay(guiGraphics, deltaTracker);
+				this.renderDebugOverlay(guiGraphics, deltaTracker);
+				this.renderScoreboardSidebar(guiGraphics, deltaTracker);
+				this.renderOverlayMessage(guiGraphics, deltaTracker);
+				this.renderTitle(guiGraphics, deltaTracker);
+				this.renderChat(guiGraphics, deltaTracker);
+				this.renderTabList(guiGraphics, deltaTracker);
+				this.renderSubtitleOverlay(guiGraphics, deltaTracker);
+			}
+		}
+	}
+
+	private void renderBossOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+		this.bossOverlay.render(guiGraphics);
+	}
+
+	private void renderDebugOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+		if (this.debugOverlay.showDebugScreen()) {
+			guiGraphics.nextStratum();
+			this.debugOverlay.render(guiGraphics);
+		}
+	}
+
+	private void renderSubtitleOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+		this.subtitleOverlay.render(guiGraphics);
 	}
 
 	private void renderCameraOverlays(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
@@ -298,6 +326,7 @@ public class Gui {
 	private void renderSleepOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
 		if (this.minecraft.player.getSleepTimer() > 0) {
 			Profiler.get().push("sleep");
+			guiGraphics.nextStratum();
 			float f = this.minecraft.player.getSleepTimer();
 			float g = f / 100.0F;
 			if (g > 1.0F) {
@@ -305,7 +334,7 @@ public class Gui {
 			}
 
 			int i = (int)(220.0F * g) << 24 | 1052704;
-			guiGraphics.fill(RenderType.guiOverlay(), 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), i);
+			guiGraphics.fill(0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), i);
 			Profiler.get().pop();
 		}
 	}
@@ -320,9 +349,10 @@ public class Gui {
 				i = 255;
 			}
 
-			if (i > 8) {
-				guiGraphics.pose().pushPose();
-				guiGraphics.pose().translate((float)(guiGraphics.guiWidth() / 2), (float)(guiGraphics.guiHeight() - 68), 0.0F);
+			if (i > 0) {
+				guiGraphics.nextStratum();
+				guiGraphics.pose().pushMatrix();
+				guiGraphics.pose().translate(guiGraphics.guiWidth() / 2, guiGraphics.guiHeight() - 68);
 				int j;
 				if (this.animateOverlayMessageColor) {
 					j = Mth.hsvToArgb(f / 50.0F, 0.7F, 0.6F, i);
@@ -332,7 +362,7 @@ public class Gui {
 
 				int k = font.width(this.overlayMessageString);
 				guiGraphics.drawStringWithBackdrop(font, this.overlayMessageString, -k / 2, -4, k, j);
-				guiGraphics.pose().popPose();
+				guiGraphics.pose().popMatrix();
 			}
 
 			Profiler.get().pop();
@@ -355,24 +385,25 @@ public class Gui {
 			}
 
 			i = Mth.clamp(i, 0, 255);
-			if (i > 8) {
-				guiGraphics.pose().pushPose();
-				guiGraphics.pose().translate((float)(guiGraphics.guiWidth() / 2), (float)(guiGraphics.guiHeight() / 2), 0.0F);
-				guiGraphics.pose().pushPose();
-				guiGraphics.pose().scale(4.0F, 4.0F, 4.0F);
+			if (i > 0) {
+				guiGraphics.nextStratum();
+				guiGraphics.pose().pushMatrix();
+				guiGraphics.pose().translate(guiGraphics.guiWidth() / 2, guiGraphics.guiHeight() / 2);
+				guiGraphics.pose().pushMatrix();
+				guiGraphics.pose().scale(4.0F, 4.0F);
 				int j = font.width(this.title);
 				int k = ARGB.color(i, -1);
 				guiGraphics.drawStringWithBackdrop(font, this.title, -j / 2, -10, j, k);
-				guiGraphics.pose().popPose();
+				guiGraphics.pose().popMatrix();
 				if (this.subtitle != null) {
-					guiGraphics.pose().pushPose();
-					guiGraphics.pose().scale(2.0F, 2.0F, 2.0F);
+					guiGraphics.pose().pushMatrix();
+					guiGraphics.pose().scale(2.0F, 2.0F);
 					int l = font.width(this.subtitle);
 					guiGraphics.drawStringWithBackdrop(font, this.subtitle, -l / 2, 5, l, k);
-					guiGraphics.pose().popPose();
+					guiGraphics.pose().popMatrix();
 				}
 
-				guiGraphics.pose().popPose();
+				guiGraphics.pose().popMatrix();
 			}
 
 			Profiler.get().pop();
@@ -384,6 +415,7 @@ public class Gui {
 			Window window = this.minecraft.getWindow();
 			int i = Mth.floor(this.minecraft.mouseHandler.getScaledXPos(window));
 			int j = Mth.floor(this.minecraft.mouseHandler.getScaledYPos(window));
+			guiGraphics.nextStratum();
 			this.chat.render(guiGraphics, this.tickCount, i, j, false);
 		}
 	}
@@ -401,6 +433,7 @@ public class Gui {
 
 		Objective objective2 = objective != null ? objective : scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
 		if (objective2 != null) {
+			guiGraphics.nextStratum();
 			this.displayScoreboardSidebar(guiGraphics, objective2);
 		}
 	}
@@ -413,6 +446,7 @@ public class Gui {
 			this.tabList.setVisible(false);
 		} else {
 			this.tabList.setVisible(true);
+			guiGraphics.nextStratum();
 			this.tabList.render(guiGraphics, guiGraphics.guiWidth(), scoreboard, objective);
 		}
 	}
@@ -421,20 +455,10 @@ public class Gui {
 		Options options = this.minecraft.options;
 		if (options.getCameraType().isFirstPerson()) {
 			if (this.minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR || this.canRenderCrosshairForSpectator(this.minecraft.hitResult)) {
-				if (this.debugOverlay.showDebugScreen() && !this.minecraft.player.isReducedDebugInfo() && !options.reducedDebugInfo().get()) {
-					Camera camera = this.minecraft.gameRenderer.getMainCamera();
-					Matrix4fStack matrix4fStack = RenderSystem.getModelViewStack();
-					matrix4fStack.pushMatrix();
-					matrix4fStack.mul(guiGraphics.pose().last().pose());
-					matrix4fStack.translate(guiGraphics.guiWidth() / 2, guiGraphics.guiHeight() / 2, 0.0F);
-					matrix4fStack.rotateX(-camera.getXRot() * (float) (Math.PI / 180.0));
-					matrix4fStack.rotateY(camera.getYRot() * (float) (Math.PI / 180.0));
-					matrix4fStack.scale(-1.0F, -1.0F, -1.0F);
-					this.debugOverlay.render3dCrosshair();
-					matrix4fStack.popMatrix();
-				} else {
+				if (!this.shouldRenderDebugCrosshair()) {
+					guiGraphics.nextStratum();
 					int i = 15;
-					guiGraphics.blitSprite(RenderType::crosshair, CROSSHAIR_SPRITE, (guiGraphics.guiWidth() - 15) / 2, (guiGraphics.guiHeight() - 15) / 2, 15, 15);
+					guiGraphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_SPRITE, (guiGraphics.guiWidth() - 15) / 2, (guiGraphics.guiHeight() - 15) / 2, 15, 15);
 					if (this.minecraft.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR) {
 						float f = this.minecraft.player.getAttackStrengthScale(0.0F);
 						boolean bl = false;
@@ -446,16 +470,23 @@ public class Gui {
 						int j = guiGraphics.guiHeight() / 2 - 7 + 16;
 						int k = guiGraphics.guiWidth() / 2 - 8;
 						if (bl) {
-							guiGraphics.blitSprite(RenderType::crosshair, CROSSHAIR_ATTACK_INDICATOR_FULL_SPRITE, k, j, 16, 16);
+							guiGraphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_FULL_SPRITE, k, j, 16, 16);
 						} else if (f < 1.0F) {
 							int l = (int)(f * 17.0F);
-							guiGraphics.blitSprite(RenderType::crosshair, CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE, k, j, 16, 4);
-							guiGraphics.blitSprite(RenderType::crosshair, CROSSHAIR_ATTACK_INDICATOR_PROGRESS_SPRITE, 16, 4, 0, 0, k, j, l, 4);
+							guiGraphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE, k, j, 16, 4);
+							guiGraphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_PROGRESS_SPRITE, 16, 4, 0, 0, k, j, l, 4);
 						}
 					}
 				}
 			}
 		}
+	}
+
+	public boolean shouldRenderDebugCrosshair() {
+		return this.debugOverlay.showDebugScreen()
+			&& this.minecraft.options.getCameraType() == CameraType.FIRST_PERSON
+			&& !this.minecraft.player.isReducedDebugInfo()
+			&& !this.minecraft.options.reducedDebugInfo().get();
 	}
 
 	/**
@@ -468,9 +499,9 @@ public class Gui {
 	private boolean canRenderCrosshairForSpectator(@Nullable HitResult rayTrace) {
 		if (rayTrace == null) {
 			return false;
-		} else if (rayTrace.getType() == Type.ENTITY) {
+		} else if (rayTrace.getType() == HitResult.Type.ENTITY) {
 			return ((EntityHitResult)rayTrace).getEntity() instanceof MenuProvider;
-		} else if (rayTrace.getType() == Type.BLOCK) {
+		} else if (rayTrace.getType() == HitResult.Type.BLOCK) {
 			BlockPos blockPos = ((BlockHitResult)rayTrace).getBlockPos();
 			Level level = this.minecraft.level;
 			return level.getBlockState(blockPos).getMenuProvider(level, blockPos) != null;
@@ -484,8 +515,6 @@ public class Gui {
 		if (!collection.isEmpty() && (this.minecraft.screen == null || !this.minecraft.screen.showsActiveEffects())) {
 			int i = 0;
 			int j = 0;
-			MobEffectTextureManager mobEffectTextureManager = this.minecraft.getMobEffectTextures();
-			List<Runnable> list = Lists.<Runnable>newArrayListWithExpectedSize(collection.size());
 
 			for (MobEffectInstance mobEffectInstance : Ordering.natural().reverse().sortedCopy(collection)) {
 				Holder<MobEffect> holder = mobEffectInstance.getEffect();
@@ -507,9 +536,9 @@ public class Gui {
 
 					float f = 1.0F;
 					if (mobEffectInstance.isAmbient()) {
-						guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_AMBIENT_SPRITE, k, l, 24, 24);
+						guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_AMBIENT_SPRITE, k, l, 24, 24);
 					} else {
-						guiGraphics.blitSprite(RenderType::guiTextured, EFFECT_BACKGROUND_SPRITE, k, l, 24, 24);
+						guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_SPRITE, k, l, 24, 24);
 						if (mobEffectInstance.endsWithin(200)) {
 							int m = mobEffectInstance.getDuration();
 							int n = 10 - m / 20;
@@ -518,19 +547,17 @@ public class Gui {
 						}
 					}
 
-					TextureAtlasSprite textureAtlasSprite = mobEffectTextureManager.get(holder);
-					int n = k;
-					int o = l;
-					float g = f;
-					list.add((Runnable)() -> {
-						int kx = ARGB.white(g);
-						guiGraphics.blitSprite(RenderType::guiTextured, textureAtlasSprite, n + 3, o + 3, 18, 18, kx);
-					});
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, getMobEffectSprite(holder), k + 3, l + 3, 18, 18, ARGB.white(f));
 				}
 			}
-
-			list.forEach(Runnable::run);
 		}
+	}
+
+	public static ResourceLocation getMobEffectSprite(Holder<MobEffect> effect) {
+		return (ResourceLocation)effect.unwrapKey()
+			.map(ResourceKey::location)
+			.map(resourceLocation -> resourceLocation.withPrefix("mob_effect/"))
+			.orElseGet(MissingTextureAtlasSprite::getLocation);
 	}
 
 	private void renderHotbarAndDecorations(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
@@ -540,23 +567,26 @@ public class Gui {
 			this.renderItemHotbar(guiGraphics, deltaTracker);
 		}
 
-		int i = guiGraphics.guiWidth() / 2 - 91;
-		PlayerRideableJumping playerRideableJumping = this.minecraft.player.jumpableVehicle();
-		if (playerRideableJumping != null) {
-			this.renderJumpMeter(playerRideableJumping, guiGraphics, i);
-		} else if (this.isExperienceBarVisible()) {
-			this.renderExperienceBar(guiGraphics, i);
-		}
-
 		if (this.minecraft.gameMode.canHurtPlayer()) {
 			this.renderPlayerHealth(guiGraphics);
 		}
 
 		this.renderVehicleHealth(guiGraphics);
+		Gui.ContextualInfo contextualInfo = this.nextContextualInfoState();
+		if (contextualInfo != this.contextualInfoBar.getKey()) {
+			this.contextualInfoBar = Pair.of(contextualInfo, (ContextualBarRenderer)((Supplier)this.contextualInfoBarRenderers.get(contextualInfo)).get());
+		}
+
+		this.contextualInfoBar.getValue().renderBackground(guiGraphics, deltaTracker);
+		if (this.minecraft.gameMode.hasExperience() && this.minecraft.player.experienceLevel > 0) {
+			ContextualBarRenderer.renderExperienceLevel(guiGraphics, this.minecraft.font, this.minecraft.player.experienceLevel);
+		}
+
+		this.contextualInfoBar.getValue().render(guiGraphics, deltaTracker);
 		if (this.minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR) {
 			this.renderSelectedItemName(guiGraphics);
 		} else if (this.minecraft.player.isSpectator()) {
-			this.spectatorGui.renderTooltip(guiGraphics);
+			this.spectatorGui.renderAction(guiGraphics);
 		}
 	}
 
@@ -568,21 +598,18 @@ public class Gui {
 			int i = guiGraphics.guiWidth() / 2;
 			int j = 182;
 			int k = 91;
-			guiGraphics.pose().pushPose();
-			guiGraphics.pose().translate(0.0F, 0.0F, -90.0F);
-			guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_SPRITE, i - 91, guiGraphics.guiHeight() - 22, 182, 22);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_SPRITE, i - 91, guiGraphics.guiHeight() - 22, 182, 22);
 			guiGraphics.blitSprite(
-				RenderType::guiTextured, HOTBAR_SELECTION_SPRITE, i - 91 - 1 + player.getInventory().getSelectedSlot() * 20, guiGraphics.guiHeight() - 22 - 1, 24, 23
+				RenderPipelines.GUI_TEXTURED, HOTBAR_SELECTION_SPRITE, i - 91 - 1 + player.getInventory().getSelectedSlot() * 20, guiGraphics.guiHeight() - 22 - 1, 24, 23
 			);
 			if (!itemStack.isEmpty()) {
 				if (humanoidArm == HumanoidArm.LEFT) {
-					guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_OFFHAND_LEFT_SPRITE, i - 91 - 29, guiGraphics.guiHeight() - 23, 29, 24);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_OFFHAND_LEFT_SPRITE, i - 91 - 29, guiGraphics.guiHeight() - 23, 29, 24);
 				} else {
-					guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_OFFHAND_RIGHT_SPRITE, i + 91, guiGraphics.guiHeight() - 23, 29, 24);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_OFFHAND_RIGHT_SPRITE, i + 91, guiGraphics.guiHeight() - 23, 29, 24);
 				}
 			}
 
-			guiGraphics.pose().popPose();
 			int l = 1;
 
 			for (int m = 0; m < 9; m++) {
@@ -610,76 +637,11 @@ public class Gui {
 					}
 
 					int p = (int)(f * 19.0F);
-					guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, o, n, 18, 18);
-					guiGraphics.blitSprite(RenderType::guiTextured, HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - p, o, n + 18 - p, 18, p);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, o, n, 18, 18);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - p, o, n + 18 - p, 18, p);
 				}
 			}
 		}
-	}
-
-	/**
-	 * Renders the jump meter for a rideable entity on the screen using the provided rideable object, GuiGraphics object, and x-coordinate.
-	 * 
-	 * @param rideable the PlayerRideableJumping object representing the rideable entity.
-	 * @param guiGraphics the GuiGraphics object used for rendering.
-	 * @param x the x-coordinate for rendering the jump meter.
-	 */
-	private void renderJumpMeter(PlayerRideableJumping rideable, GuiGraphics guiGraphics, int x) {
-		Profiler.get().push("jumpBar");
-		float f = this.minecraft.player.getJumpRidingScale();
-		int i = 182;
-		int j = (int)(f * 183.0F);
-		int k = guiGraphics.guiHeight() - 32 + 3;
-		guiGraphics.blitSprite(RenderType::guiTextured, JUMP_BAR_BACKGROUND_SPRITE, x, k, 182, 5);
-		if (rideable.getJumpCooldown() > 0) {
-			guiGraphics.blitSprite(RenderType::guiTextured, JUMP_BAR_COOLDOWN_SPRITE, x, k, 182, 5);
-		} else if (j > 0) {
-			guiGraphics.blitSprite(RenderType::guiTextured, JUMP_BAR_PROGRESS_SPRITE, 182, 5, 0, 0, x, k, j, 5);
-		}
-
-		Profiler.get().pop();
-	}
-
-	/**
-	 * Renders the experience bar on the screen using the provided GuiGraphics object and x-coordinate.
-	 * 
-	 * @param guiGraphics the GuiGraphics object used for rendering.
-	 * @param x the x-coordinate for rendering the experience bar.
-	 */
-	private void renderExperienceBar(GuiGraphics guiGraphics, int x) {
-		Profiler.get().push("expBar");
-		int i = this.minecraft.player.getXpNeededForNextLevel();
-		if (i > 0) {
-			int j = 182;
-			int k = (int)(this.minecraft.player.experienceProgress * 183.0F);
-			int l = guiGraphics.guiHeight() - 32 + 3;
-			guiGraphics.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_BACKGROUND_SPRITE, x, l, 182, 5);
-			if (k > 0) {
-				guiGraphics.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_PROGRESS_SPRITE, 182, 5, 0, 0, x, l, k, 5);
-			}
-		}
-
-		Profiler.get().pop();
-	}
-
-	private void renderExperienceLevel(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
-		int i = this.minecraft.player.experienceLevel;
-		if (this.isExperienceBarVisible() && i > 0) {
-			Profiler.get().push("expLevel");
-			String string = i + "";
-			int j = (guiGraphics.guiWidth() - this.getFont().width(string)) / 2;
-			int k = guiGraphics.guiHeight() - 31 - 4;
-			guiGraphics.drawString(this.getFont(), string, j + 1, k, 0, false);
-			guiGraphics.drawString(this.getFont(), string, j - 1, k, 0, false);
-			guiGraphics.drawString(this.getFont(), string, j, k + 1, 0, false);
-			guiGraphics.drawString(this.getFont(), string, j, k - 1, 0, false);
-			guiGraphics.drawString(this.getFont(), string, j, k, 8453920, false);
-			Profiler.get().pop();
-		}
-	}
-
-	private boolean isExperienceBarVisible() {
-		return this.minecraft.player.jumpableVehicle() == null && this.minecraft.gameMode.hasExperience();
 	}
 
 	/**
@@ -718,6 +680,7 @@ public class Gui {
 	private void renderDemoOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
 		if (this.minecraft.isDemo()) {
 			Profiler.get().push("demo");
+			guiGraphics.nextStratum();
 			Component component;
 			if (this.minecraft.level.getGameTime() >= 120500L) {
 				component = DEMO_EXPIRED_TEXT;
@@ -924,15 +887,15 @@ public class Gui {
 			for (int k = 0; k < 10; k++) {
 				int l = x + k * 8;
 				if (k * 2 + 1 < i) {
-					guiGraphics.blitSprite(RenderType::guiTextured, ARMOR_FULL_SPRITE, l, j, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_FULL_SPRITE, l, j, 9, 9);
 				}
 
 				if (k * 2 + 1 == i) {
-					guiGraphics.blitSprite(RenderType::guiTextured, ARMOR_HALF_SPRITE, l, j, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_HALF_SPRITE, l, j, 9, 9);
 				}
 
 				if (k * 2 + 1 > i) {
-					guiGraphics.blitSprite(RenderType::guiTextured, ARMOR_EMPTY_SPRITE, l, j, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_EMPTY_SPRITE, l, j, 9, 9);
 				}
 			}
 		}
@@ -1009,7 +972,7 @@ public class Gui {
 	}
 
 	private void renderHeart(GuiGraphics guiGraphics, Gui.HeartType heartType, int x, int y, boolean hardcore, boolean halfHeart, boolean blinking) {
-		guiGraphics.blitSprite(RenderType::guiTextured, heartType.getSprite(hardcore, blinking, halfHeart), x, y, 9, 9);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, heartType.getSprite(hardcore, blinking, halfHeart), x, y, 9, 9);
 	}
 
 	private void renderAirBubbles(GuiGraphics guiGraphics, Player player, int vehicleMaxHealth, int y, int x) {
@@ -1029,13 +992,13 @@ public class Gui {
 			for (int n = 1; n <= 10; n++) {
 				int o = x - (n - 1) * 8 - 9;
 				if (n <= k) {
-					guiGraphics.blitSprite(RenderType::guiTextured, AIR_SPRITE, o, y, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, AIR_SPRITE, o, y, 9, 9);
 				} else if (bl2 && n == l && bl) {
-					guiGraphics.blitSprite(RenderType::guiTextured, AIR_POPPING_SPRITE, o, y, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, AIR_POPPING_SPRITE, o, y, 9, 9);
 					this.playAirBubblePoppedSound(n, player, m);
 				} else if (n > 10 - m) {
 					int p = m == 10 && this.tickCount % 2 == 0 ? this.random.nextInt(2) : 0;
-					guiGraphics.blitSprite(RenderType::guiTextured, AIR_EMPTY_SPRITE, o, y + p, 9, 9);
+					guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, AIR_EMPTY_SPRITE, o, y + p, 9, 9);
 				}
 			}
 		}
@@ -1087,13 +1050,13 @@ public class Gui {
 			}
 
 			int l = x - j * 8 - 9;
-			guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation, l, k, 9, 9);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, l, k, 9, 9);
 			if (j * 2 + 1 < i) {
-				guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation3, l, k, 9, 9);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation3, l, k, 9, 9);
 			}
 
 			if (j * 2 + 1 == i) {
-				guiGraphics.blitSprite(RenderType::guiTextured, resourceLocation2, l, k, 9, 9);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation2, l, k, 9, 9);
 			}
 		}
 	}
@@ -1120,13 +1083,13 @@ public class Gui {
 
 					for (int p = 0; p < o; p++) {
 						int q = l - p * 8 - 9;
-						guiGraphics.blitSprite(RenderType::guiTextured, HEART_VEHICLE_CONTAINER_SPRITE, q, m, 9, 9);
+						guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_VEHICLE_CONTAINER_SPRITE, q, m, 9, 9);
 						if (p * 2 + 1 + n < j) {
-							guiGraphics.blitSprite(RenderType::guiTextured, HEART_VEHICLE_FULL_SPRITE, q, m, 9, 9);
+							guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_VEHICLE_FULL_SPRITE, q, m, 9, 9);
 						}
 
 						if (p * 2 + 1 + n == j) {
-							guiGraphics.blitSprite(RenderType::guiTextured, HEART_VEHICLE_HALF_SPRITE, q, m, 9, 9);
+							guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_VEHICLE_HALF_SPRITE, q, m, 9, 9);
 						}
 					}
 
@@ -1146,7 +1109,7 @@ public class Gui {
 	private void renderTextureOverlay(GuiGraphics guiGraphics, ResourceLocation shaderLocation, float alpha) {
 		int i = ARGB.white(alpha);
 		guiGraphics.blit(
-			RenderType::guiTexturedOverlay,
+			RenderPipelines.GUI_TEXTURED,
 			shaderLocation,
 			0,
 			0,
@@ -1175,11 +1138,11 @@ public class Gui {
 		int l = (guiGraphics.guiHeight() - j) / 2;
 		int m = k + i;
 		int n = l + j;
-		guiGraphics.blit(RenderType::guiTextured, SPYGLASS_SCOPE_LOCATION, k, l, 0.0F, 0.0F, i, j, i, j);
-		guiGraphics.fill(RenderType.guiOverlay(), 0, n, guiGraphics.guiWidth(), guiGraphics.guiHeight(), -90, -16777216);
-		guiGraphics.fill(RenderType.guiOverlay(), 0, 0, guiGraphics.guiWidth(), l, -90, -16777216);
-		guiGraphics.fill(RenderType.guiOverlay(), 0, l, k, n, -90, -16777216);
-		guiGraphics.fill(RenderType.guiOverlay(), m, l, guiGraphics.guiWidth(), n, -90, -16777216);
+		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SPYGLASS_SCOPE_LOCATION, k, l, 0.0F, 0.0F, i, j, i, j);
+		guiGraphics.fill(RenderPipelines.GUI, 0, n, guiGraphics.guiWidth(), guiGraphics.guiHeight(), -16777216);
+		guiGraphics.fill(RenderPipelines.GUI, 0, 0, guiGraphics.guiWidth(), l, -16777216);
+		guiGraphics.fill(RenderPipelines.GUI, 0, l, k, n, -16777216);
+		guiGraphics.fill(RenderPipelines.GUI, m, l, guiGraphics.guiWidth(), n, -16777216);
 	}
 
 	/**
@@ -1223,7 +1186,7 @@ public class Gui {
 		}
 
 		guiGraphics.blit(
-			RenderType::vignette,
+			RenderPipelines.VIGNETTE,
 			VIGNETTE_LOCATION,
 			0,
 			0,
@@ -1252,22 +1215,22 @@ public class Gui {
 
 		int i = ARGB.white(alpha);
 		TextureAtlasSprite textureAtlasSprite = this.minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(Blocks.NETHER_PORTAL.defaultBlockState());
-		guiGraphics.blitSprite(RenderType::guiTexturedOverlay, textureAtlasSprite, 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), i);
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, textureAtlasSprite, 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), i);
 	}
 
 	private void renderConfusionOverlay(GuiGraphics guiGraphics, float intensity) {
 		int i = guiGraphics.guiWidth();
 		int j = guiGraphics.guiHeight();
-		guiGraphics.pose().pushPose();
+		guiGraphics.pose().pushMatrix();
 		float f = Mth.lerp(intensity, 2.0F, 1.0F);
-		guiGraphics.pose().translate(i / 2.0F, j / 2.0F, 0.0F);
-		guiGraphics.pose().scale(f, f, f);
-		guiGraphics.pose().translate(-i / 2.0F, -j / 2.0F, 0.0F);
+		guiGraphics.pose().translate(i / 2.0F, j / 2.0F);
+		guiGraphics.pose().scale(f, f);
+		guiGraphics.pose().translate(-i / 2.0F, -j / 2.0F);
 		float g = 0.2F * intensity;
 		float h = 0.4F * intensity;
 		float k = 0.2F * intensity;
-		guiGraphics.blit(resourceLocation -> RenderType.guiNauseaOverlay(), NAUSEA_LOCATION, 0, 0, 0.0F, 0.0F, i, j, i, j, ARGB.colorFromFloat(1.0F, g, h, k));
-		guiGraphics.pose().popPose();
+		guiGraphics.blit(RenderPipelines.GUI_NAUSEA_OVERLAY, NAUSEA_LOCATION, 0, 0, 0.0F, 0.0F, i, j, i, j, ARGB.colorFromFloat(1.0F, g, h, k));
+		guiGraphics.pose().popMatrix();
 	}
 
 	private void renderSlot(GuiGraphics guiGraphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed) {
@@ -1275,15 +1238,15 @@ public class Gui {
 			float f = stack.getPopTime() - deltaTracker.getGameTimeDeltaPartialTick(false);
 			if (f > 0.0F) {
 				float g = 1.0F + f / 5.0F;
-				guiGraphics.pose().pushPose();
-				guiGraphics.pose().translate((float)(x + 8), (float)(y + 12), 0.0F);
-				guiGraphics.pose().scale(1.0F / g, (g + 1.0F) / 2.0F, 1.0F);
-				guiGraphics.pose().translate((float)(-(x + 8)), (float)(-(y + 12)), 0.0F);
+				guiGraphics.pose().pushMatrix();
+				guiGraphics.pose().translate(x + 8, y + 12);
+				guiGraphics.pose().scale(1.0F / g, (g + 1.0F) / 2.0F);
+				guiGraphics.pose().translate(-(x + 8), -(y + 12));
 			}
 
 			guiGraphics.renderItem(player, stack, x, y, seed);
 			if (f > 0.0F) {
-				guiGraphics.pose().popPose();
+				guiGraphics.pose().popMatrix();
 			}
 
 			guiGraphics.renderItemDecorations(this.minecraft.font, stack, x, y);
@@ -1358,7 +1321,7 @@ public class Gui {
 	public void setNowPlaying(Component displayName) {
 		Component component = Component.translatable("record.nowPlaying", displayName);
 		this.setOverlayMessage(component, true);
-		this.minecraft.getNarrator().sayNow(component);
+		this.minecraft.getNarrator().saySystemNow(component);
 	}
 
 	/**
@@ -1510,15 +1473,50 @@ public class Gui {
 			int i = Mth.floor(
 				255.0F * Mth.clamp(Mth.lerp(deltaTracker.getRealtimeDeltaTicks(), this.lastAutosaveIndicatorValue, this.autosaveIndicatorValue), 0.0F, 1.0F)
 			);
-			if (i > 8) {
+			if (i > 0) {
 				Font font = this.getFont();
 				int j = font.width(SAVING_TEXT);
 				int k = ARGB.color(i, -1);
 				int l = guiGraphics.guiWidth() - j - 5;
 				int m = guiGraphics.guiHeight() - 9 - 5;
+				guiGraphics.nextStratum();
 				guiGraphics.drawStringWithBackdrop(font, SAVING_TEXT, l, m, j, k);
 			}
 		}
+	}
+
+	private boolean willPrioritizeExperienceInfo() {
+		return this.minecraft.player.experienceDisplayStartTick + 100 > this.minecraft.player.tickCount;
+	}
+
+	private boolean willPrioritizeJumpInfo() {
+		return this.minecraft.player.getJumpRidingScale() > 0.0F
+			|| Optionull.mapOrDefault(this.minecraft.player.jumpableVehicle(), PlayerRideableJumping::getJumpCooldown, 0) > 0;
+	}
+
+	private Gui.ContextualInfo nextContextualInfoState() {
+		boolean bl = this.minecraft.player.connection.getWaypointManager().hasWaypoints();
+		boolean bl2 = this.minecraft.player.jumpableVehicle() != null;
+		boolean bl3 = this.minecraft.gameMode.hasExperience();
+		if (bl) {
+			if (bl2 && this.willPrioritizeJumpInfo()) {
+				return Gui.ContextualInfo.JUMPABLE_VEHICLE;
+			} else {
+				return bl3 && this.willPrioritizeExperienceInfo() ? Gui.ContextualInfo.EXPERIENCE : Gui.ContextualInfo.LOCATOR;
+			}
+		} else if (bl2) {
+			return Gui.ContextualInfo.JUMPABLE_VEHICLE;
+		} else {
+			return bl3 ? Gui.ContextualInfo.EXPERIENCE : Gui.ContextualInfo.EMPTY;
+		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	static enum ContextualInfo {
+		EMPTY,
+		EXPERIENCE,
+		LOCATOR,
+		JUMPABLE_VEHICLE;
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -1648,5 +1646,10 @@ public class Gui {
 
 			return heartType;
 		}
+	}
+
+	@Environment(EnvType.CLIENT)
+	public interface RenderFunction {
+		void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker);
 	}
 }

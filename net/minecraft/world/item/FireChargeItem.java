@@ -9,7 +9,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.SmallFireball;
-import net.minecraft.world.item.ProjectileItem.DispenseConfig;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -78,8 +77,8 @@ public class FireChargeItem extends Item implements ProjectileItem {
 	}
 
 	@Override
-	public DispenseConfig createDispenseConfig() {
-		return DispenseConfig.builder()
+	public ProjectileItem.DispenseConfig createDispenseConfig() {
+		return ProjectileItem.DispenseConfig.builder()
 			.positionFunction((blockSource, direction) -> DispenserBlock.getDispensePosition(blockSource, 1.0, Vec3.ZERO))
 			.uncertainty(6.6666665F)
 			.power(1.0F)

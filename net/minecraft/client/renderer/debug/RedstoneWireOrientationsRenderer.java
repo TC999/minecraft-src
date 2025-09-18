@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.network.protocol.common.custom.RedstoneWireOrientationsDebugPayload;
-import net.minecraft.network.protocol.common.custom.RedstoneWireOrientationsDebugPayload.Wire;
 import net.minecraft.world.level.redstone.Orientation;
 import org.joml.Vector3f;
 
@@ -42,7 +41,7 @@ public class RedstoneWireOrientationsRenderer implements DebugRenderer.SimpleDeb
 			if (m > 200L) {
 				iterator.remove();
 			} else {
-				for (Wire wire : redstoneWireOrientationsDebugPayload.wires()) {
+				for (RedstoneWireOrientationsDebugPayload.Wire wire : redstoneWireOrientationsDebugPayload.wires()) {
 					Vector3f vector3f = wire.pos().getBottomCenter().subtract(camX, camY - 0.1, camZ).toVector3f();
 					Orientation orientation = wire.orientation();
 					ShapeRenderer.renderVector(poseStack, vertexConsumer, vector3f, orientation.getFront().getUnitVec3().scale(0.5), -16776961);

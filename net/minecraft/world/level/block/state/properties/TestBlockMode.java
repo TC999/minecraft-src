@@ -8,7 +8,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 
 public enum TestBlockMode implements StringRepresentable {
 	START(0, "start"),
@@ -16,7 +15,7 @@ public enum TestBlockMode implements StringRepresentable {
 	FAIL(2, "fail"),
 	ACCEPT(3, "accept");
 
-	private static final IntFunction<TestBlockMode> BY_ID = ByIdMap.continuous(testBlockMode -> testBlockMode.id, values(), OutOfBoundsStrategy.ZERO);
+	private static final IntFunction<TestBlockMode> BY_ID = ByIdMap.continuous(testBlockMode -> testBlockMode.id, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 	public static final Codec<TestBlockMode> CODEC = StringRepresentable.fromEnum(TestBlockMode::values);
 	public static final StreamCodec<ByteBuf, TestBlockMode> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, testBlockMode -> testBlockMode.id);
 	private final int id;

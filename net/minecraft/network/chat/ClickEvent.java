@@ -8,6 +8,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 
@@ -21,8 +26,10 @@ public interface ClickEvent {
 		OPEN_FILE("open_file", false, ClickEvent.OpenFile.CODEC),
 		RUN_COMMAND("run_command", true, ClickEvent.RunCommand.CODEC),
 		SUGGEST_COMMAND("suggest_command", true, ClickEvent.SuggestCommand.CODEC),
+		SHOW_DIALOG("show_dialog", true, ClickEvent.ShowDialog.CODEC),
 		CHANGE_PAGE("change_page", true, ClickEvent.ChangePage.CODEC),
-		COPY_TO_CLIPBOARD("copy_to_clipboard", true, ClickEvent.CopyToClipboard.CODEC);
+		COPY_TO_CLIPBOARD("copy_to_clipboard", true, ClickEvent.CopyToClipboard.CODEC),
+		CUSTOM("custom", true, ClickEvent.Custom.CODEC);
 
 		public static final Codec<ClickEvent.Action> UNSAFE_CODEC = StringRepresentable.fromEnum(ClickEvent.Action::values);
 		public static final Codec<ClickEvent.Action> CODEC = UNSAFE_CODEC.validate(ClickEvent.Action::filterForSerialization);
@@ -51,6 +58,10 @@ public interface ClickEvent {
 			return this.name;
 		}
 
+		public MapCodec<? extends ClickEvent> valueCodec() {
+			return this.codec;
+		}
+
 		public static DataResult<ClickEvent.Action> filterForSerialization(ClickEvent.Action action) {
 			return !action.isAllowedFromServer() ? DataResult.error(() -> "Click event type not allowed: " + action) : DataResult.success(action, Lifecycle.stable());
 		}
@@ -75,6 +86,20 @@ public interface ClickEvent {
 		@Override
 		public ClickEvent.Action action() {
 			return ClickEvent.Action.COPY_TO_CLIPBOARD;
+		}
+	}
+
+	public record Custom(ResourceLocation id, Optional<Tag> payload) implements ClickEvent {
+		public static final MapCodec<ClickEvent.Custom> CODEC = RecordCodecBuilder.mapCodec(
+			instance -> instance.group(
+					ResourceLocation.CODEC.fieldOf("id").forGetter(ClickEvent.Custom::id), ExtraCodecs.NBT.optionalFieldOf("payload").forGetter(ClickEvent.Custom::payload)
+				)
+				.apply(instance, ClickEvent.Custom::new)
+		);
+
+		@Override
+		public ClickEvent.Action action() {
+			return ClickEvent.Action.CUSTOM;
 		}
 	}
 
@@ -120,6 +145,17 @@ public interface ClickEvent {
 		@Override
 		public ClickEvent.Action action() {
 			return ClickEvent.Action.RUN_COMMAND;
+		}
+	}
+
+	public record ShowDialog(Holder<Dialog> dialog) implements ClickEvent {
+		public static final MapCodec<ClickEvent.ShowDialog> CODEC = RecordCodecBuilder.mapCodec(
+			instance -> instance.group(Dialog.CODEC.fieldOf("dialog").forGetter(ClickEvent.ShowDialog::dialog)).apply(instance, ClickEvent.ShowDialog::new)
+		);
+
+		@Override
+		public ClickEvent.Action action() {
+			return ClickEvent.Action.SHOW_DIALOG;
 		}
 	}
 

@@ -26,7 +26,7 @@ public class RecipeBook {
 	}
 
 	public RecipeBookSettings getBookSettings() {
-		return this.bookSettings.copy();
+		return this.bookSettings;
 	}
 
 	public void setBookSetting(RecipeBookType bookType, boolean open, boolean filtering) {

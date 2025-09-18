@@ -36,8 +36,8 @@ public class SmithingTrimRecipe implements SmithingRecipe {
 		this.pattern = pattern;
 	}
 
-	public ItemStack assemble(SmithingRecipeInput smithingRecipeInput, HolderLookup.Provider provider) {
-		return applyTrim(provider, smithingRecipeInput.base(), smithingRecipeInput.addition(), this.pattern);
+	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
+		return applyTrim(registries, input.base(), input.addition(), this.pattern);
 	}
 
 	public static ItemStack applyTrim(HolderLookup.Provider registries, ItemStack base, ItemStack addition, Holder<TrimPattern> pattern) {

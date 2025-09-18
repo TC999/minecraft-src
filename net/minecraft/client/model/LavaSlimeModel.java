@@ -46,9 +46,9 @@ public class LavaSlimeModel extends EntityModel<SlimeRenderState> {
 		return LayerDefinition.create(meshDefinition, 64, 64);
 	}
 
-	public void setupAnim(SlimeRenderState slimeRenderState) {
-		super.setupAnim(slimeRenderState);
-		float f = Math.max(0.0F, slimeRenderState.squish);
+	public void setupAnim(SlimeRenderState renderState) {
+		super.setupAnim(renderState);
+		float f = Math.max(0.0F, renderState.squish);
 
 		for (int i = 0; i < this.bodyCubes.length; i++) {
 			this.bodyCubes[i].y = -(4 - i) * f * 1.7F;

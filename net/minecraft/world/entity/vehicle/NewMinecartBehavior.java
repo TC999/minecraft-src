@@ -40,8 +40,8 @@ public class NewMinecartBehavior extends MinecartBehavior {
 	public double currentLerpStepsTotalWeight = 0.0;
 	public NewMinecartBehavior.MinecartStep oldLerp = NewMinecartBehavior.MinecartStep.ZERO;
 
-	public NewMinecartBehavior(AbstractMinecart abstractMinecart) {
-		super(abstractMinecart);
+	public NewMinecartBehavior(AbstractMinecart minecart) {
+		super(minecart);
 	}
 
 	@Override

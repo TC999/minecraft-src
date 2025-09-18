@@ -33,6 +33,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.ShortTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -61,12 +62,12 @@ import net.minecraft.world.level.chunk.status.ChunkType;
 import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
-import net.minecraft.world.level.levelgen.blending.BlendingData.Packed;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.ticks.LevelChunkTicks;
 import net.minecraft.world.ticks.ProtoChunkTicks;
 import net.minecraft.world.ticks.SavedTick;
@@ -80,7 +81,7 @@ public record SerializableChunkData(
 	long lastUpdateTime,
 	long inhabitedTime,
 	ChunkStatus chunkStatus,
-	@Nullable Packed blendingData,
+	@Nullable BlendingData.Packed blendingData,
 	@Nullable BelowZeroRetrogen belowZeroRetrogen,
 	UpgradeData upgradeData,
 	@Nullable long[] carvingMask,
@@ -123,7 +124,7 @@ public record SerializableChunkData(
 				.map(compoundTagx -> new UpgradeData(compoundTagx, levelHeightAccessor))
 				.orElse(UpgradeData.EMPTY);
 			boolean bl = tag.getBooleanOr("isLightOn", false);
-			Packed packed = (Packed)tag.read("blending_data", Packed.CODEC).orElse(null);
+			BlendingData.Packed packed = (BlendingData.Packed)tag.read("blending_data", BlendingData.Packed.CODEC).orElse(null);
 			BelowZeroRetrogen belowZeroRetrogen = (BelowZeroRetrogen)tag.read("below_zero_retrogen", BelowZeroRetrogen.CODEC).orElse(null);
 			long[] ls = (long[])tag.getLongArray("carving_mask").orElse(null);
 			Map<Heightmap.Types, long[]> map = new EnumMap(Heightmap.Types.class);
@@ -427,7 +428,7 @@ public record SerializableChunkData(
 		compoundTag.putLong("LastUpdate", this.lastUpdateTime);
 		compoundTag.putLong("InhabitedTime", this.inhabitedTime);
 		compoundTag.putString("Status", BuiltInRegistries.CHUNK_STATUS.getKey(this.chunkStatus).toString());
-		compoundTag.storeNullable("blending_data", Packed.CODEC, this.blendingData);
+		compoundTag.storeNullable("blending_data", BlendingData.Packed.CODEC, this.blendingData);
 		compoundTag.storeNullable("below_zero_retrogen", BelowZeroRetrogen.CODEC, this.belowZeroRetrogen);
 		if (!this.upgradeData.isEmpty()) {
 			compoundTag.put("UpgradeData", this.upgradeData.write());
@@ -495,24 +496,30 @@ public record SerializableChunkData(
 
 	@Nullable
 	private static LevelChunk.PostLoadProcessor postLoadChunk(ServerLevel level, List<CompoundTag> entities, List<CompoundTag> blockEntities) {
-		return entities.isEmpty() && blockEntities.isEmpty() ? null : levelChunk -> {
-			if (!entities.isEmpty()) {
-				level.addLegacyChunkEntities(EntityType.loadEntitiesRecursive(entities, level, EntitySpawnReason.LOAD));
-			}
-
-			for (CompoundTag compoundTag : blockEntities) {
-				boolean bl = compoundTag.getBooleanOr("keepPacked", false);
-				if (bl) {
-					levelChunk.setBlockEntityNbt(compoundTag);
-				} else {
-					BlockPos blockPos = BlockEntity.getPosFromTag(levelChunk.getPos(), compoundTag);
-					BlockEntity blockEntity = BlockEntity.loadStatic(blockPos, levelChunk.getBlockState(blockPos), compoundTag, level.registryAccess());
-					if (blockEntity != null) {
-						levelChunk.setBlockEntity(blockEntity);
+		return entities.isEmpty() && blockEntities.isEmpty()
+			? null
+			: levelChunk -> {
+				if (!entities.isEmpty()) {
+					try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(levelChunk.problemPath(), LOGGER)) {
+						level.addLegacyChunkEntities(
+							EntityType.loadEntitiesRecursive(TagValueInput.create(scopedCollector, level.registryAccess(), entities), level, EntitySpawnReason.LOAD)
+						);
 					}
 				}
-			}
-		};
+
+				for (CompoundTag compoundTag : blockEntities) {
+					boolean bl = compoundTag.getBooleanOr("keepPacked", false);
+					if (bl) {
+						levelChunk.setBlockEntityNbt(compoundTag);
+					} else {
+						BlockPos blockPos = BlockEntity.getPosFromTag(levelChunk.getPos(), compoundTag);
+						BlockEntity blockEntity = BlockEntity.loadStatic(blockPos, levelChunk.getBlockState(blockPos), compoundTag, level.registryAccess());
+						if (blockEntity != null) {
+							levelChunk.setBlockEntity(blockEntity);
+						}
+					}
+				}
+			};
 	}
 
 	private static CompoundTag packStructureData(

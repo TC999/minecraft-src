@@ -4,7 +4,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.mojang.serialization.Codec;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.RandomSupport.Seed128bit;
 
 public class XoroshiroRandomSource implements RandomSource {
 	private static final float FLOAT_UNIT = 5.9604645E-8F;
@@ -18,7 +17,7 @@ public class XoroshiroRandomSource implements RandomSource {
 		this.randomNumberGenerator = new Xoroshiro128PlusPlus(RandomSupport.upgradeSeedTo128bit(seed));
 	}
 
-	public XoroshiroRandomSource(Seed128bit seed) {
+	public XoroshiroRandomSource(RandomSupport.Seed128bit seed) {
 		this.randomNumberGenerator = new Xoroshiro128PlusPlus(seed);
 	}
 
@@ -125,7 +124,7 @@ public class XoroshiroRandomSource implements RandomSource {
 
 		@Override
 		public RandomSource fromHashOf(String name) {
-			Seed128bit seed128bit = RandomSupport.seedFromHashOf(name);
+			RandomSupport.Seed128bit seed128bit = RandomSupport.seedFromHashOf(name);
 			return new XoroshiroRandomSource(seed128bit.xor(this.seedLo, this.seedHi));
 		}
 

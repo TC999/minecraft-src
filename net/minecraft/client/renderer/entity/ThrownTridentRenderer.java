@@ -8,7 +8,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.TridentModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.state.ThrownTridentRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +18,7 @@ public class ThrownTridentRenderer extends EntityRenderer<ThrownTrident, ThrownT
 	public static final ResourceLocation TRIDENT_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/trident.png");
 	private final TridentModel model;
 
-	public ThrownTridentRenderer(Context context) {
+	public ThrownTridentRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.model = new TridentModel(context.bakeLayer(ModelLayers.TRIDENT));
 	}

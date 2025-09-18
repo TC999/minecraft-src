@@ -7,13 +7,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.InteractionResult.Fail;
-import net.minecraft.world.InteractionResult.Success;
-import net.minecraft.world.InteractionResult.TryEmptyHandInteraction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -47,7 +44,7 @@ public class ServerPlayerGameMode {
 
 	public ServerPlayerGameMode(ServerPlayer player) {
 		this.player = player;
-		this.level = player.serverLevel();
+		this.level = player.level();
 	}
 
 	public boolean changeGameModeForPlayer(GameType gameModeForPlayer) {
@@ -56,8 +53,8 @@ public class ServerPlayerGameMode {
 		} else {
 			this.setGameModeForPlayer(gameModeForPlayer, this.previousGameModeForPlayer);
 			this.player.onUpdateAbilities();
-			this.player
-				.server
+			this.level
+				.getServer()
 				.getPlayerList()
 				.broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_GAME_MODE, this.player));
 			this.level.updateSleepingPlayerList();
@@ -135,14 +132,14 @@ public class ServerPlayerGameMode {
 	private void debugLogging(BlockPos pos, boolean terminate, int sequence, String message) {
 	}
 
-	public void handleBlockBreakAction(BlockPos pos, Action action, Direction face, int maxBuildHeight, int sequence) {
+	public void handleBlockBreakAction(BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face, int maxBuildHeight, int sequence) {
 		if (!this.player.canInteractWithBlock(pos, 1.0)) {
 			this.debugLogging(pos, false, sequence, "too far");
 		} else if (pos.getY() > maxBuildHeight) {
 			this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
 			this.debugLogging(pos, false, sequence, "too high");
 		} else {
-			if (action == Action.START_DESTROY_BLOCK) {
+			if (action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK) {
 				if (!this.level.mayInteract(this.player, pos)) {
 					this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
 					this.debugLogging(pos, false, sequence, "may not interact");
@@ -193,7 +190,7 @@ public class ServerPlayerGameMode {
 					this.debugLogging(pos, true, sequence, "actual start of destroying");
 					this.lastSentState = i;
 				}
-			} else if (action == Action.STOP_DESTROY_BLOCK) {
+			} else if (action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
 				if (pos.equals(this.destroyPos)) {
 					int j = this.gameTicks - this.destroyProgressStart;
 					BlockState blockStatex = this.level.getBlockState(pos);
@@ -216,7 +213,7 @@ public class ServerPlayerGameMode {
 				}
 
 				this.debugLogging(pos, true, sequence, "stopped destroying");
-			} else if (action == Action.ABORT_DESTROY_BLOCK) {
+			} else if (action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK) {
 				this.isDestroyingBlock = false;
 				if (!Objects.equals(this.destroyPos, pos)) {
 					LOGGER.warn("Mismatch in destroy block pos: {} {}", this.destroyPos, pos);
@@ -288,7 +285,7 @@ public class ServerPlayerGameMode {
 			int j = stack.getDamageValue();
 			InteractionResult interactionResult = stack.use(level, player, hand);
 			ItemStack itemStack;
-			if (interactionResult instanceof Success success) {
+			if (interactionResult instanceof InteractionResult.Success success) {
 				itemStack = (ItemStack)Objects.requireNonNullElse(success.heldItemTransformedTo(), player.getItemInHand(hand));
 			} else {
 				itemStack = player.getItemInHand(hand);
@@ -296,7 +293,7 @@ public class ServerPlayerGameMode {
 
 			if (itemStack == stack && itemStack.getCount() == i && itemStack.getUseDuration(player) <= 0 && itemStack.getDamageValue() == j) {
 				return interactionResult;
-			} else if (interactionResult instanceof Fail && itemStack.getUseDuration(player) > 0 && !player.isUsingItem()) {
+			} else if (interactionResult instanceof InteractionResult.Fail && itemStack.getUseDuration(player) > 0 && !player.isUsingItem()) {
 				return interactionResult;
 			} else {
 				if (stack != itemStack) {
@@ -340,7 +337,7 @@ public class ServerPlayerGameMode {
 					return interactionResult;
 				}
 
-				if (interactionResult instanceof TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+				if (interactionResult instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
 					InteractionResult interactionResult2 = blockState.useWithoutItem(level, player, hitResult);
 					if (interactionResult2.consumesAction()) {
 						CriteriaTriggers.DEFAULT_BLOCK_USE.trigger(player, blockPos);

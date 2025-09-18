@@ -6,7 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.context.ContextMap;
@@ -56,14 +56,14 @@ public class RecipeToast implements Toast {
 
 	@Override
 	public void render(GuiGraphics guiGraphics, Font font, long visibilityTime) {
-		guiGraphics.blitSprite(RenderType::guiTextured, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
+		guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
 		guiGraphics.drawString(font, TITLE_TEXT, 30, 7, -11534256, false);
 		guiGraphics.drawString(font, DESCRIPTION_TEXT, 30, 18, -16777216, false);
 		RecipeToast.Entry entry = (RecipeToast.Entry)this.recipeItems.get(this.displayedRecipeIndex);
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().scale(0.6F, 0.6F, 1.0F);
+		guiGraphics.pose().pushMatrix();
+		guiGraphics.pose().scale(0.6F, 0.6F);
 		guiGraphics.renderFakeItem(entry.categoryItem(), 3, 3);
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().popMatrix();
 		guiGraphics.renderFakeItem(entry.unlockedItem(), 8, 8);
 	}
 

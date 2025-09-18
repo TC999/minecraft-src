@@ -3,8 +3,6 @@ package com.mojang.blaze3d.vertex;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.DontObfuscate;
-import com.mojang.blaze3d.buffers.BufferType;
-import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.GpuDevice;
@@ -107,18 +105,14 @@ public class VertexFormat {
 	public GpuBuffer uploadImmediateVertexBuffer(ByteBuffer byteBuffer) {
 		GpuDevice gpuDevice = RenderSystem.getDevice();
 		if (this.immediateDrawVertexBuffer == null) {
-			this.immediateDrawVertexBuffer = gpuDevice.createBuffer(
-				() -> "Immediate vertex buffer for " + this, BufferType.VERTICES, BufferUsage.DYNAMIC_WRITE, byteBuffer
-			);
+			this.immediateDrawVertexBuffer = gpuDevice.createBuffer(() -> "Immediate vertex buffer for " + this, 40, byteBuffer);
 		} else {
 			CommandEncoder commandEncoder = gpuDevice.createCommandEncoder();
 			if (this.immediateDrawVertexBuffer.size() < byteBuffer.remaining()) {
 				this.immediateDrawVertexBuffer.close();
-				this.immediateDrawVertexBuffer = gpuDevice.createBuffer(
-					() -> "Immediate vertex buffer for " + this, BufferType.VERTICES, BufferUsage.DYNAMIC_WRITE, byteBuffer
-				);
+				this.immediateDrawVertexBuffer = gpuDevice.createBuffer(() -> "Immediate vertex buffer for " + this, 40, byteBuffer);
 			} else {
-				commandEncoder.writeToBuffer(this.immediateDrawVertexBuffer, byteBuffer, 0);
+				commandEncoder.writeToBuffer(this.immediateDrawVertexBuffer.slice(), byteBuffer);
 			}
 		}
 
@@ -128,16 +122,14 @@ public class VertexFormat {
 	public GpuBuffer uploadImmediateIndexBuffer(ByteBuffer byteBuffer) {
 		GpuDevice gpuDevice = RenderSystem.getDevice();
 		if (this.immediateDrawIndexBuffer == null) {
-			this.immediateDrawIndexBuffer = RenderSystem.getDevice()
-				.createBuffer(() -> "Immediate index buffer for " + this, BufferType.INDICES, BufferUsage.DYNAMIC_WRITE, byteBuffer);
+			this.immediateDrawIndexBuffer = RenderSystem.getDevice().createBuffer(() -> "Immediate index buffer for " + this, 72, byteBuffer);
 		} else {
 			CommandEncoder commandEncoder = gpuDevice.createCommandEncoder();
 			if (this.immediateDrawIndexBuffer.size() < byteBuffer.remaining()) {
 				this.immediateDrawIndexBuffer.close();
-				this.immediateDrawIndexBuffer = RenderSystem.getDevice()
-					.createBuffer(() -> "Immediate index buffer for " + this, BufferType.INDICES, BufferUsage.DYNAMIC_WRITE, byteBuffer);
+				this.immediateDrawIndexBuffer = RenderSystem.getDevice().createBuffer(() -> "Immediate index buffer for " + this, 72, byteBuffer);
 			} else {
-				commandEncoder.writeToBuffer(this.immediateDrawIndexBuffer, byteBuffer, 0);
+				commandEncoder.writeToBuffer(this.immediateDrawIndexBuffer.slice(), byteBuffer);
 			}
 		}
 

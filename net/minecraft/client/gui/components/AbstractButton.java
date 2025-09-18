@@ -6,11 +6,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.CommonInputs;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public abstract class AbstractButton extends AbstractWidget {
@@ -21,8 +20,8 @@ public abstract class AbstractButton extends AbstractWidget {
 		ResourceLocation.withDefaultNamespace("widget/button_highlighted")
 	);
 
-	public AbstractButton(int i, int j, int k, int l, Component component) {
-		super(i, j, k, l, component);
+	public AbstractButton(int x, int y, int width, int height, Component message) {
+		super(x, y, width, height, message);
 	}
 
 	public abstract void onPress();
@@ -31,7 +30,7 @@ public abstract class AbstractButton extends AbstractWidget {
 	protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		Minecraft minecraft = Minecraft.getInstance();
 		guiGraphics.blitSprite(
-			RenderType::guiTextured,
+			RenderPipelines.GUI_TEXTURED,
 			SPRITES.get(this.active, this.isHoveredOrFocused()),
 			this.getX(),
 			this.getY(),
@@ -39,8 +38,8 @@ public abstract class AbstractButton extends AbstractWidget {
 			this.getHeight(),
 			ARGB.white(this.alpha)
 		);
-		int i = this.active ? 16777215 : 10526880;
-		this.renderString(guiGraphics, minecraft.font, i | Mth.ceil(this.alpha * 255.0F) << 24);
+		int i = ARGB.color(this.alpha, this.active ? -1 : -6250336);
+		this.renderString(guiGraphics, minecraft.font, i);
 	}
 
 	public void renderString(GuiGraphics guiGraphics, Font font, int color) {

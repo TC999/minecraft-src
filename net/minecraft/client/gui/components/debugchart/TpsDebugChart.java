@@ -6,7 +6,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.debugchart.SampleStorage;
 import net.minecraft.util.debugchart.TpsDebugDimensions;
@@ -33,13 +32,13 @@ public class TpsDebugChart extends AbstractDebugChart {
 	protected void drawAdditionalDimensions(GuiGraphics guiGraphics, int height, int x, int index) {
 		long l = this.sampleStorage.get(index, TpsDebugDimensions.TICK_SERVER_METHOD.ordinal());
 		int i = this.getSampleHeight(l);
-		guiGraphics.fill(RenderType.guiOverlay(), x, height - i, x + 1, height, -6745839);
+		guiGraphics.fill(x, height - i, x + 1, height, -6745839);
 		long m = this.sampleStorage.get(index, TpsDebugDimensions.SCHEDULED_TASKS.ordinal());
 		int j = this.getSampleHeight(m);
-		guiGraphics.fill(RenderType.guiOverlay(), x, height - i - j, x + 1, height - i, -4548257);
+		guiGraphics.fill(x, height - i - j, x + 1, height - i, -4548257);
 		long n = this.sampleStorage.get(index) - this.sampleStorage.get(index, TpsDebugDimensions.IDLE.ordinal()) - l - m;
 		int k = this.getSampleHeight(n);
-		guiGraphics.fill(RenderType.guiOverlay(), x, height - k - j - i, x + 1, height - j - i, -10547572);
+		guiGraphics.fill(x, height - k - j - i, x + 1, height - j - i, -10547572);
 	}
 
 	@Override

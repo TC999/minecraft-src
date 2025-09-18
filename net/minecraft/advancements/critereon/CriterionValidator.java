@@ -30,13 +30,15 @@ public class CriterionValidator {
 	}
 
 	public void validate(ContextAwarePredicate entity, ContextKeySet contextKeySet, String name) {
-		entity.validate(new ValidationContext(this.reporter.forChild(name), contextKeySet, this.lootData));
+		entity.validate(new ValidationContext(this.reporter.forChild(new ProblemReporter.FieldPathElement(name)), contextKeySet, this.lootData));
 	}
 
 	public void validate(List<ContextAwarePredicate> entities, ContextKeySet contextKeySet, String name) {
 		for (int i = 0; i < entities.size(); i++) {
 			ContextAwarePredicate contextAwarePredicate = (ContextAwarePredicate)entities.get(i);
-			contextAwarePredicate.validate(new ValidationContext(this.reporter.forChild(name + "[" + i + "]"), contextKeySet, this.lootData));
+			contextAwarePredicate.validate(
+				new ValidationContext(this.reporter.forChild(new ProblemReporter.IndexedFieldPathElement(name, i)), contextKeySet, this.lootData)
+			);
 		}
 	}
 }

@@ -23,8 +23,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ClipContext.Block;
-import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -61,49 +59,49 @@ public enum TrialSpawnerState implements StringRepresentable {
 	}
 
 	TrialSpawnerState tickAndGetNext(BlockPos pos, TrialSpawner spawner, ServerLevel level) {
-		TrialSpawnerData trialSpawnerData = spawner.getData();
-		TrialSpawnerConfig trialSpawnerConfig = spawner.getConfig();
+		TrialSpawnerStateData trialSpawnerStateData = spawner.getStateData();
+		TrialSpawnerConfig trialSpawnerConfig = spawner.activeConfig();
 
 		return switch (this) {
-			case INACTIVE -> trialSpawnerData.getOrCreateDisplayEntity(spawner, level, WAITING_FOR_PLAYERS) == null ? this : WAITING_FOR_PLAYERS;
+			case INACTIVE -> trialSpawnerStateData.getOrCreateDisplayEntity(spawner, level, WAITING_FOR_PLAYERS) == null ? this : WAITING_FOR_PLAYERS;
 			case WAITING_FOR_PLAYERS -> {
 				if (!spawner.canSpawnInLevel(level)) {
-					trialSpawnerData.resetStatistics();
+					trialSpawnerStateData.resetStatistics();
 					yield this;
-				} else if (!trialSpawnerData.hasMobToSpawn(spawner, level.random)) {
+				} else if (!trialSpawnerStateData.hasMobToSpawn(spawner, level.random)) {
 					yield INACTIVE;
 				} else {
-					trialSpawnerData.tryDetectPlayers(level, pos, spawner);
-					yield trialSpawnerData.detectedPlayers.isEmpty() ? this : ACTIVE;
+					trialSpawnerStateData.tryDetectPlayers(level, pos, spawner);
+					yield trialSpawnerStateData.detectedPlayers.isEmpty() ? this : ACTIVE;
 				}
 			}
 			case ACTIVE -> {
 				if (!spawner.canSpawnInLevel(level)) {
-					trialSpawnerData.resetStatistics();
+					trialSpawnerStateData.resetStatistics();
 					yield WAITING_FOR_PLAYERS;
-				} else if (!trialSpawnerData.hasMobToSpawn(spawner, level.random)) {
+				} else if (!trialSpawnerStateData.hasMobToSpawn(spawner, level.random)) {
 					yield INACTIVE;
 				} else {
-					int i = trialSpawnerData.countAdditionalPlayers(pos);
-					trialSpawnerData.tryDetectPlayers(level, pos, spawner);
+					int i = trialSpawnerStateData.countAdditionalPlayers(pos);
+					trialSpawnerStateData.tryDetectPlayers(level, pos, spawner);
 					if (spawner.isOminous()) {
 						this.spawnOminousOminousItemSpawner(level, pos, spawner);
 					}
 
-					if (trialSpawnerData.hasFinishedSpawningAllMobs(trialSpawnerConfig, i)) {
-						if (trialSpawnerData.haveAllCurrentMobsDied()) {
-							trialSpawnerData.cooldownEndsAt = level.getGameTime() + spawner.getTargetCooldownLength();
-							trialSpawnerData.totalMobsSpawned = 0;
-							trialSpawnerData.nextMobSpawnsAt = 0L;
+					if (trialSpawnerStateData.hasFinishedSpawningAllMobs(trialSpawnerConfig, i)) {
+						if (trialSpawnerStateData.haveAllCurrentMobsDied()) {
+							trialSpawnerStateData.cooldownEndsAt = level.getGameTime() + spawner.getTargetCooldownLength();
+							trialSpawnerStateData.totalMobsSpawned = 0;
+							trialSpawnerStateData.nextMobSpawnsAt = 0L;
 							yield WAITING_FOR_REWARD_EJECTION;
 						}
-					} else if (trialSpawnerData.isReadyToSpawnNextMob(level, trialSpawnerConfig, i)) {
+					} else if (trialSpawnerStateData.isReadyToSpawnNextMob(level, trialSpawnerConfig, i)) {
 						spawner.spawnMob(level, pos).ifPresent(uUID -> {
-							trialSpawnerData.currentMobs.add(uUID);
-							trialSpawnerData.totalMobsSpawned++;
-							trialSpawnerData.nextMobSpawnsAt = level.getGameTime() + trialSpawnerConfig.ticksBetweenSpawn();
+							trialSpawnerStateData.currentMobs.add(uUID);
+							trialSpawnerStateData.totalMobsSpawned++;
+							trialSpawnerStateData.nextMobSpawnsAt = level.getGameTime() + trialSpawnerConfig.ticksBetweenSpawn();
 							trialSpawnerConfig.spawnPotentialsDefinition().getRandom(level.getRandom()).ifPresent(spawnData -> {
-								trialSpawnerData.nextSpawnData = Optional.of(spawnData);
+								trialSpawnerStateData.nextSpawnData = Optional.of(spawnData);
 								spawner.markUpdated();
 							});
 						});
@@ -113,7 +111,7 @@ public enum TrialSpawnerState implements StringRepresentable {
 				}
 			}
 			case WAITING_FOR_REWARD_EJECTION -> {
-				if (trialSpawnerData.isReadyToOpenShutter(level, 40.0F, spawner.getTargetCooldownLength())) {
+				if (trialSpawnerStateData.isReadyToOpenShutter(level, 40.0F, spawner.getTargetCooldownLength())) {
 					level.playSound(null, pos, SoundEvents.TRIAL_SPAWNER_OPEN_SHUTTER, SoundSource.BLOCKS);
 					yield EJECTING_REWARD;
 				} else {
@@ -121,31 +119,31 @@ public enum TrialSpawnerState implements StringRepresentable {
 				}
 			}
 			case EJECTING_REWARD -> {
-				if (!trialSpawnerData.isReadyToEjectItems(level, TIME_BETWEEN_EACH_EJECTION, spawner.getTargetCooldownLength())) {
+				if (!trialSpawnerStateData.isReadyToEjectItems(level, TIME_BETWEEN_EACH_EJECTION, spawner.getTargetCooldownLength())) {
 					yield this;
-				} else if (trialSpawnerData.detectedPlayers.isEmpty()) {
+				} else if (trialSpawnerStateData.detectedPlayers.isEmpty()) {
 					level.playSound(null, pos, SoundEvents.TRIAL_SPAWNER_CLOSE_SHUTTER, SoundSource.BLOCKS);
-					trialSpawnerData.ejectingLootTable = Optional.empty();
+					trialSpawnerStateData.ejectingLootTable = Optional.empty();
 					yield COOLDOWN;
 				} else {
-					if (trialSpawnerData.ejectingLootTable.isEmpty()) {
-						trialSpawnerData.ejectingLootTable = trialSpawnerConfig.lootTablesToEject().getRandom(level.getRandom());
+					if (trialSpawnerStateData.ejectingLootTable.isEmpty()) {
+						trialSpawnerStateData.ejectingLootTable = trialSpawnerConfig.lootTablesToEject().getRandom(level.getRandom());
 					}
 
-					trialSpawnerData.ejectingLootTable.ifPresent(resourceKey -> spawner.ejectReward(level, pos, resourceKey));
-					trialSpawnerData.detectedPlayers.remove(trialSpawnerData.detectedPlayers.iterator().next());
+					trialSpawnerStateData.ejectingLootTable.ifPresent(resourceKey -> spawner.ejectReward(level, pos, resourceKey));
+					trialSpawnerStateData.detectedPlayers.remove(trialSpawnerStateData.detectedPlayers.iterator().next());
 					yield this;
 				}
 			}
 			case COOLDOWN -> {
-				trialSpawnerData.tryDetectPlayers(level, pos, spawner);
-				if (!trialSpawnerData.detectedPlayers.isEmpty()) {
-					trialSpawnerData.totalMobsSpawned = 0;
-					trialSpawnerData.nextMobSpawnsAt = 0L;
+				trialSpawnerStateData.tryDetectPlayers(level, pos, spawner);
+				if (!trialSpawnerStateData.detectedPlayers.isEmpty()) {
+					trialSpawnerStateData.totalMobsSpawned = 0;
+					trialSpawnerStateData.nextMobSpawnsAt = 0L;
 					yield ACTIVE;
-				} else if (trialSpawnerData.isCooldownFinished(level)) {
+				} else if (trialSpawnerStateData.isCooldownFinished(level)) {
 					spawner.removeOminous(level, pos);
-					trialSpawnerData.reset();
+					trialSpawnerStateData.reset();
 					yield WAITING_FOR_PLAYERS;
 				} else {
 					yield this;
@@ -155,25 +153,25 @@ public enum TrialSpawnerState implements StringRepresentable {
 	}
 
 	private void spawnOminousOminousItemSpawner(ServerLevel level, BlockPos pos, TrialSpawner spawner) {
-		TrialSpawnerData trialSpawnerData = spawner.getData();
-		TrialSpawnerConfig trialSpawnerConfig = spawner.getConfig();
-		ItemStack itemStack = (ItemStack)trialSpawnerData.getDispensingItems(level, trialSpawnerConfig, pos).getRandom(level.random).orElse(ItemStack.EMPTY);
+		TrialSpawnerStateData trialSpawnerStateData = spawner.getStateData();
+		TrialSpawnerConfig trialSpawnerConfig = spawner.activeConfig();
+		ItemStack itemStack = (ItemStack)trialSpawnerStateData.getDispensingItems(level, trialSpawnerConfig, pos).getRandom(level.random).orElse(ItemStack.EMPTY);
 		if (!itemStack.isEmpty()) {
-			if (this.timeToSpawnItemSpawner(level, trialSpawnerData)) {
-				calculatePositionToSpawnSpawner(level, pos, spawner, trialSpawnerData).ifPresent(vec3 -> {
+			if (this.timeToSpawnItemSpawner(level, trialSpawnerStateData)) {
+				calculatePositionToSpawnSpawner(level, pos, spawner, trialSpawnerStateData).ifPresent(vec3 -> {
 					OminousItemSpawner ominousItemSpawner = OminousItemSpawner.create(level, itemStack);
 					ominousItemSpawner.snapTo(vec3);
 					level.addFreshEntity(ominousItemSpawner);
 					float f = (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.2F + 1.0F;
 					level.playSound(null, BlockPos.containing(vec3), SoundEvents.TRIAL_SPAWNER_SPAWN_ITEM_BEGIN, SoundSource.BLOCKS, 1.0F, f);
-					trialSpawnerData.cooldownEndsAt = level.getGameTime() + spawner.getOminousConfig().ticksBetweenItemSpawners();
+					trialSpawnerStateData.cooldownEndsAt = level.getGameTime() + spawner.ominousConfig().ticksBetweenItemSpawners();
 				});
 			}
 		}
 	}
 
-	private static Optional<Vec3> calculatePositionToSpawnSpawner(ServerLevel level, BlockPos pos, TrialSpawner spawner, TrialSpawnerData spawnerData) {
-		List<Player> list = spawnerData.detectedPlayers
+	private static Optional<Vec3> calculatePositionToSpawnSpawner(ServerLevel level, BlockPos pos, TrialSpawner spawner, TrialSpawnerStateData data) {
+		List<Player> list = data.detectedPlayers
 			.stream()
 			.map(level::getPlayerByUUID)
 			.filter(Objects::nonNull)
@@ -187,7 +185,7 @@ public enum TrialSpawnerState implements StringRepresentable {
 		if (list.isEmpty()) {
 			return Optional.empty();
 		} else {
-			Entity entity = selectEntityToSpawnItemAbove(list, spawnerData.currentMobs, spawner, pos, level);
+			Entity entity = selectEntityToSpawnItemAbove(list, data.currentMobs, spawner, pos, level);
 			return entity == null ? Optional.empty() : calculatePositionAbove(entity, level);
 		}
 	}
@@ -195,7 +193,7 @@ public enum TrialSpawnerState implements StringRepresentable {
 	private static Optional<Vec3> calculatePositionAbove(Entity entity, ServerLevel level) {
 		Vec3 vec3 = entity.position();
 		Vec3 vec32 = vec3.relative(Direction.UP, entity.getBbHeight() + 2.0F + level.random.nextInt(4));
-		BlockHitResult blockHitResult = level.clip(new ClipContext(vec3, vec32, Block.VISUAL, Fluid.NONE, CollisionContext.empty()));
+		BlockHitResult blockHitResult = level.clip(new ClipContext(vec3, vec32, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
 		Vec3 vec33 = blockHitResult.getBlockPos().getCenter().relative(Direction.DOWN, 1.0);
 		BlockPos blockPos = BlockPos.containing(vec33);
 		return !level.getBlockState(blockPos).getCollisionShape(level, blockPos).isEmpty() ? Optional.empty() : Optional.of(vec33);
@@ -215,8 +213,8 @@ public enum TrialSpawnerState implements StringRepresentable {
 		}
 	}
 
-	private boolean timeToSpawnItemSpawner(ServerLevel level, TrialSpawnerData spawnerData) {
-		return level.getGameTime() >= spawnerData.cooldownEndsAt;
+	private boolean timeToSpawnItemSpawner(ServerLevel level, TrialSpawnerStateData data) {
+		return level.getGameTime() >= data.cooldownEndsAt;
 	}
 
 	public int lightLevel() {

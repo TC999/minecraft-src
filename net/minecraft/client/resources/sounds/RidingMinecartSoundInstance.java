@@ -2,7 +2,6 @@ package net.minecraft.client.resources.sounds;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.resources.sounds.SoundInstance.Attenuation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -23,7 +22,7 @@ public class RidingMinecartSoundInstance extends AbstractTickableSoundInstance {
 		this.player = player;
 		this.minecart = minecart;
 		this.underwaterSound = underwaterSound;
-		this.attenuation = Attenuation.NONE;
+		this.attenuation = SoundInstance.Attenuation.NONE;
 		this.looping = true;
 		this.delay = 0;
 		this.volume = 0.0F;

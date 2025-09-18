@@ -25,27 +25,37 @@ public class GameNarrator {
 		this.minecraft = minecraft;
 	}
 
-	public void sayChat(Component message) {
+	public void sayChatQueued(Component message) {
 		if (this.getStatus().shouldNarrateChat()) {
-			String string = message.getString();
-			this.logNarratedMessage(string);
-			this.narrateMessage(string, false);
+			this.narrateNotInterruptingMessage(message);
 		}
 	}
 
-	public void say(Component message) {
+	public void saySystemChatQueued(Component message) {
+		if (this.getStatus().shouldNarrateSystemOrChat()) {
+			this.narrateNotInterruptingMessage(message);
+		}
+	}
+
+	public void saySystemQueued(Component message) {
+		if (this.getStatus().shouldNarrateSystem()) {
+			this.narrateNotInterruptingMessage(message);
+		}
+	}
+
+	private void narrateNotInterruptingMessage(Component message) {
 		String string = message.getString();
-		if (this.getStatus().shouldNarrateSystem() && !string.isEmpty()) {
+		if (!string.isEmpty()) {
 			this.logNarratedMessage(string);
 			this.narrateMessage(string, false);
 		}
 	}
 
-	public void sayNow(Component message) {
-		this.sayNow(message.getString());
+	public void saySystemNow(Component message) {
+		this.saySystemNow(message.getString());
 	}
 
-	public void sayNow(String message) {
+	public void saySystemNow(String message) {
 		if (this.getStatus().shouldNarrateSystem() && !message.isEmpty()) {
 			this.logNarratedMessage(message);
 			if (this.narrator.active()) {

@@ -59,9 +59,9 @@ public class AtlasSet implements AutoCloseable {
 		private final TextureAtlas atlas;
 		private final SpriteLoader.Preparations preparations;
 
-		public StitchResult(TextureAtlas atlas, SpriteLoader.Preparations preperations) {
+		public StitchResult(TextureAtlas atlas, SpriteLoader.Preparations preparations) {
 			this.atlas = atlas;
-			this.preparations = preperations;
+			this.preparations = preparations;
 		}
 
 		@Nullable

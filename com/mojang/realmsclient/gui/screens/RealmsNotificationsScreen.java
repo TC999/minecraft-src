@@ -3,7 +3,7 @@ package com.mojang.realmsclient.gui.screens;
 import com.mojang.realmsclient.RealmsAvailability;
 import com.mojang.realmsclient.dto.RealmsNotification;
 import com.mojang.realmsclient.gui.RealmsDataFetcher;
-import com.mojang.realmsclient.gui.task.DataFetcher.Subscription;
+import com.mojang.realmsclient.gui.task.DataFetcher;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.api.EnvType;
@@ -11,7 +11,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.realms.RealmsScreen;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +24,7 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 	private static final ResourceLocation TRIAL_AVAILABLE_SPRITE = ResourceLocation.withDefaultNamespace("icon/trial_available");
 	private final CompletableFuture<Boolean> validClient = RealmsAvailability.get().thenApply(result -> result.type() == RealmsAvailability.Type.SUCCESS);
 	@Nullable
-	private Subscription realmsDataSubscription;
+	private DataFetcher.Subscription realmsDataSubscription;
 	@Nullable
 	private RealmsNotificationsScreen.DataFetcherConfiguration currentConfiguration;
 	private volatile int numberOfPendingInvites;
@@ -33,8 +33,8 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 	private static boolean hasUnseenNotifications;
 	private final RealmsNotificationsScreen.DataFetcherConfiguration showAll = new RealmsNotificationsScreen.DataFetcherConfiguration() {
 		@Override
-		public Subscription initDataFetcher(RealmsDataFetcher dataFetcher) {
-			Subscription subscription = dataFetcher.dataFetcher.createSubscription();
+		public DataFetcher.Subscription initDataFetcher(RealmsDataFetcher dataFetcher) {
+			DataFetcher.Subscription subscription = dataFetcher.dataFetcher.createSubscription();
 			RealmsNotificationsScreen.this.addNewsAndInvitesSubscriptions(dataFetcher, subscription);
 			RealmsNotificationsScreen.this.addNotificationsSubscriptions(dataFetcher, subscription);
 			return subscription;
@@ -47,8 +47,8 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 	};
 	private final RealmsNotificationsScreen.DataFetcherConfiguration onlyNotifications = new RealmsNotificationsScreen.DataFetcherConfiguration() {
 		@Override
-		public Subscription initDataFetcher(RealmsDataFetcher dataFetcher) {
-			Subscription subscription = dataFetcher.dataFetcher.createSubscription();
+		public DataFetcher.Subscription initDataFetcher(RealmsDataFetcher dataFetcher) {
+			DataFetcher.Subscription subscription = dataFetcher.dataFetcher.createSubscription();
 			RealmsNotificationsScreen.this.addNotificationsSubscriptions(dataFetcher, subscription);
 			return subscription;
 		}
@@ -131,28 +131,28 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 		int m = k + 48 + 2;
 		int n = l - 3;
 		if (hasUnseenNotifications) {
-			guiGraphics.blitSprite(RenderType::guiTextured, UNSEEN_NOTIFICATION_SPRITE, n - 12, m + 3, 10, 10);
+			guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, UNSEEN_NOTIFICATION_SPRITE, n - 12, m + 3, 10, 10);
 			n -= 16;
 		}
 
 		if (this.currentConfiguration != null && this.currentConfiguration.showOldNotifications()) {
 			if (hasUnreadNews) {
-				guiGraphics.blitSprite(RenderType::guiTextured, NEWS_SPRITE, n - 14, m + 1, 14, 14);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, NEWS_SPRITE, n - 14, m + 1, 14, 14);
 				n -= 16;
 			}
 
 			if (i != 0) {
-				guiGraphics.blitSprite(RenderType::guiTextured, INVITE_SPRITE, n - 14, m + 1, 14, 14);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, INVITE_SPRITE, n - 14, m + 1, 14, 14);
 				n -= 16;
 			}
 
 			if (trialAvailable) {
-				guiGraphics.blitSprite(RenderType::guiTextured, TRIAL_AVAILABLE_SPRITE, n - 10, m + 4, 8, 8);
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, TRIAL_AVAILABLE_SPRITE, n - 10, m + 4, 8, 8);
 			}
 		}
 	}
 
-	void addNewsAndInvitesSubscriptions(RealmsDataFetcher dataFetcher, Subscription subscription) {
+	void addNewsAndInvitesSubscriptions(RealmsDataFetcher dataFetcher, DataFetcher.Subscription subscription) {
 		subscription.subscribe(dataFetcher.pendingInvitesTask, integer -> this.numberOfPendingInvites = integer);
 		subscription.subscribe(dataFetcher.trialAvailabilityTask, boolean_ -> trialAvailable = boolean_);
 		subscription.subscribe(dataFetcher.newsTask, realmsNews -> {
@@ -161,7 +161,7 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 		});
 	}
 
-	void addNotificationsSubscriptions(RealmsDataFetcher dataFetcher, Subscription subscription) {
+	void addNotificationsSubscriptions(RealmsDataFetcher dataFetcher, DataFetcher.Subscription subscription) {
 		subscription.subscribe(dataFetcher.notificationsTask, list -> {
 			hasUnseenNotifications = false;
 
@@ -176,7 +176,7 @@ public class RealmsNotificationsScreen extends RealmsScreen {
 
 	@Environment(EnvType.CLIENT)
 	interface DataFetcherConfiguration {
-		Subscription initDataFetcher(RealmsDataFetcher dataFetcher);
+		DataFetcher.Subscription initDataFetcher(RealmsDataFetcher dataFetcher);
 
 		boolean showOldNotifications();
 	}

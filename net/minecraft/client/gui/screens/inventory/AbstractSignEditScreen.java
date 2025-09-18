@@ -1,6 +1,5 @@
 package net.minecraft.client.gui.screens.inventory;
 
-import com.mojang.blaze3d.platform.Lighting;
 import java.util.stream.IntStream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -9,7 +8,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.font.TextFieldHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.blockentity.AbstractSignRenderer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -18,7 +17,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -110,12 +108,8 @@ public abstract class AbstractSignEditScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.flush();
-		Lighting.setupForFlatItems();
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 40, 16777215);
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 40, -1);
 		this.renderSign(guiGraphics);
-		guiGraphics.flush();
-		Lighting.setupFor3DItems();
 	}
 
 	@Override
@@ -147,24 +141,21 @@ public abstract class AbstractSignEditScreen extends Screen {
 
 	protected abstract Vector3f getSignTextScale();
 
-	protected void offsetSign(GuiGraphics guiGraphics, BlockState state) {
-		guiGraphics.pose().translate(this.width / 2.0F, 90.0F, 50.0F);
-	}
+	protected abstract float getSignYOffset();
 
 	private void renderSign(GuiGraphics guiGraphics) {
-		guiGraphics.pose().pushPose();
-		this.offsetSign(guiGraphics, this.sign.getBlockState());
-		guiGraphics.pose().pushPose();
+		guiGraphics.pose().pushMatrix();
+		guiGraphics.pose().translate(this.width / 2.0F, this.getSignYOffset());
+		guiGraphics.pose().pushMatrix();
 		this.renderSignBackground(guiGraphics);
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().popMatrix();
 		this.renderSignText(guiGraphics);
-		guiGraphics.pose().popPose();
+		guiGraphics.pose().popMatrix();
 	}
 
 	private void renderSignText(GuiGraphics guiGraphics) {
-		guiGraphics.pose().translate(0.0F, 0.0F, 4.0F);
 		Vector3f vector3f = this.getSignTextScale();
-		guiGraphics.pose().scale(vector3f.x(), vector3f.y(), vector3f.z());
+		guiGraphics.pose().scale(vector3f.x(), vector3f.y());
 		int i = this.text.hasGlowingText() ? this.text.getColor().getTextColor() : AbstractSignRenderer.getDarkColor(this.text);
 		boolean bl = this.frame / 6 % 2 == 0;
 		int j = this.signField.getCursorPos();
@@ -207,7 +198,7 @@ public abstract class AbstractSignEditScreen extends Screen {
 					int t = this.font.width(string.substring(0, r)) - this.font.width(string) / 2;
 					int u = Math.min(s, t);
 					int v = Math.max(s, t);
-					guiGraphics.fill(RenderType.guiTextHighlight(), u, m, v, m + this.sign.getTextLineHeight(), -16776961);
+					guiGraphics.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, u, m, v, m + this.sign.getTextLineHeight(), -16776961);
 				}
 			}
 		}

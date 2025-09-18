@@ -285,8 +285,8 @@ public final class Biome {
 		@Nullable
 		private BiomeGenerationSettings generationSettings;
 
-		public Biome.BiomeBuilder hasPrecipitation(boolean hasPercipitation) {
-			this.hasPrecipitation = hasPercipitation;
+		public Biome.BiomeBuilder hasPrecipitation(boolean hasPrecipitation) {
+			this.hasPrecipitation = hasPrecipitation;
 			return this;
 		}
 
@@ -385,8 +385,28 @@ public final class Biome {
 	}
 
 	public static enum TemperatureModifier implements StringRepresentable {
-		NONE("NONE", 0, "none"),
-		FROZEN("FROZEN", 1, "frozen");
+		NONE("none") {
+			@Override
+			public float modifyTemperature(BlockPos pos, float temperature) {
+				return temperature;
+			}
+		},
+		FROZEN("frozen") {
+			@Override
+			public float modifyTemperature(BlockPos pos, float temperature) {
+				double d = Biome.FROZEN_TEMPERATURE_NOISE.getValue(pos.getX() * 0.05, pos.getZ() * 0.05, false) * 7.0;
+				double e = Biome.BIOME_INFO_NOISE.getValue(pos.getX() * 0.2, pos.getZ() * 0.2, false);
+				double f = d + e;
+				if (f < 0.3) {
+					double g = Biome.BIOME_INFO_NOISE.getValue(pos.getX() * 0.09, pos.getZ() * 0.09, false);
+					if (g < 0.8) {
+						return 0.2F;
+					}
+				}
+
+				return temperature;
+			}
+		};
 
 		private final String name;
 		public static final Codec<Biome.TemperatureModifier> CODEC = StringRepresentable.fromEnum(Biome.TemperatureModifier::values);

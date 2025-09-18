@@ -1,22 +1,16 @@
 package net.minecraft.world.entity.animal;
 
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.core.ClientAsset;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.StructureTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.variant.MoonBrightnessCheck;
 import net.minecraft.world.entity.variant.PriorityProvider;
-import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
 import net.minecraft.world.entity.variant.StructureCheck;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -69,9 +63,5 @@ public interface CatVariants {
 
 	private static void register(BootstrapContext<CatVariant> context, ResourceKey<CatVariant> key, String name, SpawnPrioritySelectors spawnConditions) {
 		context.register(key, new CatVariant(new ClientAsset(ResourceLocation.withDefaultNamespace(name)), spawnConditions));
-	}
-
-	static Optional<Reference<CatVariant>> selectVariantToSpawn(RandomSource random, RegistryAccess registryAccess, SpawnContext context) {
-		return PriorityProvider.pick(registryAccess.lookupOrThrow(Registries.CAT_VARIANT).listElements(), Holder::value, random, context);
 	}
 }

@@ -7,18 +7,20 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
-import net.minecraft.client.gui.screens.CreateBuffetWorldScreen.BiomeList.Entry;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import org.jetbrains.annotations.Nullable;
@@ -62,7 +64,10 @@ public class CreateBuffetWorldScreen extends Screen {
 			this.onClose();
 		}).build());
 		linearLayout2.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> this.onClose()).build());
-		this.list.setSelected((Entry)this.list.children().stream().filter(entry -> Objects.equals(entry.biome, this.biome)).findFirst().orElse(null));
+		this.list
+			.setSelected(
+				(CreateBuffetWorldScreen.BiomeList.Entry)this.list.children().stream().filter(entry -> Objects.equals(entry.biome, this.biome)).findFirst().orElse(null)
+			);
 		this.layout.visitWidgets(this::addRenderableWidget);
 		this.repositionElements();
 	}
@@ -78,24 +83,57 @@ public class CreateBuffetWorldScreen extends Screen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class BiomeList extends ObjectSelectionList<net.minecraft.client.gui.screens.CreateBuffetWorldScreen.BiomeList.Entry> {
+	class BiomeList extends ObjectSelectionList<CreateBuffetWorldScreen.BiomeList.Entry> {
 		BiomeList() {
 			super(CreateBuffetWorldScreen.this.minecraft, CreateBuffetWorldScreen.this.width, CreateBuffetWorldScreen.this.height - 77, 40, 16);
 			Collator collator = Collator.getInstance(Locale.getDefault());
 			CreateBuffetWorldScreen.this.biomes
 				.listElements()
-				.map(reference -> new net.minecraft.client.gui.screens.CreateBuffetWorldScreen.BiomeList.Entry(this, reference))
+				.map(reference -> new CreateBuffetWorldScreen.BiomeList.Entry(reference))
 				.sorted(Comparator.comparing(entry -> entry.name.getString(), collator))
 				.forEach(entry -> this.addEntry(entry));
 		}
 
-		public void setSelected(@Nullable net.minecraft.client.gui.screens.CreateBuffetWorldScreen.BiomeList.Entry entry) {
+		public void setSelected(@Nullable CreateBuffetWorldScreen.BiomeList.Entry entry) {
 			super.setSelected(entry);
 			if (entry != null) {
 				CreateBuffetWorldScreen.this.biome = entry.biome;
 			}
 
 			CreateBuffetWorldScreen.this.updateButtonValidity();
+		}
+
+		@Environment(EnvType.CLIENT)
+		class Entry extends ObjectSelectionList.Entry<CreateBuffetWorldScreen.BiomeList.Entry> {
+			final Holder.Reference<Biome> biome;
+			final Component name;
+
+			public Entry(final Holder.Reference<Biome> biome) {
+				this.biome = biome;
+				ResourceLocation resourceLocation = biome.key().location();
+				String string = resourceLocation.toLanguageKey("biome");
+				if (Language.getInstance().has(string)) {
+					this.name = Component.translatable(string);
+				} else {
+					this.name = Component.literal(resourceLocation.toString());
+				}
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.translatable("narrator.select", this.name);
+			}
+
+			@Override
+			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+				guiGraphics.drawString(CreateBuffetWorldScreen.this.font, this.name, left + 5, top + 2, -1);
+			}
+
+			@Override
+			public boolean mouseClicked(double mouseX, double mouseY, int button) {
+				BiomeList.this.setSelected(this);
+				return super.mouseClicked(mouseX, mouseY, button);
+			}
 		}
 	}
 }

@@ -32,6 +32,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -68,7 +69,7 @@ public class CommandSuggestions {
 	private int commandUsagePosition;
 	private int commandUsageWidth;
 	@Nullable
-	private ParseResults<SharedSuggestionProvider> currentParse;
+	private ParseResults<ClientSuggestionProvider> currentParse;
 	@Nullable
 	private CompletableFuture<Suggestions> pendingSuggestions;
 	@Nullable
@@ -210,7 +211,7 @@ public class CommandSuggestions {
 		boolean bl2 = this.commandsOnly || bl;
 		int i = this.input.getCursorPosition();
 		if (bl2) {
-			CommandDispatcher<SharedSuggestionProvider> commandDispatcher = this.minecraft.player.connection.getCommands();
+			CommandDispatcher<ClientSuggestionProvider> commandDispatcher = this.minecraft.player.connection.getCommands();
 			if (this.currentParse == null) {
 				this.currentParse = commandDispatcher.parse(stringReader, this.minecraft.player.connection.getSuggestionsProvider());
 			}
@@ -261,7 +262,7 @@ public class CommandSuggestions {
 			if (((Suggestions)this.pendingSuggestions.join()).isEmpty() && !this.currentParse.getExceptions().isEmpty()) {
 				int i = 0;
 
-				for (Entry<CommandNode<SharedSuggestionProvider>, CommandSyntaxException> entry : this.currentParse.getExceptions().entrySet()) {
+				for (Entry<CommandNode<ClientSuggestionProvider>, CommandSyntaxException> entry : this.currentParse.getExceptions().entrySet()) {
 					CommandSyntaxException commandSyntaxException = (CommandSyntaxException)entry.getValue();
 					if (commandSyntaxException.getType() == CommandSyntaxException.BUILT_IN_EXCEPTIONS.literalIncorrect()) {
 						i++;
@@ -291,9 +292,9 @@ public class CommandSuggestions {
 	}
 
 	private boolean fillNodeUsage(ChatFormatting chatFormatting) {
-		CommandContextBuilder<SharedSuggestionProvider> commandContextBuilder = this.currentParse.getContext();
-		SuggestionContext<SharedSuggestionProvider> suggestionContext = commandContextBuilder.findSuggestionContext(this.input.getCursorPosition());
-		Map<CommandNode<SharedSuggestionProvider>, String> map = this.minecraft
+		CommandContextBuilder<ClientSuggestionProvider> commandContextBuilder = this.currentParse.getContext();
+		SuggestionContext<ClientSuggestionProvider> suggestionContext = commandContextBuilder.findSuggestionContext(this.input.getCursorPosition());
+		Map<CommandNode<ClientSuggestionProvider>, String> map = this.minecraft
 			.player
 			.connection
 			.getCommands()
@@ -302,7 +303,7 @@ public class CommandSuggestions {
 		int i = 0;
 		Style style = Style.EMPTY.withColor(chatFormatting);
 
-		for (Entry<CommandNode<SharedSuggestionProvider>, String> entry : map.entrySet()) {
+		for (Entry<CommandNode<ClientSuggestionProvider>, String> entry : map.entrySet()) {
 			if (!(entry.getKey() instanceof LiteralCommandNode)) {
 				list.add(FormattedCharSequence.forward((String)entry.getValue(), style));
 				i = Math.max(i, this.font.width((String)entry.getValue()));
@@ -328,13 +329,13 @@ public class CommandSuggestions {
 		return suggestionText.startsWith(inputText) ? suggestionText.substring(inputText.length()) : null;
 	}
 
-	private static FormattedCharSequence formatText(ParseResults<SharedSuggestionProvider> provider, String command, int maxLength) {
+	private static FormattedCharSequence formatText(ParseResults<ClientSuggestionProvider> provider, String command, int maxLength) {
 		List<FormattedCharSequence> list = Lists.<FormattedCharSequence>newArrayList();
 		int i = 0;
 		int j = -1;
-		CommandContextBuilder<SharedSuggestionProvider> commandContextBuilder = provider.getContext().getLastChild();
+		CommandContextBuilder<ClientSuggestionProvider> commandContextBuilder = provider.getContext().getLastChild();
 
-		for (ParsedArgument<SharedSuggestionProvider, ?> parsedArgument : commandContextBuilder.getArguments().values()) {
+		for (ParsedArgument<ClientSuggestionProvider, ?> parsedArgument : commandContextBuilder.getArguments().values()) {
 			if (++j >= ARGUMENT_STYLES.size()) {
 				j = 0;
 			}
@@ -484,7 +485,7 @@ public class CommandSuggestions {
 			if (bl5) {
 				Message message = ((Suggestion)this.suggestionList.get(this.current)).getTooltip();
 				if (message != null) {
-					guiGraphics.renderTooltip(CommandSuggestions.this.font, ComponentUtils.fromMessage(message), mouseX, mouseY);
+					guiGraphics.setTooltipForNextFrame(CommandSuggestions.this.font, ComponentUtils.fromMessage(message), mouseX, mouseY);
 				}
 			}
 		}
@@ -568,7 +569,7 @@ public class CommandSuggestions {
 			CommandSuggestions.this.input
 				.setSuggestion(CommandSuggestions.calculateSuggestionSuffix(CommandSuggestions.this.input.getValue(), suggestion.apply(this.originalContents)));
 			if (this.lastNarratedEntry != this.current) {
-				CommandSuggestions.this.minecraft.getNarrator().sayNow(this.getNarrationMessage());
+				CommandSuggestions.this.minecraft.getNarrator().saySystemNow(this.getNarrationMessage());
 			}
 		}
 

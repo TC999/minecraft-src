@@ -10,16 +10,14 @@ import net.minecraft.server.players.PlayerList;
 public class SayCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
-			Commands.literal("say")
-				.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
-				.then(Commands.argument("message", MessageArgument.message()).executes(commandContext -> {
-					MessageArgument.resolveChatMessage(commandContext, "message", playerChatMessage -> {
-						CommandSourceStack commandSourceStack = commandContext.getSource();
-						PlayerList playerList = commandSourceStack.getServer().getPlayerList();
-						playerList.broadcastChatMessage(playerChatMessage, commandSourceStack, ChatType.bind(ChatType.SAY_COMMAND, commandSourceStack));
-					});
-					return 1;
-				}))
+			Commands.literal("say").requires(Commands.hasPermission(2)).then(Commands.argument("message", MessageArgument.message()).executes(commandContext -> {
+				MessageArgument.resolveChatMessage(commandContext, "message", playerChatMessage -> {
+					CommandSourceStack commandSourceStack = commandContext.getSource();
+					PlayerList playerList = commandSourceStack.getServer().getPlayerList();
+					playerList.broadcastChatMessage(playerChatMessage, commandSourceStack, ChatType.bind(ChatType.SAY_COMMAND, commandSourceStack));
+				});
+				return 1;
+			}))
 		);
 	}
 }

@@ -10,27 +10,26 @@ import net.minecraft.client.gui.layouts.CommonLayouts;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.chat.report.NameReport;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
-import net.minecraft.client.multiplayer.chat.report.NameReport.Builder;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public class NameReportScreen extends AbstractReportScreen<Builder> {
+public class NameReportScreen extends AbstractReportScreen<NameReport.Builder> {
 	private static final Component TITLE = Component.translatable("gui.abuseReport.name.title");
 	private static final Component COMMENT_BOX_LABEL = Component.translatable("gui.abuseReport.name.comment_box_label");
 	@Nullable
 	private MultiLineEditBox commentBox;
 
-	private NameReportScreen(Screen lastScreen, ReportingContext reportingContext, Builder reportBuilder) {
+	private NameReportScreen(Screen lastScreen, ReportingContext reportingContext, NameReport.Builder reportBuilder) {
 		super(TITLE, lastScreen, reportingContext, reportBuilder);
 	}
 
 	public NameReportScreen(Screen lastScreen, ReportingContext reportingContext, UUID reportedProfileId, String reportedName) {
-		this(lastScreen, reportingContext, new Builder(reportedProfileId, reportedName, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new NameReport.Builder(reportedProfileId, reportedName, reportingContext.sender().reportLimits()));
 	}
 
 	public NameReportScreen(Screen lastScreen, ReportingContext reportingContext, NameReport report) {
-		this(lastScreen, reportingContext, new Builder(report, reportingContext.sender().reportLimits()));
+		this(lastScreen, reportingContext, new NameReport.Builder(report, reportingContext.sender().reportLimits()));
 	}
 
 	@Override

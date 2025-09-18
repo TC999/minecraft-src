@@ -49,7 +49,6 @@ import net.minecraft.world.level.chunk.status.ChunkType;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.Fluid;
@@ -425,7 +424,7 @@ public class WorldGenRegion implements WorldGenLevel {
 	}
 
 	@Override
-	public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, Context context) {
+	public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, GameEvent.Context context) {
 	}
 
 	@Override

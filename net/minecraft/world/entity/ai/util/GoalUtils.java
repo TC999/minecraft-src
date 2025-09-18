@@ -4,20 +4,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 public class GoalUtils {
 	public static boolean hasGroundPathNavigation(Mob mob) {
-		return mob.getNavigation() instanceof GroundPathNavigation;
+		return mob.getNavigation().canNavigateGround();
 	}
 
 	/**
 	 * @return if a mob is stuck, within a certain radius beyond it's restriction radius
 	 */
 	public static boolean mobRestricted(PathfinderMob mob, int radius) {
-		return mob.hasRestriction() && mob.getRestrictCenter().closerToCenterThan(mob.position(), mob.getRestrictRadius() + radius + 1.0);
+		return mob.hasHome() && mob.getHomePosition().closerToCenterThan(mob.position(), mob.getHomeRadius() + radius + 1);
 	}
 
 	/**
@@ -31,7 +30,7 @@ public class GoalUtils {
 	 * @return if a mob is restricted. The first parameter short circuits the operation.
 	 */
 	public static boolean isRestricted(boolean shortCircuit, PathfinderMob mob, BlockPos pos) {
-		return shortCircuit && !mob.isWithinRestriction(pos);
+		return shortCircuit && !mob.isWithinHome(pos);
 	}
 
 	/**

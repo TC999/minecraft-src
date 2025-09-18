@@ -12,8 +12,6 @@ import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.PackOutput.PathProvider;
-import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
@@ -22,10 +20,10 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 
 @Environment(EnvType.CLIENT)
 public class EquipmentAssetProvider implements DataProvider {
-	private final PathProvider pathProvider;
+	private final PackOutput.PathProvider pathProvider;
 
 	public EquipmentAssetProvider(PackOutput output) {
-		this.pathProvider = output.createPathProvider(Target.RESOURCE_PACK, "equipment");
+		this.pathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "equipment");
 	}
 
 	private static void bootstrap(BiConsumer<ResourceKey<EquipmentAsset>, EquipmentClientInfo> output) {
@@ -74,6 +72,20 @@ public class EquipmentAssetProvider implements DataProvider {
 				.addLayers(EquipmentClientInfo.LayerType.ZOMBIE_HORSE_SADDLE, layer)
 				.build()
 		);
+
+		for (Entry<DyeColor, ResourceKey<EquipmentAsset>> entry : EquipmentAssets.HARNESSES.entrySet()) {
+			DyeColor dyeColor = (DyeColor)entry.getKey();
+			ResourceKey<EquipmentAsset> resourceKey = (ResourceKey<EquipmentAsset>)entry.getValue();
+			output.accept(
+				resourceKey,
+				EquipmentClientInfo.builder()
+					.addLayers(
+						EquipmentClientInfo.LayerType.HAPPY_GHAST_BODY,
+						EquipmentClientInfo.Layer.onlyIfDyed(ResourceLocation.withDefaultNamespace(dyeColor.getSerializedName() + "_harness"), false)
+					)
+					.build()
+			);
+		}
 
 		for (Entry<DyeColor, ResourceKey<EquipmentAsset>> entry : EquipmentAssets.CARPETS.entrySet()) {
 			DyeColor dyeColor = (DyeColor)entry.getKey();

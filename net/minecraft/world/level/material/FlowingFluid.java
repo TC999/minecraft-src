@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -52,7 +52,7 @@ public abstract class FlowingFluid extends Fluid {
 	private final Map<FluidState, VoxelShape> shapes = Maps.<FluidState, VoxelShape>newIdentityHashMap();
 
 	@Override
-	protected void createFluidStateDefinition(Builder<Fluid, FluidState> builder) {
+	protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
 		builder.add(FALLING);
 	}
 

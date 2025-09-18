@@ -27,12 +27,12 @@ public class LevelVersion {
 			? new LevelVersion(
 				i,
 				l,
-				optionalDynamic.get("Name").asString(SharedConstants.getCurrentVersion().getName()),
-				optionalDynamic.get("Id").asInt(SharedConstants.getCurrentVersion().getDataVersion().getVersion()),
-				optionalDynamic.get("Series").asString(DataVersion.MAIN_SERIES),
-				optionalDynamic.get("Snapshot").asBoolean(!SharedConstants.getCurrentVersion().isStable())
+				optionalDynamic.get("Name").asString(SharedConstants.getCurrentVersion().name()),
+				optionalDynamic.get("Id").asInt(SharedConstants.getCurrentVersion().dataVersion().version()),
+				optionalDynamic.get("Series").asString("main"),
+				optionalDynamic.get("Snapshot").asBoolean(!SharedConstants.getCurrentVersion().stable())
 			)
-			: new LevelVersion(i, l, "", 0, DataVersion.MAIN_SERIES, false);
+			: new LevelVersion(i, l, "", 0, "main", false);
 	}
 
 	public int levelDataVersion() {

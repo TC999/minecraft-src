@@ -11,12 +11,14 @@ import net.minecraft.util.profiling.jfr.serialize.JfrResultJsonSerializer;
 import net.minecraft.util.profiling.jfr.stats.ChunkGenStat;
 import net.minecraft.util.profiling.jfr.stats.ChunkIdentification;
 import net.minecraft.util.profiling.jfr.stats.CpuLoadStat;
+import net.minecraft.util.profiling.jfr.stats.FileIOStat;
+import net.minecraft.util.profiling.jfr.stats.GcHeapStat;
 import net.minecraft.util.profiling.jfr.stats.IoSummary;
 import net.minecraft.util.profiling.jfr.stats.PacketIdentification;
 import net.minecraft.util.profiling.jfr.stats.StructureGenStat;
+import net.minecraft.util.profiling.jfr.stats.ThreadAllocationStat;
 import net.minecraft.util.profiling.jfr.stats.TickTimeStat;
 import net.minecraft.util.profiling.jfr.stats.TimedStatSummary;
-import net.minecraft.util.profiling.jfr.stats.GcHeapStat.Summary;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,14 +29,14 @@ public record JfrStatsResult(
 	@Nullable Duration worldCreationDuration,
 	List<TickTimeStat> tickTimes,
 	List<CpuLoadStat> cpuLoadStats,
-	Summary heapSummary,
-	net.minecraft.util.profiling.jfr.stats.ThreadAllocationStat.Summary threadAllocationSummary,
+	GcHeapStat.Summary heapSummary,
+	ThreadAllocationStat.Summary threadAllocationSummary,
 	IoSummary<PacketIdentification> receivedPacketsSummary,
 	IoSummary<PacketIdentification> sentPacketsSummary,
 	IoSummary<ChunkIdentification> writtenChunks,
 	IoSummary<ChunkIdentification> readChunks,
-	net.minecraft.util.profiling.jfr.stats.FileIOStat.Summary fileWrites,
-	net.minecraft.util.profiling.jfr.stats.FileIOStat.Summary fileReads,
+	FileIOStat.Summary fileWrites,
+	FileIOStat.Summary fileReads,
 	List<ChunkGenStat> chunkGenStats,
 	List<StructureGenStat> structureGenStats
 ) {

@@ -13,14 +13,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition.SetGameRules.Entry;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition.Weather.Type;
 import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.GameRules;
 import org.slf4j.Logger;
 
@@ -51,8 +50,8 @@ public interface TestEnvironmentDefinition {
 				.apply(instance, TestEnvironmentDefinition.AllOf::new)
 		);
 
-		public AllOf(TestEnvironmentDefinition... definitons) {
-			this(Arrays.stream(definitons).map(Holder::direct).toList());
+		public AllOf(TestEnvironmentDefinition... definitions) {
+			this(Arrays.stream(definitions).map(Holder::direct).toList());
 		}
 
 		@Override
@@ -109,12 +108,20 @@ public interface TestEnvironmentDefinition {
 		}
 	}
 
-	public record SetGameRules(List<Entry<Boolean, GameRules.BooleanValue>> boolRules, List<Entry<Integer, GameRules.IntegerValue>> intRules)
-		implements TestEnvironmentDefinition {
+	public record SetGameRules(
+		List<TestEnvironmentDefinition.SetGameRules.Entry<Boolean, GameRules.BooleanValue>> boolRules,
+		List<TestEnvironmentDefinition.SetGameRules.Entry<Integer, GameRules.IntegerValue>> intRules
+	) implements TestEnvironmentDefinition {
 		public static final MapCodec<TestEnvironmentDefinition.SetGameRules> CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
-					Entry.codec(GameRules.BooleanValue.class, Codec.BOOL).listOf().fieldOf("bool_rules").forGetter(TestEnvironmentDefinition.SetGameRules::boolRules),
-					Entry.codec(GameRules.IntegerValue.class, Codec.INT).listOf().fieldOf("int_rules").forGetter(TestEnvironmentDefinition.SetGameRules::intRules)
+					TestEnvironmentDefinition.SetGameRules.Entry.codec(GameRules.BooleanValue.class, Codec.BOOL)
+						.listOf()
+						.fieldOf("bool_rules")
+						.forGetter(TestEnvironmentDefinition.SetGameRules::boolRules),
+					TestEnvironmentDefinition.SetGameRules.Entry.codec(GameRules.IntegerValue.class, Codec.INT)
+						.listOf()
+						.fieldOf("int_rules")
+						.forGetter(TestEnvironmentDefinition.SetGameRules::intRules)
 				)
 				.apply(instance, TestEnvironmentDefinition.SetGameRules::new)
 		);
@@ -124,12 +131,12 @@ public interface TestEnvironmentDefinition {
 			GameRules gameRules = level.getGameRules();
 			MinecraftServer minecraftServer = level.getServer();
 
-			for (Entry<Boolean, GameRules.BooleanValue> entry : this.boolRules) {
-				gameRules.<GameRules.BooleanValue>getRule(entry.key()).set((Boolean)entry.value(), minecraftServer);
+			for (TestEnvironmentDefinition.SetGameRules.Entry<Boolean, GameRules.BooleanValue> entry : this.boolRules) {
+				gameRules.getRule(entry.key()).set(entry.value(), minecraftServer);
 			}
 
-			for (Entry<Integer, GameRules.IntegerValue> entry : this.intRules) {
-				gameRules.<GameRules.IntegerValue>getRule(entry.key()).set((Integer)entry.value(), minecraftServer);
+			for (TestEnvironmentDefinition.SetGameRules.Entry<Integer, GameRules.IntegerValue> entry : this.intRules) {
+				gameRules.getRule(entry.key()).set(entry.value(), minecraftServer);
 			}
 		}
 
@@ -138,12 +145,12 @@ public interface TestEnvironmentDefinition {
 			GameRules gameRules = level.getGameRules();
 			MinecraftServer minecraftServer = level.getServer();
 
-			for (Entry<Boolean, GameRules.BooleanValue> entry : this.boolRules) {
-				gameRules.<GameRules.BooleanValue>getRule(entry.key()).setFrom(GameRules.<GameRules.BooleanValue>getType(entry.key()).createRule(), minecraftServer);
+			for (TestEnvironmentDefinition.SetGameRules.Entry<Boolean, GameRules.BooleanValue> entry : this.boolRules) {
+				gameRules.getRule(entry.key()).setFrom(GameRules.getType(entry.key()).createRule(), minecraftServer);
 			}
 
-			for (Entry<Integer, GameRules.IntegerValue> entry : this.intRules) {
-				gameRules.<GameRules.IntegerValue>getRule(entry.key()).setFrom(GameRules.<GameRules.IntegerValue>getType(entry.key()).createRule(), minecraftServer);
+			for (TestEnvironmentDefinition.SetGameRules.Entry<Integer, GameRules.IntegerValue> entry : this.intRules) {
+				gameRules.getRule(entry.key()).setFrom(GameRules.getType(entry.key()).createRule(), minecraftServer);
 			}
 		}
 
@@ -152,8 +159,20 @@ public interface TestEnvironmentDefinition {
 			return CODEC;
 		}
 
-		public static <S, T extends GameRules.Value<T>> Entry<S, T> entry(GameRules.Key<T> key, S value) {
-			return new Entry(key, value);
+		public static <S, T extends GameRules.Value<T>> TestEnvironmentDefinition.SetGameRules.Entry<S, T> entry(GameRules.Key<T> key, S value) {
+			return new TestEnvironmentDefinition.SetGameRules.Entry<>(key, value);
+		}
+
+		public record Entry<S, T extends GameRules.Value<T>>(GameRules.Key<T> key, S value) {
+			public static <S, T extends GameRules.Value<T>> Codec<TestEnvironmentDefinition.SetGameRules.Entry<S, T>> codec(Class<T> valueClass, Codec<S> valueCodec) {
+				return RecordCodecBuilder.create(
+					instance -> instance.group(
+							GameRules.keyCodec(valueClass).fieldOf("rule").forGetter(TestEnvironmentDefinition.SetGameRules.Entry::key),
+							valueCodec.fieldOf("value").forGetter(TestEnvironmentDefinition.SetGameRules.Entry::value)
+						)
+						.apply(instance, TestEnvironmentDefinition.SetGameRules.Entry::new)
+				);
+			}
 		}
 	}
 
@@ -174,9 +193,9 @@ public interface TestEnvironmentDefinition {
 		}
 	}
 
-	public record Weather(Type weather) implements TestEnvironmentDefinition {
+	public record Weather(TestEnvironmentDefinition.Weather.Type weather) implements TestEnvironmentDefinition {
 		public static final MapCodec<TestEnvironmentDefinition.Weather> CODEC = RecordCodecBuilder.mapCodec(
-			instance -> instance.group(Type.CODEC.fieldOf("weather").forGetter(TestEnvironmentDefinition.Weather::weather))
+			instance -> instance.group(TestEnvironmentDefinition.Weather.Type.CODEC.fieldOf("weather").forGetter(TestEnvironmentDefinition.Weather::weather))
 				.apply(instance, TestEnvironmentDefinition.Weather::new)
 		);
 
@@ -193,6 +212,36 @@ public interface TestEnvironmentDefinition {
 		@Override
 		public MapCodec<TestEnvironmentDefinition.Weather> codec() {
 			return CODEC;
+		}
+
+		public static enum Type implements StringRepresentable {
+			CLEAR("clear", 100000, 0, false, false),
+			RAIN("rain", 0, 100000, true, false),
+			THUNDER("thunder", 0, 100000, true, true);
+
+			public static final Codec<TestEnvironmentDefinition.Weather.Type> CODEC = StringRepresentable.fromEnum(TestEnvironmentDefinition.Weather.Type::values);
+			private final String id;
+			private final int clearTime;
+			private final int rainTime;
+			private final boolean raining;
+			private final boolean thundering;
+
+			private Type(final String id, final int clearTime, final int rainTime, final boolean raining, final boolean thundering) {
+				this.id = id;
+				this.clearTime = clearTime;
+				this.rainTime = rainTime;
+				this.raining = raining;
+				this.thundering = thundering;
+			}
+
+			void apply(ServerLevel level) {
+				level.setWeatherParameters(this.clearTime, this.rainTime, this.raining, this.thundering);
+			}
+
+			@Override
+			public String getSerializedName() {
+				return this.id;
+			}
 		}
 	}
 }

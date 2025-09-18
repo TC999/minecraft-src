@@ -3,17 +3,17 @@ package net.minecraft.world.level.block.entity;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BaseCommandBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CommandBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
@@ -74,21 +74,21 @@ public class CommandBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		this.commandBlock.save(tag, registries);
-		tag.putBoolean("powered", this.isPowered());
-		tag.putBoolean("conditionMet", this.wasConditionMet());
-		tag.putBoolean("auto", this.isAutomatic());
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		this.commandBlock.save(output);
+		output.putBoolean("powered", this.isPowered());
+		output.putBoolean("conditionMet", this.wasConditionMet());
+		output.putBoolean("auto", this.isAutomatic());
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.commandBlock.load(tag, registries);
-		this.powered = tag.getBooleanOr("powered", false);
-		this.conditionMet = tag.getBooleanOr("conditionMet", false);
-		this.setAutomatic(tag.getBooleanOr("auto", false));
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.commandBlock.load(input);
+		this.powered = input.getBooleanOr("powered", false);
+		this.conditionMet = input.getBooleanOr("conditionMet", false);
+		this.setAutomatic(input.getBooleanOr("auto", false));
 	}
 
 	public BaseCommandBlock getCommandBlock() {
@@ -178,11 +178,11 @@ public class CommandBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
-		super.removeComponentsFromTag(tag);
-		tag.remove("CustomName");
-		tag.remove("conditionMet");
-		tag.remove("powered");
+	public void removeComponentsFromTag(ValueOutput output) {
+		super.removeComponentsFromTag(output);
+		output.discard("CustomName");
+		output.discard("conditionMet");
+		output.discard("powered");
 	}
 
 	public static enum Mode {

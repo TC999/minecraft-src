@@ -41,35 +41,35 @@ public abstract class StuckInBodyLayer<M extends PlayerModel> extends RenderLaye
 		this.model.renderToBuffer(poseStack, bufferSource.getBuffer(this.model.renderType(this.texture)), packedLight, OverlayTexture.NO_OVERLAY);
 	}
 
-	public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, PlayerRenderState playerRenderState, float f, float g) {
-		int j = this.numStuck(playerRenderState);
-		if (j > 0) {
-			RandomSource randomSource = RandomSource.create(playerRenderState.id);
+	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, PlayerRenderState renderState, float yRot, float xRot) {
+		int i = this.numStuck(renderState);
+		if (i > 0) {
+			RandomSource randomSource = RandomSource.create(renderState.id);
 
-			for (int k = 0; k < j; k++) {
+			for (int j = 0; j < i; j++) {
 				poseStack.pushPose();
 				ModelPart modelPart = this.getParentModel().getRandomBodyPart(randomSource);
 				ModelPart.Cube cube = modelPart.getRandomCube(randomSource);
 				modelPart.translateAndRotate(poseStack);
+				float f = randomSource.nextFloat();
+				float g = randomSource.nextFloat();
 				float h = randomSource.nextFloat();
-				float l = randomSource.nextFloat();
-				float m = randomSource.nextFloat();
 				if (this.placementStyle == StuckInBodyLayer.PlacementStyle.ON_SURFACE) {
-					int n = randomSource.nextInt(3);
-					switch (n) {
+					int k = randomSource.nextInt(3);
+					switch (k) {
 						case 0:
-							h = snapToFace(h);
+							f = snapToFace(f);
 							break;
 						case 1:
-							l = snapToFace(l);
+							g = snapToFace(g);
 							break;
 						default:
-							m = snapToFace(m);
+							h = snapToFace(h);
 					}
 				}
 
-				poseStack.translate(Mth.lerp(h, cube.minX, cube.maxX) / 16.0F, Mth.lerp(l, cube.minY, cube.maxY) / 16.0F, Mth.lerp(m, cube.minZ, cube.maxZ) / 16.0F);
-				this.renderStuckItem(poseStack, multiBufferSource, i, -(h * 2.0F - 1.0F), -(l * 2.0F - 1.0F), -(m * 2.0F - 1.0F));
+				poseStack.translate(Mth.lerp(f, cube.minX, cube.maxX) / 16.0F, Mth.lerp(g, cube.minY, cube.maxY) / 16.0F, Mth.lerp(h, cube.minZ, cube.maxZ) / 16.0F);
+				this.renderStuckItem(poseStack, bufferSource, packedLight, -(f * 2.0F - 1.0F), -(g * 2.0F - 1.0F), -(h * 2.0F - 1.0F));
 				poseStack.popPose();
 			}
 		}

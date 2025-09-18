@@ -43,7 +43,7 @@ public class GenericMessageScreen extends Screen {
 	@Override
 	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		this.renderPanorama(guiGraphics, partialTick);
-		this.renderBlurredBackground();
+		this.renderBlurredBackground(guiGraphics);
 		this.renderMenuBackground(guiGraphics);
 	}
 }

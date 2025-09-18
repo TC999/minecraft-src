@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntries;
@@ -110,19 +111,19 @@ public class LootPool {
 	 */
 	public void validate(ValidationContext context) {
 		for (int i = 0; i < this.conditions.size(); i++) {
-			((LootItemCondition)this.conditions.get(i)).validate(context.forChild(".condition[" + i + "]"));
+			((LootItemCondition)this.conditions.get(i)).validate(context.forChild(new ProblemReporter.IndexedFieldPathElement("conditions", i)));
 		}
 
 		for (int i = 0; i < this.functions.size(); i++) {
-			((LootItemFunction)this.functions.get(i)).validate(context.forChild(".functions[" + i + "]"));
+			((LootItemFunction)this.functions.get(i)).validate(context.forChild(new ProblemReporter.IndexedFieldPathElement("functions", i)));
 		}
 
 		for (int i = 0; i < this.entries.size(); i++) {
-			((LootPoolEntryContainer)this.entries.get(i)).validate(context.forChild(".entries[" + i + "]"));
+			((LootPoolEntryContainer)this.entries.get(i)).validate(context.forChild(new ProblemReporter.IndexedFieldPathElement("entries", i)));
 		}
 
-		this.rolls.validate(context.forChild(".rolls"));
-		this.bonusRolls.validate(context.forChild(".bonusRolls"));
+		this.rolls.validate(context.forChild(new ProblemReporter.FieldPathElement("rolls")));
+		this.bonusRolls.validate(context.forChild(new ProblemReporter.FieldPathElement("bonus_rolls")));
 	}
 
 	public static LootPool.Builder lootPool() {
@@ -155,13 +156,13 @@ public class LootPool {
 			return this;
 		}
 
-		public LootPool.Builder when(LootItemCondition.Builder builder) {
-			this.conditions.add(builder.build());
+		public LootPool.Builder when(LootItemCondition.Builder conditionBuilder) {
+			this.conditions.add(conditionBuilder.build());
 			return this;
 		}
 
-		public LootPool.Builder apply(LootItemFunction.Builder builder) {
-			this.functions.add(builder.build());
+		public LootPool.Builder apply(LootItemFunction.Builder functionBuilder) {
+			this.functions.add(functionBuilder.build());
 			return this;
 		}
 

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.ListIterator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection.CompileTask;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,23 +12,25 @@ import org.jetbrains.annotations.Nullable;
 public class CompileTaskDynamicQueue {
 	private static final int MAX_RECOMPILE_QUOTA = 2;
 	private int recompileQuota = 2;
-	private final List<CompileTask> tasks = new ObjectArrayList<>();
+	private final List<SectionRenderDispatcher.RenderSection.CompileTask> tasks = new ObjectArrayList<>();
+	private volatile int size = 0;
 
-	public synchronized void add(CompileTask task) {
+	public synchronized void add(SectionRenderDispatcher.RenderSection.CompileTask task) {
 		this.tasks.add(task);
+		this.size++;
 	}
 
 	@Nullable
-	public synchronized CompileTask poll(Vec3 cameraPosition) {
+	public synchronized SectionRenderDispatcher.RenderSection.CompileTask poll(Vec3 cameraPosition) {
 		int i = -1;
 		int j = -1;
 		double d = Double.MAX_VALUE;
 		double e = Double.MAX_VALUE;
-		ListIterator<CompileTask> listIterator = this.tasks.listIterator();
+		ListIterator<SectionRenderDispatcher.RenderSection.CompileTask> listIterator = this.tasks.listIterator();
 
 		while (listIterator.hasNext()) {
 			int k = listIterator.nextIndex();
-			CompileTask compileTask = (CompileTask)listIterator.next();
+			SectionRenderDispatcher.RenderSection.CompileTask compileTask = (SectionRenderDispatcher.RenderSection.CompileTask)listIterator.next();
 			if (compileTask.isCancelled.get()) {
 				listIterator.remove();
 			} else {
@@ -58,19 +59,25 @@ public class CompileTaskDynamicQueue {
 	}
 
 	public int size() {
-		return this.tasks.size();
+		return this.size;
 	}
 
 	@Nullable
-	private CompileTask removeTaskByIndex(int index) {
-		return index >= 0 ? (CompileTask)this.tasks.remove(index) : null;
+	private SectionRenderDispatcher.RenderSection.CompileTask removeTaskByIndex(int index) {
+		if (index >= 0) {
+			this.size--;
+			return (SectionRenderDispatcher.RenderSection.CompileTask)this.tasks.remove(index);
+		} else {
+			return null;
+		}
 	}
 
 	public synchronized void clear() {
-		for (CompileTask compileTask : this.tasks) {
+		for (SectionRenderDispatcher.RenderSection.CompileTask compileTask : this.tasks) {
 			compileTask.cancel();
 		}
 
 		this.tasks.clear();
+		this.size = 0;
 	}
 }

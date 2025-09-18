@@ -31,7 +31,6 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.storage.ChunkScanAccess;
 import net.minecraft.world.level.chunk.storage.ChunkStorage;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.jetbrains.annotations.Nullable;
@@ -98,7 +97,7 @@ public class StructureCheck {
 
 	private boolean canCreateStructure(ChunkPos chunkPos, Structure structure) {
 		return structure.findValidGenerationPoint(
-				new GenerationContext(
+				new Structure.GenerationContext(
 					this.registryAccess,
 					this.chunkGenerator,
 					this.biomeSource,

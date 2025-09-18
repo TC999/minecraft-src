@@ -29,7 +29,7 @@ public abstract class AbstractClientPlayer extends Player {
 	public float walkDist;
 
 	public AbstractClientPlayer(ClientLevel clientLevel, GameProfile gameProfile) {
-		super(clientLevel, clientLevel.getSharedSpawnPos(), clientLevel.getSharedSpawnAngle(), gameProfile);
+		super(clientLevel, gameProfile);
 		this.clientLevel = clientLevel;
 	}
 
@@ -56,8 +56,8 @@ public abstract class AbstractClientPlayer extends Player {
 		super.tick();
 	}
 
-	public Vec3 getDeltaMovementLerped(float patialTick) {
-		return this.deltaMovementOnPreviousTick.lerp(this.getDeltaMovement(), patialTick);
+	public Vec3 getDeltaMovementLerped(float partialTick) {
+		return this.deltaMovementOnPreviousTick.lerp(this.getDeltaMovement(), partialTick);
 	}
 
 	public PlayerSkin getSkin() {

@@ -26,6 +26,7 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 public class EndPortalBlock extends BaseEntityBlock implements Portal {
 	public static final MapCodec<EndPortalBlock> CODEC = simpleCodec(EndPortalBlock::new);
@@ -66,6 +67,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 		}
 	}
 
+	@Nullable
 	@Override
 	public TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
 		ResourceKey<Level> resourceKey = level.dimension() == Level.END ? Level.OVERWORLD : Level.END;
@@ -86,7 +88,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 					vec3 = vec3.subtract(0.0, 1.0, 0.0);
 				}
 			} else {
-				f = 0.0F;
+				f = serverLevel.getSharedSpawnAngle();
 				set = Relative.union(Relative.DELTA, Relative.ROTATION);
 				if (entity instanceof ServerPlayer serverPlayer) {
 					return serverPlayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);

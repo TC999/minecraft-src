@@ -15,7 +15,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -35,8 +35,8 @@ public class WallTorchBlock extends TorchBlock {
 		return CODEC;
 	}
 
-	protected WallTorchBlock(SimpleParticleType simpleParticleType, BlockBehaviour.Properties properties) {
-		super(simpleParticleType, properties);
+	protected WallTorchBlock(SimpleParticleType flameParticle, BlockBehaviour.Properties properties) {
+		super(flameParticle, properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 
@@ -119,7 +119,7 @@ public class WallTorchBlock extends TorchBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING);
 	}
 }

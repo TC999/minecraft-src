@@ -2,7 +2,7 @@ package net.minecraft.world.level.portal;
 
 import java.util.Comparator;
 import java.util.Optional;
-import net.minecraft.BlockUtil.FoundRectangle;
+import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -49,7 +49,7 @@ public class PortalForcer {
 			.min(Comparator.comparingDouble(blockPos2 -> blockPos2.distSqr(exitPos)).thenComparingInt(Vec3i::getY));
 	}
 
-	public Optional<FoundRectangle> createPortal(BlockPos pos, Direction.Axis axis) {
+	public Optional<BlockUtil.FoundRectangle> createPortal(BlockPos pos, Direction.Axis axis) {
 		Direction direction = Direction.get(Direction.AxisDirection.POSITIVE, axis);
 		double d = -1.0;
 		BlockPos blockPos = null;
@@ -144,7 +144,7 @@ public class PortalForcer {
 			}
 		}
 
-		return Optional.of(new FoundRectangle(blockPos.immutable(), 2, 3));
+		return Optional.of(new BlockUtil.FoundRectangle(blockPos.immutable(), 2, 3));
 	}
 
 	private boolean canPortalReplaceBlock(BlockPos.MutableBlockPos pos) {

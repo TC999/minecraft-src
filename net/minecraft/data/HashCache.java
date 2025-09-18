@@ -51,7 +51,7 @@ public class HashCache {
 	}
 
 	public HashCache(Path rootDir, Collection<String> providers, WorldVersion version) throws IOException {
-		this.versionId = version.getName();
+		this.versionId = version.name();
 		this.rootDir = rootDir;
 		this.cacheDir = rootDir.resolve(".cache");
 		Files.createDirectories(this.cacheDir);

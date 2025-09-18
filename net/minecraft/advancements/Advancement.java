@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.AdvancementRequirements.Strategy;
 import net.minecraft.advancements.critereon.CriterionValidator;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.core.HolderGetter;
@@ -105,7 +104,7 @@ public record Advancement(
 
 	public void validate(ProblemReporter reporter, HolderGetter.Provider lootData) {
 		this.criteria.forEach((string, criterion) -> {
-			CriterionValidator criterionValidator = new CriterionValidator(reporter.forChild(string), lootData);
+			CriterionValidator criterionValidator = new CriterionValidator(reporter.forChild(new ProblemReporter.RootFieldPathElement(string)), lootData);
 			criterion.triggerInstance().validate(criterionValidator);
 		});
 	}
@@ -116,7 +115,7 @@ public record Advancement(
 		private AdvancementRewards rewards = AdvancementRewards.EMPTY;
 		private final ImmutableMap.Builder<String, Criterion<?>> criteria = ImmutableMap.builder();
 		private Optional<AdvancementRequirements> requirements = Optional.empty();
-		private Strategy requirementsStrategy = Strategy.AND;
+		private AdvancementRequirements.Strategy requirementsStrategy = AdvancementRequirements.Strategy.AND;
 		private boolean sendsTelemetryEvent;
 
 		public static Advancement.Builder advancement() {
@@ -189,7 +188,7 @@ public record Advancement(
 			return this;
 		}
 
-		public Advancement.Builder requirements(Strategy requirementsStrategy) {
+		public Advancement.Builder requirements(AdvancementRequirements.Strategy requirementsStrategy) {
 			this.requirementsStrategy = requirementsStrategy;
 			return this;
 		}

@@ -19,8 +19,8 @@ public record DirectPoolAlias(ResourceKey<StructureTemplatePool> alias, Resource
 	);
 
 	@Override
-	public void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> stucturePoolKey) {
-		stucturePoolKey.accept(this.alias, this.target);
+	public void forEachResolved(RandomSource random, BiConsumer<ResourceKey<StructureTemplatePool>, ResourceKey<StructureTemplatePool>> structurePoolKey) {
+		structurePoolKey.accept(this.alias, this.target);
 	}
 
 	@Override

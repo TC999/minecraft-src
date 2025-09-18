@@ -15,7 +15,6 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -113,7 +112,7 @@ public class BlockEntityRenderDispatcher implements ResourceManagerReloadListene
 
 	@Override
 	public void onResourceManagerReload(ResourceManager resourceManager) {
-		Context context = new Context(
+		BlockEntityRendererProvider.Context context = new BlockEntityRendererProvider.Context(
 			this, this.blockRenderDispatcher, this.itemModelResolver, this.itemRenderer, this.entityRenderer, (EntityModelSet)this.entityModelSet.get(), this.font
 		);
 		this.renderers = BlockEntityRenderers.createEntityRenderers(context);

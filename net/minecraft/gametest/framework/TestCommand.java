@@ -35,7 +35,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -313,14 +312,13 @@ public class TestCommand {
 			commandContext -> TestFinder.builder().failedTests(commandContext, BoolArgumentType.getBool(commandContext, "onlyRequiredTests"))
 		);
 		LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("test")
-			.requires(commandSourceStack -> commandSourceStack.hasPermission(2))
+			.requires(Commands.hasPermission(2))
 			.then(
 				Commands.literal("run")
 					.then(
 						runWithRetryOptionsAndBuildInfo(
 							Commands.argument("tests", ResourceSelectorArgument.resourceSelector(buildContext, Registries.TEST_INSTANCE)),
-							commandContext -> TestFinder.builder()
-								.byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests", Registries.TEST_INSTANCE))
+							commandContext -> TestFinder.builder().byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests"))
 						)
 					)
 			)
@@ -330,8 +328,7 @@ public class TestCommand {
 						Commands.argument("tests", ResourceSelectorArgument.resourceSelector(buildContext, Registries.TEST_INSTANCE))
 							.executes(
 								commandContext -> run(
-									TestFinder.builder()
-										.byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests", Registries.TEST_INSTANCE)),
+									TestFinder.builder().byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests")),
 									RetryOptions.noRetries(),
 									0,
 									8
@@ -343,7 +340,7 @@ public class TestCommand {
 										commandContext -> run(
 											TestFinder.builder()
 												.createMultipleCopies(IntegerArgumentType.getInteger(commandContext, "amount"))
-												.byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests", Registries.TEST_INSTANCE)),
+												.byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests")),
 											RetryOptions.noRetries(),
 											0,
 											8
@@ -362,8 +359,7 @@ public class TestCommand {
 						Commands.argument("tests", ResourceSelectorArgument.resourceSelector(buildContext, Registries.TEST_INSTANCE))
 							.executes(
 								commandContext -> verify(
-									TestFinder.builder()
-										.byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests", Registries.TEST_INSTANCE))
+									TestFinder.builder().byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests"))
 								)
 							)
 					)
@@ -374,8 +370,7 @@ public class TestCommand {
 						Commands.argument("tests", ResourceSelectorArgument.resourceSelector(buildContext, Registries.TEST_INSTANCE))
 							.executes(
 								commandContext -> locate(
-									TestFinder.builder()
-										.byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests", Registries.TEST_INSTANCE))
+									TestFinder.builder().byResourceSelection(commandContext, ResourceSelectorArgument.getSelectedResources(commandContext, "tests"))
 								)
 							)
 					)
@@ -481,13 +476,13 @@ public class TestCommand {
 	private static Optional<GameTestInfo> createGameTestInfo(BlockPos pos, CommandSourceStack source, RetryOptions retryOptions) {
 		ServerLevel serverLevel = source.getLevel();
 		if (serverLevel.getBlockEntity(pos) instanceof TestInstanceBlockEntity testInstanceBlockEntity) {
-			Optional<Reference<GameTestInstance>> optional = testInstanceBlockEntity.test()
+			Optional<Holder.Reference<GameTestInstance>> optional = testInstanceBlockEntity.test()
 				.flatMap(source.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE)::get);
 			if (optional.isEmpty()) {
 				source.sendFailure(Component.translatable("commands.test.error.non_existant_test", testInstanceBlockEntity.getTestName()));
 				return Optional.empty();
 			} else {
-				Reference<GameTestInstance> reference = (Reference<GameTestInstance>)optional.get();
+				Holder.Reference<GameTestInstance> reference = (Holder.Reference<GameTestInstance>)optional.get();
 				GameTestInfo gameTestInfo = new GameTestInfo(reference, testInstanceBlockEntity.getRotation(), serverLevel, retryOptions);
 				gameTestInfo.setTestBlockPos(pos);
 				return !verifyStructureExists(source, gameTestInfo.getStructure()) ? Optional.empty() : Optional.of(gameTestInfo);

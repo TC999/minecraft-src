@@ -146,13 +146,13 @@ public abstract class AbstractCommandBlockEditScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.drawCenteredString(this.font, SET_COMMAND_LABEL, this.width / 2, 20, 16777215);
-		guiGraphics.drawString(this.font, COMMAND_LABEL, this.width / 2 - 150 + 1, 40, 10526880);
+		guiGraphics.drawCenteredString(this.font, SET_COMMAND_LABEL, this.width / 2, 20, -1);
+		guiGraphics.drawString(this.font, COMMAND_LABEL, this.width / 2 - 150 + 1, 40, -6250336);
 		this.commandEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 		int i = 75;
 		if (!this.previousEdit.getValue().isEmpty()) {
 			i += 5 * 9 + 1 + this.getPreviousY() - 135;
-			guiGraphics.drawString(this.font, PREVIOUS_OUTPUT_LABEL, this.width / 2 - 150 + 1, i + 4, 10526880);
+			guiGraphics.drawString(this.font, PREVIOUS_OUTPUT_LABEL, this.width / 2 - 150 + 1, i + 4, -6250336);
 			this.previousEdit.render(guiGraphics, mouseX, mouseY, partialTick);
 		}
 

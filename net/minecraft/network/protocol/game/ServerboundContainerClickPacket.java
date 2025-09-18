@@ -11,6 +11,12 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.inventory.ClickType;
 
+/**
+ * @param containerId The id of the window which was clicked. 0 for player inventory.
+ * @param slotNum Id of the clicked slot
+ * @param buttonNum Button used
+ * @param clickType Inventory operation mode
+ */
 public record ServerboundContainerClickPacket(
 	int containerId, int stateId, short slotNum, byte buttonNum, ClickType clickType, Int2ObjectMap<HashedStack> changedSlots, HashedStack carriedItem
 ) implements Packet<ServerGamePacketListener> {
@@ -36,6 +42,12 @@ public record ServerboundContainerClickPacket(
 		ServerboundContainerClickPacket::new
 	);
 
+	/**
+	 * @param containerId The id of the window which was clicked. 0 for player inventory.
+	 * @param slotNum Id of the clicked slot
+	 * @param buttonNum Button used
+	 * @param clickType Inventory operation mode
+	 */
 	public ServerboundContainerClickPacket(
 		int containerId, int stateId, short slotNum, byte buttonNum, ClickType clickType, Int2ObjectMap<HashedStack> changedSlots, HashedStack carriedItem
 	) {

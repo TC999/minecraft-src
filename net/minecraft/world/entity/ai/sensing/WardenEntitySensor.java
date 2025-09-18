@@ -19,13 +19,13 @@ public class WardenEntitySensor extends NearestLivingEntitySensor<Warden> {
 		return ImmutableSet.copyOf(Iterables.concat(super.requires(), List.of(MemoryModuleType.NEAREST_ATTACKABLE)));
 	}
 
-	protected void doTick(ServerLevel serverLevel, Warden warden) {
-		super.doTick(serverLevel, warden);
-		getClosest(warden, livingEntity -> livingEntity.getType() == EntityType.PLAYER)
-			.or(() -> getClosest(warden, livingEntity -> livingEntity.getType() != EntityType.PLAYER))
+	protected void doTick(ServerLevel level, Warden entity) {
+		super.doTick(level, entity);
+		getClosest(entity, livingEntity -> livingEntity.getType() == EntityType.PLAYER)
+			.or(() -> getClosest(entity, livingEntity -> livingEntity.getType() != EntityType.PLAYER))
 			.ifPresentOrElse(
-				livingEntity -> warden.getBrain().setMemory(MemoryModuleType.NEAREST_ATTACKABLE, livingEntity),
-				() -> warden.getBrain().eraseMemory(MemoryModuleType.NEAREST_ATTACKABLE)
+				livingEntity -> entity.getBrain().setMemory(MemoryModuleType.NEAREST_ATTACKABLE, livingEntity),
+				() -> entity.getBrain().eraseMemory(MemoryModuleType.NEAREST_ATTACKABLE)
 			);
 	}
 

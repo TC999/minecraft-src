@@ -3,18 +3,14 @@ package net.minecraft.world.entity.item;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -28,6 +24,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class PrimedTnt extends Entity implements TraceableEntity {
@@ -51,7 +49,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 		}
 	};
 	@Nullable
-	private LivingEntity owner;
+	private EntityReference<LivingEntity> owner;
 	private boolean usedPortal;
 	private float explosionPower = 4.0F;
 
@@ -69,11 +67,11 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 		this.xo = x;
 		this.yo = y;
 		this.zo = z;
-		this.owner = owner;
+		this.owner = owner != null ? new EntityReference<>(owner) : null;
 	}
 
 	@Override
-	protected void defineSynchedData(Builder builder) {
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(DATA_FUSE_ID, 80);
 		builder.define(DATA_BLOCK_STATE_ID, DEFAULT_BLOCK_STATE);
 	}
@@ -137,21 +135,22 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		tag.putShort("fuse", (short)this.getFuse());
-		tag.store("block_state", BlockState.CODEC, registryOps, this.getBlockState());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putShort("fuse", (short)this.getFuse());
+		output.store("block_state", BlockState.CODEC, this.getBlockState());
 		if (this.explosionPower != 4.0F) {
-			tag.putFloat("explosion_power", this.explosionPower);
+			output.putFloat("explosion_power", this.explosionPower);
 		}
+
+		EntityReference.store(this.owner, output, "owner");
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		RegistryOps<Tag> registryOps = this.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		this.setFuse(tag.getShortOr("fuse", (short)80));
-		this.setBlockState((BlockState)tag.read("block_state", BlockState.CODEC, registryOps).orElse(DEFAULT_BLOCK_STATE));
-		this.explosionPower = Mth.clamp(tag.getFloatOr("explosion_power", 4.0F), 0.0F, 128.0F);
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.setFuse(input.getShortOr("fuse", (short)80));
+		this.setBlockState((BlockState)input.read("block_state", BlockState.CODEC).orElse(DEFAULT_BLOCK_STATE));
+		this.explosionPower = Mth.clamp(input.getFloatOr("explosion_power", 4.0F), 0.0F, 128.0F);
+		this.owner = EntityReference.read(input, "owner");
 	}
 
 	/**
@@ -159,7 +158,7 @@ public class PrimedTnt extends Entity implements TraceableEntity {
 	 */
 	@Nullable
 	public LivingEntity getOwner() {
-		return this.owner;
+		return (LivingEntity)EntityReference.get(this.owner, this.level(), LivingEntity.class);
 	}
 
 	@Override

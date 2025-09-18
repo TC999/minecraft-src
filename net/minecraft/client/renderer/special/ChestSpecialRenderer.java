@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ChestModel;
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Vector3f;
 
 @Environment(EnvType.CLIENT)
 public class ChestSpecialRenderer implements NoDataSpecialModelRenderer {
@@ -42,8 +44,15 @@ public class ChestSpecialRenderer implements NoDataSpecialModelRenderer {
 		this.model.renderToBuffer(poseStack, vertexConsumer, packedLight, packedOverlay);
 	}
 
+	@Override
+	public void getExtents(Set<Vector3f> output) {
+		PoseStack poseStack = new PoseStack();
+		this.model.setupAnim(this.openness);
+		this.model.root().getExtentsForGui(poseStack, output);
+	}
+
 	@Environment(EnvType.CLIENT)
-	public record Unbaked(ResourceLocation texture, float openness) implements net.minecraft.client.renderer.special.SpecialModelRenderer.Unbaked {
+	public record Unbaked(ResourceLocation texture, float openness) implements SpecialModelRenderer.Unbaked {
 		public static final MapCodec<ChestSpecialRenderer.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					ResourceLocation.CODEC.fieldOf("texture").forGetter(ChestSpecialRenderer.Unbaked::texture),

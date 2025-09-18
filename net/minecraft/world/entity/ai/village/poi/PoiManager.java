@@ -27,7 +27,6 @@ import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.VisibleForDebug;
 import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.entity.ai.village.poi.PoiSection.Packed;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -39,7 +38,7 @@ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 
-public class PoiManager extends SectionStorage<PoiSection, Packed> {
+public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
 	public static final int MAX_VILLAGE_DISTANCE = 6;
 	public static final int VILLAGE_SECTION_SIZE = 1;
 	private final PoiManager.DistanceTracker distanceTracker;
@@ -56,9 +55,9 @@ public class PoiManager extends SectionStorage<PoiSection, Packed> {
 	) {
 		super(
 			new SimpleRegionStorage(info, folder, fixerUpper, sync, DataFixTypes.POI_CHUNK),
-			Packed.CODEC,
+			PoiSection.Packed.CODEC,
 			PoiSection::pack,
-			Packed::unpack,
+			PoiSection.Packed::unpack,
 			PoiSection::new,
 			registryAccess,
 			errorReporter,

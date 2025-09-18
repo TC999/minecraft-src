@@ -18,10 +18,10 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -29,6 +29,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FlatLevelGeneratorPresetTags;
 import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -91,7 +93,7 @@ public class PresetFlatWorldScreen extends Screen {
 		int j = Math.min(currentHeight + i, DimensionType.Y_SIZE);
 		int k = j - currentHeight;
 
-		Optional<Reference<Block>> optional;
+		Optional<Holder.Reference<Block>> optional;
 		try {
 			optional = blockGetter.get(ResourceKey.create(Registries.BLOCK, ResourceLocation.parse(string)));
 		} catch (Exception var10) {
@@ -103,7 +105,7 @@ public class PresetFlatWorldScreen extends Screen {
 			LOGGER.error("Error while parsing flat world string => Unknown block, {}", string);
 			return null;
 		} else {
-			return new FlatLayerInfo(k, (Block)((Reference)optional.get()).value());
+			return new FlatLayerInfo(k, (Block)((Holder.Reference)optional.get()).value());
 		}
 	}
 
@@ -118,8 +120,11 @@ public class PresetFlatWorldScreen extends Screen {
 				return Collections.emptyList();
 			}
 
-			list.add(flatLayerInfo);
-			i += flatLayerInfo.getHeight();
+			int j = DimensionType.Y_SIZE - i;
+			if (j > 0) {
+				list.add(flatLayerInfo.heightLimited(j));
+				i += flatLayerInfo.getHeight();
+			}
 		}
 
 		return list;
@@ -141,7 +146,7 @@ public class PresetFlatWorldScreen extends Screen {
 			if (list.isEmpty()) {
 				return FlatLevelGeneratorSettings.getDefault(biomeGetter, structureSetGetter, placedFeatureGetter);
 			} else {
-				Reference<Biome> reference = biomeGetter.getOrThrow(DEFAULT_BIOME);
+				Holder.Reference<Biome> reference = biomeGetter.getOrThrow(DEFAULT_BIOME);
 				Holder<Biome> holder = reference;
 				if (iterator.hasNext()) {
 					String string = (String)iterator.next();
@@ -234,12 +239,9 @@ public class PresetFlatWorldScreen extends Screen {
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, 400.0F);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 16777215);
-		guiGraphics.drawString(this.font, this.shareText, 51, 30, 10526880);
-		guiGraphics.drawString(this.font, this.listText, 51, 68, 10526880);
-		guiGraphics.pose().popPose();
+		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 8, -1);
+		guiGraphics.drawString(this.font, this.shareText, 51, 30, -6250336);
+		guiGraphics.drawString(this.font, this.listText, 51, 68, -6250336);
 		this.export.render(guiGraphics, mouseX, mouseY, partialTick);
 	}
 
@@ -248,7 +250,7 @@ public class PresetFlatWorldScreen extends Screen {
 	}
 
 	@Environment(EnvType.CLIENT)
-	class PresetsList extends ObjectSelectionList<net.minecraft.client.gui.screens.PresetFlatWorldScreen.PresetsList.Entry> {
+	class PresetsList extends ObjectSelectionList<PresetFlatWorldScreen.PresetsList.Entry> {
 		public PresetsList(final RegistryAccess registryAccess, final FeatureFlagSet flags) {
 			super(PresetFlatWorldScreen.this.minecraft, PresetFlatWorldScreen.this.width, PresetFlatWorldScreen.this.height - 117, 80, 24);
 
@@ -269,12 +271,12 @@ public class PresetFlatWorldScreen extends Screen {
 							set
 						);
 				} else {
-					this.addEntry(new net.minecraft.client.gui.screens.PresetFlatWorldScreen.PresetsList.Entry(this, holder));
+					this.addEntry(new PresetFlatWorldScreen.PresetsList.Entry(holder));
 				}
 			}
 		}
 
-		public void setSelected(@Nullable net.minecraft.client.gui.screens.PresetFlatWorldScreen.PresetsList.Entry entry) {
+		public void setSelected(@Nullable PresetFlatWorldScreen.PresetsList.Entry entry) {
 			super.setSelected(entry);
 			PresetFlatWorldScreen.this.updateButtonValidity(entry != null);
 		}
@@ -289,6 +291,53 @@ public class PresetFlatWorldScreen extends Screen {
 				}
 
 				return false;
+			}
+		}
+
+		@Environment(EnvType.CLIENT)
+		public class Entry extends ObjectSelectionList.Entry<PresetFlatWorldScreen.PresetsList.Entry> {
+			private static final ResourceLocation STATS_ICON_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/stats_icons.png");
+			private final FlatLevelGeneratorPreset preset;
+			private final Component name;
+
+			public Entry(final Holder<FlatLevelGeneratorPreset> presetHolder) {
+				this.preset = presetHolder.value();
+				this.name = (Component)presetHolder.unwrapKey()
+					.map(resourceKey -> Component.translatable(resourceKey.location().toLanguageKey("flat_world_preset")))
+					.orElse(PresetFlatWorldScreen.UNKNOWN_PRESET);
+			}
+
+			@Override
+			public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick) {
+				this.blitSlot(guiGraphics, left, top, this.preset.displayItem().value());
+				guiGraphics.drawString(PresetFlatWorldScreen.this.font, this.name, left + 18 + 5, top + 6, -1);
+			}
+
+			@Override
+			public boolean mouseClicked(double mouseX, double mouseY, int button) {
+				this.select();
+				return super.mouseClicked(mouseX, mouseY, button);
+			}
+
+			void select() {
+				PresetsList.this.setSelected(this);
+				PresetFlatWorldScreen.this.settings = this.preset.settings();
+				PresetFlatWorldScreen.this.export.setValue(PresetFlatWorldScreen.save(PresetFlatWorldScreen.this.settings));
+				PresetFlatWorldScreen.this.export.moveCursorToStart(false);
+			}
+
+			private void blitSlot(GuiGraphics guiGraphics, int x, int y, Item item) {
+				this.blitSlotBg(guiGraphics, x + 1, y + 1);
+				guiGraphics.renderFakeItem(new ItemStack(item), x + 2, y + 2);
+			}
+
+			private void blitSlotBg(GuiGraphics guiGraphics, int x, int y) {
+				guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, PresetFlatWorldScreen.SLOT_SPRITE, x, y, 18, 18);
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.translatable("narrator.select", this.name);
 			}
 		}
 	}

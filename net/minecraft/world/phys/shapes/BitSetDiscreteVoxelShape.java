@@ -12,12 +12,12 @@ public final class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
 	private int yMax;
 	private int zMax;
 
-	public BitSetDiscreteVoxelShape(int i, int j, int k) {
-		super(i, j, k);
-		this.storage = new BitSet(i * j * k);
-		this.xMin = i;
-		this.yMin = j;
-		this.zMin = k;
+	public BitSetDiscreteVoxelShape(int xSize, int ySize, int zSize) {
+		super(xSize, ySize, zSize);
+		this.storage = new BitSet(xSize * ySize * zSize);
+		this.xMin = xSize;
+		this.yMin = ySize;
+		this.zMin = zSize;
 	}
 
 	public static BitSetDiscreteVoxelShape withFilledBounds(int x, int y, int z, int xMin, int yMin, int zMin, int xMax, int yMax, int zMax) {

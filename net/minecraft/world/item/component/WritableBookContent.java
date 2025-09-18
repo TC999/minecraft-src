@@ -34,7 +34,7 @@ public record WritableBookContent(List<Filterable<String>> pages) implements Boo
 		return this.pages.stream().map(filterable -> (String)filterable.get(filtered));
 	}
 
-	public WritableBookContent withReplacedPages(List<Filterable<String>> list) {
-		return new WritableBookContent(list);
+	public WritableBookContent withReplacedPages(List<Filterable<String>> newPages) {
+		return new WritableBookContent(newPages);
 	}
 }

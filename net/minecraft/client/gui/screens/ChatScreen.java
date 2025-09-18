@@ -57,7 +57,7 @@ public class ChatScreen extends Screen {
 		this.input.setValue(this.initial);
 		this.input.setResponder(this::onEdited);
 		this.input.setCanLoseFocus(false);
-		this.addWidget(this.input);
+		this.addRenderableWidget(this.input);
 		this.commandSuggestions = new CommandSuggestions(this.minecraft, this, this.input, this.font, false, false, 1, 10, true, -805306368);
 		this.commandSuggestions.setAllowHiding(false);
 		this.commandSuggestions.updateCommandInfo();
@@ -188,17 +188,13 @@ public class ChatScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-		this.minecraft.gui.getChat().render(guiGraphics, this.minecraft.gui.getGuiTicks(), mouseX, mouseY, true);
 		guiGraphics.fill(2, this.height - 14, this.width - 2, this.height - 2, this.minecraft.options.getBackgroundColor(Integer.MIN_VALUE));
-		this.input.render(guiGraphics, mouseX, mouseY, partialTick);
+		this.minecraft.gui.getChat().render(guiGraphics, this.minecraft.gui.getGuiTicks(), mouseX, mouseY, true);
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
-		guiGraphics.pose().pushPose();
-		guiGraphics.pose().translate(0.0F, 0.0F, 200.0F);
 		this.commandSuggestions.render(guiGraphics, mouseX, mouseY);
-		guiGraphics.pose().popPose();
 		GuiMessageTag guiMessageTag = this.minecraft.gui.getChat().getMessageTagAt(mouseX, mouseY);
 		if (guiMessageTag != null && guiMessageTag.text() != null) {
-			guiGraphics.renderTooltip(this.font, this.font.split(guiMessageTag.text(), 210), mouseX, mouseY);
+			guiGraphics.setTooltipForNextFrame(this.font, this.font.split(guiMessageTag.text(), 210), mouseX, mouseY);
 		} else {
 			Style style = this.getComponentStyleAt(mouseX, mouseY);
 			if (style != null && style.getHoverEvent() != null) {

@@ -6,10 +6,10 @@ import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.MultilineTextField.StringView;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
@@ -124,7 +124,7 @@ public class MultiLineEditBox extends AbstractTextAreaWidget {
 			int k = 0;
 			int l = this.getInnerTop();
 
-			for (MultilineTextField.StringView stringView : this.textField.iterateLines()) {
+			for (StringView stringView : this.textField.iterateLines()) {
 				boolean bl3 = this.withinContentAreaTopBottom(l, l + 9);
 				int m = this.getInnerLeft();
 				if (bl && bl2 && i >= stringView.beginIndex() && i < stringView.endIndex()) {
@@ -153,11 +153,11 @@ public class MultiLineEditBox extends AbstractTextAreaWidget {
 			}
 
 			if (this.textField.hasSelection()) {
-				MultilineTextField.StringView stringView2 = this.textField.getSelected();
+				StringView stringView2 = this.textField.getSelected();
 				int n = this.getInnerLeft();
 				l = this.getInnerTop();
 
-				for (MultilineTextField.StringView stringView3 : this.textField.iterateLines()) {
+				for (StringView stringView3 : this.textField.iterateLines()) {
 					if (stringView2.beginIndex() > stringView3.endIndex()) {
 						l += 9;
 					} else {
@@ -174,7 +174,7 @@ public class MultiLineEditBox extends AbstractTextAreaWidget {
 								p = this.font.width(string.substring(stringView3.beginIndex(), stringView2.endIndex()));
 							}
 
-							this.renderHighlight(guiGraphics, n + o, l, n + p, l + 9);
+							guiGraphics.textHighlight(n + o, l, n + p, l + 9);
 						}
 
 						l += 9;
@@ -204,17 +204,13 @@ public class MultiLineEditBox extends AbstractTextAreaWidget {
 		return 9.0 / 2.0;
 	}
 
-	private void renderHighlight(GuiGraphics guiGraphics, int minX, int minY, int maxX, int maxY) {
-		guiGraphics.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, minX, minY, maxX, maxY, -16776961);
-	}
-
 	private void scrollToCursor() {
 		double d = this.scrollAmount();
-		MultilineTextField.StringView stringView = this.textField.getLineView((int)(d / 9.0));
+		StringView stringView = this.textField.getLineView((int)(d / 9.0));
 		if (this.textField.cursor() <= stringView.beginIndex()) {
 			d = this.textField.getLineAtCursor() * 9;
 		} else {
-			MultilineTextField.StringView stringView2 = this.textField.getLineView((int)((d + this.height) / 9.0) - 1);
+			StringView stringView2 = this.textField.getLineView((int)((d + this.height) / 9.0) - 1);
 			if (this.textField.cursor() > stringView2.endIndex()) {
 				d = this.textField.getLineAtCursor() * 9 - this.height + 9 + this.totalInnerPadding();
 			}

@@ -6,13 +6,13 @@ import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
@@ -41,7 +41,7 @@ public abstract class AbstractPiglin extends Monster {
 
 	private void applyOpenDoorsAbility() {
 		if (GoalUtils.hasGroundPathNavigation(this)) {
-			((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(true);
+			this.getNavigation().setCanOpenDoors(true);
 		}
 	}
 
@@ -56,7 +56,7 @@ public abstract class AbstractPiglin extends Monster {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_IMMUNE_TO_ZOMBIFICATION, false);
 	}

@@ -25,13 +25,14 @@ import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.ShaderDefines;
-import net.minecraft.client.renderer.ShaderManager;
+import net.minecraft.client.renderer.ShaderManager.CompilationException;
 import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GLCapabilities;
 import org.slf4j.Logger;
 
@@ -303,6 +304,29 @@ public class GlDevice implements GpuDevice {
 		}
 
 		this.shaderCache.clear();
+		String string = GlStateManager._getString(7937);
+		if (string.contains("AMD")) {
+			amdDummyShaderWorkaround();
+		}
+	}
+
+	private static void amdDummyShaderWorkaround() {
+		int i = GlStateManager.glCreateShader(35633);
+		GlStateManager.glShaderSource(i, "#version 150\nvoid main() {\n    gl_Position = vec4(0.0);\n}\n");
+		GlStateManager.glCompileShader(i);
+		int j = GlStateManager.glCreateShader(35632);
+		GlStateManager.glShaderSource(
+			j, "#version 150\nlayout(std140) uniform Dummy {\n    float Value;\n};\nout vec4 fragColor;\nvoid main() {\n    fragColor = vec4(0.0);\n}\n"
+		);
+		GlStateManager.glCompileShader(j);
+		int k = GlStateManager.glCreateProgram();
+		GlStateManager.glAttachShader(k, i);
+		GlStateManager.glAttachShader(k, j);
+		GlStateManager.glLinkProgram(k);
+		GL31.glGetUniformBlockIndex(k, "Dummy");
+		GlStateManager.glDeleteShader(i);
+		GlStateManager.glDeleteShader(j);
+		GlStateManager.glDeleteProgram(k);
 	}
 
 	@Override
@@ -371,7 +395,7 @@ public class GlDevice implements GpuDevice {
 			GlProgram glProgram;
 			try {
 				glProgram = GlProgram.link(glShaderModule, glShaderModule2, pipeline.getVertexFormat(), pipeline.getLocation().toString());
-			} catch (ShaderManager.CompilationException var7) {
+			} catch (CompilationException var7) {
 				LOGGER.error("Couldn't compile program for pipeline {}: {}", pipeline.getLocation(), var7);
 				return new GlRenderPipeline(pipeline, GlProgram.INVALID_PROGRAM);
 			}

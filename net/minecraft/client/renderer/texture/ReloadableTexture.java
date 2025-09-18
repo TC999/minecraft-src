@@ -33,6 +33,7 @@ public abstract class ReloadableTexture extends AbstractTexture {
 
 	protected void doLoad(NativeImage image, boolean blur, boolean clamp) {
 		GpuDevice gpuDevice = RenderSystem.getDevice();
+		this.close();
 		this.texture = gpuDevice.createTexture(this.resourceId::toString, 5, TextureFormat.RGBA8, image.getWidth(), image.getHeight(), 1, 1);
 		this.textureView = gpuDevice.createTextureView(this.texture);
 		this.setFilter(blur, false);

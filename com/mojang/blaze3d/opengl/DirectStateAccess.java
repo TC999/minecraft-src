@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.ARBBufferStorage;
 import org.lwjgl.opengl.ARBDirectStateAccess;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GLCapabilities;
 
 @Environment(EnvType.CLIENT)
@@ -47,6 +48,8 @@ public abstract class DirectStateAccess {
 	);
 
 	abstract void flushMappedBufferRange(int buffer, int offset, int length);
+
+	abstract void copyBufferSubData(int readBuffer, int writeBuffer, int readOffset, int writeOffset, int size);
 
 	@Environment(EnvType.CLIENT)
 	static class Core extends DirectStateAccess {
@@ -116,6 +119,11 @@ public abstract class DirectStateAccess {
 		void flushMappedBufferRange(int buffer, int offset, int length) {
 			ARBDirectStateAccess.glFlushMappedNamedBufferRange(buffer, offset, length);
 		}
+
+		@Override
+		void copyBufferSubData(int readBuffer, int writeBuffer, int readOffset, int writeOffset, int size) {
+			ARBDirectStateAccess.glCopyNamedBufferSubData(readBuffer, writeBuffer, readOffset, writeOffset, size);
+		}
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -180,6 +188,15 @@ public abstract class DirectStateAccess {
 		void flushMappedBufferRange(int buffer, int offset, int length) {
 			GlStateManager._glBindBuffer(36663, buffer);
 			GL30.glFlushMappedBufferRange(36663, offset, length);
+			GlStateManager._glBindBuffer(36663, 0);
+		}
+
+		@Override
+		void copyBufferSubData(int readBuffer, int writeBuffer, int readOffset, int writeOffset, int size) {
+			GlStateManager._glBindBuffer(36662, readBuffer);
+			GlStateManager._glBindBuffer(36663, writeBuffer);
+			GL31.glCopyBufferSubData(36662, 36663, readOffset, writeOffset, size);
+			GlStateManager._glBindBuffer(36662, 0);
 			GlStateManager._glBindBuffer(36663, 0);
 		}
 

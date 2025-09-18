@@ -34,6 +34,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SpawnUtil;
+import net.minecraft.util.SpawnUtil.Strategy;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.Difficulty;
@@ -56,15 +57,15 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ReputationEventHandler;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.behavior.VillagerGoalPackages;
 import net.minecraft.world.entity.ai.gossip.GossipContainer;
 import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.sensing.GolemSensor;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -74,6 +75,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.schedule.Activity;
@@ -193,7 +195,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 
 	public Villager(EntityType<? extends Villager> entityType, Level level, Holder<VillagerType> villagerType) {
 		super(entityType, level);
-		((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(true);
+		this.getNavigation().setCanOpenDoors(true);
 		this.getNavigation().setCanFloat(true);
 		this.getNavigation().setRequiredPathLength(48.0F);
 		this.setCanPickUpLoot(true);
@@ -206,7 +208,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected Brain.Provider<Villager> brainProvider() {
+	protected Provider<Villager> brainProvider() {
 		return Brain.provider(MEMORY_TYPES, SENSOR_TYPES);
 	}
 
@@ -260,7 +262,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		}
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5);
 	}
 
@@ -489,7 +491,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VILLAGER_DATA, createDefaultVillagerData());
 	}
@@ -831,17 +833,16 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 		VillagerData villagerData = this.getVillagerData();
 		ResourceKey<VillagerProfession> resourceKey = (ResourceKey<VillagerProfession>)villagerData.profession().unwrapKey().orElse(null);
 		if (resourceKey != null) {
-			Int2ObjectMap<VillagerTrades.ItemListing[]> int2ObjectMap2;
+			Int2ObjectMap<ItemListing[]> int2ObjectMap2;
 			if (this.level().enabledFeatures().contains(FeatureFlags.TRADE_REBALANCE)) {
-				Int2ObjectMap<VillagerTrades.ItemListing[]> int2ObjectMap = (Int2ObjectMap<VillagerTrades.ItemListing[]>)VillagerTrades.EXPERIMENTAL_TRADES
-					.get(resourceKey);
+				Int2ObjectMap<ItemListing[]> int2ObjectMap = (Int2ObjectMap<ItemListing[]>)VillagerTrades.EXPERIMENTAL_TRADES.get(resourceKey);
 				int2ObjectMap2 = int2ObjectMap != null ? int2ObjectMap : (Int2ObjectMap)VillagerTrades.TRADES.get(resourceKey);
 			} else {
-				int2ObjectMap2 = (Int2ObjectMap<VillagerTrades.ItemListing[]>)VillagerTrades.TRADES.get(resourceKey);
+				int2ObjectMap2 = (Int2ObjectMap<ItemListing[]>)VillagerTrades.TRADES.get(resourceKey);
 			}
 
 			if (int2ObjectMap2 != null && !int2ObjectMap2.isEmpty()) {
-				VillagerTrades.ItemListing[] itemListings = int2ObjectMap2.get(villagerData.level());
+				ItemListing[] itemListings = int2ObjectMap2.get(villagerData.level());
 				if (itemListings != null) {
 					MerchantOffers merchantOffers = this.getOffers();
 					this.addOffersFromItemListings(merchantOffers, itemListings, 2);
@@ -877,7 +878,7 @@ public class Villager extends AbstractVillager implements ReputationEventHandler
 			List<Villager> list2 = list.stream().filter(villager -> villager.wantsToSpawnGolem(gameTime)).limit(5L).toList();
 			if (list2.size() >= minVillagerAmount) {
 				if (!SpawnUtil.trySpawnMob(
-						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, SpawnUtil.Strategy.LEGACY_IRON_GOLEM, false
+						EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED, serverLevel, this.blockPosition(), 10, 8, 6, Strategy.LEGACY_IRON_GOLEM, false
 					)
 					.isEmpty()) {
 					list.forEach(GolemSensor::golemDetected);

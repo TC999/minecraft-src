@@ -95,6 +95,7 @@ public class CubeMapTexture extends ReloadableTexture {
 		GpuDevice gpuDevice = RenderSystem.getDevice();
 		int i = image.getWidth();
 		int j = image.getHeight() / 6;
+		this.close();
 		this.texture = gpuDevice.createTexture(this.resourceId()::toString, 21, TextureFormat.RGBA8, i, j, 6, 1);
 		this.textureView = gpuDevice.createTextureView(this.texture);
 		this.setFilter(blur, false);

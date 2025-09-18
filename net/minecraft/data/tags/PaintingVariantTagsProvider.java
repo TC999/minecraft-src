@@ -1,7 +1,7 @@
 package net.minecraft.data.tags;
 
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.PaintingVariantTags;
@@ -9,12 +9,12 @@ import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.entity.decoration.PaintingVariants;
 
 public class PaintingVariantTagsProvider extends KeyTagProvider<PaintingVariant> {
-	public PaintingVariantTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
+	public PaintingVariantTagsProvider(PackOutput output, CompletableFuture<Provider> provider) {
 		super(output, Registries.PAINTING_VARIANT, provider);
 	}
 
 	@Override
-	protected void addTags(HolderLookup.Provider provider) {
+	protected void addTags(Provider provider) {
 		this.tag(PaintingVariantTags.PLACEABLE)
 			.add(
 				PaintingVariants.KEBAB,
@@ -62,7 +62,8 @@ public class PaintingVariantTagsProvider extends KeyTagProvider<PaintingVariant>
 				PaintingVariants.PASSAGE,
 				PaintingVariants.POND,
 				PaintingVariants.SUNFLOWERS,
-				PaintingVariants.TIDES
+				PaintingVariants.TIDES,
+				PaintingVariants.DENNIS
 			);
 	}
 }

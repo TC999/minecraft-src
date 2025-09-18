@@ -17,25 +17,27 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.AbstractIllager.IllagerArmPose;
+import net.minecraft.world.entity.monster.AbstractIllager.RaiderOpenDoorGoal;
 import net.minecraft.world.entity.monster.creaking.Creaking;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.entity.raid.Raider.HoldGroundAttackGoal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -63,8 +65,8 @@ public class Vindicator extends AbstractIllager {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new AvoidEntityGoal(this, Creaking.class, 8.0F, 1.0, 1.2));
 		this.goalSelector.addGoal(2, new Vindicator.VindicatorBreakDoorGoal(this));
-		this.goalSelector.addGoal(3, new AbstractIllager.RaiderOpenDoorGoal(this));
-		this.goalSelector.addGoal(4, new Raider.HoldGroundAttackGoal(this, 10.0F));
+		this.goalSelector.addGoal(3, new RaiderOpenDoorGoal(this, this));
+		this.goalSelector.addGoal(4, new HoldGroundAttackGoal(this, 10.0F));
 		this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0, false));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this, Raider.class).setAlertOthers());
 		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
@@ -80,13 +82,13 @@ public class Vindicator extends AbstractIllager {
 	protected void customServerAiStep(ServerLevel level) {
 		if (!this.isNoAi() && GoalUtils.hasGroundPathNavigation(this)) {
 			boolean bl = level.isRaided(this.blockPosition());
-			((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(bl);
+			this.getNavigation().setCanOpenDoors(bl);
 		}
 
 		super.customServerAiStep(level);
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 			.add(Attributes.MOVEMENT_SPEED, 0.35F)
 			.add(Attributes.FOLLOW_RANGE, 12.0)
@@ -103,11 +105,11 @@ public class Vindicator extends AbstractIllager {
 	}
 
 	@Override
-	public AbstractIllager.IllagerArmPose getArmPose() {
+	public IllagerArmPose getArmPose() {
 		if (this.isAggressive()) {
-			return AbstractIllager.IllagerArmPose.ATTACKING;
+			return IllagerArmPose.ATTACKING;
 		} else {
-			return this.isCelebrating() ? AbstractIllager.IllagerArmPose.CELEBRATING : AbstractIllager.IllagerArmPose.CROSSED;
+			return this.isCelebrating() ? IllagerArmPose.CELEBRATING : IllagerArmPose.CROSSED;
 		}
 	}
 
@@ -128,7 +130,7 @@ public class Vindicator extends AbstractIllager {
 		ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData spawnGroupData
 	) {
 		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
-		((GroundPathNavigation)this.getNavigation()).setCanOpenDoors(true);
+		this.getNavigation().setCanOpenDoors(true);
 		RandomSource randomSource = level.getRandom();
 		this.populateDefaultEquipmentSlots(randomSource, difficulty);
 		this.populateDefaultEquipmentEnchantments(level, randomSource, difficulty);
@@ -183,7 +185,7 @@ public class Vindicator extends AbstractIllager {
 	static class VindicatorBreakDoorGoal extends BreakDoorGoal {
 		public VindicatorBreakDoorGoal(Mob mob) {
 			super(mob, 6, Vindicator.DOOR_BREAKING_PREDICATE);
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

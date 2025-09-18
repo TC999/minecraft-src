@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.MatrixUtil;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -51,7 +52,7 @@ public class ItemRenderer {
 	) {
 		VertexConsumer vertexConsumer;
 		if (foilType == ItemStackRenderState.FoilType.SPECIAL) {
-			PoseStack.Pose pose = poseStack.last().copy();
+			Pose pose = poseStack.last().copy();
 			if (displayContext == ItemDisplayContext.GUI) {
 				MatrixUtil.mulComponentWise(pose.pose(), 0.5F);
 			} else if (displayContext.firstPerson()) {
@@ -72,7 +73,7 @@ public class ItemRenderer {
 			: bufferSource.getBuffer(renderType);
 	}
 
-	private static VertexConsumer getSpecialFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, PoseStack.Pose pose) {
+	private static VertexConsumer getSpecialFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, Pose pose) {
 		return VertexMultiConsumer.create(
 			new SheetedDecalTextureGenerator(
 				bufferSource.getBuffer(useTransparentGlint(renderType) ? RenderType.glintTranslucent() : RenderType.glint()), pose, 0.0078125F
@@ -100,7 +101,7 @@ public class ItemRenderer {
 	}
 
 	private static void renderQuadList(PoseStack poseStack, VertexConsumer buffer, List<BakedQuad> quads, int[] tintLayers, int packedLight, int packedOverlay) {
-		PoseStack.Pose pose = poseStack.last();
+		Pose pose = poseStack.last();
 
 		for (BakedQuad bakedQuad : quads) {
 			float f;
@@ -150,6 +151,5 @@ public class ItemRenderer {
 	) {
 		this.resolver.updateForTopItem(this.scratchItemStackRenderState, stack, displayContext, level, entity, seed);
 		this.scratchItemStackRenderState.render(poseStack, bufferSource, packedLight, packedOverlay);
-		this.scratchItemStackRenderState.clearModelIdentity();
 	}
 }

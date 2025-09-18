@@ -22,6 +22,9 @@ public record BlendFunction(SourceFactor sourceColor, DestFactor destColor, Sour
 	public static final BlendFunction ENTITY_OUTLINE_BLIT = new BlendFunction(
 		SourceFactor.SRC_ALPHA, DestFactor.ONE_MINUS_SRC_ALPHA, SourceFactor.ZERO, DestFactor.ONE
 	);
+	public static final BlendFunction INVERT = new BlendFunction(
+		SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ONE_MINUS_SRC_COLOR, SourceFactor.ONE, DestFactor.ZERO
+	);
 
 	public BlendFunction(SourceFactor sourceFactor, DestFactor destFactor) {
 		this(sourceFactor, destFactor, sourceFactor, destFactor);

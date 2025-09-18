@@ -3,14 +3,21 @@ package com.mojang.blaze3d.opengl;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.GpuFence;
+import com.mojang.blaze3d.buffers.GpuBuffer.MappedView;
+import com.mojang.blaze3d.opengl.Uniform.Sampler;
+import com.mojang.blaze3d.opengl.Uniform.Ubo;
+import com.mojang.blaze3d.opengl.Uniform.Utb;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.platform.NativeImage.Format;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.RenderPass.Draw;
+import com.mojang.blaze3d.systems.RenderPass.UniformUploader;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
@@ -268,12 +275,12 @@ public class GlCommandEncoder implements CommandEncoder {
 	}
 
 	@Override
-	public GpuBuffer.MappedView mapBuffer(GpuBuffer gpuBuffer, boolean bl, boolean bl2) {
+	public MappedView mapBuffer(GpuBuffer gpuBuffer, boolean bl, boolean bl2) {
 		return this.mapBuffer(gpuBuffer.slice(), bl, bl2);
 	}
 
 	@Override
-	public GpuBuffer.MappedView mapBuffer(GpuBufferSlice gpuBufferSlice, boolean bl, boolean bl2) {
+	public MappedView mapBuffer(GpuBufferSlice gpuBufferSlice, boolean bl, boolean bl2) {
 		if (this.inRenderPass) {
 			throw new IllegalStateException("Close the existing render pass before performing additional commands");
 		} else {
@@ -307,6 +314,55 @@ public class GlCommandEncoder implements CommandEncoder {
 				}
 
 				return this.device.getBufferStorage().mapBuffer(this.device.directStateAccess(), glBuffer, gpuBufferSlice.offset(), gpuBufferSlice.length(), i);
+			}
+		}
+	}
+
+	@Override
+	public void copyToBuffer(GpuBufferSlice gpuBufferSlice, GpuBufferSlice gpuBufferSlice2) {
+		if (this.inRenderPass) {
+			throw new IllegalStateException("Close the existing render pass before performing additional commands");
+		} else {
+			GlBuffer glBuffer = (GlBuffer)gpuBufferSlice.buffer();
+			if (glBuffer.closed) {
+				throw new IllegalStateException("Source buffer already closed");
+			} else if ((glBuffer.usage() & 8) == 0) {
+				throw new IllegalStateException("Source buffer needs USAGE_COPY_DST to be a destination for a copy");
+			} else {
+				GlBuffer glBuffer2 = (GlBuffer)gpuBufferSlice2.buffer();
+				if (glBuffer2.closed) {
+					throw new IllegalStateException("Target buffer already closed");
+				} else if ((glBuffer2.usage() & 8) == 0) {
+					throw new IllegalStateException("Target buffer needs USAGE_COPY_DST to be a destination for a copy");
+				} else if (gpuBufferSlice.length() != gpuBufferSlice2.length()) {
+					throw new IllegalArgumentException(
+						"Cannot copy from slice of size " + gpuBufferSlice.length() + " to slice of size " + gpuBufferSlice2.length() + ", they must be equal"
+					);
+				} else if (gpuBufferSlice.offset() + gpuBufferSlice.length() > glBuffer.size) {
+					throw new IllegalArgumentException(
+						"Cannot copy more data than the source buffer holds (attempting to copy "
+							+ gpuBufferSlice.length()
+							+ " bytes at offset "
+							+ gpuBufferSlice.offset()
+							+ " from "
+							+ glBuffer.size
+							+ " size buffer)"
+					);
+				} else if (gpuBufferSlice2.offset() + gpuBufferSlice2.length() > glBuffer2.size) {
+					throw new IllegalArgumentException(
+						"Cannot copy more data than the target buffer can hold (attempting to copy "
+							+ gpuBufferSlice2.length()
+							+ " bytes at offset "
+							+ gpuBufferSlice2.offset()
+							+ " to "
+							+ glBuffer2.size
+							+ " size buffer)"
+					);
+				} else {
+					this.device
+						.directStateAccess()
+						.copyBufferSubData(glBuffer.handle, glBuffer2.handle, gpuBufferSlice.offset(), gpuBufferSlice2.offset(), gpuBufferSlice.length());
+				}
 			}
 		}
 	}
@@ -380,7 +436,7 @@ public class GlCommandEncoder implements CommandEncoder {
 	}
 
 	@Override
-	public void writeToTexture(GpuTexture gpuTexture, IntBuffer intBuffer, NativeImage.Format format, int i, int j, int k, int l, int m, int n) {
+	public void writeToTexture(GpuTexture gpuTexture, IntBuffer intBuffer, Format format, int i, int j, int k, int l, int m, int n) {
 		if (this.inRenderPass) {
 			throw new IllegalStateException("Close the existing render pass before performing additional commands");
 		} else if (i >= 0 && i < gpuTexture.getMipLevels()) {
@@ -605,7 +661,7 @@ public class GlCommandEncoder implements CommandEncoder {
 
 	protected <T> void executeDrawMultiple(
 		GlRenderPass renderPass,
-		Collection<RenderPass.Draw<T>> draws,
+		Collection<Draw<T>> draws,
 		@Nullable GpuBuffer buffer,
 		@Nullable VertexFormat.IndexType indexType,
 		Collection<String> uniforms,
@@ -616,7 +672,7 @@ public class GlCommandEncoder implements CommandEncoder {
 				indexType = VertexFormat.IndexType.SHORT;
 			}
 
-			for (RenderPass.Draw<T> draw : draws) {
+			for (Draw<T> draw : draws) {
 				VertexFormat.IndexType indexType2 = draw.indexType() == null ? indexType : draw.indexType();
 				renderPass.setIndexBuffer(draw.indexBuffer() == null ? buffer : draw.indexBuffer(), indexType2);
 				renderPass.setVertexBuffer(draw.slot(), draw.vertexBuffer());
@@ -638,10 +694,10 @@ public class GlCommandEncoder implements CommandEncoder {
 					}
 				}
 
-				BiConsumer<T, RenderPass.UniformUploader> biConsumer = draw.uniformUploaderConsumer();
+				BiConsumer<T, UniformUploader> biConsumer = draw.uniformUploaderConsumer();
 				if (biConsumer != null) {
-					biConsumer.accept(data, (RenderPass.UniformUploader)(string, gpuBufferSlice) -> {
-						if (renderPass.pipeline.program().getUniform(string) instanceof Uniform.Ubo(int i)) {
+					biConsumer.accept(data, (UniformUploader)(string, gpuBufferSlice) -> {
+						if (renderPass.pipeline.program().getUniform(string) instanceof Ubo(int i)) {
 							GL32.glBindBufferRange(35345, i, ((GlBuffer)gpuBufferSlice.buffer()).handle, gpuBufferSlice.offset(), gpuBufferSlice.length());
 						}
 					});
@@ -756,7 +812,7 @@ public class GlCommandEncoder implements CommandEncoder {
 			}
 
 			for (Entry<String, Uniform> entry : renderPass.pipeline.program().getUniforms().entrySet()) {
-				if (entry.getValue() instanceof Uniform.Sampler) {
+				if (entry.getValue() instanceof Sampler) {
 					String string = (String)entry.getKey();
 					GlTextureView glTextureView = (GlTextureView)renderPass.samplers.get(string);
 					if (glTextureView == null) {
@@ -793,14 +849,14 @@ public class GlCommandEncoder implements CommandEncoder {
 			String string2 = (String)entry2.getKey();
 			boolean bl2 = renderPass.dirtyUniforms.contains(string2);
 			switch ((Uniform)entry2.getValue()) {
-				case Uniform.Ubo(int var61):
+				case Ubo(int var61):
 					int var39 = var61;
 					if (bl2) {
 						GpuBufferSlice gpuBufferSlice2 = (GpuBufferSlice)renderPass.uniforms.get(string2);
 						GL32.glBindBufferRange(35345, var39, ((GlBuffer)gpuBufferSlice2.buffer()).handle, gpuBufferSlice2.offset(), gpuBufferSlice2.length());
 					}
 					break;
-				case Uniform.Utb(int var41, int var42, TextureFormat var43, int var59):
+				case Utb(int var41, int var42, TextureFormat var43, int var59):
 					int var44 = var59;
 					if (bl || bl2) {
 						GlStateManager._glUniform1i(var41, var42);
@@ -813,7 +869,7 @@ public class GlCommandEncoder implements CommandEncoder {
 						GL31.glTexBuffer(35882, GlConst.toGlInternalId(var43), ((GlBuffer)gpuBufferSlice3.buffer()).handle);
 					}
 					break;
-				case Uniform.Sampler(int glTextureView2, int var51):
+				case Sampler(int glTextureView2, int var51):
 					int var46 = var51;
 					GlTextureView glTextureView2x = (GlTextureView)renderPass.samplers.get(string2);
 					if (glTextureView2x == null) {

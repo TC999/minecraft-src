@@ -5,6 +5,7 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import com.mojang.blaze3d.buffers.GpuBuffer.MappedView;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.ByteBuffer;
@@ -40,9 +41,9 @@ public class FogRenderer implements AutoCloseable {
 	private static final List<FogEnvironment> FOG_ENVIRONMENTS = Lists.<FogEnvironment>newArrayList(
 		new LavaFogEnvironment(),
 		new PowderedSnowFogEnvironment(),
-		new WaterFogEnvironment(),
 		new BlindnessFogEnvironment(),
 		new DarknessFogEnvironment(),
+		new WaterFogEnvironment(),
 		new DimensionOrBossFogEnvironment(),
 		new AtmosphericFogEnvironment()
 	);
@@ -179,7 +180,7 @@ public class FogRenderer implements AutoCloseable {
 		fogData.renderDistanceStart = g - h;
 		fogData.renderDistanceEnd = g;
 
-		try (GpuBuffer.MappedView mappedView = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.regularBuffer.currentBuffer(), false, true)) {
+		try (MappedView mappedView = RenderSystem.getDevice().createCommandEncoder().mapBuffer(this.regularBuffer.currentBuffer(), false, true)) {
 			this.updateBuffer(
 				mappedView.data(),
 				0,

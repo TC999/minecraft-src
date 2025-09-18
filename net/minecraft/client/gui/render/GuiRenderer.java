@@ -5,14 +5,15 @@ import com.google.common.collect.ImmutableMap.Builder;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.GpuBuffer.MappedView;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.RenderSystem.AutoStorageIndexBuffer;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
@@ -22,6 +23,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.MeshData.DrawState;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -55,9 +57,9 @@ import net.minecraft.client.gui.render.state.pip.OversizedItemRenderState;
 import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer;
 import net.minecraft.client.renderer.MappableRingBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import org.apache.commons.lang3.mutable.MutableBoolean;
@@ -73,7 +75,7 @@ import org.slf4j.Logger;
 public class GuiRenderer implements AutoCloseable {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final float MAX_GUI_Z = 10000.0F;
-	public static final float MIN_GUI_Z = 0.0F;
+	private static final float MIN_GUI_Z = 0.0F;
 	private static final float GUI_Z_NEAR = 1000.0F;
 	public static final int GUI_3D_Z_FAR = 1000;
 	public static final int GUI_3D_Z_NEAR = -1000;
@@ -98,7 +100,7 @@ public class GuiRenderer implements AutoCloseable {
 	private int firstDrawIndexAfterBlur = Integer.MAX_VALUE;
 	private final CachedOrthoProjectionMatrixBuffer guiProjectionMatrixBuffer = new CachedOrthoProjectionMatrixBuffer("gui", 1000.0F, 11000.0F, true);
 	private final CachedOrthoProjectionMatrixBuffer itemsProjectionMatrixBuffer = new CachedOrthoProjectionMatrixBuffer("items", -1000.0F, 1000.0F, true);
-	private final MultiBufferSource.BufferSource bufferSource;
+	private final BufferSource bufferSource;
 	private final Map<Class<? extends PictureInPictureRenderState>, PictureInPictureRenderer<?>> pictureInPictureRenderers;
 	@Nullable
 	private GpuTexture itemsAtlas;
@@ -121,7 +123,7 @@ public class GuiRenderer implements AutoCloseable {
 	@Nullable
 	private BufferBuilder bufferBuilder = null;
 
-	public GuiRenderer(GuiRenderState renderState, MultiBufferSource.BufferSource bufferSource, List<PictureInPictureRenderer<?>> pictureInPictureRenderers) {
+	public GuiRenderer(GuiRenderState renderState, BufferSource bufferSource, List<PictureInPictureRenderer<?>> pictureInPictureRenderers) {
 		this.renderState = renderState;
 		this.bufferSource = bufferSource;
 		Builder<Class<? extends PictureInPictureRenderState>, PictureInPictureRenderer<?>> builder = ImmutableMap.builder();
@@ -207,7 +209,7 @@ public class GuiRenderer implements AutoCloseable {
 				}
 			}
 
-			RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+			AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 			GpuBuffer gpuBuffer = autoStorageIndexBuffer.getBuffer(i);
 			VertexFormat.IndexType indexType = autoStorageIndexBuffer.type();
 			GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
@@ -275,7 +277,7 @@ public class GuiRenderer implements AutoCloseable {
 			this.previousScissorArea = screenRectangle;
 		}
 
-		renderState.buildVertices(this.bufferBuilder, 0.0F + layer * 0.01F);
+		renderState.buildVertices(this.bufferBuilder, 0.0F + layer);
 	}
 
 	private void prepareText() {
@@ -312,7 +314,7 @@ public class GuiRenderer implements AutoCloseable {
 			RenderSystem.outputColorTextureOverride = this.itemsAtlasView;
 			RenderSystem.outputDepthTextureOverride = this.itemsAtlasDepthView;
 			RenderSystem.setProjectionMatrix(this.itemsProjectionMatrixBuffer.getBuffer(k, k), ProjectionType.ORTHOGRAPHIC);
-			Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
+			Minecraft.getInstance().gameRenderer.getLighting().setupFor(com.mojang.blaze3d.platform.Lighting.Entry.ITEMS_3D);
 			PoseStack poseStack = new PoseStack();
 			MutableBoolean mutableBoolean = new MutableBoolean(false);
 			MutableBoolean mutableBoolean2 = new MutableBoolean(false);
@@ -322,15 +324,15 @@ public class GuiRenderer implements AutoCloseable {
 						if (guiItemRenderState.oversizedItemBounds() != null) {
 							mutableBoolean2.setTrue();
 						} else {
-							ItemStackRenderState itemStackRenderState = guiItemRenderState.itemStackRenderState();
-							GuiRenderer.AtlasPosition atlasPosition = (GuiRenderer.AtlasPosition)this.atlasPositions.get(itemStackRenderState.getModelIdentity());
-							if (atlasPosition == null || itemStackRenderState.isAnimated() && atlasPosition.lastAnimatedOnFrame != this.frameNumber) {
+							TrackingItemStackRenderState trackingItemStackRenderState = guiItemRenderState.itemStackRenderState();
+							GuiRenderer.AtlasPosition atlasPosition = (GuiRenderer.AtlasPosition)this.atlasPositions.get(trackingItemStackRenderState.getModelIdentity());
+							if (atlasPosition == null || trackingItemStackRenderState.isAnimated() && atlasPosition.lastAnimatedOnFrame != this.frameNumber) {
 								if (this.itemAtlasX + j > k) {
 									this.itemAtlasX = 0;
 									this.itemAtlasY += j;
 								}
 
-								boolean bl = itemStackRenderState.isAnimated() && atlasPosition != null;
+								boolean bl = trackingItemStackRenderState.isAnimated() && atlasPosition != null;
 								if (!bl && this.itemAtlasY + j > k) {
 									if (mutableBoolean.isFalse()) {
 										LOGGER.warn("Trying to render too many items in GUI at the same time. Skipping some of them.");
@@ -343,7 +345,7 @@ public class GuiRenderer implements AutoCloseable {
 										RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(this.itemsAtlas, 0, this.itemsAtlasDepth, 1.0, kx, k - l - j, j, j);
 									}
 
-									this.renderItemToAtlas(itemStackRenderState, poseStack, kx, l, j);
+									this.renderItemToAtlas(trackingItemStackRenderState, poseStack, kx, l, j);
 									float f = (float)kx / k;
 									float g = (float)(k - l) / k;
 									this.submitBlitFromItemAtlas(guiItemRenderState, f, g, j, k);
@@ -371,9 +373,9 @@ public class GuiRenderer implements AutoCloseable {
 					.forEachItem(
 						guiItemRenderState -> {
 							if (guiItemRenderState.oversizedItemBounds() != null) {
-								ItemStackRenderState itemStackRenderState = guiItemRenderState.itemStackRenderState();
+								TrackingItemStackRenderState trackingItemStackRenderState = guiItemRenderState.itemStackRenderState();
 								OversizedItemRenderer oversizedItemRenderer = (OversizedItemRenderer)this.oversizedItemRenderers
-									.computeIfAbsent(itemStackRenderState.getModelIdentity(), object -> new OversizedItemRenderer(this.bufferSource));
+									.computeIfAbsent(trackingItemStackRenderState.getModelIdentity(), object -> new OversizedItemRenderer(this.bufferSource));
 								ScreenRectangle screenRectangle = guiItemRenderState.oversizedItemBounds();
 								OversizedItemRenderState oversizedItemRenderState = new OversizedItemRenderState(
 									guiItemRenderState, screenRectangle.left(), screenRectangle.top(), screenRectangle.right(), screenRectangle.bottom()
@@ -398,18 +400,18 @@ public class GuiRenderer implements AutoCloseable {
 		}
 	}
 
-	private void renderItemToAtlas(ItemStackRenderState renderState, PoseStack poseStack, int x, int y, int itemSize) {
+	private void renderItemToAtlas(TrackingItemStackRenderState renderState, PoseStack poseStack, int x, int y, int size) {
 		poseStack.pushPose();
-		poseStack.translate(x + itemSize / 2.0F, y + itemSize / 2.0F, 0.0F);
-		poseStack.scale(itemSize, -itemSize, itemSize);
+		poseStack.translate(x + size / 2.0F, y + size / 2.0F, 0.0F);
+		poseStack.scale(size, -size, size);
 		boolean bl = !renderState.usesBlockLight();
 		if (bl) {
-			Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_FLAT);
+			Minecraft.getInstance().gameRenderer.getLighting().setupFor(com.mojang.blaze3d.platform.Lighting.Entry.ITEMS_FLAT);
 		} else {
-			Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
+			Minecraft.getInstance().gameRenderer.getLighting().setupFor(com.mojang.blaze3d.platform.Lighting.Entry.ITEMS_3D);
 		}
 
-		RenderSystem.enableScissorForRenderTypeDraws(x, this.itemsAtlas.getHeight(0) - y - itemSize, itemSize, itemSize);
+		RenderSystem.enableScissorForRenderTypeDraws(x, this.itemsAtlas.getHeight(0) - y - size, size, size);
 		renderState.render(poseStack, this.bufferSource, 15728880, OverlayTexture.NO_OVERLAY);
 		this.bufferSource.endBatch();
 		RenderSystem.disableScissorForRenderTypeDraws();
@@ -532,7 +534,7 @@ public class GuiRenderer implements AutoCloseable {
 
 		for (GuiRenderer.MeshToDraw meshToDraw : this.meshesToDraw) {
 			MeshData meshData = meshToDraw.mesh;
-			MeshData.DrawState drawState = meshData.drawState();
+			DrawState drawState = meshData.drawState();
 			VertexFormat vertexFormat = drawState.format();
 			MappableRingBuffer mappableRingBuffer = (MappableRingBuffer)this.vertexBuffers.get(vertexFormat);
 			if (!object2IntMap.containsKey(vertexFormat)) {
@@ -543,7 +545,7 @@ public class GuiRenderer implements AutoCloseable {
 			int i = byteBuffer.remaining();
 			int j = object2IntMap.getInt(vertexFormat);
 
-			try (GpuBuffer.MappedView mappedView = commandEncoder.mapBuffer(mappableRingBuffer.currentBuffer().slice(j, i), false, true)) {
+			try (MappedView mappedView = commandEncoder.mapBuffer(mappableRingBuffer.currentBuffer().slice(j, i), false, true)) {
 				MemoryUtil.memCopy(byteBuffer, mappedView.data());
 			}
 
@@ -585,7 +587,7 @@ public class GuiRenderer implements AutoCloseable {
 		Object2IntMap<VertexFormat> object2IntMap = new Object2IntOpenHashMap<>();
 
 		for (GuiRenderer.MeshToDraw meshToDraw : this.meshesToDraw) {
-			MeshData.DrawState drawState = meshToDraw.mesh.drawState();
+			DrawState drawState = meshToDraw.mesh.drawState();
 			VertexFormat vertexFormat = drawState.format();
 			if (!object2IntMap.containsKey(vertexFormat)) {
 				object2IntMap.put(vertexFormat, 0);
@@ -628,7 +630,7 @@ public class GuiRenderer implements AutoCloseable {
 		return new BufferBuilder(this.byteBufferBuilder, pipeline.getVertexFormatMode(), pipeline.getVertexFormat());
 	}
 
-	private boolean scissorChanged(ScreenRectangle scissorArea, @Nullable ScreenRectangle oldScissorArea) {
+	private boolean scissorChanged(@Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle oldScissorArea) {
 		if (scissorArea == oldScissorArea) {
 			return false;
 		} else {

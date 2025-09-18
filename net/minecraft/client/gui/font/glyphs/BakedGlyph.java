@@ -78,7 +78,7 @@ public class BakedGlyph {
 				this.render(bl, f + glyph.boldOffset() + glyph.shadowOffset(), g + glyph.shadowOffset(), h, pose, buffer, j, true, packedLight);
 			}
 
-			k = noDepth ? 0.0F : 0.003F;
+			k = noDepth ? 0.0F : 0.03F;
 		} else {
 			k = 0.0F;
 		}
@@ -119,7 +119,7 @@ public class BakedGlyph {
 		float f = noDepth ? 0.0F : effect.depth;
 		if (effect.hasShadow()) {
 			this.buildEffect(effect, effect.shadowOffset(), f, effect.shadowColor(), buffer, packedLight, pose);
-			f += noDepth ? 0.0F : 0.003F;
+			f += noDepth ? 0.0F : 0.03F;
 		}
 
 		this.buildEffect(effect, 0.0F, f, effect.color, buffer, packedLight, pose);

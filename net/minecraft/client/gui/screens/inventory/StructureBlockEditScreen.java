@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
+import net.minecraft.world.level.block.entity.StructureBlockEntity.UpdateType;
 import net.minecraft.world.level.block.state.properties.StructureMode;
 
 @Environment(EnvType.CLIENT)
@@ -78,7 +79,7 @@ public class StructureBlockEditScreen extends Screen {
 	}
 
 	private void onDone() {
-		if (this.sendToServer(StructureBlockEntity.UpdateType.UPDATE_DATA)) {
+		if (this.sendToServer(UpdateType.UPDATE_DATA)) {
 			this.minecraft.setScreen(null);
 		}
 	}
@@ -107,13 +108,13 @@ public class StructureBlockEditScreen extends Screen {
 		this.initialShowBoundingBox = this.structure.getShowBoundingBox();
 		this.saveButton = this.addRenderableWidget(Button.builder(Component.translatable("structure_block.button.save"), button -> {
 			if (this.structure.getMode() == StructureMode.SAVE) {
-				this.sendToServer(StructureBlockEntity.UpdateType.SAVE_AREA);
+				this.sendToServer(UpdateType.SAVE_AREA);
 				this.minecraft.setScreen(null);
 			}
 		}).bounds(this.width / 2 + 4 + 100, 185, 50, 20).build());
 		this.loadButton = this.addRenderableWidget(Button.builder(Component.translatable("structure_block.button.load"), button -> {
 			if (this.structure.getMode() == StructureMode.LOAD) {
-				this.sendToServer(StructureBlockEntity.UpdateType.LOAD_AREA);
+				this.sendToServer(UpdateType.LOAD_AREA);
 				this.minecraft.setScreen(null);
 			}
 		}).bounds(this.width / 2 + 4 + 100, 185, 50, 20).build());
@@ -129,7 +130,7 @@ public class StructureBlockEditScreen extends Screen {
 		);
 		this.detectButton = this.addRenderableWidget(Button.builder(Component.translatable("structure_block.button.detect_size"), button -> {
 			if (this.structure.getMode() == StructureMode.SAVE) {
-				this.sendToServer(StructureBlockEntity.UpdateType.SCAN_AREA);
+				this.sendToServer(UpdateType.SCAN_AREA);
 				this.minecraft.setScreen(null);
 			}
 		}).bounds(this.width / 2 + 4 + 100, 120, 50, 20).build());
@@ -348,7 +349,7 @@ public class StructureBlockEditScreen extends Screen {
 		}
 	}
 
-	private boolean sendToServer(StructureBlockEntity.UpdateType updateType) {
+	private boolean sendToServer(UpdateType updateType) {
 		BlockPos blockPos = new BlockPos(
 			this.parseCoordinate(this.posXEdit.getValue()), this.parseCoordinate(this.posYEdit.getValue()), this.parseCoordinate(this.posZEdit.getValue())
 		);

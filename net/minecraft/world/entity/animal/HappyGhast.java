@@ -3,6 +3,7 @@ package net.minecraft.world.entity.animal;
 import com.mojang.serialization.Dynamic;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -26,21 +27,24 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.Brain.Provider;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal.ForNonPathfinders;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Ghast;
+import net.minecraft.world.entity.monster.Ghast.GhastMoveControl;
+import net.minecraft.world.entity.monster.Ghast.RandomFloatAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biome.Precipitation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -70,11 +74,16 @@ public class HappyGhast extends Animal {
 
 	public HappyGhast(EntityType<? extends HappyGhast> entityType, Level level) {
 		super(entityType, level);
-		this.moveControl = new Ghast.GhastMoveControl(this, true, this::isOnStillTimeout);
+		this.moveControl = new GhastMoveControl(this, true, this::isOnStillTimeout);
 		this.lookControl = new HappyGhast.HappyGhastLookControl();
 	}
 
 	private void setServerStillTimeout(int serverStillTimeout) {
+		if (this.serverStillTimeout <= 0 && serverStillTimeout > 0 && this.level() instanceof ServerLevel serverLevel) {
+			this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
+			serverLevel.getChunkSource().chunkMap.broadcast(this, ClientboundEntityPositionSyncPacket.of(this));
+		}
+
 		this.serverStillTimeout = serverStillTimeout;
 		this.syncStayStillFlag();
 	}
@@ -89,7 +98,7 @@ public class HappyGhast extends Animal {
 		this.goalSelector
 			.addGoal(
 				4,
-				new TemptGoal.ForNonPathfinders(
+				new ForNonPathfinders(
 					this,
 					1.0,
 					itemStack -> !this.isWearingBodyArmor() && !this.isBaby() ? itemStack.is(ItemTags.HAPPY_GHAST_TEMPT_ITEMS) : IS_FOOD.test(itemStack),
@@ -97,11 +106,11 @@ public class HappyGhast extends Animal {
 					7.0
 				)
 			);
-		this.goalSelector.addGoal(5, new Ghast.RandomFloatAroundGoal(this, 16));
+		this.goalSelector.addGoal(5, new RandomFloatAroundGoal(this, 16));
 	}
 
 	private void adultGhastSetup() {
-		this.moveControl = new Ghast.GhastMoveControl(this, true, this::isOnStillTimeout);
+		this.moveControl = new GhastMoveControl(this, true, this::isOnStillTimeout);
 		this.lookControl = new HappyGhast.HappyGhastLookControl();
 		this.navigation = this.createNavigation(this.level());
 		if (this.level() instanceof ServerLevel serverLevel) {
@@ -131,7 +140,7 @@ public class HappyGhast extends Animal {
 		super.ageBoundaryReached();
 	}
 
-	public static AttributeSupplier.Builder createAttributes() {
+	public static Builder createAttributes() {
 		return Animal.createAnimalAttributes()
 			.add(Attributes.MAX_HEALTH, 20.0)
 			.add(Attributes.TEMPT_RANGE, 16.0)
@@ -362,7 +371,7 @@ public class HappyGhast extends Animal {
 	}
 
 	@Override
-	protected Brain.Provider<HappyGhast> brainProvider() {
+	protected Provider<HappyGhast> brainProvider() {
 		return HappyGhastAi.brainProvider();
 	}
 
@@ -435,7 +444,7 @@ public class HappyGhast extends Animal {
 
 	private void continuousHeal() {
 		if (this.level() instanceof ServerLevel serverLevel && this.isAlive() && this.deathTime == 0 && this.getMaxHealth() != this.getHealth()) {
-			boolean bl = serverLevel.dimensionType().natural() && (this.isInClouds() || serverLevel.precipitationAt(this.blockPosition()) != Biome.Precipitation.NONE);
+			boolean bl = serverLevel.dimensionType().natural() && (this.isInClouds() || serverLevel.precipitationAt(this.blockPosition()) != Precipitation.NONE);
 			if (this.tickCount % (bl ? 20 : 600) == 0) {
 				this.heal(1.0F);
 			}
@@ -449,7 +458,7 @@ public class HappyGhast extends Animal {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(IS_LEASH_HOLDER, false);
 		builder.define(STAYS_STILL, false);
@@ -527,7 +536,7 @@ public class HappyGhast extends Animal {
 
 	private boolean scanPlayerAboveGhast() {
 		AABB aABB = this.getBoundingBox();
-		AABB aABB2 = new AABB(aABB.minX - 1.0, aABB.maxY, aABB.minZ - 1.0, aABB.maxX + 1.0, aABB.maxY + aABB.getYsize() / 2.0, aABB.maxZ + 1.0);
+		AABB aABB2 = new AABB(aABB.minX - 1.0, aABB.maxY - 1.0E-5F, aABB.minZ - 1.0, aABB.maxX + 1.0, aABB.maxY + aABB.getYsize() / 2.0, aABB.maxZ + 1.0);
 
 		for (Player player : this.level().players()) {
 			if (!player.isSpectator()) {

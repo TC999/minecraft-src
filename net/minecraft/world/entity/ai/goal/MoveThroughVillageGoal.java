@@ -10,11 +10,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
@@ -38,7 +39,7 @@ public class MoveThroughVillageGoal extends Goal {
 		this.onlyAtNight = onlyAtNight;
 		this.distanceToPoi = distanceToPoi;
 		this.canDealWithDoors = canDealWithDoors;
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+		this.setFlags(EnumSet.of(Flag.MOVE));
 		if (!GoalUtils.hasGroundPathNavigation(mob)) {
 			throw new IllegalArgumentException("Unsupported mob for MoveThroughVillageGoal");
 		}
@@ -67,7 +68,7 @@ public class MoveThroughVillageGoal extends Goal {
 								return Double.NEGATIVE_INFINITY;
 							} else {
 								Optional<BlockPos> optionalx = serverLevel.getPoiManager()
-									.find(holder -> holder.is(PoiTypeTags.VILLAGE), this::hasNotVisited, blockPos2x, 10, PoiManager.Occupancy.IS_OCCUPIED);
+									.find(holder -> holder.is(PoiTypeTags.VILLAGE), this::hasNotVisited, blockPos2x, 10, Occupancy.IS_OCCUPIED);
 								return (Double)optionalx.map(blockPos2xx -> -blockPos2xx.distSqr(blockPos)).orElse(Double.NEGATIVE_INFINITY);
 							}
 						}
@@ -76,24 +77,24 @@ public class MoveThroughVillageGoal extends Goal {
 						return false;
 					} else {
 						Optional<BlockPos> optional = serverLevel.getPoiManager()
-							.find(holder -> holder.is(PoiTypeTags.VILLAGE), this::hasNotVisited, BlockPos.containing(vec3), 10, PoiManager.Occupancy.IS_OCCUPIED);
+							.find(holder -> holder.is(PoiTypeTags.VILLAGE), this::hasNotVisited, BlockPos.containing(vec3), 10, Occupancy.IS_OCCUPIED);
 						if (optional.isEmpty()) {
 							return false;
 						} else {
 							this.poiPos = ((BlockPos)optional.get()).immutable();
-							GroundPathNavigation groundPathNavigation = (GroundPathNavigation)this.mob.getNavigation();
-							groundPathNavigation.setCanOpenDoors(this.canDealWithDoors.getAsBoolean());
-							this.path = groundPathNavigation.createPath(this.poiPos, 0);
-							groundPathNavigation.setCanOpenDoors(true);
+							PathNavigation pathNavigation = this.mob.getNavigation();
+							pathNavigation.setCanOpenDoors(this.canDealWithDoors.getAsBoolean());
+							this.path = pathNavigation.createPath(this.poiPos, 0);
+							pathNavigation.setCanOpenDoors(true);
 							if (this.path == null) {
 								Vec3 vec32 = DefaultRandomPos.getPosTowards(this.mob, 10, 7, Vec3.atBottomCenterOf(this.poiPos), (float) (Math.PI / 2));
 								if (vec32 == null) {
 									return false;
 								}
 
-								groundPathNavigation.setCanOpenDoors(this.canDealWithDoors.getAsBoolean());
+								pathNavigation.setCanOpenDoors(this.canDealWithDoors.getAsBoolean());
 								this.path = this.mob.getNavigation().createPath(vec32.x, vec32.y, vec32.z, 0);
-								groundPathNavigation.setCanOpenDoors(true);
+								pathNavigation.setCanOpenDoors(true);
 								if (this.path == null) {
 									return false;
 								}

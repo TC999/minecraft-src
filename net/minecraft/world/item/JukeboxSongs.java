@@ -1,7 +1,7 @@
 package net.minecraft.world.item;
 
 import net.minecraft.Util;
-import net.minecraft.core.Holder;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
@@ -31,13 +31,14 @@ public interface JukeboxSongs {
 	ResourceKey<JukeboxSong> CREATOR = create("creator");
 	ResourceKey<JukeboxSong> CREATOR_MUSIC_BOX = create("creator_music_box");
 	ResourceKey<JukeboxSong> TEARS = create("tears");
+	ResourceKey<JukeboxSong> LAVA_CHICKEN = create("lava_chicken");
 
 	private static ResourceKey<JukeboxSong> create(String name) {
 		return ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.withDefaultNamespace(name));
 	}
 
 	private static void register(
-		BootstrapContext<JukeboxSong> context, ResourceKey<JukeboxSong> key, Holder.Reference<SoundEvent> soundEvent, int lengthInSeconds, int comparatorOutput
+		BootstrapContext<JukeboxSong> context, ResourceKey<JukeboxSong> key, Reference<SoundEvent> soundEvent, int lengthInSeconds, int comparatorOutput
 	) {
 		context.register(
 			key, new JukeboxSong(soundEvent, Component.translatable(Util.makeDescriptionId("jukebox_song", key.location())), lengthInSeconds, comparatorOutput)
@@ -65,5 +66,6 @@ public interface JukeboxSongs {
 		register(context, CREATOR, SoundEvents.MUSIC_DISC_CREATOR, 176, 12);
 		register(context, CREATOR_MUSIC_BOX, SoundEvents.MUSIC_DISC_CREATOR_MUSIC_BOX, 73, 11);
 		register(context, TEARS, SoundEvents.MUSIC_DISC_TEARS, 175, 10);
+		register(context, LAVA_CHICKEN, SoundEvents.MUSIC_DISC_LAVA_CHICKEN, 134, 9);
 	}
 }

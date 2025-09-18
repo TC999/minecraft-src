@@ -4,7 +4,6 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.DestFactor;
-import com.mojang.blaze3d.platform.LogicOp;
 import com.mojang.blaze3d.platform.PolygonMode;
 import com.mojang.blaze3d.platform.SourceFactor;
 import com.mojang.blaze3d.shaders.UniformType;
@@ -599,8 +598,11 @@ public class RenderPipelines {
 			.build()
 	);
 	public static final RenderPipeline GUI = register(RenderPipeline.builder(GUI_SNIPPET).withLocation("pipeline/gui").build());
+	public static final RenderPipeline GUI_INVERT = register(
+		RenderPipeline.builder(GUI_SNIPPET).withLocation("pipeline/gui_invert").withBlend(BlendFunction.INVERT).build()
+	);
 	public static final RenderPipeline GUI_TEXT_HIGHLIGHT = register(
-		RenderPipeline.builder(GUI_SNIPPET).withLocation("pipeline/gui_text_highlight").withColorLogic(LogicOp.OR_REVERSE).build()
+		RenderPipeline.builder(GUI_SNIPPET).withLocation("pipeline/gui_text_highlight").withBlend(BlendFunction.ADDITIVE).build()
 	);
 	public static final RenderPipeline GUI_TEXTURED = register(RenderPipeline.builder(GUI_TEXTURED_SNIPPET).withLocation("pipeline/gui_textured").build());
 	public static final RenderPipeline GUI_TEXTURED_PREMULTIPLIED_ALPHA = register(
@@ -636,10 +638,7 @@ public class RenderPipelines {
 			.build()
 	);
 	public static final RenderPipeline CROSSHAIR = register(
-		RenderPipeline.builder(GUI_TEXTURED_SNIPPET)
-			.withLocation("pipeline/crosshair")
-			.withBlend(new BlendFunction(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ONE_MINUS_SRC_COLOR, SourceFactor.ONE, DestFactor.ZERO))
-			.build()
+		RenderPipeline.builder(GUI_TEXTURED_SNIPPET).withLocation("pipeline/crosshair").withBlend(BlendFunction.INVERT).build()
 	);
 	public static final RenderPipeline MOJANG_LOGO = register(
 		RenderPipeline.builder(GUI_TEXTURED_SNIPPET)

@@ -82,7 +82,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.SingleKeyCache;
-import net.minecraft.util.TimeSource;
+import net.minecraft.util.TimeSource.NanoTimeSource;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
@@ -100,7 +100,7 @@ public class Util {
 	public static final int LINEAR_LOOKUP_THRESHOLD = 8;
 	private static final Set<String> ALLOWED_UNTRUSTED_LINK_PROTOCOLS = Set.of("http", "https");
 	public static final long NANOS_PER_MILLI = 1000000L;
-	public static TimeSource.NanoTimeSource timeSource = System::nanoTime;
+	public static NanoTimeSource timeSource = System::nanoTime;
 	public static final Ticker TICKER = new Ticker() {
 		@Override
 		public long read() {
@@ -478,6 +478,11 @@ public class Util {
 		} else {
 			return string.contains("unix") ? Util.OS.LINUX : Util.OS.UNKNOWN;
 		}
+	}
+
+	public static boolean isAarch64() {
+		String string = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
+		return string.equals("aarch64");
 	}
 
 	public static URI parseAndValidateUntrustedUri(String uri) throws URISyntaxException {
@@ -1053,18 +1058,8 @@ public class Util {
 	public static enum OS {
 		LINUX("linux"),
 		SOLARIS("solaris"),
-		WINDOWS("windows") {
-			@Override
-			protected String[] getOpenUriArguments(URI uri) {
-				return new String[]{"rundll32", "url.dll,FileProtocolHandler", uri.toString()};
-			}
-		},
-		OSX("mac") {
-			@Override
-			protected String[] getOpenUriArguments(URI uri) {
-				return new String[]{"open", uri.toString()};
-			}
-		},
+		WINDOWS("WINDOWS", 2, "windows"),
+		OSX("OSX", 3, "mac"),
 		UNKNOWN("unknown");
 
 		private final String telemetryName;

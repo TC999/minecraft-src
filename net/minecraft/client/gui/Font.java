@@ -4,13 +4,13 @@ import com.ibm.icu.text.ArabicShaping;
 import com.ibm.icu.text.ArabicShapingException;
 import com.ibm.icu.text.Bidi;
 import com.mojang.blaze3d.font.GlyphInfo;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.StringSplitter;
+import net.minecraft.client.gui.Font.GlyphVisitor.1;
 import net.minecraft.client.gui.font.FontSet;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
@@ -33,10 +33,10 @@ import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
 public class Font {
-	private static final float EFFECT_DEPTH = 0.001F;
-	private static final float OVER_EFFECT_DEPTH = 0.001F;
-	private static final float UNDER_EFFECT_DEPTH = -0.001F;
-	public static final float SHADOW_DEPTH = 0.003F;
+	private static final float EFFECT_DEPTH = 0.01F;
+	private static final float OVER_EFFECT_DEPTH = 0.01F;
+	private static final float UNDER_EFFECT_DEPTH = -0.01F;
+	public static final float SHADOW_DEPTH = 0.03F;
 	public static final int NO_SHADOW = 0;
 	public final int lineHeight = 9;
 	public final RandomSource random = RandomSource.create();
@@ -233,20 +233,7 @@ public class Font {
 	@Environment(EnvType.CLIENT)
 	public interface GlyphVisitor {
 		static Font.GlyphVisitor forMultiBufferSource(MultiBufferSource bufferSource, Matrix4f pose, Font.DisplayMode displayMode, int packedLight) {
-			return new Font.GlyphVisitor() {
-				@Override
-				public void acceptGlyph(BakedGlyph.GlyphInstance glyph) {
-					BakedGlyph bakedGlyph = glyph.glyph();
-					VertexConsumer vertexConsumer = bufferSource.getBuffer(bakedGlyph.renderType(displayMode));
-					bakedGlyph.renderChar(glyph, pose, vertexConsumer, packedLight, false);
-				}
-
-				@Override
-				public void acceptEffect(BakedGlyph glyph, BakedGlyph.Effect effect) {
-					VertexConsumer vertexConsumer = bufferSource.getBuffer(glyph.renderType(displayMode));
-					glyph.renderEffect(effect, pose, vertexConsumer, packedLight, false);
-				}
-			};
+			return new 1(bufferSource, displayMode, pose, packedLight);
 		}
 
 		void acceptGlyph(BakedGlyph.GlyphInstance glyph);
@@ -344,11 +331,11 @@ public class Font {
 
 			this.markBackground(this.x, this.y, f);
 			if (style.isStrikethrough()) {
-				this.addEffect(new BakedGlyph.Effect(g, this.y + 4.5F - 1.0F, this.x + f, this.y + 4.5F, 0.001F, k, l, h));
+				this.addEffect(new BakedGlyph.Effect(g, this.y + 4.5F - 1.0F, this.x + f, this.y + 4.5F, 0.01F, k, l, h));
 			}
 
 			if (style.isUnderlined()) {
-				this.addEffect(new BakedGlyph.Effect(g, this.y + 9.0F - 1.0F, this.x + f, this.y + 9.0F, 0.001F, k, l, h));
+				this.addEffect(new BakedGlyph.Effect(g, this.y + 9.0F - 1.0F, this.x + f, this.y + 9.0F, 0.01F, k, l, h));
 			}
 
 			this.x += f;
@@ -360,7 +347,7 @@ public class Font {
 			BakedGlyph bakedGlyph = null;
 			if (ARGB.alpha(this.backgroundColor) != 0) {
 				BakedGlyph.Effect effect = new BakedGlyph.Effect(
-					this.backgroundLeft, this.backgroundTop, this.backgroundRight, this.backgroundBottom, -0.001F, this.backgroundColor
+					this.backgroundLeft, this.backgroundTop, this.backgroundRight, this.backgroundBottom, -0.01F, this.backgroundColor
 				);
 				bakedGlyph = Font.this.getFontSet(Style.DEFAULT_FONT).whiteGlyph();
 				visitor.acceptEffect(bakedGlyph, effect);

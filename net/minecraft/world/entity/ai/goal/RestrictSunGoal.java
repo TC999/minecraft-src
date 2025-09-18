@@ -19,13 +19,15 @@ public class RestrictSunGoal extends Goal {
 
 	@Override
 	public void start() {
-		((GroundPathNavigation)this.mob.getNavigation()).setAvoidSun(true);
+		if (this.mob.getNavigation() instanceof GroundPathNavigation groundPathNavigation) {
+			groundPathNavigation.setAvoidSun(true);
+		}
 	}
 
 	@Override
 	public void stop() {
-		if (GoalUtils.hasGroundPathNavigation(this.mob)) {
-			((GroundPathNavigation)this.mob.getNavigation()).setAvoidSun(false);
+		if (GoalUtils.hasGroundPathNavigation(this.mob) && this.mob.getNavigation() instanceof GroundPathNavigation groundPathNavigation) {
+			groundPathNavigation.setAvoidSun(false);
 		}
 	}
 }

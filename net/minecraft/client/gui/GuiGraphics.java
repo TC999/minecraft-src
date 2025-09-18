@@ -41,17 +41,25 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.state.MapRenderState;
+import net.minecraft.client.renderer.state.MapRenderState.MapDecorationRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling.NineSlice;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling.Stretch;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling.Tile;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling.NineSlice.Border;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.HoverEvent.EntityTooltipInfo;
+import net.minecraft.network.chat.HoverEvent.ShowEntity;
+import net.minecraft.network.chat.HoverEvent.ShowItem;
+import net.minecraft.network.chat.HoverEvent.ShowText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
@@ -238,6 +246,11 @@ public class GuiGraphics {
 			);
 	}
 
+	public void textHighlight(int minX, int minY, int maxX, int maxY) {
+		this.fill(RenderPipelines.GUI_INVERT, minX, minY, maxX, maxY, -1);
+		this.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, minX, minY, maxX, maxY, -16776961);
+	}
+
 	/**
 	 * Draws a centered string at the specified coordinates using the given font, text, and color.
 	 * 
@@ -364,11 +377,11 @@ public class GuiGraphics {
 	public void blitSprite(RenderPipeline pipeline, ResourceLocation sprite, int x, int y, int width, int height, int color) {
 		TextureAtlasSprite textureAtlasSprite = this.sprites.getSprite(sprite);
 		GuiSpriteScaling guiSpriteScaling = this.sprites.getSpriteScaling(textureAtlasSprite);
-		if (guiSpriteScaling instanceof GuiSpriteScaling.Stretch) {
+		if (guiSpriteScaling instanceof Stretch) {
 			this.blitSprite(pipeline, textureAtlasSprite, x, y, width, height, color);
-		} else if (guiSpriteScaling instanceof GuiSpriteScaling.Tile tile) {
+		} else if (guiSpriteScaling instanceof Tile tile) {
 			this.blitTiledSprite(pipeline, textureAtlasSprite, x, y, width, height, 0, 0, tile.width(), tile.height(), tile.width(), tile.height(), color);
-		} else if (guiSpriteScaling instanceof GuiSpriteScaling.NineSlice nineSlice) {
+		} else if (guiSpriteScaling instanceof NineSlice nineSlice) {
 			this.blitNineSlicedSprite(pipeline, textureAtlasSprite, nineSlice, x, y, width, height, color);
 		}
 	}
@@ -384,7 +397,7 @@ public class GuiGraphics {
 	) {
 		TextureAtlasSprite textureAtlasSprite = this.sprites.getSprite(sprite);
 		GuiSpriteScaling guiSpriteScaling = this.sprites.getSpriteScaling(textureAtlasSprite);
-		if (guiSpriteScaling instanceof GuiSpriteScaling.Stretch) {
+		if (guiSpriteScaling instanceof Stretch) {
 			this.blitSprite(pipeline, textureAtlasSprite, textureWidth, textureHeight, u, v, x, y, width, height, color);
 		} else {
 			this.enableScissor(x, y, x + width, y + height);
@@ -423,10 +436,8 @@ public class GuiGraphics {
 		}
 	}
 
-	private void blitNineSlicedSprite(
-		RenderPipeline pipeline, TextureAtlasSprite sprite, GuiSpriteScaling.NineSlice nineSlice, int x, int y, int width, int height, int color
-	) {
-		GuiSpriteScaling.NineSlice.Border border = nineSlice.border();
+	private void blitNineSlicedSprite(RenderPipeline pipeline, TextureAtlasSprite sprite, NineSlice nineSlice, int x, int y, int width, int height, int color) {
+		Border border = nineSlice.border();
 		int i = Math.min(border.left(), width / 2);
 		int j = Math.min(border.right(), width / 2);
 		int k = Math.min(border.top(), height / 2);
@@ -537,7 +548,7 @@ public class GuiGraphics {
 
 	private void blitNineSliceInnerSegment(
 		RenderPipeline pipeline,
-		GuiSpriteScaling.NineSlice nineSlice,
+		NineSlice nineSlice,
 		TextureAtlasSprite sprite,
 		int borderMinX,
 		int borderMinY,
@@ -743,12 +754,14 @@ public class GuiGraphics {
 	 */
 	private void renderItem(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed) {
 		if (!stack.isEmpty()) {
-			ItemStackRenderState itemStackRenderState = new ItemStackRenderState();
-			this.minecraft.getItemModelResolver().updateForTopItem(itemStackRenderState, stack, ItemDisplayContext.GUI, level, entity, seed);
+			TrackingItemStackRenderState trackingItemStackRenderState = new TrackingItemStackRenderState();
+			this.minecraft.getItemModelResolver().updateForTopItem(trackingItemStackRenderState, stack, ItemDisplayContext.GUI, level, entity, seed);
 
 			try {
 				this.guiRenderState
-					.submitItem(new GuiItemRenderState(stack.getItem().getName().toString(), new Matrix3x2f(this.pose), itemStackRenderState, x, y, this.scissorStack.peek()));
+					.submitItem(
+						new GuiItemRenderState(stack.getItem().getName().toString(), new Matrix3x2f(this.pose), trackingItemStackRenderState, x, y, this.scissorStack.peek())
+					);
 			} catch (Throwable var11) {
 				CrashReport crashReport = CrashReport.forThrowable(var11, "Rendering item");
 				CrashReportCategory crashReportCategory = crashReport.addCategory("Item being rendered");
@@ -962,16 +975,16 @@ public class GuiGraphics {
 	public void renderComponentHoverEffect(Font font, @Nullable Style style, int mouseX, int mouseY) {
 		if (style != null && style.getHoverEvent() != null) {
 			switch (style.getHoverEvent()) {
-				case HoverEvent.ShowItem(ItemStack var17):
+				case ShowItem(ItemStack var17):
 					this.setTooltipForNextFrame(font, var17, mouseX, mouseY);
 					break;
-				case HoverEvent.ShowEntity(HoverEvent.EntityTooltipInfo var22):
-					HoverEvent.EntityTooltipInfo var18 = var22;
+				case ShowEntity(EntityTooltipInfo var22):
+					EntityTooltipInfo var18 = var22;
 					if (this.minecraft.options.advancedItemTooltips) {
 						this.setComponentTooltipForNextFrame(font, var18.getTooltipLines(), mouseX, mouseY);
 					}
 					break;
-				case HoverEvent.ShowText(Component var13):
+				case ShowText(Component var13):
 					this.setTooltipForNextFrame(font, font.split(var13, Math.max(this.guiWidth() / 2, 200)), mouseX, mouseY);
 					break;
 				default:
@@ -985,7 +998,7 @@ public class GuiGraphics {
 		GpuTextureView gpuTextureView = textureManager.getTexture(renderState.texture).getTextureView();
 		this.submitBlit(RenderPipelines.GUI_TEXTURED, gpuTextureView, 0, 0, 128, 128, 0.0F, 1.0F, 0.0F, 1.0F, -1);
 
-		for (MapRenderState.MapDecorationRenderState mapDecorationRenderState : renderState.decorations) {
+		for (MapDecorationRenderState mapDecorationRenderState : renderState.decorations) {
 			if (mapDecorationRenderState.renderOnFrame) {
 				this.pose.pushMatrix();
 				this.pose.translate(mapDecorationRenderState.x / 2.0F + 64.0F, mapDecorationRenderState.y / 2.0F + 64.0F);

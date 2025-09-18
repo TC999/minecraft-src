@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 import java.time.ZonedDateTime;
 import java.util.Date;
 import java.util.UUID;
+import net.minecraft.WorldVersion.Simple;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.storage.DataVersion;
 import org.slf4j.Logger;
@@ -18,14 +19,14 @@ public class DetectedVersion {
 	public static final WorldVersion BUILT_IN = createFromConstants();
 
 	private static WorldVersion createFromConstants() {
-		return new WorldVersion.Simple(
-			UUID.randomUUID().toString().replaceAll("-", ""), "1.21.6", new DataVersion(4435, "main"), SharedConstants.getProtocolVersion(), 63, 80, new Date(), true
+		return new Simple(
+			UUID.randomUUID().toString().replaceAll("-", ""), "1.21.7", new DataVersion(4438, "main"), SharedConstants.getProtocolVersion(), 64, 81, new Date(), true
 		);
 	}
 
 	private static WorldVersion createFromJson(JsonObject json) {
 		JsonObject jsonObject = GsonHelper.getAsJsonObject(json, "pack_version");
-		return new WorldVersion.Simple(
+		return new Simple(
 			GsonHelper.getAsString(json, "id"),
 			GsonHelper.getAsString(json, "name"),
 			new DataVersion(GsonHelper.getAsInt(json, "world_version"), GsonHelper.getAsString(json, "series_id", "main")),

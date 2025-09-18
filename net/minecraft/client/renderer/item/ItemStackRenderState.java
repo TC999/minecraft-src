@@ -1,6 +1,7 @@
 package net.minecraft.client.renderer.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,6 +19,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.AABB.Builder;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -29,7 +31,6 @@ public class ItemStackRenderState {
 	private int activeLayerCount;
 	private boolean animated;
 	private boolean oversizedInGui;
-	private final List<Object> modelIdentityElements = new ArrayList();
 	@Nullable
 	private AABB cachedModelBoundingBox;
 	private ItemStackRenderState.LayerRenderState[] layers = new ItemStackRenderState.LayerRenderState[]{new ItemStackRenderState.LayerRenderState()};
@@ -73,15 +74,6 @@ public class ItemStackRenderState {
 	}
 
 	public void appendModelIdentityElement(Object modelIdentityElement) {
-		this.modelIdentityElements.add(modelIdentityElement);
-	}
-
-	public Object getModelIdentity() {
-		return this.modelIdentityElements;
-	}
-
-	public void clearModelIdentity() {
-		this.modelIdentityElements.clear();
 	}
 
 	private ItemStackRenderState.LayerRenderState firstLayer() {
@@ -103,7 +95,7 @@ public class ItemStackRenderState {
 
 	public void visitExtents(Consumer<Vector3fc> visitor) {
 		Vector3f vector3f = new Vector3f();
-		PoseStack.Pose pose = new PoseStack.Pose();
+		Pose pose = new Pose();
 
 		for (int i = 0; i < this.activeLayerCount; i++) {
 			ItemStackRenderState.LayerRenderState layerRenderState = this.layers[i];
@@ -129,7 +121,7 @@ public class ItemStackRenderState {
 		if (this.cachedModelBoundingBox != null) {
 			return this.cachedModelBoundingBox;
 		} else {
-			AABB.Builder builder = new AABB.Builder();
+			Builder builder = new Builder();
 			this.visitExtents(builder::include);
 			AABB aABB = builder.build();
 			this.cachedModelBoundingBox = aABB;

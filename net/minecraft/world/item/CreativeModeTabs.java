@@ -12,6 +12,8 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +29,11 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters;
+import net.minecraft.world.item.CreativeModeTab.Output;
+import net.minecraft.world.item.CreativeModeTab.Row;
+import net.minecraft.world.item.CreativeModeTab.TabVisibility;
+import net.minecraft.world.item.CreativeModeTab.Type;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.Fireworks;
@@ -62,7 +69,7 @@ public class CreativeModeTabs {
 		Holder::value, Comparator.comparingInt(PaintingVariant::area).thenComparing(PaintingVariant::width)
 	);
 	@Nullable
-	private static CreativeModeTab.ItemDisplayParameters CACHED_PARAMETERS;
+	private static ItemDisplayParameters CACHED_PARAMETERS;
 
 	private static ResourceKey<CreativeModeTab> createKey(String name) {
 		return ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace(name));
@@ -72,7 +79,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			BUILDING_BLOCKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+			CreativeModeTab.builder(Row.TOP, 0)
 				.title(Component.translatable("itemGroup.buildingBlocks"))
 				.icon(() -> new ItemStack(Blocks.BRICKS))
 				.displayItems((itemDisplayParameters, output) -> {
@@ -502,7 +509,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			COLORED_BLOCKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 1)
+			CreativeModeTab.builder(Row.TOP, 1)
 				.title(Component.translatable("itemGroup.coloredBlocks"))
 				.icon(() -> new ItemStack(Blocks.CYAN_WOOL))
 				.displayItems((itemDisplayParameters, output) -> {
@@ -710,7 +717,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			NATURAL_BLOCKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 2)
+			CreativeModeTab.builder(Row.TOP, 2)
 				.title(Component.translatable("itemGroup.natural"))
 				.icon(() -> new ItemStack(Blocks.GRASS_BLOCK))
 				.displayItems((itemDisplayParameters, output) -> {
@@ -963,7 +970,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			FUNCTIONAL_BLOCKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 3)
+			CreativeModeTab.builder(Row.TOP, 3)
 				.title(Component.translatable("itemGroup.functional"))
 				.icon(() -> new ItemStack(Items.OAK_SIGN))
 				.displayItems(
@@ -1036,11 +1043,7 @@ public class CreativeModeTabs {
 							.lookup(Registries.PAINTING_VARIANT)
 							.ifPresent(
 								registryLookup -> generatePresetPaintings(
-									output,
-									itemDisplayParameters.holders(),
-									registryLookup,
-									holder -> holder.is(PaintingVariantTags.PLACEABLE),
-									CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS
+									output, itemDisplayParameters.holders(), registryLookup, holder -> holder.is(PaintingVariantTags.PLACEABLE), TabVisibility.PARENT_AND_SEARCH_TABS
 								)
 							);
 						output.accept(Items.BOOKSHELF);
@@ -1167,7 +1170,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			REDSTONE_BLOCKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 4)
+			CreativeModeTab.builder(Row.TOP, 4)
 				.title(Component.translatable("itemGroup.redstone"))
 				.icon(() -> new ItemStack(Items.REDSTONE))
 				.displayItems((itemDisplayParameters, output) -> {
@@ -1245,24 +1248,24 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			HOTBAR,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 5)
+			CreativeModeTab.builder(Row.TOP, 5)
 				.title(Component.translatable("itemGroup.hotbar"))
 				.icon(() -> new ItemStack(Blocks.BOOKSHELF))
 				.alignedRight()
-				.type(CreativeModeTab.Type.HOTBAR)
+				.type(Type.HOTBAR)
 				.build()
 		);
 		Registry.register(
 			registry,
 			SEARCH,
-			CreativeModeTab.builder(CreativeModeTab.Row.TOP, 6)
+			CreativeModeTab.builder(Row.TOP, 6)
 				.title(Component.translatable("itemGroup.search"))
 				.icon(() -> new ItemStack(Items.COMPASS))
 				.displayItems((itemDisplayParameters, output) -> {
 					Set<ItemStack> set = ItemStackLinkedSet.createTypeAndComponentsSet();
 
 					for (CreativeModeTab creativeModeTab : registry) {
-						if (creativeModeTab.getType() != CreativeModeTab.Type.SEARCH) {
+						if (creativeModeTab.getType() != Type.SEARCH) {
 							set.addAll(creativeModeTab.getSearchTabDisplayItems());
 						}
 					}
@@ -1271,13 +1274,13 @@ public class CreativeModeTabs {
 				})
 				.backgroundTexture(SEARCH_BACKGROUND)
 				.alignedRight()
-				.type(CreativeModeTab.Type.SEARCH)
+				.type(Type.SEARCH)
 				.build()
 		);
 		Registry.register(
 			registry,
 			TOOLS_AND_UTILITIES,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 0)
+			CreativeModeTab.builder(Row.BOTTOM, 0)
 				.title(Component.translatable("itemGroup.tools"))
 				.icon(() -> new ItemStack(Items.DIAMOND_PICKAXE))
 				.displayItems(
@@ -1352,7 +1355,7 @@ public class CreativeModeTabs {
 						output.accept(Items.ENDER_PEARL);
 						output.accept(Items.ENDER_EYE);
 						output.accept(Items.ELYTRA);
-						generateFireworksAllDurations(output, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+						generateFireworksAllDurations(output, TabVisibility.PARENT_AND_SEARCH_TABS);
 						output.accept(Items.SADDLE);
 						output.accept(Items.WHITE_HARNESS);
 						output.accept(Items.LIGHT_GRAY_HARNESS);
@@ -1404,9 +1407,7 @@ public class CreativeModeTabs {
 						itemDisplayParameters.holders()
 							.lookup(Registries.INSTRUMENT)
 							.ifPresent(
-								registryLookup -> generateInstrumentTypes(
-									output, registryLookup, Items.GOAT_HORN, InstrumentTags.GOAT_HORNS, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS
-								)
+								registryLookup -> generateInstrumentTypes(output, registryLookup, Items.GOAT_HORN, InstrumentTags.GOAT_HORNS, TabVisibility.PARENT_AND_SEARCH_TABS)
 							);
 						output.accept(Items.MUSIC_DISC_13);
 						output.accept(Items.MUSIC_DISC_CAT);
@@ -1428,6 +1429,7 @@ public class CreativeModeTabs {
 						output.accept(Items.MUSIC_DISC_5);
 						output.accept(Items.MUSIC_DISC_PIGSTEP);
 						output.accept(Items.MUSIC_DISC_TEARS);
+						output.accept(Items.MUSIC_DISC_LAVA_CHICKEN);
 					}
 				)
 				.build()
@@ -1435,7 +1437,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			COMBAT,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 1)
+			CreativeModeTab.builder(Row.BOTTOM, 1)
 				.title(Component.translatable("itemGroup.combat"))
 				.icon(() -> new ItemStack(Items.NETHERITE_SWORD))
 				.displayItems(
@@ -1495,14 +1497,14 @@ public class CreativeModeTabs {
 						output.accept(Items.WIND_CHARGE);
 						output.accept(Items.BOW);
 						output.accept(Items.CROSSBOW);
-						generateFireworksAllDurations(output, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+						generateFireworksAllDurations(output, TabVisibility.PARENT_AND_SEARCH_TABS);
 						output.accept(Items.ARROW);
 						output.accept(Items.SPECTRAL_ARROW);
 						itemDisplayParameters.holders()
 							.lookup(Registries.POTION)
 							.ifPresent(
 								registryLookup -> generatePotionEffectTypes(
-									output, registryLookup, Items.TIPPED_ARROW, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures()
+									output, registryLookup, Items.TIPPED_ARROW, TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures()
 								)
 							);
 					}
@@ -1512,77 +1514,65 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			FOOD_AND_DRINKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 2)
+			CreativeModeTab.builder(Row.BOTTOM, 2)
 				.title(Component.translatable("itemGroup.foodAndDrink"))
 				.icon(() -> new ItemStack(Items.GOLDEN_APPLE))
-				.displayItems(
-					(itemDisplayParameters, output) -> {
-						output.accept(Items.APPLE);
-						output.accept(Items.GOLDEN_APPLE);
-						output.accept(Items.ENCHANTED_GOLDEN_APPLE);
-						output.accept(Items.MELON_SLICE);
-						output.accept(Items.SWEET_BERRIES);
-						output.accept(Items.GLOW_BERRIES);
-						output.accept(Items.CHORUS_FRUIT);
-						output.accept(Items.CARROT);
-						output.accept(Items.GOLDEN_CARROT);
-						output.accept(Items.POTATO);
-						output.accept(Items.BAKED_POTATO);
-						output.accept(Items.POISONOUS_POTATO);
-						output.accept(Items.BEETROOT);
-						output.accept(Items.DRIED_KELP);
-						output.accept(Items.BEEF);
-						output.accept(Items.COOKED_BEEF);
-						output.accept(Items.PORKCHOP);
-						output.accept(Items.COOKED_PORKCHOP);
-						output.accept(Items.MUTTON);
-						output.accept(Items.COOKED_MUTTON);
-						output.accept(Items.CHICKEN);
-						output.accept(Items.COOKED_CHICKEN);
-						output.accept(Items.RABBIT);
-						output.accept(Items.COOKED_RABBIT);
-						output.accept(Items.COD);
-						output.accept(Items.COOKED_COD);
-						output.accept(Items.SALMON);
-						output.accept(Items.COOKED_SALMON);
-						output.accept(Items.TROPICAL_FISH);
-						output.accept(Items.PUFFERFISH);
-						output.accept(Items.BREAD);
-						output.accept(Items.COOKIE);
-						output.accept(Items.CAKE);
-						output.accept(Items.PUMPKIN_PIE);
-						output.accept(Items.ROTTEN_FLESH);
-						output.accept(Items.SPIDER_EYE);
-						output.accept(Items.MUSHROOM_STEW);
-						output.accept(Items.BEETROOT_SOUP);
-						output.accept(Items.RABBIT_STEW);
-						generateSuspiciousStews(output, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-						output.accept(Items.MILK_BUCKET);
-						output.accept(Items.HONEY_BOTTLE);
-						generateOminousBottles(output, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-						itemDisplayParameters.holders()
-							.lookup(Registries.POTION)
-							.ifPresent(
-								registryLookup -> {
-									generatePotionEffectTypes(
-										output, registryLookup, Items.POTION, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures()
-									);
-									generatePotionEffectTypes(
-										output, registryLookup, Items.SPLASH_POTION, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures()
-									);
-									generatePotionEffectTypes(
-										output, registryLookup, Items.LINGERING_POTION, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures()
-									);
-								}
-							);
-					}
-				)
+				.displayItems((itemDisplayParameters, output) -> {
+					output.accept(Items.APPLE);
+					output.accept(Items.GOLDEN_APPLE);
+					output.accept(Items.ENCHANTED_GOLDEN_APPLE);
+					output.accept(Items.MELON_SLICE);
+					output.accept(Items.SWEET_BERRIES);
+					output.accept(Items.GLOW_BERRIES);
+					output.accept(Items.CHORUS_FRUIT);
+					output.accept(Items.CARROT);
+					output.accept(Items.GOLDEN_CARROT);
+					output.accept(Items.POTATO);
+					output.accept(Items.BAKED_POTATO);
+					output.accept(Items.POISONOUS_POTATO);
+					output.accept(Items.BEETROOT);
+					output.accept(Items.DRIED_KELP);
+					output.accept(Items.BEEF);
+					output.accept(Items.COOKED_BEEF);
+					output.accept(Items.PORKCHOP);
+					output.accept(Items.COOKED_PORKCHOP);
+					output.accept(Items.MUTTON);
+					output.accept(Items.COOKED_MUTTON);
+					output.accept(Items.CHICKEN);
+					output.accept(Items.COOKED_CHICKEN);
+					output.accept(Items.RABBIT);
+					output.accept(Items.COOKED_RABBIT);
+					output.accept(Items.COD);
+					output.accept(Items.COOKED_COD);
+					output.accept(Items.SALMON);
+					output.accept(Items.COOKED_SALMON);
+					output.accept(Items.TROPICAL_FISH);
+					output.accept(Items.PUFFERFISH);
+					output.accept(Items.BREAD);
+					output.accept(Items.COOKIE);
+					output.accept(Items.CAKE);
+					output.accept(Items.PUMPKIN_PIE);
+					output.accept(Items.ROTTEN_FLESH);
+					output.accept(Items.SPIDER_EYE);
+					output.accept(Items.MUSHROOM_STEW);
+					output.accept(Items.BEETROOT_SOUP);
+					output.accept(Items.RABBIT_STEW);
+					generateSuspiciousStews(output, TabVisibility.PARENT_AND_SEARCH_TABS);
+					output.accept(Items.MILK_BUCKET);
+					output.accept(Items.HONEY_BOTTLE);
+					generateOminousBottles(output, TabVisibility.PARENT_AND_SEARCH_TABS);
+					itemDisplayParameters.holders().lookup(Registries.POTION).ifPresent(registryLookup -> {
+						generatePotionEffectTypes(output, registryLookup, Items.POTION, TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures());
+						generatePotionEffectTypes(output, registryLookup, Items.SPLASH_POTION, TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures());
+						generatePotionEffectTypes(output, registryLookup, Items.LINGERING_POTION, TabVisibility.PARENT_AND_SEARCH_TABS, itemDisplayParameters.enabledFeatures());
+					});
+				})
 				.build()
 		);
 		Registry.register(
 			registry,
 			INGREDIENTS,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 3)
+			CreativeModeTab.builder(Row.BOTTOM, 3)
 				.title(Component.translatable("itemGroup.ingredients"))
 				.icon(() -> new ItemStack(Items.IRON_INGOT))
 				.displayItems((itemDisplayParameters, output) -> {
@@ -1737,8 +1727,8 @@ public class CreativeModeTabs {
 					output.accept(Items.TRIAL_KEY);
 					output.accept(Items.OMINOUS_TRIAL_KEY);
 					itemDisplayParameters.holders().lookup(Registries.ENCHANTMENT).ifPresent(registryLookup -> {
-						generateEnchantmentBookTypesOnlyMaxLevel(output, registryLookup, CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
-						generateEnchantmentBookTypesAllLevels(output, registryLookup, CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+						generateEnchantmentBookTypesOnlyMaxLevel(output, registryLookup, TabVisibility.PARENT_TAB_ONLY);
+						generateEnchantmentBookTypesAllLevels(output, registryLookup, TabVisibility.SEARCH_TAB_ONLY);
 					});
 				})
 				.build()
@@ -1746,7 +1736,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			SPAWN_EGGS,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 4)
+			CreativeModeTab.builder(Row.BOTTOM, 4)
 				.title(Component.translatable("itemGroup.spawnEggs"))
 				.icon(() -> new ItemStack(Items.CREEPER_SPAWN_EGG))
 				.displayItems((itemDisplayParameters, output) -> {
@@ -1839,7 +1829,7 @@ public class CreativeModeTabs {
 		Registry.register(
 			registry,
 			OP_BLOCKS,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 5)
+			CreativeModeTab.builder(Row.BOTTOM, 5)
 				.title(Component.translatable("itemGroup.op"))
 				.icon(() -> new ItemStack(Items.COMMAND_BLOCK))
 				.alignedRight()
@@ -1869,11 +1859,7 @@ public class CreativeModeTabs {
 								.lookup(Registries.PAINTING_VARIANT)
 								.ifPresent(
 									registryLookup -> generatePresetPaintings(
-										output,
-										itemDisplayParameters.holders(),
-										registryLookup,
-										holder -> !holder.is(PaintingVariantTags.PLACEABLE),
-										CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS
+										output, itemDisplayParameters.holders(), registryLookup, holder -> !holder.is(PaintingVariantTags.PLACEABLE), TabVisibility.PARENT_AND_SEARCH_TABS
 									)
 								);
 						}
@@ -1884,20 +1870,20 @@ public class CreativeModeTabs {
 		return Registry.register(
 			registry,
 			INVENTORY,
-			CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 6)
+			CreativeModeTab.builder(Row.BOTTOM, 6)
 				.title(Component.translatable("itemGroup.inventory"))
 				.icon(() -> new ItemStack(Blocks.CHEST))
 				.backgroundTexture(INVENTORY_BACKGROUND)
 				.hideTitle()
 				.alignedRight()
-				.type(CreativeModeTab.Type.INVENTORY)
+				.type(Type.INVENTORY)
 				.noScrollBar()
 				.build()
 		);
 	}
 
 	public static void validate() {
-		Map<Pair<CreativeModeTab.Row, Integer>, String> map = new HashMap();
+		Map<Pair<Row, Integer>, String> map = new HashMap();
 
 		for (ResourceKey<CreativeModeTab> resourceKey : BuiltInRegistries.CREATIVE_MODE_TAB.registryKeySet()) {
 			CreativeModeTab creativeModeTab = BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(resourceKey);
@@ -1914,7 +1900,7 @@ public class CreativeModeTabs {
 	}
 
 	private static void generatePotionEffectTypes(
-		CreativeModeTab.Output output, HolderLookup<Potion> potions, Item item, CreativeModeTab.TabVisibility tabVisibility, FeatureFlagSet requiredFeatures
+		Output output, HolderLookup<Potion> potions, Item item, TabVisibility tabVisibility, FeatureFlagSet requiredFeatures
 	) {
 		potions.listElements()
 			.filter(reference -> ((Potion)reference.value()).isEnabled(requiredFeatures))
@@ -1922,17 +1908,13 @@ public class CreativeModeTabs {
 			.forEach(itemStack -> output.accept(itemStack, tabVisibility));
 	}
 
-	private static void generateEnchantmentBookTypesOnlyMaxLevel(
-		CreativeModeTab.Output output, HolderLookup<Enchantment> enchantments, CreativeModeTab.TabVisibility tabVisibility
-	) {
+	private static void generateEnchantmentBookTypesOnlyMaxLevel(Output output, HolderLookup<Enchantment> enchantments, TabVisibility tabVisibility) {
 		enchantments.listElements()
 			.map(reference -> EnchantmentHelper.createBook(new EnchantmentInstance(reference, ((Enchantment)reference.value()).getMaxLevel())))
 			.forEach(itemStack -> output.accept(itemStack, tabVisibility));
 	}
 
-	private static void generateEnchantmentBookTypesAllLevels(
-		CreativeModeTab.Output output, HolderLookup<Enchantment> enchantments, CreativeModeTab.TabVisibility tabVisibility
-	) {
+	private static void generateEnchantmentBookTypesAllLevels(Output output, HolderLookup<Enchantment> enchantments, TabVisibility tabVisibility) {
 		enchantments.listElements()
 			.flatMap(
 				reference -> IntStream.rangeClosed(((Enchantment)reference.value()).getMinLevel(), ((Enchantment)reference.value()).getMaxLevel())
@@ -1942,13 +1924,13 @@ public class CreativeModeTabs {
 	}
 
 	private static void generateInstrumentTypes(
-		CreativeModeTab.Output output, HolderLookup<Instrument> instruments, Item item, TagKey<Instrument> instrument, CreativeModeTab.TabVisibility tabVisibility
+		Output output, HolderLookup<Instrument> instruments, Item item, TagKey<Instrument> instrument, TabVisibility tabVisibility
 	) {
 		instruments.get(instrument)
 			.ifPresent(named -> named.stream().map(holder -> InstrumentItem.create(item, holder)).forEach(itemStack -> output.accept(itemStack, tabVisibility)));
 	}
 
-	private static void generateSuspiciousStews(CreativeModeTab.Output output, CreativeModeTab.TabVisibility tabVisibility) {
+	private static void generateSuspiciousStews(Output output, TabVisibility tabVisibility) {
 		List<SuspiciousEffectHolder> list = SuspiciousEffectHolder.getAllEffectHolders();
 		Set<ItemStack> set = ItemStackLinkedSet.createTypeAndComponentsSet();
 
@@ -1961,7 +1943,7 @@ public class CreativeModeTabs {
 		output.acceptAll(set, tabVisibility);
 	}
 
-	private static void generateOminousBottles(CreativeModeTab.Output output, CreativeModeTab.TabVisibility tabVisibility) {
+	private static void generateOminousBottles(Output output, TabVisibility tabVisibility) {
 		for (int i = 0; i <= 4; i++) {
 			ItemStack itemStack = new ItemStack(Items.OMINOUS_BOTTLE);
 			itemStack.set(DataComponents.OMINOUS_BOTTLE_AMPLIFIER, new OminousBottleAmplifier(i));
@@ -1969,7 +1951,7 @@ public class CreativeModeTabs {
 		}
 	}
 
-	private static void generateFireworksAllDurations(CreativeModeTab.Output output, CreativeModeTab.TabVisibility tabVisibility) {
+	private static void generateFireworksAllDurations(Output output, TabVisibility tabVisibility) {
 		for (byte b : FireworkRocketItem.CRAFTABLE_DURATIONS) {
 			ItemStack itemStack = new ItemStack(Items.FIREWORK_ROCKET);
 			itemStack.set(DataComponents.FIREWORKS, new Fireworks(b, List.of()));
@@ -1978,11 +1960,11 @@ public class CreativeModeTabs {
 	}
 
 	private static void generatePresetPaintings(
-		CreativeModeTab.Output output,
-		HolderLookup.Provider registries,
-		HolderLookup.RegistryLookup<PaintingVariant> paintingVariants,
+		Output output,
+		Provider registries,
+		RegistryLookup<PaintingVariant> paintingVariants,
 		Predicate<Holder<PaintingVariant>> predicate,
-		CreativeModeTab.TabVisibility tabVisibility
+		TabVisibility tabVisibility
 	) {
 		RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
 		paintingVariants.listElements().filter(predicate).sorted(PAINTING_COMPARATOR).forEach(reference -> {
@@ -2008,20 +1990,16 @@ public class CreativeModeTabs {
 		return BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(SEARCH);
 	}
 
-	private static void buildAllTabContents(CreativeModeTab.ItemDisplayParameters parameters) {
-		streamAllTabs()
-			.filter(creativeModeTab -> creativeModeTab.getType() == CreativeModeTab.Type.CATEGORY)
-			.forEach(creativeModeTab -> creativeModeTab.buildContents(parameters));
-		streamAllTabs()
-			.filter(creativeModeTab -> creativeModeTab.getType() != CreativeModeTab.Type.CATEGORY)
-			.forEach(creativeModeTab -> creativeModeTab.buildContents(parameters));
+	private static void buildAllTabContents(ItemDisplayParameters parameters) {
+		streamAllTabs().filter(creativeModeTab -> creativeModeTab.getType() == Type.CATEGORY).forEach(creativeModeTab -> creativeModeTab.buildContents(parameters));
+		streamAllTabs().filter(creativeModeTab -> creativeModeTab.getType() != Type.CATEGORY).forEach(creativeModeTab -> creativeModeTab.buildContents(parameters));
 	}
 
-	public static boolean tryRebuildTabContents(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider registries) {
+	public static boolean tryRebuildTabContents(FeatureFlagSet enabledFeatures, boolean hasPermissions, Provider registries) {
 		if (CACHED_PARAMETERS != null && !CACHED_PARAMETERS.needsUpdate(enabledFeatures, hasPermissions, registries)) {
 			return false;
 		} else {
-			CACHED_PARAMETERS = new CreativeModeTab.ItemDisplayParameters(enabledFeatures, hasPermissions, registries);
+			CACHED_PARAMETERS = new ItemDisplayParameters(enabledFeatures, hasPermissions, registries);
 			buildAllTabContents(CACHED_PARAMETERS);
 			return true;
 		}

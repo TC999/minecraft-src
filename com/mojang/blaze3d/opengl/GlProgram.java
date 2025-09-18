@@ -1,7 +1,10 @@
 package com.mojang.blaze3d.opengl;
 
 import com.google.common.collect.Sets;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.opengl.Uniform.Sampler;
+import com.mojang.blaze3d.opengl.Uniform.Ubo;
+import com.mojang.blaze3d.opengl.Uniform.Utb;
+import com.mojang.blaze3d.pipeline.RenderPipeline.UniformDescription;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -13,7 +16,7 @@ import java.util.Objects;
 import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.ShaderManager;
+import net.minecraft.client.renderer.ShaderManager.CompilationException;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
 import org.lwjgl.opengl.GL31;
@@ -33,10 +36,10 @@ public class GlProgram implements AutoCloseable {
 		this.debugLabel = debugLabel;
 	}
 
-	public static GlProgram link(GlShaderModule vertexShader, GlShaderModule fragmentShader, VertexFormat vertexFormat, String debugLabel) throws ShaderManager.CompilationException {
+	public static GlProgram link(GlShaderModule vertexShader, GlShaderModule fragmentShader, VertexFormat vertexFormat, String debugLabel) throws CompilationException {
 		int i = GlStateManager.glCreateProgram();
 		if (i <= 0) {
-			throw new ShaderManager.CompilationException("Could not create shader program (returned program ID " + i + ")");
+			throw new CompilationException("Could not create shader program (returned program ID " + i + ")");
 		} else {
 			int j = 0;
 
@@ -49,22 +52,26 @@ public class GlProgram implements AutoCloseable {
 			GlStateManager.glAttachShader(i, fragmentShader.getShaderId());
 			GlStateManager.glLinkProgram(i);
 			int k = GlStateManager.glGetProgrami(i, 35714);
-			if (k == 0) {
-				String string = GlStateManager.glGetProgramInfoLog(i, 32768);
-				throw new ShaderManager.CompilationException(
+			String string = GlStateManager.glGetProgramInfoLog(i, 32768);
+			if (k != 0 && !string.contains("Failed for unknown reason")) {
+				if (!string.isEmpty()) {
+					LOGGER.info("Info log when linking program containing VS {} and FS {}. Log output: {}", vertexShader.getId(), fragmentShader.getId(), string);
+				}
+
+				return new GlProgram(i, debugLabel);
+			} else {
+				throw new CompilationException(
 					"Error encountered when linking program containing VS " + vertexShader.getId() + " and FS " + fragmentShader.getId() + ". Log output: " + string
 				);
-			} else {
-				return new GlProgram(i, debugLabel);
 			}
 		}
 	}
 
-	public void setupUniforms(List<RenderPipeline.UniformDescription> uniforms, List<String> samplers) {
+	public void setupUniforms(List<UniformDescription> uniforms, List<String> samplers) {
 		int i = 0;
 		int j = 0;
 
-		for (RenderPipeline.UniformDescription uniformDescription : uniforms) {
+		for (UniformDescription uniformDescription : uniforms) {
 			String string = uniformDescription.name();
 
 			Object var10000_1 = switch (uniformDescription.type()) {
@@ -75,7 +82,7 @@ public class GlProgram implements AutoCloseable {
 					} else {
 						int l = i++;
 						GL31.glUniformBlockBinding(this.programId, k, l);
-						yield new Uniform.Ubo(l);
+						yield new Ubo(l);
 					}
 				}
 				case TEXEL_BUFFER -> {
@@ -85,7 +92,7 @@ public class GlProgram implements AutoCloseable {
 						yield null;
 					} else {
 						int l = j++;
-						yield new Uniform.Utb(k, l, (TextureFormat)Objects.requireNonNull(uniformDescription.textureFormat()));
+						yield new Utb(k, l, (TextureFormat)Objects.requireNonNull(uniformDescription.textureFormat()));
 					}
 				}
 			};
@@ -102,7 +109,7 @@ public class GlProgram implements AutoCloseable {
 				LOGGER.warn("{} shader program does not use sampler {} defined in the pipeline. This might be a bug.", this.debugLabel, string2);
 			} else {
 				int n = j++;
-				this.uniformsByName.put(string2, new Uniform.Sampler(m, n));
+				this.uniformsByName.put(string2, new Sampler(m, n));
 			}
 		}
 
@@ -114,7 +121,7 @@ public class GlProgram implements AutoCloseable {
 				if (!samplers.contains(string) && BUILT_IN_UNIFORMS.contains(string)) {
 					int n = i++;
 					GL31.glUniformBlockBinding(this.programId, p, n);
-					this.uniformsByName.put(string, new Uniform.Ubo(n));
+					this.uniformsByName.put(string, new Ubo(n));
 				} else {
 					LOGGER.warn("Found unknown and unsupported uniform {} in {}", string, this.debugLabel);
 				}

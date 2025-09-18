@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -27,7 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -48,10 +49,8 @@ public class BellBlock extends BaseEntityBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final VoxelShape BELL_SHAPE = Shapes.or(Block.column(6.0, 6.0, 13.0), Block.column(8.0, 4.0, 6.0));
 	private static final VoxelShape SHAPE_CEILING = Shapes.or(BELL_SHAPE, Block.column(2.0, 13.0, 16.0));
-	private static final Map<Direction.Axis, VoxelShape> SHAPE_FLOOR = Shapes.rotateHorizontalAxis(Block.cube(16.0, 16.0, 8.0));
-	private static final Map<Direction.Axis, VoxelShape> SHAPE_DOUBLE_WALL = Shapes.rotateHorizontalAxis(
-		Shapes.or(BELL_SHAPE, Block.column(2.0, 16.0, 13.0, 15.0))
-	);
+	private static final Map<Axis, VoxelShape> SHAPE_FLOOR = Shapes.rotateHorizontalAxis(Block.cube(16.0, 16.0, 8.0));
+	private static final Map<Axis, VoxelShape> SHAPE_DOUBLE_WALL = Shapes.rotateHorizontalAxis(Shapes.or(BELL_SHAPE, Block.column(2.0, 16.0, 13.0, 15.0)));
 	private static final Map<Direction, VoxelShape> SHAPE_SINGLE_WALL = Shapes.rotateHorizontal(Shapes.or(BELL_SHAPE, Block.boxZ(2.0, 13.0, 15.0, 0.0, 13.0)));
 	public static final int EVENT_BELL_RING = 1;
 
@@ -108,7 +107,7 @@ public class BellBlock extends BaseEntityBlock {
 	 * @return true if the bell can be rung from the given side and vertical position. For example, bells attached to their northern neighbor cannot be rung from the south face, since it can't swing north-south.
 	 */
 	private boolean isProperHit(BlockState pos, Direction direction, double distanceY) {
-		if (direction.getAxis() != Direction.Axis.Y && !(distanceY > 0.8124F)) {
+		if (direction.getAxis() != Axis.Y && !(distanceY > 0.8124F)) {
 			Direction direction2 = pos.getValue(FACING);
 			BellAttachType bellAttachType = pos.getValue(ATTACHMENT);
 			switch (bellAttachType) {
@@ -174,8 +173,8 @@ public class BellBlock extends BaseEntityBlock {
 		Direction direction = context.getClickedFace();
 		BlockPos blockPos = context.getClickedPos();
 		Level level = context.getLevel();
-		Direction.Axis axis = direction.getAxis();
-		if (axis == Direction.Axis.Y) {
+		Axis axis = direction.getAxis();
+		if (axis == Axis.Y) {
 			BlockState blockState = this.defaultBlockState()
 				.setValue(ATTACHMENT, direction == Direction.DOWN ? BellAttachType.CEILING : BellAttachType.FLOOR)
 				.setValue(FACING, context.getHorizontalDirection());
@@ -183,10 +182,10 @@ public class BellBlock extends BaseEntityBlock {
 				return blockState;
 			}
 		} else {
-			boolean bl = axis == Direction.Axis.X
+			boolean bl = axis == Axis.X
 					&& level.getBlockState(blockPos.west()).isFaceSturdy(level, blockPos.west(), Direction.EAST)
 					&& level.getBlockState(blockPos.east()).isFaceSturdy(level, blockPos.east(), Direction.WEST)
-				|| axis == Direction.Axis.Z
+				|| axis == Axis.Z
 					&& level.getBlockState(blockPos.north()).isFaceSturdy(level, blockPos.north(), Direction.SOUTH)
 					&& level.getBlockState(blockPos.south()).isFaceSturdy(level, blockPos.south(), Direction.NORTH);
 			BlockState blockState = this.defaultBlockState()
@@ -267,7 +266,7 @@ public class BellBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, ATTACHMENT, POWERED);
 	}
 

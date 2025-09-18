@@ -7,6 +7,7 @@ import net.minecraft.Util;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -46,14 +47,14 @@ import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity.BeeReleaseStatus;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -92,7 +93,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 		super.playerDestroy(level, player, pos, state, blockEntity, tool);
 		if (!level.isClientSide && blockEntity instanceof BeehiveBlockEntity beehiveBlockEntity) {
 			if (!EnchantmentHelper.hasTag(tool, EnchantmentTags.PREVENTS_BEE_SPAWNS_WHEN_MINING)) {
-				beehiveBlockEntity.emptyAllLivingFromHive(player, state, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+				beehiveBlockEntity.emptyAllLivingFromHive(player, state, BeeReleaseStatus.EMERGENCY);
 				Containers.updateNeighboursAfterDestroy(state, level, pos);
 				this.angerNearbyBees(level, pos);
 			}
@@ -167,7 +168,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 					this.angerNearbyBees(level, pos);
 				}
 
-				this.releaseBeesAndResetHoneyLevel(level, state, pos, player, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+				this.releaseBeesAndResetHoneyLevel(level, state, pos, player, BeeReleaseStatus.EMERGENCY);
 			} else {
 				this.resetHoneyLevel(level, state, pos);
 			}
@@ -182,9 +183,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 		return level.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity ? !beehiveBlockEntity.isEmpty() : false;
 	}
 
-	public void releaseBeesAndResetHoneyLevel(
-		Level level, BlockState state, BlockPos pos, @Nullable Player player, BeehiveBlockEntity.BeeReleaseStatus beeReleaseStatus
-	) {
+	public void releaseBeesAndResetHoneyLevel(Level level, BlockState state, BlockPos pos, @Nullable Player player, BeeReleaseStatus beeReleaseStatus) {
 		this.resetHoneyLevel(level, state, pos);
 		if (level.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
 			beehiveBlockEntity.emptyAllLivingFromHive(player, state, beeReleaseStatus);
@@ -207,16 +206,16 @@ public class BeehiveBlock extends BaseEntityBlock {
 	private void trySpawnDripParticles(Level level, BlockPos pos, BlockState state) {
 		if (state.getFluidState().isEmpty() && !(level.random.nextFloat() < 0.3F)) {
 			VoxelShape voxelShape = state.getCollisionShape(level, pos);
-			double d = voxelShape.max(Direction.Axis.Y);
+			double d = voxelShape.max(Axis.Y);
 			if (d >= 1.0 && !state.is(BlockTags.IMPERMEABLE)) {
-				double e = voxelShape.min(Direction.Axis.Y);
+				double e = voxelShape.min(Axis.Y);
 				if (e > 0.0) {
 					this.spawnParticle(level, pos, voxelShape, pos.getY() + e - 0.05);
 				} else {
 					BlockPos blockPos = pos.below();
 					BlockState blockState = level.getBlockState(blockPos);
 					VoxelShape voxelShape2 = blockState.getCollisionShape(level, blockPos);
-					double f = voxelShape2.max(Direction.Axis.Y);
+					double f = voxelShape2.max(Axis.Y);
 					if ((f < 1.0 || !blockState.isCollisionShapeFullBlock(level, blockPos)) && blockState.getFluidState().isEmpty()) {
 						this.spawnParticle(level, pos, voxelShape, pos.getY() - 0.05);
 					}
@@ -227,12 +226,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 
 	private void spawnParticle(Level level, BlockPos pos, VoxelShape shape, double y) {
 		this.spawnFluidParticle(
-			level,
-			pos.getX() + shape.min(Direction.Axis.X),
-			pos.getX() + shape.max(Direction.Axis.X),
-			pos.getZ() + shape.min(Direction.Axis.Z),
-			pos.getZ() + shape.max(Direction.Axis.Z),
-			y
+			level, pos.getX() + shape.min(Axis.X), pos.getX() + shape.max(Axis.X), pos.getZ() + shape.min(Axis.Z), pos.getZ() + shape.max(Axis.Z), y
 		);
 	}
 
@@ -248,7 +242,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(HONEY_LEVEL, FACING);
 	}
 
@@ -286,7 +280,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+	protected List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
 		Entity entity = params.getOptionalParameter(LootContextParams.THIS_ENTITY);
 		if (entity instanceof PrimedTnt
 			|| entity instanceof Creeper
@@ -295,7 +289,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 			|| entity instanceof MinecartTNT) {
 			BlockEntity blockEntity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
 			if (blockEntity instanceof BeehiveBlockEntity beehiveBlockEntity) {
-				beehiveBlockEntity.emptyAllLivingFromHive(null, state, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+				beehiveBlockEntity.emptyAllLivingFromHive(null, state, BeeReleaseStatus.EMERGENCY);
 			}
 		}
 
@@ -324,7 +318,7 @@ public class BeehiveBlock extends BaseEntityBlock {
 		RandomSource random
 	) {
 		if (level.getBlockState(neighborPos).getBlock() instanceof FireBlock && level.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
-			beehiveBlockEntity.emptyAllLivingFromHive(null, state, BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+			beehiveBlockEntity.emptyAllLivingFromHive(null, state, BeeReleaseStatus.EMERGENCY);
 		}
 
 		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);

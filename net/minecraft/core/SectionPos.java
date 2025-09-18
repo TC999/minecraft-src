@@ -235,10 +235,10 @@ public class SectionPos extends Vec3i {
 		return betweenClosedStream(i - radius, j - radius, k - radius, i + radius, j + radius, k + radius);
 	}
 
-	public static Stream<SectionPos> aroundChunk(ChunkPos chunkPos, int x, int y, int z) {
+	public static Stream<SectionPos> aroundChunk(ChunkPos chunkPos, int radius, int minY, int maxY) {
 		int i = chunkPos.x;
 		int j = chunkPos.z;
-		return betweenClosedStream(i - x, y, j - x, i + x, z, j + x);
+		return betweenClosedStream(i - radius, minY, j - radius, i + radius, maxY, j + radius);
 	}
 
 	public static Stream<SectionPos> betweenClosedStream(int x1, int y1, int z1, int x2, int y2, int z2) {

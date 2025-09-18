@@ -11,6 +11,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.client.resources.PlayerSkin.Model;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.util.Mth;
@@ -42,7 +43,7 @@ public class PlayerSkinWidget extends AbstractWidget {
 		float f = 0.97F * this.getHeight() / 2.125F;
 		float g = -1.0625F;
 		PlayerSkin playerSkin = (PlayerSkin)this.skin.get();
-		PlayerModel playerModel = playerSkin.model() == PlayerSkin.Model.SLIM ? this.slimModel : this.wideModel;
+		PlayerModel playerModel = playerSkin.model() == Model.SLIM ? this.slimModel : this.wideModel;
 		guiGraphics.submitSkinRenderState(
 			playerModel, playerSkin.texture(), f, this.rotationX, this.rotationY, -1.0625F, this.getX(), this.getY(), this.getRight(), this.getBottom()
 		);

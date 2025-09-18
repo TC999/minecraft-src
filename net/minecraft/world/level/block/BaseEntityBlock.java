@@ -35,8 +35,8 @@ public abstract class BaseEntityBlock extends Block implements EntityBlock {
 
 	@Nullable
 	protected static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> createTickerHelper(
-		BlockEntityType<A> serverType, BlockEntityType<E> clientType, BlockEntityTicker<? super E> ticker
+		BlockEntityType<A> actualType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker
 	) {
-		return clientType == serverType ? ticker : null;
+		return expectedType == actualType ? ticker : null;
 	}
 }

@@ -161,12 +161,12 @@ public abstract class StateHolder<O, S> {
 		return this.values;
 	}
 
-	protected static <O, S extends StateHolder<O, S>> Codec<S> codec(Codec<O> propertyMap, Function<O, S> holderFunction) {
-		return propertyMap.dispatch(
+	protected static <O, S extends StateHolder<O, S>> Codec<S> codec(Codec<O> ownerCodec, Function<O, S> defaultStateGetter) {
+		return ownerCodec.dispatch(
 			"Name",
 			stateHolder -> stateHolder.owner,
 			object -> {
-				S stateHolder = (S)holderFunction.apply(object);
+				S stateHolder = (S)defaultStateGetter.apply(object);
 				return stateHolder.getValues().isEmpty()
 					? MapCodec.unit(stateHolder)
 					: stateHolder.propertiesCodec.codec().lenientOptionalFieldOf("Properties").xmap(optional -> (StateHolder)optional.orElse(stateHolder), Optional::of);

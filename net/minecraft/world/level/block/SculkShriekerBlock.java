@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -20,10 +21,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.SculkShriekerBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
+import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Ticker;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -36,7 +37,7 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final BooleanProperty CAN_SUMMON = BlockStateProperties.CAN_SUMMON;
 	private static final VoxelShape SHAPE_COLLISION = Block.column(16.0, 0.0, 8.0);
-	public static final double TOP_Y = SHAPE_COLLISION.max(Direction.Axis.Y);
+	public static final double TOP_Y = SHAPE_COLLISION.max(Axis.Y);
 
 	@Override
 	public MapCodec<SculkShriekerBlock> codec() {
@@ -49,7 +50,7 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(SHRIEKING);
 		builder.add(WATERLOGGED);
 		builder.add(CAN_SUMMON);
@@ -141,7 +142,7 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
 			? BaseEntityBlock.createTickerHelper(
 				blockEntityType,
 				BlockEntityType.SCULK_SHRIEKER,
-				(levelx, blockPos, blockState, sculkShriekerBlockEntity) -> VibrationSystem.Ticker.tick(
+				(levelx, blockPos, blockState, sculkShriekerBlockEntity) -> Ticker.tick(
 					levelx, sculkShriekerBlockEntity.getVibrationData(), sculkShriekerBlockEntity.getVibrationUser()
 				)
 			)

@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -21,7 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.DebugPackets;
 import net.minecraft.resources.DependantName;
@@ -54,6 +53,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.Explosion.BlockInteraction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -65,6 +65,7 @@ import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase.Cache;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
@@ -76,6 +77,7 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
@@ -191,17 +193,17 @@ public abstract class BlockBehaviour implements FeatureElement {
 	}
 
 	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> dropConsumer) {
-		if (!state.isAir() && explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK) {
+		if (!state.isAir() && explosion.getBlockInteraction() != BlockInteraction.TRIGGER_BLOCK) {
 			Block block = state.getBlock();
 			boolean bl = explosion.getIndirectSourceEntity() instanceof Player;
 			if (block.dropFromExplosion(explosion)) {
 				BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
-				LootParams.Builder builder = new LootParams.Builder(level)
+				Builder builder = new Builder(level)
 					.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
 					.withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
 					.withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockEntity)
 					.withOptionalParameter(LootContextParams.THIS_ENTITY, explosion.getDirectSourceEntity());
-				if (explosion.getBlockInteraction() == Explosion.BlockInteraction.DESTROY_WITH_DECAY) {
+				if (explosion.getBlockInteraction() == BlockInteraction.DESTROY_WITH_DECAY) {
 					builder.withParameter(LootContextParams.EXPLOSION_RADIUS, explosion.radius());
 				}
 
@@ -292,7 +294,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 		return state.canBeReplaced() || !state.isSolid();
 	}
 
-	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+	protected List<ItemStack> getDrops(BlockState state, Builder params) {
 		if (this.drops.isEmpty()) {
 			return Collections.emptyList();
 		} else {
@@ -497,7 +499,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 		private final NoteBlockInstrument instrument;
 		private final boolean replaceable;
 		@Nullable
-		private BlockBehaviour.BlockStateBase.Cache cache;
+		private Cache cache;
 		private FluidState fluidState = Fluids.EMPTY.defaultFluidState();
 		private boolean isRandomlyTicking;
 		private boolean solidRender;
@@ -552,7 +554,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.fluidState = this.owner.getFluidState(this.asState());
 			this.isRandomlyTicking = this.owner.isRandomlyTicking(this.asState());
 			if (!this.getBlock().hasDynamicShape()) {
-				this.cache = new BlockBehaviour.BlockStateBase.Cache(this.asState());
+				this.cache = new Cache(this.asState());
 			}
 
 			this.legacySolid = this.calculateSolid();
@@ -782,7 +784,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 		}
 
 		public final void updateNeighbourShapes(LevelAccessor level, BlockPos pos, int flags, int recursionLeft) {
-			BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
+			MutableBlockPos mutableBlockPos = new MutableBlockPos();
 
 			for (Direction direction : BlockBehaviour.UPDATE_SHAPE_ORDER) {
 				mutableBlockPos.setWithOffset(pos, direction);
@@ -826,7 +828,7 @@ public abstract class BlockBehaviour implements FeatureElement {
 			this.getBlock().spawnAfterBreak(this.asState(), level, pos, stack, dropExperience);
 		}
 
-		public List<ItemStack> getDrops(LootParams.Builder lootParams) {
+		public List<ItemStack> getDrops(Builder lootParams) {
 			return this.getBlock().getDrops(this.asState(), lootParams);
 		}
 
@@ -976,47 +978,6 @@ public abstract class BlockBehaviour implements FeatureElement {
 
 		public NoteBlockInstrument instrument() {
 			return this.instrument;
-		}
-
-		static final class Cache {
-			private static final Direction[] DIRECTIONS = Direction.values();
-			private static final int SUPPORT_TYPE_COUNT = SupportType.values().length;
-			protected final VoxelShape collisionShape;
-			protected final boolean largeCollisionShape;
-			private final boolean[] faceSturdy;
-			protected final boolean isCollisionShapeFullBlock;
-
-			Cache(BlockState state) {
-				Block block = state.getBlock();
-				this.collisionShape = block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-				if (!this.collisionShape.isEmpty() && state.hasOffsetFunction()) {
-					throw new IllegalStateException(
-						String.format(
-							Locale.ROOT, "%s has a collision shape and an offset type, but is not marked as dynamicShape in its properties.", BuiltInRegistries.BLOCK.getKey(block)
-						)
-					);
-				} else {
-					this.largeCollisionShape = Arrays.stream(Direction.Axis.values())
-						.anyMatch(axis -> this.collisionShape.min(axis) < 0.0 || this.collisionShape.max(axis) > 1.0);
-					this.faceSturdy = new boolean[DIRECTIONS.length * SUPPORT_TYPE_COUNT];
-
-					for (Direction direction : DIRECTIONS) {
-						for (SupportType supportType : SupportType.values()) {
-							this.faceSturdy[getFaceSupportIndex(direction, supportType)] = supportType.isSupporting(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, direction);
-						}
-					}
-
-					this.isCollisionShapeFullBlock = Block.isShapeFullBlock(state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
-				}
-			}
-
-			public boolean isFaceSturdy(Direction direction, SupportType supportType) {
-				return this.faceSturdy[getFaceSupportIndex(direction, supportType)];
-			}
-
-			private static int getFaceSupportIndex(Direction direction, SupportType supportType) {
-				return direction.ordinal() * SUPPORT_TYPE_COUNT + supportType.ordinal();
-			}
 		}
 	}
 

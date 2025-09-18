@@ -428,13 +428,13 @@ public final class NativeImage implements AutoCloseable {
 		this.copyRect(this, xFrom, yFrom, xFrom + xToDelta, yFrom + yToDelta, width, height, mirrorX, mirrorY);
 	}
 
-	public void copyRect(NativeImage source, int xFrom, int yFrom, int xTo, int yTo, int width, int height, boolean mirrorX, boolean mirrorY) {
+	public void copyRect(NativeImage target, int xFrom, int yFrom, int xTo, int yTo, int width, int height, boolean mirrorX, boolean mirrorY) {
 		for (int i = 0; i < height; i++) {
 			for (int j = 0; j < width; j++) {
 				int k = mirrorX ? width - 1 - j : j;
 				int l = mirrorY ? height - 1 - i : i;
 				int m = this.getPixelABGR(xFrom + j, yFrom + i);
-				source.setPixelABGR(xTo + k, yTo + l, m);
+				target.setPixelABGR(xTo + k, yTo + l, m);
 			}
 		}
 	}

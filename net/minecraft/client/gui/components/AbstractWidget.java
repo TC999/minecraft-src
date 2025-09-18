@@ -14,6 +14,7 @@ import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -104,9 +105,9 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 		}
 	}
 
-	protected void renderScrollingString(GuiGraphics guiGraphics, Font font, int width, int color) {
-		int i = this.getX() + width;
-		int j = this.getX() + this.getWidth() - width;
+	protected void renderScrollingString(GuiGraphics guiGraphics, Font font, int padding, int color) {
+		int i = this.getX() + padding;
+		int j = this.getX() + this.getWidth() - padding;
 		renderScrollingString(guiGraphics, font, this.getMessage(), i, this.getY(), j, this.getY() + this.getHeight(), color);
 	}
 
@@ -233,11 +234,11 @@ public abstract class AbstractWidget implements Renderable, GuiEventListener, La
 	}
 
 	@Override
-	public NarratableEntry.NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority() {
 		if (this.isFocused()) {
-			return NarratableEntry.NarrationPriority.FOCUSED;
+			return NarrationPriority.FOCUSED;
 		} else {
-			return this.isHovered ? NarratableEntry.NarrationPriority.HOVERED : NarratableEntry.NarrationPriority.NONE;
+			return this.isHovered ? NarrationPriority.HOVERED : NarrationPriority.NONE;
 		}
 	}
 

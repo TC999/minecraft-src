@@ -15,9 +15,11 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultState;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity.Client;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity.Server;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -49,7 +51,7 @@ public class VaultBlock extends BaseEntityBlock {
 					return InteractionResult.TRY_WITH_EMPTY_HAND;
 				}
 
-				VaultBlockEntity.Server.tryInsertKey(
+				Server.tryInsertKey(
 					serverLevel, pos, state, vaultBlockEntity.getConfig(), vaultBlockEntity.getServerData(), vaultBlockEntity.getSharedData(), player, stack
 				);
 			}
@@ -67,7 +69,7 @@ public class VaultBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(FACING, STATE, OMINOUS);
 	}
 
@@ -78,14 +80,14 @@ public class VaultBlock extends BaseEntityBlock {
 			? createTickerHelper(
 				blockEntityType,
 				BlockEntityType.VAULT,
-				(levelx, blockPos, blockState, vaultBlockEntity) -> VaultBlockEntity.Server.tick(
+				(levelx, blockPos, blockState, vaultBlockEntity) -> Server.tick(
 					serverLevel, blockPos, blockState, vaultBlockEntity.getConfig(), vaultBlockEntity.getServerData(), vaultBlockEntity.getSharedData()
 				)
 			)
 			: createTickerHelper(
 				blockEntityType,
 				BlockEntityType.VAULT,
-				(levelx, blockPos, blockState, vaultBlockEntity) -> VaultBlockEntity.Client.tick(
+				(levelx, blockPos, blockState, vaultBlockEntity) -> Client.tick(
 					levelx, blockPos, blockState, vaultBlockEntity.getClientData(), vaultBlockEntity.getSharedData()
 				)
 			);

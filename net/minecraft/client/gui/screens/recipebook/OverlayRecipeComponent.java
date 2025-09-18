@@ -11,6 +11,8 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent.OverlayRecipeButton.Pos;
+import net.minecraft.client.gui.screens.recipebook.RecipeCollection.CraftableStatus;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.recipebook.PlaceRecipeHelper;
@@ -51,8 +53,8 @@ public class OverlayRecipeComponent implements Renderable, GuiEventListener {
 
 	public void init(RecipeCollection collection, ContextMap contextMap, boolean isFiltering, int x, int y, int overlayX, int overlayY, float width) {
 		this.collection = collection;
-		List<RecipeDisplayEntry> list = collection.getSelectedRecipes(RecipeCollection.CraftableStatus.CRAFTABLE);
-		List<RecipeDisplayEntry> list2 = isFiltering ? Collections.emptyList() : collection.getSelectedRecipes(RecipeCollection.CraftableStatus.NOT_CRAFTABLE);
+		List<RecipeDisplayEntry> list = collection.getSelectedRecipes(CraftableStatus.CRAFTABLE);
+		List<RecipeDisplayEntry> list2 = isFiltering ? Collections.emptyList() : collection.getSelectedRecipes(CraftableStatus.NOT_CRAFTABLE);
 		int i = list.size();
 		int j = i + list2.size();
 		int k = j <= 16 ? 4 : 5;
@@ -172,8 +174,8 @@ public class OverlayRecipeComponent implements Renderable, GuiEventListener {
 			super(x, y, recipe, isCraftable, calculateIngredientsPositions(recipeDisplay, contextMap));
 		}
 
-		private static List<OverlayRecipeComponent.OverlayRecipeButton.Pos> calculateIngredientsPositions(RecipeDisplay recipeDisplay, ContextMap contextMap) {
-			List<OverlayRecipeComponent.OverlayRecipeButton.Pos> list = new ArrayList();
+		private static List<Pos> calculateIngredientsPositions(RecipeDisplay recipeDisplay, ContextMap contextMap) {
+			List<Pos> list = new ArrayList();
 			switch (recipeDisplay) {
 				case ShapedCraftingRecipeDisplay shapedCraftingRecipeDisplay:
 					PlaceRecipeHelper.placeRecipe(
@@ -217,19 +219,17 @@ public class OverlayRecipeComponent implements Renderable, GuiEventListener {
 	abstract class OverlayRecipeButton extends AbstractWidget {
 		final RecipeDisplayId recipe;
 		private final boolean isCraftable;
-		private final List<OverlayRecipeComponent.OverlayRecipeButton.Pos> slots;
+		private final List<Pos> slots;
 
-		public OverlayRecipeButton(
-			final int x, final int y, final RecipeDisplayId recipe, final boolean isCraftable, final List<OverlayRecipeComponent.OverlayRecipeButton.Pos> slots
-		) {
+		public OverlayRecipeButton(final int x, final int y, final RecipeDisplayId recipe, final boolean isCraftable, final List<Pos> slots) {
 			super(x, y, 24, 24, CommonComponents.EMPTY);
 			this.slots = slots;
 			this.recipe = recipe;
 			this.isCraftable = isCraftable;
 		}
 
-		protected static OverlayRecipeComponent.OverlayRecipeButton.Pos createGridPos(int x, int y, List<ItemStack> possibleItems) {
-			return new OverlayRecipeComponent.OverlayRecipeButton.Pos(3 + x * 7, 3 + y * 7, possibleItems);
+		protected static Pos createGridPos(int x, int y, List<ItemStack> possibleItems) {
+			return new Pos(3 + x * 7, 3 + y * 7, possibleItems);
 		}
 
 		protected abstract ResourceLocation getSprite(boolean enabled);
@@ -245,31 +245,13 @@ public class OverlayRecipeComponent implements Renderable, GuiEventListener {
 			float f = this.getX() + 2;
 			float g = this.getY() + 2;
 
-			for (OverlayRecipeComponent.OverlayRecipeButton.Pos pos : this.slots) {
+			for (Pos pos : this.slots) {
 				guiGraphics.pose().pushMatrix();
 				guiGraphics.pose().translate(f + pos.x, g + pos.y);
 				guiGraphics.pose().scale(0.375F, 0.375F);
 				guiGraphics.pose().translate(-8.0F, -8.0F);
 				guiGraphics.renderItem(pos.selectIngredient(OverlayRecipeComponent.this.slotSelectTime.currentIndex()), 0, 0);
 				guiGraphics.pose().popMatrix();
-			}
-		}
-
-		@Environment(EnvType.CLIENT)
-		protected record Pos(int x, int y, List<ItemStack> ingredients) {
-
-			public Pos(int x, int y, List<ItemStack> ingredients) {
-				if (ingredients.isEmpty()) {
-					throw new IllegalArgumentException("Ingredient list must be non-empty");
-				} else {
-					this.x = x;
-					this.y = y;
-					this.ingredients = ingredients;
-				}
-			}
-
-			public ItemStack selectIngredient(int index) {
-				return (ItemStack)this.ingredients.get(index % this.ingredients.size());
 			}
 		}
 	}
@@ -287,7 +269,7 @@ public class OverlayRecipeComponent implements Renderable, GuiEventListener {
 			super(x, y, recipe, isCraftable, calculateIngredientsPositions(recipeDisplay, contextMap));
 		}
 
-		private static List<OverlayRecipeComponent.OverlayRecipeButton.Pos> calculateIngredientsPositions(RecipeDisplay recipeDisplay, ContextMap contextMap) {
+		private static List<Pos> calculateIngredientsPositions(RecipeDisplay recipeDisplay, ContextMap contextMap) {
 			if (recipeDisplay instanceof FurnaceRecipeDisplay furnaceRecipeDisplay) {
 				List<ItemStack> list = furnaceRecipeDisplay.ingredient().resolveForStacks(contextMap);
 				if (!list.isEmpty()) {

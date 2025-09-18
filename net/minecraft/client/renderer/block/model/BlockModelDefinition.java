@@ -15,7 +15,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.block.model.multipart.MultiPartModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel.Unbaked;
+import net.minecraft.client.renderer.block.model.BlockStateModel.UnbakedRoot;
 import net.minecraft.client.renderer.block.model.multipart.Selector;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
@@ -42,17 +43,17 @@ public record BlockModelDefinition(
 				: DataResult.success(blockModelDefinition)
 		);
 
-	public Map<BlockState, BlockStateModel.UnbakedRoot> instantiate(StateDefinition<Block, BlockState> stateDefinition, Supplier<String> name) {
-		Map<BlockState, BlockStateModel.UnbakedRoot> map = new IdentityHashMap();
-		this.simpleModels.ifPresent(simpleModelSelectors -> simpleModelSelectors.instantiate(stateDefinition, name, (blockState, unbakedRoot) -> {
-			BlockStateModel.UnbakedRoot unbakedRoot2 = (BlockStateModel.UnbakedRoot)map.put(blockState, unbakedRoot);
+	public Map<BlockState, UnbakedRoot> instantiate(StateDefinition<Block, BlockState> stateDefinition, Supplier<String> sourceSupplier) {
+		Map<BlockState, UnbakedRoot> map = new IdentityHashMap();
+		this.simpleModels.ifPresent(simpleModelSelectors -> simpleModelSelectors.instantiate(stateDefinition, sourceSupplier, (blockState, unbakedRoot) -> {
+			UnbakedRoot unbakedRoot2 = (UnbakedRoot)map.put(blockState, unbakedRoot);
 			if (unbakedRoot2 != null) {
 				throw new IllegalArgumentException("Overlapping definition on state: " + blockState);
 			}
 		}));
 		this.multiPart.ifPresent(multiPartDefinition -> {
 			List<BlockState> list = stateDefinition.getPossibleStates();
-			BlockStateModel.UnbakedRoot unbakedRoot = multiPartDefinition.instantiate(stateDefinition);
+			UnbakedRoot unbakedRoot = multiPartDefinition.instantiate(stateDefinition);
 
 			for (BlockState blockState : list) {
 				map.putIfAbsent(blockState, unbakedRoot);
@@ -66,29 +67,29 @@ public record BlockModelDefinition(
 		public static final Codec<BlockModelDefinition.MultiPartDefinition> CODEC = ExtraCodecs.nonEmptyList(Selector.CODEC.listOf())
 			.xmap(BlockModelDefinition.MultiPartDefinition::new, BlockModelDefinition.MultiPartDefinition::selectors);
 
-		public MultiPartModel.Unbaked instantiate(StateDefinition<Block, BlockState> stateDefinition) {
-			Builder<MultiPartModel.Selector<BlockStateModel.Unbaked>> builder = ImmutableList.builderWithExpectedSize(this.selectors.size());
+		public net.minecraft.client.renderer.block.model.multipart.MultiPartModel.Unbaked instantiate(StateDefinition<Block, BlockState> stateDefinition) {
+			Builder<net.minecraft.client.renderer.block.model.multipart.MultiPartModel.Selector<Unbaked>> builder = ImmutableList.builderWithExpectedSize(
+				this.selectors.size()
+			);
 
 			for (Selector selector : this.selectors) {
-				builder.add(new MultiPartModel.Selector<>(selector.instantiate(stateDefinition), selector.variant()));
+				builder.add(new net.minecraft.client.renderer.block.model.multipart.MultiPartModel.Selector<>(selector.instantiate(stateDefinition), selector.variant()));
 			}
 
-			return new MultiPartModel.Unbaked(builder.build());
+			return new net.minecraft.client.renderer.block.model.multipart.MultiPartModel.Unbaked(builder.build());
 		}
 	}
 
 	@Environment(EnvType.CLIENT)
-	public record SimpleModelSelectors(Map<String, BlockStateModel.Unbaked> models) {
-		public static final Codec<BlockModelDefinition.SimpleModelSelectors> CODEC = ExtraCodecs.nonEmptyMap(
-				Codec.unboundedMap(Codec.STRING, BlockStateModel.Unbaked.CODEC)
-			)
+	public record SimpleModelSelectors(Map<String, Unbaked> models) {
+		public static final Codec<BlockModelDefinition.SimpleModelSelectors> CODEC = ExtraCodecs.nonEmptyMap(Codec.unboundedMap(Codec.STRING, Unbaked.CODEC))
 			.xmap(BlockModelDefinition.SimpleModelSelectors::new, BlockModelDefinition.SimpleModelSelectors::models);
 
-		public void instantiate(StateDefinition<Block, BlockState> stateDefinition, Supplier<String> name, BiConsumer<BlockState, BlockStateModel.UnbakedRoot> output) {
+		public void instantiate(StateDefinition<Block, BlockState> stateDefinition, Supplier<String> sourceSupplier, BiConsumer<BlockState, UnbakedRoot> output) {
 			this.models.forEach((string, unbaked) -> {
 				try {
 					Predicate<StateHolder<Block, BlockState>> predicate = VariantSelector.predicate(stateDefinition, string);
-					BlockStateModel.UnbakedRoot unbakedRoot = unbaked.asRoot();
+					UnbakedRoot unbakedRoot = unbaked.asRoot();
 
 					for (BlockState blockState : stateDefinition.getPossibleStates()) {
 						if (predicate.test(blockState)) {
@@ -96,7 +97,7 @@ public record BlockModelDefinition(
 						}
 					}
 				} catch (Exception var9) {
-					BlockModelDefinition.LOGGER.warn("Exception loading blockstate definition: '{}' for variant: '{}': {}", name.get(), string, var9.getMessage());
+					BlockModelDefinition.LOGGER.warn("Exception loading blockstate definition: '{}' for variant: '{}': {}", sourceSupplier.get(), string, var9.getMessage());
 				}
 			});
 		}

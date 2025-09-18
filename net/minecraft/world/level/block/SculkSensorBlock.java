@@ -26,14 +26,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEvent.Context;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
+import net.minecraft.world.level.gameevent.vibrations.VibrationSystem.Ticker;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -101,8 +103,8 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 			&& entity.getType() != EntityType.WARDEN
 			&& level.getBlockEntity(pos) instanceof SculkSensorBlockEntity sculkSensorBlockEntity
 			&& level instanceof ServerLevel serverLevel
-			&& sculkSensorBlockEntity.getVibrationUser().canReceiveVibration(serverLevel, pos, GameEvent.STEP, GameEvent.Context.of(state))) {
-			sculkSensorBlockEntity.getListener().forceScheduleVibration(serverLevel, GameEvent.STEP, GameEvent.Context.of(entity), entity.position());
+			&& sculkSensorBlockEntity.getVibrationUser().canReceiveVibration(serverLevel, pos, GameEvent.STEP, Context.of(state))) {
+			sculkSensorBlockEntity.getListener().forceScheduleVibration(serverLevel, GameEvent.STEP, Context.of(entity), entity.position());
 		}
 
 		super.stepOn(level, pos, state, entity);
@@ -161,7 +163,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 			? createTickerHelper(
 				blockEntityType,
 				BlockEntityType.SCULK_SENSOR,
-				(levelx, blockPos, blockState, sculkSensorBlockEntity) -> VibrationSystem.Ticker.tick(
+				(levelx, blockPos, blockState, sculkSensorBlockEntity) -> Ticker.tick(
 					levelx, sculkSensorBlockEntity.getVibrationData(), sculkSensorBlockEntity.getVibrationUser()
 				)
 			)
@@ -225,7 +227,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 			BlockPos blockPos = pos.relative(direction);
 			BlockState blockState = level.getBlockState(blockPos);
 			if (blockState.is(BlockTags.VIBRATION_RESONATORS)) {
-				level.gameEvent(VibrationSystem.getResonanceEventByFrequency(frequency), blockPos, GameEvent.Context.of(entity, blockState));
+				level.gameEvent(VibrationSystem.getResonanceEventByFrequency(frequency), blockPos, Context.of(entity, blockState));
 				float f = RESONANCE_PITCH_BEND[frequency];
 				level.playSound(null, blockPos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, f);
 			}
@@ -247,7 +249,7 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(PHASE, POWER, WATERLOGGED);
 	}
 

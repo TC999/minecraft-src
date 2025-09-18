@@ -34,7 +34,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getWorldVersion()} instead.
 	 */
 	@Deprecated
-	public static final int WORLD_VERSION = 4438;
+	public static final int WORLD_VERSION = 4440;
 	@Deprecated
 	public static final String SERIES = "main";
 	/**
@@ -44,7 +44,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getCurrentVersion()} and {@link com.mojang.bridge.game.GameVersion#getName()} instead.
 	 */
 	@Deprecated
-	public static final String VERSION_STRING = "1.21.7";
+	public static final String VERSION_STRING = "1.21.8";
 	/**
 	 * The numeric format number for the networking protocol used by the release target of this game version.
 	 * 
@@ -66,7 +66,7 @@ public class SharedConstants {
 	 * @deprecated Use {@link #getProtocolVersion()} instead.
 	 */
 	@Deprecated
-	public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 258;
+	public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 259;
 	public static final int SNBT_NAG_VERSION = 4420;
 	/**
 	 * The bit in the networking protocol version for denoting {@linkplain #SNAPSHOT snapshot versions}.

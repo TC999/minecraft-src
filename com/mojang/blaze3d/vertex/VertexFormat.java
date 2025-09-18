@@ -3,6 +3,7 @@ package com.mojang.blaze3d.vertex;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.DontObfuscate;
+import com.mojang.blaze3d.GraphicsWorkarounds;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.GpuDevice;
@@ -16,13 +17,14 @@ import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.Util;
+import net.minecraft.Util.OS;
 import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 @DontObfuscate
 public class VertexFormat {
 	public static final int UNKNOWN_ELEMENT = -1;
-	private static final boolean USE_STAGING_BUFFER_WORKAROUND = Util.getPlatform() == Util.OS.WINDOWS && Util.isAarch64();
+	private static final boolean USE_STAGING_BUFFER_WORKAROUND = Util.getPlatform() == OS.WINDOWS && Util.isAarch64();
 	@Nullable
 	private static GpuBuffer UPLOAD_STAGING_BUFFER;
 	private final List<VertexFormatElement> elements;
@@ -125,8 +127,8 @@ public class VertexFormat {
 	}
 
 	private GpuBuffer uploadToBufferWithWorkaround(@Nullable GpuBuffer gpuBuffer, ByteBuffer byteBuffer, int i, Supplier<String> supplier) {
+		GpuDevice gpuDevice = RenderSystem.getDevice();
 		if (USE_STAGING_BUFFER_WORKAROUND) {
-			GpuDevice gpuDevice = RenderSystem.getDevice();
 			if (gpuBuffer == null) {
 				gpuBuffer = gpuDevice.createBuffer(supplier, i, byteBuffer);
 			} else {
@@ -141,6 +143,12 @@ public class VertexFormat {
 			}
 
 			return gpuBuffer;
+		} else if (GraphicsWorkarounds.get(gpuDevice).alwaysCreateFreshImmediateBuffer()) {
+			if (gpuBuffer != null) {
+				gpuBuffer.close();
+			}
+
+			return gpuDevice.createBuffer(supplier, i, byteBuffer);
 		} else {
 			return uploadToBuffer(gpuBuffer, byteBuffer, i, supplier);
 		}

@@ -42,8 +42,10 @@ import java.util.function.Supplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.GlyphVisitor;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph.Effect;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph.GlyphInstance;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.OversizedItemRenderer;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
@@ -53,6 +55,7 @@ import net.minecraft.client.gui.render.state.GlyphRenderState;
 import net.minecraft.client.gui.render.state.GuiElementRenderState;
 import net.minecraft.client.gui.render.state.GuiItemRenderState;
 import net.minecraft.client.gui.render.state.GuiRenderState;
+import net.minecraft.client.gui.render.state.GuiRenderState.TraverseRange;
 import net.minecraft.client.gui.render.state.pip.OversizedItemRenderState;
 import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer;
@@ -175,13 +178,13 @@ public class GuiRenderer implements AutoCloseable {
 		this.prepareItemElements();
 		this.prepareText();
 		this.renderState.sortElements(ELEMENT_SORT_COMPARATOR);
-		this.addElementsToMeshes(GuiRenderState.TraverseRange.BEFORE_BLUR);
+		this.addElementsToMeshes(TraverseRange.BEFORE_BLUR);
 		this.firstDrawIndexAfterBlur = this.meshesToDraw.size();
-		this.addElementsToMeshes(GuiRenderState.TraverseRange.AFTER_BLUR);
+		this.addElementsToMeshes(TraverseRange.AFTER_BLUR);
 		this.recordDraws();
 	}
 
-	private void addElementsToMeshes(GuiRenderState.TraverseRange traverseRange) {
+	private void addElementsToMeshes(TraverseRange traverseRange) {
 		this.previousScissorArea = null;
 		this.previousPipeline = null;
 		this.previousTextureSetup = null;
@@ -192,7 +195,7 @@ public class GuiRenderer implements AutoCloseable {
 		}
 	}
 
-	private void draw(GpuBufferSlice bufferSlice) {
+	private void draw(GpuBufferSlice fogUniforms) {
 		if (!this.draws.isEmpty()) {
 			Minecraft minecraft = Minecraft.getInstance();
 			Window window = minecraft.getWindow();
@@ -216,7 +219,7 @@ public class GuiRenderer implements AutoCloseable {
 				.writeTransform(new Matrix4f().setTranslation(0.0F, 0.0F, -11000.0F), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f(), 0.0F);
 			if (this.firstDrawIndexAfterBlur > 0) {
 				this.executeDrawRange(
-					() -> "GUI before blur", renderTarget, bufferSlice, gpuBufferSlice, gpuBuffer, indexType, 0, Math.min(this.firstDrawIndexAfterBlur, this.draws.size())
+					() -> "GUI before blur", renderTarget, fogUniforms, gpuBufferSlice, gpuBuffer, indexType, 0, Math.min(this.firstDrawIndexAfterBlur, this.draws.size())
 				);
 			}
 
@@ -224,7 +227,7 @@ public class GuiRenderer implements AutoCloseable {
 				RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(renderTarget.getDepthTexture(), 1.0);
 				minecraft.gameRenderer.processBlurEffect();
 				this.executeDrawRange(
-					() -> "GUI after blur", renderTarget, bufferSlice, gpuBufferSlice, gpuBuffer, indexType, this.firstDrawIndexAfterBlur, this.draws.size()
+					() -> "GUI after blur", renderTarget, fogUniforms, gpuBufferSlice, gpuBuffer, indexType, this.firstDrawIndexAfterBlur, this.draws.size()
 				);
 			}
 		}
@@ -233,7 +236,7 @@ public class GuiRenderer implements AutoCloseable {
 	private void executeDrawRange(
 		Supplier<String> debugGroup,
 		RenderTarget renderTarget,
-		GpuBufferSlice fog,
+		GpuBufferSlice fogUniforms,
 		GpuBufferSlice dynamicTransforms,
 		GpuBuffer buffer,
 		VertexFormat.IndexType indexType,
@@ -250,7 +253,7 @@ public class GuiRenderer implements AutoCloseable {
 					OptionalDouble.empty()
 				)) {
 			RenderSystem.bindDefaultUniforms(renderPass);
-			renderPass.setUniform("Fog", fog);
+			renderPass.setUniform("Fog", fogUniforms);
 			renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 
 			for (int i = start; i < end; i++) {
@@ -284,16 +287,16 @@ public class GuiRenderer implements AutoCloseable {
 		this.renderState.forEachText(guiTextRenderState -> {
 			final Matrix3x2f matrix3x2f = guiTextRenderState.pose;
 			final ScreenRectangle screenRectangle = guiTextRenderState.scissor;
-			guiTextRenderState.ensurePrepared().visit(new Font.GlyphVisitor() {
+			guiTextRenderState.ensurePrepared().visit(new GlyphVisitor() {
 				@Override
-				public void acceptGlyph(BakedGlyph.GlyphInstance glyph) {
+				public void acceptGlyph(GlyphInstance glyph) {
 					if (glyph.glyph().textureView() != null) {
 						GuiRenderer.this.renderState.submitGlyphToCurrentLayer(new GlyphRenderState(matrix3x2f, glyph, screenRectangle));
 					}
 				}
 
 				@Override
-				public void acceptEffect(BakedGlyph glyph, BakedGlyph.Effect effect) {
+				public void acceptEffect(BakedGlyph glyph, Effect effect) {
 					if (glyph.textureView() != null) {
 						GuiRenderer.this.renderState.submitGlyphToCurrentLayer(new GlyphEffectRenderState(matrix3x2f, glyph, effect, screenRectangle));
 					}

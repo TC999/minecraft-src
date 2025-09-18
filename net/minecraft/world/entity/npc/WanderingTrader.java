@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.goal.UseItemGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.Goal.Flag;
 import net.minecraft.world.entity.monster.Evoker;
 import net.minecraft.world.entity.monster.Illusioner;
 import net.minecraft.world.entity.monster.Pillager;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -134,8 +136,8 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 	protected void updateTrades() {
 		MerchantOffers merchantOffers = this.getOffers();
 
-		for (Pair<VillagerTrades.ItemListing[], Integer> pair : VillagerTrades.WANDERING_TRADER_TRADES) {
-			VillagerTrades.ItemListing[] itemListings = pair.getLeft();
+		for (Pair<ItemListing[], Integer> pair : VillagerTrades.WANDERING_TRADER_TRADES) {
+			ItemListing[] itemListings = pair.getLeft();
 			this.addOffersFromItemListings(merchantOffers, itemListings, pair.getRight());
 		}
 	}
@@ -238,7 +240,7 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
 			this.trader = trader;
 			this.stopDistance = stopDistance;
 			this.speedModifier = speedModifier;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+			this.setFlags(EnumSet.of(Flag.MOVE));
 		}
 
 		@Override

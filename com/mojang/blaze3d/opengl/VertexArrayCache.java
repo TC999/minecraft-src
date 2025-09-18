@@ -2,6 +2,7 @@ package com.mojang.blaze3d.opengl;
 
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormatElement.Type;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +70,7 @@ public abstract class VertexArrayCache {
 					case POSITION:
 					case GENERIC:
 					case UV:
-						if (vertexFormatElement.type() == VertexFormatElement.Type.FLOAT) {
+						if (vertexFormatElement.type() == Type.FLOAT) {
 							GlStateManager._vertexAttribPointer(
 								j, vertexFormatElement.count(), GlConst.toGl(vertexFormatElement.type()), false, i, vertexFormat.getOffset(vertexFormatElement)
 							);
@@ -111,7 +112,6 @@ public abstract class VertexArrayCache {
 			if (vertexArray == null) {
 				int i = GlStateManager._glGenVertexArrays();
 				GlStateManager._glBindVertexArray(i);
-				ARBVertexAttribBinding.glBindVertexBuffer(0, buffer.handle, 0L, format.getVertexSize());
 				List<VertexFormatElement> list = format.getElements();
 
 				for (int j = 0; j < list.size(); j++) {
@@ -121,7 +121,7 @@ public abstract class VertexArrayCache {
 						case POSITION:
 						case GENERIC:
 						case UV:
-							if (vertexFormatElement.type() == VertexFormatElement.Type.FLOAT) {
+							if (vertexFormatElement.type() == Type.FLOAT) {
 								ARBVertexAttribBinding.glVertexAttribFormat(
 									j, vertexFormatElement.count(), GlConst.toGl(vertexFormatElement.type()), false, format.getOffset(vertexFormatElement)
 								);
@@ -141,6 +141,7 @@ public abstract class VertexArrayCache {
 					ARBVertexAttribBinding.glVertexAttribBinding(j, 0);
 				}
 
+				ARBVertexAttribBinding.glBindVertexBuffer(0, buffer.handle, 0L, format.getVertexSize());
 				VertexArrayCache.VertexArray vertexArray2 = new VertexArrayCache.VertexArray(i, format, buffer);
 				this.debugLabels.applyLabel(vertexArray2);
 				this.cache.put(format, vertexArray2);

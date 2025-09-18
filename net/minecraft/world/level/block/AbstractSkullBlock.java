@@ -4,13 +4,14 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SkullBlock.Type;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -19,9 +20,9 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class AbstractSkullBlock extends BaseEntityBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-	private final SkullBlock.Type type;
+	private final Type type;
 
-	public AbstractSkullBlock(SkullBlock.Type type, BlockBehaviour.Properties properties) {
+	public AbstractSkullBlock(Type type, BlockBehaviour.Properties properties) {
 		super(properties);
 		this.type = type;
 		this.registerDefaultState(this.stateDefinition.any().setValue(POWERED, false));
@@ -48,7 +49,7 @@ public abstract class AbstractSkullBlock extends BaseEntityBlock {
 		return null;
 	}
 
-	public SkullBlock.Type getType() {
+	public Type getType() {
 		return this.type;
 	}
 
@@ -58,7 +59,7 @@ public abstract class AbstractSkullBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
 		builder.add(POWERED);
 	}
 
